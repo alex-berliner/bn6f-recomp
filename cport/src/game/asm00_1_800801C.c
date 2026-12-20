@@ -3115,8 +3115,7 @@ static BattleIntroResult init_battle_intro(u32 battle_state, u32 r2, u32 r3, u32
 }
 
 /* Later frames: wait for the ready bit, then move on to the next battle state. */
-static BattleIntroResult update_battle_intro(u32 battle_state_addr, u32 r1, bool overflow) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+static BattleIntroResult update_battle_intro(BattleState *battle_state, u32 r1, bool overflow) {
     if (battle_state->StatePhase == 0) {
         call_battle_stateBattleStart_result start = call_battle_stateBattleStart();
         r1 = start.r1;
@@ -3141,18 +3140,17 @@ static BattleIntroResult update_battle_intro(u32 battle_state_addr, u32 r1, bool
     return intro_result(0, event.r1, 0, event.c, event.v);
 }
 
-static BattleIntroResult start_battle_intro(u32 battle_state_addr, u32 r1, u32 r2, u32 r3, u32 r4,
+static BattleIntroResult start_battle_intro(BattleState *battle_state, u32 r1, u32 r2, u32 r3, u32 r4,
                                             bool overflow) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
     if (battle_state->SubPhaseInitFlag == 0)
-        return init_battle_intro(battle_state_addr, r2, r3, r4);
-    return update_battle_intro(battle_state_addr, r1, overflow);
+        return init_battle_intro((u32)(uintptr_t)battle_state, r2, r3, r4);
+    return update_battle_intro(battle_state, r1, overflow);
 }
 
 /* battle_startBattleIntro(r5 = battle state) */
 Next battle_startBattleIntro(void) {
     u32 saved_r4 = R4, saved_r7 = R7;
-    BattleIntroResult result = start_battle_intro(R5, R1, R2, R3, R4, OVERFLOW_FLAG());
+    BattleIntroResult result = start_battle_intro(G(BattleState, R5), R1, R2, R3, R4, OVERFLOW_FLAG());
     R0 = result.r0, R1 = result.r1;
     R4 = saved_r4, R7 = saved_r7;
     SET_FLAGS_ADD(result.cv_lhs, result.cv_rhs);
@@ -3587,10 +3585,9 @@ static WaitFinishResult wait_finish_result(u32 r0, u32 nzValue, bool c, bool v) 
 }
 
 /* Battle state: wait for the finish phase to end, then move on to the next state. */
-static WaitFinishResult battle_state_wait_finish_phase(u32 r2, u32 r3, u32 r4, u32 battleState_addr,
+static WaitFinishResult battle_state_wait_finish_phase(u32 r2, u32 r3, u32 r4, BattleState *battleState,
                                                        u32 r6, u32 r7, u32 r8, u32 r9,
                                                        u32 r11, u32 r12) {
-    BattleState *battleState = G(BattleState, battleState_addr);
     /* One-time setup on entering this sub-phase. */
     if (battleState->SubPhaseInitFlag == 0) {
         call_setBattleStateUnk11Flag_800A9CA_battle_stateWaitFinishPhase(4);
@@ -3614,7 +3611,7 @@ static WaitFinishResult battle_state_wait_finish_phase(u32 r2, u32 r3, u32 r4, u
 
     /* Otherwise the finish phase is over: advance to state 0xC and reset its phase. */
     call_clearBattleStateUnk11Flag_800A9D6(4);
-    call_sub_8009704_result cleanup = call_sub_8009704(battleState_addr);
+    call_sub_8009704_result cleanup = call_sub_8009704((u32)(uintptr_t)battleState);
     battleState->Index_01 = 0xC;
     battleState->StatePhaseAndInitFlag = 0;
     return wait_finish_result(0, 0, cleanup.c, cleanup.v);
@@ -3622,7 +3619,7 @@ static WaitFinishResult battle_state_wait_finish_phase(u32 r2, u32 r3, u32 r4, u
 
 /* battle_stateWaitFinishPhase(r5 = battle state) */
 Next battle_stateWaitFinishPhase(void) {
-    WaitFinishResult result = battle_state_wait_finish_phase(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    WaitFinishResult result = battle_state_wait_finish_phase(R2, R3, R4, G(BattleState, R5), R6, R7, R8, R9, R11, R12);
     R0 = result.r0;
     SET_FLAGS_ADD(result.addA, result.addB);
     SET_FLAGS_NZ(result.nzValue);
@@ -6125,11 +6122,10 @@ static inline u32 call_GetBattleEffects_battle_getNaviStatsByte_800A540(void) {
     return R0;
 }
 
-/* register form: generated wrapper: GetNaviStats203CCE0Byte has no typed C interface yet */
-static inline u32 call_GetNaviStats203CCE0Byte(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(GetNaviStats203CCE0Byte);
-    return R0;
+u32 navi_stats_203cce0_byte(u32 index);
+/* generated wrapper: GetNaviStats203CCE0Byte calls its typed function navi_stats_203cce0_byte directly (C values, no guest registers) */
+static inline u32 call_GetNaviStats203CCE0Byte(u32 index) {
+    return navi_stats_203cce0_byte(index);
 }
 
 typedef struct { u32 statByte; u32 leftover; } call_GetCurPETNaviStatsByte_result;

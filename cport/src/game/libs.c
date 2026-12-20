@@ -207,6 +207,164 @@ Next ereader_updateTimerEnable_8144380(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81443AC ── */
+/* Arms Timer 3 with the battle tick reload and unmasks its IRQ (IE bit 6).
+ * Does nothing unless the enable byte is set. The IME value is saved in
+ * word_2006DFC and restored at the end, so the interrupt-enable state the
+ * caller sees is unchanged. */
+static void arm_timer3_irq(void) {
+    if (LD8(A_eTimerEnable200F460) == 0)
+        return;
+
+    /* Timer 3: reload 0xFF7C, control 0x41 (IRQ on overflow, 64-cycle prescaler, not started). */
+    ST16(A_Timer3Counter_Reload, 0xFF7C);
+    ST16(A_Timer3Counter_Reload + 2, 0x41);
+
+    /* Mask interrupts while IE is updated, then restore the saved IME. */
+    u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
+    ST16(A_word_2006DFC, saved_ime);
+    ST16(A_InterruptMasterEnableRegister, 0);
+    ST16(A_InterruptEnableRegister, LD16(A_InterruptEnableRegister) | 0x40);
+    ST16(A_InterruptMasterEnableRegister, saved_ime);
+}
+
+/* sub_81443AC(): no arguments. r4 is saved and restored by the original's
+ * push/pop, so it is left untouched here. */
+Next sub_81443AC(void) {
+    arm_timer3_irq();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81443FC ── */
+/* Timer buffer drain. Copies eight 16-bit words from src into the timer table
+ * and ORs them into the pending mask. The table row is chosen by a slot index
+ * derived from the counter, which wraps every 30 entries. When the counter is
+ * out of range, only a flag bit is set and nothing is drained.
+ * The original restores r4, r6, r8, r9 and r10 to their entry values, so the
+ * adapter does not write them. */
+
+#define TIMER_FLAG_OFF      0x14   /* byte: bit 0 set when the counter overflows */
+#define TIMER_TABLE_OFF     0x30   /* table of 8 rows, 60 bytes apart */
+#define TIMER_SLOT_BIAS_OFF 0x210  /* byte added to the counter to pick a slot */
+#define TIMER_COUNTER_OFF   0x211  /* byte counter, bumped when work is pending */
+#define TIMER_SLOT_COUNT    30     /* slots wrap after this many entries */
+
+static void drain_timer_buffer(u32 src) {
+    u32 base = A_eTimerEnable200F460;
+
+    /* Save IME and disable interrupts while the buffer is touched. */
+    ST16(A_word_2006DFC, LD16(A_InterruptMasterEnableRegister));
+    ST16(A_InterruptMasterEnableRegister, 0);
+
+    u32 counter = LD8(base + TIMER_COUNTER_OFF);
+
+    if (counter > 0x1D) {
+        /* Counter out of range: just mark the overflow flag. */
+        ST8(base + TIMER_FLAG_OFF, (u8)(LD8(base + TIMER_FLAG_OFF) | 1));
+    } else {
+        u8 slot = (u8)(counter + LD8(base + TIMER_SLOT_BIAS_OFF));
+        if (slot > TIMER_SLOT_COUNT - 1)
+            slot = (u8)(slot - TIMER_SLOT_COUNT);
+        u32 column_offset = (u32)slot * 2;
+
+        u32 word_ptr = src;
+        for (u32 row = 0; row < 8; row++) {
+            u16 value = LD16(word_ptr);
+            /* Mark these bits as pending, store the word in the table, clear the source. */
+            ST16(A_word_2006E02, (u16)(LD16(A_word_2006E02) | value));
+            ST16(base + TIMER_TABLE_OFF + column_offset + row * 60, value);
+            ST16(word_ptr, 0);
+            word_ptr += 2;
+        }
+    }
+
+    /* If anything was pending, bump the counter and clear the pending mask. */
+    if (LD16(A_word_2006E02) != 0) {
+        ST8(base + TIMER_COUNTER_OFF, (u8)(LD8(base + TIMER_COUNTER_OFF) + 1));
+        ST16(A_word_2006E02, 0);
+    }
+
+    /* Restore IME and publish the counter. */
+    ST16(A_InterruptMasterEnableRegister, LD16(A_word_2006DFC));
+    ST8(A_byte_200F440, LD8(base + TIMER_COUNTER_OFF));
+}
+
+/* sub_81443FC(r0 = source buffer) */
+Next sub_81443FC(void) {
+    drain_timer_buffer(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81444E4 ── */
+/* Offsets within the timer block (A_eTimerEnable200F460). */
+#define TIMERBLK_ENTRIES_PER_ROW  0x003  /* byte_200F463: halfwords per row */
+#define TIMERBLK_ROW_DONE_FLAG    0x00C  /* byte_200F46C: set when rows were rebuilt */
+#define TIMERBLK_CYCLE_COUNTER    0x994  /* wraps to 0 when it passes 29 */
+#define TIMERBLK_PENDING_COUNTER  0x995  /* counts down while nonzero */
+#define TIMERBLK_SOURCE_TABLE     0x214  /* base of the source table */
+#define TIMERBLK_ROW_COUNT        8
+#define TIMERBLK_ROW_BYTES        8
+#define TIMERBLK_CYCLE_LIMIT      0x1D
+
+/* Idle state: zero every row of the output buffer (the entries are halfwords). */
+static void zero_timer_rows(u32 rows) {
+    for (u32 row = 0; row < TIMERBLK_ROW_COUNT; row++) {
+        u32 entries = LD8(A_eTimerEnable200F460 + TIMERBLK_ENTRIES_PER_ROW);
+        u32 dst = rows + row * TIMERBLK_ROW_BYTES;
+        for (u32 j = 0; j < entries; j++)
+            ST16(dst + j * 2, 0);
+    }
+}
+
+/* Active state: copy each row from the source table, starting at the column
+ * selected by byte_200FDF4. */
+static void copy_timer_rows(u32 rows) {
+    for (u32 row = 0; row < TIMERBLK_ROW_COUNT; row++) {
+        u32 entries = LD8(A_eTimerEnable200F460 + TIMERBLK_ENTRIES_PER_ROW);
+        u32 phase = LD8(A_byte_200FDF4) << 1;
+        u32 src_row = A_eTimerEnable200F460 + TIMERBLK_SOURCE_TABLE + phase + row * 60;
+        u32 dst = rows + row * TIMERBLK_ROW_BYTES;
+        for (u32 j = 0; j < entries; j++) {
+            u16 value = LD16(src_row + j * 480);
+            ST16(dst + j * 2, value);
+        }
+    }
+}
+
+/* Rebuild the timer rows into the buffer, with the interrupt master enable
+ * switched off for the duration and restored afterwards. */
+static void refresh_timer_rows(u32 rows) {
+    u32 timer = A_eTimerEnable200F460;
+
+    u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
+    ST16(A_word_2006DFC, saved_ime);
+    ST16(A_InterruptMasterEnableRegister, 0);
+
+    if (LD8(timer + TIMERBLK_PENDING_COUNTER) == 0) {
+        zero_timer_rows(rows);
+        ST8(timer + TIMERBLK_ROW_DONE_FLAG, 1);
+    } else {
+        copy_timer_rows(rows);
+
+        ST8(timer + TIMERBLK_PENDING_COUNTER, LD8(timer + TIMERBLK_PENDING_COUNTER) - 1);
+
+        u32 cycle = (LD8(timer + TIMERBLK_CYCLE_COUNTER) + 1) & 0xFF;
+        ST8(timer + TIMERBLK_CYCLE_COUNTER, cycle);
+        if (cycle > TIMERBLK_CYCLE_LIMIT)
+            ST8(timer + TIMERBLK_CYCLE_COUNTER, 0);
+
+        ST8(timer + TIMERBLK_ROW_DONE_FLAG, 0);
+    }
+
+    ST16(A_InterruptMasterEnableRegister, LD16(A_word_2006DFC));
+}
+
+/* sub_81444E4(r0 = row buffer) */
+Next sub_81444E4(void) {
+    refresh_timer_rows(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── libSIOControlPoll_81445F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_libSIOControlStart_result;
@@ -312,6 +470,37 @@ Next libSIOControlPoll_81445F8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── libSIO814469C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool c, v; } call_libStopAndReloadTimer3If_eTimerEnable200F460_result;
+/* register form: generated wrapper: libStopAndReloadTimer3If_eTimerEnable200F460 has no typed C interface yet */
+static inline call_libStopAndReloadTimer3If_eTimerEnable200F460_result call_libStopAndReloadTimer3If_eTimerEnable200F460(void) {
+    GUEST_CALL(libStopAndReloadTimer3If_eTimerEnable200F460);
+    return (call_libStopAndReloadTimer3If_eTimerEnable200F460_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_libSIOControlStart_result_libSIO814469C;
+/* register form: generated wrapper: libSIOControlStart has no typed C interface yet */
+static inline call_libSIOControlStart_result_libSIO814469C call_libSIOControlStart_libSIO814469C(void) {
+    GUEST_CALL(libSIOControlStart);
+    return (call_libSIOControlStart_result_libSIO814469C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* libSIO814469C: stop and reload timer 3, then start SIO control.
+ * Returns the return address the caller passed in (the original pushes LR on entry,
+ * then pops it into r0 and branches to it). */
+static u32 stop_timer3_start_sio(u32 return_address) {
+    call_libStopAndReloadTimer3If_eTimerEnable200F460();
+    call_libSIOControlStart_libSIO814469C();
+    return return_address;
+}
+
+/* libSIO814469C: 0814469C-081446AC THUMB, bn6f libs.s:835 */
+Next libSIO814469C(void) {
+    R0 = stop_timer3_start_sio(LR);
+    RETURN_TO_CALLER();
+}
+
 /* ── sio_linkStateUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7, r8, r9; } call_sio_processMultiPayloads_result;
@@ -412,6 +601,137 @@ Next sio_linkStateUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── libSIOControlStart ── */
+/* SIOControlRegister bit that libSIOControlStart sets (start bit, 0x80). */
+#define SIO_CONTROL_START_BIT 0x80
+
+/* Set the start bit in SIOControlRegister, leaving the other bits unchanged.
+ * Returns the register value that was written. */
+static u32 sio_control_set_start_bit(void) {
+    u32 control = LD16(A_SIOControlRegister);
+    control |= SIO_CONTROL_START_BIT;
+    ST16(A_SIOControlRegister, control);
+    return control;
+}
+
+/* libSIOControlStart: r1 = new control value, r2 = start bit, N/Z from r1. */
+Next libSIOControlStart(void) {
+    R1 = sio_control_set_start_bit();
+    R2 = SIO_CONTROL_START_BIT;
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8144AFC ── */
+/* Timer block (eTimerEnable200F460) offsets used by the serial/link update. */
+#define TIMER_BLOCK           A_eTimerEnable200F460
+#define TIMER_PHASE_OFF       0x28          /* phase byte, 0..8 and beyond */
+#define TIMER_INPUT_OFF       (A_word_200F476 - 0x200F460)
+#define TIMER_COUNTER_OFF_sub_8144AFC     0x210         /* index that wraps after 0x1D */
+#define TIMER_COUNTDOWN_OFF   0x211         /* countdown byte */
+#define TIMER_TABLE_OFF_sub_8144AFC       0x30          /* halfword table, 60 bytes per phase */
+#define TABLE_BYTES_PER_PHASE 60
+#define COUNTER_WRAP          0x1D
+#define PHASE_COLLECT         8
+
+/* Advances the timer/link state machine and returns the timer block base
+ * (the original leaves it in r12). */
+static u32 update_timer_link_state(void) {
+    u32 base = TIMER_BLOCK;
+    u8 phase = LD8(base + TIMER_PHASE_OFF);
+
+    if (phase == PHASE_COLLECT) {
+        /* Mirror the input word to the serial data register. */
+        ST16(A_SIOData_Normal_8bitandUARTMode_, LD16(base + TIMER_INPUT_OFF));
+
+        if (LD8(A_byte_2006DFE) != 0) {
+            /* Sync flag is set: just clear it. */
+            ST8(A_byte_2006DFE, 0);
+        } else {
+            /* Count down, then advance the index and wrap it. */
+            ST8(base + TIMER_COUNTDOWN_OFF, (u8)(LD8(base + TIMER_COUNTDOWN_OFF) - 1));
+            u8 counter = (u8)(LD8(base + TIMER_COUNTER_OFF_sub_8144AFC) + 1);
+            ST8(base + TIMER_COUNTER_OFF_sub_8144AFC, counter);
+            if (counter > COUNTER_WRAP)
+                ST8(base + TIMER_COUNTER_OFF_sub_8144AFC, 0);
+        }
+        return base;
+    }
+
+    /* Phase 0 with an expired countdown raises the sync flag. */
+    if (phase == 0 && LD8(base + TIMER_COUNTDOWN_OFF) == 0)
+        ST8(A_byte_2006DFE, 1);
+
+    if (LD8(A_byte_2006DFE) != 0) {
+        ST16(A_SIOData_Normal_8bitandUARTMode_, 0);
+    } else {
+        /* Load the table entry for the current phase and index. */
+        u32 entry = base + TIMER_TABLE_OFF_sub_8144AFC
+                  + LD8(base + TIMER_COUNTER_OFF_sub_8144AFC) * 2
+                  + (u32)phase * TABLE_BYTES_PER_PHASE;
+        ST16(A_SIOData_Normal_8bitandUARTMode_, LD16(entry));
+    }
+
+    ST8(base + TIMER_PHASE_OFF, (u8)(phase + 1));
+    return base;
+}
+
+/* sub_8144AFC: no inputs, r12 = timer block base */
+Next sub_8144AFC(void) {
+    R12 = update_timer_link_state();
+    RETURN_TO_CALLER();
+}
+
+/* ── libStopAndReloadTimer3If_eTimerEnable200F460 ── */
+#define TIMER_ENABLE_BIT 0x0080
+#define TIMER3_RELOAD    0xFF7C
+
+/* If the game's Timer3 flag is set, stop Timer3 and put its reload value back.
+ * The timer is left stopped. Returns whether the flag was set. */
+static bool stop_and_reload_timer3(void) {
+    if (!LD8(A_eTimerEnable200F460))
+        return false;
+
+    u16 control = LD16(A_Timer3Control);
+    ST16(A_Timer3Control, control & ~TIMER_ENABLE_BIT);
+    ST16(A_Timer3Counter_Reload, TIMER3_RELOAD);
+    return true;
+}
+
+/* libStopAndReloadTimer3If_eTimerEnable200F460() -> c, v */
+Next libStopAndReloadTimer3If_eTimerEnable200F460(void) {
+    u32 was_enabled = stop_and_reload_timer3();
+    /* C is set only when the timer flag was off; V is always clear. */
+    SET_FLAGS_CMP(0, was_enabled);
+    RETURN_TO_CALLER();
+}
+
+/* ── sio_timer3EnableUpdate ── */
+/* sio_timer3EnableUpdate: once the link-state byte reaches 8, clear the
+ * enable flag and the state byte. Otherwise, if the enable flag is set,
+ * turn on the timer 3 enable bit (0x80) in Timer3Control. */
+static void timer3_enable_update(void) {
+    u32 enable_state = A_eTimerEnable200F460;
+    u32 phase_addr = enable_state + 0x29;
+
+    if (LD8(phase_addr) == 8) {
+        ST8(enable_state + 0x28, 0);
+        ST8(phase_addr, 0);
+        return;
+    }
+
+    if (LD8(enable_state) != 0) {
+        u32 timer3_control = A_Timer3Control;
+        ST16(timer3_control, (u16)(LD16(timer3_control) | 0x80));
+    }
+}
+
+/* sio_timer3EnableUpdate(lr) -> nothing (r0-r2 are clobbered by the original) */
+Next sio_timer3EnableUpdate(void) {
+    timer3_enable_update();
+    RETURN_TO_CALLER();
+}
+
 /* ── timer_IsEnabled_8144CE0 ── */
 /* Returns the timer-enable byte: the byte at offset 1 of eTimerEnable200F460
  * (byte_200F461). Non-zero means timers are enabled. */
@@ -449,6 +769,30 @@ Next battle_getTimerEnableFlag(void) {
     TimerEnableRead read = read_timer_enable_flag((u8)R0);
     R0 = read.flag_value;
     R1 = read.table_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8144D18 ── */
+/* Read the byte at byte_200F440 (zero-extended). */
+static u32 read_byte_200F440(void) {
+    return LD8(A_byte_200F440);
+}
+
+/* sub_8144D18() -> r0 = byte at byte_200F440 */
+Next sub_8144D18(void) {
+    R0 = read_byte_200F440();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8144D24 ── */
+/* Read the byte at 0x0200F448 (bn6f byte_200F448). Its game meaning is not yet known. */
+static u32 read_byte_200F448(void) {
+    return LD8(A_byte_200F448);
+}
+
+/* sub_8144D24(lr) -> r0 */
+Next sub_8144D24(void) {
+    R0 = read_byte_200F448();
     RETURN_TO_CALLER();
 }
 
@@ -5089,6 +5433,105 @@ Next battle_smashApplyState(void) {
     R2  = res.r2;
     R3  = R8;
     R12 = res.r12;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FA14 ── */
+/* sub_814FA14: 0814FA14-0814FA88 THUMB, bn6f libs.s:26165
+ *
+ * Applies a 16-bit value to the entries of an object's table that are selected by
+ * a bit mask. The table has `count` entries (u8 at +0x08), each 0x50 bytes, starting
+ * at +0x2C. Bit i of the mask selects entry i. A selected entry is changed only if
+ * its active bit (0x80 in its first byte) is set. Then its low bits are set to 0x0C,
+ * and the value's high and low bytes are written at +0x0B and +0x0D.
+ *
+ * The word at +0x34 is a re-entrancy guard. It must hold ENTRY_GUARD_MAGIC or the
+ * function does nothing. While the walk runs it holds MAGIC + 1, and it is restored
+ * to MAGIC afterwards.
+ *
+ * Register results:
+ *   r0  = the saved return address (the original pops it into r0 before bx r0)
+ *   r1  = the last entry byte read, or the mask if no entry byte was read
+ *   r2  = value << 16 on the early-out path, else 0
+ *   r3  = the original r8 (the original pops its saved r8 into r3 on every path)
+ *   r12 = the 16-bit mask
+ *   flags = CMP(guard, MAGIC) on the early-out path, else CMP(0, 0)
+ */
+
+#define ENTRY_GUARD_MAGIC        0x68736D53u
+#define OBJ_GUARD_OFF            0x34
+#define OBJ_ENTRY_COUNT_OFF      0x08
+#define OBJ_ENTRY_BASE_OFF       0x2C
+#define ENTRY_STRIDE_sub_814FA14             0x50
+#define ENTRY_HI_OFF             0x0B
+#define ENTRY_LO_OFF             0x0D
+#define ENTRY_ACTIVE_BIT         0x80
+#define ENTRY_SET_BITS           0x0C
+
+typedef struct {
+    u32 r1;
+    u32 r2;
+    u32 r12;
+    u32 cmp_lhs;   /* operands of the last CMP, which set the flags */
+    u32 cmp_rhs;
+} EntryUpdateResult;
+
+static EntryUpdateResult apply_value_to_masked_entries(u32 obj, u32 mask_in, u32 value_in) {
+    EntryUpdateResult res;
+    u32 mask = mask_in & 0xFFFF;
+    u32 value = value_in & 0xFFFF;
+    u32 guard = LD32(obj + OBJ_GUARD_OFF);
+    u32 count, entry, bit, last_read, i;
+
+    /* Values when the guard is not set (the early-out path). */
+    res.r1 = mask;
+    res.r2 = value_in << 16;   /* the original shifts r2 left 16 and never shifts it back */
+    res.r12 = mask;
+    res.cmp_lhs = guard;       /* flags come from CMP guard, MAGIC */
+    res.cmp_rhs = ENTRY_GUARD_MAGIC;
+
+    if (guard != ENTRY_GUARD_MAGIC)
+        return res;
+
+    /* Mark the walk as in progress. */
+    ST32(obj + OBJ_GUARD_OFF, ENTRY_GUARD_MAGIC + 1);
+
+    count = LD8(obj + OBJ_ENTRY_COUNT_OFF);
+    entry = LD32(obj + OBJ_ENTRY_BASE_OFF);
+    last_read = mask;          /* r1 keeps the mask unless an entry byte is read */
+    bit = 1;
+
+    for (i = 0; i < count; i++) {
+        if (mask & bit) {
+            last_read = LD8(entry);
+            if (last_read & ENTRY_ACTIVE_BIT) {
+                ST8(entry + ENTRY_HI_OFF, (value >> 8) & 0xFF);
+                ST8(entry + ENTRY_LO_OFF, value & 0xFF);
+                ST8(entry, last_read | ENTRY_SET_BITS);
+            }
+        }
+        bit <<= 1;             /* 32-bit shift: wraps to 0 after 32 steps, as the register does */
+        entry += ENTRY_STRIDE_sub_814FA14;
+    }
+
+    /* Restore the guard. The last CMP compared 0 with 0 (this also holds when count was 0). */
+    ST32(obj + OBJ_GUARD_OFF, ENTRY_GUARD_MAGIC);
+    res.r1 = last_read;
+    res.r2 = 0;
+    res.cmp_lhs = 0;
+    res.cmp_rhs = 0;
+    return res;
+}
+
+/* sub_814FA14(r0 = object, r1 = mask, r2 = value) */
+Next sub_814FA14(void) {
+    EntryUpdateResult res = apply_value_to_masked_entries(R0, R1, R2);
+    R1 = res.r1;
+    R2 = res.r2;
+    R12 = res.r12;
+    R3 = R8;      /* pop {r3-r5} restores the caller's r8 into r3, then mov r8, r3 */
+    R0 = LR;      /* pop {r0}; bx r0: the saved return address is returned in r0 */
+    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 

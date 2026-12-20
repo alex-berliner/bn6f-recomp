@@ -41457,9 +41457,7 @@ static inline call_object_setAttack0_result_battle_startAiAttackA call_object_se
 
 /* battle_startAiAttackA: set up the AI attack state for one battle object.
  * battle_object (r5) is the AI's battle object; ai_vars (r7) is its AIAttackVars block. */
-static void start_ai_attack_a(u32 battle_object_addr, u32 ai_vars_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    AIAttackVars *ai_vars = G(AIAttackVars, ai_vars_addr);
+static void start_ai_attack_a(BattleObject *battle_object, AIAttackVars *ai_vars) {
     u32 difficulty_tier;
     u32 duration;
     u32 target_object;
@@ -41467,18 +41465,18 @@ static void start_ai_attack_a(u32 battle_object_addr, u32 ai_vars_addr) {
     call_sub_80F49F8_result boost;
 
     /* Store the AI difficulty tier, then clear the init flag. */
-    difficulty_tier = call_battle_getAiDifficultyTier_800FE36_battle_startAiAttackA(battle_object_addr).r0;
+    difficulty_tier = call_battle_getAiDifficultyTier_800FE36_battle_startAiAttackA((u32)(uintptr_t)battle_object).r0;
     ai_vars->AiDifficultyTier = (u8)difficulty_tier;
     ai_vars->InitFlag = 0;
 
     /* Load attack damage for slot 0 (the original passes r0 = 0). */
-    call_battle_aiLoadAttackDamage(0, battle_object_addr);
+    call_battle_aiLoadAttackDamage(0, (u32)(uintptr_t)battle_object);
 
     /* Attack duration, then the boost and timer/cycle values. */
-    duration = call_ai_getTierValueWithFlagBonus_80F49D4(battle_object_addr);
+    duration = call_ai_getTierValueWithFlagBonus_80F49D4((u32)(uintptr_t)battle_object);
     ai_vars->AttackDuration = (u16)duration;
 
-    boost = call_sub_80F49F8(battle_object_addr);
+    boost = call_sub_80F49F8((u32)(uintptr_t)battle_object);
     ai_vars->AttackBoost2 = (u8)boost.r0;
     ai_vars->TimerOrCycles = (u8)boost.r1;
 
@@ -41491,11 +41489,11 @@ static void start_ai_attack_a(u32 battle_object_addr, u32 ai_vars_addr) {
     ai_vars->TargetObjectPtr = target_object;
 
     /* Final step: object_setAttack0 with attack id 0x0A. Its results and flags are left as is. */
-    call_object_setAttack0_battle_startAiAttackA(0xA, battle_object_addr);
+    call_object_setAttack0_battle_startAiAttackA(0xA, (u32)(uintptr_t)battle_object);
 }
 
 Next battle_startAiAttackA(void) {
-    start_ai_attack_a(R5, R7);
+    start_ai_attack_a(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

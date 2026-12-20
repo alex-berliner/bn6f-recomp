@@ -6526,7 +6526,7 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
 /* Clear the battle buffer at dst: 0x3C0 bytes, zero-filled by ZeroFillByEightWords. */
 #define BATTLE_BUFFER_CLEAR_SIZE 0x3C0
 
-static void battle_clear_buffer(u32 dst) {
+void battle_clear_buffer(u32 dst) {
     call_ZeroFillByEightWords(dst, BATTLE_BUFFER_CLEAR_SIZE);
 }
 

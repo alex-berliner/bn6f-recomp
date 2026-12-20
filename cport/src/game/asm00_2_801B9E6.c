@@ -6371,9 +6371,8 @@ typedef struct {
 
 /* Roll the displayed HP of the first living opponent toward its real HP, and
  * pick the colour of the number. r1-r3 are returned unchanged where unused. */
-static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit_addr,
+static HpReadoutResult update_opponent_hp_readout(u32 readout, Toolkit *toolkit,
                                                   u32 r1, u32 r2, u32 r3) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     HpReadoutResult res;
     BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
     BattleObject *opponent = G(BattleObject, LD32((uintptr_t)battleState + oBattleState_AliveOpponentActors));
@@ -6454,7 +6453,7 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit_addr,
 
 /* battle_stepOpponentHpReadout_801D71A(r5 = HP readout object, r10 = toolkit) -> r0-r3, flags */
 Next battle_stepOpponentHpReadout_801D71A(void) {
-    HpReadoutResult res = update_opponent_hp_readout(R5, R10, R1, R2, R3);
+    HpReadoutResult res = update_opponent_hp_readout(R5, G(Toolkit, R10), R1, R2, R3);
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -7300,9 +7299,8 @@ typedef struct {
  * storing the two caller bytes beside it.  The first free slot wins; if the
  * object already owns a slot, or all four slots are taken, nothing is
  * written.  A successful claim pokes request bit 4 so the UI rebuilds. */
-static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object_addr)
+static AddStatusResult status_list_add(u32 param0, u32 param1, BattleObject *object)
 {
-    BattleObject *object = G(BattleObject, object_addr);
     AddStatusResult out;
     u32 slot = STATUS_LIST;
     u32 slots_left = STATUS_SLOTS;   /* the countdown the original keeps in r3 */
@@ -7311,7 +7309,7 @@ static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object_addr)
 
     while (LD8(slot + oStatus_Kind) != STATUS_KIND_FREE) {
         owner = LD32(slot + oStatus_Object);
-        if (owner == object_addr) {       /* the object already has a slot */
+        if (owner == (u32)(uintptr_t)object) {       /* the object already has a slot */
             duplicate = true;
             break;
         }
@@ -7341,7 +7339,7 @@ static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object_addr)
     ST8(slot + oStatus_Param1, param1);
     ST16(slot + oStatus_HP, object->HP);
     ST32(slot + oStatus_Unk10, 0x0B0B0B0B);
-    ST32(slot + oStatus_Object, object_addr);
+    ST32(slot + oStatus_Object, (u32)(uintptr_t)object);
     ST8(slot + oStatus_Unk08, 0);
     ST8(slot + oStatus_Unk09, 0);
 
@@ -7359,7 +7357,7 @@ static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object_addr)
  * callee's leftover r1/lr (which the GUEST_CALL already left in place),
  * and on the other paths both registers are simply unchanged. */
 Next battle_statusListClaimSlot_801DC7C(void) {
-    AddStatusResult out = status_list_add(R0, R1, R5);
+    AddStatusResult out = status_list_add(R0, R1, G(BattleObject, R5));
     R0 = out.added;
     R2 = out.r2;
     R3 = out.r3;

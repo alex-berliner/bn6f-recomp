@@ -12016,8 +12016,7 @@ Next sub_804CD3C(void) {
 /* Count down the object's step timer (+0x15). Each time it runs out, restart it
  * and step the counters in the Unk2009740 block: +3 goes up toward 0x10, and
  * while it does, +2 goes down toward 0. */
-static void step_unk2009740_counters(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void step_unk2009740_counters(u32 object, Toolkit *toolkit) {
     u8 timer = LD8(object + 0x15) - 1;
     ST8(object + 0x15, timer);
     if (timer != 0)
@@ -12038,6 +12037,6 @@ static void step_unk2009740_counters(u32 object, u32 toolkit_addr) {
 
 /* battle_stepBgBlendCounters_804CE3C(r5 = object, r10 = toolkit) */
 Next battle_stepBgBlendCounters_804CE3C(void) {
-    step_unk2009740_counters(R5, R10);
+    step_unk2009740_counters(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }

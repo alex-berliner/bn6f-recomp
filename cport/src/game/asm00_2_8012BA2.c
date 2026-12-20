@@ -2980,7 +2980,7 @@ Next initNaviStats203CCE0_8013846(void) {
 }
 
 /* ── GetNaviStats203CCE0Addr ── */
-/* Address of the NaviStats entry for index r0: index * oNaviStats_Size + eNaviStats203CCE0.
+/* Address of the NaviStats entry for the given index: index * sizeof(NaviStats) + eNaviStats203CCE0.
  * Returns both the product and the final address, because the original's last
  * flag-setting instruction is the ADD, so the flags come from product + base. */
 typedef struct {
@@ -2990,7 +2990,8 @@ typedef struct {
 
 static NaviStatsAddrResult navi_stats_addr_of(u32 index) {
     NaviStatsAddrResult result;
-    result.product = index * oNaviStats_Size;
+    /* The table is an array of NaviStats records, so the record size is the struct size. */
+    result.product = index * sizeof(NaviStats);
     result.addr = result.product + A_eNaviStats203CCE0;
     return result;
 }
@@ -3064,7 +3065,7 @@ static inline call_GetNaviStats203CCE0Addr_result call_GetNaviStats203CCE0Addr(u
 
 /* Read one byte from the table at the address returned by GetNaviStats203CCE0Addr,
  * at byte offset `index`. */
-static u32 navi_stats_203cce0_byte(u32 index) {
+u32 navi_stats_203cce0_byte(u32 index) {
     u32 table = call_GetNaviStats203CCE0Addr(0).r0;
     return LD8(table + index);
 }

@@ -31363,8 +31363,7 @@ typedef struct {
  * related object's alliance/direction flip. The callee's r6 and r7 are stored
  * as the disabler and chip ID. */
 static spawn_type5f_result spawn_type5f_object(u32 panel_x, u32 panel_y, u32 element,
-                                               u32 arg3, u32 arg4, u32 related_addr) {
-    BattleObject *related = G(BattleObject, related_addr);
+                                               u32 arg3, u32 arg4, BattleObject *related) {
     call_object_spawnType4_result_battle_spawnType5FObject spawned =
         call_object_spawnType4_battle_spawnType5FObject(0x5F, panel_y, element, arg3, arg4);
     u32 object = spawned.r5;
@@ -31376,7 +31375,7 @@ static spawn_type5f_result spawn_type5f_object(u32 panel_x, u32 panel_y, u32 ele
     out.r1 = panel_x;
     out.r2 = panel_y;
     out.r3 = element;
-    out.r5 = related_addr;
+    out.r5 = (u32)(uintptr_t)related;
 
     if (object == 0)
         return out;
@@ -31384,7 +31383,7 @@ static spawn_type5f_result spawn_type5f_object(u32 panel_x, u32 panel_y, u32 ele
     G(BattleObject, object)->PanelX = panel_x;
     G(BattleObject, object)->PanelY = panel_y;
     G(BattleObject, object)->Element = element;
-    G(BattleObject, object)->RelatedObject1Ptr = related_addr;
+    G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)related;
     out.r1 = related->AllianceAndDirectionFlip;
     G(BattleObject, object)->AllianceAndDirectionFlip = out.r1;
     G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
@@ -31398,7 +31397,7 @@ static spawn_type5f_result spawn_type5f_object(u32 panel_x, u32 panel_y, u32 ele
  *    panel X on failure; r2, r3 and r5 are restored to the popped values. */
 Next battle_spawnType5FObject(void) {
     spawn_type5f_result result =
-        spawn_type5f_object(R0, R1, R2, R3, R4, R5);
+        spawn_type5f_object(R0, R1, R2, R3, R4, G(BattleObject, R5));
 
     R0 = result.object;
     R1 = result.r1;
@@ -36212,26 +36211,24 @@ static DamageTickResult make_result(u32 r0, bool carry, bool overflow) {
 /* Optionally clear the element counter, then destroy the actor.
  * The last flag-setting instruction is the MOV of CUR_STATE_DESTROY, and
  * carry and overflow come from clearEntry. */
-static DamageTickResult retire_actor(u32 actor_addr, bool reset_counter) {
-    BattleObject *actor = G(BattleObject, actor_addr);
+static DamageTickResult retire_actor(BattleObject *actor, bool reset_counter) {
     if (reset_counter) {
-        ST32(LD32(actor_addr + oBattleObject_ExtraVars), 0);
+        ST32(LD32((u32)(uintptr_t)actor + oBattleObject_ExtraVars), 0);
     }
     call_clearEntryOfBattleStateBattleObjectList_800F656_result cleared =
-        call_clearEntryOfBattleStateBattleObjectList_800F656(actor_addr);
+        call_clearEntryOfBattleStateBattleObjectList_800F656((u32)(uintptr_t)actor);
     actor->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     return make_result(CUR_STATE_DESTROY, cleared.c, cleared.v);
 }
 
-static DamageTickResult periodic_element_damage_tick(u32 actor_addr) {
-    BattleObject *actor = G(BattleObject, actor_addr);
+static DamageTickResult periodic_element_damage_tick(BattleObject *actor) {
     call_battle_isBattleOver_result_battle_statePeriodicElementDamage over = call_battle_isBattleOver_battle_statePeriodicElementDamage();
     if (over.r0 != 0) {
-        return retire_actor(actor_addr, 1);
+        return retire_actor(actor, 1);
     }
 
     if (actor->HP == 0) {
-        return retire_actor(actor_addr, 0);
+        return retire_actor(actor, 0);
     }
 
     /* First timer: count down. Its flags come from timer - 1, so carry is set
@@ -36247,14 +36244,14 @@ static DamageTickResult periodic_element_damage_tick(u32 actor_addr) {
     u32 timer2_left = (u32)actor->Timer2 - 1u;
     actor->Timer2 = timer2_left;
     if (timer2_left == 0) {
-        return retire_actor(actor_addr, 1);
+        return retire_actor(actor, 1);
     }
 
     /* Find the nearest enemy. 0xFF means there is none. */
     call_battle_getNearestEnemyActorPos_result target =
-        call_battle_getNearestEnemyActorPos(actor_addr);
+        call_battle_getNearestEnemyActorPos((u32)(uintptr_t)actor);
     if (target.r0 == 0xFF) {
-        return retire_actor(target.r5, 1);
+        return retire_actor(G(BattleObject, target.r5), 1);
     }
 
     /* Spawn the elemental hit on the target and play its sound. */
@@ -36273,7 +36270,7 @@ static DamageTickResult periodic_element_damage_tick(u32 actor_addr) {
 
 Next battle_statePeriodicElementDamage(void) {
     u32 entry_r4 = R4, entry_r6 = R6;
-    DamageTickResult tick = periodic_element_damage_tick(R5);
+    DamageTickResult tick = periodic_element_damage_tick(G(BattleObject, R5));
     R0 = tick.r0;
     R4 = entry_r4;
     R6 = entry_r6;
@@ -40166,37 +40163,36 @@ static inline call_sub_80E8D92_result call_sub_80E8D92(u32 r2, u32 r3, u32 r5) {
  *   Spreads the panel effect one step: marks the filtered panels, clears the
  *   slot recorded in ExtraVars, then recomputes and stores the packed ExtraVars.
  *   Returns the stored packed value (the original leaves r0, r1, r3 as the callee left them). */
-static u32 panel_effect_spread_step(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 panel_effect_spread_step(BattleObject *object) {
     /* Mark the filtered panels unless the collect step reports nothing to do. */
-    if (call_object_collectFilteredPanelsToFlags(object_addr).r0 == 0)
-        call_battle_markFilteredPanelFlags(object_addr);
+    if (call_object_collectFilteredPanelsToFlags((u32)(uintptr_t)object).r0 == 0)
+        call_battle_markFilteredPanelFlags((u32)(uintptr_t)object);
 
     /* If a slot is recorded, clear its byte: group * 6 + slot + 0x64. */
-    u32 extraVars = LD32(object_addr + oBattleObject_ExtraVars);
+    u32 extraVars = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
     if (extraVars != 0) {
         u32 group = extraVars >> 4;
         u32 slot = extraVars & 7;
         u32 offset = group * 6 + slot + 0x64;
-        ST8(object_addr + offset, 0);
+        ST8((u32)(uintptr_t)object + offset, 0);
     }
 
     /* Recompute the spread state from the alliance-dependent parameters. */
     call_GetAllianceDependentPanelParamArgs_result_battle_stepPanelEffectSpread params =
-        call_GetAllianceDependentPanelParamArgs_battle_stepPanelEffectSpread(A_byte_80E8C34, object_addr);
+        call_GetAllianceDependentPanelParamArgs_battle_stepPanelEffectSpread(A_byte_80E8C34, (u32)(uintptr_t)object);
     call_sub_80E8D92_result spread =
-        call_sub_80E8D92(params.r2, params.r3, object_addr);
+        call_sub_80E8D92(params.r2, params.r3, (u32)(uintptr_t)object);
 
     /* Pack the result: (r1 << 4) + r0, stored back into ExtraVars. */
     u32 packed = (spread.r1 << 4) + spread.r0;
-    ST32(object_addr + oBattleObject_ExtraVars, packed);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, packed);
     return packed;
 }
 
 /* battle_stepPanelEffectSpread: r5 = battle object -> r2 = packed ExtraVars.
  * r0, r1, r3 are left as sub_80E8D92 leaves them. */
 Next battle_stepPanelEffectSpread(void) {
-    R2 = panel_effect_spread_step(R5);
+    R2 = panel_effect_spread_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

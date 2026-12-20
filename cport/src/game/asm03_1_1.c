@@ -2642,43 +2642,47 @@ Next chatbox_stackPop(void) {
 #define CHATBOX_END_MARK  0xE6   /* ends the used part of the list */
 #define CHATBOX_FREE_MARK 0xE5   /* marks a reclaimed (free) cell */
 
-/* r1: the last reclaimed cell's address, or the input offset if none were reclaimed.
- * buffer: the list base (r3 = base + offset). */
+enum {
+    CHATBOX_CELL_BYTES = 2       /* size of one list cell */
+};
+
+/* last_cell: the last reclaimed cell's address, or the list offset if none were reclaimed.
+ * list_address: the game address of the list. */
 typedef struct {
-    u32 r1;
-    u32 buffer;
+    u32 last_cell;
+    u32 list_address;
 } ChatboxTailResult;
 
-static ChatboxTailResult reclaim_free_list_tail(u32 base, u32 index, u32 offset) {
+/* Mark the unused cells at the tail of a chatbox list as free, down to the stored entry count. */
+static ChatboxTailResult reclaim_free_list_tail(const u8 *chatbox, u32 count_index, u8 *list,
+                                                u32 list_address, u32 list_offset) {
     ChatboxTailResult res;
-    u32 buffer = base + offset;
-    s32 limit = (s32)(LD8(base + index) << 1);
+    s32 limit = chatbox[count_index] << 1;   /* entry count, in bytes */
     s32 pos = 0;
-    u32 last_cell = offset;
+    u32 last_cell = list_offset;
 
-    /* Find the end marker, stepping over two bytes per cell. */
-    while (LD8(buffer + pos) != CHATBOX_END_MARK)
-        pos += 2;
+    /* Find the end marker, stepping one cell at a time. */
+    while (list[pos] != CHATBOX_END_MARK)
+        pos += CHATBOX_CELL_BYTES;
 
     /* Walk back from the end marker toward the limit. Empty (0x00) and
      * already-free cells are marked free; any other byte stops the walk. */
     while (pos >= limit) {
-        u8 byte = LD8(buffer + pos);
+        u8 byte = list[pos];
         if (byte == CHATBOX_END_MARK) {
-            pos -= 2;
-        } else if (byte == 0x00 || byte == CHATBOX_FREE_MARK) {
-            u32 cell = buffer + pos;
-            ST8(cell, CHATBOX_FREE_MARK);
-            ST8(cell + 1, CHATBOX_FREE_MARK);
-            last_cell = cell;
-            pos -= 2;
+            pos -= CHATBOX_CELL_BYTES;
+        } else if (byte == 0 || byte == CHATBOX_FREE_MARK) {
+            list[pos] = CHATBOX_FREE_MARK;
+            list[pos + 1] = CHATBOX_FREE_MARK;
+            last_cell = list_address + pos;
+            pos -= CHATBOX_CELL_BYTES;
         } else {
             break;
         }
     }
 
-    res.r1 = last_cell;
-    res.buffer = buffer;
+    res.last_cell = last_cell;
+    res.list_address = list_address;
     return res;
 }
 
@@ -2687,9 +2691,9 @@ static ChatboxTailResult reclaim_free_list_tail(u32 base, u32 index, u32 offset)
  * r4 and r6 are internal; the original's pop restores them on return,
  * so the adapter leaves them untouched. */
 Next chatbox_reclaimFreeListTail_803C0BE(void) {
-    ChatboxTailResult res = reclaim_free_list_tail(R5, R0, R1);
-    R1 = res.r1;
-    R3 = res.buffer;
+    ChatboxTailResult res = reclaim_free_list_tail(G(u8, R5), R0, G(u8, R5 + R1), R5 + R1, R1);
+    R1 = res.last_cell;
+    R3 = res.list_address;
     RETURN_TO_CALLER();
 }
 
@@ -4023,6 +4027,41 @@ Next GiveNaviCustPrograms(void) {
 
     R0 = give_navi_cust_programs(R0, R1, R2, R8, R9, R11, R12);
     R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── TakeNaviCustPrograms ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; } call_battleObject_findSlotByAlliance_803D148_result;
+/* register form: generated wrapper: battleObject_findSlotByAlliance_803D148 has no typed C interface yet */
+static inline call_battleObject_findSlotByAlliance_803D148_result call_battleObject_findSlotByAlliance_803D148(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_findSlotByAlliance_803D148);
+    return (call_battleObject_findSlotByAlliance_803D148_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r5, r6, r7; } call_TakeItem_result;
+/* register form: generated wrapper: TakeItem has no typed C interface yet */
+static inline call_TakeItem_result call_TakeItem(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TakeItem);
+    return (call_TakeItem_result){ R2, R3, R5, R6, R7 };
+}
+
+/* Take `count` NaviCust programs from the player's inventory.
+ * findSlotByAlliance_803D148 turns (program, variant) into the inventory item to remove.
+ * The count is held across that lookup and then handed to TakeItem.
+ * The registers the caller reads back are the ones the two callees leave behind. */
+static void take_navicust_programs(u32 program, u32 variant, u32 count) {
+    u32 item = call_battleObject_findSlotByAlliance_803D148(program, variant).r0;
+    call_TakeItem(item, count);
+}
+
+/* TakeNaviCustPrograms(r0 = program, r1 = variant, r2 = count) */
+Next TakeNaviCustPrograms(void) {
+    take_navicust_programs(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -6929,7 +6968,7 @@ Next sub_803EF60(void) {
 /* ── get_eLinkStateUnk38 ── */
 /* get_eLinkStateUnk38 (0803EF74): returns the word at offset 0x38 of the link state block.
  * The disassembly labels it eCamera.unk_88, so the field is a camera value stored in eLinkState. */
-static u32 get_link_state_unk38(void) {
+u32 get_link_state_unk38(void) {
     return LD32(A_eLinkState + 0x38);
 }
 

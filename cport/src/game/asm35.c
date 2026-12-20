@@ -66,3 +66,636 @@ Next submenu_spawnEStructRecordsFromTable(void) {
     spawn_submenu_estruct_records();
     RETURN_TO_CALLER();
 }
+
+/* ── submenu_initEntryTable ── */
+/* Shared body of the submenu entry-table setup, entered at loc_812EB9A.
+ *
+ * register form: loc_812EB9A is the middle of a routine, not a function with its
+ * own prologue. It expects r1, r2 and r4 to be loaded and the caller's r4-r7 and
+ * lr to be on the guest stack, and its epilogue pops that frame. No wrapper
+ * covers it, so the frame is built here.
+ *
+ * Porting note: the body of loc_812EB9A was not available for this conversion.
+ * This assumes GUEST_CALL can enter it and return when it pops the stacked lr. */
+static void enter_entry_table_body(u32 entryParam, u32 entrySize, u32 sourceData) {
+    u32 returnAddress = LR;
+
+    /* push {r4-r7, lr}; the shared epilogue pops these, so no SP += here */
+    SP -= 20;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, R7);
+    ST32(SP + 16, returnAddress);
+
+    R1 = entryParam;
+    R2 = entrySize;
+    R4 = sourceData;
+    GUEST_CALL(loc_812EB9A);
+
+    /* keep the adapter's return going to our own caller */
+    LR = returnAddress;
+}
+
+/* Set up the submenu's entry table from byte_812DABC (parameters 9 and 0x44). */
+static void submenu_init_entry_table(void) {
+    enter_entry_table_body(9, 0x44, A_byte_812DABC);
+}
+
+/* submenu_initEntryTable() -> r5 (left in place by the shared body) */
+Next submenu_initEntryTable(void) {
+    submenu_init_entry_table();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnTableEntryIfSlotFree_812EBB8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_getStructFrom2008450_result;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: e_spawnFromTableAndPlaceByAltY has no typed C interface yet */
+static inline void call_e_spawnFromTableAndPlaceByAltY(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(e_spawnFromTableAndPlaceByAltY);
+}
+
+/* Spawn the table entry at byte_812DACC (alt Y 0xB4) only when
+ * getStructFrom2008450(1) reports a free slot (Z set). */
+static void spawn_table_entry_if_slot_free(void) {
+    call_getStructFrom2008450_result slot = call_getStructFrom2008450(1);
+    if (!slot.z)
+        return;
+    call_e_spawnFromTableAndPlaceByAltY(A_byte_812DACC, 1, 0xB4);
+}
+
+/* battle_spawnTableEntryIfSlotFree_812EBB8: no register outputs. */
+Next battle_spawnTableEntryIfSlotFree_812EBB8(void) {
+    spawn_table_entry_if_slot_free();
+    RETURN_TO_CALLER();
+}
+
+/* ── e_spawnFromTableAndPlaceByAltY ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; } call_sprite_setCoordinates_result;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result call_sprite_setCoordinates(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result){ R3 };
+}
+
+/* e_spawnFromTableAndPlaceByAltY: 0812EBD8-0812EC04 THUMB, bn6f asm35.s:204
+ *
+ * Spawns the records from a table, looks up a struct by id, and if it exists
+ * moves its sprite to a Y coordinate chosen by alt_y: 0x34 when alt_y is 0x44,
+ * otherwise 0x44. Nothing is returned.
+ *
+ * The typed function has no guest-register side effects. The adapter restores
+ * r5, which the original pushes and pops, after the wrapper call overwrites it.
+ */
+static void spawn_from_table_and_place_by_alt_y(u32 record_table, u32 struct_id, u32 alt_y) {
+    call_battle_spawnEStructRecordsFromTable_80465A0(record_table);
+
+    call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY found = call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(struct_id);
+    if (found.z)
+        return;                          /* nothing found: the original's beq exits */
+
+    u32 entity = found.r1;
+    u32 y_coord;
+    if (alt_y == 0x44)
+        y_coord = 0x34;
+    else
+        y_coord = 0x44;
+
+    call_sprite_setCoordinates(alt_y, y_coord, entity);
+}
+
+/* e_spawnFromTableAndPlaceByAltY(r0 = record table, r1 = struct id, r2 = alt Y) */
+Next e_spawnFromTableAndPlaceByAltY(void) {
+    u32 entry_r5 = R5;                   /* the original pushes and pops r5 */
+    spawn_from_table_and_place_by_alt_y(R0, R1, R2);
+    R5 = entry_r5;                       /* undo the r5 write from the sprite_setCoordinates wrapper */
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_loadSelectedEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: submenu_getStatePtr has no typed C interface yet */
+static inline u32 call_submenu_getStatePtr_submenu_loadSelectedEntry(void) {
+    GUEST_CALL(submenu_getStatePtr);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_battle_setWindowStateIfInUse_811BC00_result_submenu_loadSelectedEntry;
+/* register form: generated wrapper: battle_setWindowStateIfInUse_811BC00 has no typed C interface yet */
+static inline call_battle_setWindowStateIfInUse_811BC00_result_submenu_loadSelectedEntry call_battle_setWindowStateIfInUse_811BC00_submenu_loadSelectedEntry(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(battle_setWindowStateIfInUse_811BC00);
+    return (call_battle_setWindowStateIfInUse_811BC00_result_submenu_loadSelectedEntry){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Look up the selected submenu entry and load its window state.
+ * The entry index is the sum of two 16-bit fields in the submenu state;
+ * each table slot is 4 bytes, and the entry's first halfword is the window id. */
+static void load_selected_entry(void) {
+    u32 state = call_submenu_getStatePtr_submenu_loadSelectedEntry();
+    u32 slot = (u32)LD16(state + 0x20) + (u32)LD16(state + 0x24);
+    u16 window_id = LD16(A_word_2023FA0 + slot * 4);
+    call_battle_setWindowStateIfInUse_811BC00_submenu_loadSelectedEntry(window_id, 0, 9, slot);
+}
+
+/* submenu_loadSelectedEntry: no arguments; the callee's results and flags are left in place. */
+Next submenu_loadSelectedEntry(void) {
+    load_selected_entry();
+    RETURN_TO_CALLER();
+}
+
+/* ── battleSetSelectedWindow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r4; } call_battle_setWindowStateIfInUse_811BC00_result;
+/* register form: generated wrapper: battle_setWindowStateIfInUse_811BC00 has no typed C interface yet */
+static inline call_battle_setWindowStateIfInUse_811BC00_result call_battle_setWindowStateIfInUse_811BC00(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(battle_setWindowStateIfInUse_811BC00);
+    return (call_battle_setWindowStateIfInUse_811BC00_result){ R1, R2, R4 };
+}
+
+/* battleSetSelectedWindow: selects a window by index. The index is the low 15 bits
+ * of r0. The callee is called with that index, the original r2 as its second
+ * argument, the original r1 as its third, and 0 as its fourth. The result is the
+ * masked index, which the original leaves in r0. */
+static u32 set_selected_window(u32 window_bits, u32 arg_r1, u32 arg_r2) {
+    u32 window = window_bits & 0x7FFF;
+    call_battle_setWindowStateIfInUse_811BC00(window, arg_r2, arg_r1, 0);
+    return window;
+}
+
+/* 0812EC2C: battleSetSelectedWindow(r0 = window, r1, r2) -> r0 */
+Next battleSetSelectedWindow(void) {
+    R0 = set_selected_window(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812ECAC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 submenu_state_address(void);
+/* generated wrapper: submenu_getStatePtr calls its typed function submenu_state_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getStatePtr(void) {
+    return submenu_state_address();
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r6, r8, r9, r10, r12; } call_menu_adjustCursorOrValue_811F7F8_result;
+/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
+static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
+    return (call_menu_adjustCursorOrValue_811F7F8_result){ R0, R1, R2, R3, R4, R6, R8, R9, R10, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_submenu_renderSelectedWindow_result;
+/* register form: generated wrapper: submenu_renderSelectedWindow has no typed C interface yet */
+static inline call_submenu_renderSelectedWindow_result call_submenu_renderSelectedWindow(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_renderSelectedWindow);
+    return (call_submenu_renderSelectedWindow_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r2, r5, r7; } call_submenu_getScrollStep_result;
+/* register form: generated wrapper: submenu_getScrollStep has no typed C interface yet */
+static inline call_submenu_getScrollStep_result call_submenu_getScrollStep(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(submenu_getScrollStep);
+    return (call_submenu_getScrollStep_result){ R0, R2, R5, R7 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result call_IsButtonPressed(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R10 };
+}
+
+/* sub_812ECAC (0812ECAC): submenu tick. Latches the cursor, applies cursor/value
+ * input while the menu is open, then handles B (cancel) and A (confirm). */
+
+/* Low-sensitivity held buttons, read through the toolkit (r10 is always A_eToolkit). */
+static u32 held_low_sensitivity(void) {
+    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+    return LD16(joypad + oJoypad_LowSensitivityHeld);
+}
+
+/* input_r2 is the caller's r2 and item is the caller's r5. The render call returns
+ * r5 and r7, and the original keeps using those values, so the code does too. */
+static void submenu_tick(u32 input_r2, u32 item) {
+    u32 state = call_submenu_getStatePtr();
+    u32 r2 = input_r2;
+    u32 result = 0;   /* written to item+0x26; selects the sound */
+
+    /* Latch the current cursor position. */
+    ST16(state + 0x22, LD16(state + 0x20));
+    ST16(state + 0x26, LD16(state + 0x24));
+
+    if (LD16(state + 0x1E) != 0) {
+        u32 scroll_step = 0;
+
+        call_menu_adjustCursorOrValue_811F7F8_result menu =
+            call_menu_adjustCursorOrValue_811F7F8(held_low_sensitivity(), 6, 0, 0, state);
+        r2 = menu.r2;
+        if (menu.r0 != 0) {
+            call_submenu_renderSelectedWindow_result render =
+                call_submenu_renderSelectedWindow(item);
+            scroll_step = render.r4;
+            r2 = render.r2;
+            item = render.r5;
+            state = render.r7;
+        }
+
+        /* Advance the scroll step unless it is already at its limit (0x0C). */
+        if (LD8(state + 0x0C) != 0x0C) {
+            call_submenu_getScrollStep_result scroll = call_submenu_getScrollStep(scroll_step);
+            ST8(state + 0x0C, scroll.r0);
+            r2 = scroll.r2;
+        }
+
+        ST16(state + 0x3E, LD16(state + 0x24));
+        ST16(state + 0x3C, LD16(state + 0x20));
+    }
+
+    /* B cancels. Otherwise A confirms, and a flagged item behaves like a cancel. */
+    if (!call_IsButtonPressed(JOYPAD_B).z) {
+        ST8(item + 0x1B, LD8(item + 0x1B) | 1);
+        result = 8;
+    } else {
+        if (call_IsButtonPressed(JOYPAD_A).z)
+            return;                       /* neither button pressed */
+        result = 4;
+        if (LD8(item + 0x11) != 0) {
+            ST8(item + 0x1B, LD8(item + 0x1B) | 1);
+            result = 8;
+        }
+    }
+
+    ST16(item + 0x26, result);
+    call_PlaySoundEffect(result == 4 ? 0x81 : 0x83, r2);
+}
+
+/* sub_812ECAC: r2 = input, r5 = item. The original pops r5 back to its entry value
+ * on every return path, so the adapter restores it. No register results. */
+Next sub_812ECAC(void) {
+    u32 item = R5;
+    submenu_tick(R2, item);
+    R5 = item;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_getStatePtr ── */
+/* Returns the address of the submenu state block (unk_2037780).
+ * The original loads this constant from a literal pool and returns it in r0. */
+u32 submenu_state_address(void) {
+    return A_unk_2037780;
+}
+
+/* submenu_getStatePtr(lr) -> r0 */
+Next submenu_getStatePtr(void) {
+    R0 = submenu_state_address();
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_getSelectedTile ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 submenu_state_address(void);
+/* generated wrapper: submenu_getStatePtr calls its typed function submenu_state_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getStatePtr_submenu_getSelectedTile(void) {
+    return submenu_state_address();
+}
+
+/* submenu_getSelectedTile: returns the 16-bit tile entry for the current selection with bit 15 set.
+ * The index is the sum of the state fields at +0x24 and +0x20; each entry is 4 bytes apart. */
+#define SUBMENU_TILE_FLAG 0x8000u
+
+static u32 selected_tile_value(void) {
+    u32 state = call_submenu_getStatePtr_submenu_getSelectedTile();
+    u32 index = (u32)LD16(state + 0x24) + (u32)LD16(state + 0x20);
+    u32 entry = A_word_2023FA0 + index * 4;
+    return (u32)LD16(entry) | SUBMENU_TILE_FLAG;
+}
+
+/* submenu_getSelectedTile(-) -> r0 */
+Next submenu_getSelectedTile(void) {
+    R0 = selected_tile_value();
+    RETURN_TO_CALLER();
+}
+
+/* ── t3_renderTextByWindowId ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_t3_renderIndexedText_result;
+/* register form: generated wrapper: t3_renderIndexedText has no typed C interface yet */
+static inline call_t3_renderIndexedText_result call_t3_renderIndexedText(u32 r2, u32 r3, u32 r4) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(t3_renderIndexedText);
+    return (call_t3_renderIndexedText_result){ R0, R5 };
+}
+
+/* t3_renderTextByWindowId: 0812EDFC-0812EE20 THUMB, bn6f asm35.s:533 */
+
+/* Result of the text render: r0 and r5 come from the callee, r4 is the caller's own value. */
+struct TextRenderResult {
+    u32 r0;
+    u32 r4;
+    u32 r5;
+};
+
+/* Render the text whose id indexes the table of text pointers, into the window
+ * derived from the position argument. savedR4 is the caller's r4, which the
+ * original restores on return. */
+static struct TextRenderResult render_text_by_window(u32 position, u32 textId, u32 savedR4) {
+    /* Each table entry is 4 bytes wide. */
+    u32 tableOffset = textId << 2;
+    /* Window index: (position - 0x90) / 4, as an unsigned shift. */
+    u32 windowIndex = (position - 0x90) >> 2;
+    /* Pointer to the text data for this id. */
+    u32 textData = LD32(A_off_812EE18 + tableOffset);
+
+    call_t3_renderIndexedText_result rendered = call_t3_renderIndexedText(textData, 0xA, windowIndex);
+
+    struct TextRenderResult result;
+    result.r0 = rendered.r0;
+    result.r4 = savedR4;
+    result.r5 = rendered.r5;
+    return result;
+}
+
+/* t3_renderTextByWindowId(r0 = position, r1 = text id) -> r0, r4, r5 */
+Next t3_renderTextByWindowId(void) {
+    struct TextRenderResult result = render_text_by_window(R0, R1, R4);
+    R0 = result.r0;
+    R4 = result.r4;
+    R5 = result.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812EE78 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_call_sub_3005EBA_result;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result){ R1, R2 };
+}
+
+/* Reads the table at byte_812EEBC: words [index] and [index+2] become the first
+ * two arguments of sub_3005EBA, followed by the fixed values 2, 0, 8, 2.
+ * The original also computed r7 = r4 + (8 - LD16(r5 + 0x30)) for index != 0,
+ * but pop {r4-r7,pc} restores r7 afterwards, so that value is discarded and
+ * the computation is omitted. */
+static void draw_table_pair(u32 index) {
+    u32 first_word = LD32(A_byte_812EEBC + index * 4);
+    u32 second_word = LD32(A_byte_812EEBC + (index + 2) * 4);
+    call_call_sub_3005EBA(first_word, second_word, 2, 0, 8, 2);
+}
+
+/* sub_812EE78(r0 = index) -> r1, r2 from sub_3005EBA (left in place by the call).
+ * r4 and r5 are set as arguments by the call, so they are restored to their entry
+ * values here, as the original's pop does. */
+Next sub_812EE78(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    draw_table_pair(R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_getScrollStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 submenu_state_address(void);
+/* generated wrapper: submenu_getStatePtr calls its typed function submenu_state_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getStatePtr_submenu_getScrollStep(void) {
+    return submenu_state_address();
+}
+
+/* submenu_getScrollStep: 0812EEEC-0812EF20 THUMB, bn6f asm35.s:661
+ *
+ * Picks a scroll step from the submenu state at 0x24 (cur) and 0x26 (dst).
+ *   r1 != 0                   -> SCROLL_STEP_MAX
+ *   |cur - dst| == 6          -> SCROLL_STEP_MAX
+ *   cur == dst                -> SCROLL_STEP_NONE
+ *   cur > dst                 -> SCROLL_STEP_ABOVE
+ *   cur < dst                 -> SCROLL_STEP_BELOW
+ * The original also leaves |cur - dst| in r2, or the entry r2 when r1 != 0.
+ * Field names cur/dst are provisional.
+ */
+
+#define SCROLL_STEP_NONE   0
+#define SCROLL_STEP_BELOW  4   /* cur < dst */
+#define SCROLL_STEP_ABOVE  8   /* cur > dst */
+#define SCROLL_STEP_MAX    0xC
+#define SCROLL_DELTA_MAX   6   /* |cur - dst| that forces SCROLL_STEP_MAX */
+
+typedef struct {
+    u32 step;       /* returned in r0 */
+    u32 abs_delta;  /* returned in r2 */
+} ScrollStepResult;
+
+static ScrollStepResult scroll_step_for(u32 r1, u32 r2_in) {
+    ScrollStepResult res;
+    u32 state = call_submenu_getStatePtr_submenu_getScrollStep();
+
+    /* A nonzero r1 always gives the maximum step and leaves r2 unchanged. */
+    if (r1 != 0) {
+        res.step = SCROLL_STEP_MAX;
+        res.abs_delta = r2_in;
+        return res;
+    }
+
+    u32 cur = LD16(state + 0x24);
+    u32 dst = LD16(state + 0x26);
+
+    s32 delta = (s32)cur - (s32)dst;
+    u32 abs_delta;
+    if (delta < 0)
+        abs_delta = (u32)(-delta);
+    else
+        abs_delta = (u32)delta;
+    res.abs_delta = abs_delta;
+
+    if (abs_delta == SCROLL_DELTA_MAX) {
+        res.step = SCROLL_STEP_MAX;
+    } else if (cur == dst) {
+        res.step = SCROLL_STEP_NONE;
+    } else if ((s32)cur > (s32)dst) {
+        res.step = SCROLL_STEP_ABOVE;
+    } else {
+        res.step = SCROLL_STEP_BELOW;
+    }
+    return res;
+}
+
+/* r4-r7 are restored by the original's pop, so this adapter never writes them. */
+Next submenu_getScrollStep(void) {
+    ScrollStepResult res = scroll_step_for(R1, R2);
+    R0 = res.step;
+    R2 = res.abs_delta;
+    RETURN_TO_CALLER();
+}
+
+/* ── renderTextWindowToBg ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void fill_text_window_tilemap(void);
+/* generated wrapper: t3_fillTextWindowTilemap calls its typed function fill_text_window_tilemap directly (C values, no guest registers) */
+static inline void call_t3_fillTextWindowTilemap(void) {
+    fill_text_window_tilemap();
+}
+
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline void call_CopyBackgroundTiles_renderTextWindowToBg(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+}
+
+/* renderTextWindowToBg: draws the text window into BG tiles and tilemap.
+ * Callee wrappers overwrite r4-r7, so the entry values are passed in and returned. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} SavedRegs;
+
+static SavedRegs render_text_window(u32 window, u32 r4, u32 r5, u32 r6, u32 r7) {
+    /* Render the window text graphics. */
+    call_renderTextGfx_8045F8C(A_unk_2025070, window, A_byte_201B200, 0x600B800,
+                               10, 3, A_textFontGlyphTiles_86A5D60, 0);
+    /* Clear and fill the window tilemap. */
+    call_t3_fillTextWindowTilemap();
+    /* Copy the window tile block into the background. */
+    call_CopyBackgroundTiles_renderTextWindowToBg(3, 0xD, 3, A_unk_2025A70, 10, 6);
+
+    /* The original pops r4-r7 from its stack frame, so the entry values come back. */
+    SavedRegs kept = { r4, r5, r6, r7 };
+    return kept;
+}
+
+Next renderTextWindowToBg(void) {
+    SavedRegs kept = render_text_window(R0, R4, R5, R6, R7);
+    R4 = kept.r4;
+    R5 = kept.r5;
+    R6 = kept.r6;
+    R7 = kept.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── t3_fillTextWindowTilemap ── */
+/* Text window tilemap fill: unk_2025A70 receives consecutive tile numbers from 0x21C0.
+ * Three blocks of 0x28 bytes each. Within a block, column c writes a tile at byte
+ * offset 2*c and another at 2*c + 0x14, so each block covers 40 bytes. */
+#define TEXT_WINDOW_TILEMAP        A_unk_2025A70
+#define TEXT_WINDOW_FIRST_TILE     0x21C0
+#define TEXT_WINDOW_BLOCK_STRIDE   0x28
+#define TEXT_WINDOW_BLOCK_LIMIT    0x78
+#define TEXT_WINDOW_LOWER_OFFSET   0x14
+#define TEXT_WINDOW_COLUMNS        10
+
+void fill_text_window_tilemap(void) {
+    u16 tile = TEXT_WINDOW_FIRST_TILE;
+    for (u32 block = 0; block < TEXT_WINDOW_BLOCK_LIMIT; block += TEXT_WINDOW_BLOCK_STRIDE) {
+        for (u32 col = 0; col < TEXT_WINDOW_COLUMNS; col++) {
+            u32 upper = TEXT_WINDOW_TILEMAP + block + col * 2;
+            ST16(upper, tile);
+            tile++;
+            ST16(upper + TEXT_WINDOW_LOWER_OFFSET, tile);
+            tile++;
+        }
+    }
+}
+
+/* t3_fillTextWindowTilemap: no inputs beyond lr, no outputs. Callers pass nothing
+ * and read nothing back. Stack save/restore is handled by the typed function. */
+Next t3_fillTextWindowTilemap(void) {
+    fill_text_window_tilemap();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812EFD4 ── */
+/* sub_812EFD4: a bare register save/restore and return. The original pushes r4-r7 and lr,
+ * then pops r4-r7 and returns to lr, so all four registers come back unchanged.
+ * Nothing is computed, so there is nothing to write back to the outputs. */
+static void restore_saved_registers_and_return(void) {
+    /* The saved registers are already preserved; the caller's return address is in LR. */
+}
+
+/* sub_812EFD4(lr) -> r4 r5 r6 r7 (unchanged) */
+Next sub_812EFD4(void) {
+    restore_saved_registers_and_return();
+    RETURN_TO_CALLER();
+}

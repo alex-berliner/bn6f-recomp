@@ -6258,19 +6258,17 @@ static inline void call_sub_801FE64(void) {
 }
 
 /* Set the battle state index to 4 and clear the phase/init halfword. */
-static void enter_state4(u32 battleState_addr) {
-    BattleState *battleState = G(BattleState, battleState_addr);
+static void enter_state4(BattleState *battleState) {
     battleState->Index_01 = 4;
     battleState->StatePhaseAndInitFlag = 0;
 }
 
 /* Wait for the link sub-phase to finish, then move the battle state on to state 4.
  * battleState is the guest address of the battle state struct (r5 on entry). */
-static void battle_stepSubstateToState4(u32 battleState_addr) {
-    BattleState *battleState = G(BattleState, battleState_addr);
+static void battle_stepSubstateToState4(BattleState *battleState) {
     /* Sub-phase not finished yet: just advance to state 4. */
     if (call_battle_getSubstateFinishedFlag_801FE5E().r0 == 0) {
-        enter_state4(battleState_addr);
+        enter_state4(battleState);
         return;
     }
 
@@ -6294,13 +6292,13 @@ static void battle_stepSubstateToState4(u32 battleState_addr) {
         call_link_resetHardwareAndClearLinkBuffers_81440D8();
     u32 resetBattleState = reset.r5;
     call_sub_801FE64();
-    enter_state4(resetBattleState);
+    enter_state4(G(BattleState, resetBattleState));
 }
 
 /* battle_stepSubstateToState4_8007C14: r5 = battle state pointer.
  * inputs: r4 r5 lr; outputs: r2 r3 r5 r6 r7 */
 Next battle_stepSubstateToState4_8007C14(void) {
-    battle_stepSubstateToState4(R5);
+    battle_stepSubstateToState4(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

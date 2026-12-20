@@ -1293,8 +1293,7 @@ typedef struct {
 
 /* Deduct `amount` from the battle object's alliance total. If that alliance is the one
  * played on this console, also take the bugfrags from the player's own stock. */
-static SpendBugfragsResult spend_alliance_bugfrags(u32 amount, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static SpendBugfragsResult spend_alliance_bugfrags(u32 amount, BattleObject *object) {
     SpendBugfragsResult result;
     u32 slot = A_battleAllianceLists + (u32)object->Alliance * 4;
     u32 remaining = LD32(slot) - amount;
@@ -1324,7 +1323,7 @@ static SpendBugfragsResult spend_alliance_bugfrags(u32 amount, u32 object_addr) 
 
 /* battle_spendAllianceBugfrags_800F4B2(r0 = bugfrag amount, r5 = battle object) -> r3, C, V */
 Next battle_spendAllianceBugfrags_800F4B2(void) {
-    SpendBugfragsResult result = spend_alliance_bugfrags(R0, R5);
+    SpendBugfragsResult result = spend_alliance_bugfrags(R0, G(BattleObject, R5));
     R3 = result.r3;
     SET_FLAGS_ADD(result.flag_a, result.flag_b);
     RETURN_TO_CALLER();

@@ -4395,8 +4395,7 @@ typedef struct {
  * pointer left in r6/r7 by the spawner. The first collision data byte is set to 1.
  * panelY, element, spawnZ and params are also handed to the spawner. */
 static Type6SpawnResult spawn_type6_object(u32 panelX, u32 panelY, u32 element,
-                                           u32 spawnZ, u32 params, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                           u32 spawnZ, u32 params, BattleObject *parent) {
     call_object_spawnType1_result_battle_spawnType6Object spawned =
         call_object_spawnType1_battle_spawnType6Object(TYPE6_OBJECT_INDEX, panelY, element, spawnZ, params);
     u32 object = spawned.r5;
@@ -4406,14 +4405,14 @@ static Type6SpawnResult spawn_type6_object(u32 panelX, u32 panelY, u32 element,
     result.r1 = panelX;
     result.panelY = panelY;
     result.element = element;
-    result.parent = parent_addr;
+    result.parent = (u32)(uintptr_t)parent;
     result.lastFlagValue = object;
 
     if (object != 0) {
         G(BattleObject, object)->PanelX = panelX;
         G(BattleObject, object)->PanelY = panelY;
         G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+        G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
         G(BattleObject, object)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
         G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
         G(BattleObject, object)->CollisionDataPtr = spawned.r7;
@@ -4428,7 +4427,7 @@ static Type6SpawnResult spawn_type6_object(u32 panelX, u32 panelY, u32 element,
 /* battle_spawnType6Object(r0 = panel X, r1 = panel Y, r2 = element, r3 = z,
  * r4 = params, r5 = parent) -> r0 = new object or 0 */
 Next battle_spawnType6Object(void) {
-    Type6SpawnResult result = spawn_type6_object(R0, R1, R2, R3, R4, R5);
+    Type6SpawnResult result = spawn_type6_object(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = result.object;
     R1 = result.r1;
     R2 = result.panelY;
@@ -9590,8 +9589,7 @@ typedef struct {
 /* Every 15 frames, move the object's target column (Param2) one step against
  * its front direction. The action ends once the column reaches the object's own
  * panel column or leaves the field. */
-static StepAdvanceColumnResult step_advance_column(u32 obj_addr, u32 r1) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static StepAdvanceColumnResult step_advance_column(BattleObject *obj, u32 r1) {
     StepAdvanceColumnResult result;
     u32 timer;
     u32 column;
@@ -9613,9 +9611,9 @@ static StepAdvanceColumnResult step_advance_column(u32 obj_addr, u32 r1) {
         return result;
     }
 
-    call_sub_80BA238(obj->Param2, obj_addr);
+    call_sub_80BA238(obj->Param2, (u32)(uintptr_t)obj);
 
-    u32 direction = call_object_getFrontDirection_battle_stepAdvanceColumn(obj_addr).r0;
+    u32 direction = call_object_getFrontDirection_battle_stepAdvanceColumn((u32)(uintptr_t)obj).r0;
     column = obj->Param2 - direction;
     obj->Param2 = column;
 
@@ -9645,7 +9643,7 @@ static StepAdvanceColumnResult step_advance_column(u32 obj_addr, u32 r1) {
 
 /* battle_stepAdvanceColumn(r5 = battle object) */
 Next battle_stepAdvanceColumn(void) {
-    StepAdvanceColumnResult result = step_advance_column(R5, R1);
+    StepAdvanceColumnResult result = step_advance_column(G(BattleObject, R5), R1);
     R0 = result.value;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmpLeft, result.cmpRight);
@@ -12375,8 +12373,7 @@ typedef struct {
 /* Battle object state: show animation 4 for two frames, then turn off
  * the object's collision and move it to the destroy state.
  * The secondary value is returned unchanged unless this frame writes it. */
-static Anim4DestroyResult anim4_then_destroy(u32 object_addr, u32 previousSecondary) {
-    BattleObject *object = G(BattleObject, object_addr);
+static Anim4DestroyResult anim4_then_destroy(BattleObject *object, u32 previousSecondary) {
     Anim4DestroyResult result = { 0, previousSecondary, 0, false };
 
     if (object->CurPhase == 0) {
@@ -12410,7 +12407,7 @@ static Anim4DestroyResult anim4_then_destroy(u32 object_addr, u32 previousSecond
 /* register form: C and V are outputs that stay untouched on the setup frame and
  * come from the timer subtraction otherwise, so setting them must be conditional */
 Next battle_stateAnim4ThenDestroy(void) {
-    Anim4DestroyResult result = anim4_then_destroy(R5, R1);
+    Anim4DestroyResult result = anim4_then_destroy(G(BattleObject, R5), R1);
     if (result.ticked)
         SET_FLAGS_CMP(result.timerBefore, 1);
     R0 = result.lastWritten;
@@ -13397,8 +13394,7 @@ typedef struct {
 } PanelStepResult;
 
 /* All collected panels are handled (or there were none): move to the next action. */
-static void finish_panel_step(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void finish_panel_step(BattleObject *obj) {
     obj->CurAction = PANEL_NEXT_ACTION;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
@@ -13406,15 +13402,14 @@ static void finish_panel_step(u32 obj_addr) {
 /* Collect the panels matching the alliance mask on the first frame, then apply
  * them one at a time with a delay between each. Param2 holds the number of
  * panels, Param3 the index of the next one. */
-static PanelStepResult process_collected_panels(u32 obj_addr, u32 r1, u32 r3) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static PanelStepResult process_collected_panels(BattleObject *obj, u32 r1, u32 r3) {
     PanelStepResult result;
     result.r1 = r1;
 
     if (obj->PhaseInitialized == 0) {
         obj->PhaseInitialized = PANEL_PHASE_RUNNING;
         call_battle_collectPanelsByAllianceMask_result collected =
-            call_battle_collectPanelsByAllianceMask(obj_addr);
+            call_battle_collectPanelsByAllianceMask((u32)(uintptr_t)obj);
         u32 count = collected.r0;
 
         result.r0 = 0;
@@ -13424,7 +13419,7 @@ static PanelStepResult process_collected_panels(u32 obj_addr, u32 r1, u32 r3) {
         result.cmpRhs = collected.v ? (collected.c ? 1u : 0xFFFFFFFFu) : (collected.c ? 0u : 1u);
 
         if (count == 0) {
-            finish_panel_step(obj_addr);
+            finish_panel_step(obj);
         } else {
             obj->Param2 = count;
             obj->Param3 = 0;
@@ -13444,7 +13439,7 @@ static PanelStepResult process_collected_panels(u32 obj_addr, u32 r1, u32 r3) {
         return result;
     }
 
-    call_battle_applyCollectedPanelEntry(obj->Param3, r3, obj_addr);
+    call_battle_applyCollectedPanelEntry(obj->Param3, r3, (u32)(uintptr_t)obj);
 
     u32 nextIndex = obj->Param3 + 1;
     obj->Param3 = nextIndex;
@@ -13455,7 +13450,7 @@ static PanelStepResult process_collected_panels(u32 obj_addr, u32 r1, u32 r3) {
 
     if ((s32)nextIndex >= (s32)count) {
         result.r0 = 0;
-        finish_panel_step(obj_addr);
+        finish_panel_step(obj);
     } else {
         result.r0 = PANEL_ENTRY_DELAY;
         obj->Timer = PANEL_ENTRY_DELAY;
@@ -13465,7 +13460,7 @@ static PanelStepResult process_collected_panels(u32 obj_addr, u32 r1, u32 r3) {
 
 /* battle_stepProcessCollectedPanels(r5 = battle object, r3 passed on to the panel entry) */
 Next battle_stepProcessCollectedPanels(void) {
-    PanelStepResult result = process_collected_panels(R5, R1, R3);
+    PanelStepResult result = process_collected_panels(G(BattleObject, R5), R1, R3);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
@@ -33412,12 +33407,11 @@ static TimedExpireResult timed_expire_result(u32 r0, bool carry, bool overflow) 
 }
 
 /* Battle object state: hold animation 4 for 3 frames, then hide the object and destroy it. */
-static TimedExpireResult battle_state_timed_expire(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static TimedExpireResult battle_state_timed_expire(BattleObject *object) {
     /* First frame of this phase: set the animation and start the countdown */
     if (object->PhaseInitialized == 0) {
         object->CurAnim = CUR_ANIM_DESPAWN;
-        call_battle_resetObjectPhaseCounter_80B8E58_battle_stateTimedExpire(LD32(object_addr + oBattleObject_ExtraVars + 4));
+        call_battle_resetObjectPhaseCounter_80B8E58_battle_stateTimedExpire(LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 4));
         object->Timer = BATTLE_OBJECT_TIMER_STEP_WAIT;
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
@@ -33431,7 +33425,7 @@ static TimedExpireResult battle_state_timed_expire(u32 object_addr) {
     object->Flags = object->Flags & ~2u;
 
     /* Clear the byte that ExtraVars points to, if there is one */
-    u32 linkedByte = LD32(object_addr + oBattleObject_ExtraVars);
+    u32 linkedByte = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
     if (linkedByte != 0)
         ST8(linkedByte, 0);
 
@@ -33439,7 +33433,7 @@ static TimedExpireResult battle_state_timed_expire(u32 object_addr) {
     call_unpackVerActorTyAndAIIdx_800F29C_result_battle_stateTimedExpire actor =
         call_unpackVerActorTyAndAIIdx_800F29C_battle_stateTimedExpire(object->NameID);
     call_battle_runObjectTeardownByNameID_result_battle_stateTimedExpire teardown =
-        call_battle_runObjectTeardownByNameID_battle_stateTimedExpire(actor.r0, actor.r1, object_addr);
+        call_battle_runObjectTeardownByNameID_battle_stateTimedExpire(actor.r0, actor.r1, (u32)(uintptr_t)object);
     ST32(teardown.r5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
 
     return timed_expire_result(CUR_STATE_DESTROY, teardown.c, teardown.v);
@@ -33447,7 +33441,7 @@ static TimedExpireResult battle_state_timed_expire(u32 object_addr) {
 
 /* battle_stateTimedExpire(r5 = battle object) -> r0, flags */
 Next battle_stateTimedExpire(void) {
-    TimedExpireResult result = battle_state_timed_expire(R5);
+    TimedExpireResult result = battle_state_timed_expire(G(BattleObject, R5));
     R0 = result.r0;
     SET_FLAGS_ADD(result.addLhs, result.addRhs);   /* C and V */
     SET_FLAGS_NZ(R0);                              /* N and Z follow r0 */
@@ -51359,19 +51353,18 @@ typedef struct {
 
 /* Battle object step: appear on the destination panel, wait 3 frames, then move to phase 0x10.
  * params points to the action's data; its byte at 0xC is the sprite flip. */
-static AppearStepResult step_appear_on_panel(u32 obj_addr, u32 params) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static AppearStepResult step_appear_on_panel(BattleObject *obj, u32 params) {
     AppearStepResult result;
 
     if (obj->PhaseInitialized == 0) {
         /* First frame: set up the sprite and place the object on its future panel */
         obj->CurAnim = CUR_ANIM_ANIM_WAIT;
-        call_sprite_setFlip_battle_stepAppearOnPanel(LD8(params + 0xC), obj_addr);
+        call_sprite_setFlip_battle_stepAppearOnPanel(LD8(params + 0xC), (u32)(uintptr_t)obj);
         obj->Timer = BATTLE_OBJECT_TIMER_STEP_WAIT;
         obj->PanelX = obj->FuturePanelX;
         obj->PanelY = obj->FuturePanelY;
         call_object_setCoordinatesFromPanels_result_battle_stepAppearOnPanel coords =
-            call_object_setCoordinatesFromPanels_battle_stepAppearOnPanel(obj_addr);
+            call_object_setCoordinatesFromPanels_battle_stepAppearOnPanel((u32)(uintptr_t)obj);
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
 
         result.r0 = 4;
@@ -51405,7 +51398,7 @@ static u32 carry_overflow_operand(bool c, bool v) {
 
 /* battle_stepAppearOnPanel(r5 = battle object, r7 = action data) -> r0, flags */
 Next battle_stepAppearOnPanel(void) {
-    AppearStepResult result = step_appear_on_panel(R5, R7);
+    AppearStepResult result = step_appear_on_panel(G(BattleObject, R5), R7);
     u32 cv_operand = carry_overflow_operand(result.c, result.v);
     R0 = result.r0;
     SET_FLAGS_ADD(cv_operand, cv_operand);   /* C and V */
@@ -61528,9 +61521,8 @@ typedef struct {
  * and r1 keeps whatever the spawner left in it; r2 always comes from the
  * spawner. */
 static SpawnType5Result spawn_type5_from_object(u32 param1, u32 param2, u32 param3, u32 param4,
-                                                u32 sourceObject_addr, u32 damage, u32 relatedObject)
+                                                BattleObject *sourceObject, u32 damage, u32 relatedObject)
 {
-    BattleObject *sourceObject = G(BattleObject, sourceObject_addr);
     SpawnType5Result result;
 
     call_object_spawnType3_result_sub_80C579E spawned =
@@ -61548,14 +61540,14 @@ static SpawnType5Result spawn_type5_from_object(u32 param1, u32 param2, u32 para
     }
 
     result.r2 = spawned.r2;
-    result.r5 = sourceObject_addr;
+    result.r5 = (u32)(uintptr_t)sourceObject;
     return result;
 }
 
 /* battle_spawnType5ObjectFromSource_80C579E(r1..r4 = spawn parameters, r5 = source object,
  *             r6 = damage value, r7 = related object) -> r1 r2 r5 */
 Next battle_spawnType5ObjectFromSource_80C579E(void) {
-    SpawnType5Result result = spawn_type5_from_object(R1, R2, R3, R4, R5, R6, R7);
+    SpawnType5Result result = spawn_type5_from_object(R1, R2, R3, R4, G(BattleObject, R5), R6, R7);
     R1 = result.r1;
     R2 = result.r2;
     R5 = result.r5;
@@ -64355,8 +64347,7 @@ typedef struct {
  * damage/stamina counter disabler is set to the value the spawn left in r6. */
 static SpawnTypeFResult spawnTypeFObjectInitState(u32 panelX, u32 panelY, u32 element,
                                                   u32 spawnArg3, u32 spawnArg4,
-                                                  u32 sourceObj_addr) {
-    BattleObject *sourceObj = G(BattleObject, sourceObj_addr);
+                                                  BattleObject *sourceObj) {
     /* The spawn takes panelY and element as its r1 and r2 arguments. */
     call_object_spawnType3_result_battle_spawnTypeFObjectInitState_80C6548 spawn =
         call_object_spawnType3_battle_spawnTypeFObjectInitState_80C6548(0xF, panelY, element, spawnArg3, spawnArg4);
@@ -64373,14 +64364,14 @@ static SpawnTypeFResult spawnTypeFObjectInitState(u32 panelX, u32 panelY, u32 el
     SpawnTypeFResult result;
     result.object = object;
     result.element = element;
-    result.source = sourceObj_addr;
+    result.source = (u32)(uintptr_t)sourceObj;
     return result;
 }
 
 /* battle_spawnTypeFObjectInitState_80C6548(r0 = panelX, r1 = panelY, r2 = element,
  *   r3, r4, r5 = source object, r6 unused) -> r0 = object, r3 = element, r5 = source */
 Next battle_spawnTypeFObjectInitState_80C6548(void) {
-    SpawnTypeFResult result = spawnTypeFObjectInitState(R0, R1, R2, R3, R4, R5);
+    SpawnTypeFResult result = spawnTypeFObjectInitState(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = result.object;
     R3 = result.element;
     R5 = result.source;

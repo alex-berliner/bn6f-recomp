@@ -7725,24 +7725,27 @@ Next sprite_applyStateSpriteTransform(void) {
 }
 
 /* ── sub_811B984 ── */
-/* Result of the nibble-address calculation: the masked offset, and offset + base (the sum). */
+/* The high nibble of the object header's sprite offset byte is the sub-record's
+ * offset from the object base, already in 16-byte steps. */
+enum { SPRITE_OFFSET_HIGH_NIBBLE = 0xF0 };
+
+/* Result of locating the sub-record: its offset within the object, and its guest address. */
 typedef struct {
     u32 offset;
     u32 sum;
 } NibbleAddress;
 
-/* Offset is the high nibble of the byte at base+2, scaled to 16-byte steps
- * (lsr 4 then lsl 4 is the same as masking with 0xF0). */
-static NibbleAddress nibble_address(u32 base) {
+/* Locate the object's sub-record from the high nibble of its sprite offset byte. */
+static NibbleAddress nibble_address(const ObjectHeader *obj, u32 obj_address) {
     NibbleAddress result;
-    result.offset = LD8(base + 2) & 0xF0;
-    result.sum = result.offset + base;
+    result.offset = obj->SpriteOffset & SPRITE_OFFSET_HIGH_NIBBLE;
+    result.sum = result.offset + obj_address;
     return result;
 }
 
-/* sub_811B984(r5 = base) -> r0 = base + offset; flags C and V from the ADDS */
+/* sub_811B984(r5 = object) -> r0 = object + sub-record offset; flags C and V from the ADDS */
 Next sub_811B984(void) {
-    NibbleAddress na = nibble_address(R5);
+    NibbleAddress na = nibble_address(G(ObjectHeader, R5), R5);
     R0 = na.sum;
     SET_FLAGS_ADD(na.offset, R5);
     RETURN_TO_CALLER();
@@ -8417,6 +8420,46 @@ static u32 set_window_state_if_in_use(u32 stateWord, u32 stateByte, u32 lookupKe
  * The flags, r1 and r2 are left by the lookup call, so they are not set here. */
 Next battle_setWindowStateIfInUse_811BC00(void) {
     R0 = set_window_state_if_in_use(R0, R1, R2, R3);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_setCoordinatesIfEntityExists ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n, c, v; } call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists call_getStructFrom2008450_sprite_setCoordinatesIfEntityExists(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_setCoordinates_result_sprite_setCoordinatesIfEntityExists;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sprite_setCoordinatesIfEntityExists call_sprite_setCoordinates_sprite_setCoordinatesIfEntityExists(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sprite_setCoordinatesIfEntityExists){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_setCoordinatesIfEntityExists(r0 = x, r1 = y, r2 = entity id, r3 = entry value) -> r3
+ * Looks up the entity. If it does not exist, does nothing and r3 is returned unchanged.
+ * Otherwise sets the sprite's coordinates from x, y and the entity's lookup value
+ * (the lookup's r1), and returns the r3 that the coordinate setter produced. */
+static u32 set_sprite_coords_if_entity_exists(u32 x, u32 y, u32 entityId, u32 r3_in) {
+    call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists lookup = call_getStructFrom2008450_sprite_setCoordinatesIfEntityExists(entityId);
+    if (lookup.z)                       /* Z set: entity not found */
+        return r3_in;
+    return call_sprite_setCoordinates_sprite_setCoordinatesIfEntityExists(x, y, lookup.r1).r3;
+}
+
+/* r0 = x, r1 = y, r2 = entity id, r3 = entry value.
+ * The original saves and restores r5 around its calls, so r5 is written back to its entry value. */
+Next sprite_setCoordinatesIfEntityExists(void) {
+    u32 entryR5 = R5;
+    R3 = set_sprite_coords_if_entity_exists(R0, R1, R2, R3);
+    R5 = entryR5;
     RETURN_TO_CALLER();
 }
 

@@ -80,3 +80,30 @@ Next sub_812E264(void) {
     call_selected_handler(R5);
     RETURN_TO_CALLER();
 }
+
+/* ── sub_812E584 ── */
+/* Object state byte at +0xC selects one of four handlers. The table is indexed
+ * by the raw byte value, so each entry is read at offset `state`, not `state * 4`. */
+#define OBJECT_STATE_OFFSET 0xC
+
+/* Calls the handler with r0 = handler address and r1 = state index.
+ * Returns r0 as the handler left it. */
+static u32 call_state_handler(u32 handler, u32 state_index) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = state_index;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Runs the state handler for the object at `object`. Returns r0 as the handler left it. */
+static u32 dispatch_object_state(u32 object) {
+    u32 state_index = LD8(object + OBJECT_STATE_OFFSET);
+    u32 handler = LD32(A_off_812E598 + state_index);
+    return call_state_handler(handler, state_index);
+}
+
+/* sub_812E584(r5 = object) -> r0..r12, lr as the handler left them */
+Next sub_812E584(void) {
+    R0 = dispatch_object_state(R5);
+    RETURN_TO_CALLER();
+}
