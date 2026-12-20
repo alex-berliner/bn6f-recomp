@@ -1073,9 +1073,7 @@ static bool test_event_flag(u16 flag) {
  * (r5 = OW player object, r10 = toolkit).  While EVENT_1716 is set the
  * SlipRun variant of the table is used instead of the default one, unless
  * EVENT_173F is also set. */
-static FacingAnimResult load_facing_anim(u32 r3, u32 player_addr, u32 toolkit_addr) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static FacingAnimResult load_facing_anim(u32 r3, OWPlayerObject *player, Toolkit *toolkit) {
     FacingAnimResult out;
 
     out.r3_out = r3;
@@ -1119,7 +1117,7 @@ static FacingAnimResult load_facing_anim(u32 r3, u32 player_addr, u32 toolkit_ad
  * untouched (the flag-test callee preserves them).  Flags end as N=0 Z=0
  * with C/V from the final address addition. */
 Next calledWhenUsingSlipRun_809D6BC(void) {
-    FacingAnimResult out = load_facing_anim(R3, R5, R10);
+    FacingAnimResult out = load_facing_anim(R3, G(OWPlayerObject, R5), G(Toolkit, R10));
     R0 = out.r0_out;
     R1 = out.r1_out;
     R3 = out.r3_out;

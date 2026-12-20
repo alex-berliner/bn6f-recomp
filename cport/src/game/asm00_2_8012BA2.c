@@ -11710,9 +11710,8 @@ static inline call_ai_clearCounterHitChainFlag_result call_ai_clearCounterHitCha
  * Returns 1 if the battle object may Beast Out now, else 0.
  * Leaves the battle object's BeastOut lockout timer at 2 when it proceeds
  * past the lockout check (non-crossover battles only). */
-static u32 can_battle_object_beast_out(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    if (battle_object_addr == 0)
+static u32 can_battle_object_beast_out(BattleObject *battle_object) {
+    if ((u32)(uintptr_t)battle_object == 0)
         return 0;
 
     /* Outside crossover battles, consume the lockout and check the counter. */
@@ -11724,15 +11723,15 @@ static u32 can_battle_object_beast_out(u32 battle_object_addr) {
         ai_data->BeastOutLockoutTimer = 2;
 
         if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(
-                oNaviStats_BeastOutCounter, battle_object_addr).r0 != 0)
+                oNaviStats_BeastOutCounter, (u32)(uintptr_t)battle_object).r0 != 0)
             return 0;
 
-        call_ai_clearCounterHitChainFlag(battle_object_addr);
+        call_ai_clearCounterHitChainFlag((u32)(uintptr_t)battle_object);
     }
 
     /* The transformation value must be in the signed range [0x0B, 0x18]. */
     s32 transformation = call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(
-        oNaviStats_Transformation, battle_object_addr).r0;
+        oNaviStats_Transformation, (u32)(uintptr_t)battle_object).r0;
     if (transformation < 0xB || transformation > 0x18)
         return 0;
 
@@ -11740,7 +11739,7 @@ static u32 can_battle_object_beast_out(u32 battle_object_addr) {
     if (call_GetBattleMode_canBattleObjectBeastOut_80159C6() == 1)
         return 1;
     if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(
-            oNaviStats_BeastOutCounter, battle_object_addr).r0 != 0)
+            oNaviStats_BeastOutCounter, (u32)(uintptr_t)battle_object).r0 != 0)
         return 0;
     return 1;
 }
@@ -11751,7 +11750,7 @@ static u32 can_battle_object_beast_out(u32 battle_object_addr) {
 Next canBattleObjectBeastOut_80159C6(void) {
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
-    R0 = can_battle_object_beast_out(R0);
+    R0 = can_battle_object_beast_out(G(BattleObject, R0));
     R5 = saved_r5;
     R6 = saved_r6;
     SET_FLAGS_NZ(R0);

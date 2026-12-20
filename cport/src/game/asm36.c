@@ -16274,8 +16274,7 @@ Next battle_beastOutReapplyCrossLevels(void) {
 /* ── camera_subScrollOffset ── */
 /* camera_subScrollOffset helper: subtract an offset from the 16-bit value at
  * render-info +0x18 (the original's ldrh/sub/strh sequence). */
-static void camera_subtract_scroll_offset(u32 toolkit_addr, u16 offset) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void camera_subtract_scroll_offset(Toolkit *toolkit, u16 offset) {
     RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
     u16 scroll = render_info->BG2ScrollX;
     render_info->BG2ScrollX = scroll - offset;
@@ -16284,7 +16283,7 @@ static void camera_subtract_scroll_offset(u32 toolkit_addr, u16 offset) {
 /* camera_subScrollOffset(r0 = offset, r10 = toolkit) -> nothing.
  * r4-r7 and lr are preserved, so the adapter returns to the caller unchanged. */
 Next camera_subScrollOffset(void) {
-    camera_subtract_scroll_offset(R10, (u16)R0);
+    camera_subtract_scroll_offset(G(Toolkit, R10), (u16)R0);
     RETURN_TO_CALLER();
 }
 

@@ -612,8 +612,7 @@ static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14
 /* Follow the overworld player for the camera: passes the player object's
  * field at +0x1C to the camera-write helper alongside mode 1.
  * r10 (toolkit pointer) is read as an argument; the callee sets r2. */
-static void followOverworldPlayerCamera(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void followOverworldPlayerCamera(Toolkit *toolkit) {
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *playerObj = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
     call_camera_writeUnk03_14_80301b2_camera_followOverworldPlayer(1, (uintptr_t)playerObj + 0x1C);
@@ -621,7 +620,7 @@ static void followOverworldPlayerCamera(u32 toolkit_addr) {
 
 /* camera_followOverworldPlayer(r10 = toolkit) -> r0=0, nz, r2 from callee */
 Next camera_followOverworldPlayer(void) {
-    followOverworldPlayerCamera(R10);
+    followOverworldPlayerCamera(G(Toolkit, R10));
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

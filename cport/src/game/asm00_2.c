@@ -9088,21 +9088,20 @@ static u32 bx_handler(u32 handler, u32 battle_obj, u32 ai_data, u32 attack_vars,
  * Loads the battle object's AI data pointer and the B-button handler index, picks a handler
  * from a 4-entry jump table, and calls it. r6/r7/r10 are set up for the callee; r6/r7
  * are restored by the adapter (the original's push {r6,r7,lr} ... pop {r6,r7,pc}). */
-static u32 dispatch_b_button_attack(u32 battle_obj_addr, u32 ctx) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static u32 dispatch_b_button_attack(BattleObject *battle_obj, u32 ctx) {
     const u32 ai_data = battle_obj->AIDataPtr;
     const u32 attack_vars = ai_data + oAIData_AttackVars;
     const u8 b_button_idx = G(AIData, ai_data)->BButton;
     const u32 jump_table = A_off_80117D4;
     const u32 handler = LD32(jump_table + (b_button_idx << 2));
 
-    return bx_handler(handler, battle_obj_addr, ai_data, attack_vars, ctx);
+    return bx_handler(handler, (u32)(uintptr_t)battle_obj, ai_data, attack_vars, ctx);
 }
 
 /* calledOnBAtkProbInit_8011764(r5 = battle object, r10 = attack proc ctx) -> r0; r6/r7 preserved */
 Next calledOnBAtkProbInit_8011764(void) {
     u32 saved_r6 = R6, saved_r7 = R7;   /* register form: original's push {r6,r7,lr} */
-    R0 = dispatch_b_button_attack(R5, R10);
+    R0 = dispatch_b_button_attack(G(BattleObject, R5), R10);
     R6 = saved_r6;                      /* register form: original's pop {r6,r7,pc} */
     R7 = saved_r7;
     RETURN_TO_CALLER();

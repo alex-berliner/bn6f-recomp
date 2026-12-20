@@ -33231,8 +33231,7 @@ enum {
 };
 
 /* The quake strikes: hit the panel, shake the camera and play the sound. */
-static void trigger_quake(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void trigger_quake(BattleObject *obj) {
     /* per-alliance parameter word for the collision region */
     u32 regionParam = LD32(A_byte_80BF0F0 + (u32)obj->Alliance * 4);
 
@@ -33241,14 +33240,14 @@ static void trigger_quake(u32 obj_addr) {
             obj->PanelX,
             obj->PanelY,
             obj->Element,
-            LD32(obj_addr + oBattleObject_Z),
+            LD32((u32)(uintptr_t)obj + oBattleObject_Z),
             regionParam,
-            obj_addr,
+            (u32)(uintptr_t)obj,
             obj->DamageAndStaminaDamageCounterDisabler,
             3);
 
     call_sub_80E2FE8_result spawned =
-        call_sub_80E2FE8(regionParam, 2, region.r2, 0, 1, obj_addr);
+        call_sub_80E2FE8(regionParam, 2, region.r2, 0, 1, (u32)(uintptr_t)obj);
 
     /* set flag 0x10 in the first byte of what sub_80E2FE8 returned */
     ST8(spawned.r0, LD8(spawned.r0) | 0x10);
@@ -33265,8 +33264,7 @@ static void trigger_quake(u32 obj_addr) {
 /* Per-frame update of the quake panel attack: strike on frame 4 (only if Param4
  * is 0) and move to the next phase after frame 0x3C.
  * Stores the advanced frame count in *frame and returns the value left in r0. */
-static u32 update_quake_panel_attack(u32 obj_addr, u32 *frame) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 update_quake_panel_attack(BattleObject *obj, u32 *frame) {
     u32 timer;
 
     if (obj->PhaseInitialized == 0) {
@@ -33277,7 +33275,7 @@ static u32 update_quake_panel_attack(u32 obj_addr, u32 *frame) {
 
     if (obj->Timer == QUAKE_HIT_FRAME &&
         obj->Param4 == 0)
-        trigger_quake(obj_addr);
+        trigger_quake(obj);
 
     timer = (u32)obj->Timer + 1;
     obj->Timer = timer;
@@ -33295,7 +33293,7 @@ static u32 update_quake_panel_attack(u32 obj_addr, u32 *frame) {
 Next battle_updateQuakePanelAttackObject(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
     u32 frame;
-    R0 = update_quake_panel_attack(R5, &frame);
+    R0 = update_quake_panel_attack(G(BattleObject, R5), &frame);
     SET_FLAGS_CMP(frame, QUAKE_LAST_FRAME);
     R4 = savedR4;
     R6 = savedR6;
@@ -35544,8 +35542,7 @@ static inline call_battle_spawnChildObjectAtPanel_result call_battle_spawnChildO
 /* Attack phase: on first entry, spawn a child object at the attacker's panel,
  * then move to the next phase once FuturePanelX has been cleared.
  * Returns the value the original leaves in r0: FuturePanelX, or the new phase. */
-static u32 wait_for_future_panel_phase(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 wait_for_future_panel_phase(BattleObject *obj) {
     u32 future_panel_x;
 
     if (obj->PhaseInitialized == 0) {
@@ -35557,7 +35554,7 @@ static u32 wait_for_future_panel_phase(u32 obj_addr) {
             1,
             obj->RelatedObject1Ptr,
             obj->DamageAndStaminaDamageCounterDisabler,
-            obj_addr + 0x14);
+            (u32)(uintptr_t)obj + 0x14);
         obj->PhaseInitialized = FUTURE_PANEL_PHASE_STEP;
     }
 
@@ -35573,7 +35570,7 @@ static u32 wait_for_future_panel_phase(u32 obj_addr) {
  * r4-r7 carry the spawn call's arguments, so they are restored afterwards. */
 Next battle_waitForFuturePanelPhase(void) {
     u32 saved_r4 = R4, obj = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = wait_for_future_panel_phase(obj);
+    R0 = wait_for_future_panel_phase(G(BattleObject, obj));
     R4 = saved_r4;
     R5 = obj;
     R6 = saved_r6;
@@ -43259,8 +43256,7 @@ typedef struct {
  * collision flags, or time is stopped.
  * r1 and r3 come in with their entry values and are replaced only on the paths
  * where the original overwrites them. */
-static RelatedSpriteUpdate update_related_object_sprite(u32 object_addr, u32 r1, u32 r3) {
-    BattleObject *object = G(BattleObject, object_addr);
+static RelatedSpriteUpdate update_related_object_sprite(BattleObject *object, u32 r1, u32 r3) {
     RelatedSpriteUpdate result = { 0, r1, r3 };
 
     if (call_GetBattleMode_battle_updateRelatedObjectSprite() != 6) {
@@ -43286,7 +43282,7 @@ static RelatedSpriteUpdate update_related_object_sprite(u32 object_addr, u32 r1,
     if (!timeStop.z)
         return result;
 
-    call_UpdateBattleObjectSprite_result_battle_updateRelatedObjectSprite sprite = call_UpdateBattleObjectSprite_battle_updateRelatedObjectSprite(object_addr);
+    call_UpdateBattleObjectSprite_result_battle_updateRelatedObjectSprite sprite = call_UpdateBattleObjectSprite_battle_updateRelatedObjectSprite((u32)(uintptr_t)object);
     result.r1 = sprite.r1;
     result.r3 = sprite.r3;
     result.updated = 1;
@@ -43295,7 +43291,7 @@ static RelatedSpriteUpdate update_related_object_sprite(u32 object_addr, u32 r1,
 
 /* battle_updateRelatedObjectSprite(r5 = battle object) */
 Next battle_updateRelatedObjectSprite(void) {
-    RelatedSpriteUpdate result = update_related_object_sprite(R5, R1, R3);
+    RelatedSpriteUpdate result = update_related_object_sprite(G(BattleObject, R5), R1, R3);
     R0 = result.updated;
     R1 = result.r1;
     R3 = result.r3;
@@ -44103,8 +44099,7 @@ static inline call_UpdateBattleObjectSprite_result_sub_80C1466 call_UpdateBattle
 /* Update this object's sprite while its related object is alive and not in a blocking state,
  * and the battle is neither paused nor in time stop.
  * Returns 1 if the sprite was updated, 0 if not. */
-static u32 update_sprite_while_related_object_active(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 update_sprite_while_related_object_active(BattleObject *object) {
     if (!call_battle_isPaused_sub_80C1466().z)
         return 0;
 
@@ -44119,13 +44114,13 @@ static u32 update_sprite_while_related_object_active(u32 object_addr) {
     if (!call_battle_isTimeStop_sub_80C1466().z)
         return 0;
 
-    call_UpdateBattleObjectSprite_sub_80C1466(object_addr);
+    call_UpdateBattleObjectSprite_sub_80C1466((u32)(uintptr_t)object);
     return 1;
 }
 
 /* battle_updateSpriteIfRelatedActive_80C1466(r5 = battle object) -> r0 = whether the sprite was updated */
 Next battle_updateSpriteIfRelatedActive_80C1466(void) {
-    R0 = update_sprite_while_related_object_active(R5);
+    R0 = update_sprite_while_related_object_active(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -52961,15 +52956,14 @@ typedef struct {
 
 /* Count down the object's timer, lifting it during the last frames.
  * When the timer runs out, switch to the next action and restart its phase. */
-static RiseResult update_rise_while_timer_ends(u32 object_addr, u32 incoming_value) {
-    BattleObject *object = G(BattleObject, object_addr);
+static RiseResult update_rise_while_timer_ends(BattleObject *object, u32 incoming_value) {
     RiseResult result;
     result.out_value = incoming_value;
 
     /* Lift the object while the timer is in its last frames. */
     if (object->Timer <= RISE_START_TIMER) {
         result.out_value = RISE_Z_STEP;
-        ST32(object_addr + oBattleObject_Z, LD32(object_addr + oBattleObject_Z) + RISE_Z_STEP);
+        ST32((u32)(uintptr_t)object + oBattleObject_Z, LD32((u32)(uintptr_t)object + oBattleObject_Z) + RISE_Z_STEP);
     }
 
     /* Count the timer down by one frame. */
@@ -52989,7 +52983,7 @@ static RiseResult update_rise_while_timer_ends(u32 object_addr, u32 incoming_val
 /* Battle-object update step: takes the battle object and its incoming value,
  * returns the remaining timer, the out value, and the flags. */
 Next battle_updateRiseWhileTimerEndsAction(void) {
-    RiseResult result = update_rise_while_timer_ends(R5, R1);
+    RiseResult result = update_rise_while_timer_ends(G(BattleObject, R5), R1);
     R0 = result.remaining_timer;
     R1 = result.out_value;
     SET_FLAGS_CMP(result.old_timer, 1);        /* C and V come from the countdown */

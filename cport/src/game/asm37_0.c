@@ -1663,8 +1663,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * slot in order. A wrong press resets progress to 0. A press that matches the
  * next entry advances it, and the tenth correct press toggles the slot's event
  * flags and plays the OK sound. Returns the new progress (0..10). */
-static u32 check_secret_code(u32 code_slot, u32 progress, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 check_secret_code(u32 code_slot, u32 progress, Toolkit *toolkit) {
     u16 pressed = toolkit->JoypadPtr->Pressed;
     if (pressed == 0)
         return progress;
@@ -1702,7 +1701,7 @@ static u32 check_secret_code(u32 code_slot, u32 progress, u32 toolkit_addr) {
 
 /* beastsp_checkSecretCode(r0 = code slot, r1 = progress, r10 = toolkit) -> r0 */
 Next beastsp_checkSecretCode(void) {
-    R0 = check_secret_code(R0, R1, R10);
+    R0 = check_secret_code(R0, R1, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

@@ -11769,8 +11769,7 @@ static void call_state_handler_beastSp_startTransformSequence(u32 handler, u32 t
     GUEST_CALL_ADDR(handler);
 }
 
-static void start_transform_sequence(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void start_transform_sequence(u32 object, Toolkit *toolkit) {
     /* Queue the two transform tile blocks into VRAM and OBJ tile memory. */
     call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpSolidTile_86A39B0, 0x600CFE0, 0x20);
     call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpTransformTiles, A_byte_3001B00, 0x20);
@@ -11799,7 +11798,7 @@ static void start_transform_sequence(u32 object, u32 toolkit_addr) {
 
 /* Thin adapter: r5 = object, r10 = toolkit. */
 Next beastSp_startTransformSequence(void) {
-    start_transform_sequence(R5, R10);
+    start_transform_sequence(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

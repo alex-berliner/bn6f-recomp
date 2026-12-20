@@ -5319,8 +5319,7 @@ typedef struct {
     u32 collisionData;   /* r3: the battle object's collision data pointer */
 } FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE;
 
-static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE calc_final_damage_from_panel_damage(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE calc_final_damage_from_panel_damage(BattleObject *battleObject) {
     FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE res;
     CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
     u32 panelAddr = (u32)(uintptr_t)collisionData + oCollisionData_PanelDamage1;
@@ -5344,7 +5343,7 @@ static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0
  * (r5 = battle object) -> r0 = final damage, r1 = PanelDamage6, r3 = collision data.
  * r4 is preserved by the original and is not written here. */
 Next calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE(void) {
-    FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE res = calc_final_damage_from_panel_damage(R5);
+    FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE res = calc_final_damage_from_panel_damage(G(BattleObject, R5));
     R0 = res.finalDamage;
     R1 = res.panel6Damage;
     R3 = res.collisionData;

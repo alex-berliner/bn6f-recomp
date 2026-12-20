@@ -643,8 +643,7 @@ static inline call_object_freeMemory_result_battle_whiteFlashUpdate call_object_
 
 /* True if the flash must be hidden (and its timer frozen) because the battle
  * is paused or time is stopped. */
-static bool white_flash_is_suspended(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static bool white_flash_is_suspended(BattleObject *object) {
     if (object->Param3 & WHITE_FLASH_IGNORES_PAUSE)
         return false;
     if (!call_battle_isPaused_battle_whiteFlashUpdate().z)
@@ -658,7 +657,7 @@ static bool white_flash_is_suspended(u32 object_addr) {
  * Param2 holds the flash duration in frames. */
 static void update_white_flash(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
-    if (white_flash_is_suspended(object_addr)) {
+    if (white_flash_is_suspended(G(BattleObject, object_addr))) {
         /* Refill both slots with color 0 while suspended. */
         call_palette_fillSoftwareSlot_8002378(0, 0, 9, WHITE_FLASH_SLOT_A, A_iPalette3001B60);
         call_palette_fillSoftwareSlot_8002378(0, 0, 9, WHITE_FLASH_SLOT_B, A_iPallete3001750);
@@ -18805,14 +18804,13 @@ static u32 slide_spawn_collision(u32 obj) {
 }
 
 /* Timer expired: resolve the landing on the panel under the object. */
-static u32 slide_land(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 slide_land(BattleObject *obj) {
     u32 panelParams = call_object_getPanelParameters_battle_updateSlideAttackObject(obj->PanelX,
                                                      obj->PanelY).r0;
 
     if (panelParams & SLIDE_IMPACT_PANEL_FLAG)
-        return slide_impact(obj_addr);
-    return slide_spawn_collision(obj_addr);
+        return slide_impact((u32)(uintptr_t)obj);
+    return slide_spawn_collision((u32)(uintptr_t)obj);
 }
 
 /* Per-frame update. Returns the object pointer as r5 leaves it. */
@@ -18826,7 +18824,7 @@ static u32 update_slide_attack_object(u32 obj_addr) {
     timer = (u32)obj->Timer - 1u;
     obj->Timer = timer;
     if (timer == 0)
-        obj = G(BattleObject, slide_land((u32)(uintptr_t)obj));
+        obj = G(BattleObject, slide_land(obj));
 
     return call_battleObject_highlightFacingPanels_80E4FE8_battle_updateSlideAttackObject((u32)(uintptr_t)obj).r5;
 }
@@ -30461,15 +30459,14 @@ static inline call_battle_spawnLinkedType14_result call_battle_spawnLinkedType14
  * After that, wait for Param2 to reach 0, then move on to the finishing action.
  * r4 is not used here, only handed through to the spawn routine.
  * Returns Param2, which is also what the original leaves in r0 on both paths. */
-static u32 update_spawn_linked_type14(u32 object_addr, u32 r4) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 update_spawn_linked_type14(BattleObject *object, u32 r4) {
     if (object->PhaseInitialized == 0) {
         u32 panelX = object->PanelX;
         u32 panelY = object->PanelY;
         u32 element = object->Element;
         u32 damage = object->DamageAndStaminaDamageCounterDisabler;
         u32 z16Save = object->Z16Save;
-        u32 linkByte = object_addr + SPAWNER_LINK_BYTE_OFFSET;
+        u32 linkByte = (u32)(uintptr_t)object + SPAWNER_LINK_BYTE_OFFSET;
         BattleObject *relatedObject = G(BattleObject, object->RelatedObject1Ptr);
 
         /* The value saved in Z16Save is added on top of the damage word. */
@@ -30491,7 +30488,7 @@ static u32 update_spawn_linked_type14(u32 object_addr, u32 r4) {
 /* battle_updateSpawnLinkedType14(r4 = passed to the spawn, r5 = this object) */
 Next battle_updateSpawnLinkedType14(void) {
     u32 object = R5, savedR6 = R6, savedR7 = R7;
-    R0 = update_spawn_linked_type14(object, R4);
+    R0 = update_spawn_linked_type14(G(BattleObject, object), R4);
     /* The spawn call takes arguments in r5-r7; the original restores all three. */
     R5 = object;
     R6 = savedR6;
@@ -43610,8 +43607,7 @@ typedef struct {
 
 /* First tick of the form change: switch to phase 1, start the timer, spawn the
  * effect, play the sound, and apply the form to the navi's stats. */
-static void begin_navi_form(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void begin_navi_form(BattleObject *obj) {
     obj->CurPhase = 1;
     obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
 
@@ -43623,21 +43619,20 @@ static void begin_navi_form(u32 obj_addr) {
     call_PlaySoundEffect_battle_updateNaviForm(0x143, fx.r2);
 
     call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_updateNaviForm(
-        5, obj->Param2, obj_addr);
+        5, obj->Param2, (u32)(uintptr_t)obj);
 
     u32 alliance = obj->Alliance;
     u32 navi_stats = call_GetBattleNaviStatsAddr_battle_updateNaviForm(alliance).r0;
     u8 form = obj->Param2;
     ST8(navi_stats + 5, form);
-    call_battle_setRelatedObject1AttackPower(form, obj_addr);
+    call_battle_setRelatedObject1AttackPower(form, (u32)(uintptr_t)obj);
 }
 
 /* Count the timer down. When it runs out, move the action on and end the phase.
  * Flags: on a normal tick they come from old - 1 (ADDS old, 0xFFFFFFFF gives the
  * same NZCV). On expiry the MOV #0 sets N and Z, and C and V keep the flags of
  * 0 - 1, which is ADDS 0, 0 (Z set, C and V clear). */
-static NaviFormResult tick_navi_form_timer(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static NaviFormResult tick_navi_form_timer(BattleObject *obj) {
     NaviFormResult res;
     u32 old = obj->Timer;
     u32 decremented = old - 1;
@@ -43658,18 +43653,17 @@ static NaviFormResult tick_navi_form_timer(u32 obj_addr) {
     return res;
 }
 
-static NaviFormResult update_navi_form(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static NaviFormResult update_navi_form(BattleObject *obj) {
     if (obj->CurPhase == 0)
-        begin_navi_form(obj_addr);
-    return tick_navi_form_timer(obj_addr);
+        begin_navi_form(obj);
+    return tick_navi_form_timer(obj);
 }
 
 /* battle_updateNaviForm(r5 = battle object) -> r0, NZCV.
  * The original pushes and pops r4, so r4 is restored on the way out. */
 Next battle_updateNaviForm(void) {
     u32 saved_r4 = R4;
-    NaviFormResult res = update_navi_form(R5);
+    NaviFormResult res = update_navi_form(G(BattleObject, R5));
     R0 = res.r0;
     R4 = saved_r4;
     SET_FLAGS_ADD(res.flag_lhs, res.flag_rhs);

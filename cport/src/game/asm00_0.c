@@ -4383,8 +4383,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_buildGFXAnimFrame_800
  * Then the whole frame is queued as one GFX transfer. */
 
 /* Frame buffer slot for this state, from the table indexed by Param3. */
-static u32 frame_buffer_slot(u32 state_addr) {
-    GFXAnimState *state = G(GFXAnimState, state_addr);
+static u32 frame_buffer_slot(GFXAnimState *state) {
     u32 slot_index = state->Param3;
     return LD32(A_off_8001AB8 + (slot_index << 2));
 }
@@ -4405,11 +4404,10 @@ static void call_frame_handler(u32 handler, u32 list_offset, u32 table_offset,
 }
 
 /* The typed body. anim_data is the pointer to the list pointer; state is GFXAnimState. */
-static void build_gfx_anim_frame(u32 anim_data, u32 state_addr) {
-    GFXAnimState *state = G(GFXAnimState, state_addr);
+static void build_gfx_anim_frame(u32 anim_data, GFXAnimState *state) {
     u32 list = LD32(anim_data);
     u32 src_base = state->Param0;
-    u32 dest = frame_buffer_slot(state_addr);
+    u32 dest = frame_buffer_slot(state);
     u32 list_offset = 0;
 
     /* The loop body always runs at least once. The limit is re-read each pass,
@@ -4430,7 +4428,7 @@ static void build_gfx_anim_frame(u32 anim_data, u32 state_addr) {
      * dest is Param1, size is Param2 * 64. The wrapper leaves the N/Z/C/V flags of the
      * transfer in place, so the adapter sets no flags itself. */
     call_QueueEightWordAlignedGFXTransfer_buildGFXAnimFrame_8001CFC(
-        frame_buffer_slot(state_addr),
+        frame_buffer_slot(state),
         state->Param1,
         (u32)state->Param2 << 6);
 }
@@ -4441,7 +4439,7 @@ Next buildGFXAnimFrame_8001CFC(void) {
     u32 entry_r4 = R4;
     u32 entry_r7 = R7;
     u32 entry_lr = LR;
-    build_gfx_anim_frame(R0, entry_r7);
+    build_gfx_anim_frame(R0, G(GFXAnimState, entry_r7));
     R4 = entry_r4;
     R7 = entry_r7;
     LR = entry_lr;

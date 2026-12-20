@@ -1550,8 +1550,7 @@ enum {
 
 /* Battle-end delay: wait 30 frames (counting the first call), then flag this step
  * as done and move the game state's battle end sub-state to 1. */
-static void wait_then_end_battle(u32 battle_state, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void wait_then_end_battle(u32 battle_state, Toolkit *toolkit) {
     u32 phase_addr = battle_state + 3;
     u32 done_addr = battle_state + 4;
     u32 timer_addr = battle_state + 8;
@@ -1574,7 +1573,7 @@ static void wait_then_end_battle(u32 battle_state, u32 toolkit_addr) {
 
 /* battle_waitFramesThenEndBattle_8008F52(r5 = battle state, r10 = toolkit) */
 Next battle_waitFramesThenEndBattle_8008F52(void) {
-    wait_then_end_battle(R5, R10);
+    wait_then_end_battle(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -8394,8 +8393,7 @@ static inline call_eStruct2035280_DrawMessageMode_801E228_result call_eStruct203
  * r4 is saved on entry and returned unchanged, as the original's push/pop does.
  * The battle state pointer is only used locally, and the DrawMessageMode call
  * may leave a different r4, so the timer uses the pointer it returns. */
-static u32 update_phase_state(u32 toolkit_addr, u32 saved_r4) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 update_phase_state(Toolkit *toolkit, u32 saved_r4) {
     u32 state = toolkit->BattleStatePtr;
     u8 delay_counter = G(BattleState, state)->PhaseMessageDelayCounter;
     u8 panel_selected = G(BattleState, state)->PanelSelectedCount;
@@ -8425,7 +8423,7 @@ static u32 update_phase_state(u32 toolkit_addr, u32 saved_r4) {
 
 /* battle_updatePhaseState_800AE0C: r10 = toolkit, r4 preserved -> r4 unchanged */
 Next battle_updatePhaseState_800AE0C(void) {
-    R4 = update_phase_state(R10, R4);
+    R4 = update_phase_state(G(Toolkit, R10), R4);
     RETURN_TO_CALLER();
 }
 

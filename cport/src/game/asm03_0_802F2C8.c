@@ -740,8 +740,7 @@ Next nullsub_7(void) {
  * camera->PositionSrcPtr points to into the camera's own fields.
  * The source pointer is read once, before any field is written, as the
  * original does. */
-static void camera_load_position_from_source(u32 camera_addr) {
-    Camera *camera = G(Camera, camera_addr);
+static void camera_load_position_from_source(Camera *camera) {
     u32 source = camera->PositionSrcPtr;
 
     camera->X = LD32(source);
@@ -752,7 +751,7 @@ static void camera_load_position_from_source(u32 camera_addr) {
 /* camera_LoadPositionFromSource_8030126(r5 = camera) -> no results.
  * r2 and r7 are scratch and are not preserved. */
 Next camera_LoadPositionFromSource_8030126(void) {
-    camera_load_position_from_source(R5);
+    camera_load_position_from_source(G(Camera, R5));
     RETURN_TO_CALLER();
 }
 

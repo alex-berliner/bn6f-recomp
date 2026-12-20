@@ -1365,8 +1365,7 @@ typedef struct {
     u32 depth_final;   /* depth_raw + DRAW_Z_OFFSET */
 } ProjectionResult;
 
-static ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, u32 toolkit_ptr_addr) {
-    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+static ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, Toolkit *toolkit_ptr) {
     Camera *camera = G(Camera, toolkit_ptr->CameraPtr);
 
     /* World-to-camera offsets */
@@ -1402,7 +1401,7 @@ static ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, u32 to
 
 /* cameraProjectObject_8003694(r0 = obj_ptr, r10 = toolkit) -> r0..r3, nzcv */
 Next cameraProjectObject_8003694(void) {
-    ProjectionResult p = project_object_to_screen_sub_8003694(R0, R10);
+    ProjectionResult p = project_object_to_screen_sub_8003694(R0, G(Toolkit, R10));
     R0 = p.screen_x;
     R1 = p.screen_y;
     R2 = p.visible;
@@ -5514,8 +5513,7 @@ static void call_subsystem_handler(u32 index, u32 game_state) {
 }
 
 /* Run the active game state subsystem, then advance both RNG counters. */
-static void game_state_update(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void game_state_update(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     u32 subsystem  = game_state->SubsystemIndex;
 
@@ -5527,7 +5525,7 @@ static void game_state_update(u32 toolkit_addr) {
 /* cbGameState_80050EC (r10 = toolkit) */
 Next cbGameState_80050EC(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    game_state_update(R10);
+    game_state_update(G(Toolkit, R10));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
