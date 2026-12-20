@@ -96271,11 +96271,10 @@ static inline call_object_getFirstPanelInDirectionFiltered_result_object_getFirs
 }
 
 /* Search forward from the alliance's back column on the supplied object's row. */
-static void get_first_front_panel_filtered(u32 row_object, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void get_first_front_panel_filtered(u32 row_object, BattleObject *object) {
     u32 row = LD8(row_object + 0x13);
     u32 start_column = 1 + 5 * (u32)object->Alliance;
-    u32 direction = call_object_getFrontDirection_object_getFirstFrontPanelInDirectionFiltered(object_addr).r0;
+    u32 direction = call_object_getFrontDirection_object_getFirstFrontPanelInDirectionFiltered((u32)(uintptr_t)object).r0;
 
     /* Each alliance has its own pair of panel filter masks. */
     u32 filters = A_byte_8102F84 + 8 * (u32)object->Alliance;
@@ -96287,7 +96286,7 @@ static void get_first_front_panel_filtered(u32 row_object, u32 object_addr) {
 }
 
 Next object_getFirstFrontPanelInDirectionFiltered(void) {
-    get_first_front_panel_filtered(R0, R5);
+    get_first_front_panel_filtered(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -113790,8 +113789,7 @@ static inline call_object_highlightPanelRegion_result_object_highlightPanelByAll
 
 /* Highlight a fixed panel region whose centre panel depends on the object's alliance.
  * The table at A_dword_810668C holds one (panel X, panel Y) byte pair per alliance. */
-static void highlight_panel_by_alliance(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void highlight_panel_by_alliance(BattleObject *obj) {
     u32 centre = A_dword_810668C + (u32)obj->Alliance * 2;
     u32 panel_x = LD8(centre);
     u32 panel_y = LD8(centre + 1);
@@ -113804,7 +113802,7 @@ static void highlight_panel_by_alliance(u32 obj_addr) {
 /* object_highlightPanelByAlliance(r5 = battle object); r1 and r3 are left as
  * object_highlightPanelRegion returns them. */
 Next object_highlightPanelByAlliance(void) {
-    highlight_panel_by_alliance(R5);
+    highlight_panel_by_alliance(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

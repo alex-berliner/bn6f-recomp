@@ -949,8 +949,7 @@ static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r
 /* Clears a battle object's active flag and its bit in the per-type active
  * bitfield, then unlinks it from its object list. Returns the old next
  * pointer, which the original leaves in r2 for the callee. */
-static u32 unlink_battle_object(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 unlink_battle_object(BattleObject *obj) {
     u32 typeIndex;
     u32 bitfieldPtr;
     u32 listIndex;
@@ -976,7 +975,7 @@ static u32 unlink_battle_object(u32 obj_addr) {
     ST32(bitfieldPtr, LD32(bitfieldPtr) & ~bitMask);
 
     /* Unlink the object's list node from its neighbours. */
-    node = G(BattleObject, obj_addr - oBattleObject_LinkedList_Size);
+    node = G(BattleObject, (u32)(uintptr_t)obj - oBattleObject_LinkedList_Size);
     prev = G(BattleObject, LD32(node + oBattleObject_LinkedList_Prev));
     next = G(BattleObject, LD32((uintptr_t)node + oBattleObject_LinkedList_Next));
     ST32((uintptr_t)prev + oBattleObject_LinkedList_Next, next);
@@ -990,7 +989,7 @@ static u32 unlink_battle_object(u32 obj_addr) {
  * found it, so r2 is written before the call. Results and flags come from
  * sprite_makeUnscalable. */
 Next object_freeMemory(void) {
-    R2 = unlink_battle_object(R5);
+    R2 = unlink_battle_object(G(BattleObject, R5));
     call_sprite_makeUnscalable(R5);
     RETURN_TO_CALLER();
 }

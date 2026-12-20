@@ -30398,13 +30398,12 @@ typedef struct {
 /* Scan forward along the object's row for the first panel matching its alliance's
  * target flag, and pick the panel two steps beyond it. If the scan leaves the field,
  * or that panel is unusable, fall back to the end column in the facing direction. */
-static PlacementPanel find_placement_panel_ahead(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PlacementPanel find_placement_panel_ahead(BattleObject *object) {
     PlacementPanel result;
     u32 row = object->PanelY;
     u32 alliance = object->Alliance;
     u32 targetFlag = LD32(A_off_80BE4C8 + alliance * 4);
-    u32 direction = call_object_getFrontDirection_object_findPlacementPanelAhead(object_addr).r0;   /* +1 or -1 */
+    u32 direction = call_object_getFrontDirection_object_findPlacementPanelAhead((u32)(uintptr_t)object).r0;   /* +1 or -1 */
     u32 scanX = direction + object->PanelX;
     u32 scanY = object->PanelY;
     u32 column;
@@ -30453,7 +30452,7 @@ static PlacementPanel find_placement_panel_ahead(u32 object_addr) {
 /* object_findPlacementPanelAhead(r5 = object) -> r0 = column, r1 = row,
  * r2 = scan stop column, r3 = scan stop row */
 Next object_findPlacementPanelAhead(void) {
-    PlacementPanel panel = find_placement_panel_ahead(R5);
+    PlacementPanel panel = find_placement_panel_ahead(G(BattleObject, R5));
     R0 = panel.column;
     R1 = panel.row;
     R2 = panel.stopColumn;
@@ -36359,14 +36358,13 @@ static inline call_object_freeMemory_result_object_freeEnemyActor call_object_fr
 
 /* Free an enemy's battle object: run the teardown for its actor type, clear the
  * byte it registered in its extra vars (if any), then release the object. */
-static void free_enemy_actor(u32 actor_addr) {
-    BattleObject *actor = G(BattleObject, actor_addr);
+static void free_enemy_actor(BattleObject *actor) {
     call_unpackVerActorTyAndAIIdx_800F29C_result_object_freeEnemyActor id =
         call_unpackVerActorTyAndAIIdx_800F29C_object_freeEnemyActor(actor->NameID);
 
     /* the teardown may move r5, so carry on with the object it hands back */
     call_battle_runObjectTeardownByNameID_result_object_freeEnemyActor teardown =
-        call_battle_runObjectTeardownByNameID_object_freeEnemyActor(id.r0, id.r1, actor_addr);
+        call_battle_runObjectTeardownByNameID_object_freeEnemyActor(id.r0, id.r1, (u32)(uintptr_t)actor);
     u32 object = teardown.r5;
 
     u32 linked_byte = LD32(object + (oBattleObject_ExtraVars + 4));
@@ -36379,7 +36377,7 @@ static void free_enemy_actor(u32 actor_addr) {
 /* object_freeEnemyActor(r5 = battle object); r0-r3, r5-r12 and flags are as the callees leave them */
 Next object_freeEnemyActor(void) {
     u32 saved_r4 = R4;      /* the teardown changes r4, which our callers expect kept */
-    free_enemy_actor(R5);
+    free_enemy_actor(G(BattleObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -64169,26 +64167,25 @@ static inline call_object_setPanelAllianceTimerLong_result call_object_setPanelA
 
 /* Apply Z velocity; once the object reaches the ground, spawn its landing
  * collision region, claim the panel for its side if allowed, and switch action. */
-static void land_and_claim_panel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    s32 z = LD32(obj_addr + oBattleObject_Z);
+static void land_and_claim_panel(BattleObject *obj) {
+    s32 z = LD32((u32)(uintptr_t)obj + oBattleObject_Z);
     s32 zVelocity = obj->ZVelocity;
     s32 newZ = z - zVelocity;
-    ST32(obj_addr + oBattleObject_Z, newZ);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Z, newZ);
     if (z > zVelocity)
         return;                                /* still in the air */
 
-    ST32(obj_addr + oBattleObject_Z, 0);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Z, 0);
 
     u32 panelX = obj->PanelX;
     u32 panelY = obj->PanelY;
     u32 element = obj->Element;
-    u32 z0 = LD32(obj_addr + oBattleObject_Z);
+    u32 z0 = LD32((u32)(uintptr_t)obj + oBattleObject_Z);
     u32 damageDisabler = obj->DamageAndStaminaDamageCounterDisabler;
 
     call_object_spawnCollisionRegion_result_object_landAndClaimPanel region =
         call_object_spawnCollisionRegion_object_landAndClaimPanel(panelX, panelY, element, z0,
-                                         LAND_ELEMENT_COLLISION_FLAGS, obj_addr, damageDisabler, 1);
+                                         LAND_ELEMENT_COLLISION_FLAGS, (u32)(uintptr_t)obj, damageDisabler, 1);
     if (region.r0 != 0) {
         u32 flags = LD8(region.r0 + oObjectHeader_Flags);
         ST8(region.r0 + oObjectHeader_Flags, flags | OBJECT_FLAG_LANDED_COLLISION);
@@ -64210,7 +64207,7 @@ static void land_and_claim_panel(u32 obj_addr) {
 
         call_sub_800D668_result other =
             call_sub_800D668(panelX, panelY, alliance ^ 1,
-                             LAND_ELEMENT_COLLISION_FLAGS, obj_addr, damageDisabler, entry);
+                             LAND_ELEMENT_COLLISION_FLAGS, (u32)(uintptr_t)obj, damageDisabler, entry);
         if (other.r0 != 0) {
             panelX = obj->PanelX;
             panelY = obj->PanelY;
@@ -64229,7 +64226,7 @@ Next object_landAndClaimPanel(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
-    land_and_claim_panel(R5);
+    land_and_claim_panel(G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;

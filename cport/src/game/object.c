@@ -3228,8 +3228,7 @@ static inline call_object_highlightPanelRegion_result call_object_highlightPanel
  * object's collision data describes. Panel X/Y and the region come from the
  * collision data; the flip bit is XORed into the alliance to pick the highlight
  * variant. The callee's result registers and flags pass through unchanged. */
-static void highlight_current_collision_panels(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void highlight_current_collision_panels(BattleObject *object) {
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     u32 panel_x = collision->PanelX;
     u32 panel_y = collision->PanelY;
@@ -3247,7 +3246,7 @@ Next object_highlightCurrentCollisionPanels(void) {
     u32 saved_r4 = R4;
     u32 saved_lr = LR;
 
-    highlight_current_collision_panels(R5);
+    highlight_current_collision_panels(G(BattleObject, R5));
 
     R4 = saved_r4;
     LR = saved_lr;

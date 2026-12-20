@@ -4282,21 +4282,20 @@ static inline call_object_freeMemory_result_object_freeClearingOwnerRef call_obj
 /* Free a battle object. First, if the owner's reference slot (pointed to by the
  * object's ExtraVars) still points at this object, clear it so that the owner
  * does not keep a dangling reference. */
-static void free_object_clearing_owner_ref(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 owner_ref_slot = LD32(object_addr + oBattleObject_ExtraVars);
+static void free_object_clearing_owner_ref(BattleObject *object) {
+    u32 owner_ref_slot = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
 
     /* The slot may already refer to a different object; leave it alone then. */
-    if (LD32(owner_ref_slot) == object_addr)
+    if (LD32(owner_ref_slot) == (u32)(uintptr_t)object)
         ST32(owner_ref_slot, 0);
 
     /* The result registers and flags are the ones object_freeMemory leaves. */
-    call_object_freeMemory_object_freeClearingOwnerRef(object_addr);
+    call_object_freeMemory_object_freeClearingOwnerRef((u32)(uintptr_t)object);
 }
 
 /* object_freeClearingOwnerRef(r5 = object) */
 Next object_freeClearingOwnerRef(void) {
-    free_object_clearing_owner_ref(R5);
+    free_object_clearing_owner_ref(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11544,17 +11543,16 @@ static inline call_object_freeMemory_result_object_freeClearingSelfRef call_obje
 
 /* object_freeClearingSelfRef: if the object's extra-vars slot points back at the
  * object, clear that slot, then free the object. */
-static void free_object_clearing_self_ref(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 extraVars = LD32(object_addr + oBattleObject_ExtraVars);
-    if (LD32(extraVars) == object_addr)
+static void free_object_clearing_self_ref(BattleObject *object) {
+    u32 extraVars = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
+    if (LD32(extraVars) == (u32)(uintptr_t)object)
         ST32(extraVars, 0);
-    call_object_freeMemory_object_freeClearingSelfRef(object_addr);
+    call_object_freeMemory_object_freeClearingSelfRef((u32)(uintptr_t)object);
 }
 
 /* object_freeClearingSelfRef(r5 = object) -> r5 as left by object_freeMemory */
 Next object_freeClearingSelfRef(void) {
-    free_object_clearing_self_ref(R5);
+    free_object_clearing_self_ref(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -13154,8 +13152,7 @@ typedef struct {
  * and its state is set to DESTROY unless its owner is in action 0xD. Then the owner's
  * 12-byte block at +0x34 is copied into this object's own +0x34 block. The owner pointer
  * is read again after the kill step, as the original does. */
-static MirrorResult mirror_owner_state(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static MirrorResult mirror_owner_state(BattleObject *object) {
     MirrorResult res;
     u32 owner, src, dst;
     u32 word0, word1, word2;
@@ -13173,7 +13170,7 @@ static MirrorResult mirror_owner_state(u32 object_addr) {
     /* Copy the owner's block at +0x34 into our own +0x34 block. All loads happen before the stores. */
     owner = object->RelatedObject1Ptr;
     src = owner + 0x34;
-    dst = object_addr + 0x34;
+    dst = (u32)(uintptr_t)object + 0x34;
     word0 = LD32(src);
     word1 = LD32(src + 4);
     word2 = LD32(src + 8);
@@ -13192,7 +13189,7 @@ static MirrorResult mirror_owner_state(u32 object_addr) {
  * r4 is restored by the original's pop, so it is not written here.
  * The last flag-setting instruction is "add r0, r0, r5" with r0 = 0x34, so the flags come from 0x34 + r5. */
 Next object_mirrorOwnerState(void) {
-    MirrorResult res = mirror_owner_state(R5);
+    MirrorResult res = mirror_owner_state(G(BattleObject, R5));
     R0 = res.end;
     R1 = res.word0;
     R2 = res.word1;
@@ -31246,9 +31243,8 @@ typedef struct {
 
 /* Runs once when the phase starts: finds the panel for this object and, if the
  * panel check passes, registers the object as a field object on that panel. */
-static void register_front_panel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 frontDir = call_object_getFrontDirection_object_frontPanelPhase(obj_addr).r0;
+static void register_front_panel(BattleObject *obj) {
+    u32 frontDir = call_object_getFrontDirection_object_frontPanelPhase((u32)(uintptr_t)obj).r0;
     u32 lookup = A_byte_80E76C4 + ((u32)obj->Alliance << 3);
     u32 tableLo = LD32(lookup);
     u32 tableHi = LD32(lookup + 4);
@@ -31266,13 +31262,12 @@ static void register_front_panel(u32 obj_addr) {
 }
 
 /* One tick of the front-panel phase for the battle object at obj. */
-static FrontPanelPhaseResult front_panel_phase(u32 obj_addr, u32 r4, u32 r6, u32 r7) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static FrontPanelPhaseResult front_panel_phase(BattleObject *obj, u32 r4, u32 r6, u32 r7) {
     FrontPanelPhaseResult out;
 
     /* First tick of the phase: register on the panel and start the 60-tick timer. */
     if (obj->PhaseInitialized == 0) {
-        register_front_panel(obj_addr);
+        register_front_panel(obj);
         obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
@@ -31283,7 +31278,7 @@ static FrontPanelPhaseResult front_panel_phase(u32 obj_addr, u32 r4, u32 r6, u32
     obj->Timer = timerAfter;
 
     out.r4 = r4;
-    out.r5 = obj_addr;
+    out.r5 = (u32)(uintptr_t)obj;
     out.r6 = r6;
     out.r7 = r7;
 
@@ -31312,7 +31307,7 @@ static FrontPanelPhaseResult front_panel_phase(u32 obj_addr, u32 r4, u32 r6, u32
 
 /* object_frontPanelPhase(r5 = battle object) */
 Next object_frontPanelPhase(void) {
-    FrontPanelPhaseResult out = front_panel_phase(R5, R4, R6, R7);
+    FrontPanelPhaseResult out = front_panel_phase(G(BattleObject, R5), R4, R6, R7);
     R0 = out.r0;
     R4 = out.r4;
     R5 = out.r5;
@@ -46283,17 +46278,16 @@ static inline call_object_freeMemory_result_object_freeClearingExternalByte call
 
 /* Clear the byte outside the object that ExtraVars+4 points to, then free the object.
  * (The original also compares Param1 with 0, but never uses the result.) */
-static void free_object_clearing_external_byte(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 external_byte = LD32(object_addr + (oBattleObject_ExtraVars + 4));
+static void free_object_clearing_external_byte(BattleObject *object) {
+    u32 external_byte = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4));
 
     ST8(external_byte, 0);
-    call_object_freeMemory_object_freeClearingExternalByte(object_addr);
+    call_object_freeMemory_object_freeClearingExternalByte((u32)(uintptr_t)object);
 }
 
 /* object_freeClearingExternalByte(r5 = battle object) */
 Next object_freeClearingExternalByte(void) {
-    free_object_clearing_external_byte(R5);
+    free_object_clearing_external_byte(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

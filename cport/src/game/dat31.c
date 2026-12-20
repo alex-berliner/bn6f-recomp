@@ -235,10 +235,7 @@ static inline call_object_setAttack0_result_object_initSniperAttack call_object_
 
 /* Start a Sniper style attack: load the first step timer for this enemy version,
  * set up the object's attack and switch the AI to the sniper attack script. */
-static void init_sniper_attack(u32 ai_data_addr, u32 object, u32 ai_state_addr, u32 attack_vars_addr) {
-    AIData *ai_data = G(AIData, ai_data_addr);
-    AIState *ai_state = G(AIState, ai_state_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void init_sniper_attack(AIData *ai_data, u32 object, AIState *ai_state, AIAttackVars *attack_vars) {
     u8 version = ai_data->Version_16;
 
     /* One step timer per version: 120, 100, 80, 60, 60, 60 */
@@ -252,7 +249,7 @@ static void init_sniper_attack(u32 ai_data_addr, u32 object, u32 ai_state_addr, 
 /* object_initSniperAttack(r4 = AI data, r5 = object, r6 = AI state, r7 = attack vars)
  * -> r1 as left by object_setAttack0 */
 Next object_initSniperAttack(void) {
-    init_sniper_attack(R4, R5, R6, R7);
+    init_sniper_attack(G(AIData, R4), R5, G(AIState, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -421,16 +418,13 @@ static inline call_object_spawnLinkedType41Helper_result call_object_spawnLinked
 /* Set up an object of type 41: spawn its linked helper object (variant chosen by
  * bit 0 of the AI data's version byte), store the helper in the object's
  * extra vars, then switch the AI to script 4 at sub-state 0. */
-static void init_type41_state(u32 helperArg, u32 aiData_addr, u32 object_addr, u32 aiState_addr) {
-    AIData *aiData = G(AIData, aiData_addr);
-    BattleObject *object = G(BattleObject, object_addr);
-    AIState *aiState = G(AIState, aiState_addr);
+static void init_type41_state(u32 helperArg, AIData *aiData, BattleObject *object, AIState *aiState) {
     u32 variant = aiData->Version_16 & 1;
-    u32 linkedHelper = call_object_spawnLinkedType41Helper(helperArg, variant, object_addr).r0;
+    u32 linkedHelper = call_object_spawnLinkedType41Helper(helperArg, variant, (u32)(uintptr_t)object).r0;
 
-    ST32(object_addr + oBattleObject_ExtraVars, linkedHelper);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, linkedHelper);
     aiState->ScriptId = AI_SCRIPT_WAIT;
-    ST16(aiState_addr + oAIState_SubState, 0);
+    ST16((u32)(uintptr_t)aiState + oAIState_SubState, 0);
 }
 
 /* object_initType41State(r3 = helper arg, r4 = AI data, r5 = battle object, r6 = AI state)
@@ -438,7 +432,7 @@ static void init_type41_state(u32 helperArg, u32 aiData_addr, u32 object_addr, u
  * r4, so r4 is restored afterwards (the original pushes/pops it). */
 Next object_initType41State(void) {
     u32 aiData = R4;
-    init_type41_state(R3, aiData, R5, R6);
+    init_type41_state(R3, G(AIData, aiData), G(BattleObject, R5), G(AIState, R6));
     R4 = aiData;
     RETURN_TO_CALLER();
 }

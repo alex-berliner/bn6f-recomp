@@ -7626,8 +7626,7 @@ static inline call_battle_objectSetStateActionPhase8_result call_battle_objectSe
  * Each non-NULL pointer is passed to battle_objectSetStateActionPhase8 (which
  * presumably queues it for teardown) and then cleared. r1 comes back from the
  * last such call; when neither pointer is set, r1 is left as it came in. */
-static u32 free_related_object_and_extra_vars(u32 objectPtr_addr, u32 r1In) {
-    BattleObject *objectPtr = G(BattleObject, objectPtr_addr);
+static u32 free_related_object_and_extra_vars(BattleObject *objectPtr, u32 r1In) {
     u32 r1 = r1In;
 
     BattleObject *related = G(BattleObject, objectPtr->RelatedObject2Ptr);
@@ -7636,10 +7635,10 @@ static u32 free_related_object_and_extra_vars(u32 objectPtr_addr, u32 r1In) {
         objectPtr->RelatedObject2Ptr = 0;
     }
 
-    u32 extraVars = LD32(objectPtr_addr + oBattleObject_ExtraVars);
+    u32 extraVars = LD32((u32)(uintptr_t)objectPtr + oBattleObject_ExtraVars);
     if (extraVars != 0) {
         r1 = call_battle_objectSetStateActionPhase8(extraVars).r1;
-        ST32(objectPtr_addr + oBattleObject_ExtraVars, 0);
+        ST32((u32)(uintptr_t)objectPtr + oBattleObject_ExtraVars, 0);
     }
 
     return r1;
@@ -7648,7 +7647,7 @@ static u32 free_related_object_and_extra_vars(u32 objectPtr_addr, u32 r1In) {
 /* object_freeRelatedObjectAndExtraVars(r5 = object, lr = return address)
  * -> r1 = last callee's r1, lr unchanged */
 Next object_freeRelatedObjectAndExtraVars(void) {
-    R1 = free_related_object_and_extra_vars(R5, R1);
+    R1 = free_related_object_and_extra_vars(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
