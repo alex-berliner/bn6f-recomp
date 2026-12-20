@@ -362,10 +362,10 @@ static LinkStateResult link_state_update(u32 entry_r4) {
 
     u8 link_state = LD8(A_byte_200F461);
     if (link_state == 2) {
-        /* The probe leaves its block pointer in r4, and the original uses that
-         * value for the rest of this branch. */
+        /* The original keeps eTimerEnable200F460 in r4 across the probe (the
+         * probe pushes and pops r4), so the state writes go to that block. */
         call_rfu_multiStartProbe_result probe = call_rfu_multiStartProbe();
-        u32 block = probe.r4;
+        u32 block = A_eTimerEnable200F460;
         if ((u8)probe.r0 != 0) {
             if (LD8(block) == 0) {
                 ST8(block + 0x1, 4);
