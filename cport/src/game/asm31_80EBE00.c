@@ -11114,12 +11114,10 @@ static inline call_object_setFlag1_result_dollThunderAttack_init_80EE0DC call_ob
  * Starts the object's animation, sets its counter time, spawns the attack object
  * (the spawn parameter depends on the sub-step), arms the flag, and resets the
  * step timer and hit element. Returns 4, the value left in r0. */
-static u32 doll_thunder_attack_init(u32 battleObject_addr, u32 attackVars_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    call_object_setAnimation_dollThunderAttack_init_80EE0DC(0xA, battleObject_addr);
+static u32 doll_thunder_attack_init(BattleObject *battleObject, AIAttackVars *attackVars) {
+    call_object_setAnimation_dollThunderAttack_init_80EE0DC(0xA, (u32)(uintptr_t)battleObject);
     call_object_setDefaultCounterTime_result_dollThunderAttack_init_80EE0DC timer =
-        call_object_setDefaultCounterTime_dollThunderAttack_init_80EE0DC(battleObject_addr);
+        call_object_setDefaultCounterTime_dollThunderAttack_init_80EE0DC((u32)(uintptr_t)battleObject);
 
     /* Sub-step 0 uses the short attack parameter, later sub-steps use the long one. */
     u8 subStepIndex = attackVars->SubStepIndex;
@@ -11129,14 +11127,14 @@ static u32 doll_thunder_attack_init(u32 battleObject_addr, u32 attackVars_addr) 
     u32 spawnData = battleObject->AIDataPtr + 0x68;
     call_spawn_t1_0x5_tempAttackObject_80B8E30_result_dollThunderAttack_init_80EE0DC spawned =
         call_spawn_t1_0x5_tempAttackObject_80B8E30_dollThunderAttack_init_80EE0DC(subStepIndex, timer.r1, timer.r2,
-                                                   timer.r3, attackParam, battleObject_addr,
+                                                   timer.r3, attackParam, (u32)(uintptr_t)battleObject,
                                                    spawnData);
 
     /* Arm the flag with the object's bit 22; use the object as the spawn left it. */
     call_object_setFlag1_dollThunderAttack_init_80EE0DC(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, spawned.r5);
 
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_INTRO_WAIT;
-    ST16(attackVars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
+    ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
     return 4;
 }
 
@@ -11144,7 +11142,7 @@ static u32 doll_thunder_attack_init(u32 battleObject_addr, u32 attackVars_addr) 
 Next dollThunderAttack_init_80EE0DC(void) {
     /* The spawn call overwrites r7 with its own argument, so restore it afterwards. */
     u32 attackVars = R7;
-    R0 = doll_thunder_attack_init(R5, attackVars);
+    R0 = doll_thunder_attack_init(G(BattleObject, R5), G(AIAttackVars, attackVars));
     R7 = attackVars;
     /* The last flag-setting instruction is MOVS r0, #4, which sets only N and Z.
      * C and V keep the values left by the callees. */
@@ -11200,9 +11198,7 @@ typedef struct {
 } DollThunderResult;
 
 /* Fire the doll thunder: spawn its attack object, then play the sound. */
-static void doll_thunder_fire(u32 battleObj_addr, u32 attackVars_addr) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void doll_thunder_fire(BattleObject *battleObj, AIAttackVars *attackVars) {
     AIData *aiData = G(AIData, battleObj->AIDataPtr);
     u32 tempAttack = aiData->TempAttackObjectPtr;
     ST8(tempAttack + 0x10, LD8(tempAttack + 0x10) + 1);
@@ -11210,25 +11206,24 @@ static void doll_thunder_fire(u32 battleObj_addr, u32 attackVars_addr) {
     attackVars->ChargeCycles = 0xF;
     attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
 
-    u32 frontDir = call_object_getFrontDirection_dollThunderAttack_update_80EE110(battleObj_addr).r0;
+    u32 frontDir = call_object_getFrontDirection_dollThunderAttack_update_80EE110((u32)(uintptr_t)battleObj).r0;
     u32 spawnX = frontDir + (u32)battleObj->PanelX;
     u32 spawnY = battleObj->PanelY;
-    u32 damage = LD32(attackVars_addr + oAIAttackVars_Damage)
+    u32 damage = LD32((u32)(uintptr_t)attackVars + oAIAttackVars_Damage)
                + (u32)attackVars->AttackBoost;
-    u32 boost2 = LD32(attackVars_addr + oAIAttackVars_AttackBoost2);
+    u32 boost2 = LD32((u32)(uintptr_t)attackVars + oAIAttackVars_AttackBoost2);
     u32 initFlag = attackVars->InitFlag;
 
     /* The sound call takes r2 as the spawn routine leaves it. */
     call_spawnDollThunderObject_80D5890_result spawned =
         call_spawnDollThunderObject_80D5890(spawnX, spawnY, initFlag, 0,
-                                            boost2, battleObj_addr, damage, attackVars_addr);
+                                            boost2, (u32)(uintptr_t)battleObj, damage, (u32)(uintptr_t)attackVars);
     call_PlaySoundEffect_dollThunderAttack_update_80EE110(0x19A, spawned.r2);
 }
 
 /* Charge phase: count the charge down. Once it has run out, the hit element
  * is set to 8 (the disassembly stores HitElement at its own offset). */
-static DollThunderResult doll_thunder_charge(u32 attackVars_addr) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static DollThunderResult doll_thunder_charge(AIAttackVars *attackVars) {
     u32 charge = attackVars->ChargeCycles;
     s32 chargeLeft = (s32)charge - 1;
     attackVars->ChargeCycles = (u32)chargeLeft;
@@ -11238,7 +11233,7 @@ static DollThunderResult doll_thunder_charge(u32 attackVars_addr) {
         return (DollThunderResult){ (u32)chargeLeft, charge, 1 };
     }
 
-    ST16(attackVars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
+    ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
     /* MOVS r0, #8 clears N and Z and sets V = 0, but keeps C from the SUBS
      * (C = charge != 0). Pick compare operands that give exactly that. */
     if (charge != 0)
@@ -11257,9 +11252,9 @@ static DollThunderResult doll_thunder_update(u32 battleObj, u32 attackVars_addr)
         if (timerLeft > 0)
             return (DollThunderResult){ (u32)timerLeft, timer, 1 };
 
-        doll_thunder_fire(battleObj, attackVars_addr);
+        doll_thunder_fire(G(BattleObject, battleObj), G(AIAttackVars, attackVars_addr));
     }
-    return doll_thunder_charge(attackVars_addr);
+    return doll_thunder_charge(G(AIAttackVars, attackVars_addr));
 }
 
 Next dollThunderAttack_update_80EE110(void) {

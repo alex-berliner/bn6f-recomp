@@ -8850,8 +8850,7 @@ static inline call_getChip8021DA8_result_countNaviFolderChipsWithElement_8120AE8
 
 /* Counts the chips in the current Navi's folder block whose element matches.
  * Returns the count. */
-static u32 count_navi_folder_chips_with_element(u32 element, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 count_navi_folder_chips_with_element(u32 element, Toolkit *toolkit) {
     u32 navi = call_GetCurPETNavi_countNaviFolderChipsWithElement_8120AE8().r0;
     u32 navi_stat = call_GetCurPETNaviStatsByte_countNaviFolderChipsWithElement_8120AE8(navi, 0x2D).r0;
 
@@ -8874,7 +8873,7 @@ static u32 count_navi_folder_chips_with_element(u32 element, u32 toolkit_addr) {
 /* countNaviFolderChipsWithElement_8120AE8(r0 = element, r10 = toolkit) -> r0 = count.
  * r4-r7 are restored by the original's pop, so they are left untouched here. */
 Next countNaviFolderChipsWithElement_8120AE8(void) {
-    R0 = count_navi_folder_chips_with_element(R0, R10);
+    R0 = count_navi_folder_chips_with_element(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

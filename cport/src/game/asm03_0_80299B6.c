@@ -1680,8 +1680,7 @@ typedef struct {
 
 /* Returns 1 in result if the chip in the selected slot has attribute 0x20, else 0.
  * r1_in is the caller's r1, which the early-exit path leaves unchanged. */
-static slot_attr_result selected_slot_chip_has_attr20(u32 slot_addr, u32 r1_in) {
-    S20364C0 *slot = G(S20364C0, slot_addr);
+static slot_attr_result selected_slot_chip_has_attr20(S20364C0 *slot, u32 r1_in) {
     slot_attr_result out = { 0, r1_in };
 
     u32 slot_kind = slot->JumpOffset01;
@@ -1712,7 +1711,7 @@ static slot_attr_result selected_slot_chip_has_attr20(u32 slot_addr, u32 r1_in) 
 }
 
 Next chipSelect_selectedSlotChipHasAttr20_802A394(void) {
-    slot_attr_result out = selected_slot_chip_has_attr20(R5, R1);
+    slot_attr_result out = selected_slot_chip_has_attr20(G(S20364C0, R5), R1);
     R0 = out.result;
     R1 = out.r1;
     RETURN_TO_CALLER();

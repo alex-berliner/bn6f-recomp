@@ -1933,9 +1933,8 @@ typedef struct {
  * is ticked in order, and the wait counter at +0x40 is advanced.
  * r8, r9, r11 and r12 are passed through unchanged on the latch path. */
 static CustMenuWaitRegs custMenuUpdateWaitSelection(u32 r2, u32 r5, u32 r6,
-                                                    u32 r8, u32 r9, u32 r10_addr,
+                                                    u32 r8, u32 r9, Toolkit *r10,
                                                     u32 r11, u32 r12) {
-    Toolkit *r10 = G(Toolkit, r10_addr);
     call_battleObject_computePuppeteerSwitchElement_802A220_result_custMenuUpdateWaitSelectionState_8026CCC sw =
         call_battleObject_computePuppeteerSwitchElement_802A220_custMenuUpdateWaitSelectionState_8026CCC(r2, r5);
 
@@ -1978,7 +1977,7 @@ Next custMenuUpdateWaitSelectionState_8026CCC(void) {
      * with the joypad pointer and other values, so save the entry value here
      * and put it back before returning. */
     u32 entry_r7 = R7;
-    CustMenuWaitRegs o = custMenuUpdateWaitSelection(R2, R5, R6, R8, R9, R10, R11, R12);
+    CustMenuWaitRegs o = custMenuUpdateWaitSelection(R2, R5, R6, R8, R9, G(Toolkit, R10), R11, R12);
     R2 = o.r2, R3 = o.r3, R4 = o.r4, R5 = o.r5, R6 = o.r6;
     R8 = o.r8, R9 = o.r9, R11 = o.r11, R12 = o.r12;
     R7 = entry_r7;
@@ -3331,9 +3330,9 @@ enum { CHIP_SELECT_ACTIVE_CHIP_INDEX = 8 };
 /* register form: the current step is looked up in a jump table (no struct) and
  * called through its code address; it takes the active chips pointer in r4,
  * which this function must leave as it found it. */
-static void run_chip_select_state(u32 self_addr, u32 chips) {
+static void run_chip_select_state(S20364C0 *self_addr, u32 chips) {
     u32 saved_r4 = R4;
-    u32 state = G(S20364C0, self_addr)->StateHandled;
+    u32 state = self_addr->StateHandled;
     u32 handler = LD32(A_off_8027428 + state);
     R0 = state;
     R1 = handler;
@@ -3347,7 +3346,7 @@ static void run_chip_select_state(u32 self_addr, u32 chips) {
 void update_chip_select(u32 self_addr) {
     u32 active_chips = call_getLocOfActiveChips_8027E1C_sub_8027406(CHIP_SELECT_ACTIVE_CHIP_INDEX).ChipEntryAddr;
 
-    run_chip_select_state(self_addr, active_chips);
+    run_chip_select_state(G(S20364C0, self_addr), active_chips);
 
     u32 chip_select_object = call_battleObject_chipSelectAnimTick_8029C08_sub_8027406(self_addr).ChipSelectObjectAddr;
     call_battleStreamingGfxTransfer_802899C_sub_8027406(chip_select_object);
@@ -3484,8 +3483,7 @@ static void finish_chip_consumption(u32 screen) {
 
 /* Take the last selected chip out of its slot, record it and redraw the screen.
  * Returns the screen pointer (r5) as the callees leave it. */
-static u32 consume_chip(u32 screen, u32 chipInfo, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 consume_chip(u32 screen, u32 chipInfo, Toolkit *toolkit) {
     if (LD8(chipInfo + 4) & 1) {
         BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
         battleState->BeastOutFlag = 0;
@@ -3516,7 +3514,7 @@ static u32 consume_chip(u32 screen, u32 chipInfo, u32 toolkit_addr) {
     return screen;
 }
 
-static void consume_selected_chips_step(u32 screen, u32 toolkit) {
+static void consume_selected_chips_step(u32 screen, Toolkit *toolkit) {
     u32 frame = LD32(screen + 0x40) + 1;
     ST32(screen + 0x40, frame);
 
@@ -3553,7 +3551,7 @@ static void consume_selected_chips_step(u32 screen, u32 toolkit) {
 Next customScreen_consumeSelectedChipsStep(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    consume_selected_chips_step(R5, R10);
+    consume_selected_chips_step(R5, G(Toolkit, R10));
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
@@ -8277,8 +8275,7 @@ static void chip_select_choose(u32 menu, u32 cursor, u32 sound_arg) {
 }
 
 /* Button handling when no cursor movement or selection is pending: B, the 0x8 and 0x100 buttons. */
-static void chip_select_secondary(u32 menu, u32 pad_addr, u32 sound_arg) {
-    Joypad *pad = G(Joypad, pad_addr);
+static void chip_select_secondary(u32 menu, Joypad *pad, u32 sound_arg) {
     u32 pressed = pad->Pressed;
 
     if (pressed & 2) {
@@ -8328,7 +8325,7 @@ static void chip_select_update(u32 menu, u32 pad_addr, u32 sound_arg) {
 
     if (LD8(menu + 0x19) != 0) {
         /* A choice is already in progress */
-        chip_select_secondary(menu, pad_addr, sound_arg);
+        chip_select_secondary(menu, G(Joypad, pad_addr), sound_arg);
         return;
     }
     if (held & 0x40) {
@@ -8343,7 +8340,7 @@ static void chip_select_update(u32 menu, u32 pad_addr, u32 sound_arg) {
             cursor = 0;
     } else {
         if (!(pad->Pressed & 1)) {
-            chip_select_secondary(menu, pad_addr, sound_arg);
+            chip_select_secondary(menu, G(Joypad, pad_addr), sound_arg);
             return;
         }
         /* A: confirm the menu page; the callee may change the sound arg */
@@ -8462,10 +8459,9 @@ static inline call_chatbox_runScript_result_custMenuSomeHandler_8028B74 call_cha
     return (call_chatbox_runScript_result_custMenuSomeHandler_8028B74){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-static void set_custom_menu_state(u32 menu_addr, u8 state) {
-    S20364C0 *menu = G(S20364C0, menu_addr);
+static void set_custom_menu_state(S20364C0 *menu, u8 state) {
     menu->JumpOffset01 = state;
-    ST16(menu_addr + oS20364C0_StateHandled, 0);
+    ST16((u32)(uintptr_t)menu + oS20364C0_StateHandled, 0);
 }
 
 static u32 call_custom_menu_action(u32 address, u32 entry, u32 menu,
@@ -8480,8 +8476,7 @@ static u32 call_custom_menu_action(u32 address, u32 entry, u32 menu,
 }
 
 static void handle_custom_menu_input(u32 effectArg, u32 effectData,
-                                     u32 menu, u32 battle, u32 joypad_addr) {
-    Joypad *joypad = G(Joypad, joypad_addr);
+                                     u32 menu, u32 battle, Joypad *joypad) {
     u32 cursor = G(S20364C0, menu)->ChipSelectCursorPos;
     u32 entry = call_getLocOfActiveChips_8027E1C_custMenuSomeHandler_8028B74(cursor).r0;
     u16 directions = joypad->LowSensitivityHeld;
@@ -8498,7 +8493,7 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
                     if (effectArg != 0 && (directions & 0x40)) {
                         cursor = G(S20364C0, menu)->ChipSelectCursorPos;
                         if (cursor <= 4 || cursor == 10) {
-                            set_custom_menu_state(menu, 0x4C);
+                            set_custom_menu_state(G(S20364C0, menu), 0x4C);
                             return;
                         }
                     }
@@ -8543,7 +8538,7 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
             nextCursor = 10;
         } else if (pressed & 4) {
             /* Select opens the chip selection overlay. */
-            set_custom_menu_state(menu, 0x0C);
+            set_custom_menu_state(G(S20364C0, menu), 0x0C);
             return;
         } else if (pressed & 0x100) {
             /* R displays the selected chip's description. */
@@ -8560,11 +8555,11 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
             call_chatbox_runScript_result_custMenuSomeHandler_8028B74 chat =
                 call_chatbox_runScript_custMenuSomeHandler_8028B74(script.r0, script.r1);
             call_PlaySoundEffect_custMenuSomeHandler_8028B74(0x9C, chat.r2);
-            set_custom_menu_state(menu, 0x18);
+            set_custom_menu_state(G(S20364C0, menu), 0x18);
             return;
         } else {
             if ((pressed & 0x200) && call_GetBattleMode() != 1)
-                set_custom_menu_state(menu, 0x1C);
+                set_custom_menu_state(G(S20364C0, menu), 0x1C);
             return;
         }
     }
@@ -8584,7 +8579,7 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
 
 Next custMenuSomeHandler_8028B74(void) {
     u32 savedR4 = R4;
-    handle_custom_menu_input(R2, R3, R5, R6, R7);
+    handle_custom_menu_input(R2, R3, R5, R6, G(Joypad, R7));
     R4 = savedR4;
     RETURN_TO_CALLER();
 }
@@ -8830,8 +8825,7 @@ static inline call_PlaySoundEffect_result_customScreen_confirmChipSelect call_Pl
 
 /* Confirm adding the chip under the cursor to the selection list.
  * Returns 0 on success (chip added), 1 on rejection (pending anim or 5 slots full). */
-static u32 confirm_chip_select(u32 r2_in, u32 r4, u32 r5_addr) {
-    S20364C0 *r5 = G(S20364C0, r5_addr);
+static u32 confirm_chip_select(u32 r2_in, u32 r4, S20364C0 *r5) {
     /* A chip-select animation is already in progress – refuse */
     if (LD8(r4 + 7) != 0) {
         call_PlaySoundEffect_customScreen_confirmChipSelect(SOUND_CANT_JACK_IN, r2_in);
@@ -8847,7 +8841,7 @@ static u32 confirm_chip_select(u32 r2_in, u32 r4, u32 r5_addr) {
 
     /* Append the cursor chip: store cursor pos into slot array at offset (count + 0x48) */
     r5->NumChipsSelected = count + 1;
-    ST8(r5_addr + count + 0x48, r5->ChipSelectCursorPos);
+    ST8((u32)(uintptr_t)r5 + count + 0x48, r5->ChipSelectCursorPos);
 
     /* Resolve the 16-bit chip ID from the toolkit pointer */
     u32 chip_id = LD16(LD32(r4 + 8));
@@ -8877,7 +8871,7 @@ static u32 confirm_chip_select(u32 r2_in, u32 r4, u32 r5_addr) {
 
 /* customScreen_confirmChipSelect(r2, r4, r5, r10) -> r0, r5, r6, r10 */
 Next customScreen_confirmChipSelect(void) {
-    R0 = confirm_chip_select(R2, R4, R5);
+    R0 = confirm_chip_select(R2, R4, G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8903,8 +8897,7 @@ static inline call_PlaySoundEffect_result_sub_8028DD6 call_PlaySoundEffect_sub_8
  * *entry is stepped back to the owning record when needed, and *kind receives
  * the kind of the entry as it was first read.
  * Returns 0 if jacking in, 1 if it is not possible. */
-static u32 try_jack_in_sub_8028DD6(u32 *entry, u32 *kind, u32 menu_addr, u32 r2) {
-    S20364C0 *menu = G(S20364C0, menu_addr);
+static u32 try_jack_in_sub_8028DD6(u32 *entry, u32 *kind, S20364C0 *menu, u32 r2) {
     *kind = LD8(*entry);
     if (*kind == ENTRY_KIND_SHIFTED)
         *entry -= ENTRY_SHIFT;
@@ -8915,7 +8908,7 @@ static u32 try_jack_in_sub_8028DD6(u32 *entry, u32 *kind, u32 menu_addr, u32 r2)
     }
 
     menu->JumpOffset01 = CUST_JUMP_JACK_IN;
-    ST16(menu_addr + oS20364C0_StateHandled, 0);
+    ST16((u32)(uintptr_t)menu + oS20364C0_StateHandled, 0);
     call_PlaySoundEffect_sub_8028DD6(SOUND_JACK_IN, r2);
     return 0;
 }
@@ -8925,7 +8918,7 @@ static u32 try_jack_in_sub_8028DD6(u32 *entry, u32 *kind, u32 menu_addr, u32 r2)
 Next custMenu_tryJackInSelectedChip_8028DD6(void) {
     u32 entry = R4;
     u32 kind;
-    u32 refused = try_jack_in_sub_8028DD6(&entry, &kind, R5, R2);
+    u32 refused = try_jack_in_sub_8028DD6(&entry, &kind, G(S20364C0, R5), R2);
     R1 = kind;
     R4 = entry;
     R0 = refused;
@@ -9768,9 +9761,7 @@ static void mark_high_chip_used(u32 chip_id) {
 /* Confirm the custom menu selection: gather the picked chips, check them for a
  * combo pattern, then copy the resulting list out for the battle.
  * Returns the buffer cursor the original leaves in r2. */
-static u32 confirm_selected_chips(u32 menu_addr, u32 toolkit_addr) {
-    S20364C0 *menu = G(S20364C0, menu_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 confirm_selected_chips(S20364C0 *menu, Toolkit *toolkit) {
     menu->CustMenuStepTimer = CONFIRM_STEP_FRAMES;
 
     call_ZeroFillByWord(CHIP_BUFFER, CHIP_BUFFER_SIZE);
@@ -9787,12 +9778,12 @@ static u32 confirm_selected_chips(u32 menu_addr, u32 toolkit_addr) {
         u32 remaining = selected;
 
         do {
-            u32 entry = call_getLocOfActiveChips_8027E1C_custMenu_confirmAndProcessSelectedChips_8029110(LD8(menu_addr + menu_offset)).r0;
+            u32 entry = call_getLocOfActiveChips_8027E1C_custMenu_confirmAndProcessSelectedChips_8029110(LD8((u32)(uintptr_t)menu + menu_offset)).r0;
             u32 entry_type = LD8(entry);
 
             if (entry_type == 2) {
                 /* handled separately; takes no chip slot */
-                call_sub_8029344(menu_addr);
+                call_sub_8029344((u32)(uintptr_t)menu);
             } else {
                 if (entry_type == 0)
                     ST16(buffer_slot + BUF_TYPE0_VALUE, LD8(entry + 4));
@@ -9821,7 +9812,7 @@ static u32 confirm_selected_chips(u32 menu_addr, u32 toolkit_addr) {
 
         call_custMenu_matchChipComboPattern_result match =
             call_custMenu_matchChipComboPattern(SELECTED_OUTPUT + OUTPUT_FULL_CHIPS, 0,
-                                                buffer_slot, menu_addr, menu_offset, 0);
+                                                buffer_slot, (u32)(uintptr_t)menu, menu_offset, 0);
         u32 queue_arg = match.r3;
 
         if (match.r0 != 0) {
@@ -9833,7 +9824,7 @@ static u32 confirm_selected_chips(u32 menu_addr, u32 toolkit_addr) {
                 queue_arg = call_submenu_storeHalfwordListRecord(
                                 match.r0, match.r1 >> 1, match.r2,
                                 SELECTED_OUTPUT + OUTPUT_FULL_CHIPS,
-                                buffer_slot, menu_addr, menu_offset, 0).r3;
+                                buffer_slot, (u32)(uintptr_t)menu, menu_offset, 0).r3;
                 menu->CustMenuStepTimer = 0x10;
             }
         }
@@ -9863,7 +9854,7 @@ static u32 confirm_selected_chips(u32 menu_addr, u32 toolkit_addr) {
  * r4, r6 and r7 are preserved across the call, as the original's push/pop does. */
 Next custMenu_confirmAndProcessSelectedChips_8029110(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R2 = confirm_selected_chips(R5, R10);
+    R2 = confirm_selected_chips(G(S20364C0, R5), G(Toolkit, R10));
     R1 = 0;
     R3 = 0;
     R4 = saved_r4;
@@ -9996,8 +9987,7 @@ static inline call_getChip8021DA8_result_sub_80292CC call_getChip8021DA8_sub_802
 
 /* Program Advance: the `used` chips at the start of a run are replaced by the single chip
  * `chipId`, and the rest of the hand moves up behind it. */
-static void form_program_advance(u32 chipId, u32 handOffset, u32 used, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void form_program_advance(u32 chipId, u32 handOffset, u32 used, Toolkit *toolkit) {
     u32 first = A_dword_2033000 + handOffset;
     u32 src = first + used * 2;
     u32 dst;
@@ -10036,7 +10026,7 @@ static void form_program_advance(u32 chipId, u32 handOffset, u32 used, u32 toolk
 /* custMenu_formProgramAdvance_80292CC(r0 = new chip id, r1 = hand offset, r2 = number of chips used) */
 Next custMenu_formProgramAdvance_80292CC(void) {
     u32 savedR6 = R6;  /* the original preserves r6 across its calls */
-    form_program_advance(R0, R1, R2, R10);
+    form_program_advance(R0, R1, R2, G(Toolkit, R10));
     R6 = savedR6;
     RETURN_TO_CALLER();
 }
@@ -10257,10 +10247,8 @@ typedef struct {
     u32 r1, r2, r3;
 } ChipWalkResult;
 
-static ChipWalkResult walk_selected_chips(u32 chips_base_addr, u32 toolkit_addr,
+static ChipWalkResult walk_selected_chips(S20364C0 *chips_base, Toolkit *toolkit,
                                            u32 in_r1, u32 in_r2, u32 in_r3) {
-    S20364C0 *chips_base = G(S20364C0, chips_base_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 r1 = in_r1, r2 = in_r2, r3 = in_r3;
     u32 count = chips_base->NumChipsSelected;
     u32 idx = 0x48;
@@ -10268,7 +10256,7 @@ static ChipWalkResult walk_selected_chips(u32 chips_base_addr, u32 toolkit_addr,
     u16 const hit_sentinel = 0 - 1;
 
     while (count != 0) {
-        u32 chip_id = LD8(chips_base_addr + idx);
+        u32 chip_id = LD8((u32)(uintptr_t)chips_base + idx);
         u32 chip_ptr = call_getLocOfActiveChips_8027E1C(chip_id).r0;
         r1 = LD8(chip_ptr);
 
@@ -10315,7 +10303,7 @@ static ChipWalkResult walk_selected_chips(u32 chips_base_addr, u32 toolkit_addr,
 }
 
 Next custom_resetSelectedChipState_80293F8(void) {
-    ChipWalkResult res = walk_selected_chips(R5, R10, R1, R2, R3);
+    ChipWalkResult res = walk_selected_chips(G(S20364C0, R5), G(Toolkit, R10), R1, R2, R3);
     R1 = res.r1;
     R2 = res.r2;
     R3 = res.r3;
@@ -10803,8 +10791,7 @@ static u32 copy_remaining_slots(u32 *folder, u32 list, s32 remaining, u32 tag_sl
 /* Shuffle the battle folder, using the secondary RNG.
  * `hand` holds the folder size (+5) and the number of active chips (+6).
  * `count` is only used as the starting list length when there are no active chips. */
-static void shuffle_battle_folder(u32 count, u32 hand, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void shuffle_battle_folder(u32 count, u32 hand, Toolkit *toolkit) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 tag_slot = 0;
     if (battle_state->Unk_44 != 0)
@@ -10838,7 +10825,7 @@ static void shuffle_battle_folder(u32 count, u32 hand, u32 toolkit_addr) {
 
 /* customScreen_shuffleBattleFolderStep_8029688(r2 = list length if no active chips, r5 = hand data, r10 = toolkit) */
 Next customScreen_shuffleBattleFolderStep_8029688(void) {
-    shuffle_battle_folder(R2, R5, R10);
+    shuffle_battle_folder(R2, R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -10870,8 +10857,7 @@ static inline call_ShuffleHwordList_SecondaryRNG_result_sub_8029788 call_Shuffle
 /* Rebuild the list of folder chips at word_2036660 and shuffle it.
  * First come the chips of the active entries that can go back into the deck, then
  * the chips that are not active at all. */
-static void rebuild_and_shuffle_chip_list(u32 deck, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void rebuild_and_shuffle_chip_list(u32 deck, Toolkit *toolkit) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
 
     /* Folder slot to leave out of the untouched chips (0 = none). */
@@ -10939,7 +10925,7 @@ static void rebuild_and_shuffle_chip_list(u32 deck, u32 toolkit_addr) {
 
 /* customScreen_buildShuffledChipList_8029788(r5 = deck state, r10 = toolkit); r4-r7 are left unchanged */
 Next customScreen_buildShuffledChipList_8029788(void) {
-    rebuild_and_shuffle_chip_list(R5, R10);
+    rebuild_and_shuffle_chip_list(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -10971,8 +10957,7 @@ enum {
 
 /* Returns the count of places left over: 0, or negative if there were more active chips
  * than places. */
-static s32 refill_battle_folder(u32 toolkit_addr, u32 hand) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static s32 refill_battle_folder(Toolkit *toolkit, u32 hand) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 reserved_index = 0;                 /* 0 means nothing is reserved */
     if (LD8((uintptr_t)battle_state + BATTLE_STATE_HAS_RESERVED_PAIR) != 0)
@@ -11015,7 +11000,7 @@ static s32 refill_battle_folder(u32 toolkit_addr, u32 hand) {
 
 /* customScreen_refillFolderFromShuffle_802983C(r5 = hand data, r10 = toolkit) -> r3 = places left over */
 Next customScreen_refillFolderFromShuffle_802983C(void) {
-    R3 = (u32)refill_battle_folder(R10, R5);
+    R3 = (u32)refill_battle_folder(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 

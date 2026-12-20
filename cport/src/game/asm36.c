@@ -7618,8 +7618,7 @@ static void play_buzzer(u32 sound_id, u32 held_buttons, u32 view_bit, u32 dir_ma
  *   mode_offset: byte offset into the mode table (r0)
  *   mode_base:   pointer to the mode table (r5)
  *   toolkit:     pointer to the toolkit (r10) */
-static s32 check_folder_edit(u32 mode_offset, u32 mode_base, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static s32 check_folder_edit(u32 mode_offset, u32 mode_base, Toolkit *toolkit) {
     Joypad *joypad_ptr = G(Joypad, toolkit->JoypadPtr);
     u32 held = joypad_ptr->LowSensitivityHeld;
     u32 view = LD8(mode_base + mode_offset) >> 2; /* bit 2: 0=folder, 1=pack */
@@ -7646,7 +7645,7 @@ static s32 check_folder_edit(u32 mode_offset, u32 mode_base, u32 toolkit_addr) {
 
 /* checkLeftRightInputForFolderEdit_8133E3C(r0=offset, r5=base, r10=toolkit) -> r0, nz */
 Next checkLeftRightInputForFolderEdit_8133E3C(void) {
-    R0 = check_folder_edit(R0, R5, R10);
+    R0 = check_folder_edit(R0, R5, G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -19059,8 +19058,7 @@ Next loadU16FromTableEntry_81376CC(void) {
 #define UNK2002230_RECORD_COUNT 0x140
 #define UNK2002230_RECORD_SIZE  0xC
 
-static void clear_toolkit_unk2002230_records(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void clear_toolkit_unk2002230_records(Toolkit *toolkit) {
     u32 record = toolkit->Unk2002230_Ptr;
     for (u32 i = 0; i < UNK2002230_RECORD_COUNT; i++) {
         ST16(record + 4, 0);
@@ -19073,7 +19071,7 @@ static void clear_toolkit_unk2002230_records(u32 toolkit_addr) {
 
 /* clearToolkitUnk2002230RecordFields_81376E8(r10 = toolkit) -> nothing */
 Next clearToolkitUnk2002230RecordFields_81376E8(void) {
-    clear_toolkit_unk2002230_records(R10);
+    clear_toolkit_unk2002230_records(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

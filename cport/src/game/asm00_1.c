@@ -8713,8 +8713,7 @@ static void set_screen_fade(u32 kind, u32 param) {
 /* Every guard for an automatic battle start must pass; the first failing one
  * sends the original straight to its epilogue (the bne/beq to locret_8005AF2),
  * which here is a plain early return. */
-static void check_then_start_battle_body(u32 gameState_addr) {
-    GameState *gameState = G(GameState, gameState_addr);
+static void check_then_start_battle_body(GameState *gameState) {
     if (gameState->SubsystemIndex != 4)     /* oGameState_SubsystemIndex is at offset 0 */
         return;                  /* only while in the field subsystem */
 
@@ -8755,7 +8754,7 @@ static void check_then_start_battle(u32 toolkit) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     R5 = gameState;
 
-    check_then_start_battle_body(gameState);
+    check_then_start_battle_body(G(GameState, gameState));
 
     R5 = savedR5;                /* the original's pop {r5} */
 }

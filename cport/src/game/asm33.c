@@ -3914,8 +3914,7 @@ static inline call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextP
  * If the current page (+0x18) differs from the page target (+0x1A), the chatbox
  * enters the "next page" state and runs script 7; otherwise it enters the
  * "last page" state and runs script 6. */
-static void chatbox_show_next_page(u32 chatbox, u32 page_mode, u32 caller_r4, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void chatbox_show_next_page(u32 chatbox, u32 page_mode, u32 caller_r4, Toolkit *toolkit) {
     ST8(chatbox + 0x10, page_mode);
 
     u16 current_page = LD16(chatbox + 0x18);
@@ -3947,7 +3946,7 @@ static void chatbox_show_next_page(u32 chatbox, u32 page_mode, u32 caller_r4, u3
  * as the original's push/pop does. */
 Next chatbox_textShowNextPage(void) {
     u32 saved_r4 = R4;
-    chatbox_show_next_page(R5, R0, R4, R10);
+    chatbox_show_next_page(R5, R0, R4, G(Toolkit, R10));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }

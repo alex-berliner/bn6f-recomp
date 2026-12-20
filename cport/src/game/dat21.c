@@ -1632,8 +1632,7 @@ static inline call_SetEventFlagFromImmediate_result_dead_8086C18 call_SetEventFl
 /* Set the event flag picked by the byte at unk_2011A90+0xC, then walk four ranges of
  * flags (starting at one chosen by the map). The first range with any flag set has one
  * flag cleared and its counterpart set; the later ranges are then left alone. */
-static void update_map_event_flags(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void update_map_event_flags(Toolkit *toolkit) {
     u32 flagIndex = LD8(A_unk_2011A90 + 0xC);
     GameState *gameState;
     u32 firstRange;
@@ -1681,7 +1680,7 @@ static void update_map_event_flags(u32 toolkit_addr) {
 
 /* dead_8086C18(r10 = toolkit) -> Z set; r1-r5, r7 as left by the last flag routine */
 Next dead_8086C18(void) {
-    update_map_event_flags(R10);
+    update_map_event_flags(G(Toolkit, R10));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

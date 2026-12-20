@@ -1961,14 +1961,13 @@ Next spawnSevenOverworldMapObjects(void) {
 /* ── checkObjectField20Zero_808FF8C ── */
 /* Tests whether the object's timer field (oBattleObject_Timer) is zero.
  * Returns true when it is zero, so the adapter sets Z clear in that case. */
-static bool field_is_zero(u32 object_ptr_addr) {
-    BattleObject *object_ptr = G(BattleObject, object_ptr_addr);
-    return LD32(object_ptr_addr + oBattleObject_Timer) == 0;
+static bool field_is_zero(BattleObject *object_ptr) {
+    return LD32((u32)(uintptr_t)object_ptr + oBattleObject_Timer) == 0;
 }
 
 /* checkObjectField20Zero_808FF8C(object pointer in the R5 register) -> nz */
 Next checkObjectField20Zero_808FF8C(void) {
-    bool empty = field_is_zero(R5);
+    bool empty = field_is_zero(G(BattleObject, R5));
     SET_FLAGS_NZ(empty);
     RETURN_TO_CALLER();
 }
@@ -2757,8 +2756,7 @@ typedef struct {
 
 /* Test the event flag selected for the map the player is currently on.
  * Returns the r4/r5 the original leaves unchanged plus the flag test result. */
-static MapFlagResult check_current_map_event_flag(u32 toolkit_addr, u32 r4, u32 r5) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static MapFlagResult check_current_map_event_flag(Toolkit *toolkit, u32 r4, u32 r5) {
     MapFlagResult out;
     out.r4 = r4;
     out.r5 = r5;
@@ -2776,7 +2774,7 @@ static MapFlagResult check_current_map_event_flag(u32 toolkit_addr, u32 r4, u32 
 
 /* checkCurrentMapEventFlag_80902DC() -> nz r1 r3 (from TestEventFlag), r4/r5 pass through unchanged */
 Next checkCurrentMapEventFlag_80902DC(void) {
-    MapFlagResult res = check_current_map_event_flag(R10, R4, R5);
+    MapFlagResult res = check_current_map_event_flag(G(Toolkit, R10), R4, R5);
     R4 = res.r4;
     R5 = res.r5;
     /* TestEventFlag tested a single low bit of the flag byte, so its N flag is

@@ -3502,8 +3502,7 @@ static inline call_renderTextGfx_8045F8C_result_chatbox_uploadWindowTileGfx_8047
 /* chatbox_uploadWindowTileGfx_804754C (0804754C): copies the toolkit's BG tile
  * block into the chatbox window staging buffer, then renders the window text
  * into VRAM. Returns the chatbox pointer unchanged (the original pops r5 back). */
-static u32 chatbox_upload_window_tile_gfx(u32 chatbox, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 chatbox_upload_window_tile_gfx(u32 chatbox, Toolkit *toolkit) {
     /* Tile block sits 0x800 bytes past the toolkit's BG tile-ID block pointer */
     u32 tile_block = toolkit->iBGTileIdBlocks_Ptr + (0x80 << 4);
 
@@ -3522,7 +3521,7 @@ static u32 chatbox_upload_window_tile_gfx(u32 chatbox, u32 toolkit_addr) {
 
 /* sub_804754C(r5 = chatbox, r10 = toolkit) -> r5; r10 and r11 pass through the wrappers */
 Next chatbox_uploadWindowTileGfx_804754C(void) {
-    R5 = chatbox_upload_window_tile_gfx(R5, R10);
+    R5 = chatbox_upload_window_tile_gfx(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

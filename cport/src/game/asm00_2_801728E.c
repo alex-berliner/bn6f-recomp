@@ -2668,8 +2668,7 @@ static inline void call_clearScratchBuffer_2034F60_8019FA4(void) {
 /* Clear the hit data of every collision slot: zero each slot's memory block and
  * tag it with its index bit (top bit first, down to bit 0), then clear the
  * active-collision bitfield and the scratch buffer. */
-static void collision_reset_all_hit_data(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void collision_reset_all_hit_data(Toolkit *toolkit) {
     u32 slot_index_bit = 0x80000000u;
     u32 slot = 0;
 
@@ -2689,7 +2688,7 @@ static void collision_reset_all_hit_data(u32 toolkit_addr) {
 /* collision_resetAllHitData_801986C: entry point. r10 holds the toolkit pointer.
  * r4 and r5 are restored by the original's pop, so the adapter leaves r5 as it found it. */
 Next collision_resetAllHitData_801986C(void) {
-    collision_reset_all_hit_data(R10);
+    collision_reset_all_hit_data(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

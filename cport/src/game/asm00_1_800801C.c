@@ -7516,8 +7516,7 @@ Next setBattleStateUnk11Flag_800A9CA(void) {
 /* ── clearBattleStateUnk11Flag_800A9D6 ── */
 /* Clear the given bits in the battle state's StateFlags byte.
  * Returns the battle state pointer (the original leaves it in r3). */
-static u32 clear_battle_state_flags(u32 clear_mask, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 clear_battle_state_flags(u32 clear_mask, Toolkit *toolkit) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u8 flags = battle_state->StateFlags;
     battle_state->StateFlags = flags & ~clear_mask;
@@ -7526,7 +7525,7 @@ static u32 clear_battle_state_flags(u32 clear_mask, u32 toolkit_addr) {
 
 /* clearBattleStateUnk11Flag_800A9D6(r0 = clear mask, r10 = toolkit) -> r3 = battle state */
 Next clearBattleStateUnk11Flag_800A9D6(void) {
-    R3 = clear_battle_state_flags(R0, R10);
+    R3 = clear_battle_state_flags(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

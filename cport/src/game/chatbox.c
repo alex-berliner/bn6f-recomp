@@ -786,8 +786,7 @@ static void copy_by_eight_words(u32 src, u32 dest, u32 size) {
 
 /* Reset the chatbox, load a script entry from a TextScriptArchive, configure display defaults,
  * queue tilemap transfer, and copy tile/font data into work buffers. */
-static void chatbox_runScript_impl(u32 toolkit_addr, u32 archive, u32 script_idx) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void chatbox_runScript_impl(Toolkit *toolkit, u32 archive, u32 script_idx) {
     Chatbox *chatbox = toolkit->ChatboxPtr;
 
     /* Preserve four fields across the zero-fill that resets the rest of the struct. */
@@ -865,7 +864,7 @@ static void chatbox_runScript_impl(u32 toolkit_addr, u32 archive, u32 script_idx
 /* chatbox_runScript(r0 = archive, r1 = script_idx, r10 = toolkit) -> void */
 Next chatbox_runScript(void) {
     u32 sr4 = R4, sr5 = R5, sr6 = R6, sr7 = R7;
-    chatbox_runScript_impl(R10, R0, R1);
+    chatbox_runScript_impl(G(Toolkit, R10), R0, R1);
     R4 = sr4; R5 = sr5; R6 = sr6; R7 = sr7;
     RETURN_TO_CALLER();
 }
@@ -1022,9 +1021,8 @@ typedef struct {
     u32 slotPtr;   /* r3 as the original leaves it: &table[Unk_08] */
 } CompTextLookup;
 
-static CompTextLookup select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(u32 idx, u32 toolkit_addr)
+static CompTextLookup select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(u32 idx, Toolkit *toolkit)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     CompTextLookup out;
 
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
@@ -1061,7 +1059,7 @@ static CompTextLookup select_comp_text_by_map_chatbox_selectCompTextByMap_804073
  * r4-r7 are only pushed/popped by the original, so they pass through here
  * untouched. */
 Next chatbox_selectCompTextByMap_8040730(void) {
-    CompTextLookup out = select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(R0, R10);
+    CompTextLookup out = select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(R0, G(Toolkit, R10));
     R0 = out.text;
     R2 = out.slotOffset;
     R3 = out.slotPtr;
@@ -2251,8 +2249,7 @@ typedef struct {
  * Flags: the original's last flag-setting instruction on every path is a
  * `mov r0, #X`, which only updates N/Z. The adapter therefore uses
  * SET_FLAGS_NZ; C/V are left as in the guest. */
-static ChatboxStepOut chatbox_step_animation(u32 r1_in, u32 r2_in, u32 r5_addr) {
-    Chatbox *r5 = G(Chatbox, r5_addr);
+static ChatboxStepOut chatbox_step_animation(u32 r1_in, u32 r2_in, Chatbox *r5) {
     ChatboxStepOut out;
     out.r1 = r1_in;
     out.r2 = r2_in;
@@ -2326,7 +2323,7 @@ static ChatboxStepOut chatbox_step_animation(u32 r1_in, u32 r2_in, u32 r5_addr) 
 }
 
 Next chatbox_stepOpenAnimation_804103E(void) {
-    ChatboxStepOut out = chatbox_step_animation(R1, R2, R5);
+    ChatboxStepOut out = chatbox_step_animation(R1, R2, G(Chatbox, R5));
     R0 = out.r0;
     R1 = out.r1;
     R2 = out.r2;
@@ -4657,8 +4654,7 @@ static void keep_player_object_in_r7(u32 player) {
 /* Chatbox script step: copy the chatbox's player state to the overworld player (if in range),
  * request the matching fixed animation and advance past this command.
  * Returns the new script position. */
-static u32 sync_player_text_state(u32 chatbox, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 sync_player_text_state(u32 chatbox, Toolkit *toolkit) {
     call_chatbox_setflags_3e_chatbox_scriptStepSyncPlayerTextState_8041F44(FLAGS_3E_UNK_0001, chatbox);
 
     u32 state = LD8(chatbox + PLAYER_STATE_OFFSET);
@@ -4677,7 +4673,7 @@ static u32 sync_player_text_state(u32 chatbox, u32 toolkit_addr) {
 /* chatbox_scriptStepSyncPlayerTextState_8041F44(r5 = chatbox, r10 = toolkit, r4 = script)
  * -> r0 = 0, r4 = next script position */
 Next chatbox_scriptStepSyncPlayerTextState_8041F44(void) {
-    R4 = sync_player_text_state(R5, R10);
+    R4 = sync_player_text_state(R5, G(Toolkit, R10));
     R0 = 0;
     RETURN_TO_CALLER();
 }
@@ -7275,8 +7271,7 @@ typedef struct {
     u32 r4;
 } ChatboxSetByteResult;
 
-static ChatboxSetByteResult chatbox_set_cutscene_state_byte(u32 toolkit_addr, u32 script_ptr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ChatboxSetByteResult chatbox_set_cutscene_state_byte(Toolkit *toolkit, u32 script_ptr) {
     CutsceneState *cutscene = toolkit->CutsceneStatePtr;
     u32 script_vars = (u32)(uintptr_t)cutscene + oCutsceneState_CutsceneScriptVars;
     u8 index = LD8(script_ptr + 2);
@@ -7294,7 +7289,7 @@ static ChatboxSetByteResult chatbox_set_cutscene_state_byte(u32 toolkit_addr, u3
 /* chatbox_setCutsceneStateByte_8042FF4: inputs r4 (script pointer), r10 (toolkit);
  * outputs r0, r2, r4. The push/pop of lr is handled by RETURN_TO_CALLER(). */
 Next chatbox_setCutsceneStateByte_8042FF4(void) {
-    ChatboxSetByteResult res = chatbox_set_cutscene_state_byte(R10, R4);
+    ChatboxSetByteResult res = chatbox_set_cutscene_state_byte(G(Toolkit, R10), R4);
     R0 = res.r0;
     R2 = res.r2;
     R4 = res.r4;

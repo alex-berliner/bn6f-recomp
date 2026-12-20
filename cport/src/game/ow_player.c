@@ -1987,8 +1987,7 @@ static void call_create_ow_interaction_area(s32 world_x, s32 world_y, s32 world_
 /* Offset the player's world position by the interaction-area's local offsets,
  * clear the caller's output handle, then create the area. */
 static void setup_ow_player_interaction_area(u32 area_ptr, u32 output_ptr,
-                                             u32 player_obj_ptr_addr) {
-    OWPlayerObject *player_obj_ptr = G(OWPlayerObject, player_obj_ptr_addr);
+                                             OWPlayerObject *player_obj_ptr) {
     ST32(output_ptr, 0);
 
     s32 world_x = player_obj_ptr->X
@@ -2009,7 +2008,7 @@ static void setup_ow_player_interaction_area(u32 area_ptr, u32 output_ptr,
 
 /* createOWPlayerInteractionArea_809DBC4(r0 = interaction-area struct, r1 = output handle ptr, r5 = player object) */
 Next createOWPlayerInteractionArea_809DBC4(void) {
-    setup_ow_player_interaction_area(R0, R1, R5);
+    setup_ow_player_interaction_area(R0, R1, G(OWPlayerObject, R5));
     /* r1, r2, r4, r6, r7, c, v left in registers by the callee's GUEST_CALL; r5 preserved */
     RETURN_TO_CALLER();
 }
@@ -3541,8 +3540,7 @@ Next req_setFourParams(void) {
  * object, then pushes primary/secondary coordinates towards the limits stored
  * in the structure (max/min pairs at offsets 0xC/0x14 and 0x10/0x18).
  * If the structure's enable byte is clear, this is a no-op. */
-static void clamp_player_position(u32 toolbox_ptr_addr) {
-    Toolkit *toolbox_ptr = G(Toolkit, toolbox_ptr_addr);
+static void clamp_player_position(Toolkit *toolbox_ptr) {
     if (LD8(A_eStruct2000aa0 + 0xB) == 0)
         return;
 
@@ -3584,7 +3582,7 @@ static void clamp_player_position(u32 toolbox_ptr_addr) {
 }
 
 Next clampPlayerPosition_809E3D6(void) {
-    clamp_player_position(R10);
+    clamp_player_position(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

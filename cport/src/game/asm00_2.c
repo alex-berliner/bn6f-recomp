@@ -16465,13 +16465,12 @@ static inline call_callPossiblyGetBattleEmotion_8015B54_result_computeBeastDamag
 #define BEAST_EMOTION_STATE_FLAT 5
 #define BEAST_FLAT_DAMAGE_CAP 1
 
-u32 compute_beast_damage_cap(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+u32 compute_beast_damage_cap(BattleObject *battle_object) {
     /* Both stat reads happen before the table lookup, in the original's order. */
     u32 navi_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-        oNaviStats_NaviIndex, battle_object_addr).r0;
+        oNaviStats_NaviIndex, (u32)(uintptr_t)battle_object).r0;
     u32 second_stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-        1, battle_object_addr).r0;
+        1, (u32)(uintptr_t)battle_object).r0;
     u32 damage_cap = second_stat + LD8(A_byte_80126A4 + navi_index);
 
     u32 alliance = battle_object->Alliance;
@@ -16481,7 +16480,7 @@ u32 compute_beast_damage_cap(u32 battle_object_addr) {
         damage_cap = BEAST_FLAT_DAMAGE_CAP;
     } else {
         u32 transformation = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-            oNaviStats_Transformation, battle_object_addr).r0;
+            oNaviStats_Transformation, (u32)(uintptr_t)battle_object).r0;
         damage_cap += LD8(A_off_80126B0 + transformation);
     }
 
@@ -16492,7 +16491,7 @@ u32 compute_beast_damage_cap(u32 battle_object_addr) {
 }
 
 Next computeBeastDamageCap_801265A(void) {
-    R0 = compute_beast_damage_cap(R5);
+    R0 = compute_beast_damage_cap(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
