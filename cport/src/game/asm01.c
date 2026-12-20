@@ -297,8 +297,9 @@ static inline call_input_recordStateChangeForEntry_800A0D6_result call_input_rec
 
 typedef struct { u32 r0, r2, r4, r5; bool c, v; } call_link_getSlotState_803F740_result;
 /* register form: generated wrapper: link_getSlotState_803F740 has no typed C interface yet */
-static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F740(u32 r0) {
+static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F740(u32 r0, u32 r2) {
     R0 = r0;
+    R2 = r2;    /* the callee leaves r2 as it was when the link mode has no slot table */
     GUEST_CALL(link_getSlotState_803F740);
     return (call_link_getSlotState_803F740_result){ R0, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -311,9 +312,12 @@ static inline u32 call_net_isLinkConnected_803EA2C(void) {
 
 /* Battle-link per-frame exchange: when the mode is 2, handle both players'
  * received packets, then record our own held buttons, state flags and slot
- * state in the outgoing packet. r2/r3 are left behind by the callees. */
+ * state in the outgoing packet. r2/r3 are left behind by the callees; r2 is
+ * the masked state bits (0) when player 1's packet carries none, and
+ * link_getSlotState_803F740 keeps it when the link mode has no slot table. */
 static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
     u32 linkState, recvBase, battleState, transferBuf, info, held, idx, counter;
+    u32 left_r2 = 0;    /* the original's r2 when it calls link_getSlotState_803F740 */
 
     if (mode != 2)
         return;
@@ -341,7 +345,7 @@ static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
     if (info != 0)
         info = LD16(recvBase + 2);
     if (LD8(linkState) == 0 || (info & 0xFC00)) {
-        call_input_recordStateChangeForEntry_800A0D6(1, info);
+        left_r2 = call_input_recordStateChangeForEntry_800A0D6(1, info).r2;
         G(BattleState, battleState)->PendingFieldChange = LD8(recvBase + 6);
         unk_20362F0.unk_2C = LD16(recvBase + 0xC);
         idx = LDS8(recvBase + 4);
@@ -355,7 +359,7 @@ static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
     ST16(out + 2, held);
     ST8(out + 6, G(BattleState, toolkit->BattleStatePtr)->StateFlags);
     {
-        call_link_getSlotState_803F740_result slot = call_link_getSlotState_803F740(4);
+        call_link_getSlotState_803F740_result slot = call_link_getSlotState_803F740(4, left_r2);
         ST16(out + 0xC, slot.r0);
     }
 
