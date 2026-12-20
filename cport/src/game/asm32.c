@@ -6645,20 +6645,19 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
  * and clear it. */
 #define OBJECT_FLAG_BIT30 0x40000000u
 
-static void consume_bit30_aux_value(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void consume_bit30_aux_value(BattleObject *object) {
     if (object->CurPhase != 0)
         return;
-    if ((call_object_getFlag_battle_objectUpdateFlagBit30Handler(object_addr) & OBJECT_FLAG_BIT30) == 0)
+    if ((call_object_getFlag_battle_objectUpdateFlagBit30Handler((u32)(uintptr_t)object) & OBJECT_FLAG_BIT30) == 0)
         return;
-    call_battle_objectSetAuxField8(LD32(object_addr + (oBattleObject_ExtraVars + 8)));
-    ST32(object_addr + (oBattleObject_ExtraVars + 8), 0);
+    call_battle_objectSetAuxField8(LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 8)));
+    ST32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 8), 0);
 }
 
 /* The dispatch call stays in the adapter so it reads the guest registers after the
  * helper has run, which keeps any register changes made by the callees. */
 Next battle_objectUpdateFlagBit30Handler(void) {
-    consume_bit30_aux_value(R5);
+    consume_bit30_aux_value(G(BattleObject, R5));
     call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateFlagBit30Handler(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
@@ -24531,26 +24530,25 @@ static inline call_battle_ResetObjectActionState_80165B8_result_battle_objectPic
 /* Give a battle object a random direction sign (-1 or 0), zero its 0x6C field,
  * disable its stamina-damage counter, and reset its action state.
  * Returns the 0x6C offset, which the original leaves in r1 on exit. */
-static u32 pick_random_sign_and_reset_action(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 pick_random_sign_and_reset_action(BattleObject *battle_object) {
     CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
     collision_data->StaminaDamageCounterDisabler = STAMINA_DAMAGE_COUNTER_DISABLE_VALUE;
 
     /* Random value; keep bit 1 and map 0/2 to -1/+1 as 0xFFFFFFFF/0x00000001. */
     u32 rng = call_GetPositiveSignedRNG_battle_objectPickRandomSignAndResetAction().r0;
     u32 random_sign = (rng & 2) - 1;
-    ST32(battle_object_addr + oBattleObject_ExtraVars, random_sign);
+    ST32((u32)(uintptr_t)battle_object + oBattleObject_ExtraVars, random_sign);
 
-    ST16(battle_object_addr + OBJECT_ACTION_FIELD_6C, 0);
+    ST16((u32)(uintptr_t)battle_object + OBJECT_ACTION_FIELD_6C, 0);
 
-    call_battle_ResetObjectActionState_80165B8_battle_objectPickRandomSignAndResetAction(battle_object_addr);
+    call_battle_ResetObjectActionState_80165B8_battle_objectPickRandomSignAndResetAction((u32)(uintptr_t)battle_object);
 
     return OBJECT_ACTION_FIELD_6C;
 }
 
 /* battle_objectPickRandomSignAndResetAction: r5 = battle object; r1 = 0x6C on exit. */
 Next battle_objectPickRandomSignAndResetAction(void) {
-    R1 = pick_random_sign_and_reset_action(R5);
+    R1 = pick_random_sign_and_reset_action(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -2626,8 +2626,7 @@ Next t4_0x11_80E19BC(void) {
 /* ── battle_objectSetTimerFromParam1Table_80E19DC ── */
 /* Set the object's timer from a byte table indexed by Param1, then switch its
  * state to CUR_STATE_UPDATE. */
-static void set_timer_from_param1_table(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void set_timer_from_param1_table(BattleObject *obj) {
     u32 param1 = obj->Param1;
     u32 table = A_dword_80E19F0;
     u16 timer = LD8(table + param1);
@@ -2638,7 +2637,7 @@ static void set_timer_from_param1_table(u32 obj_addr) {
 
 /* battle_objectSetTimerFromParam1Table_80E19DC(r5 = object) */
 Next battle_objectSetTimerFromParam1Table_80E19DC(void) {
-    set_timer_from_param1_table(R5);
+    set_timer_from_param1_table(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2704,9 +2703,8 @@ static inline call_PlaySoundEffect_result_battle_periodicEffectEmitterState call
 /* Periodic effect emitter: every 16 frames, spawns an effect object near its
  * related object, and optionally plays a sound. Destroys itself when the
  * timer runs out, or when its linked extra-vars block has been cleared. */
-static void periodic_effect_emitter_update(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 extraVars = LD32(obj_addr + oBattleObject_ExtraVars);
+static void periodic_effect_emitter_update(BattleObject *obj) {
+    u32 extraVars = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
 
     /* A linked control block whose first word is 0 kills the emitter at once */
     if (extraVars != 0 && LD32(extraVars) == 0) {
@@ -2747,7 +2745,7 @@ static void periodic_effect_emitter_update(u32 obj_addr) {
 /* battle_periodicEffectEmitterState(r5 = battle object); r4/r6/r7 restored as the original pops them */
 Next battle_periodicEffectEmitterState(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    periodic_effect_emitter_update(R5);
+    periodic_effect_emitter_update(G(BattleObject, R5));
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -6294,8 +6292,7 @@ static u32 call_panel_check(u32 address, u32 column, u32 row, bool *carry, bool 
 
 /* Every 8 frames, step to the next panel of the trail (counting down through the list)
  * and spawn its effect there. The object is destroyed once the list is used up. */
-static TrailStepResult panel_trail_step_update(u32 obj_addr, u32 r1) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static TrailStepResult panel_trail_step_update(BattleObject *obj, u32 r1) {
     TrailStepResult result;
     u32 oldTimer = obj->Timer;
     u32 timer = oldTimer - 1;
@@ -6310,9 +6307,9 @@ static TrailStepResult panel_trail_step_update(u32 obj_addr, u32 r1) {
     }
     obj->Timer = TRAIL_STEP_FRAMES;
 
-    u32 oldRemaining = LD32(obj_addr + (oBattleObject_ExtraVars + 4));
+    u32 oldRemaining = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4));
     u32 remaining = oldRemaining - 1;
-    ST32(obj_addr + (oBattleObject_ExtraVars + 4), remaining);
+    ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4), remaining);
     if ((s32)remaining < 0) {
         obj->CurState = CUR_STATE_DESTROY;
         result.r0 = CUR_STATE_DESTROY;
@@ -6322,11 +6319,11 @@ static TrailStepResult panel_trail_step_update(u32 obj_addr, u32 r1) {
         return result;
     }
 
-    u32 panel = LD8(obj_addr + TRAIL_PANEL_LIST + remaining);
+    u32 panel = LD8((u32)(uintptr_t)obj + TRAIL_PANEL_LIST + remaining);
     u32 column = panel & 7;
     u32 row = panel >> 4;
 
-    u32 params = LD32(obj_addr + oBattleObject_ExtraVars);
+    u32 params = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
     bool carry, overflow;
     if (call_panel_check(LD32(params + 0x14), column, row, &carry, &overflow) == 0) {
         result.r0 = column;
@@ -6361,7 +6358,7 @@ static TrailStepResult panel_trail_step_update(u32 obj_addr, u32 r1) {
 /* battle_panelTrailStepUpdate(r5 = effect object); r4, r6 and r7 are preserved */
 Next battle_panelTrailStepUpdate(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    TrailStepResult result = panel_trail_step_update(R5, R1);
+    TrailStepResult result = panel_trail_step_update(G(BattleObject, R5), R1);
     R4 = savedR4, R6 = savedR6, R7 = savedR7;
     R0 = result.r0;
     R1 = result.r1;
@@ -7911,8 +7908,7 @@ static PanelTickResult panel_tick_result(u32 value, bool carry, bool overflow) {
 /* Every PANEL_EFFECT_PERIOD frames, scan the field panels for this effect object.
  * The effect ends when a scan returns 0, or when its count of successful scans
  * (ExtraVars) runs out. */
-static PanelTickResult tick_panel_effect(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PanelTickResult tick_panel_effect(BattleObject *object) {
     u32 timer = object->Timer;
 
     object->Timer = timer - 1;
@@ -7921,15 +7917,15 @@ static PanelTickResult tick_panel_effect(u32 object_addr) {
 
     object->Timer = PANEL_EFFECT_PERIOD;
 
-    call_battle_scanFieldPanelsEffect_result scan = call_battle_scanFieldPanelsEffect(object_addr);
+    call_battle_scanFieldPanelsEffect_result scan = call_battle_scanFieldPanelsEffect((u32)(uintptr_t)object);
     bool carry = scan.c;
     bool overflow = scan.v;
 
     if (scan.r0 != 0) {
-        u32 scans_before = LD32(object_addr + oBattleObject_ExtraVars);
+        u32 scans_before = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
         u32 scans_left = scans_before - 1;
 
-        ST32(object_addr + oBattleObject_ExtraVars, scans_left);
+        ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, scans_left);
         carry = scans_before >= 1;
         overflow = scans_before == 0x80000000u;
         if (scans_left != 0)
@@ -7942,7 +7938,7 @@ static PanelTickResult tick_panel_effect(u32 object_addr) {
 
 /* battle_panelEffectTickHandler(r5 = battle object) -> r0, flags */
 Next battle_panelEffectTickHandler(void) {
-    PanelTickResult result = tick_panel_effect(R5);
+    PanelTickResult result = tick_panel_effect(G(BattleObject, R5));
     R0 = result.value;
     SET_FLAGS_ADD(result.flag_a, result.flag_b);  /* C and V */
     SET_FLAGS_NZ(result.value);                   /* N and Z */
@@ -12344,12 +12340,11 @@ static u32 call_action_handler_battle_objectUpdatePosAndRunAction_80E3BEA(u32 ha
 
 /* Moves the object by its position and X velocity, then runs the handler that
  * matches its current action. Returns the object pointer (r5) after the handler. */
-static u32 update_object_position_and_run_action(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 x = LD32(object_addr + oBattleObject_X);
-    u32 y = LD32(object_addr + oBattleObject_Y);
+static u32 update_object_position_and_run_action(BattleObject *object) {
+    u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X);
+    u32 y = LD32((u32)(uintptr_t)object + oBattleObject_Y);
 
-    call_battle_objectCheckPanelSideAndMark_80E3D1A_result step1 = call_battle_objectCheckPanelSideAndMark_80E3D1A(x, y, object_addr);
+    call_battle_objectCheckPanelSideAndMark_80E3D1A_result step1 = call_battle_objectCheckPanelSideAndMark_80E3D1A(x, y, (u32)(uintptr_t)object);
     u32 x_velocity = LD32(step1.r5 + oBattleObject_XVelocity);
 
     /* Second position step: X advanced by the velocity, Y as the first call left it. */
@@ -12364,7 +12359,7 @@ static u32 update_object_position_and_run_action(u32 object_addr) {
 }
 
 Next battle_objectUpdatePosAndRunAction_80E3BEA(void) {
-    R5 = update_object_position_and_run_action(R5);
+    R5 = update_object_position_and_run_action(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12861,8 +12856,7 @@ static void call_state_handler_battle_objectRunState(u32 handler_addr) { /* regi
     GUEST_CALL_ADDR(handler_addr);
 }
 
-static RunStateResult run_object_state_battle_objectRunState(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static RunStateResult run_object_state_battle_objectRunState(BattleObject *object) {
     /* Pick the handler for this object's state; the table holds one code address per state. */
     u32 state = object->Param1;
     u32 handler = off_80E3E10[state];
@@ -12882,7 +12876,7 @@ static RunStateResult run_object_state_battle_objectRunState(u32 object_addr) {
 
 /* battle_objectRunState: r5 = battle object */
 Next battle_objectRunState(void) {
-    RunStateResult result = run_object_state_battle_objectRunState(R5);
+    RunStateResult result = run_object_state_battle_objectRunState(G(BattleObject, R5));
     R0 = result.flags;
     R1 = result.related_bit;
     R2 = FLAG_RELATED_BIT;
@@ -24342,17 +24336,16 @@ typedef struct {
 
 /* On the first tick, spawn one dimming region per marker, then count the timer
  * down and end the effect when it runs out. */
-static MarkerEffectResult marker_effect_spawn_dimming(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static MarkerEffectResult marker_effect_spawn_dimming(BattleObject *object) {
     MarkerEffectResult out;
 
     if (object->PhaseInitialized == 0) {
         u32 markers_left = object->Param3;
-        u32 list = object_addr + MARKER_DIMMING_LIST_OFFSET;
+        u32 list = (u32)(uintptr_t)object + MARKER_DIMMING_LIST_OFFSET;
 
         /* The original loop runs at least once, then until the count wraps to 0. */
         do {
-            call_battle_spawnDimmingRegionAndLinkPanelActor(LD8(list), object_addr);
+            call_battle_spawnDimmingRegionAndLinkPanelActor(LD8(list), (u32)(uintptr_t)object);
             list++;
             markers_left--;
         } while (markers_left != 0);
@@ -24381,7 +24374,7 @@ static MarkerEffectResult marker_effect_spawn_dimming(u32 object_addr) {
  * r4 and r6 are restored to their entry values (the original pops them). */
 Next battle_panelMarkerEffectSpawnDimming_80E619E(void) {
     u32 saved_r4 = R4, saved_r6 = R6;
-    MarkerEffectResult res = marker_effect_spawn_dimming(R5);
+    MarkerEffectResult res = marker_effect_spawn_dimming(G(BattleObject, R5));
     R0 = res.result;
     R4 = saved_r4;
     R6 = saved_r6;

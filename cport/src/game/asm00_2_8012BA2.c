@@ -13908,11 +13908,10 @@ static void call_phase_handler(u32 handler, u32 phase, u32 object) { /* register
 /* Routes one battle object's update. Defeated objects go to the defeat dispatcher.
  * Otherwise, while the battle is not paused, the handler for the object's current
  * phase runs. */
-static void update_object_dispatch_phase(u32 object_addr, u32 r2, u32 r3, u32 r4, u32 r6,
+static void update_object_dispatch_phase(BattleObject *object, u32 r2, u32 r3, u32 r4, u32 r6,
                                          u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    BattleObject *object = G(BattleObject, object_addr);
-    if (call_object_getFlag_battle_objectUpdateDispatchPhase_80165C2(object_addr) & OBJECT_FLAG_DEFEAT_DISPATCH) {
-        call_battle_defeatPhaseDispatch(r2, r3, r4, object_addr, r6, r7, r8, r9, r11, r12);
+    if (call_object_getFlag_battle_objectUpdateDispatchPhase_80165C2((u32)(uintptr_t)object) & OBJECT_FLAG_DEFEAT_DISPATCH) {
+        call_battle_defeatPhaseDispatch(r2, r3, r4, (u32)(uintptr_t)object, r6, r7, r8, r9, r11, r12);
         return;
     }
     if (!call_battle_isPaused_battle_objectUpdateDispatchPhase_80165C2().z)
@@ -13921,12 +13920,12 @@ static void update_object_dispatch_phase(u32 object_addr, u32 r2, u32 r3, u32 r4
     /* CurPhase is a byte offset into the handler table, not an index. */
     u32 phase = object->CurPhase;
     u32 handler = LD32(A_off_80165F0 + phase);
-    call_phase_handler(handler, phase, object_addr);
+    call_phase_handler(handler, phase, (u32)(uintptr_t)object);
 }
 
 /* battle_objectUpdateDispatchPhase_80165C2: 080165C2-080165F8 THUMB */
 Next battle_objectUpdateDispatchPhase_80165C2(void) {
-    update_object_dispatch_phase(R5, R2, R3, R4, R6, R7, R8, R9, R11, R12);
+    update_object_dispatch_phase(G(BattleObject, R5), R2, R3, R4, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -15462,20 +15461,19 @@ static inline u32 call_object_getFlag_battle_objectStatePendingCommit(u32 r5) {
 /* On first entry: reset the object's collision, drop its related object and play a sound.
  * Then, unless the hold flag is set, make the pending state/action the current one.
  * Returns the object flags while held, or 0 once committed. */
-static u32 commit_pending_state(u32 r4, u32 object_addr, u32 r7, u32 r8) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 commit_pending_state(u32 r4, BattleObject *object, u32 r7, u32 r8) {
     u32 object_flags;
 
     if (object->PhaseInitialized == 0) {
-        call_object_clearFlag_battle_objectStatePendingCommit(PENDING_COMMIT_CLEARED_FLAG, object_addr);
-        call_sub_800F3B0(r4, object_addr, r7, r8);
-        u32 sound_r2 = call_battle_resetCollisionState_80101C4_battle_objectStatePendingCommit(object_addr).r2;
+        call_object_clearFlag_battle_objectStatePendingCommit(PENDING_COMMIT_CLEARED_FLAG, (u32)(uintptr_t)object);
+        call_sub_800F3B0(r4, (u32)(uintptr_t)object, r7, r8);
+        u32 sound_r2 = call_battle_resetCollisionState_80101C4_battle_objectStatePendingCommit((u32)(uintptr_t)object).r2;
         object->RelatedObject1Ptr = 0;
         call_PlaySoundEffect_battle_objectStatePendingCommit(PENDING_COMMIT_SOUND, sound_r2);
         object->PhaseInitialized = PENDING_COMMIT_PHASE_DONE;
     }
 
-    object_flags = call_object_getFlag_battle_objectStatePendingCommit(object_addr);
+    object_flags = call_object_getFlag_battle_objectStatePendingCommit((u32)(uintptr_t)object);
     if (object_flags & PENDING_COMMIT_HOLD_FLAG)
         return object_flags;
 
@@ -15486,7 +15484,7 @@ static u32 commit_pending_state(u32 r4, u32 object_addr, u32 r7, u32 r8) {
 
 /* battle_objectStatePendingCommit(r5 = battle object; r4, r7, r8 passed on to battleObject_dispatchAiHandler_800F3B0) */
 Next battle_objectStatePendingCommit(void) {
-    R0 = commit_pending_state(R4, R5, R7, R8);
+    R0 = commit_pending_state(R4, G(BattleObject, R5), R7, R8);
     R1 = PENDING_COMMIT_HOLD_FLAG;
     /* C ends clear (from the shift that built the mask) and V is left as it was:
      * 0x40000000 + 0x40000000 overflows without carry, 0 + 0 does neither */

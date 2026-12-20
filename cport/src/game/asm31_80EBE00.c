@@ -127082,23 +127082,22 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
  * handler value), then run the object's dispatch phase update.
  * The dispatch wrapper leaves r1 r3 r5 r8-r12 as the callee set them, so the
  * adapter writes no result registers itself. */
-static void tick_object_with_extra_handler(u32 r2, u32 r3, u32 r4, u32 r5_addr,
+static void tick_object_with_extra_handler(u32 r2, u32 r3, u32 r4, BattleObject *r5,
                                            u32 r6, u32 r7, u32 r8, u32 r9,
                                            u32 r11, u32 r12) {
-    BattleObject *r5 = G(BattleObject, r5_addr);
     if (r5->CurPhase == 0) {
-        u32 extraHandler = LD32(r5_addr + (oBattleObject_ExtraVars + 4));
+        u32 extraHandler = LD32((u32)(uintptr_t)r5 + (oBattleObject_ExtraVars + 4));
         call_battleObject_removeFromNextList_800AA40_result_battle_objectTickWithExtraHandler_8109F6A removed =
-            call_battleObject_removeFromNextList_800AA40_battle_objectTickWithExtraHandler_8109F6A(extraHandler, r5_addr);
+            call_battleObject_removeFromNextList_800AA40_battle_objectTickWithExtraHandler_8109F6A(extraHandler, (u32)(uintptr_t)r5);
         r3 = removed.r3;
         r4 = removed.r4;
     }
-    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectTickWithExtraHandler_8109F6A(r2, r3, r4, r5_addr, r6, r7,
+    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectTickWithExtraHandler_8109F6A(r2, r3, r4, (u32)(uintptr_t)r5, r6, r7,
                                                   r8, r9, r11, r12);
 }
 
 Next battle_objectTickWithExtraHandler_8109F6A(void) {
-    tick_object_with_extra_handler(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    tick_object_with_extra_handler(R2, R3, R4, G(BattleObject, R5), R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -127277,8 +127276,7 @@ static CmpOperands cmp_operands_for_cv(bool c, bool v) {
 /* battle_object_onAction8EndClearExtraVars_8109FA2 (r5 = battle object).
  * If CurAction is 8 and ExtraVars is set, drop ExtraVars+4 from the next
  * list, add it to the unique list, and clear ExtraVars and Param4. */
-static ClearExtraVarsResult battle_object_clear_extra_vars(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static ClearExtraVarsResult battle_object_clear_extra_vars(BattleObject *battleObject) {
     ClearExtraVarsResult result;
     u32 curAction = battleObject->CurAction;
 
@@ -127292,7 +127290,7 @@ static ClearExtraVarsResult battle_object_clear_extra_vars(u32 battleObject_addr
     }
 
     /* cmp r0, #0 on ExtraVars */
-    if (LD32(battleObject_addr + oBattleObject_ExtraVars) == 0) {
+    if (LD32((u32)(uintptr_t)battleObject + oBattleObject_ExtraVars) == 0) {
         result.r0 = 0;
         result.cmpLhs = 0;
         result.cmpRhs = 0;
@@ -127301,14 +127299,14 @@ static ClearExtraVarsResult battle_object_clear_extra_vars(u32 battleObject_addr
     }
 
     call_battleObject_removeFromNextList_800AA40_battle_object_onAction8EndClearExtraVars_8109FA2(
-        LD32(battleObject_addr + oBattleObject_ExtraVars + 4), battleObject_addr);
+        LD32((u32)(uintptr_t)battleObject + oBattleObject_ExtraVars + 4), (u32)(uintptr_t)battleObject);
     {
         call_list_tryAddUniqueEntry_800AA1A_result_battle_object_onAction8EndClearExtraVars_8109FA2 added =
             call_list_tryAddUniqueEntry_800AA1A_battle_object_onAction8EndClearExtraVars_8109FA2(
-                LD32(battleObject_addr + oBattleObject_ExtraVars + 4), battleObject_addr);
+                LD32((u32)(uintptr_t)battleObject + oBattleObject_ExtraVars + 4), (u32)(uintptr_t)battleObject);
         CmpOperands cv;
 
-        ST32(battleObject_addr + oBattleObject_ExtraVars, 0);
+        ST32((u32)(uintptr_t)battleObject + oBattleObject_ExtraVars, 0);
         battleObject->Param4 = 0;
 
         /* mov r0, #0 sets N and Z; C and V are left from the callee. */
@@ -127323,7 +127321,7 @@ static ClearExtraVarsResult battle_object_clear_extra_vars(u32 battleObject_addr
 
 /* sub_8109FA2(r5 = battle object) -> r0; sets nz, c, v */
 Next battle_object_onAction8EndClearExtraVars_8109FA2(void) {
-    ClearExtraVarsResult res = battle_object_clear_extra_vars(R5);
+    ClearExtraVarsResult res = battle_object_clear_extra_vars(G(BattleObject, R5));
     R0 = res.r0;
     SET_FLAGS_CMP(res.cmpLhs, res.cmpRhs);
     SET_FLAGS_NZ(res.nzValue);
@@ -128333,20 +128331,19 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
 
 /* Clear the two extra-variable words when the object is in phase 0, then run the
  * phase dispatcher. Its results (r0-r12, flags) are left in the guest registers by the call. */
-static void clear_extra_vars_then_dispatch(u32 r2, u32 r3, u32 r4, u32 r5_addr, u32 r6, u32 r7,
+static void clear_extra_vars_then_dispatch(u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r6, u32 r7,
                                            u32 r8, u32 r9, u32 r11, u32 r12) {
-    BattleObject *r5 = G(BattleObject, r5_addr);
     if (r5->CurPhase == 0) {
-        ST32(r5_addr + oBattleObject_ExtraVars, 0u);
-        ST32(r5_addr + oBattleObject_ExtraVars + 4, 0u);
+        ST32((u32)(uintptr_t)r5 + oBattleObject_ExtraVars, 0u);
+        ST32((u32)(uintptr_t)r5 + oBattleObject_ExtraVars + 4, 0u);
     }
-    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateClearExtraVarsThenDispatch(r2, r3, r4, r5_addr, r6, r7, r8, r9, r11, r12);
+    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateClearExtraVarsThenDispatch(r2, r3, r4, (u32)(uintptr_t)r5, r6, r7, r8, r9, r11, r12);
 }
 
 /* battle_objectUpdateClearExtraVarsThenDispatch: 0810A5C2. Inputs r2-r9, r11, r12 (r10 untouched).
  * Outputs come from the dispatcher call, so nothing is written here. */
 Next battle_objectUpdateClearExtraVarsThenDispatch(void) {
-    clear_extra_vars_then_dispatch(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    clear_extra_vars_then_dispatch(R2, R3, R4, G(BattleObject, R5), R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -131942,22 +131939,21 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
  * If the object is in phase 0 and has extra vars, run its state action once,
  * then always run the phase dispatcher. Results come from the dispatcher's
  * registers, so nothing is computed here. */
-static void update_object_extra_vars_and_dispatch(u32 r2, u32 r3, u32 r4, u32 object_addr,
+static void update_object_extra_vars_and_dispatch(u32 r2, u32 r3, u32 r4, BattleObject *object,
                                                   u32 r6, u32 r7, u32 r8, u32 r9,
                                                   u32 r11, u32 r12) {
-    BattleObject *object = G(BattleObject, object_addr);
     u8 curPhase = object->CurPhase;
     if (curPhase == 0) {
-        u32 extraVars = LD32(object_addr + oBattleObject_ExtraVars);
+        u32 extraVars = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
         if (extraVars != 0)
             call_battle_setObjectStateActionPhase8(extraVars);
     }
-    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateExtraVarsCall(r2, r3, r4, object_addr, r6, r7, r8, r9, r11, r12);
+    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateExtraVarsCall(r2, r3, r4, (u32)(uintptr_t)object, r6, r7, r8, r9, r11, r12);
 }
 
 /* Thin adapter. r10 is left alone by the dispatcher wrapper. */
 Next battle_objectUpdateExtraVarsCall(void) {
-    update_object_extra_vars_and_dispatch(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    update_object_extra_vars_and_dispatch(R2, R3, R4, G(BattleObject, R5), R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

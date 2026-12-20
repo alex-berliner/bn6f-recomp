@@ -5454,8 +5454,7 @@ static inline call_sub_80E1D7A_result_battle_onHit call_sub_80E1D7A_battle_onHit
     return (call_sub_80E1D7A_result_battle_onHit){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-static void handle_battle_hit(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void handle_battle_hit(BattleObject *object) {
     AIAttackVars *attack = G(AIAttackVars, object->AIDataPtr + oAIData_AttackVars);
 
     if (attack->IsInvincible) {
@@ -5476,7 +5475,7 @@ static void handle_battle_hit(u32 object_addr) {
     u32 panelY = object->PanelY;
     call_object_getCoordinatesForPanels_result_battle_onHit position =
         call_object_getCoordinatesForPanels_battle_onHit(panelX, panelY);
-    u32 direction = call_object_getEnemyDirection_battle_onHit(object_addr).r0;
+    u32 direction = call_object_getEnemyDirection_battle_onHit((u32)(uintptr_t)object).r0;
     u32 hitX = position.r0 + (direction << 18);
     call_sub_80E1D7A_result_battle_onHit effect =
         call_sub_80E1D7A_battle_onHit(hitX, position.r1, 48u << 16, 0);
@@ -5487,7 +5486,7 @@ static void handle_battle_hit(u32 object_addr) {
 Next battle_onHit(void) {
     u32 savedR4 = R4;
     u32 savedR7 = R7;
-    handle_battle_hit(R5);
+    handle_battle_hit(G(BattleObject, R5));
     R4 = savedR4;
     R7 = savedR7;
     RETURN_TO_CALLER();
@@ -7418,8 +7417,7 @@ static inline call_battle_objectSetStateActionPhase8_result_battle_object_detach
 /* Clear the object's related-object-2 link. If one was set, first run
  * battle_objectSetStateActionPhase8 on it and take its r1 result. If none was
  * set, r1 passes through unchanged. */
-static u32 battle_object_detach_related_object2(u32 object_addr, u32 r1) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 battle_object_detach_related_object2(BattleObject *object, u32 r1) {
     BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
     if (related == 0)
         return r1;
@@ -7430,7 +7428,7 @@ static u32 battle_object_detach_related_object2(u32 object_addr, u32 r1) {
 
 /* battle_object_detachRelatedObject2_80111B8(r5 = object) -> r1 */
 Next battle_object_detachRelatedObject2_80111B8(void) {
-    R1 = battle_object_detach_related_object2(R5, R1);
+    R1 = battle_object_detach_related_object2(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 

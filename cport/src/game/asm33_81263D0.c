@@ -1470,8 +1470,7 @@ static void call_set_screen_fade_sub_8126B6C(u32 mode, u32 level) {
 /* Initialise the PET-Navi visual scene: clear VRAM/GFX, configure render-info,
  * fill the scene-control struct at `scene`, run the intro chat script,
  * draw background layers, and fade the screen in. */
-static void pet_navi_scene_init(u32 scene, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void pet_navi_scene_init(u32 scene, Toolkit *toolkit) {
     /* Clear video and scratch buffers */
     call_zero_fill_vram();
     call_zero_fill_3001960();
@@ -1493,7 +1492,7 @@ static void pet_navi_scene_init(u32 scene, u32 toolkit_addr) {
     ST8(scene + 2, 0);
 
     /* Setup callbacks (battle_resetEStructRecords_8046664 reads toolkit via R7) */
-    call_sub_8046664(toolkit_addr);
+    call_sub_8046664((u32)(uintptr_t)toolkit);
     call_sub_81270D0();
     call_sub_8127800();
 
@@ -1583,7 +1582,7 @@ static void pet_navi_scene_init(u32 scene, u32 toolkit_addr) {
 
 /* battle_petNaviDisplayInit_8126B6C(r5 = scene struct, r10 = toolkit) -> all regs/flags from callees */
 Next battle_petNaviDisplayInit_8126B6C(void) {
-    pet_navi_scene_init(R5, R10);
+    pet_navi_scene_init(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
