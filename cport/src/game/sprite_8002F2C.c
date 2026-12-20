@@ -78,15 +78,17 @@ Next obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(void) {
 }
 
 /* ── sprite_getFlip ── */
-/* Flip bits of an object's current sprite frame (bits 4-5 of CurFrame).
- * The sprite struct lives at the object address plus the SpriteOffset
- * byte with its low nibble cleared. */
+enum {
+    SPRITE_FRAME_FLIP_MASK = 0x30,
+    SPRITE_FRAME_FLIP_SHIFT = 4
+};
+
+/* Return the horizontal and vertical flip bits of the current sprite frame. */
 u32 get_sprite_flip_bits(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
-    u32 sprite_offset = object->SpriteOffset & 0xF0;
-    ObjectSprite *sprite = G(ObjectSprite, object_addr + sprite_offset);
-    u32 cur_frame = LD8((u32)(uintptr_t)sprite + oObjectSprite_CurFrame);
-    return (cur_frame & 0x30) >> 4;
+    ObjectHeader *object = (ObjectHeader *)(uintptr_t)object_addr;
+    ObjectSprite *sprite = object_sprite(object);
+    u8 frame = *(u8 *)&sprite->CurFrame;
+    return (frame & SPRITE_FRAME_FLIP_MASK) >> SPRITE_FRAME_FLIP_SHIFT;
 }
 
 /* sprite_getFlip(r0 = object) -> r0 */

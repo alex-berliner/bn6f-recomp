@@ -1965,49 +1965,44 @@ Next SetNaviStatsByte(void) {
 }
 
 /* ── GetNaviStatsByte ── */
-/* Result of looking up a NaviStats record: the byte at the field offset, and the record's address. */
 typedef struct {
-    u32 record_addr;
+    NaviStats *record;
     u32 value;
 } NaviStatsLookup;
 
-/* Picks the navi stats record (0 = first, nonzero = second), then reads the byte at field_offset. */
+/* Select MegaMan's stats or the second Navi's stats and read the requested byte. */
 static NaviStatsLookup navi_stats_lookup(u32 record_flag, u32 field_offset) {
-    NaviStatsLookup out;
+    NaviStatsLookup lookup;
     u32 record_index;
-    NaviStats *navi_stats_base;
 
     if (record_flag != 0)
         record_index = 1;
     else
         record_index = 0;
 
-    navi_stats_base = G(NaviStats, eToolkit.NaviStatsPtr);
-    out.record_addr = (uintptr_t)navi_stats_base + record_index * sizeof(NaviStats);
-    out.value = LD8(out.record_addr + field_offset);
-    return out;
+    lookup.record = &eToolkit.NaviStatsPtr[record_index];
+    lookup.value = ((const u8 *)lookup.record)[field_offset];
+    return lookup;
 }
 
-/* GetNaviStatsByte: 08013704-08013718 THUMB, bn6f asm00_2.s:11192
- * inputs: r0 r1 r10 lr   outputs: r0 r3   clobbers: nz c v   preserved: - */
 Next GetNaviStatsByte(void) {
     NaviStatsLookup lookup = navi_stats_lookup(R0, R1);
     R0 = lookup.value;
-    R3 = lookup.record_addr;
+    R3 = (uintptr_t)lookup.record;
     RETURN_TO_CALLER();
 }
 
 /* ── GetNaviStatsHword ── */
-/* Read a halfword from one of the two Navi stats records.
- * A nonzero selector means the second record. The records are located through
- * the active toolkit's NaviStatsPtr. Returns the halfword at
- * [base + selector*size + field_offset]. */
+/* Any nonzero selector chooses the second Navi stats record. */
 u32 get_navi_stats_hword(u32 record, u32 field_offset) {
     if (record != 0)
-        record = 1;                       /* any nonzero selector means the second record */
+        record = 1;
 
-    NaviStats *base = G(NaviStats, eToolkit.NaviStatsPtr);
-    return LD16((uintptr_t)base + record * sizeof(NaviStats) + field_offset);
+    NaviStats *stats = &eToolkit.NaviStatsPtr[record];
+    const u8 *fields = (const u8 *)stats;
+    u16 value;
+    __builtin_memcpy(&value, &fields[field_offset], sizeof(value));
+    return value;
 }
 
 Next GetNaviStatsHword(void) {

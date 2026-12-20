@@ -4437,8 +4437,7 @@ Next battle_startPlayerContact(void) {
 /* ── battleObject_tickCounterTimer_801A420 ── */
 /* Count the object's counter-hit window down by one frame, stopping at 0.
  * Returns the timer value from before the tick. */
-static u32 tick_counter_timer(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 tick_counter_timer(BattleObject *battle_object) {
     CollisionData *collision = G(CollisionData, battle_object->CollisionDataPtr);
     u32 timer = collision->CounterTimer;
 
@@ -4451,7 +4450,7 @@ static u32 tick_counter_timer(u32 battle_object_addr) {
 /* register form: C and V are outputs that keep the caller's values when the timer
  * is already 0, so the flags may only be written on the path that ticks it. */
 Next battleObject_tickCounterTimer_801A420(void) {
-    u32 timer = tick_counter_timer(R5);
+    u32 timer = tick_counter_timer(G(BattleObject, R5));
     if (timer != 0)
         SET_FLAGS_CMP(timer, 1);    /* flags of the original's `sub r0, #1` */
     RETURN_TO_CALLER();
@@ -7784,8 +7783,9 @@ static inline call_object_setFlag2_result_battle_applyHitModifierFlags call_obje
 #define OBJECT_FLAG2_FROM_BIT_1   0x2
 
 /* Turn the final hit modifiers of the last collision into secondary flags on the battle object. */
-void apply_hit_modifier_flags(u32 object, u32 collision) {
-    u8 modifiers = LD8(collision + oCollisionData_HitModifierFinal);
+void apply_hit_modifier_flags(u32 object, u32 collision_addr) {
+    CollisionData *collision = G(CollisionData, collision_addr);
+    u8 modifiers = collision->HitModifierFinal;
     u32 object_flags_battle_applyHitModifierFlags = call_object_getFlag_battle_applyHitModifierFlags(object);
 
     /* bit 0 only applies if the object has none of the blocking flags */

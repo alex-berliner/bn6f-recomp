@@ -255,6 +255,109 @@ Next chatbox_runScript_803FE08(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_onUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_chatbox_clear_eFlags2009F38_result_chatbox_onUpdate;
+/* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_clear_eFlags2009F38_result_chatbox_onUpdate call_chatbox_clear_eFlags2009F38_chatbox_onUpdate(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_clear_eFlags2009F38);
+    return (call_chatbox_clear_eFlags2009F38_result_chatbox_onUpdate){ R1, R2 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_onUpdate;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_chatbox_onUpdate call_chatbox_mask_eFlags2009F38_chatbox_onUpdate(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_chatbox_onUpdate){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_chatbox_maskFlags_3e_result_chatbox_onUpdate;
+/* register form: generated wrapper: chatbox_maskFlags_3e has no typed C interface yet */
+static inline call_chatbox_maskFlags_3e_result_chatbox_onUpdate call_chatbox_maskFlags_3e_chatbox_onUpdate(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_maskFlags_3e);
+    return (call_chatbox_maskFlags_3e_result_chatbox_onUpdate){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; } call_chatbox_checkAdvanceTextPrint_8040154_result;
+/* register form: generated wrapper: chatbox_checkAdvanceTextPrint_8040154 has no typed C interface yet */
+static inline call_chatbox_checkAdvanceTextPrint_8040154_result call_chatbox_checkAdvanceTextPrint_8040154(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_checkAdvanceTextPrint_8040154);
+    return (call_chatbox_checkAdvanceTextPrint_8040154_result){ R2 };
+}
+
+/* register form: generated wrapper: chatbox_8040CD0 has no typed C interface yet */
+static inline void call_chatbox_8040CD0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_8040CD0);
+}
+
+/* Run the selected dialog interpreter with the current chatbox and input context. */
+static u32 call_dialog_interpreter(u32 address, u32 tableOffset, u32 chatbox,
+                                   u32 joypad) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = address;
+    R1 = tableOffset;
+    R5 = chatbox;
+    R7 = joypad;
+    GUEST_CALL_ADDR(address);
+    return R5;
+}
+
+static void update_chatbox(u32 joypad) {
+    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    if (!LD8(chatbox + oChatbox_Visible))
+        return;
+
+    call_chatbox_clear_eFlags2009F38_chatbox_onUpdate(0x338);
+
+    /* Ignore joypad input while flag 0x40 is set. */
+    if (call_chatbox_mask_eFlags2009F38_chatbox_onUpdate(0x40).z) {
+        joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+        ST16(chatbox + oChatbox_JoypadHeld, LD16(joypad + oJoypad_Held));
+        ST16(chatbox + oChatbox_JoypadUp, LD16(joypad + oJoypad_Pressed));
+        ST16(chatbox + oChatbox_JoypadDown,
+             LD16(joypad + oJoypad_LowSensitivityHeld));
+    } else {
+        ST16(chatbox + oChatbox_JoypadHeld, 0);
+        ST16(chatbox + oChatbox_JoypadUp, 0);
+        ST16(chatbox + oChatbox_JoypadDown, 0);
+    }
+
+    /* Check whether text can advance only after the print delay expires. */
+    if (!call_chatbox_maskFlags_3e_chatbox_onUpdate(FLAGS_3E_UNK_0001, chatbox).z) {
+        ST8(chatbox + oChatbox_JumpTableOffset_11, 1);
+    } else {
+        u32 delay = LD32(chatbox + oChatbox_PrintDelay);
+        if (delay != 0) {
+            ST32(chatbox + oChatbox_PrintDelay, delay - 1);
+            ST8(chatbox + oChatbox_JumpTableOffset_11, 1);
+        } else {
+            call_chatbox_checkAdvanceTextPrint_8040154(chatbox);
+        }
+    }
+
+    u32 tableOffset = LD8(chatbox + oChatbox_JumpTableOffset_11) * 4;
+    u32 interpreter = LD32(A_jt_803FF30 + tableOffset);
+    chatbox = call_dialog_interpreter(interpreter, tableOffset, chatbox, joypad);
+
+    if (LD16(chatbox + LD32(A_off_803FF3C)) != 0)
+        call_chatbox_8040CD0(chatbox);
+}
+
+Next chatbox_onUpdate(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    update_chatbox(saved7);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_interpreteAndDrawDialogChar ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: chatbox_advanceNextState_8040C9C has no typed C interface yet */

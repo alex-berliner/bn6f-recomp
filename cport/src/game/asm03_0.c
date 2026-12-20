@@ -4110,19 +4110,20 @@ Next battleObject_chipSelectAnimTick_802770C(void) {
 }
 
 /* ── object_setStatePhase4_8027738 ── */
-/* object_setStatePhase4_8027738: put the battle object into state phase 4.
- * Clears its XVelocity, sets its DirectionFlip and ContactState flags to 1,
- * and sets its Type to 4. */
-static void init_object_state(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+enum { OBJECT_STATE_PHASE_4 = 4 };
+
+static void init_object_state(BattleObject *object) {
+    const u16 phase = OBJECT_STATE_PHASE_4;
+
     object->XVelocity = 0;
     object->DirectionFlip = 1;
     object->ContactState = 1;
-    ST16(object_addr + oBattleObject_Type, 4);
+    /* The phase occupies two bytes starting at the Type alias. */
+    __builtin_memcpy(&object->Type, &phase, sizeof(phase));
 }
 
 Next object_setStatePhase4_8027738(void) {
-    init_object_state(R5);
+    init_object_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

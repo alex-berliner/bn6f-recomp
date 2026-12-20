@@ -4247,14 +4247,16 @@ static inline void call_pet_writeNaviStatPair_813CDD8(u32 stat_a, u32 stat_b) {
     set_pet_navi_stat_pair(stat_a, stat_b);
 }
 
-/* Write the PET Navi stat pair for stat 6 with value 1. */
-static void write_pet_navi_stat_6(void) {
-    call_pet_writeNaviStatPair_813CDD8(6, 1);
+enum { PET_BUG_STAT_SLOT = 6 };
+
+/* Select the bug stat slot in mode 1 for the current PET Navi. */
+static void pet_select_bug_stat_slot_mode1(void) {
+    call_pet_writeNaviStatPair_813CDD8(PET_BUG_STAT_SLOT, 1);
 }
 
 Next sub_813CDB4(void) {
     u32 saved_r4 = R4, saved_r6 = R6;
-    write_pet_navi_stat_6();
+    pet_select_bug_stat_slot_mode1();
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();

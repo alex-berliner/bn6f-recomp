@@ -2019,23 +2019,20 @@ Next NPCCommand_run_secondary_script(void) {
 }
 
 /* ── NPCCommand_pause_secondary_script ── */
-/* NPCCommand_pause_secondary_script: clear the NPC's script-pause flag, load the
- * wait timer from the script's operand byte, mark the script for termination,
- * and step the script pointer past the 2-byte command.
- * Returns the advanced script pointer (the original leaves it in r6). */
-static u32 npc_pause_secondary_script(OverworldNPCObject *npc, u32 script_ptr) {
-    u8 timer_value = LD8(script_ptr + 1);
+enum { NPC_PAUSE_COMMAND_SIZE = 2 };
+
+static u32 npc_pause_secondary_script(OverworldNPCObject *npc, const u8 *script, u32 script_ptr) {
+    u8 wait_frames = script[1];
 
     npc->ScriptPauseFlag = 0;
-    npc->Timer_22 = timer_value;
+    npc->Timer_22 = wait_frames;
     npc->TerminateScript_1f = 1;
 
-    return script_ptr + 2;
+    return script_ptr + NPC_PAUSE_COMMAND_SIZE;
 }
 
-/* NPCCommand_pause_secondary_script(r5 = NPC object, r6 = script pointer) -> r6 */
 Next NPCCommand_pause_secondary_script(void) {
-    R6 = npc_pause_secondary_script(G(OverworldNPCObject, R5), R6);
+    R6 = npc_pause_secondary_script(G(OverworldNPCObject, R5), G(u8, R6), R6);
     RETURN_TO_CALLER();
 }
 

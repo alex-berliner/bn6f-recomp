@@ -3294,6 +3294,65 @@ Next bugfrags_syncProtectedCounters(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── TakeBugfrags ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_encryption_bugfrags_8006fd0_result_TakeBugfrags;
+/* register form: generated wrapper: encryption_bugfrags_8006fd0 has no typed C interface yet */
+static inline call_encryption_bugfrags_8006fd0_result_TakeBugfrags call_encryption_bugfrags_8006fd0_TakeBugfrags(void) {
+    GUEST_CALL(encryption_bugfrags_8006fd0);
+    return (call_encryption_bugfrags_8006fd0_result_TakeBugfrags){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_encryption_bugfrags_8006fac_result;
+/* register form: generated wrapper: encryption_bugfrags_8006fac has no typed C interface yet */
+static inline call_encryption_bugfrags_8006fac_result call_encryption_bugfrags_8006fac_TakeBugfrags(void) {
+    GUEST_CALL(encryption_bugfrags_8006fac);
+    return (call_encryption_bugfrags_8006fac_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+enum {
+    BUGFRAGS_TAKEN = 0,
+    BUGFRAGS_EMPTY = 1,
+    BUGFRAGS_FAILED = 2,
+};
+
+static u32 take_bugfrags(u32 amount) {
+    call_encryption_bugfrags_8006fd0_result_TakeBugfrags check =
+        call_encryption_bugfrags_8006fd0_TakeBugfrags();
+
+    if (!check.z)
+        return BUGFRAGS_FAILED;
+
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 balance = LD32(gameState + oGameState_ProtectedBugfrags);
+    u32 status;
+
+    if (balance == 0) {
+        status = BUGFRAGS_EMPTY;
+    } else if ((s32)balance >= (s32)amount) {
+        balance -= amount;
+        status = BUGFRAGS_TAKEN;
+    } else {
+        status = BUGFRAGS_FAILED;
+    }
+
+    ST32(gameState + oGameState_ProtectedBugfrags, balance);
+
+    /* register form: The encryption wrapper takes no explicit arguments,
+     * but must preserve the transaction results and the flags from MOV. */
+    R0 = status;
+    R1 = balance;
+    R2 = gameState;
+    R3 = status;
+    SET_FLAGS_ADD(status, 0);
+    return call_encryption_bugfrags_8006fac_TakeBugfrags().r0;
+}
+
+Next TakeBugfrags(void) {
+    R0 = take_bugfrags(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── gameState_getProtectedBugfrags_803D0F4 ── */
 /* register form: calls encryption_bugfrags_8006fd0 outside this file, which has no typed C interface yet */
 static bool encryption_bugfrags_succeeded(u32 arg0, u32 arg1) {
@@ -4354,6 +4413,77 @@ u32 start_screen_zero_value(void) {
 Next startScreen_TstZero(void) {
     R0 = start_screen_zero_value();
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_AnimatePressStart_803E938 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7; } call_startScreen_DecrementPressStartPauseAnimationTimer_result;
+/* register form: generated wrapper: startScreen_DecrementPressStartPauseAnimationTimer has no typed C interface yet */
+static inline call_startScreen_DecrementPressStartPauseAnimationTimer_result call_startScreen_DecrementPressStartPauseAnimationTimer(void) {
+    GUEST_CALL(startScreen_DecrementPressStartPauseAnimationTimer);
+    return (call_startScreen_DecrementPressStartPauseAnimationTimer_result){ R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_startScreen_AnimatePressStart_803E978_result;
+/* register form: generated wrapper: startScreen_AnimatePressStart_803E978 has no typed C interface yet */
+static inline call_startScreen_AnimatePressStart_803E978_result call_startScreen_AnimatePressStart_803E978(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(startScreen_AnimatePressStart_803E978);
+    return (call_startScreen_AnimatePressStart_803E978_result){ R2, R3, R4, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_runPendingWorkIfFlagged_803EA1C_result;
+/* register form: generated wrapper: runPendingWorkIfFlagged_803EA1C has no typed C interface yet */
+static inline call_runPendingWorkIfFlagged_803EA1C_result call_runPendingWorkIfFlagged_803EA1C(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(runPendingWorkIfFlagged_803EA1C);
+    return (call_runPendingWorkIfFlagged_803EA1C_result){ R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+enum {
+    PRESS_START_NONBLINKING = 1,
+    PRESS_START_BLINKING = 2,
+};
+
+static void animate_press_start_startScreen_AnimatePressStart_803E938(u32 screen, u32 arg7, u32 arg8, u32 arg9,
+                                u32 arg11, u32 arg12) {
+    const u32 control = A_eStartScreenAnimationControl200B1A0;
+
+    switch (LD8(control)) {
+    case PRESS_START_NONBLINKING:
+        /* Start blinking when the initial animation finishes. */
+        if (call_startScreen_AnimatePressStart_803E978(
+                arg7, arg8, arg9, arg11, arg12).z)
+            ST8(control, PRESS_START_BLINKING);
+        break;
+
+    case PRESS_START_BLINKING:
+        call_runPendingWorkIfFlagged_803EA1C(
+            control, screen, arg8, arg9, arg11, arg12);
+        break;
+
+    default:
+        /* Wait for the Press Start animation pause to expire. */
+        call_startScreen_DecrementPressStartPauseAnimationTimer();
+        break;
+    }
+}
+
+Next startScreen_AnimatePressStart_803E938(void) {
+    u32 savedR4 = R4;
+    R4 = A_eStartScreenAnimationControl200B1A0;
+    animate_press_start_startScreen_AnimatePressStart_803E938(R5, R7, R8, R9, R11, R12);
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 
@@ -5559,6 +5689,114 @@ Next sub_803F798(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── toolkit_initAndVerifyWorkArea_0803F838 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814D8F0_result_toolkit_initAndVerifyWorkArea_0803F838;
+/* register form: generated wrapper: sub_814D8F0 has no typed C interface yet */
+static inline call_sub_814D8F0_result_toolkit_initAndVerifyWorkArea_0803F838 call_sub_814D8F0_toolkit_initAndVerifyWorkArea_0803F838(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_814D8F0);
+    return (call_sub_814D8F0_result_toolkit_initAndVerifyWorkArea_0803F838){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void xor_buffer_with_key(u32 base, u32 size);
+/* generated wrapper: encryption_save_memSetFlags_8006E0E calls its typed function xor_buffer_with_key directly (C values, no guest registers) */
+static inline void call_encryption_save_memSetFlags_8006E0E(u32 base, u32 size) {
+    xor_buffer_with_key(base, size);
+}
+
+/* register form: generated wrapper: SetExtraToolkitPointers has no typed C interface yet */
+static inline void call_SetExtraToolkitPointers(void) {
+    GUEST_CALL(SetExtraToolkitPointers);
+}
+
+u32 verify_ewram_work_area_checksum(u32 toolkit_addr);
+/* generated wrapper: verifyEwramWorkAreaChecksum_803F8C4 calls its typed function verify_ewram_work_area_checksum directly (C values, no guest registers) */
+static inline bool call_verifyEwramWorkAreaChecksum_803F8C4(void) {
+    u32 result = verify_ewram_work_area_checksum(A_eToolkit);
+    return result == 0;
+}
+
+u32 info_text_timestamp_mismatch(u32 toolkit_addr);
+/* generated wrapper: infoText_IsTimestampUnchanged_803F8F4 calls its typed function info_text_timestamp_mismatch directly (C values, no guest registers) */
+static inline bool call_infoText_IsTimestampUnchanged_803F8F4(void) {
+    u32 result = info_text_timestamp_mismatch(A_eToolkit);
+    return result == 0;
+}
+
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_toolkit_initAndVerifyWorkArea_0803F838(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result_toolkit_initAndVerifyWorkArea_0803F838;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_toolkit_initAndVerifyWorkArea_0803F838 call_ClearEventFlagFromImmediate_toolkit_initAndVerifyWorkArea_0803F838(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_toolkit_initAndVerifyWorkArea_0803F838){ R3 };
+}
+
+void seed_primary_rng(void);
+/* generated wrapper: SeedRNG calls its typed function seed_primary_rng directly (C values, no guest registers) */
+static inline void call_SeedRNG(void) {
+    seed_primary_rng();
+}
+
+typedef struct { u32 r4; } call_RandomizeExtraToolkitPointers_result;
+/* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
+static inline call_RandomizeExtraToolkitPointers_result call_RandomizeExtraToolkitPointers(void) {
+    GUEST_CALL(RandomizeExtraToolkitPointers);
+    return (call_RandomizeExtraToolkitPointers_result){ R4 };
+}
+
+/* Restore the saved work area. Return TRUE if either verification fails. */
+static bool init_and_verify_work_area(u32 arg7, u32 arg8, u32 arg9,
+                                      u32 arg11, u32 arg12) {
+    const u32 saveAddress = 0x0E000100;
+    const u32 workArea = A_timer_2000000;
+    const u32 workAreaSize = 0x6710;
+
+    call_sub_814D8F0_toolkit_initAndVerifyWorkArea_0803F838(saveAddress, workArea, workAreaSize,
+                     arg7, arg8, arg9, arg11, arg12);
+    call_encryption_save_memSetFlags_8006E0E(workArea, workAreaSize);
+    call_SetExtraToolkitPointers();
+
+    bool valid = call_verifyEwramWorkAreaChecksum_803F8C4() &&
+                 call_infoText_IsTimestampUnchanged_803F8F4();
+
+    if (valid) {
+        call_SetEventFlagFromImmediate_toolkit_initAndVerifyWorkArea_0803F838(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
+    } else {
+        /* Reset the RNG when the saved work area cannot be trusted. */
+        call_ClearEventFlagFromImmediate_toolkit_initAndVerifyWorkArea_0803F838(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
+        call_SeedRNG();
+    }
+
+    call_RandomizeExtraToolkitPointers();
+    return !valid;
+}
+
+Next toolkit_initAndVerifyWorkArea_0803F838(void) {
+    u32 saved1 = R1, saved2 = R2, saved3 = R3, saved4 = R4;
+    u32 saved5 = R5, saved6 = R6, saved7 = R7;
+    R0 = init_and_verify_work_area(R7, R8, R9, R11, R12);
+    R1 = saved1, R2 = saved2, R3 = saved3;
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── s2001c04_ComputeChecksumOfEwramRegion_803F894 ── */
 /* Checksum of the 0x6710 bytes at timer_2000000 (indices 0x670F down to 0, inclusive),
  * plus 0x18, stored into the toolkit's S2001c04 record at +0x68.
@@ -5638,7 +5876,7 @@ Next info_copyTimestampToWorkArea_803F8B2(void) {
  * bytes of the work area (timer_2000000, offsets 0x670F down to 0) plus 0x18, and
  * compare with the value the toolkit held before the clear.
  * Returns 0 if they match, else 1. */
-static u32 verify_ewram_work_area_checksum(u32 toolkit_addr) {
+u32 verify_ewram_work_area_checksum(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S2001c04 *state = toolkit->S2001c04_Ptr;
     u32 stored_checksum = LD32((u32)(uintptr_t)state + 0x68);
@@ -5667,7 +5905,7 @@ Next verifyEwramWorkAreaChecksum_803F8C4(void) {
 #define INFO_TEXT_TIMESTAMP_OFFSET     0x6C
 
 /* Returns 1 as soon as a byte differs, or 0 if every byte matches. */
-static u32 info_text_timestamp_mismatch(u32 toolkit_addr) {
+u32 info_text_timestamp_mismatch(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 block = (u32)(uintptr_t)toolkit->S2001c04_Ptr + INFO_TEXT_TIMESTAMP_OFFSET;
     u32 expected = A_EXE6_InfoText_timestamp;

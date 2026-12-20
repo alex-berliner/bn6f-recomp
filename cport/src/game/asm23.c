@@ -485,6 +485,94 @@ Next ai_startChatScriptAtScenarioState2_8089792(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_beastOut_checkOrInit_80897A6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_battleObject_beastOut_checkOrInit_80897A6(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
+}
+
+typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result){ R0, R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_battle_initBeastSpAIChipQueues_result_battleObject_beastOut_checkOrInit_80897A6;
+/* register form: generated wrapper: battle_initBeastSpAIChipQueues has no typed C interface yet */
+static inline call_battle_initBeastSpAIChipQueues_result_battleObject_beastOut_checkOrInit_80897A6 call_battle_initBeastSpAIChipQueues_battleObject_beastOut_checkOrInit_80897A6(void) {
+    GUEST_CALL(battle_initBeastSpAIChipQueues);
+    return (call_battle_initBeastSpAIChipQueues_result_battleObject_beastOut_checkOrInit_80897A6){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r5; } call_ow_freeMapObjectTrio_result_battleObject_beastOut_checkOrInit_80897A6;
+/* register form: generated wrapper: ow_freeMapObjectTrio has no typed C interface yet */
+static inline call_ow_freeMapObjectTrio_result_battleObject_beastOut_checkOrInit_80897A6 call_ow_freeMapObjectTrio_battleObject_beastOut_checkOrInit_80897A6(u32 r7) {
+    R7 = r7;
+    GUEST_CALL(ow_freeMapObjectTrio);
+    return (call_ow_freeMapObjectTrio_result_battleObject_beastOut_checkOrInit_80897A6){ R5 };
+}
+
+u32 read_scenario_effect_state_byte(void);
+/* generated wrapper: battle_getScenarioEffectStateField_81421D0 calls its typed function read_scenario_effect_state_byte directly (C values, no guest registers) */
+static inline u32 call_battle_getScenarioEffectStateField_81421D0(void) {
+    return read_scenario_effect_state_byte();
+}
+
+typedef struct { u32 r2, r5; } call_battleObject_beastOutTickCountdown_81421B2_result;
+/* register form: generated wrapper: battleObject_beastOutTickCountdown_81421B2 has no typed C interface yet */
+static inline call_battleObject_beastOutTickCountdown_81421B2_result call_battleObject_beastOutTickCountdown_81421B2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_beastOutTickCountdown_81421B2);
+    return (call_battleObject_beastOutTickCountdown_81421B2_result){ R2, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result;
+/* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC has no typed C interface yet */
+static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result call_battle_clearEntryFlagAndMakeUnscalable_80468EC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearEntryFlagAndMakeUnscalable_80468EC);
+    return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result){ R1, R2, R3, R5 };
+}
+
+/* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
+static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastOut_checkOrInit_80897A6(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_setAIDataUnk18_8089CB0);
+}
+
+static u32 check_or_init_beast_out(u32 battleObject, u32 mapObjectTrio) {
+    /* Wait until the object and chatbox allow Beast Out to proceed. */
+    if (LD8(battleObject + 0x13) != 0)
+        return 1;
+    if (!call_chatbox_mask_eFlags2009F38_battleObject_beastOut_checkOrInit_80897A6(0x80))
+        return 1;
+
+    if (call_chatbox_GetState_8045F4C().r0 != 0) {
+        call_battle_initBeastSpAIChipQueues_battleObject_beastOut_checkOrInit_80897A6();
+        ST8(battleObject, 0x0C);
+    } else {
+        /* Advance the Beast Out countdown and update the AI state. */
+        call_ow_freeMapObjectTrio_battleObject_beastOut_checkOrInit_80897A6(mapObjectTrio);
+        u32 effectState = call_battle_getScenarioEffectStateField_81421D0();
+        call_battleObject_beastOutTickCountdown_81421B2(effectState);
+        call_battle_clearEntryFlagAndMakeUnscalable_80468EC(1);
+        call_ai_setAIDataUnk18_8089CB0_battleObject_beastOut_checkOrInit_80897A6(0x0A, battleObject);
+        ST8(battleObject, 0x20);
+    }
+
+    return 1;
+}
+
+Next battleObject_beastOut_checkOrInit_80897A6(void) {
+    R0 = check_or_init_beast_out(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_tickChipLockoutAndFade_80897E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
@@ -842,6 +930,126 @@ Next ai_chatScriptTickStoreState38_808989C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_beastModeAiPhaseInit_80898B2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_battleObject_beastModeAiPhaseInit_80898B2(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
+}
+
+u32 scenario_effect_is_active(void);
+/* generated wrapper: battleScenarioEffect_isActive_814216E calls its typed function scenario_effect_is_active directly (C values, no guest registers) */
+static inline bool call_battleScenarioEffect_isActive_814216E_battleObject_beastModeAiPhaseInit_80898B2(void) {
+    u32 result = scenario_effect_is_active();
+    return result == 0;
+}
+
+/* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
+static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastModeAiPhaseInit_80898B2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_setAIDataUnk18_8089CB0);
+}
+
+typedef struct { u32 r1, r2, r3, r5, r7; bool z, n; } call_ow_countEntriesAdjacentToPlayer_8142ADA_result;
+/* register form: generated wrapper: ow_countEntriesAdjacentToPlayer_8142ADA has no typed C interface yet */
+static inline call_ow_countEntriesAdjacentToPlayer_8142ADA_result call_ow_countEntriesAdjacentToPlayer_8142ADA(void) {
+    GUEST_CALL(ow_countEntriesAdjacentToPlayer_8142ADA);
+    return (call_ow_countEntriesAdjacentToPlayer_8142ADA_result){ R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+void start_cutscene_script(u32 cameraState, u32 mapObjectTrio);
+/* generated wrapper: camera_startCutsceneScript calls its typed function start_cutscene_script directly (C values, no guest registers) */
+static inline void call_camera_startCutsceneScript_battleObject_beastModeAiPhaseInit_80898B2(u32 cameraState, u32 mapObjectTrio) {
+    start_cutscene_script(cameraState, mapObjectTrio);
+}
+
+static u32 init_beast_mode_ai_phase(u32 aiData, u32 context) {
+    /* Leave the current phase alone while the chatbox gate is set. */
+    if (!call_chatbox_mask_eFlags2009F38_battleObject_beastModeAiPhaseInit_80898B2(0x80))
+        return 1;
+
+    if (call_battleScenarioEffect_isActive_814216E_battleObject_beastModeAiPhaseInit_80898B2()) {
+        call_ai_setAIDataUnk18_8089CB0_battleObject_beastModeAiPhaseInit_80898B2(30, aiData);
+        ST8(aiData, 0x5C);
+    } else if (!call_ow_countEntriesAdjacentToPlayer_8142ADA().z) {
+        ST8(aiData, 0x3C);
+    } else {
+        call_camera_startCutsceneScript_battleObject_beastModeAiPhaseInit_80898B2(aiData, context);
+        ST8(aiData, 0x18);
+    }
+
+    return 1;
+}
+
+Next battleObject_beastModeAiPhaseInit_80898B2(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR7 = R7;
+    R0 = init_beast_mode_ai_phase(R5, R7);
+    R4 = savedR4;
+    R5 = savedR5;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_beastOutActivate_8089A10 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battleObject_beastOutActivate_8089A10;
+/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
+static inline call_battle_tickChipLockout_8089CB4_result_battleObject_beastOutActivate_8089A10 call_battle_tickChipLockout_8089CB4_battleObject_beastOutActivate_8089A10(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickChipLockout_8089CB4);
+    return (call_battle_tickChipLockout_8089CB4_result_battleObject_beastOutActivate_8089A10){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 get_soul_weapons_map_index(u32 toolkit_addr);
+/* generated wrapper: GetSoulWeaponsMapIndex calls its typed function get_soul_weapons_map_index directly (C values, no guest registers) */
+static inline u32 call_GetSoulWeaponsMapIndex_battleObject_beastOutActivate_8089A10(void) {
+    return get_soul_weapons_map_index(A_eToolkit);
+}
+
+typedef struct { u32 r1, r2; } call_SetCutsceneCameraScript_result_battleObject_beastOutActivate_8089A10;
+/* register form: generated wrapper: SetCutsceneCameraScript has no typed C interface yet */
+static inline call_SetCutsceneCameraScript_result_battleObject_beastOutActivate_8089A10 call_SetCutsceneCameraScript_battleObject_beastOutActivate_8089A10(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCutsceneCameraScript);
+    return (call_SetCutsceneCameraScript_result_battleObject_beastOutActivate_8089A10){ R1, R2 };
+}
+
+/* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
+static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastOutActivate_8089A10(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_setAIDataUnk18_8089CB0);
+}
+
+static u32 activate_beast_out(u32 battleObject) {
+    if (call_battle_tickChipLockout_8089CB4_battleObject_beastOutActivate_8089A10(battleObject).z)
+        return 1;
+
+    /* Start the Beast Out camera script for the current map. */
+    u32 mapIndex = call_GetSoulWeaponsMapIndex_battleObject_beastOutActivate_8089A10();
+    u32 cameraScript = LD32(A_off_8089A40 + mapIndex * 4);
+    ST32(battleObject + 0x3C, cameraScript);
+    call_SetCutsceneCameraScript_battleObject_beastOutActivate_8089A10(cameraScript);
+
+    /* Begin the Beast Out activation sequence. */
+    ST8(battleObject + 0x13, 1);
+    call_ai_setAIDataUnk18_8089CB0_battleObject_beastOutActivate_8089A10(0x3C, battleObject);
+    ST8(battleObject, 0x60);
+    return 1;
+}
+
+Next battleObject_beastOutActivate_8089A10(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    R0 = activate_beast_out(R5);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_handleChipLockoutTransition_8089A60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_handleChipLockoutTransition_8089A60;
@@ -1018,6 +1226,50 @@ static u32 handle_chip_lockout_transition(u32 state_ptr, u32 toolkit_addr) {
 
 Next battle_handleChipLockoutTransition_8089A60(void) {
     R0 = handle_chip_lockout_transition(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_chipLockoutWaitState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_ai_chipLockoutWaitState;
+/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
+static inline call_battle_tickChipLockout_8089CB4_result_ai_chipLockoutWaitState call_battle_tickChipLockout_8089CB4_ai_chipLockoutWaitState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickChipLockout_8089CB4);
+    return (call_battle_tickChipLockout_8089CB4_result_ai_chipLockoutWaitState){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_ai_runChatScript_result_ai_chipLockoutWaitState;
+/* register form: generated wrapper: ai_runChatScript has no typed C interface yet */
+static inline call_ai_runChatScript_result_ai_chipLockoutWaitState call_ai_runChatScript_ai_chipLockoutWaitState(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_runChatScript);
+    return (call_ai_runChatScript_result_ai_chipLockoutWaitState){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
+static inline void call_ai_setAIDataUnk18_8089CB0_ai_chipLockoutWaitState(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_setAIDataUnk18_8089CB0);
+}
+
+static u32 update_chip_lockout_wait_state(u32 aiData) {
+    if (!call_battle_tickChipLockout_8089CB4_ai_chipLockoutWaitState(aiData).z) {
+        /* Run the lockout chat and advance to the next AI state. */
+        aiData = call_ai_runChatScript_ai_chipLockoutWaitState(0x0C, aiData).r5;
+        call_ai_setAIDataUnk18_8089CB0_ai_chipLockoutWaitState(30, aiData);
+        ST8(aiData, 0x68);
+    }
+
+    return 1;
+}
+
+Next ai_chipLockoutWaitState(void) {
+    u32 aiData = R5;
+    R0 = update_chip_lockout_wait_state(aiData);
+    R5 = aiData;
     RETURN_TO_CALLER();
 }
 
@@ -1446,6 +1698,38 @@ Next battleObject_clearLockoutSetSoulMapEntry_8089C78(void) {
      * register value left by the last guest call. */
     R1 = (res.r1 & res.mask) | (R1 & ~res.mask);
     R2 = (res.r2 & res.mask) | (R2 & ~res.mask);
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_runChatScript ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run a chat script from the AI's text archive. */
+static void run_ai_chat_script(u32 ai, u32 script_index) {
+    u32 archive = LD32(ai + 0x30);
+    call_chatbox_runScript(archive, script_index);
+}
+
+Next ai_runChatScript(void) {
+    run_ai_chat_script(R5, R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_setAIDataUnk18_8089CB0 ── */
+static void set_ai_data_unk18(u32 aiData, u16 value) {
+    ST16(aiData + 0x18, value);
+}
+
+Next ai_setAIDataUnk18_8089CB0(void) {
+    set_ai_data_unk18(R5, (u16)R0);
     RETURN_TO_CALLER();
 }
 

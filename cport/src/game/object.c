@@ -578,15 +578,13 @@ static u32 get_table_entry_first_field(u32 alliance) { /* register form: calls g
 }
 
 /* Move the object to another action (relative to the current one) and restart its phases. */
-static void snake_arm_change_action(u32 obj_addr, s32 delta) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void snake_arm_change_action(BattleObject *obj, s32 delta) {
     obj->CurAction = (u32)obj->CurAction + delta;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
 /* First phase: wait until both sides allow it, then show the chip's effect and play its sound. */
-static void snake_arm_start(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void snake_arm_start(BattleObject *obj) {
     if (call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(obj->Alliance) != 4) {
         call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(obj->Alliance, 2);
 
@@ -621,8 +619,7 @@ static void snake_arm_start(u32 obj_addr) {
 
 /* Later phase: once the link is ready and the opponent is in a suitable state,
  * choose which action the snake arm continues with. */
-static void snake_arm_resolve(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void snake_arm_resolve(BattleObject *obj) {
     /* The original calls the same readiness check on both sides of this inversion test. */
     call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(obj->Alliance);
     if (call_comm_checkCrossNetBattleReady_801E754().r0 != 0)
@@ -642,7 +639,7 @@ static void snake_arm_resolve(u32 obj_addr) {
     u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battleObject_stepSnakeArm_800BA8A(obj->Alliance).r0;
     if (LD16(LD32(entry + 0xC) + 0x24) == 0) {
         ST32(A_eFreezeCounterByAlliance + ((u32)obj->Alliance << 2), 1);
-        snake_arm_change_action(obj_addr, 8);
+        snake_arm_change_action(obj, 8);
         return;
     }
 
@@ -650,23 +647,22 @@ static void snake_arm_resolve(u32 obj_addr) {
     if (chipOffset <= SNAKE_ARM_CHIP_RANGE_LAST_OFFSET &&
         get_table_entry_first_field(obj->Alliance ^ 1) ==
             SNAKE_ARM_COUNTER_ENTRY_VALUE) {
-        snake_arm_change_action(obj_addr, -4);
+        snake_arm_change_action(obj, -4);
     } else {
-        snake_arm_change_action(obj_addr, 4);
+        snake_arm_change_action(obj, 4);
     }
 }
 
-static void snake_arm_step(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void snake_arm_step(BattleObject *obj) {
     if (obj->PhaseInitialized == 0)
-        snake_arm_start(obj_addr);
+        snake_arm_start(obj);
     else
-        snake_arm_resolve(obj_addr);
+        snake_arm_resolve(obj);
 }
 
 /* battleObject_stepSnakeArm_800BA8A(r5 = battle object) */
 Next battleObject_stepSnakeArm_800BA8A(void) {
-    snake_arm_step(R5);
+    snake_arm_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1158,8 +1154,7 @@ static inline call_sub_800ABC6_result call_sub_800ABC6(u32 r0, u32 r1) {
 #define SETUP_PHASE        4      /* value stored once setup has run */
 #define ACTION_ADVANCE     4      /* CurAction step taken when setup is rejected */
 
-static void battle_object_try_setup(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void battle_object_try_setup(BattleObject *object) {
     /* Unsigned wrap-around: IDs below the base become huge and fail the range test. */
     u32 chip_index = (u32)object->ChipID - CHIP_ID_RANGE_BASE;
     u32 side = object->Alliance ^ 1;
@@ -1185,7 +1180,7 @@ static void battle_object_try_setup(u32 object_addr) {
 
 /* battleObject_tryStartAttackSetup_800BDD0: r5 = battle object. Result is in the object itself. */
 Next battleObject_tryStartAttackSetup_800BDD0(void) {
-    battle_object_try_setup(R5);
+    battle_object_try_setup(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -7187,18 +7187,15 @@ Next decodePackedIdFields_802C54C(void) {
 }
 
 /* ── battle_fillChipSelectRow_802C588 ── */
-/* Fills one chip-select row: 42 halfwords at dest, each one greater than the last,
- * starting at tile value 0xC1E8. */
 #define CHIP_SELECT_FIRST_TILE 0xC1E8u
 #define CHIP_SELECT_ROW_LEN    0x2Au
 
+/* Fill the chip-select row with consecutive tile values. */
 void battle_fillChipSelectRow(u32 dest) {
-    u32 tile = CHIP_SELECT_FIRST_TILE;
-    for (u32 i = 0; i < CHIP_SELECT_ROW_LEN; i++) {
-        ST16(dest, tile);
-        tile += 1;
-        dest += 2;
-    }
+    u16 *row = (u16 *)(uintptr_t)dest;
+
+    for (u32 i = 0; i < CHIP_SELECT_ROW_LEN; i++)
+        row[i] = CHIP_SELECT_FIRST_TILE + i;
 }
 
 /* battle_fillChipSelectRow_802C588(r0 = dest) */

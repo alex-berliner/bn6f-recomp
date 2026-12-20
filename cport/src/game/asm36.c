@@ -234,71 +234,57 @@ Next sub_8132310(void) {
 }
 
 /* ── sub_8132330 ── */
-/* Lookup table at A_byte_8132340: 16-bit entries, indexed by the chatbox's choice cursor byte (scaled by 2).
- * Stores the selected entry at the chatbox's halfword field at +0xA (the summary names this a menu lookup). */
-static void store_table_halfword(u32 dest_addr, u32 obj_addr) {
-    Chatbox *dest = G(Chatbox, dest_addr);
-    Chatbox *obj = G(Chatbox, obj_addr);
-    u32 index = obj->ChoiceCursorPos;
-    u16 value = LD16(A_byte_8132340 + index * 2);
-    ST16(dest_addr + oChatbox_ChoiceNumOptions, value);
+/* Store the selected menu flag across the two bytes starting at ChoiceNumOptions. */
+static void store_menu_choice_flag(Chatbox *dest, const Chatbox *src) {
+    u16 flag = byte_8132340[src->ChoiceCursorPos];
+    __builtin_memcpy(&dest->ChoiceNumOptions, &flag, sizeof(flag));
 }
 
-/* sub_8132330(r2 = dest, r5 = obj) */
 Next sub_8132330(void) {
-    store_table_halfword(R2, R5);
+    store_menu_choice_flag(G(Chatbox, R2), G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8132344 ── */
-/* Copies a halfword from a small two-entry table into the destination's phase field.
- * The table index is the battle object's state/phase byte at oBattleObject_PanelY,
- * scaled by 2 (halfword entries). */
-static void copy_table_halfword_to_field(u32 object_addr, u32 dest_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    BattleObject *dest = G(BattleObject, dest_addr);
-    u32 index = object->PanelY;
-    u16 entry = LD16(A_byte_8132354 + (index << 1));
-    ST16(dest_addr + oBattleObject_CurPhase, entry);
+/* The phase entry spans CurPhase and the following byte. */
+static void copy_menu_phase(const BattleObject *object, BattleObject *dest) {
+    u16 phase = byte_8132354[object->PanelY];
+    __builtin_memcpy(&dest->CurPhase, &phase, sizeof(phase));
 }
 
-/* sub_8132344(r2 = dest, r5 = object) -> no results; r0/r1 are clobbered */
 Next sub_8132344(void) {
-    copy_table_halfword_to_field(R5, R2);
+    copy_menu_phase(G(BattleObject, R5), G(BattleObject, R2));
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8132358 ── */
-/* Copy the 16-bit table entry selected by the object's PanelY byte into the
- * destination's phase field. The table is indexed by byte * 2 (halfword entries). */
-static void copy_table_halfword(u32 obj_addr, u32 dest_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    BattleObject *dest = G(BattleObject, dest_addr);
-    u32 table_index = obj->PanelY;
-    u16 entry = LD16(A_byte_8132368 + table_index * 2);
-    ST16(dest_addr + oBattleObject_CurPhase, entry); /* destination is a battle object (per the function name) */
+/* Select the phase by panel row and copy both bytes starting at CurPhase. */
+static void copy_table_halfword(BattleObject *obj, BattleObject *dest) {
+    u16 phase = byte_8132368[obj->PanelY];
+    __builtin_memcpy(&dest->CurPhase, &phase, sizeof(phase));
 }
 
-/* sub_8132358(r2 = dest, r5 = obj) -> no outputs; clobbered flags are not used by callers */
 Next sub_8132358(void) {
-    copy_table_halfword(R5, R2);
+    copy_table_halfword(G(BattleObject, R5), G(BattleObject, R2));
     RETURN_TO_CALLER();
 }
 
 /* ── sub_813236C ── */
-/* Store a halfword from a fixed table into the object's CurPhase field.
- * The table index is the u8 at offset 0x12 of the source struct, doubled
- * because each table entry is a halfword. The source struct is assumed to
- * be the battle state, whose field at 0x12 is the held chip index. */
-static void store_table_value(u32 object_addr, u32 source_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    BattleState *source = G(BattleState, source_addr);
-    u32 table_index = LD8(source_addr + oBattleState_HeldChipIndex);
-    u16 table_value = LD16(A_byte_813237C + table_index * 2);
-    ST16(object_addr + oBattleObject_CurPhase, table_value);
+/* Select the phase from the low byte of the held chip index. */
+void store_table_value(u32 object_addr, u32 source_addr) {
+    BattleObject *object = (BattleObject *)(uintptr_t)object_addr;
+    const BattleState *source = (const BattleState *)(uintptr_t)source_addr;
+    u8 chip_index;
+    u16 phase;
+
+    /* Only the low byte of HeldChipIndex selects the table entry. */
+    __builtin_memcpy(&chip_index, &source->HeldChipIndex, sizeof(chip_index));
+    phase = byte_813237C[chip_index];
+
+    /* The phase update spans CurPhase and the following byte. */
+    __builtin_memcpy(&object->CurPhase, &phase, sizeof(phase));
 }
 
-/* sub_813236C(object, source struct) -> nothing */
 Next sub_813236C(void) {
     store_table_value(R2, R5);
     RETURN_TO_CALLER();
@@ -3309,8 +3295,7 @@ static inline call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuLo
 
 /* Moves the submenu cursor from the held direction keys. The cursor row lives at +0x34.
  * Returns the object pointer as the menu call left it. */
-static u32 submenu_stepCursorFromJoypad(u32 obj, u32 toolkit_addr, u32 extra4, u32 extra6, u32 extra7) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 submenu_stepCursorFromJoypad(u32 obj, Toolkit *toolkit, u32 extra4, u32 extra6, u32 extra7) {
     Joypad *joypad = toolkit->JoypadPtr;
     u32 heldKeys = joypad->LowSensitivityHeld;
     u32 cursorRow = LD16(obj + 0x34);
@@ -3334,7 +3319,7 @@ static void battleObject_submenuLoopStep(u32 ctxA, u32 obj, u32 aiArg) {
         obj = aiResult.r5;
 
         if (aiResult.z) {
-            obj = submenu_stepCursorFromJoypad(obj, aiResult.r10, aiResult.r4, aiResult.r6, aiResult.r7);
+            obj = submenu_stepCursorFromJoypad(obj, G(Toolkit, aiResult.r10), aiResult.r4, aiResult.r6, aiResult.r7);
         }
 
         obj = call_copyBackgroundTiles_sub_813471C(obj).r5;

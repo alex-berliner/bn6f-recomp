@@ -5047,6 +5047,152 @@ Next battleObject_dispatchAIData_80A72B4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_beastOutSpawn_80A72D8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_lookupBeastOutRow_80A75A4 has no typed C interface yet */
+static inline u32 call_battleObject_lookupBeastOutRow_80A75A4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_lookupBeastOutRow_80A75A4);
+    return R0;
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_battleObject_beastOutSpawn_80A72D8;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_battleObject_beastOutSpawn_80A72D8 call_sprite_load_battleObject_beastOutSpawn_80A72D8(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_battleObject_beastOutSpawn_80A72D8){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_beastOutSpawn_80A72D8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_beastOutSpawn_80A72D8;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_beastOutSpawn_80A72D8 call_sprite_loadAnimationData_battleObject_beastOutSpawn_80A72D8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_beastOutSpawn_80A72D8){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battleObject_beastOutSpawn_80A72D8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_battleObject_beastOutSpawn_80A72D8;
+/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
+static inline call_applyLayerEffectToOWObject_8035694_result_battleObject_beastOutSpawn_80A72D8 call_applyLayerEffectToOWObject_8035694_battleObject_beastOutSpawn_80A72D8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(applyLayerEffectToOWObject_8035694);
+    return (call_applyLayerEffectToOWObject_8035694_result_battleObject_beastOutSpawn_80A72D8){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_beastOutSpawn_80A72D8;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_battleObject_beastOutSpawn_80A72D8 call_sprite_setPriority_8002E14_battleObject_beastOutSpawn_80A72D8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_battleObject_beastOutSpawn_80A72D8){ R1, R2 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_battleObject_beastOutSpawn_80A72D8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+void copy_map_group_extents(u32 obj);
+/* generated wrapper: battleObject_loadMapGroupExtents_80A7514 calls its typed function copy_map_group_extents directly (C values, no guest registers) */
+static inline void call_battleObject_loadMapGroupExtents_80A7514(u32 obj) {
+    copy_map_group_extents(obj);
+}
+
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8 call_TestEventFlagFromImmediate_battleObject_beastOutSpawn_80A72D8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5, r6; } call_sub_80A76E8_result;
+/* register form: generated wrapper: sub_80A76E8 has no typed C interface yet */
+static inline call_sub_80A76E8_result call_sub_80A76E8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80A76E8);
+    return (call_sub_80A76E8_result){ R5, R6 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r10; } call_battleObject_updateFromCurAction_80A7354_result;
+/* register form: generated wrapper: battleObject_updateFromCurAction_80A7354 has no typed C interface yet */
+static inline call_battleObject_updateFromCurAction_80A7354_result call_battleObject_updateFromCurAction_80A7354(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_updateFromCurAction_80A7354);
+    return (call_battleObject_updateFromCurAction_80A7354_result){ R2, R4, R5, R6, R10 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8 call_SetEventFlagFromImmediate_battleObject_beastOutSpawn_80A72D8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+static void spawn_beast_out(u32 object, u32 actionContext) {
+    ST8(object, 3);
+    u32 row = call_battleObject_lookupBeastOutRow_80A75A4(object);
+
+    /* Load the Beast Out sprite and its initial animation. */
+    call_sprite_load_battleObject_beastOutSpawn_80A72D8(0x80, 0x1C, 0x2F, object);
+    u32 animation = LD16(row + 4);
+    ST8(object + 5, animation);
+    call_sprite_setAnimation_battleObject_beastOutSpawn_80A72D8(animation, object);
+    call_sprite_loadAnimationData_battleObject_beastOutSpawn_80A72D8(object);
+    call_sprite_noShadow_battleObject_beastOutSpawn_80A72D8(object);
+
+    u32 priority = call_applyLayerEffectToOWObject_8035694_battleObject_beastOutSpawn_80A72D8(object + 0xC).r0;
+    call_sprite_setPriority_8002E14_battleObject_beastOutSpawn_80A72D8(priority, object);
+    call_sprite_setPalette_battleObject_beastOutSpawn_80A72D8(0, object);
+
+    /* Convert the spawn coordinates to 16.16 fixed point. */
+    ST32(object + 0xC, (u32)LD16(row) << 16);
+    ST32(object + 0x10, (u32)LD16(row + 2) << 16);
+    ST32(object + 0x14, 0);
+    ST32(object + 0x2C, LD8(row + 6));
+    ST32(object + 0x30, LD8(row + 7));
+    call_battleObject_loadMapGroupExtents_80A7514(object);
+
+    ST32(object + 0x24, 0);
+    ST32(object + 0x34, 0x11);
+    if (!call_TestEventFlagFromImmediate_battleObject_beastOutSpawn_80A72D8(EVENT_5E5 >> 8, EVENT_5E5 & 0xFF).z)
+        call_sub_80A76E8(object);
+
+    /* Run the first action immediately and mark the spawn complete. */
+    ST8(object + 8, 4);
+    call_battleObject_updateFromCurAction_80A7354(object, actionContext);
+    call_SetEventFlagFromImmediate_battleObject_beastOutSpawn_80A72D8(EVENT_5FF >> 8, EVENT_5FF & 0xFF);
+}
+
+Next battleObject_beastOutSpawn_80A72D8(void) {
+    spawn_beast_out(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_updateFromCurAction_80A7354 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateFromCurAction_80A7354;
@@ -7624,6 +7770,125 @@ Next battleObject_runAIDispatchWithCurState_80A7D90(void) {
     R5 = entryR5;
     R6 = entryR6;
     R7 = entryR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_beastSP_init_80A7DB8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_battleObject_beastSP_init_80A7DB8;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_battleObject_beastSP_init_80A7DB8 call_sprite_load_battleObject_beastSP_init_80A7DB8(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_battleObject_beastSP_init_80A7DB8){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_beastSP_init_80A7DB8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_beastSP_init_80A7DB8;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_beastSP_init_80A7DB8 call_sprite_loadAnimationData_battleObject_beastSP_init_80A7DB8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_beastSP_init_80A7DB8){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battleObject_beastSP_init_80A7DB8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r5, r7; } call_sprite_applyFormPalette_80A8020_result_battleObject_beastSP_init_80A7DB8;
+/* register form: generated wrapper: sprite_applyFormPalette_80A8020 has no typed C interface yet */
+static inline call_sprite_applyFormPalette_80A8020_result_battleObject_beastSP_init_80A7DB8 call_sprite_applyFormPalette_80A8020_battleObject_beastSP_init_80A7DB8(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(sprite_applyFormPalette_80A8020);
+    return (call_sprite_applyFormPalette_80A8020_result_battleObject_beastSP_init_80A7DB8){ R5, R7 };
+}
+
+typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_GetSoulWeaponCursorCameraCoords_result_battleObject_beastSP_init_80A7DB8;
+/* register form: generated wrapper: GetSoulWeaponCursorCameraCoords has no typed C interface yet */
+static inline call_GetSoulWeaponCursorCameraCoords_result_battleObject_beastSP_init_80A7DB8 call_GetSoulWeaponCursorCameraCoords_battleObject_beastSP_init_80A7DB8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetSoulWeaponCursorCameraCoords);
+    return (call_GetSoulWeaponCursorCameraCoords_result_battleObject_beastSP_init_80A7DB8){ R0, R1, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result_battleObject_beastSP_init_80A7DB8;
+/* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
+static inline call_checkZCoordModifiers_8031612_result_battleObject_beastSP_init_80A7DB8 call_checkZCoordModifiers_8031612_battleObject_beastSP_init_80A7DB8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(checkZCoordModifiers_8031612);
+    return (call_checkZCoordModifiers_8031612_result_battleObject_beastSP_init_80A7DB8){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_battleObject_beastSP_init_80A7DB8;
+/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
+static inline call_applyLayerEffectToOWObject_8035694_result_battleObject_beastSP_init_80A7DB8 call_applyLayerEffectToOWObject_8035694_battleObject_beastSP_init_80A7DB8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(applyLayerEffectToOWObject_8035694);
+    return (call_applyLayerEffectToOWObject_8035694_result_battleObject_beastSP_init_80A7DB8){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3; } call_sprite_setPriority_8002E14_result_battleObject_beastSP_init_80A7DB8;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_battleObject_beastSP_init_80A7DB8 call_sprite_setPriority_8002E14_battleObject_beastSP_init_80A7DB8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_battleObject_beastSP_init_80A7DB8){ R2, R3 };
+}
+
+typedef struct { u32 r2, r10, r11; } call_battleObject_beastSP_battlerUpdate_80A7E14_result;
+/* register form: generated wrapper: battleObject_beastSP_battlerUpdate_80A7E14 has no typed C interface yet */
+static inline call_battleObject_beastSP_battlerUpdate_80A7E14_result call_battleObject_beastSP_battlerUpdate_80A7E14(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battleObject_beastSP_battlerUpdate_80A7E14);
+    return (call_battleObject_beastSP_battlerUpdate_80A7E14_result){ R2, R10, R11 };
+}
+
+static void init_beast_sp(u32 object, u32 battler) {
+    u32 position = object + 0x0C;
+
+    /* Load the beast sprite with the battler's animation and form palette. */
+    ST8(object, 3);
+    call_sprite_load_battleObject_beastSP_init_80A7DB8(0x80, 0x1C, 0x4E, object);
+    call_sprite_setAnimation_battleObject_beastSP_init_80A7DB8(LD8(battler + 3), object);
+    call_sprite_loadAnimationData_battleObject_beastSP_init_80A7DB8(object);
+    call_sprite_noShadow_battleObject_beastSP_init_80A7DB8(object);
+    call_sprite_applyFormPalette_80A8020_battleObject_beastSP_init_80A7DB8(object, battler);
+
+    /* Place the sprite at the cursor and adjust its height and draw priority. */
+    call_GetSoulWeaponCursorCameraCoords_result_battleObject_beastSP_init_80A7DB8 coords =
+        call_GetSoulWeaponCursorCameraCoords_battleObject_beastSP_init_80A7DB8(LD16(battler + 4));
+    ST32(object + 0x0C, coords.r0);
+    ST32(object + 0x10, coords.r1);
+    ST32(object + 0x14, 250u << 16);
+
+    u32 height = call_checkZCoordModifiers_8031612_battleObject_beastSP_init_80A7DB8(position).r0;
+    ST32(object + 0x14, height << 16);
+
+    u32 priority = call_applyLayerEffectToOWObject_8035694_battleObject_beastSP_init_80A7DB8(position).r0;
+    call_sprite_setPriority_8002E14_battleObject_beastSP_init_80A7DB8(priority, object);
+
+    /* Enter the active state and run the first update immediately. */
+    ST8(object + 8, 4);
+    call_battleObject_beastSP_battlerUpdate_80A7E14(object, battler);
+}
+
+Next battleObject_beastSP_init_80A7DB8(void) {
+    init_beast_sp(R5, R7);
     RETURN_TO_CALLER();
 }
 

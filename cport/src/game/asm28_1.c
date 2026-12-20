@@ -907,22 +907,14 @@ Next mysteryData_rollGoldMysteryData_809FD70(void) {
 }
 
 /* ── record_writeU16IfIdMatches_809FDCE ── */
-/* record_writeU16IfIdMatches_809FDCE: write a 16-bit value into the record at
- * byte_2000210 (+6) when the 16-bit id stored at +4 matches the id given as
- * id_low | (id_high << 8).
- *
- * The original's pop {r4-r7,pc} restores r4 and r6 from the stack, so both
- * leave this routine with the values they had on entry. Nothing is returned. */
+/* Update the record's value only if its ID matches the supplied ID. */
 static void record_write_u16_if_id_matches(u32 id_low, u32 id_high, u32 value) {
-    S2000210 *record = G(S2000210, A_byte_2000210);
-    u32 key = id_low | (id_high << 8);
+    u32 id = id_low | (id_high << 8);
 
-    if (key == record->Unk_04)
-        record->Unk_06 = value;
+    if (byte_2000210.Unk_04 == id)
+        byte_2000210.Unk_06 = value;
 }
 
-/* record_writeU16IfIdMatches_809FDCE(r0 = id_low, r1 = id_high, r2 = value).
- * Outputs r4 and r6 are restored by the original, so they are not written here. */
 Next record_writeU16IfIdMatches_809FDCE(void) {
     record_write_u16_if_id_matches(R0, R1, R2);
     RETURN_TO_CALLER();

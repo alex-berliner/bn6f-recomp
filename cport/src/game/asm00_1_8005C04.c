@@ -768,15 +768,12 @@ Next subsystem_launchMail(void) {
 }
 
 /* ── warp_ArmPendingTransition_8005EEC ── */
-/* warp_ArmPendingTransition_8005EEC: arms a pending map warp.
- * Stores the warp state, the target map index (1-based), the warp data
- * pointer and the map group transition type into the toolkit's warp block.
- * Inputs: warp data pointer, 0-based map index, transition type. */
 enum { WARP_STATE_PENDING = 1 };
 
+/* Arm a map warp and convert the target index to one-based numbering. */
 void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
-                                   u32 transition_type) {
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+                            u32 transition_type) {
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     warp->WarpState = WARP_STATE_PENDING;
     warp->WarpIndex = map_index + 1;
@@ -784,8 +781,6 @@ void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
     warp->MapGroupTransitionType = transition_type;
 }
 
-/* warp_ArmPendingTransition_8005EEC(r0 = warp data ptr, r1 = map index,
- * r2 = transition type) -> no outputs */
 Next warp_ArmPendingTransition_8005EEC(void) {
     arm_pending_transition(R0, R1, R2);
     RETURN_TO_CALLER();
@@ -2511,7 +2506,7 @@ Next encryption_xorBufferWithKey_8006df6(void) {
  * the toolkit pointer block (eUnusedExtraToolkitPtrsOffset + 4). Processes
  * indices size-1 down to 0; a size of 0 still processes one byte at index
  * 0xFFFFFFFF, as the original loop does. The key is written back unchanged. */
-static void xor_buffer_with_key(u32 base, u32 size) {
+void xor_buffer_with_key(u32 base, u32 size) {
     u32 key = eUnusedExtraToolkitPtrsOffset.unk_04;
     u32 index = size - 1;
     for (;;) {

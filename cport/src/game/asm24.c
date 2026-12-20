@@ -1802,14 +1802,15 @@ Next ai_getAIModeForChipForMapGroup_808D060(void) {
 }
 
 /* ── ai_getAIModeForMapGroup_808D084 ── */
-/* AI mode lookup: map group 0x85 (special area) always uses mode 3,
- * otherwise the mode is read from the game state's AI-mode byte. */
+enum { OVERWORLD_AI_MODE = 3 };
+
 u32 get_ai_mode_for_map_group(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
 
     if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
-        return 3;
-    /* The AI-mode byte sits at this offset; the database names the field here oGameState_MapNumber. */
+        return OVERWORLD_AI_MODE;
+
+    /* Other map groups use the map number as the AI mode. */
     return game_state->MapNumber;
 }
 

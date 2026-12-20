@@ -1649,6 +1649,152 @@ Next ow_playerAdvanceForwardStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owMapObject_handlePlayerInteract_809D9E0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool z, n; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owMapObject_handlePlayerInteract_809D9E0;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_owMapObject_handlePlayerInteract_809D9E0 call_TestEventFlagFromImmediate_owMapObject_handlePlayerInteract_809D9E0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_owMapObject_handlePlayerInteract_809D9E0){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0;
+/* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
+static inline call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0 call_checkCoordinateTrigger_8031a7a_owMapObject_handlePlayerInteract_809D9E0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(checkCoordinateTrigger_8031a7a);
+    return (call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0){ R0, R4, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct {
+    u32 movement;
+    u32 buttonMask;
+} PlayerInteractionResult;
+
+/* register form: The generated cutscene wrapper is unavailable. The guest
+ * function reports whether a script is active through the zero flag. */
+static bool player_has_active_cutscene(void) {
+    GUEST_CALL(IsCutsceneScriptNonNull);
+    return !ZERO_FLAG();
+}
+
+/* Test the point directly in front of the player for an interaction. */
+static void check_player_interaction(u32 player, u32 coords) {
+    u32 facing = LD8(player + oOWPlayerObject_FacingDirection);
+    u32 offset = LD32(A_off_809DC0C + facing * 4);
+
+    ST32(coords,     LD32(player + oOWPlayerObject_X) + LD32(offset));
+    ST32(coords + 4, LD32(player + oOWPlayerObject_Y) + LD32(offset + 4));
+    ST32(coords + 8, LD32(player + oOWPlayerObject_Z) + LD32(offset + 8));
+
+    u32 trigger = call_checkCoordinateTrigger_8031a7a_owMapObject_handlePlayerInteract_809D9E0(coords).r0;
+    ST8(player + oOWPlayerObject_Unk_0d, trigger);
+
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    ST8(gameState + oGameState_CoordInteractionTriggered, 1);
+}
+
+static PlayerInteractionResult read_player_interaction(u32 player, u32 coords,
+                                                       u32 previousMask) {
+    u16 held;
+
+    if (LD8(A_eStruct200ace0 + oS200ace0_fixOWPlayerAnim_15)) {
+        /* The animation override supplies its own movement input. */
+        ST8(player + oOWPlayerObject_Unk_11,
+            LD8(player + oOWPlayerObject_FacingDirection));
+        (void)LD16(A_eStruct200ace0 + 0x18);
+        held = LD16(A_eStruct200ace0 + 0x1A);
+    } else {
+        call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
+        if (fade.z)
+            return (PlayerInteractionResult){0, previousMask};
+
+        /* Disabled movement leaves the screen fade result intact. */
+        if (call_TestEventFlagFromImmediate_owMapObject_handlePlayerInteract_809D9E0(
+                EVENT_PLAYER_CAN_MOVE >> 8,
+                EVENT_PLAYER_CAN_MOVE & 0xFF).z)
+            return (PlayerInteractionResult){fade.r0, previousMask};
+
+        if (!call_TestEventFlagFromImmediate_owMapObject_handlePlayerInteract_809D9E0(
+                EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8,
+                EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF).z)
+            return (PlayerInteractionResult){0, previousMask};
+
+        if (player_has_active_cutscene())
+            return (PlayerInteractionResult){0, previousMask};
+
+        ST8(player + oOWPlayerObject_Unk_11,
+            LD8(player + oOWPlayerObject_FacingDirection));
+
+        u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+        u16 pressed = LD16(joypad + oJoypad_Pressed);
+
+        /* Opening the menu takes priority over interaction and movement. */
+        if (pressed & JOYPAD_START)
+            return (PlayerInteractionResult){0, JOYPAD_START};
+
+        if (pressed & JOYPAD_A) {
+            /* register form: Preserve the guest stack depth below the
+             * coordinate buffer while the trigger runs. */
+            SP -= 12;
+            ST32(SP, 0);
+            ST32(SP + 4, pressed);
+            ST32(SP + 8, joypad);
+            check_player_interaction(player, coords);
+            SP += 12;
+        }
+
+        held = LD16(joypad);
+    }
+
+    /* Decode the D-pad and select walking or running with B. */
+    u32 dpad = (held >> 4) & 0xF;
+    if (!dpad)
+        return (PlayerInteractionResult){0, 0};
+
+    u32 direction = LD8(A_byte_809DAD8 + dpad);
+    u32 mode = (held & 2) ? 0x20 : 0x10;
+    return (PlayerInteractionResult){direction | mode, 2};
+}
+
+static PlayerInteractionResult handle_player_interaction(u32 player,
+                                                         u32 previousMask) {
+    /* register form: The trigger needs a guest-addressable coordinate
+     * buffer below the saved link. Its address is also an output in R8
+     * on paths that skip the trigger. */
+    SP -= 16;
+    R8 = SP;
+
+    PlayerInteractionResult result =
+        read_player_interaction(player, SP, previousMask);
+
+    ST16(player + oOWPlayerObject_Unk_4c, result.movement);
+
+    /* Movement encodes directions starting at one. */
+    u32 direction = result.movement & 0xF;
+    if (direction)
+        ST8(player + oOWPlayerObject_FacingDirection, direction - 1);
+
+    SP += 16;
+    return result;
+}
+
+Next owMapObject_handlePlayerInteract_809D9E0(void) {
+    PlayerInteractionResult result = handle_player_interaction(R5, R2);
+    R0 = result.movement;
+    R2 = result.buttonMask;
+    RETURN_TO_CALLER();
+}
+
 /* ── overworldObj_testStateBit10_809DAF8 ── */
 /* Bit 4 of the overworld object's state halfword. */
 enum {
@@ -3342,45 +3488,50 @@ Next ow_player_clearStateByte_809E3AA(void) {
 }
 
 /* ── resetStruct2000aa0State_809E3B2 ── */
-/* Clears the eStruct2000aa0 state fields: one byte at +0xB and four halfwords at
- * +0xC, +0x10, +0x14 and +0x18. The original reloads r4-r7 from the stack on
- * return, so the registers are unchanged and nothing is returned. */
 void reset_struct2000aa0_state(void) {
+    enum {
+        ACTIVE_FLAG_INDEX = 3,
+        FIRST_COUNTER_INDEX = 4,
+        SECOND_COUNTER_INDEX = 8,
+        THIRD_COUNTER_INDEX = 12,
+        FOURTH_COUNTER_INDEX = 16
+    };
 
-    ST8(A_eStruct2000aa0 + 0xB, 0);
-    ST16(A_eStruct2000aa0 + 0xC, 0);
-    ST16(A_eStruct2000aa0 + 0x10, 0);
-    ST16(A_eStruct2000aa0 + 0x14, 0);
-    ST16(A_eStruct2000aa0 + 0x18, 0);
+    /* The active flag and four counters share the untyped pad_08 array. */
+    eStruct2000aa0.pad_08[ACTIVE_FLAG_INDEX] = 0;
+    *(u16 *)&eStruct2000aa0.pad_08[FIRST_COUNTER_INDEX] = 0;
+    *(u16 *)&eStruct2000aa0.pad_08[SECOND_COUNTER_INDEX] = 0;
+    *(u16 *)&eStruct2000aa0.pad_08[THIRD_COUNTER_INDEX] = 0;
+    *(u16 *)&eStruct2000aa0.pad_08[FOURTH_COUNTER_INDEX] = 0;
 }
 
-/* resetStruct2000aa0State_809E3B2: 0809E3B2-0809E3C4 THUMB, bn6f ow_player.s:2827
- * inputs: lr; outputs: r4 r5 r6 r7 (unchanged); clobbers: nz r0 */
 Next resetStruct2000aa0State_809E3B2(void) {
     reset_struct2000aa0_state();
     RETURN_TO_CALLER();
 }
 
 /* ── req_setFourParams ── */
-/* Request struct layout (from the original stores, relative to eStruct2000aa0). */
-#define REQ_PENDING_FLAG_OFFSET 0x0B  /* byte: set to 1 to mark a request pending */
-#define REQ_PARAM0_OFFSET       0x0C
-#define REQ_PARAM1_OFFSET       0x10
-#define REQ_PARAM2_OFFSET       0x14
-#define REQ_PARAM3_OFFSET       0x18
+enum {
+    REQ_PENDING_BYTE = 3,
+    REQ_FIRST_PARAM_BYTE = 4,
+    REQ_SECOND_PARAM_BYTE = 8,
+    REQ_THIRD_PARAM_BYTE = 12,
+    REQ_FOURTH_PARAM_BYTE = 16
+};
 
-/* Store four parameters in the request struct and mark the request pending. */
+/* The request fields occupy the unnamed bytes of S2000aa0.pad_08. */
 static void store_four_params(u32 param0, u32 param1, u32 param2, u32 param3) {
+    u8 *request = eStruct2000aa0.pad_08;
 
-    ST32(A_eStruct2000aa0 + REQ_PARAM0_OFFSET, param0);
-    ST32(A_eStruct2000aa0 + REQ_PARAM1_OFFSET, param1);
-    ST32(A_eStruct2000aa0 + REQ_PARAM2_OFFSET, param2);
-    ST32(A_eStruct2000aa0 + REQ_PARAM3_OFFSET, param3);
-    ST8(A_eStruct2000aa0 + REQ_PENDING_FLAG_OFFSET, 1);
+    __builtin_memcpy(&request[REQ_FIRST_PARAM_BYTE], &param0, sizeof(param0));
+    __builtin_memcpy(&request[REQ_SECOND_PARAM_BYTE], &param1, sizeof(param1));
+    __builtin_memcpy(&request[REQ_THIRD_PARAM_BYTE], &param2, sizeof(param2));
+    __builtin_memcpy(&request[REQ_FOURTH_PARAM_BYTE], &param3, sizeof(param3));
+
+    /* Mark the request pending once all four parameters are ready. */
+    request[REQ_PENDING_BYTE] = 1;
 }
 
-/* req_setFourParams(r0..r3 = params). r0 is clobbered, r4-r7 are preserved,
- * and the return to the caller is through LR. */
 Next req_setFourParams(void) {
     store_four_params(R0, R1, R2, R3);
     RETURN_TO_CALLER();

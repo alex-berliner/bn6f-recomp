@@ -4865,10 +4865,9 @@ static inline call_object_setPanelType_result call_object_setPanelType(u32 r0, u
 
 /* Blink every listed panel toward panelType. If apply is set, change the panel's
  * type for real first. */
-static void update_listed_panels(u32 obj_addr, u32 panelType, bool apply) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 list = obj_addr + PANEL_LIST_OFFSET_sub_80E292C;
-    u32 count = LD32(obj_addr + (oBattleObject_ExtraVars + 4));
+static void update_listed_panels(BattleObject *obj, u32 panelType, bool apply) {
+    u32 list = (u32)(uintptr_t)obj + PANEL_LIST_OFFSET_sub_80E292C;
+    u32 count = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4));
 
     for (u32 i = count - 1; (s32)i >= 0; i--) {
         u32 entry = LD8(list + i);
@@ -4886,8 +4885,7 @@ static void update_listed_panels(u32 obj_addr, u32 panelType, bool apply) {
 /* Delayed panel-change object: warn by blinking the panels while the timer runs,
  * then change them and destroy the object.
  * r2 is only passed through to the warning sound call. */
-static void update_panel_change(u32 obj_addr, u32 soundR2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void update_panel_change(BattleObject *obj, u32 soundR2) {
     u32 timer = obj->Timer - 1;
     obj->Timer = timer;
 
@@ -4899,17 +4897,17 @@ static void update_panel_change(u32 obj_addr, u32 soundR2) {
                 call_PlaySoundEffect_sub_80E292C(0xA3, soundR2);
         }
 
-        u32 params = LD32(obj_addr + oBattleObject_ExtraVars);
+        u32 params = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
         /* with this option set, only blink during 4 of every 8 frames */
         if (LD8(params + 2) != 0 && (timer & 4) == 0)
             return;
 
-        update_listed_panels(obj_addr, LD8(LD32(obj_addr + oBattleObject_ExtraVars)), false);
+        update_listed_panels(obj, LD8(LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars)), false);
         return;
     }
 
-    u32 panelType = LD8(LD32(obj_addr + oBattleObject_ExtraVars));
-    update_listed_panels(obj_addr, panelType, true);
+    u32 panelType = LD8(LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars));
+    update_listed_panels(obj, panelType, true);
 
     u32 variant = obj->Param1;
     if (variant != 8 && variant != 7) {
@@ -4923,7 +4921,7 @@ static void update_panel_change(u32 obj_addr, u32 soundR2) {
 Next battleObject_tickDelayedPanelChange_80E292C(void) {
     /* register form: r7 carries an argument to object_setPanelType but is callee-saved here */
     u32 saved_r7 = R7;
-    update_panel_change(R5, R2);
+    update_panel_change(G(BattleObject, R5), R2);
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -6874,32 +6872,30 @@ static inline call_sprite_update_result_battleObject_updateMysteryData_80E336E c
 }
 
 /* Destroy the mystery-data object: mark it for removal and run the despawn routine. */
-static void despawn_mystery_object(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void despawn_mystery_object(BattleObject *obj) {
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-    call_battle_despawnEnemyObject(obj_addr);
+    call_battle_despawnEnemyObject((u32)(uintptr_t)obj);
 }
 
 /* Advance one mystery-data battle object each frame:
  * check alliance / related-action gates, tick the timer, and flash
  * the sprite visibility flag (bit 1) on 4-frame boundaries. */
-static void update_mystery_data(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void update_mystery_data(BattleObject *obj) {
     /* Gate 1: ExtraVars[3] == 1 → navi stat byte for this alliance must be in [0x0B, 0x18] */
-    if (LD32(obj_addr + oBattleObject_ExtraVars + 0xC) == 1) {
+    if (LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 0xC) == 1) {
         u32 alliance = obj->Alliance;
         u32 stat = call_GetBattleNaviStatsByte_battleObject_updateMysteryData_80E336E(alliance, 0x2C).r0;
         if (stat < 0xB || stat > 0x18) {
-            despawn_mystery_object(obj_addr);
+            despawn_mystery_object(obj);
             return;
         }
     }
 
     /* Gate 2: ExtraVars[3] == 2 → related object's current action must be >= 0x10 */
-    if (LD32(obj_addr + oBattleObject_ExtraVars + 0xC) == BATTLE_OBJ_EXTRA_ATTACK_STEP) {
+    if (LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 0xC) == BATTLE_OBJ_EXTRA_ATTACK_STEP) {
         BattleObject *related = G(BattleObject, obj->RelatedObject1Ptr);
         if ((u32)related->CurAction < CUR_ACTION_PLAY_ANIM_WAIT) {
-            despawn_mystery_object(obj_addr);
+            despawn_mystery_object(obj);
             return;
         }
     }
@@ -6911,13 +6907,13 @@ static void update_mystery_data(u32 obj_addr) {
     /* Tick the timer; destroy the object once it reaches the configured duration. */
     u32 new_timer = (u32)obj->Timer + 1;
     if ((s32)new_timer >= (s32)obj->Timer2) {
-        despawn_mystery_object(obj_addr);
+        despawn_mystery_object(obj);
         return;
     }
 
     /* Timer still in range: store it and advance the sprite. */
     obj->Timer = new_timer;
-    u32 updated_obj = call_sprite_update_battleObject_updateMysteryData_80E336E(obj_addr).r5;
+    u32 updated_obj = call_sprite_update_battleObject_updateMysteryData_80E336E((u32)(uintptr_t)obj).r5;
 
     /* Make the object visible (set header flag bit 1). */
     G(ObjectHeader, updated_obj)->Flags = G(ObjectHeader, updated_obj)->Flags | OBJECT_FLAG_VISIBLE;
@@ -6934,7 +6930,7 @@ static void update_mystery_data(u32 obj_addr) {
 
 /* battleObject_updateMysteryData_80E336E(r5 = battle object) */
 Next battleObject_updateMysteryData_80E336E(void) {
-    update_mystery_data(R5);
+    update_mystery_data(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9629,8 +9625,7 @@ typedef struct {
     u32 nzValue;   /* SET_FLAGS_NZ(nzValue) then sets N and Z, leaving C and V */
 } WaitOnRelatedResult;
 
-static WaitOnRelatedResult waitOnRelatedThenDestroy(u32 self_addr) {
-    BattleObject *self = G(BattleObject, self_addr);
+static WaitOnRelatedResult waitOnRelatedThenDestroy(BattleObject *self) {
     /* Keep HP at 1 while waiting; start the wait timer if no action is set yet. */
     self->HP = 1;
     if (self->CurAction == 0) {
@@ -9695,7 +9690,7 @@ static WaitOnRelatedResult waitOnRelatedThenDestroy(u32 self_addr) {
 }
 
 Next battleObject_waitOnRelatedThenDestroy_80E3F6C(void) {
-    WaitOnRelatedResult res = waitOnRelatedThenDestroy(R5);
+    WaitOnRelatedResult res = waitOnRelatedThenDestroy(G(BattleObject, R5));
     R0 = res.r0;
     R1 = res.r1;
     SET_FLAGS_CMP(res.cmpA, res.cmpB);
@@ -28504,26 +28499,25 @@ static u32 nz_source_from_flags(bool z, bool n) {
     return 1;
 }
 
-static dim_tick_result tick_timed_dim_effect_spawn(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static dim_tick_result tick_timed_dim_effect_spawn(BattleObject *obj) {
     dim_tick_result out;
 
     if (obj->PhaseInitialized == 0) {
         /* First tick: enter the countdown phase and timestop the related sprite. */
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
         obj->Timer2 = 0;
-        ST32(obj_addr + (oBattleObject_ExtraVars + 4), 0);
+        ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4), 0);
 
         u32 related = obj->RelatedObject1Ptr;
         G(BattleObject, related)->CurAnim = CUR_ANIM_COUNTDOWN;
         call_object_updateSpriteTimestop_result_battleObject_tickTimedDimEffectSpawn_80E9EA0 stop = call_object_updateSpriteTimestop_battleObject_tickTimedDimEffectSpawn_80E9EA0(related);
 
         /* The original pops r5 back to obj after the call. */
-        u32 startTimer = LD32(obj_addr + (oBattleObject_ExtraVars + 8));
+        u32 startTimer = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8));
         obj->Timer = (u16)startTimer;
         out.r0 = startTimer;
         out.r1 = stop.r1;
-        out.r5 = obj_addr;
+        out.r5 = (u32)(uintptr_t)obj;
         out.nzSource = nz_source_from_flags(stop.z, stop.n);
         return out;
     }
@@ -28537,7 +28531,7 @@ static dim_tick_result tick_timed_dim_effect_spawn(u32 obj_addr) {
     if (remaining < 0) {
         /* Countdown finished: spawn the final region and mark the object for destruction.
          * The store uses the r5 that the spawn call leaves behind. */
-        call_spawnParamDimRegion_result spawned = call_spawnParamDimRegion(obj_addr);
+        call_spawnParamDimRegion_result spawned = call_spawnParamDimRegion((u32)(uintptr_t)obj);
         u32 objAfter = spawned.r5;
         G(BattleObject, objAfter)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         out.r0 = CUR_STATE_DESTROY;
@@ -28550,20 +28544,20 @@ static dim_tick_result tick_timed_dim_effect_spawn(u32 obj_addr) {
     /* Still counting down: keep the sprite timestopped and tick the dpad hold. */
     u32 related = obj->RelatedObject1Ptr;
     call_object_updateSpriteTimestop_battleObject_tickTimedDimEffectSpawn_80E9EA0(related);
-    call_battle_dpadHoldCountdownTick(obj_addr);
+    call_battle_dpadHoldCountdownTick((u32)(uintptr_t)obj);
 
     /* Spawn effects only on every 8th tick. The original sets r1 = 7 for the mask. */
     u32 timerLowBits = obj->Timer & BATTLE_OBJECT_TIMER_LUNGE_PAUSE;
     if (timerLowBits != 0) {
         out.r0 = timerLowBits;
         out.r1 = 7;
-        out.r5 = obj_addr;
+        out.r5 = (u32)(uintptr_t)obj;
         out.nzSource = timerLowBits;
         return out;
     }
 
     /* The second spawn uses the r5 that the first spawn leaves behind. */
-    u32 spawnR5 = call_battle_spawnDimRegionFromParams(obj_addr).r5;
+    u32 spawnR5 = call_battle_spawnDimRegionFromParams((u32)(uintptr_t)obj).r5;
     call_spawn_jitteredEffectAtPanel_result effect = call_spawn_jitteredEffectAtPanel(spawnR5);
     out.r0 = effect.r0;
     out.r1 = effect.r1;
@@ -28573,7 +28567,7 @@ static dim_tick_result tick_timed_dim_effect_spawn(u32 obj_addr) {
 }
 
 Next battleObject_tickTimedDimEffectSpawn_80E9EA0(void) {
-    dim_tick_result result = tick_timed_dim_effect_spawn(R5);
+    dim_tick_result result = tick_timed_dim_effect_spawn(G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;
     R5 = result.r5;

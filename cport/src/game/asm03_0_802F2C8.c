@@ -3879,6 +3879,112 @@ Next sub_8031600(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── checkZCoordModifiers_8031612 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; } call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612;
+/* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
+static inline call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612 call_getOWObjectGridCellIndex_80316F8_checkZCoordModifiers_8031612(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(getOWObjectGridCellIndex_80316F8);
+    return (call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612){ R1, R3 };
+}
+
+typedef struct { u32 r2, r3; } call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612;
+/* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
+static inline call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612 call_findFirstEntryWithId_8030B1E_checkZCoordModifiers_8031612(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(findFirstEntryWithId_8030B1E);
+    return (call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612){ R2, R3 };
+}
+
+/* register form: The modifier handlers use the scan registers as arguments
+ * and return multiple registers and flags directly to the caller. */
+static void call_z_modifier_handler(u32 object, u32 cell, u32 entry,
+                                    u32 modifier, u32 lastModifier, u32 type) {
+    u32 offset = type * 4;
+    u32 handler = LD32(A_dword_8031690 + offset);
+
+    R0 = object;
+    R1 = cell;
+    R2 = entry;
+    R3 = modifier;
+    R4 = handler;
+    R5 = A_dword_2011A20;
+    R6 = offset;
+    R7 = lastModifier;
+    LR = 0x08031676;
+    SET_FLAGS_ADD(A_dword_8031690, offset);
+    GUEST_CALL_ADDR(handler);
+}
+
+/* register form: Preserve the saved registers across the indirect handler
+ * and leave its variable register and flag results intact. */
+static void check_z_coord_modifiers(u32 object) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    u32 saved8 = R8, saved9 = R9, saved12 = R12;
+    u32 grid = A_dword_2011A20;
+
+    ST32(A_dword_200F3D0, object);
+
+    u32 cell = call_getOWObjectGridCellIndex_80316F8_checkZCoordModifiers_8031612(object, grid).r1;
+    call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612 first =
+        call_findFirstEntryWithId_8030B1E_checkZCoordModifiers_8031612(cell, grid);
+
+    u32 entry = first.r2;
+    u32 best = first.r3;
+    u32 lastModifier = 0;
+    u32 type = 0xFF;
+
+    if (entry != 0) {
+        best = 0;
+
+        /* Choose the highest modifier at or below the object's height.
+         * The last entry wins when heights are equal. */
+        while (LD16(entry) == cell) {
+            lastModifier = LD32(grid) + LD16(entry + 2);
+            s32 height = (s32)LDS8(lastModifier);
+            s32 objectHeight = (s32)LDS16(object + 0xA);
+
+            if (objectHeight >= height &&
+                (best == 0 || (s32)LDS8(best) <= height))
+                best = lastModifier;
+
+            entry += 4;
+        }
+
+        if (best != 0) {
+            ST32(A_dword_2011A34, best);
+            type = LD8(best + 3);
+        }
+    }
+
+    if (type != 0xFF) {
+        call_z_modifier_handler(object, cell, entry, best, lastModifier, type);
+    } else {
+        /* All no-handler paths end with an equal comparison. */
+        R0 = 0;
+        R1 = 0;
+        R2 = entry;
+        R3 = best;
+        SET_FLAGS_CMP(0, 0);
+    }
+
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    R8 = saved8;
+    R9 = saved9;
+    R12 = saved12;
+}
+
+Next checkZCoordModifiers_8031612(void) {
+    check_z_coord_modifiers(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_calcRelPosToTarget_803172E ── */
 /* battle_calcRelPosToTarget_803172E: 0803172E-08031760 THUMB, bn6f asm03_0.s:25764
  * Writes the source object's position relative to the target, doubled, into the
@@ -4305,22 +4411,23 @@ Next battle_calcDistPanelBetween_8031852(void) {
 }
 
 /* ── chatbox_loadScriptWordAndResetScroll_803189C ── */
-/* Store the next script word into the chatbox script state and reset its scroll
- * offsets to 0xFE. The low halfword of the word at src goes to the state's word
- * slot, the state's pointer advances past it, and both scroll bytes are set to 0xFE. */
-static void chatbox_loadScriptWordAndResetScroll(u32 scriptPtr) {
-    u32 state = A_dword_2013940;
-    u32 scriptWord = LD32(scriptPtr);
+enum {
+    CHATBOX_SCRIPT_WORD_SIZE = 4,
+    CHATBOX_SCROLL_RESET = 0xFE
+};
 
-    ST16(state + (A_word_2013944 - 0x2013940), scriptWord);
-    ST32(state, scriptPtr + 4);
-    ST8(state + (A_byte_2013946 - 0x2013940), 0xFE);
-    ST8(state + (A_byte_2013947 - 0x2013940), 0xFE);
+/* Latch the low halfword of the next script word and reset both scroll positions. */
+static void chatbox_loadScriptWordAndResetScroll(const u32 *scriptWord, u32 scriptPtr,
+                                                u8 *secondScrollPosition) {
+    word_2013944 = *scriptWord;
+    dword_2013940 = scriptPtr + CHATBOX_SCRIPT_WORD_SIZE;
+    byte_2013946 = CHATBOX_SCROLL_RESET;
+    *secondScrollPosition = CHATBOX_SCROLL_RESET;
 }
 
 /* chatbox_loadScriptWordAndResetScroll_803189C(r0 = script pointer) */
 Next chatbox_loadScriptWordAndResetScroll_803189C(void) {
-    chatbox_loadScriptWordAndResetScroll(R0);
+    chatbox_loadScriptWordAndResetScroll(G(u32, R0), R0, G(u8, A_byte_2013947));
     RETURN_TO_CALLER();
 }
 
@@ -4545,32 +4652,25 @@ Next battleObject_getChipLockColourOne_8031A5E(void) {
 }
 
 /* ── overworldObject55_ReadStreamEntry_8031A68 ── */
-/* Stream state block at dword_2013920:
- *   +0  u32 read pointer (address of the next stream entry)
- *   +4  u16 last entry value (low half of the entry read)
- *   +6  u8  end marker (0xFE)
- *   +7  u8  end marker (0xFE)
- */
-#define STREAM_STATE          A_dword_2013920
-#define STREAM_STATE_PTR      0x0
-#define STREAM_STATE_VALUE    (A_word_2013924 - A_dword_2013920)
-#define STREAM_STATE_MARK0    (A_byte_2013926 - A_dword_2013920)
-#define STREAM_STATE_MARK1    (A_byte_2013927 - A_dword_2013920)
-#define STREAM_END_MARKER     0xFE
+enum {
+    STREAM_ENTRY_SIZE = sizeof(u32),
+    STREAM_END_MARKER = 0xFE
+};
 
-/* Read the 32-bit stream entry at stream_ptr, keep its low 16 bits as the
- * last value, advance the read pointer past it, and set both marker bytes. */
-static void read_stream_entry(u32 stream_ptr) {
-    u32 entry = LD32(stream_ptr);
-    ST16(STREAM_STATE + STREAM_STATE_VALUE, entry);
-    ST32(STREAM_STATE + STREAM_STATE_PTR, stream_ptr + 4);
-    ST8(STREAM_STATE + STREAM_STATE_MARK0, STREAM_END_MARKER);
-    ST8(STREAM_STATE + STREAM_STATE_MARK1, STREAM_END_MARKER);
+/* Save the entry's low half, advance the stream, and reset both sentinels. */
+static void read_stream_entry(u32 stream_addr, const u32 *stream,
+                              u16 *last_value, u8 *first_marker,
+                              u8 *second_marker) {
+    u32 entry = *stream;
+    *last_value = entry;
+    dword_2013920 = stream_addr + STREAM_ENTRY_SIZE;
+    *first_marker = STREAM_END_MARKER;
+    *second_marker = STREAM_END_MARKER;
 }
 
-/* overworldObject55_ReadStreamEntry_8031A68(r0 = stream pointer) -> no results */
 Next overworldObject55_ReadStreamEntry_8031A68(void) {
-    read_stream_entry(R0);
+    read_stream_entry(R0, G(u32, R0), G(u16, A_word_2013924),
+                      G(u8, A_byte_2013926), G(u8, A_byte_2013927));
     RETURN_TO_CALLER();
 }
 

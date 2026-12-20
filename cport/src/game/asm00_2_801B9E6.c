@@ -3704,8 +3704,7 @@ typedef struct {
  *   +0x15 shown form id
  *   +0x17 requested form id (0xFF = none, use the player navi's stats)
  *   +0x1F beast-out flag */
-static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg6, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg6, Toolkit *toolkit) {
     u32 form_id = LD8(obj + 0x17);
     u32 anim_countdown;
     u32 gfx_arg;
@@ -3773,7 +3772,7 @@ static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg
 
 /* Thin adapter: registers in, typed function, registers out. */
 Next battleObject_updateAnimAndState_801CADC(void) {
-    ObjectAnimRegs out = battleObject_updateAnimAndState(R4, R5, R6, R10);
+    ObjectAnimRegs out = battleObject_updateAnimAndState(R4, R5, R6, G(Toolkit, R10));
     R4 = out.reg4;
     R5 = out.reg5;
     R6 = out.reg6;

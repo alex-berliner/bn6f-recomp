@@ -2709,7 +2709,7 @@ Next copyWords_80014EC(void) {
 
 /* Seed the primary RNG with its fixed initial value.
  * Writes only the seed; no registers are returned. */
-static void seed_primary_rng(void) {
+void seed_primary_rng(void) {
     /* The header declares no global for the primary RNG seed */
     ePrimaryRngSeed = PRIMARY_RNG_INITIAL_SEED;
 }

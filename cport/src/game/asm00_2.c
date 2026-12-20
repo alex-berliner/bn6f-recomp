@@ -4179,28 +4179,28 @@ Next battleObject_findClosestEnemyBattleObject_80103F8(void) {
 }
 
 /* ── get_sqDistToPoint ── */
-/* get_sqDistToPoint: squared distance from (x, y) to the point stored in memory.
- * The point's x is at [point] and its y at [point + 4].
- * Outputs: r0 = dx*dx + dy*dy, r1 = dy*dy, r2 = dy (point.y - y). */
 typedef struct {
-    u32 sqDist;   /* dx*dx + dy*dy */
-    u32 dySq;     /* dy*dy */
-    u32 dy;       /* point.y - y */
+    u32 sqDist;
+    u32 dySq;
+    u32 dy;
 } SqDistResult;
 
-static SqDistResult sq_dist_to_point(u32 x, u32 y, u32 point) {
-    SqDistResult res;
-    u32 dx = LD32(point) - x;
-    u32 dy = LD32(point + 4) - y;
-    res.dySq = dy * dy;
-    res.dy = dy;
-    res.sqDist = dx * dx + res.dySq;
-    return res;
+/* Compute the squared distance to a point stored as an (x, y) pair. */
+static SqDistResult sq_dist_to_point(u32 x, u32 y, const u32 *point) {
+    u32 dx = point[0] - x;
+    u32 dy = point[1] - y;
+    u32 dySq = dy * dy;
+
+    return (SqDistResult){
+        .sqDist = dx * dx + dySq,
+        .dySq = dySq,
+        .dy = dy,
+    };
 }
 
 /* get_sqDistToPoint(r0 = x, r1 = y, r3 = point pointer) -> r0, r1, r2 */
 Next get_sqDistToPoint(void) {
-    SqDistResult d = sq_dist_to_point(R0, R1, R3);
+    SqDistResult d = sq_dist_to_point(R0, R1, G(u32, R3));
     R0 = d.sqDist;
     R1 = d.dySq;
     R2 = d.dy;

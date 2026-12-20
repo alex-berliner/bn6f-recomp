@@ -1766,6 +1766,51 @@ Next battle_runBattleFrameForCyberWorld_808FEA4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── spawnOverworldMapObjects1aLoop ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_spawn_getEncounterTableByte_result;
+/* register form: generated wrapper: spawn_getEncounterTableByte has no typed C interface yet */
+static inline call_spawn_getEncounterTableByte_result call_spawn_getEncounterTableByte(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(spawn_getEncounterTableByte);
+    return (call_spawn_getEncounterTableByte_result){ R0 };
+}
+
+typedef struct { u32 r6; } call_SpawnOverworldMapObject_result_spawnOverworldMapObjects1aLoop;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_spawnOverworldMapObjects1aLoop call_SpawnOverworldMapObject_spawnOverworldMapObjects1aLoop(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_spawnOverworldMapObjects1aLoop){ R6 };
+}
+
+/* Spawn at least one type 0x1A object, even if the encounter count is zero. */
+static void spawn_overworld_map_objects_1a(u32 encounter, u32 context) {
+    u32 count = call_spawn_getEncounterTableByte(encounter, context).r0;
+    u32 index = 0;
+
+    do {
+        call_SpawnOverworldMapObject_spawnOverworldMapObjects1aLoop(0x1A, 0, 0, 0x40u << 16, index);
+        ++index;
+    } while ((s32)index < (s32)count);
+}
+
+Next spawnOverworldMapObjects1aLoop(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    spawn_overworld_map_objects_1a(R4, R5);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    R0 = 0;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initAIChipQueueSlot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7; } call_initWorkArea5_80468BA_result;
