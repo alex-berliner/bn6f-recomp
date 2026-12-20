@@ -1319,13 +1319,6 @@ Numbers: `tools/project_stats.py --suite-spare TAG` (lifted, readable, names, co
 `python3 tools/north_star.py --dry` (the north star); `python3 tools/sig/rank_meaning.py` (the meaning score);
 the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 
-Scope change (user, 2026-12-20): the 1,160 functions that symbols/coverage-exclude.tsv marks unused (278), unreachable
-(592) or Gregar-only (290) count in neither half of the north star; the 482 link cable functions still count.
-At the change (2026-12-20 01:00) the north star went from 52.2% to 54.5% (symbols 57.8% -> 58.0%, C 46.7% -> 51.0%)
-with no other change, so rows of build/north-star-levels.tsv before it are on the old scope. Repro: `python3 -c "import
-sys; sys.path[:0]=['tools','tools/verify','tools/convert']; import north_star; print(len(north_star.out_of_scope()))"`
-prints 1160.
-
 - **Goal of 2026-12-19 (start 50.7%: symbols 57.1%, C 44.3%; target 51.5%; deadline the weekly reset 2026-12-22
   02:00):** the north star reached 51.5% at 2026-12-19 16:37, row `2026-12-19 16:37  51.54  57.78  45.30` of
   build/north-star-levels.tsv. Repro: `awk -F'\t' '$2>=51.5 && $1>"2026-12-19"{print; exit}' build/north-star-levels.tsv`.
