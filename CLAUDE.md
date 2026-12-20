@@ -11,16 +11,15 @@ Readable-C port of Mega Man Battle Network 6 Falzar (GBA). The process, decision
   conversion batch needs coverage it lacks.
 
 ## Models and quota
-- Three subscriptions: Claude, Codex (user, 2026-12-16) and OpenCode Go (user, 2026-12-20; key
-  `~/.opencodego_key2`, never printed). No other outside APIs (`tools/llm.py` and its providers are archived:
-  tag `archive-2026-12`). Every model call goes through `tools/models.py` (rungs: `haiku`, `sonnet`,
-  `codex:MODEL:EFFORT`, `opencode:MODEL`).
-- The batch loop's ladder is `codex:gpt-6.3-astra:low,opencode:deepseek-v4-pro,haiku,sonnet` (`--codex` takes the
-  subscription rungs in order); a subscription joins it only while its meters have room. Use the cheapest rung
-  that fits the task.
-- Each subscription pauses at 80% of its 5-hour window and paces its week (I/7 by the end of day I); OpenCode Go
-  also paces its month the same way (I/D by the end of day I of its D-day period, so it nears 100% at the
-  reset): `python3 tools/models.py usage`.
+- Two subscriptions in use: Claude and Codex (user, 2026-12-16). OpenCode Go is disabled (user, 2026-12-20,
+  after its pilot): its `opencode:MODEL` rung stays in `tools/models.py` behind `OPENCODE_ENABLED = False`, key
+  `~/.opencodego_key2` (never printed), monthly meter paced I/D like the week. No other outside APIs
+  (`tools/llm.py` and its providers are archived: tag `archive-2026-12`). Every model call goes through
+  `tools/models.py` (rungs: `haiku`, `sonnet`, `codex:MODEL:EFFORT`).
+- The batch loop's ladder is `codex:gpt-6.3-astra:low,haiku,sonnet` (`--codex`); a subscription joins it only
+  while its meters have room. Use the cheapest rung that fits the task.
+- Each subscription pauses at 80% of its 5-hour window and paces its week (I/7 by the end of day I):
+  `python3 tools/models.py usage`.
 
 ## Machines
 - Heavy runs (suites, intervene, captures) go to the spare box: `ssh alex@10.67.1.167`, repo `~/recomp`,

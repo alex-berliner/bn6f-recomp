@@ -34,6 +34,7 @@ from typing import Any
 CLAUDE = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local/bin/claude"))
 CODEX = os.environ.get("CODEX_BIN", str(Path.home() / ".local/bin/codex"))
 CLAUDE_MODELS = ("haiku", "sonnet", "opus")
+OPENCODE_ENABLED = False   # user, 2026-12-20: "disable opencode go" (after the pilot); the code stays for later
 OPENCODE_KEY_FILE = os.environ.get("OPENCODE_KEY_FILE", str(Path.home() / ".opencodego_key2"))
 # direct: the local pacer (pi-pacer@opencode, http://127.0.0.1:8792/v1) lets 2 calls through at a time, which held
 # the 2026-12-20 pilot's glm-5.4 at about 10 minutes per function; the batch runs -j 8 (a 429 is RungOut)
@@ -80,6 +81,8 @@ def parse(rung: str) -> Rung:
     if parts[0] == "opencode":
         if len(parts) != 2 or not parts[1]:
             raise ValueError(f"an opencode rung is opencode:MODEL, not {rung!r}")
+        if not OPENCODE_ENABLED:
+            raise ValueError(f"{rung}: OpenCode Go is disabled (user, 2026-12-20); set OPENCODE_ENABLED = True to use it")
         return Rung("opencode", parts[1], None)
     if parts[0] == "claude" and len(parts) == 2:
         return Rung("claude", parts[1], None)
@@ -265,6 +268,8 @@ def main() -> None:
         print(f"codex: 5-hour {c['five_hour']}%, weekly {c['weekly']}% "
               f"(resets {time.strftime('%Y-%m-%d %H:%M', time.localtime(c['weekly_resets']))}; plan {c['plan']})")
         try:
+            if not OPENCODE_ENABLED:
+                raise RuntimeError("disabled (user, 2026-12-20)")
             o = opencode_usage()
             days = round((o["monthly_resets"] - month_start(o["monthly_resets"])) / 86400)
             fmt = lambda t: time.strftime("%Y-%m-%d %H:%M", time.localtime(t))
