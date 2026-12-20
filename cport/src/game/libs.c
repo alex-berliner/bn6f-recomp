@@ -1987,18 +1987,22 @@ Next SoundMain(void) {
 }
 
 /* ── SoundMainBTM ── */
-/* Zero a 64-byte block (16 words) starting at dest.
- * The original stores four groups of four zero words, advancing by 16 bytes each time. */
-static void clear_sound_block(u32 dest) {
-    u32 offset;
-    for (offset = 0; offset < 64; offset += 4)
-        ST32(dest + offset, 0);
+/* Size of the sound engine's work/state block, in 32-bit words (64 bytes). */
+enum {
+    SOUND_BLOCK_WORDS = 16
+};
+
+/* Zero the sound work/state block, one word at a time in ascending order. */
+static void clear_sound_block(u32 *block) {
+    u32 word;
+    for (word = 0; word < SOUND_BLOCK_WORDS; word++)
+        block[word] = 0;
 }
 
 /* SoundMainBTM(r0 = dest, r4 = preserved) -> r3 = 0, r4 = r12 = original r4 */
 Next SoundMainBTM(void) {
     u32 original_r4 = R4;   /* the original saves r4 in r12 and restores it */
-    clear_sound_block(R0);
+    clear_sound_block(G(u32, R0));
     R3 = 0;
     R12 = original_r4;
     R4 = original_r4;

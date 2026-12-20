@@ -78722,8 +78722,7 @@ typedef struct {
 
 /* Count down Timer2; when it expires, reset the animation, reload the timer
  * and move the battle object on to phase 8. */
-static WaitTimerResult wait_timer_then_phase8(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static WaitTimerResult wait_timer_then_phase8(BattleObject *obj) {
     WaitTimerResult result;
 
     result.oldTimer = obj->Timer2;
@@ -78739,9 +78738,10 @@ static WaitTimerResult wait_timer_then_phase8(u32 obj_addr) {
     return result;
 }
 
-/* battle_waitTimerThenPhase8(r5 = battle object) -> r0, flags */
+/* Adapter: the battle object comes in as the pointer argument; the result
+ * goes back in the output register, with the flags from the countdown. */
 Next battle_waitTimerThenPhase8(void) {
-    WaitTimerResult result = wait_timer_then_phase8(R5);
+    WaitTimerResult result = wait_timer_then_phase8(G(BattleObject, R5));
     R0 = result.timerOrPhase;
     SET_FLAGS_CMP(result.oldTimer, 1); /* C and V from the countdown */
     SET_FLAGS_NZ(R0);                  /* N and Z from the final value */

@@ -168,13 +168,13 @@ Next sub_813B7FC(void) {
 
 /* Copy a 7x7 byte grid rotated by 180 degrees: the first source byte goes to
  * the last cell of the destination, the last source byte to the first cell. */
-static void copy_grid_7x7_reversed(u32 dest, u32 src) {
+static void copy_grid_7x7_reversed(u8 *dest, const u8 *src) {
     s32 row_start;
     s32 col;
 
     for (row_start = (GRID_SIDE - 1) * GRID_SIDE; row_start >= 0; row_start -= GRID_SIDE) {
         for (col = GRID_SIDE - 1; col >= 0; col--) {
-            ST8(dest + row_start + col, LD8(src));
+            dest[row_start + col] = *src;
             src++;
         }
     }
@@ -182,7 +182,7 @@ static void copy_grid_7x7_reversed(u32 dest, u32 src) {
 
 /* copy_reverse7x7Grid(r4 = destination grid, r7 = source grid); r5 is left as it was */
 Next copy_reverse7x7Grid(void) {
-    copy_grid_7x7_reversed(R4, R7);
+    copy_grid_7x7_reversed(G(u8, R4), G(u8, R7));
     RETURN_TO_CALLER();
 }
 

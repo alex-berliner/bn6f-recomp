@@ -28705,19 +28705,28 @@ Next battle_playObjectTripleSound_81176D0(void) {
  * A_unk_201C400, where index is the byte at +4 of the object, and clamps
  * the result to 8. Values up to 8 pass through unchanged.
  */
-static u32 get_object_pair_odd_byte_clamped8(u32 object) {
-    u32 pair_index = LD8(object + 4);
-    u32 odd_offset = pair_index * 2 + 1;
+
+/* Each entry of unk_201C400 is a byte pair; the odd byte of the pair is read. */
+enum {
+    PAIR_ENTRY_BYTES = 2,
+    PAIR_ODD_BYTE_OFFSET = 1,
+    PAIR_VALUE_CLAMP_MAX = 8,
+};
+
+static u32 get_object_pair_odd_byte_clamped8(BattleObject *obj) {
+    /* Assumes BattleObject.Param1 is the u8 at offset 4 (oBattleObject_Param1). */
+    u32 pair_index = obj->Param1;
+    u32 odd_offset = pair_index * PAIR_ENTRY_BYTES + PAIR_ODD_BYTE_OFFSET;
     u32 value = unk_201C400[odd_offset];
 
-    if (value <= 8)
+    if (value <= PAIR_VALUE_CLAMP_MAX)
         return value;
-    return 8;
+    return PAIR_VALUE_CLAMP_MAX;
 }
 
 /* sub_811774C(r5 = object) -> r0. r1 and the flags are clobbered, so they are not set. */
 Next battle_getObjectPairOddByteClamped8_811774C(void) {
-    R0 = get_object_pair_odd_byte_clamped8(R5);
+    R0 = get_object_pair_odd_byte_clamped8(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

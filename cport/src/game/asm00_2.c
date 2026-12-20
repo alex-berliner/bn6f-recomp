@@ -2704,8 +2704,7 @@ typedef struct {
     u32 r2;   /* version * 2, or difficulty tier for version 4 */
 } TableEntryResult;
 
-static TableEntryResult lookup_versioned_table_entry(u32 table, u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object) {
     TableEntryResult res;
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     u32 version = ai_data->Version_16;
@@ -2725,7 +2724,7 @@ static TableEntryResult lookup_versioned_table_entry(u32 table, u32 battle_objec
 
 /* battle_aiGetVersionedTableEntry_800FE12(r0 = table, r5 = battle object) -> r0, r1, r2 */
 Next battle_aiGetVersionedTableEntry_800FE12(void) {
-    TableEntryResult res = lookup_versioned_table_entry(R0, R5);
+    TableEntryResult res = lookup_versioned_table_entry(R0, G(BattleObject, R5));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -10217,9 +10216,8 @@ typedef struct {
 /* Classify a chip for the battle AI. If the chip's data marks it as
  * classifiable, the owner's emotion and several chip checks pick a category;
  * when one matches, bit 0x8000 is set in the flags word. */
-static ChipCategoryResult classify_chip_category(u32 battleObject_addr, u32 chipId,
+static ChipCategoryResult classify_chip_category(BattleObject *battleObject, u32 chipId,
                                                  u32 flags, u32 extra) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     ChipCategoryResult res = { flags, AI_CHIP_CAT_NONE, 0 };
     u32 chipData = call_getChip8021DA8_battle_aiClassifyChipCategory_8012A38(chipId).r0;
 
@@ -10237,25 +10235,25 @@ static ChipCategoryResult classify_chip_category(u32 battleObject_addr, u32 chip
     } else if (emo.r0 == EMOTION_ANGRY) {
         res.category = AI_CHIP_CAT_ANGRY;
     } else {
-        call_sub_8012AFA_result a = call_sub_8012AFA(chipId, extra, battleObject_addr);
+        call_sub_8012AFA_result a = call_sub_8012AFA(chipId, extra, (u32)(uintptr_t)battleObject);
         res.r2 = a.r2;
         if (a.r0 != 0) {
             res.category = AI_CHIP_CAT_SPECIAL;
         } else {
             call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result b =
-                call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(chipId, extra, battleObject_addr);
+                call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(chipId, extra, (u32)(uintptr_t)battleObject);
             res.r2 = b.r2;
             if (b.r0 != 0) {
                 res.category = AI_CHIP_CAT_POWER;
             } else {
                 call_ai_decidePowerAttack_8012BA2_result c =
-                    call_ai_decidePowerAttack_8012BA2(chipId, extra, battleObject_addr);
+                    call_ai_decidePowerAttack_8012BA2(chipId, extra, (u32)(uintptr_t)battleObject);
                 res.r2 = c.r2;
                 if (c.r0 != 0) {
                     res.category = AI_CHIP_CAT_POWER;
                 } else {
                     call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result d =
-                        call_battle_isChipSpecialDarkInvisQualifying_8012ABC(chipId, battleObject_addr);
+                        call_battle_isChipSpecialDarkInvisQualifying_8012ABC(chipId, (u32)(uintptr_t)battleObject);
                     res.r2 = d.r2;
                     if (d.r0 == 0)
                         return res;               /* no category: flags unchanged */
@@ -10275,7 +10273,7 @@ static ChipCategoryResult classify_chip_category(u32 battleObject_addr, u32 chip
  * so they are saved here and restored on return. */
 Next battle_aiClassifyChipCategory_8012A38(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    ChipCategoryResult res = classify_chip_category(R0, R1, R2, R3);
+    ChipCategoryResult res = classify_chip_category(G(BattleObject, R0), R1, R2, R3);
     R0 = res.flags;
     R1 = res.category;
     R2 = res.r2;

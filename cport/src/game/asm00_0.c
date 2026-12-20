@@ -3790,20 +3790,27 @@ Next nullsub_36(void) {
 }
 
 /* ── BGScrollCB_BG1Diagonal3to2Scroll ── */
+/* Per-frame steps of the BG1 diagonal scroll: the X counter moves by
+ * BG1_DIAGONAL_X_STEP and the Y counter by BG1_DIAGONAL_Y_STEP. */
+enum {
+    BG1_DIAGONAL_X_STEP = 8,
+    BG1_DIAGONAL_Y_STEP = 4,
+};
+
 /* Step the BG1 diagonal scroll: X offset and Y scroll each move by one step
  * per frame, and both shared counters are stored back to the counter block.
  * Pixel offsets are the counters divided by 16. The toolkit is always the
- * global A_eToolkit. */
+ * global eToolkit. */
 static void bg1_diagonal_3to2_scroll_step(void) {
 
-    u32 x_counter = eBGScrollCBCounters.Counter0 - 8;
+    u32 x_counter = eBGScrollCBCounters.Counter0 - BG1_DIAGONAL_X_STEP;
     eBGScrollCBCounters.Counter0 = x_counter;
 
-    u32 y_counter = eBGScrollCBCounters.Counter1 - 4;
+    u32 y_counter = eBGScrollCBCounters.Counter1 - BG1_DIAGONAL_Y_STEP;
     eBGScrollCBCounters.Counter1 = y_counter;
 
     /* Push the new scroll offsets into the render info block. */
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->BGScrollXOffset = x_counter >> 4;
     render_info->BGScrollY = y_counter >> 4;
 }
@@ -3815,18 +3822,25 @@ Next BGScrollCB_BG1Diagonal3to2Scroll(void) {
 }
 
 /* ── BGScrollCB_BG3Diagonal3to2Scroll ── */
+/* Per-frame step of the BG3 diagonal scroll counters, in subpixels:
+ * counter 0 drives the BG2 X scroll and counter 1 drives the BG3 Y scroll. */
+enum {
+    BG3_DIAG_COUNTER0_STEP = 8,
+    BG3_DIAG_COUNTER1_STEP = 4,
+};
+
 /* Advance the BG3 diagonal scroll counters by one step: counter 0 moves 8 units
  * per frame (BG2 X) and counter 1 moves 4 units (BG3 Y). Both scroll values are
  * the counters divided by 16 and written to the render info block. */
 static void scroll_bg3_diagonal_3to2(void) {
 
-    u32 scroll_x = eBGScrollCBCounters.Counter0 - 8;
+    u32 scroll_x = eBGScrollCBCounters.Counter0 - BG3_DIAG_COUNTER0_STEP;
     eBGScrollCBCounters.Counter0 = scroll_x;
 
-    u32 scroll_y = eBGScrollCBCounters.Counter1 - 4;
+    u32 scroll_y = eBGScrollCBCounters.Counter1 - BG3_DIAG_COUNTER1_STEP;
     eBGScrollCBCounters.Counter1 = scroll_y;
 
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->BG2ScrollX = scroll_x >> 4;
     render_info->BG3ScrollY = scroll_y >> 4;
 }

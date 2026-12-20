@@ -8005,41 +8005,37 @@ static bool tick_step_timer(u32 attackVars_addr) {
 }
 
 /* After the initial delay, spawn the linked effect and start the flashing. */
-static void spawn_flash_effect(u32 obj_addr, u32 attackVars_addr, u32 spawnArg2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void spawn_flash_effect(BattleObject *obj, AIAttackVars *attackVars, u32 spawnArg2) {
     u32 actorInfo = call_battle_ai_getActorInfo_801595E_battle_aiAttackWhiteFlashUpdate(obj->Alliance).r0;
 
     call_battle_spawnLinkedType1b_battle_aiAttackWhiteFlashUpdate(obj->PanelX,
                                   obj->PanelY,
-                                  spawnArg2, 0x14, actorInfo - 0xC, obj_addr);
+                                  spawnArg2, 0x14, actorInfo - 0xC, (u32)(uintptr_t)obj);
 
     attackVars->StepTimer = FLASH_FIRST_CYCLE;
-    ST32(attackVars_addr + oAIAttackVars_ScratchVar, 0);
+    ST32((u32)(uintptr_t)attackVars + oAIAttackVars_ScratchVar, 0);
     attackVars->AttackElement = FLASH_WARMUP_DONE;
 }
 
 /* White-flash attack update: flashes the object (and its second related object) white
  * for the first frames of each cycle. Returns the object pointer, unchanged. */
-static u32 white_flash_update(u32 obj_addr, u32 attackVars_addr, u32 spawnArg2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static u32 white_flash_update(BattleObject *obj, AIAttackVars *attackVars, u32 spawnArg2) {
     u32 flashFrame;
     BattleObject *related;
 
     if (attackVars->AttackElement == 0) {
-        if (!tick_step_timer(attackVars_addr))
-            return obj_addr;
-        spawn_flash_effect(obj_addr, attackVars_addr, spawnArg2);
+        if (!tick_step_timer((u32)(uintptr_t)attackVars))
+            return (u32)(uintptr_t)obj;
+        spawn_flash_effect(obj, attackVars, spawnArg2);
     }
 
     /* flashFrame is also what the original compares with 7 below: past the white frames it
      * is the frame count, otherwise the related object pointer (0) or the result of
      * whitening that object. */
-    flashFrame = LD32(attackVars_addr + oAIAttackVars_ScratchVar) + 1;
+    flashFrame = LD32((u32)(uintptr_t)attackVars + oAIAttackVars_ScratchVar) + 1;
     if ((s32)flashFrame <= FLASH_WHITE_FRAMES) {
-        ST32(attackVars_addr + oAIAttackVars_ScratchVar, flashFrame);
-        call_sprite_forceWhitePalette_battle_aiAttackWhiteFlashUpdate(obj_addr);
+        ST32((u32)(uintptr_t)attackVars + oAIAttackVars_ScratchVar, flashFrame);
+        call_sprite_forceWhitePalette_battle_aiAttackWhiteFlashUpdate((u32)(uintptr_t)obj);
 
         related = G(BattleObject, obj->RelatedObject2Ptr);
         flashFrame = (uintptr_t)related;
@@ -8054,19 +8050,19 @@ static u32 white_flash_update(u32 obj_addr, u32 attackVars_addr, u32 spawnArg2) 
     }
 
     /* End of the cycle: restart the flash. */
-    if (tick_step_timer(attackVars_addr)) {
+    if (tick_step_timer((u32)(uintptr_t)attackVars)) {
         attackVars->StepTimer = FLASH_CYCLE_FRAMES;
-        ST16(attackVars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
-        ST32(attackVars_addr + oAIAttackVars_ScratchVar, 0);
+        ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
+        ST32((u32)(uintptr_t)attackVars + oAIAttackVars_ScratchVar, 0);
     }
-    return obj_addr;
+    return (u32)(uintptr_t)obj;
 }
 
 /* battle_aiAttackWhiteFlashUpdate(r5 = battle object, r7 = AI attack vars,
  * r2 = passed through to the effect spawn) -> r5 unchanged */
 Next battle_aiAttackWhiteFlashUpdate(void) {
     u32 savedR4 = R4;   /* the effect spawn's wrapper loads r4; the caller's value is kept */
-    R5 = white_flash_update(R5, R7, R2);
+    R5 = white_flash_update(G(BattleObject, R5), G(AIAttackVars, R7), R2);
     R4 = savedR4;
     RETURN_TO_CALLER();
 }
