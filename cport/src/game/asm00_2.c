@@ -329,8 +329,7 @@ typedef struct {
 
 /* Adds BARRIER_DAMAGE_BONUS to damage when the hit ID is in the adjusted set and the
  * target has an active barrier. Otherwise damage is unchanged. */
-static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, BattleObject *battleObject) {
     BarrierHitAdjustResult res;
     CollisionData *collision;
     u32 barrier;
@@ -395,7 +394,7 @@ static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, u32 batt
 
 /* Thin adapter: r0 = damage, r2 = hit ID, r5 = battle object -> r0 adjusted, r2, r3, NZCV. */
 Next battle_addBarrierHitAdjust_800F1DC(void) {
-    BarrierHitAdjustResult res = barrier_hit_adjust(R0, R2, R5);
+    BarrierHitAdjustResult res = barrier_hit_adjust(R0, R2, G(BattleObject, R5));
     R0 = res.r0;
     R2 = res.r2;
     R3 = res.r3;
@@ -762,8 +761,7 @@ Next battleObject_faceTargetObject_800F2FC(void) {
 /* battle_SetObjectAIDataField78_800F318: if the battle object has an AI data block,
  * store the given value into that block's battle-object field. Otherwise do nothing.
  * Leaves r1 clobbered, as the original does, and sets no flags for callers. */
-static void store_battle_object_in_ai_data(u32 battle_object_ptr, u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static void store_battle_object_in_ai_data(u32 battle_object_ptr, BattleObject *battle_object) {
     AIData *ai_data_ptr = G(AIData, battle_object->AIDataPtr);
 
     if (ai_data_ptr == 0)
@@ -774,7 +772,7 @@ static void store_battle_object_in_ai_data(u32 battle_object_ptr, u32 battle_obj
 
 /* battle_SetObjectAIDataField78_800F318(r0 = battle object ptr, r5 = battle object) */
 Next battle_SetObjectAIDataField78_800F318(void) {
-    store_battle_object_in_ai_data(R0, R5);
+    store_battle_object_in_ai_data(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2540,12 +2538,11 @@ typedef struct {
     u32 r2;     /* r2 as the original leaves it */
 } BeastOutCost;
 
-static BeastOutCost beast_out_cost_base(u32 battleObj_addr) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+static BeastOutCost beast_out_cost_base(BattleObject *battleObj) {
     BeastOutCost out;
     AIData *aiData = G(AIData, battleObj->AIDataPtr);
 
-    u32 statIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_aiActorKind_getBeastOutCostBase_800FD0A(BEAST_OUT_STAT_INDEX, battleObj_addr).r0;
+    u32 statIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_aiActorKind_getBeastOutCostBase_800FD0A(BEAST_OUT_STAT_INDEX, (u32)(uintptr_t)battleObj).r0;
     u32 costScale = LD8(A_byte_80212BB + statIndex);
 
     u32 alliance = battleObj->Alliance;
@@ -2558,7 +2555,7 @@ static BeastOutCost beast_out_cost_base(u32 battleObj_addr) {
     if (emotion.r0 == EMOTION_BEAST_OUT) {
         out.cost = 4;
     } else if (aiData->ActorType == ACTOR_TYPE_FLAG_CHECKED &&
-               (call_GetAIDataUnk0x48Flag(battleObj_addr).r0 & AI_UNK48_FLAG_BIT) != 0) {
+               (call_GetAIDataUnk0x48Flag((u32)(uintptr_t)battleObj).r0 & AI_UNK48_FLAG_BIT) != 0) {
         /* The flag-check callee returns only r0, so r2 keeps the value from the emotion call. */
         out.cost = 1;
         out.r1 = AI_UNK48_FLAG_BIT;
@@ -2575,7 +2572,7 @@ static BeastOutCost beast_out_cost_base(u32 battleObj_addr) {
 
 /* battle_aiActorKind_getBeastOutCostBase_800FD0A(r5 = battle object) -> r0, r1, r2 */
 Next battle_aiActorKind_getBeastOutCostBase_800FD0A(void) {
-    BeastOutCost res = beast_out_cost_base(R5);
+    BeastOutCost res = beast_out_cost_base(G(BattleObject, R5));
     R0 = res.cost;
     R1 = res.r1;
     R2 = res.r2;

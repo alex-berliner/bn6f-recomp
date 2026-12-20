@@ -156,26 +156,22 @@ Next sprite_initialize(void) {
 }
 
 /* ── spriteLoadMugshot_800275A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* Frame value that marks a freshly loaded sprite's current frame as invalid. */
+enum { SPRITE_FRAME_INVALID = 0x80 };
+
 void init_sprite_fields(u32 resource_base, u32 sprite_addr);
-/* generated wrapper: sprite_initialize calls its typed function init_sprite_fields directly (C values, no guest registers) */
-static inline void call_sprite_initialize_spriteLoadMugshot_800275A(u32 resource_base, u32 sprite_addr) {
-    init_sprite_fields(resource_base, sprite_addr);
+
+/* Load the mugshot sprite for portrait mugshot_index into the sprite at
+ * sprite_addr, then mark its current frame invalid. sprite is the same sprite
+ * as a struct pointer; sprite_initialize does not move it. */
+static void load_mugshot_sprite(u32 mugshot_index, u32 sprite_addr, ObjectSprite *sprite) {
+    init_sprite_fields(mugshotSpritePtrs[mugshot_index], sprite_addr);
+    sprite->CurFrame = SPRITE_FRAME_INVALID;
 }
 
-/* Load a mugshot sprite: look up the sprite data for mugshot index r0 in
- * mugshotSpritePtrs, initialize it with sprite_initialize, then set the
- * sprite's field at +0x16 to 0x80. Assumes sprite_initialize leaves the
- * sprite pointer (r5) unchanged, as the lifter's sync check expects. */
-static void load_mugshot_sprite(u32 mugshot_index, u32 sprite) {
-    u32 table_entry = A_mugshotSpritePtrs + (mugshot_index << 2);
-    call_sprite_initialize_spriteLoadMugshot_800275A(LD32(table_entry), sprite);
-    ST16(sprite + 0x16, 0x80);
-}
-
-/* spriteLoadMugshot_800275A: r0 = mugshot index, r5 = sprite. No outputs. */
+/* spriteLoadMugshot_800275A: r0 = mugshot index, r5 = sprite. r5 is not written, so it is returned unchanged. */
 Next spriteLoadMugshot_800275A(void) {
-    load_mugshot_sprite(R0, R5);
+    load_mugshot_sprite(R0, R5, G(ObjectSprite, R5));
     RETURN_TO_CALLER();
 }
 
@@ -817,6 +813,11 @@ Next sprite_setScaleParameters(void) {
 }
 
 /* ── sprite_setObjWindowMode ── */
+/* Object-window mode lives in bits 2-3 of the sprite flags. */
+static const u32 SPRITE_OBJ_WINDOW_MODE_MASK = 0xC;  /* bits 2-3: object-window mode field */
+static const u32 SPRITE_OBJ_WINDOW_MODE = 0x8;       /* object-window mode value */
+static const u32 OBJ_WINDOW_MODE_RESULT = 0x8;       /* fixed value returned to the caller */
+
 /* Set the object-window mode bits (bits 2-3) on an object's sprite block.
  * Returns the fixed value 8, the new sprite flags, and the address of the
  * sprite block. */
@@ -826,8 +827,7 @@ typedef struct {
     u32 sprite_addr;
 } ObjWindowModeResult;
 
-static ObjWindowModeResult set_obj_window_mode(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static ObjWindowModeResult set_obj_window_mode(ObjectHeader *object) {
     ObjWindowModeResult result;
 
     /* The sprite block sits at the object address plus the high nibble of the
@@ -836,17 +836,17 @@ static ObjWindowModeResult set_obj_window_mode(u32 object_addr) {
 
     /* Clear bits 2-3, then set bit 3 (object-window mode). */
     u32 flags = sprite->SpriteFlags;
-    flags = (flags & ~0xCu) | 0x8u;
+    flags = (flags & ~SPRITE_OBJ_WINDOW_MODE_MASK) | SPRITE_OBJ_WINDOW_MODE;
     sprite->SpriteFlags = flags;
 
-    result.return_value = 0x8u;
+    result.return_value = OBJ_WINDOW_MODE_RESULT;
     result.sprite_flags = flags;
     result.sprite_addr = (uintptr_t)sprite;
     return result;
 }
 
 Next sprite_setObjWindowMode(void) {
-    ObjWindowModeResult result = set_obj_window_mode(R5);
+    ObjWindowModeResult result = set_obj_window_mode(G(ObjectHeader, R5));
     R0 = result.return_value;
     R1 = result.sprite_flags;
     R3 = result.sprite_addr;

@@ -8146,8 +8146,7 @@ static inline call_fifo_pushRecord16_8009FF8_result_sub_802899C call_fifo_pushRe
 #define OBJ_FRAME_FIELD        0x40
 
 /* Returns the active byte: 0 when the battle is inactive (nothing is done). */
-static u32 queue_frame_tiles(u32 object_ptr, u32 toolkit_ptr_addr) {
-    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+static u32 queue_frame_tiles(u32 object_ptr, Toolkit *toolkit_ptr) {
     BattleState *battle_state = G(BattleState, toolkit_ptr->BattleStatePtr);
     u32 active = battle_state->BeastOutFlag;
     if (active == 0)
@@ -8167,7 +8166,7 @@ static u32 queue_frame_tiles(u32 object_ptr, u32 toolkit_ptr_addr) {
 
 /* Adapter. Inputs: r5 = object pointer, r10 = toolkit pointer. */
 Next battleStreamingGfxTransfer_802899C(void) {
-    R0 = queue_frame_tiles(R5, R10);
+    R0 = queue_frame_tiles(R5, G(Toolkit, R10));
     SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }

@@ -7923,8 +7923,7 @@ typedef struct {
     u32 bucket;
 } TierResult;
 
-static TierResult check_tier_limit(u32 current_object_addr, u32 alliance_id, u32 caller_bucket) {
-    BattleObject *current_object = G(BattleObject, current_object_addr);
+static TierResult check_tier_limit(BattleObject *current_object, u32 alliance_id, u32 caller_bucket) {
     /* Per-bucket counts of matching objects, and the spawn limit of each bucket */
     u32 bucket_counts[5] = {0, 0, 0, 0, 0};
     const u32 tier_limits[5] = {5, 4, 3, 2, 1};
@@ -7977,7 +7976,7 @@ static TierResult check_tier_limit(u32 current_object_addr, u32 alliance_id, u32
 /* battle_CheckSpawnLimit_8135500(current object, alliance ID, caller bucket)
  *   -> exceeded flag, count, bucket */
 Next battle_CheckSpawnLimit_8135500(void) {
-    TierResult res = check_tier_limit(R0, R1, R2);
+    TierResult res = check_tier_limit(G(BattleObject, R0), R1, R2);
     R0 = res.exceeded;
     R1 = res.count;
     R2 = res.bucket;
@@ -8694,16 +8693,19 @@ Next sub_8135918(void) {
 /* Clear the move sub-state of a battle object (PanelY is the state byte at +0x13).
  * If the move sub-state at +0x0D is set, first store 0x14 to the object's type byte at +0x02.
  * Callers do not read the return value or the flags. */
-static void clear_object_state(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+
+/* Type ID the object takes when its move sub-state is set (ID 0x14, no game name yet). */
+enum { OBJECT_TYPE_ON_MOVE_SUBSTATE = 0x14 };
+
+static void clear_object_state(BattleObject *obj) {
     if (obj->MoveSubState != 0)
-        obj->Type = 0x14;
+        obj->Type = OBJECT_TYPE_ON_MOVE_SUBSTATE;
     obj->PanelY = 0;
 }
 
 /* beastsp_clearObjectState_8135938(object) -> nothing; clobbers nz, r0 */
 Next beastsp_clearObjectState_8135938(void) {
-    clear_object_state(R5);
+    clear_object_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -307,45 +307,45 @@ static u32 call_dialog_interpreter(u32 address, u32 tableOffset, u32 chatbox,
     return R5;
 }
 
-static void update_chatbox(u32 joypad) {
-    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
-    if (!LD8(chatbox + oChatbox_Visible))
+static void update_chatbox(u32 joypad_addr) {
+    Joypad *joypad = G(Joypad, joypad_addr);
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
+    if (!chatbox->Visible)
         return;
 
     call_chatbox_clear_eFlags2009F38_chatbox_onUpdate(0x338);
 
     /* Ignore joypad input while flag 0x40 is set. */
     if (call_chatbox_mask_eFlags2009F38_chatbox_onUpdate(0x40).z) {
-        joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-        ST16(chatbox + oChatbox_JoypadHeld, LD16(joypad + oJoypad_Held));
-        ST16(chatbox + oChatbox_JoypadUp, LD16(joypad + oJoypad_Pressed));
-        ST16(chatbox + oChatbox_JoypadDown,
-             LD16(joypad + oJoypad_LowSensitivityHeld));
+        joypad = eToolkit.JoypadPtr;
+        chatbox->JoypadHeld = joypad->Held;
+        chatbox->JoypadUp = joypad->Pressed;
+        chatbox->JoypadDown = joypad->LowSensitivityHeld;
     } else {
-        ST16(chatbox + oChatbox_JoypadHeld, 0);
-        ST16(chatbox + oChatbox_JoypadUp, 0);
-        ST16(chatbox + oChatbox_JoypadDown, 0);
+        chatbox->JoypadHeld = 0;
+        chatbox->JoypadUp = 0;
+        chatbox->JoypadDown = 0;
     }
 
     /* Check whether text can advance only after the print delay expires. */
-    if (!call_chatbox_maskFlags_3e_chatbox_onUpdate(FLAGS_3E_UNK_0001, chatbox).z) {
-        ST8(chatbox + oChatbox_JumpTableOffset_11, 1);
+    if (!call_chatbox_maskFlags_3e_chatbox_onUpdate(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox).z) {
+        chatbox->JumpTableOffset_11 = 1;
     } else {
-        u32 delay = LD32(chatbox + oChatbox_PrintDelay);
+        u32 delay = chatbox->PrintDelay;
         if (delay != 0) {
-            ST32(chatbox + oChatbox_PrintDelay, delay - 1);
-            ST8(chatbox + oChatbox_JumpTableOffset_11, 1);
+            chatbox->PrintDelay = delay - 1;
+            chatbox->JumpTableOffset_11 = 1;
         } else {
-            call_chatbox_checkAdvanceTextPrint_8040154(chatbox);
+            call_chatbox_checkAdvanceTextPrint_8040154((u32)(uintptr_t)chatbox);
         }
     }
 
-    u32 tableOffset = LD8(chatbox + oChatbox_JumpTableOffset_11) * 4;
+    u32 tableOffset = (u32)chatbox->JumpTableOffset_11 * 4;
     u32 interpreter = LD32(A_jt_803FF30 + tableOffset);
-    chatbox = call_dialog_interpreter(interpreter, tableOffset, chatbox, joypad);
+    chatbox = G(Chatbox, call_dialog_interpreter(interpreter, tableOffset, (u32)(uintptr_t)chatbox, (u32)(uintptr_t)joypad));
 
-    if (LD16(chatbox + LD32(A_off_803FF3C)) != 0)
-        call_chatbox_8040CD0(chatbox);
+    if (LD16((u32)(uintptr_t)chatbox + LD32(A_off_803FF3C)) != 0)
+        call_chatbox_8040CD0((u32)(uintptr_t)chatbox);
 }
 
 Next chatbox_onUpdate(void) {
@@ -6308,33 +6308,39 @@ Next chatbox_copyCursorEntryAndAdvance_80428EC(void) {
 }
 
 /* ── chatbox_copyRecordPairAndAdvance_80428FC ── */
-/* Copies byte 2 and byte 3 of the source record into two 32-bit fields of the
+/* Copies byte 2 and byte 3 of the source record into two fields of the
  * target structure, then advances the record cursor by 4.
  * Returns 1 (true) and the advanced cursor.
  * Field names are inferred: the record offsets take the chatbox names (the symbol
  * name is chatbox_*), and the target offsets take the collision-data PanelDamage names.
- * Neither struct is confirmed for these pointers. */
+ * Neither struct is confirmed for these pointers.
+ * WIDTH: the original stores each value as a full 32-bit word (ST32). The header
+ * types PanelDamage2 and PanelDamage4 as u16, so a plain member store would write
+ * only 16 bits and leave the upper half of each word unchanged. The stores below
+ * therefore write through a u32 view of the same member address, which keeps the
+ * 32-bit width. The header should type these fields as u32 once confirmed. */
 typedef struct {
     u32 result;
     u32 cursor;
 } CopyStep;
 
-static CopyStep copy_record_bytes(u32 record_addr, u32 target_addr) {
-    Chatbox *record = G(Chatbox, record_addr);
-    CollisionData *target = G(CollisionData, target_addr);
+/* Bytes of record data consumed by one copy step. */
+enum { RECORD_PAIR_BYTES = 4 };
+
+static CopyStep copy_record_bytes(u32 record_addr, Chatbox *record, CollisionData *target) {
     CopyStep step;
     u32 first = record->CurrLine;          /* record byte 2 */
-    ST32(target_addr + oCollisionData_PanelDamage2, first);
+    *(u32 *)&target->PanelDamage2 = first; /* 32-bit store, as the original */
     u32 second = record->SubState;         /* record byte 3 */
-    ST32(target_addr + oCollisionData_PanelDamage4, second);
+    *(u32 *)&target->PanelDamage4 = second;
     step.result = 1;
-    step.cursor = record_addr + 4;                             /* skip the 4 bytes just consumed */
+    step.cursor = record_addr + RECORD_PAIR_BYTES;   /* skip the 4 bytes just consumed */
     return step;
 }
 
 /* Entry point: reads the record cursor and target, writes back the result and the advanced cursor. */
 Next chatbox_copyRecordPairAndAdvance_80428FC(void) {
-    CopyStep step = copy_record_bytes(R4, R5);
+    CopyStep step = copy_record_bytes(R4, G(Chatbox, R4), G(CollisionData, R5));
     R0 = step.result;
     R4 = step.cursor;
     RETURN_TO_CALLER();

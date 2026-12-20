@@ -2476,28 +2476,25 @@ Next gameState_GetUnk74_8006DEC(void) {
  * low byte of the cipher key word. The key word is written back afterwards,
  * unchanged. The loop always runs once, so a length of 0 touches the byte just
  * before the buffer, as the original does. */
-static void encryption_xor_buffer(u32 buffer, u32 length) {
-    /* Cipher key word, 4 bytes into the unused extra toolkit pointers block.
-     * No named field of that block sits at this offset. */
-    u32 key_addr = A_eUnusedExtraToolkitPtrsOffset + 4;
-    u32 key = LD32(key_addr);
-    u32 index = length - 1;
+static void encryption_xor_buffer(u8 *buffer, u32 length) {
+    /* Cipher key word, kept in the unused extra toolkit pointers block. */
+    u32 key = eUnusedExtraToolkitPtrsOffset.unk_04;
+    /* Signed index: a length of 0 gives -1, the byte before the buffer. */
+    s32 index = length - 1;
 
     for (;;) {
-        u8 byte = LD8(buffer + index);
-        ST8(buffer + index, byte ^ key);
-        /* Signed compare: a length of 0 wraps the index to -1, which stops the loop. */
-        if ((s32)index < 1)
+        buffer[index] ^= key;
+        if (index < 1)
             break;
         index--;
     }
 
-    ST32(key_addr, key);
+    eUnusedExtraToolkitPtrsOffset.unk_04 = key;
 }
 
 /* sub_8006DF6(r0 = buffer, r1 = length) -> no results, no flags */
 Next encryption_xorBufferWithKey_8006df6(void) {
-    encryption_xor_buffer(R0, R1);
+    encryption_xor_buffer(G(u8, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -3982,8 +3979,7 @@ Next RemoveGivenAliveBattleActorFromList(void) {
  * alliance entry list of the battle state. Increments the per-alliance count byte, then
  * stores the name ID at the next 16-bit slot. Returns the battle state pointer.
  * The original restores the saved registers from the stack, so none are written back. */
-static u32 add_alliance_entry(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 add_alliance_entry(BattleObject *obj) {
     u32 name_id = obj->NameID;
     u32 alliance_flip = obj->AllianceAndDirectionFlip;
     BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
@@ -4004,7 +4000,7 @@ static u32 add_alliance_entry(u32 obj_addr) {
 /* Thin adapter: passes the object on, and returns the battle state pointer
  * as the result. Flags are clobbered by the original and not listed as outputs, so none are set. */
 Next battle_addObjectToAllianceEntryList_80077D2(void) {
-    R3 = add_alliance_entry(R5);
+    R3 = add_alliance_entry(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

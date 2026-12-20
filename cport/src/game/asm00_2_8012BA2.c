@@ -4568,15 +4568,14 @@ Next ai_clearCounterHitChain(void) {
 /* ── battle_aiAIDataUnk32IsZero_801445C ── */
 /* Reads the counter-hit chain flag from the AI data of a battle object.
  * Returns the halfword zero-extended to 32 bits. */
-static u32 counter_hit_chain_flag(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 counter_hit_chain_flag(BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     return ai_data->CounterHitChainFlag;
 }
 
 /* battle_aiAIDataUnk32IsZero_801445C(r5 = battle object) -> r0 = flag; flags from CMP r0, #0 */
 Next battle_aiAIDataUnk32IsZero_801445C(void) {
-    R0 = counter_hit_chain_flag(R5);
+    R0 = counter_hit_chain_flag(G(BattleObject, R5));
     SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }
@@ -6308,12 +6307,11 @@ static inline void call_cameraSetShake(u32 shake_index, u32 shake_frames) {
 
 /* Shared tail: one more decrement of the step timer; underflow (negative
  * 32-bit result) arms the hit by writing 8 to HitElement. */
-static void countdown_step_timer(u32 ai_vars_addr) {
-    AIAttackVars *ai_vars = G(AIAttackVars, ai_vars_addr);
+static void countdown_step_timer(AIAttackVars *ai_vars) {
     u32 dec = (u32)ai_vars->StepTimer - 1;
     ai_vars->StepTimer = dec;
     if ((s32)dec < 0)
-        ST16(ai_vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
+        ST16((u32)(uintptr_t)ai_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
 }
 
 /* The attack itself: flag, charge-up sound, effect object spawn, lift,
@@ -6321,18 +6319,17 @@ static void countdown_step_timer(u32 ai_vars_addr) {
  * the AI variables when the effect object could not be spawned; the caller
  * reloads the timer and marks the element either way, as the original's
  * shared loc_8014DDE does. */
-static void fire_attack_step(u32 battle_obj_addr, u32 sound_r2) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
-    call_SetAIDataUnk0x48Flag(0x80000, battle_obj_addr);
+static void fire_attack_step(BattleObject *battle_obj, u32 sound_r2) {
+    call_SetAIDataUnk0x48Flag(0x80000, (u32)(uintptr_t)battle_obj);
     call_PlaySoundEffect_sub_8014D70(0xF7, sound_r2);
 
     /* Spawn parameters: three consecutive words at +0x34 of the battle
      * object, plus a type word carrying the owner's alliance in bits 8-15. */
     u32 type = 0x2E | ((u32)battle_obj->Alliance << 8);
     call_spawn_t1_0x0_EffectObject_result effect =
-        call_spawn_t1_0x0_EffectObject(LD32(battle_obj_addr + 0x34),
-                                       LD32(battle_obj_addr + 0x38),
-                                       LD32(battle_obj_addr + 0x3C),
+        call_spawn_t1_0x0_EffectObject(LD32((u32)(uintptr_t)battle_obj + 0x34),
+                                       LD32((u32)(uintptr_t)battle_obj + 0x38),
+                                       LD32((u32)(uintptr_t)battle_obj + 0x3C),
                                        type);
 
     u32 obj = effect.r0;
@@ -6344,8 +6341,8 @@ static void fire_attack_step(u32 battle_obj_addr, u32 sound_r2) {
     G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_PAUSE_UPDATE;
 
     /* Lift the attacker by 0xC00000 (one tile up in fixed point). */
-    ST32(battle_obj_addr + oBattleObject_Y,
-         LD32(battle_obj_addr + oBattleObject_Y) + 0xC00000);
+    ST32((u32)(uintptr_t)battle_obj + oBattleObject_Y,
+         LD32((u32)(uintptr_t)battle_obj + oBattleObject_Y) + 0xC00000);
 
     /* Mark this alliance's slot in the indexed table as used. */
     call_setIndexedTableByte(battle_obj->Alliance, 2, 1);
@@ -6369,17 +6366,17 @@ static void ai_attack_step(u32 battle_obj, u32 ai_vars, u32 sound_r2) {
 
     if (LD8(ai_vars + oAIAttackVars_AttackElement) != 0) {
         /* Attack already fired: only the tail decrement runs. */
-        countdown_step_timer(ai_vars);
+        countdown_step_timer(G(AIAttackVars, ai_vars));
     } else {
         u32 dec = LD16(ai_vars + oAIAttackVars_StepTimer) - 1;
         ST16(ai_vars + oAIAttackVars_StepTimer, dec);
         if ((s32)dec < 0) {
             /* Timer ran out: perform the attack, then reload the timer to
              * 54 and mark the attack element as fired (4). */
-            fire_attack_step(battle_obj, sound_r2);
+            fire_attack_step(G(BattleObject, battle_obj), sound_r2);
             ST16(ai_vars + oAIAttackVars_StepTimer, 0x36);
             ST8(ai_vars + oAIAttackVars_AttackElement, 4);
-            countdown_step_timer(ai_vars);
+            countdown_step_timer(G(AIAttackVars, ai_vars));
         }
         /* else: still counting down, nothing else happens this call. */
     }
@@ -9813,13 +9810,12 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
  * null, if GetBattleNaviStatsByte_AllianceFromBattleObject(0x29) returns nonzero, or if
  * the timer is 0xFF (permanent lockout) or already 0. Returns the timer byte when it was
  * read, otherwise the caller's r2 unchanged. */
-static u32 tick_beast_out_lockout(u32 battle_object_addr, u32 r2_entry) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    if (battle_object_addr == 0)
+static u32 tick_beast_out_lockout(BattleObject *battle_object, u32 r2_entry) {
+    if ((u32)(uintptr_t)battle_object == 0)
         return r2_entry;
 
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_TickAIDataTimer0f_8015A16 alliance =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_TickAIDataTimer0f_8015A16(0x29, battle_object_addr);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_TickAIDataTimer0f_8015A16(0x29, (u32)(uintptr_t)battle_object);
     if (alliance.r0 != 0)
         return r2_entry;
 
@@ -9836,7 +9832,7 @@ static u32 tick_beast_out_lockout(u32 battle_object_addr, u32 r2_entry) {
 /* battle_TickAIDataTimer0f_8015A16(r0 = battle object, r2 = r2 on entry) -> r2, r5 preserved */
 Next battle_TickAIDataTimer0f_8015A16(void) {
     u32 saved_r5 = R5;   /* the callee wrapper overwrites r5; the original restores it on return */
-    R2 = tick_beast_out_lockout(R0, R2);
+    R2 = tick_beast_out_lockout(G(BattleObject, R0), R2);
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }

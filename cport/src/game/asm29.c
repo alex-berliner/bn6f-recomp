@@ -15119,27 +15119,29 @@ Next beastsp_updateMotion(void) {
 /* ── object_tick8SetState ── */
 /* object_tick8SetState: 080A9E48-080A9E5E THUMB, bn6f asm29.s:10266 */
 
-#define OBJ_TICK_TIMER_OFF  0x24  /* u16 frame counter inside the object */
-#define OBJ_STATE_OFF_object_tick8SetState       0x09  /* u8 state byte inside the object */
-#define TICK_PERIOD         8     /* frames per state step */
-#define STATE_AFTER_PERIOD  0x0C  /* state written when the period elapses */
+enum {
+    TICK_PERIOD = 8,          /* frames before the object changes action */
+    STATE_AFTER_PERIOD = 0x0C /* action number written when the period elapses;
+                                 named for its role here, not for what the action does */
+};
 
 /* Advance the object's 16-bit tick counter by one frame. When the counter
- * reaches TICK_PERIOD, reset it and move the object to the next state.
+ * reaches TICK_PERIOD, reset it and move the object to its next action.
+ * The counter is in the field the battle object layout calls HP.
  * The sum is kept at full width so a wrap from 0xFFFF still counts as
  * reaching the period, matching the original's 32-bit compare. */
-static void tick_object_timer(u32 obj) {
-    u32 ticks = LD16(obj + OBJ_TICK_TIMER_OFF) + 1;
-    ST16(obj + OBJ_TICK_TIMER_OFF, ticks);
+static void tick_object_timer(BattleObject *obj) {
+    u32 ticks = obj->HP + 1;
+    obj->HP = ticks;
     if (ticks < TICK_PERIOD)
         return;
-    ST16(obj + OBJ_TICK_TIMER_OFF, 0);
-    ST8(obj + OBJ_STATE_OFF_object_tick8SetState, STATE_AFTER_PERIOD);
+    obj->HP = 0;
+    obj->CurAction = STATE_AFTER_PERIOD;
 }
 
-/* object_tick8SetState(r5 = object base) -> r5 unchanged */
+/* object_tick8SetState(object base) -> object base unchanged */
 Next object_tick8SetState(void) {
-    tick_object_timer(R5);
+    tick_object_timer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -15258,10 +15260,11 @@ Next e_decelRiseUpdate(void) {
 }
 
 /* ── cutscene_setStateActive_80A9EB6 ── */
-/* Marks the cutscene state as active: writes 1 to the byte at
- * eCutsceneState+8 (byte_2011C58). Touches nothing else. */
+/* Marks the cutscene state as active. The byte at offset 8 of eCutsceneState
+ * is the active flag. The header has no name for it yet and keeps it inside
+ * pad_08, so it is written through that array member. Touches nothing else. */
 static void mark_cutscene_state_active(void) {
-    ST8(A_eCutsceneState + 8, 1);
+    eCutsceneState.pad_08[0] = 1;
 }
 
 /* cutscene_setStateActive_80A9EB6: sets eCutsceneState+8 to 1 (cutscene running).

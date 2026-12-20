@@ -1688,19 +1688,20 @@ static bool player_has_active_cutscene(void) {
 }
 
 /* Test the point directly in front of the player for an interaction. */
-static void check_player_interaction(u32 player, u32 coords) {
-    u32 facing = LD8(player + oOWPlayerObject_FacingDirection);
-    u32 offset = LD32(A_off_809DC0C + facing * 4);
+static void check_player_interaction(u32 player_addr, u32 coords) {
+    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+    u32 facing = player->FacingDirection;
+    u32 offset = off_809DC0C[facing];
 
-    ST32(coords,     LD32(player + oOWPlayerObject_X) + LD32(offset));
-    ST32(coords + 4, LD32(player + oOWPlayerObject_Y) + LD32(offset + 4));
-    ST32(coords + 8, LD32(player + oOWPlayerObject_Z) + LD32(offset + 8));
+    ST32(coords,     player->X + LD32(offset));
+    ST32(coords + 4, player->Y + LD32(offset + 4));
+    ST32(coords + 8, player->Z + LD32(offset + 8));
 
     u32 trigger = call_checkCoordinateTrigger_8031a7a_owMapObject_handlePlayerInteract_809D9E0(coords).r0;
-    ST8(player + oOWPlayerObject_Unk_0d, trigger);
+    player->Unk_0d = trigger;
 
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    ST8(gameState + oGameState_CoordInteractionTriggered, 1);
+    GameState *gameState = eToolkit.GameStatePtr;
+    gameState->CoordInteractionTriggered = 1;
 }
 
 static PlayerInteractionResult read_player_interaction(u32 player, u32 coords,

@@ -1807,20 +1807,22 @@ Next zeroFill_8003AB2(void) {
 }
 
 /* ── e_setFlag2001010Bit7 ── */
+/* Bit 7 of the status byte at eStruct2001010. */
+enum { FLAG2001010_BIT7 = 0x80 };
+
 /* Set bit 7 of the flag byte at eStruct2001010 if the byte is nonzero.
- * Returns 0x80 after setting the bit. If the byte is zero, nothing is written
+ * Returns FLAG2001010_BIT7 after setting the bit. If the byte is zero, nothing is written
  * and current_value is returned unchanged. */
 static u32 set_flag2001010_bit7(u32 current_value) {
     u8 flags = eStruct2001010.Unk_00;
     if (flags == 0)
         return current_value;
-    eStruct2001010.Unk_00 = flags | 0x80;
-    return 0x80;
+    eStruct2001010.Unk_00 = flags | FLAG2001010_BIT7;
+    return FLAG2001010_BIT7;
 }
 
 /* e_setFlag2001010Bit7(lr = return address) -> r1 = r1 or 0x80.
- * r5 is loaded from the literal pool but restored by the original's pop,
- * so the caller's r5 is returned unchanged; the adapter must not write R5. */
+ * The original's pop restores the caller's fifth register, so the adapter does not write it. */
 Next e_setFlag2001010Bit7(void) {
     R1 = set_flag2001010_bit7(R1);
     RETURN_TO_CALLER();

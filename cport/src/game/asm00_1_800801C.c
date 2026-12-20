@@ -3909,18 +3909,17 @@ static void pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(u32 sta
     G(BattleState, state)->StatePhaseAndInitFlag = 0;
 }
 
-static void advance_index_from_pause_intro(u32 in_r2, u32 in_r3, u32 in_r4, u32 state_addr) {
-    BattleState *state = G(BattleState, state_addr);
+static void advance_index_from_pause_intro(u32 in_r2, u32 in_r3, u32 in_r4, BattleState *state) {
     if (state->SubPhaseInitFlag == 0)
-        pause_intro_init(in_r2, in_r3, in_r4, state_addr);
+        pause_intro_init(in_r2, in_r3, in_r4, (u32)(uintptr_t)state);
     else
-        pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(state_addr);
+        pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0((u32)(uintptr_t)state);
 }
 
 Next battle_advanceIndexFromPauseIntro_80099E0(void) {
     /* register form: the original pops r4, r6, r7 on exit, so the callees' writes to them are undone here */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    advance_index_from_pause_intro(R2, R3, R4, R5);
+    advance_index_from_pause_intro(R2, R3, R4, G(BattleState, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -5980,8 +5979,7 @@ typedef struct {
 /* Advances the battle's chip-use frame counter by one, saturating at
  * CHIP_USE_FRAME_LIMIT. Does nothing if time is stopped, the battle is
  * paused or over, or bit 0 of the battle flags is clear. */
-static ChipUseAdvanceResult advance_chip_use_frame_counter(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ChipUseAdvanceResult advance_chip_use_frame_counter(Toolkit *toolkit) {
     ChipUseAdvanceResult result = { false, 0 };
 
     if (!call_battle_isTimeStop().z)
@@ -6005,7 +6003,7 @@ static ChipUseAdvanceResult advance_chip_use_frame_counter(u32 toolkit_addr) {
 }
 
 Next battle_advanceUnk40IfFlagSet_800A6A6(void) {
-    ChipUseAdvanceResult res = advance_chip_use_frame_counter(R10);
+    ChipUseAdvanceResult res = advance_chip_use_frame_counter(G(Toolkit, R10));
     /* All ones when the counter was advanced (r2 = limit), zero otherwise
      * (r2 keeps the value the callees left in it). */
     u32 keep = (u32)-(s32)res.writes_r2;
@@ -6583,8 +6581,7 @@ typedef struct {
     u32 r3;   /* the entry r3 on the early exit, else the battle state pointer */
 } BattleEndingResult;
 
-static BattleEndingResult check_battle_ending(u32 toolkit_addr, u32 entry_r3) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static BattleEndingResult check_battle_ending(Toolkit *toolkit, u32 entry_r3) {
     BattleEndingResult out;
     u32 effects = call_GetBattleEffects_battle_IsBattleEnding_800A97A();
 
@@ -6611,7 +6608,7 @@ static BattleEndingResult check_battle_ending(u32 toolkit_addr, u32 entry_r3) {
 
 /* battle_IsBattleEnding_800A97A(r10 = toolkit) -> r0 (r1, r3 as left by the original) */
 Next battle_IsBattleEnding_800A97A(void) {
-    BattleEndingResult res = check_battle_ending(R10, R3);
+    BattleEndingResult res = check_battle_ending(G(Toolkit, R10), R3);
     R0 = res.r0;
     R1 = res.r1;
     R3 = res.r3;
@@ -6690,8 +6687,7 @@ typedef struct {
     u32 state_ptr;
 } BattleByteResult;
 
-static BattleByteResult get_battle_byte_at_14(u32 index, u32 object_addr) {
-    Toolkit *object = G(Toolkit, object_addr);
+static BattleByteResult get_battle_byte_at_14(u32 index, Toolkit *object) {
     BattleByteResult result;
     result.state_ptr = object->BattleStatePtr;
     result.value = LD8(result.state_ptr + index + 0x14);
@@ -6701,7 +6697,7 @@ static BattleByteResult get_battle_byte_at_14(u32 index, u32 object_addr) {
 /* battle_GetObjectByteAt14_800A9E2(r0 = index, r10 = object) -> r0 = byte, r3 = state pointer
  * Flags C and V come from the original's last flag-setting instruction, ADDS r0, #0x14. */
 Next battle_GetObjectByteAt14_800A9E2(void) {
-    BattleByteResult res = get_battle_byte_at_14(R0, R10);
+    BattleByteResult res = get_battle_byte_at_14(R0, G(Toolkit, R10));
     SET_FLAGS_ADD(R0, 0x14);
     R0 = res.value;
     R3 = res.state_ptr;

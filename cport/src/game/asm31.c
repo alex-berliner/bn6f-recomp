@@ -3529,8 +3529,7 @@ static void call_sprite_setFinalPalette_raw(u32 owner, u32 palette) {
  * unless time is stopped or the battle is paused. If the extra-vars target is
  * empty, the object is marked destroyed instead. Returns the object pointer, which
  * object_updateSprite may change. */
-static u32 sync_sprite_from_owner(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 sync_sprite_from_owner(BattleObject *obj) {
     BattleObject *owner = G(BattleObject, obj->RelatedObject1Ptr);
 
     /* Position: owner position + own velocity, with Y and Z lowered by a height
@@ -3541,9 +3540,9 @@ static u32 sync_sprite_from_owner(u32 obj_addr) {
     u32 heightOffset = (u32)(s8)obj->DirectionAngle << 16;
     posY -= heightOffset;
     posZ -= heightOffset;
-    ST32(obj_addr + 0x34, posX);
-    ST32(obj_addr + 0x38, posY);
-    ST32(obj_addr + 0x3C, posZ);
+    ST32((u32)(uintptr_t)obj + 0x34, posX);
+    ST32((u32)(uintptr_t)obj + 0x38, posY);
+    ST32((u32)(uintptr_t)obj + 0x3C, posZ);
 
     /* Bit 1 of the flags is copied from the owner; the other bits stay. */
     u32 flags = (obj->Flags & ~2u)
@@ -3552,7 +3551,7 @@ static u32 sync_sprite_from_owner(u32 obj_addr) {
 
     /* Copy the owner's sprite look (colour shader, palette, alpha, flip) to this object. */
     call_sprite_setColorShader_battleObject_syncSpriteFromOwner_80B8DA6(
-        call_sprite_getColorShader_battleObject_syncSpriteFromOwner_80B8DA6(obj->RelatedObject1Ptr), obj_addr);
+        call_sprite_getColorShader_battleObject_syncSpriteFromOwner_80B8DA6(obj->RelatedObject1Ptr), (u32)(uintptr_t)obj);
 
     {
         BattleObject *spriteOwner = G(BattleObject, obj->RelatedObject1Ptr);
@@ -3564,37 +3563,37 @@ static u32 sync_sprite_from_owner(u32 obj_addr) {
     {
         call_sprite_getMosaicScalingParameters_result_battleObject_syncSpriteFromOwner_80B8DA6 mosaic =
             call_sprite_getMosaicScalingParameters_battleObject_syncSpriteFromOwner_80B8DA6(obj->RelatedObject1Ptr);
-        call_sprite_setAlpha_battleObject_syncSpriteFromOwner_80B8DA6(mosaic.r0, mosaic.r2, obj_addr);
+        call_sprite_setAlpha_battleObject_syncSpriteFromOwner_80B8DA6(mosaic.r0, mosaic.r2, (u32)(uintptr_t)obj);
     }
 
     {
         u32 flip = call_sprite_getFlip(obj->RelatedObject1Ptr);
-        call_sprite_setFlip_battleObject_syncSpriteFromOwner_80B8DA6(flip, obj_addr);
+        call_sprite_setFlip_battleObject_syncSpriteFromOwner_80B8DA6(flip, (u32)(uintptr_t)obj);
     }
 
     /* No extra-vars target: mark this object as destroyed. */
-    u32 extraVars = LD32(obj_addr + oBattleObject_ExtraVars);
+    u32 extraVars = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
     if (LD32(extraVars) == 0) {
         obj->Flags = obj->Flags & ~2u;
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
     }
 
     /* The time-stop check is skipped when Param3 is set. Z clear means time is stopped. */
     if (obj->Param3 == 0) {
         if (!call_battle_isTimeStop_battleObject_syncSpriteFromOwner_80B8DA6().z)
-            return obj_addr;
+            return (u32)(uintptr_t)obj;
     }
 
     /* Z clear means the battle is paused. */
     if (!call_battle_isPaused_battleObject_syncSpriteFromOwner_80B8DA6().z)
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
 
-    return call_object_updateSprite_battleObject_syncSpriteFromOwner_80B8DA6(obj_addr).r5;
+    return call_object_updateSprite_battleObject_syncSpriteFromOwner_80B8DA6((u32)(uintptr_t)obj).r5;
 }
 
 Next battleObject_syncSpriteFromOwner_80B8DA6(void) {
-    R5 = sync_sprite_from_owner(R5);
+    R5 = sync_sprite_from_owner(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -49004,8 +49003,7 @@ static void sub_80C3100_operands_for_cv(Sub80C3100Result *out, bool carry, bool 
 
 /* Battle object action: wait 20 frames, change animation, optionally spawn a
  * temporary attack object, then move on to the next action. */
-static Sub80C3100Result sub_80C3100_wait_then_attack(u32 r1, u32 r2, u32 r3, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static Sub80C3100Result sub_80C3100_wait_then_attack(u32 r1, u32 r2, u32 r3, BattleObject *obj) {
     Sub80C3100Result result;
 
     if (obj->PhaseInitialized == 0) {
@@ -49025,12 +49023,12 @@ static Sub80C3100Result sub_80C3100_wait_then_attack(u32 r1, u32 r2, u32 r3, u32
     obj->CurAnim = SUB80C3100_END_ANIM;
     obj->Timer2 = obj->Param1;
 
-    u32 attack_kind = LD32(obj_addr + (oBattleObject_ExtraVars + 0xC));
+    u32 attack_kind = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0xC));
     result.cmp_lhs = attack_kind;
     result.cmp_rhs = 2;
 
     if (attack_kind == BATTLE_OBJ_EXTRA_ATTACK_STEP) {
-        u32 variant = LD32(obj_addr + (oBattleObject_ExtraVars + 0x10));
+        u32 variant = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0x10));
         bool spawn = true;
 
         /* Variant 0 and variants from 0x19 up spawn an object; 1..0x18 do not */
@@ -49046,8 +49044,8 @@ static Sub80C3100Result sub_80C3100_wait_then_attack(u32 r1, u32 r2, u32 r3, u32
         if (spawn) {
             u32 params = ((0x100 | variant) << 8) + 6;
             call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80C3100 spawned =
-                call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_80C3100(variant, r1, r2, r3, params, obj_addr,
-                                                           obj_addr + 0x64);
+                call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_80C3100(variant, r1, r2, r3, params, (u32)(uintptr_t)obj,
+                                                           (u32)(uintptr_t)obj + 0x64);
             sub_80C3100_operands_for_cv(&result, spawned.c, spawned.v);
         }
     }
@@ -49061,7 +49059,7 @@ static Sub80C3100Result sub_80C3100_wait_then_attack(u32 r1, u32 r2, u32 r3, u32
 /* battleObject_waitThenSpawnTempAttack_80C3100(r1, r2, r3, r5 = battle object) -> r0, flags; r4 and r7 are preserved */
 Next battleObject_waitThenSpawnTempAttack_80C3100(void) {
     u32 saved_r4 = R4, saved_r7 = R7;
-    Sub80C3100Result result = sub_80C3100_wait_then_attack(R1, R2, R3, R5);
+    Sub80C3100Result result = sub_80C3100_wait_then_attack(R1, R2, R3, G(BattleObject, R5));
     R0 = result.r0;
     SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
     SET_FLAGS_NZ(result.r0);

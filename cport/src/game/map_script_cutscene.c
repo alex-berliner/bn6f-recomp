@@ -2604,7 +2604,7 @@ Next cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
  * Returns the result. Writes the loaded original script position to *posOut
  * and the result again to *flagOut. */
 static u32 check_original_cutscene_script_pos(u32 scriptPos, u32 *posOut, u32 *flagOut) {
-    CutsceneState *cutsceneState = G(CutsceneState, eToolkit.CutsceneStatePtr);
+    CutsceneState *cutsceneState = eToolkit.CutsceneStatePtr;
     u32 originalPos = cutsceneState->originalCutsceneScriptPos_40;
 
     u32 result;

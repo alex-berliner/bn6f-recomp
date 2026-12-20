@@ -14936,17 +14936,16 @@ static u32 call_attack_step_handler_sub_81128B2(u32 handler, u32 element, u32 wo
 }
 
 /* Read the hit element, look up the handler in the jump table and run it. */
-static u32 run_attack_step_sub_81128B2(u32 work, u32 aiVars_addr) {
-    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
+static u32 run_attack_step_sub_81128B2(u32 work, AIAttackVars *aiVars) {
     u32 element = aiVars->HitElement;
     u32 handler = LD32(A_off_81128C4 + element);
-    return call_attack_step_handler_sub_81128B2(handler, element, work, aiVars_addr);
+    return call_attack_step_handler_sub_81128B2(handler, element, work, (u32)(uintptr_t)aiVars);
 }
 
 /* battle_aiAttackStepDispatch_81128B2(r5 = AI work ptr, r7 = AI attack vars, lr = return) ->
  * r0 plus whatever the selected handler leaves in r1/r5/r8-r12. */
 Next battle_aiAttackStepDispatch_81128B2(void) {
-    R0 = run_attack_step_sub_81128B2(R5, R7);
+    R0 = run_attack_step_sub_81128B2(R5, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -17947,9 +17946,7 @@ typedef struct {
 
 #define AI_STEP_TIMER_MASK 4u   /* the original's "mov r1, #4" before its tst */
 
-static AiStepResult battle_aiAttackStepUpdate_step(u32 battleObject_addr, u32 attackVars_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static AiStepResult battle_aiAttackStepUpdate_step(BattleObject *battleObject, AIAttackVars *attackVars) {
     AiStepResult result = { false, 0 };
 
     /* Mark the attack element as active the first time through. */
@@ -17962,16 +17959,16 @@ static AiStepResult battle_aiAttackStepUpdate_step(u32 battleObject_addr, u32 at
 
     if (stepTimer == 0) {
         /* Step finished: reset the counter, switch animation, start the next phase. */
-        call_object_setCounterTime_battle_aiAttackStepUpdate(0x10, battleObject_addr);
+        call_object_setCounterTime_battle_aiAttackStepUpdate(0x10, (u32)(uintptr_t)battleObject);
         battleObject->CurAnim = CUR_ANIM_ATTACK_START;
 
-        u32 extraVars = LD32(battleObject_addr + oBattleObject_ExtraVars + 8);
+        u32 extraVars = LD32((u32)(uintptr_t)battleObject + oBattleObject_ExtraVars + 8);
         /* sub_80C00C2 returns the object pointer in r5; the rest of this path uses it. */
         u32 objectAfterCall = call_sub_80C00C2_battle_aiAttackStepUpdate(extraVars, 0xB).r5;
 
         attackVars->StepTimer = attackVars->AttackDuration;
         ST8(objectAfterCall + 0x6E, 0);
-        ST16(attackVars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_PANEL_MOVE);
+        ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_PANEL_MOVE);
         attackVars->AttackElement = 0;
 
         /* The original leaves r1 = 0 here (the last value it stored from). */
@@ -17988,7 +17985,7 @@ static AiStepResult battle_aiAttackStepUpdate_step(u32 battleObject_addr, u32 at
     }
 
     /* Highlight the panel in front of the object. r1 is left as the callee set it. */
-    u32 frontDirection = call_object_getFrontDirection_battle_aiAttackStepUpdate(battleObject_addr).r0;
+    u32 frontDirection = call_object_getFrontDirection_battle_aiAttackStepUpdate((u32)(uintptr_t)battleObject).r0;
     u32 panelX = battleObject->PanelX;
     u32 panelY = battleObject->PanelY;
     u32 alliance = battleObject->Alliance;
@@ -18003,7 +18000,7 @@ static AiStepResult battle_aiAttackStepUpdate_step(u32 battleObject_addr, u32 at
  * r3 (left by callees). r5 is restored, as the original's pop does. */
 Next battle_aiAttackStepUpdate(void) {
     u32 entryR5 = R5;
-    AiStepResult result = battle_aiAttackStepUpdate_step(R5, R7);
+    AiStepResult result = battle_aiAttackStepUpdate_step(G(BattleObject, R5), G(AIAttackVars, R7));
     /* All-ones mask when the original writes r1 on this path, zero otherwise. */
     u32 mask = -(u32)result.setsR1;
     R1 = (result.r1 & mask) | (R1 & ~mask);

@@ -1031,19 +1031,26 @@ Next NPCCommand_set_collision_radius(void) {
 }
 
 /* ── NPCCommand_shift_center ── */
-/* Reads three signed byte offsets (X, Y, Z) from the command stream and stores
- * them as the NPC's center offsets. Returns the stream pointer advanced past
- * the four-byte command. */
-static u32 shift_center_from_stream(OverworldNPCObject *npc, u32 cmd) {
-    npc->CenterOffsetX = LDS8(cmd + 1);
-    npc->CenterOffsetY = LDS8(cmd + 2);
-    npc->CenterOffsetZ = LDS8(cmd + 3);
-    return cmd + 4;
+/* Layout of the shift_center script command: the opcode, then three signed offsets. */
+enum {
+    SHIFT_CENTER_ARG_X = 1,
+    SHIFT_CENTER_ARG_Y,
+    SHIFT_CENTER_ARG_Z,
+    SHIFT_CENTER_CMD_SIZE
+};
+
+/* Sets the NPC's center offset (X, Y, Z) from the bytes of the script command.
+ * Returns the command's size, so the script can move on to the next one. */
+static u32 shift_center_from_stream(OverworldNPCObject *npc, const s8 *command) {
+    npc->CenterOffsetX = command[SHIFT_CENTER_ARG_X];
+    npc->CenterOffsetY = command[SHIFT_CENTER_ARG_Y];
+    npc->CenterOffsetZ = command[SHIFT_CENTER_ARG_Z];
+    return SHIFT_CENTER_CMD_SIZE;
 }
 
 /* NPCCommand_shift_center: r5 = NPC object, r6 = command stream -> r6 = next command */
 Next NPCCommand_shift_center(void) {
-    R6 = shift_center_from_stream(G(OverworldNPCObject, R5), R6);
+    R6 += shift_center_from_stream(G(OverworldNPCObject, R5), G(s8, R6));
     RETURN_TO_CALLER();
 }
 
@@ -1544,28 +1551,32 @@ Next NPCCommand_set_sprite_to_cur_pet_navi(void) {
 }
 
 /* ── NPCCommand_set_sprite_with_category ── */
+/* Layout of the "set sprite with category" script command. */
+enum {
+    CMD_SPRITE_OFFSET = 1,   /* sprite id argument */
+    CMD_CATEGORY_OFFSET = 2, /* sprite category argument */
+    CMD_SIZE = 3             /* command byte plus its two arguments */
+};
+
 /* NPC command: set sprite id and sprite category, and clear the shadow flag
  * (OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80) in the NPC's unk flags.
- * Reads the sprite id (byte 1) and category (byte 2) from the script.
- * Returns the script pointer advanced past this 3-byte command. */
-static u32 npc_set_sprite_with_category(OverworldNPCObject *npc, u32 script) {
-    u32 sprite = LD8(script + 1);
-    u32 category = LD8(script + 2);
-    u32 flags;
+ * Reads the sprite id and category from the script.
+ * Returns the number of script bytes the command occupies. */
+static u32 npc_set_sprite_with_category(OverworldNPCObject *npc, const u8 *command) {
+    u32 sprite = command[CMD_SPRITE_OFFSET];
+    u32 category = command[CMD_CATEGORY_OFFSET];
 
     npc->NPCSprite = sprite;
     npc->NPCSpriteCategory = category;
 
-    flags = npc->UnkFlags_60;
-    flags &= ~(u32)OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
-    npc->UnkFlags_60 = flags;
+    npc->UnkFlags_60 &= ~OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
 
-    return script + 3;
+    return CMD_SIZE;
 }
 
 /* NPCCommand_set_sprite_with_category: r5 = NPC object, r6 = script pointer -> r6 */
 Next NPCCommand_set_sprite_with_category(void) {
-    R6 = npc_set_sprite_with_category(G(OverworldNPCObject, R5), R6);
+    R6 += npc_set_sprite_with_category(G(OverworldNPCObject, R5), G(u8, R6));
     RETURN_TO_CALLER();
 }
 

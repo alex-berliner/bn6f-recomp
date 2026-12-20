@@ -80,8 +80,7 @@ Next battle_getPrepStatus_80299B6(void) {
  *   phase 0x0A          -> 0x25 if the flag is clear, else 0
  *   any other phase     -> 0x24 if the flag is clear, else 0
  */
-static u32 battleTutorial_pick_message(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+static u32 battleTutorial_pick_message(BattleState *battle_state) {
     u32 phase = battle_state->BattlePhase;
 
     if (phase == 0x0B)
@@ -100,7 +99,7 @@ static u32 battleTutorial_pick_message(u32 battle_state_addr) {
 
 /* r5 = battle state pointer, r0 = message id */
 Next battleTutorial_getMessageId(void) {
-    R0 = battleTutorial_pick_message(R5);
+    R0 = battleTutorial_pick_message(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10449,8 +10448,7 @@ static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_DecrementAllian
 
 /* Count down the alliance entry's timer by one tick, stopping at zero.
  * The entry is looked up from the object's alliance byte. */
-static void decrement_alliance_timer(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static void decrement_alliance_timer(BattleObject *battle_object) {
     u32 alliance = battle_object->Alliance;
     u32 entry = call_getEntryPtr_2036120_1D0_802E070_battle_DecrementAllianceTimer_802E1D8(alliance).r0;
     u16 timer = LD16(entry + ALLIANCE_ENTRY_TIMER);
@@ -10461,7 +10459,7 @@ static void decrement_alliance_timer(u32 battle_object_addr) {
 
 /* battle_DecrementAllianceTimer_802E1D8(r5 = battle object); returns to lr */
 Next battle_DecrementAllianceTimer_802E1D8(void) {
-    decrement_alliance_timer(R5);
+    decrement_alliance_timer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

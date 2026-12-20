@@ -5179,8 +5179,7 @@ typedef struct {
     u32 cmp_rhs;
 } ArmRefreshResult;
 
-static ArmRefreshResult refresh_tracked_arm_pos(u32 object_addr, u32 r1_in) {
-    BattleObject *object = G(BattleObject, object_addr);
+static ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 r1_in) {
     ArmRefreshResult res;
     u32 entry = A_dword_20352E0;
     u32 slot;
@@ -5190,7 +5189,7 @@ static ArmRefreshResult refresh_tracked_arm_pos(u32 object_addr, u32 r1_in) {
     /* Find the slot that tracks this object. Only slots in use are compared. */
     for (slot = 0; slot < ARM_TRACK_SLOT_COUNT; slot++) {
         flag = LD8(entry);
-        if (flag != 0 && LD32(entry + 4) == object_addr) {
+        if (flag != 0 && LD32(entry + 4) == (u32)(uintptr_t)object) {
             found = true;
             break;
         }
@@ -5235,7 +5234,7 @@ static ArmRefreshResult refresh_tracked_arm_pos(u32 object_addr, u32 r1_in) {
 
 /* Thin adapter: r5 = object, r1 = passed-through value, outputs r1 r2 r3 and C/V. */
 Next battleRefreshTrackedObjectArmPos_801DBD4(void) {
-    ArmRefreshResult res = refresh_tracked_arm_pos(R5, R1);
+    ArmRefreshResult res = refresh_tracked_arm_pos(G(BattleObject, R5), R1);
     R1 = res.r1;
     R2 = res.r2;
     R3 = res.r3;

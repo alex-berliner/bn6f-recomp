@@ -2005,15 +2005,11 @@ Next battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC(void) {
 
 /* ── updatePlayerGameState_800107A ── */
 /* Copy the overworld player's position and facing from its object into the
- * game state. Position fields are 32-bit fixed-point values. The toolkit is
- * always A_eToolkit. The offsets of X (0x1C) and the facing byte (0x10) on the
- * overworld player object are written as oOWPlayerObject_X and
- * oOWPlayerObject_FacingDirection, following the naming of oOWPlayerObject_Y
- * and oOWPlayerObject_Z. Neither name is in the offset list supplied for this
- * part, so both must exist in the bn6f struct headers for this to compile. */
+ * game state, so the game remembers where the player stood before a warp.
+ * Position fields are 32-bit fixed-point values. */
 void copy_overworld_player_to_game_state(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
-    OWPlayerObject *player_object = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    GameState *game_state = eToolkit.GameStatePtr;
+    OWPlayerObject *player_object = game_state->OverworldPlayerObjectPtr;
 
     game_state->PlayerX = player_object->X;
     game_state->PlayerY = player_object->Y;
