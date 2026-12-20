@@ -131,8 +131,13 @@ class Contracts:
     have_graph: bool = False
 
     def of(self, name: str) -> Contract | None:
-        """The contract of the unit NAME (an entry; for a readable function: what it replaces)."""
-        return self.by_entry.get(name)
+        """The contract of the unit NAME (an entry; for a readable function: what it replaces). L_NAME, the
+        lifter's name for the lifted original of a readable NAME, has NAME's contract: tools/dead_interface.py
+        keeps that original as a static L_NAME in cport/src/game and runs it."""
+        c = self.by_entry.get(name)
+        if c is None and name.startswith("L_"):
+            c = self.by_entry.get(name[2:])
+        return c
 
 
 def load_contracts(lifted_dir: str = LIFTED_DIR, lifted_h: str = LIFTED_H,
