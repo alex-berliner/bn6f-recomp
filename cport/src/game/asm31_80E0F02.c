@@ -421,17 +421,16 @@ Next object_actionStateUpdate(void) {
 
 /* Advance a thrown object one frame: move along X, apply gravity to the Z
  * velocity, move along Z, and switch to the landed action once below ground. */
-static void apply_throw_physics(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 x = LD32(object_addr + oBattleObject_X) + object->XVelocity;
-    ST32(object_addr + oBattleObject_X, x);
+static void apply_throw_physics(BattleObject *object) {
+    u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X) + object->XVelocity;
+    ST32((u32)(uintptr_t)object + oBattleObject_X, x);
 
     u32 z_velocity = object->ZVelocity + THROW_GRAVITY;
     object->ZVelocity = z_velocity;
 
-    u32 old_z = LD32(object_addr + oBattleObject_Z);
+    u32 old_z = LD32((u32)(uintptr_t)object + oBattleObject_Z);
     u32 new_z = old_z + z_velocity;
-    ST32(object_addr + oBattleObject_Z, new_z);
+    ST32((u32)(uintptr_t)object + oBattleObject_Z, new_z);
 
     /* The original's `bge` also sees the overflow flag of the Z addition, so
      * this tests the sign of the exact (unwrapped) sum, not just of new_z. */
@@ -446,7 +445,7 @@ static void apply_throw_physics(u32 object_addr) {
 
 /* battle_objectApplyThrowPhysics(r5 = battle object) */
 Next battle_objectApplyThrowPhysics(void) {
-    apply_throw_physics(R5);
+    apply_throw_physics(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12656,8 +12655,7 @@ typedef struct {
     u32 alliance;
 } PanelMarkResult;
 
-static PanelMarkResult mark_panel_hit(u32 x, u32 y, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static PanelMarkResult mark_panel_hit(u32 x, u32 y, BattleObject *obj) {
     /* Convert the XY position to panel coordinates, then look up that panel's parameters. */
     call_convertXYToPanelXY_800E258_result panel = call_convertXYToPanelXY_800E258(x, y);
     u32 panelParams = call_object_getPanelParameters_sub_80E3D1A(panel.r0, panel.r1).r0;
@@ -12667,7 +12665,7 @@ static PanelMarkResult mark_panel_hit(u32 x, u32 y, u32 obj_addr) {
     u32 sideBit = (alliance == 0) ? 0x4000000 : 0x8000000;
 
     if (panelParams & sideBit)
-        ST32(obj_addr + oBattleObject_ExtraVars + 8, 1);
+        ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 8, 1);
 
     PanelMarkResult result = { x, y, alliance };
     return result;
@@ -12676,7 +12674,7 @@ static PanelMarkResult mark_panel_hit(u32 x, u32 y, u32 obj_addr) {
 /* battle_objectCheckPanelSideAndMark_80E3D1A: inputs r0 = x, r1 = y, r5 = object; outputs r0 r1 (unchanged),
  * r2 = object alliance byte. */
 Next battle_objectCheckPanelSideAndMark_80E3D1A(void) {
-    PanelMarkResult result = mark_panel_hit(R0, R1, R5);
+    PanelMarkResult result = mark_panel_hit(R0, R1, G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.alliance;
@@ -30271,8 +30269,7 @@ static inline void call_battle_objectFlinchStep(u32 r5) {
  * says otherwise and time is stopped. */
 
 /* r5 = object pointer, r10 = battle context (used by the callees). */
-static void sub_80E7142_step(u32 self_addr) {
-    BattleObject *self = G(BattleObject, self_addr);
+static void sub_80E7142_step(BattleObject *self) {
     if (call_battle_isBattleOver().r0 == 0) {
         BattleObject *related = G(BattleObject, self->RelatedObject1Ptr);
 
@@ -30280,9 +30277,9 @@ static void sub_80E7142_step(u32 self_addr) {
         u32 w0 = LD32((uintptr_t)related + 0x34);
         u32 w1 = LD32((uintptr_t)related + 0x38);
         u32 w2 = LD32((uintptr_t)related + 0x3C);
-        ST32(self_addr + 0x34, w0);
-        ST32(self_addr + 0x38, w1);
-        ST32(self_addr + 0x3C, w2);
+        ST32((u32)(uintptr_t)self + 0x34, w0);
+        ST32((u32)(uintptr_t)self + 0x38, w1);
+        ST32((u32)(uintptr_t)self + 0x3C, w2);
 
         /* A nonzero Param1 means the object must flinch this tick. */
         if (self->Param1 == 0) {
@@ -30299,7 +30296,7 @@ static void sub_80E7142_step(u32 self_addr) {
             }
         }
 
-        call_battle_objectFlinchStep(self_addr);
+        call_battle_objectFlinchStep((u32)(uintptr_t)self);
         return;
     }
 
@@ -30309,7 +30306,7 @@ static void sub_80E7142_step(u32 self_addr) {
 
 /* battle_objectMirrorRelatedAndFlinchStep_80E7142(r5 = object, r10 = battle context) -> no outputs */
 Next battle_objectMirrorRelatedAndFlinchStep_80E7142(void) {
-    sub_80E7142_step(R5);
+    sub_80E7142_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

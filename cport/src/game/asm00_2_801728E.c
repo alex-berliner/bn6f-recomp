@@ -5400,12 +5400,11 @@ typedef struct {
     u32 r7;
 } ObjectDieResult;
 
-static ObjectDieResult object_die_on_collision_hit(u32 saved_r4, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static ObjectDieResult object_die_on_collision_hit(u32 saved_r4, BattleObject *obj) {
     ObjectDieResult out;
     CollisionData *collision_data = G(CollisionData, obj->CollisionDataPtr);
     call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6 check =
-        call_battle_checkHPDigit4State_801A6E8_battle_objectDieOnCollisionHit_801A6D6((u32)(uintptr_t)collision_data, obj_addr);
+        call_battle_checkHPDigit4State_801A6E8_battle_objectDieOnCollisionHit_801A6D6((u32)(uintptr_t)collision_data, (u32)(uintptr_t)obj);
 
     /* A nonzero result means the object was hit: kill it by zeroing its HP. */
     if (check.r0 != 0)
@@ -5419,7 +5418,7 @@ static ObjectDieResult object_die_on_collision_hit(u32 saved_r4, u32 obj_addr) {
 
 /* battle_objectDieOnCollisionHit_801A6D6: r5 = object -> r2, r4, r7 */
 Next battle_objectDieOnCollisionHit_801A6D6(void) {
-    ObjectDieResult res = object_die_on_collision_hit(R4, R5);
+    ObjectDieResult res = object_die_on_collision_hit(R4, G(BattleObject, R5));
     R2 = res.r2;
     R4 = res.r4;
     R7 = res.r7;

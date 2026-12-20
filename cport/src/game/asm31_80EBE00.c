@@ -128373,24 +128373,23 @@ static inline call_battleObject_initAndRunAI_8016B02_result call_battleObject_in
  * leaves behind, so the wrapper call leaves the guest registers in their final
  * state and nothing needs to be passed back through the adapter. */
 
-static void object_phase_step(u32 obj_r4, u32 obj_r5_addr, u32 obj_r8)
+static void object_phase_step(u32 obj_r4, BattleObject *obj_r5, u32 obj_r8)
 {
-    BattleObject *obj_r5 = G(BattleObject, obj_r5_addr);
     /* First entry into this phase: reset the object's extra variables. */
     if (obj_r5->PhaseInitialized == 0) {
-        ST32(obj_r5_addr + oBattleObject_ExtraVars, 0);
-        ST32(obj_r5_addr + oBattleObject_ExtraVars + 4, 0);
+        ST32((u32)(uintptr_t)obj_r5 + oBattleObject_ExtraVars, 0);
+        ST32((u32)(uintptr_t)obj_r5 + oBattleObject_ExtraVars + 4, 0);
     }
 
     /* battleObject_initAndRunAI_8016B02(r4, r5, r8); r10 stays as on entry.
      * Its register results (r1, r5, r8, r9, r10, r11, r12) are caller-visible
      * outputs and are already in place after this call. */
-    call_battleObject_initAndRunAI_8016B02(obj_r4, obj_r5_addr, obj_r8);
+    call_battleObject_initAndRunAI_8016B02(obj_r4, (u32)(uintptr_t)obj_r5, obj_r8);
 }
 
 /* battle_objectPhaseStepInitExtraVars_810A5D6(r4 = object, r5 = object, r8 = object) */
 Next battle_objectPhaseStepInitExtraVars_810A5D6(void) {
-    object_phase_step(R4, R5, R8);
+    object_phase_step(R4, G(BattleObject, R5), R8);
     RETURN_TO_CALLER();
 }
 

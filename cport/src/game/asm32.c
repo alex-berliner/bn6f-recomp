@@ -27162,10 +27162,9 @@ Next ai_randomAttackPick(void) {
 
 /* ── battle_objectKillWhenCounterElapsed ── */
 /* Kill the battle object once its counter reaches the time limit. */
-static u16 kill_when_counter_elapsed(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u16 counter = LD16(object_addr + 0x60);
-    u16 limit = LD16(object_addr + 0x62);
+static u16 kill_when_counter_elapsed(BattleObject *object) {
+    u16 counter = LD16((u32)(uintptr_t)object + 0x60);
+    u16 limit = LD16((u32)(uintptr_t)object + 0x62);
 
     if (counter >= limit)
         object->HP = 0;
@@ -27174,7 +27173,7 @@ static u16 kill_when_counter_elapsed(u32 object_addr) {
 }
 
 Next battle_objectKillWhenCounterElapsed(void) {
-    R1 = kill_when_counter_elapsed(R5);
+    R1 = kill_when_counter_elapsed(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

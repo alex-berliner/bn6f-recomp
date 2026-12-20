@@ -13794,10 +13794,8 @@ typedef struct {
     u32 r3;
 } IntroSetupResult;
 
-static IntroSetupResult battle_objectIntroEntryAndActedSetup(u32 battleObj_addr, u32 toolkit_addr,
+static IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battleObj, Toolkit *toolkit,
                                                              u32 r1_in, u32 r3_in) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     IntroSetupResult res = { r1_in, r3_in };
 
     /* Bit 1 of the state gates the whole setup. */
@@ -13826,7 +13824,7 @@ static IntroSetupResult battle_objectIntroEntryAndActedSetup(u32 battleObj_addr,
             offsetX = INTRO_OFFSET_X;
             offsetY = INTRO_OFFSET_Y;
         }
-        call_sub_801DC7C_result offsetResult = call_sub_801DC7C(offsetX, offsetY, battleObj_addr);
+        call_sub_801DC7C_result offsetResult = call_sub_801DC7C(offsetX, offsetY, (u32)(uintptr_t)battleObj);
         res.r1 = offsetResult.r1;
         res.r3 = offsetResult.r3;
     }
@@ -13840,7 +13838,7 @@ static IntroSetupResult battle_objectIntroEntryAndActedSetup(u32 battleObj_addr,
 /* Entry point: r5 = battle object, r10 = toolkit. r1 and r3 pass through unchanged
  * on paths that do not write them. */
 Next battle_objectIntroEntryAndActedSetup_8016460(void) {
-    IntroSetupResult out = battle_objectIntroEntryAndActedSetup(R5, R10, R1, R3);
+    IntroSetupResult out = battle_objectIntroEntryAndActedSetup(G(BattleObject, R5), G(Toolkit, R10), R1, R3);
     R1 = out.r1;
     R3 = out.r3;
     RETURN_TO_CALLER();
