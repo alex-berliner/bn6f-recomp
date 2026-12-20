@@ -7543,8 +7543,7 @@ static inline call_sub_80C44C8_result call_sub_80C44C8(u32 r0) {
  * If the pointer is set, run the partner's cleanup through battle_objectSetStateActionPhase8 and
  * clear the pointer; otherwise leave everything alone.
  * Returns r1 as battle_objectSetStateActionPhase8 left it (the caller's r1 when nothing was released). */
-static u32 release_related_object_sub_8011200(u32 r1_in, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 release_related_object_sub_8011200(u32 r1_in, BattleObject *object) {
     BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
     if (related == 0)
         return r1_in;
@@ -7556,7 +7555,7 @@ static u32 release_related_object_sub_8011200(u32 r1_in, u32 object_addr) {
 
 /* battle_releaseRelatedObject2_8011200(r5 = battle object, r1 = passthrough) -> r1 */
 Next battle_releaseRelatedObject2_8011200(void) {
-    R1 = release_related_object_sub_8011200(R1, R5);
+    R1 = release_related_object_sub_8011200(R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8178,8 +8177,7 @@ typedef struct {
     u32 r1;        /* r1 as the original leaves it */
 } release_link_result;
 
-static release_link_result release_related_object_sub_801140E(u32 self_addr, u32 r1) {
-    BattleObject *self = G(BattleObject, self_addr);
+static release_link_result release_related_object_sub_801140E(BattleObject *self, u32 r1) {
     release_link_result res;
     BattleObject *related = G(BattleObject, self->RelatedObject2Ptr);
 
@@ -8195,7 +8193,7 @@ static release_link_result release_related_object_sub_801140E(u32 self_addr, u32
 
 /* battle_releaseRelatedObject2_801140E(r5 = battle object) -> r1, flags C/V from the pointer compare */
 Next battle_releaseRelatedObject2_801140E(void) {
-    release_link_result res = release_related_object_sub_801140E(R5, R1);
+    release_link_result res = release_related_object_sub_801140E(G(BattleObject, R5), R1);
     R1 = res.r1;
     SET_FLAGS_CMP(res.related, 0);
     RETURN_TO_CALLER();

@@ -36488,8 +36488,7 @@ static inline call_sub_80C8DE0_result call_sub_80C8DE0(u32 r0, u32 r1, u32 r2, u
 /* Scan the four orthogonal neighbours of an object's panel (left, right, up, down).
  * For each neighbour whose panel parameters have bit 0x10 set, call sub_80C8DE0.
  * The (dx, dy) offsets are byte pairs at byte_80F3824. The loop runs four times. */
-static void scan_adjacent_panels(u32 object_addr, u32 arg2, u32 arg4, u32 arg6) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void scan_adjacent_panels(BattleObject *object, u32 arg2, u32 arg4, u32 arg6) {
     for (u32 dir = 0; dir < 4; dir++) {
         s32 dx = (s32)byte_80F3824[dir * 2];
         s32 dy = (s32)byte_80F3824[dir * 2 + 1];
@@ -36500,13 +36499,13 @@ static void scan_adjacent_panels(u32 object_addr, u32 arg2, u32 arg4, u32 arg6) 
 
         call_object_getPanelParameters_result_battle_scanAdjacentPanels panel = call_object_getPanelParameters_battle_scanAdjacentPanels(x, y);
         if ((panel.r0 & 0x10) != 0)
-            call_sub_80C8DE0(x, y, arg2, panel.r3, arg4, object_addr, arg6);
+            call_sub_80C8DE0(x, y, arg2, panel.r3, arg4, (u32)(uintptr_t)object, arg6);
     }
 }
 
 /* battle_scanAdjacentPanels(r2, r4, r5 = object, r6) -> flags from the final cmp r7, #4 (r7 = 4). */
 Next battle_scanAdjacentPanels(void) {
-    scan_adjacent_panels(R5, R2, R4, R6);
+    scan_adjacent_panels(G(BattleObject, R5), R2, R4, R6);
     SET_FLAGS_CMP(4, 4);
     RETURN_TO_CALLER();
 }
@@ -78667,8 +78666,7 @@ static u32 get_ai_table_entry(u32 entry_addr, u32 table_start, u32 stride) {
  * index: row into the per-version damage tables.
  * battle_obj: pointer to the BattleObject (r5).
  * Returns the damage sub-block pointer, which the original leaves in r3. */
-static u32 store_ai_damage(u32 index, u32 battle_obj_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static u32 store_ai_damage(u32 index, BattleObject *battle_obj) {
     u32 dmg_lo = get_ai_table_entry(index * AI_TABLE_STRIDE + A_byte_80FE020,
                                      A_byte_80FE020, AI_TABLE_STRIDE);
     u32 dmg_hi = get_ai_table_entry(index * AI_TABLE_STRIDE + A_byte_80FE044,
@@ -78682,7 +78680,7 @@ static u32 store_ai_damage(u32 index, u32 battle_obj_addr) {
 
 /* battle_setAIAttackDamage_80FDFE4(r0 = table index, r5 = BattleObject ptr) -> r3 = damage sub-block ptr; r2 from callee; r4,r6 preserved */
 Next battle_setAIAttackDamage_80FDFE4(void) {
-    R3 = store_ai_damage(R0, R5);
+    R3 = store_ai_damage(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -91043,12 +91041,11 @@ typedef struct {
 /* Reset a battle object's combat state when the battle ends, and stop the
  * current animation of its second related object, if it has one.
  * C and V (and the other scratch registers) are left as the last callee set them. */
-static BattleEndResetResult reset_object_on_battle_end(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static BattleEndResetResult reset_object_on_battle_end(BattleObject *object) {
     BattleEndResetResult result;
     BattleObject *related_object;
 
-    call_battle_initObjectCombatState_battle_resetObjectOnBattleEnd(object_addr);
+    call_battle_initObjectCombatState_battle_resetObjectOnBattleEnd((u32)(uintptr_t)object);
 
     related_object = G(BattleObject, object->RelatedObject2Ptr);
     if (related_object == 0) {
@@ -91066,7 +91063,7 @@ static BattleEndResetResult reset_object_on_battle_end(u32 object_addr) {
 
 /* battle_resetObjectOnBattleEnd(r5 = battle object) */
 Next battle_resetObjectOnBattleEnd(void) {
-    BattleEndResetResult result = reset_object_on_battle_end(R5);
+    BattleEndResetResult result = reset_object_on_battle_end(G(BattleObject, R5));
     R0 = result.r0;
     SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
@@ -121108,8 +121105,7 @@ static inline call_battle_getAiDifficultyTier_800FE36_result_battle_setAiScriptI
 
 /* Select the AI script for the object's difficulty tier.
  * Returns the script ID table address left in r1. */
-static u32 set_ai_script_by_difficulty_tier(u32 battleObject, u32 aiState_addr) {
-    AIState *aiState = G(AIState, aiState_addr);
+static u32 set_ai_script_by_difficulty_tier(u32 battleObject, AIState *aiState) {
     u32 tier = call_battle_getAiDifficultyTier_800FE36_battle_setAiScriptIdByDifficultyTier(battleObject).r0;
     u32 scriptTable = A_dword_8107C90;
     u8 scriptId = LD8(scriptTable + tier);
@@ -121119,7 +121115,7 @@ static u32 set_ai_script_by_difficulty_tier(u32 battleObject, u32 aiState_addr) 
 }
 
 Next battle_setAiScriptIdByDifficultyTier(void) {
-    R1 = set_ai_script_by_difficulty_tier(R5, R6);
+    R1 = set_ai_script_by_difficulty_tier(R5, G(AIState, R6));
     RETURN_TO_CALLER();
 }
 

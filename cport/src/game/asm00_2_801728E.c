@@ -5214,8 +5214,7 @@ Next battle_setObjectInvisible(void) {
 /* ── battle_resetFlashingInvisTimer_801A67E ── */
 /* Clears the flashing/invisibility timer in a battle object's collision data.
  * Returns the collision data pointer (the original leaves r3 holding it). */
-static u32 clear_flashing_invis_timer(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 clear_flashing_invis_timer(BattleObject *battle_object) {
     CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
     collision_data->FlashingInvisTimer = 0;
     return (u32)(uintptr_t)collision_data;
@@ -5223,7 +5222,7 @@ static u32 clear_flashing_invis_timer(u32 battle_object_addr) {
 
 /* battle_resetFlashingInvisTimer_801A67E(r5 = battle object) -> r3 = collision data */
 Next battle_resetFlashingInvisTimer_801A67E(void) {
-    R3 = clear_flashing_invis_timer(R5);
+    R3 = clear_flashing_invis_timer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

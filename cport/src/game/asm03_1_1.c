@@ -6146,8 +6146,7 @@ static inline call_ZeroFillByWord_result_sub_803FB28 call_ZeroFillByWord_sub_803
 /* Clear the 8-byte state buffer at eS200F348, then set the main jumptable
  * index to 0x14 so the game dispatches to cb_dispatchS200F348State_803FB3C.
  * `toolkit` is the toolkit pointer the caller passed in r10. */
-static void trigger_s200f348_state(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void trigger_s200f348_state(Toolkit *toolkit) {
     call_ZeroFillByWord_sub_803FB28(A_eS200F348, 8);
     u32 jumptable_index_ptr = toolkit->MainJumptableIndexPtr;
     ST8(jumptable_index_ptr, 0x14);
@@ -6155,7 +6154,7 @@ static void trigger_s200f348_state(u32 toolkit_addr) {
 
 /* battle_resetS200F348StateAndDispatch_803FB28: no register results. The caller's r10 is the toolkit pointer. */
 Next battle_resetS200F348StateAndDispatch_803FB28(void) {
-    trigger_s200f348_state(R10);
+    trigger_s200f348_state(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

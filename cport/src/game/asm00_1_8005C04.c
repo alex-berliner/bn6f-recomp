@@ -6093,9 +6093,8 @@ static void call_state_handler(u32 phase, u32 handler_address) {
     GUEST_CALL_ADDR(handler_address);
 }
 
-static void battle_run_frame(u32 battle_state_addr, u32 logic_r2, u32 logic_r3,
+static void battle_run_frame(BattleState *battle_state, u32 logic_r2, u32 logic_r3,
                              u32 logic_r8, u32 logic_r9, u32 logic_r11, u32 logic_r12) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
     call_fifo_resetWriteCounter_800A01C();
 
     /* The handler table is indexed by the state phase byte. */
@@ -6115,7 +6114,7 @@ static void battle_run_frame(u32 battle_state_addr, u32 logic_r2, u32 logic_r3,
 
 /* Thin adapter: r5 is the battle state pointer. Outputs are left by the callees. */
 Next battle_runFrame_8007B9C(void) {
-    battle_run_frame(R5, R2, R3, R8, R9, R11, R12);
+    battle_run_frame(G(BattleState, R5), R2, R3, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

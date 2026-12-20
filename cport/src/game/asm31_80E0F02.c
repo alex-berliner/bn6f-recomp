@@ -8176,8 +8176,7 @@ typedef struct {
 
 /* Spawn a child (type 0x46) on every field panel that passes the panel filter
  * of the object's alliance. Each child is told how many were spawned before it. */
-static FieldPanelScan scan_field_panels(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static FieldPanelScan scan_field_panels(BattleObject *obj) {
     u32 filter = A_byte_80E2E24 + (u32)obj->Alliance * 8;
     FieldPanelScan scan;
 
@@ -8195,7 +8194,7 @@ static FieldPanelScan scan_field_panels(u32 obj_addr) {
             u32 damageWord = obj->DamageAndStaminaDamageCounterDisabler;
             u32 z16 = obj->Z16Save;
             call_battleObject_spawnOwnedChild46_80CCD4A(panelX, panelY, element, z16,
-                                                        scan.spawnCount, obj_addr, damageWord + z16);
+                                                        scan.spawnCount, (u32)(uintptr_t)obj, damageWord + z16);
             scan.spawnCount++;
         }
     }
@@ -8205,7 +8204,7 @@ static FieldPanelScan scan_field_panels(u32 obj_addr) {
 /* battle_scanFieldPanelsEffect(r5 = battle object) -> r0 = number of children spawned */
 Next battle_scanFieldPanelsEffect(void) {
     u32 entryR4 = R4, entryR6 = R6;     /* overwritten by the spawn call's arguments */
-    FieldPanelScan scan = scan_field_panels(R5);
+    FieldPanelScan scan = scan_field_panels(G(BattleObject, R5));
     R0 = scan.spawnCount, R1 = 0;       /* r1: row counter after the scan */
     R2 = scan.requiredFlags, R3 = scan.forbiddenFlags;
     R4 = entryR4, R6 = entryR6;
@@ -8893,8 +8892,7 @@ static inline call_PlaySoundEffect_result_battle_runRepeatingPanelEffect call_Pl
  * the object is destroyed. */
 #define PANEL_LIST_OFFSET_battle_runRepeatingPanelEffect 0x60   /* the panel list lives inside the object */
 
-static void run_repeating_panel_effect(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void run_repeating_panel_effect(BattleObject *obj) {
     /* Count down; keep waiting while the timer is still running. */
     u16 timer = obj->Timer;
     obj->Timer = (u16)(timer - 1);
@@ -8912,12 +8910,12 @@ static void run_repeating_panel_effect(u32 obj_addr) {
     }
 
     /* Panel byte: low 3 bits are the panel index, high nibble the second argument. */
-    u8 panel = LD8(obj_addr + PANEL_LIST_OFFSET_battle_runRepeatingPanelEffect + nextIndex);
+    u8 panel = LD8((u32)(uintptr_t)obj + PANEL_LIST_OFFSET_battle_runRepeatingPanelEffect + nextIndex);
     call_object_getCoordinatesForPanels_result_battle_runRepeatingPanelEffect pos =
         call_object_getCoordinatesForPanels_battle_runRepeatingPanelEffect(panel & 7, panel >> 4);
 
     /* Spawn the effect chosen by the object's Param1 (two bytes per entry). */
-    u32 z = LD32(obj_addr + oBattleObject_Z);
+    u32 z = LD32((u32)(uintptr_t)obj + oBattleObject_Z);
     u32 effectEntry = A_byte_80E2F48 + ((u32)obj->Param1 << 1);
     u8 effectKind = LD8(effectEntry);
     call_spawn_t1_0x0_EffectObject_result_battle_runRepeatingPanelEffect spawned =
@@ -8930,7 +8928,7 @@ static void run_repeating_panel_effect(u32 obj_addr) {
 }
 
 Next battle_runRepeatingPanelEffect(void) {
-    run_repeating_panel_effect(R5);
+    run_repeating_panel_effect(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -22439,16 +22437,15 @@ static inline call_battle_getParam2RecordPtr_result_sub_80E5BA2 call_battle_getP
  * Later slots shift down over the gap, the last slot is cleared, and if the
  * list is now empty, the flag byte at `base` + (object's Param2 + 4) is cleared.
  * `arg0` is passed unchanged to battle_getParam2RecordPtr. */
-static void release_param2_slot(u32 arg0, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void release_param2_slot(u32 arg0, BattleObject *object) {
     call_battle_getParam2RecordPtr_result_sub_80E5BA2 rec =
-        call_battle_getParam2RecordPtr_sub_80E5BA2(arg0, object_addr);
+        call_battle_getParam2RecordPtr_sub_80E5BA2(arg0, (u32)(uintptr_t)object);
     u32 base = rec.r4;
     u32 list = rec.r6;
 
     /* Find the slot holding `object`. Slots are checked at offsets 0, 4 and 8. */
     u32 slot = 0;
-    while (slot <= 8 && LD32(list + slot) != object_addr)
+    while (slot <= 8 && LD32(list + slot) != (u32)(uintptr_t)object)
         slot += 4;
     if (slot > 8)
         return;                              /* not in the list: nothing to do */
@@ -22473,7 +22470,7 @@ static void release_param2_slot(u32 arg0, u32 object_addr) {
 Next battle_releaseParam2SlotForObject_80E5BA2(void) {
     u32 entry_r4 = R4;
     u32 entry_r6 = R6;
-    release_param2_slot(R0, R5);
+    release_param2_slot(R0, G(BattleObject, R5));
     R4 = entry_r4;
     R6 = entry_r6;
     RETURN_TO_CALLER();
@@ -30187,13 +30184,12 @@ static inline call_sprite_setFlip_result_battle_restoreBaseSprite call_sprite_se
  * Takes the object pointer in r5 and hands it back unchanged (the callees
  * all keep it); r4/r5 end exactly as they started.
  */
-static u32 battle_restore_base_sprite(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 battle_restore_base_sprite(BattleObject *obj) {
     /* Copy the 12 saved bytes at +0x34 of the related object back onto us.
      * Load all three words first, like ldmia/stmia does, in case the ranges
      * ever overlap. */
     u32 src = obj->RelatedObject1Ptr + 0x34;
-    u32 dst = obj_addr + 0x34;
+    u32 dst = (u32)(uintptr_t)obj + 0x34;
     u32 saved0 = LD32(src);
     u32 saved1 = LD32(src + 4);
     u32 saved2 = LD32(src + 8);
@@ -30202,9 +30198,9 @@ static u32 battle_restore_base_sprite(u32 obj_addr) {
     ST32(dst + 8, saved2);
 
     /* Reload the base sprite graphics (tile 0x80, 8 x 15) and its frames. */
-    call_sprite_load_battle_restoreBaseSprite(0x80, 8, 0xF, obj_addr);
-    call_sprite_loadAnimationData_battle_restoreBaseSprite(obj_addr);
-    call_sprite_noShadow_battle_restoreBaseSprite(obj_addr);
+    call_sprite_load_battle_restoreBaseSprite(0x80, 8, 0xF, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_battle_restoreBaseSprite((u32)(uintptr_t)obj);
+    call_sprite_noShadow_battle_restoreBaseSprite((u32)(uintptr_t)obj);
 
     /* Mark the object header as needing a sprite refresh (set flag bit 1). */
     obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
@@ -30212,21 +30208,21 @@ static u32 battle_restore_base_sprite(u32 obj_addr) {
     /* Restart the base animation (index 8) and load its frame data. */
     obj->CurAnim = CUR_ANIM_READY;
     obj->CurAnimCopy = BATTLE_OBJ_ANIM_BASE_SPRITE;
-    call_sprite_setAnimation_battle_restoreBaseSprite(8, obj_addr);
-    call_sprite_loadAnimationData_battle_restoreBaseSprite(obj_addr);
+    call_sprite_setAnimation_battle_restoreBaseSprite(8, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_battle_restoreBaseSprite((u32)(uintptr_t)obj);
 
     /* Back to palette 0, then reapply whatever flip the object currently has. */
-    call_sprite_setPalette_battle_restoreBaseSprite(0, obj_addr);
-    call_sprite_setFlip_battle_restoreBaseSprite(call_object_getFlip_battle_restoreBaseSprite(obj_addr).r0, obj_addr);
+    call_sprite_setPalette_battle_restoreBaseSprite(0, (u32)(uintptr_t)obj);
+    call_sprite_setFlip_battle_restoreBaseSprite(call_object_getFlip_battle_restoreBaseSprite((u32)(uintptr_t)obj).r0, (u32)(uintptr_t)obj);
 
     /* Hand control back to the normal per-frame update state. */
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE_battle_restoreBaseSprite;
 
-    return obj_addr;   /* r5 passes through unchanged */
+    return (u32)(uintptr_t)obj;   /* r5 passes through unchanged */
 }
 
 Next battle_restoreBaseSprite(void) {
-    R5 = battle_restore_base_sprite(R5);
+    R5 = battle_restore_base_sprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -31049,16 +31045,14 @@ static inline call_sub_80D67A6_result call_sub_80D67A6(u32 r0, u32 r1, u32 r2, u
 }
 
 /* Clears the phase: the action becomes 0xC and the phase counter is reset. */
-static void end_phase(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void end_phase(BattleObject *obj) {
     obj->CurAction = CUR_ACTION_WAIT_TIMER;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
 /* Returns the address of the 2-byte panel-attack entry for this object's
  * alliance and facing. */
-static u32 panel_attack_entry(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 panel_attack_entry(BattleObject *obj) {
     u32 alliance = obj->Alliance;
     u32 directionFlip = obj->DirectionFlip;
     return A_dword_80E75FC + ((alliance ^ directionFlip) * 2);
@@ -31076,26 +31070,25 @@ static void start_panel_attack(u32 obj_addr, u32 entry) {
 /* Runs the panel-attack phase for one battle object. Returns the value the
  * caller sees in r0: DirectionAngle while the phase continues, or 0 once the
  * phase has been cleared. */
-static u32 run_phase_panel_attack_if_foe_adjacent(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 run_phase_panel_attack_if_foe_adjacent(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
-        u32 entry = panel_attack_entry(obj_addr);
+        u32 entry = panel_attack_entry(obj);
         u32 alliance = obj->Alliance;
 
         /* No foe adjacent: end the phase. */
         if (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_battle_runPhasePanelAttackIfFoeAdjacent(LD8(entry), alliance).r0 == 0) {
-            end_phase(obj_addr);
+            end_phase(obj);
             return 0;
         }
 
-        start_panel_attack(obj_addr, entry);
+        start_panel_attack((u32)(uintptr_t)obj, entry);
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
     {
         u32 directionAngle = obj->DirectionAngle;
         if (directionAngle == 0) {
-            end_phase(obj_addr);
+            end_phase(obj);
             return 0;
         }
         return directionAngle;
@@ -31109,7 +31102,7 @@ typedef struct {
     u32 r0, r4, r6, r7;
 } PanelPhaseResult;
 
-static PanelPhaseResult run_phase_keeping_regs(u32 obj, u32 r4, u32 r6, u32 r7) {
+static PanelPhaseResult run_phase_keeping_regs(BattleObject *obj, u32 r4, u32 r6, u32 r7) {
     PanelPhaseResult res;
     res.r0 = run_phase_panel_attack_if_foe_adjacent(obj);
     res.r4 = r4;
@@ -31122,7 +31115,7 @@ static PanelPhaseResult run_phase_keeping_regs(u32 obj, u32 r4, u32 r6, u32 r7) 
  * Z is set from r0 (the original's last flag-setting instruction is the
  * tst/mov on r0, and C/V come from the last callee, as in the original). */
 Next battle_runPhasePanelAttackIfFoeAdjacent(void) {
-    PanelPhaseResult res = run_phase_keeping_regs(R5, R4, R6, R7);
+    PanelPhaseResult res = run_phase_keeping_regs(G(BattleObject, R5), R4, R6, R7);
     R0 = res.r0;
     R4 = res.r4;
     R6 = res.r6;

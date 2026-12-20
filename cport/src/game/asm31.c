@@ -6539,8 +6539,7 @@ static void encode_flags(ColumnAttackResult *out, bool n, bool z, bool c, bool v
 
 /* First frame: strike the pose, play the sound and spawn the attack object
  * for the column ahead. Later frames: count down, then end the action. */
-static ColumnAttackResult run_column_attack_phase(u32 r1, u32 r2, u32 r3, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static ColumnAttackResult run_column_attack_phase(u32 r1, u32 r2, u32 r3, BattleObject *obj) {
     ColumnAttackResult out;
 
     if (obj->CurPhase == 0) {
@@ -6549,7 +6548,7 @@ static ColumnAttackResult run_column_attack_phase(u32 r1, u32 r2, u32 r3, u32 ob
         call_PlaySoundEffect_battle_runColumnAttackPhase(COLUMN_ATTACK_SOUND, r2);
         obj->Timer = COLUMN_ATTACK_FRAMES;
 
-        call_battle_findFilteredColumnAhead_result ahead = call_battle_findFilteredColumnAhead(obj_addr);
+        call_battle_findFilteredColumnAhead_result ahead = call_battle_findFilteredColumnAhead((u32)(uintptr_t)obj);
         u32 self = ahead.r5;
         /* spawn parameter: column in bits 16+, duration in bits 8-15, 4 in the low byte */
         u32 params = (ahead.r0 << 16) | ((u32)G(BattleObject, self)->Timer << 8) | 4;
@@ -6582,7 +6581,7 @@ static ColumnAttackResult run_column_attack_phase(u32 r1, u32 r2, u32 r3, u32 ob
         obj->CurAnim = 0;
 
         /* tell the linked object, if any, that the attack is over */
-        u32 linked = LD32(obj_addr + oBattleObject_ExtraVars);
+        u32 linked = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
         if (linked != 0) {
             out.r1 = 2;
             ST8(linked + 0xB, out.r1);
@@ -6601,7 +6600,7 @@ static ColumnAttackResult run_column_attack_phase(u32 r1, u32 r2, u32 r3, u32 ob
 /* battle_runColumnAttackPhase(r5 = battle object) */
 Next battle_runColumnAttackPhase(void) {
     u32 savedR4 = R4, savedR6 = R6;
-    ColumnAttackResult result = run_column_attack_phase(R1, R2, R3, R5);
+    ColumnAttackResult result = run_column_attack_phase(R1, R2, R3, G(BattleObject, R5));
     R0 = result.r0, R1 = result.r1, R2 = result.r2, R3 = result.r3;
     R4 = savedR4, R6 = savedR6;
     SET_FLAGS_ADD(result.carryA, result.carryB);
@@ -13618,8 +13617,7 @@ static StepPhaseResult step_result_keeping_cv(u32 value, bool carry, bool overfl
 
 /* Battle object phase: every 15 frames run the next step (battle_spawnPanelAheadIfSolid_80BAEDC, indexed by Param3).
  * After the fifth step, or when a step returns 0, move the object on to its next action. */
-static StepPhaseResult update_step_phase(u32 object_addr, bool carry, bool overflow) {
-    BattleObject *object = G(BattleObject, object_addr);
+static StepPhaseResult update_step_phase(BattleObject *object, bool carry, bool overflow) {
     StepPhaseResult result;
     u32 timer;
 
@@ -13640,7 +13638,7 @@ static StepPhaseResult update_step_phase(u32 object_addr, bool carry, bool overf
         return result;
     }
 
-    call_sub_80BAEDC_result step = call_sub_80BAEDC(object->Param3, object_addr);
+    call_sub_80BAEDC_result step = call_sub_80BAEDC(object->Param3, (u32)(uintptr_t)object);
     if (step.r0 != 0) {
         u32 next_step = (u32)object->Param3 + 1;
         object->Param3 = next_step;
@@ -13666,7 +13664,7 @@ static StepPhaseResult update_step_phase(u32 object_addr, bool carry, bool overf
 
 /* battle_repeatSpawnPanelAhead_80BAD34(r5 = battle object) -> r0, flags */
 Next battle_repeatSpawnPanelAhead_80BAD34(void) {
-    StepPhaseResult result = update_step_phase(R5, CARRY_FLAG(), OVERFLOW_FLAG());
+    StepPhaseResult result = update_step_phase(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.value;
     SET_FLAGS_CMP(result.cmp_left, result.cmp_right);
     SET_FLAGS_NZ(result.value);
@@ -28850,15 +28848,14 @@ typedef struct {
 /* Spawn-entry phase of a battle object: on the first frame, play animation 4 and
  * reset the phase counters of the two linked objects, then wait 4 frames before
  * advancing to the next phase. */
-static SpawnEntryResult run_object_spawn_entry(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static SpawnEntryResult run_object_spawn_entry(BattleObject *object) {
     SpawnEntryResult result;
     u32 timer;
 
     if (object->PhaseInitialized == 0) {
         object->CurAnim = CUR_ANIM_DESPAWN;
-        call_battle_resetObjectPhaseCounter_80B8E58_battle_runObjectSpawnEntry(LD32(object_addr + oBattleObject_ExtraVars + 8));
-        call_battle_resetObjectPhaseCounter_80B8E58_battle_runObjectSpawnEntry(LD32(object_addr + oBattleObject_ExtraVars + 0xC));
+        call_battle_resetObjectPhaseCounter_80B8E58_battle_runObjectSpawnEntry(LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 8));
+        call_battle_resetObjectPhaseCounter_80B8E58_battle_runObjectSpawnEntry(LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 0xC));
         object->Timer = BATTLE_OBJECT_TIMER_DESPAWN_COUNTDOWN;
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
@@ -28878,7 +28875,7 @@ static SpawnEntryResult run_object_spawn_entry(u32 object_addr) {
 
 /* battle_runObjectSpawnEntry(r5 = battle object) -> r0, flags */
 Next battle_runObjectSpawnEntry(void) {
-    SpawnEntryResult result = run_object_spawn_entry(R5);
+    SpawnEntryResult result = run_object_spawn_entry(G(BattleObject, R5));
     R0 = result.r0;
     SET_FLAGS_CMP(result.oldTimer, 1);  /* C and V from the timer decrement */
     SET_FLAGS_NZ(result.r0);            /* N and Z always match the final r0 */
@@ -29128,8 +29125,7 @@ typedef struct {
 
 /* First frame: play the sound and spawn the temporary attack object.
  * Returns the target's restored AI index (left in r1). */
-static u32 boss_attack_setup(u32 self_addr, u32 soundArg) {
-    BattleObject *self = G(BattleObject, self_addr);
+static u32 boss_attack_setup(BattleObject *self, u32 soundArg) {
     u32 aiData, aiIndex, params;
 
     self->CurAnim = CUR_ANIM_ATTACK_START;
@@ -29145,16 +29141,16 @@ static u32 boss_attack_setup(u32 self_addr, u32 soundArg) {
 
     /* Pack the attack parameters: actor slot, 1, navi id, tier attack value */
     call_battle_getSpecialActorSlotIfAiMatches_80EBB78_result actor =
-        call_battle_getSpecialActorSlotIfAiMatches_80EBB78(self_addr);
+        call_battle_getSpecialActorSlotIfAiMatches_80EBB78((u32)(uintptr_t)self);
     params = ((actor.r0 << 8) + 1) << 8;
-    call_battle_getNaviIdFromActor_result navi = call_battle_getNaviIdFromActor(self_addr);
+    call_battle_getNaviIdFromActor_result navi = call_battle_getNaviIdFromActor((u32)(uintptr_t)self);
     params = (params + navi.r0) << 8;
     call_aiAttack_lookupTierAttackValue_80EBB34_result tier =
-        call_aiAttack_lookupTierAttackValue_80EBB34(self_addr, navi.r7);
+        call_aiAttack_lookupTierAttackValue_80EBB34((u32)(uintptr_t)self, navi.r7);
     params += tier.r0;
 
     call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_runBossAttackPhase(tier.r0, tier.r1, actor.r2, sound.r3,
-                                               params, self_addr, self_addr + BOSS_ATTACK_WORKSPACE);
+                                               params, (u32)(uintptr_t)self, (u32)(uintptr_t)self + BOSS_ATTACK_WORKSPACE);
 
     /* Restore the related object's real AI identity */
     aiData = G(BattleObject, self->RelatedObject1Ptr)->AIDataPtr;
@@ -29169,8 +29165,7 @@ static u32 boss_attack_setup(u32 self_addr, u32 soundArg) {
 
 /* Fire frame: visual effect, hit region in front of the boss, and screen shake.
  * Returns what the last spawn leaves in r1. */
-static u32 boss_attack_fire(u32 self_addr) {
-    BattleObject *self = G(BattleObject, self_addr);
+static u32 boss_attack_fire(BattleObject *self) {
     u32 effectId = 0x18;
     u32 regionParam = 0x405FF01;
     u32 shakeStrength = 1;
@@ -29178,7 +29173,7 @@ static u32 boss_attack_fire(u32 self_addr) {
     u32 extraVarsParam = 0x11E00;
 
     /* Stronger version when byte 7 of the linked data is set */
-    u32 linked = LD32(self_addr + (oBattleObject_ExtraVars + 4));
+    u32 linked = LD32((u32)(uintptr_t)self + (oBattleObject_ExtraVars + 4));
     if (linked != 0 && LD8(linked + 7) != 0) {
         effectId = 0x36;
         regionParam = 0x405FF13;
@@ -29188,21 +29183,21 @@ static u32 boss_attack_fire(u32 self_addr) {
     }
 
     /* Effect on the panel in front, mirrored to match the boss */
-    u32 effectParams = (call_object_getFlip_battle_runBossAttackPhase(self_addr).r0 << 8) + effectId;
-    u32 panelX = call_object_getFrontDirection_battle_runBossAttackPhase(self_addr).r0;
+    u32 effectParams = (call_object_getFlip_battle_runBossAttackPhase((u32)(uintptr_t)self).r0 << 8) + effectId;
+    u32 panelX = call_object_getFrontDirection_battle_runBossAttackPhase((u32)(uintptr_t)self).r0;
     panelX += self->PanelX;
     call_object_getCoordinatesForPanels_result_battle_runBossAttackPhase pos =
         call_object_getCoordinatesForPanels_battle_runBossAttackPhase(panelX, self->PanelY);
     call_spawn_t1_0x0_EffectObject_battle_runBossAttackPhase(pos.r0, pos.r1, 0x10 << 16, effectParams);
 
     /* Damaging region on that same panel */
-    panelX = call_object_getFrontDirection_battle_runBossAttackPhase(self_addr).r0;
+    panelX = call_object_getFrontDirection_battle_runBossAttackPhase((u32)(uintptr_t)self).r0;
     panelX += self->PanelX;
     u32 panelY = self->PanelY;
     u32 element = self->Element;
     call_object_spawnDimmingCollisionRegion_result_battle_runBossAttackPhase region =
         call_object_spawnDimmingCollisionRegion_battle_runBossAttackPhase(
-            panelX, panelY, element, 0, regionParam, self_addr,
+            panelX, panelY, element, 0, regionParam, (u32)(uintptr_t)self,
             self->DamageAndStaminaDamageCounterDisabler, 3);
 
     call_camera_initShakeEffect_80302a8_result_battle_runBossAttackPhase shake =
@@ -29214,15 +29209,14 @@ static u32 boss_attack_fire(u32 self_addr) {
 
 /* Boss attack phase: set up on the first frame, strike on frame 10,
  * and move to the next phase once the timer passes 50. */
-static BossAttackPhaseResult run_boss_attack_phase(u32 self_addr, u32 r1, u32 r2) {
-    BattleObject *self = G(BattleObject, self_addr);
+static BossAttackPhaseResult run_boss_attack_phase(BattleObject *self, u32 r1, u32 r2) {
     BossAttackPhaseResult result;
 
     if (self->PhaseInitialized == 0)
-        r1 = boss_attack_setup(self_addr, r2);
+        r1 = boss_attack_setup(self, r2);
 
     if (self->Timer == BOSS_ATTACK_FIRE_FRAME)
-        r1 = boss_attack_fire(self_addr);
+        r1 = boss_attack_fire(self);
 
     u32 timer = (u32)self->Timer + 1;
     self->Timer = timer;
@@ -29239,7 +29233,7 @@ static BossAttackPhaseResult run_boss_attack_phase(u32 self_addr, u32 r1, u32 r2
 
 Next battle_runBossAttackPhase(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;   /* the original pushes and pops these */
-    BossAttackPhaseResult result = run_boss_attack_phase(R5, R1, R2);
+    BossAttackPhaseResult result = run_boss_attack_phase(G(BattleObject, R5), R1, R2);
     R0 = result.r0;
     R1 = result.r1;
     R4 = savedR4, R6 = savedR6, R7 = savedR7;

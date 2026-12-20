@@ -1758,8 +1758,7 @@ enum {
  * `step` is the script step's state: +4 slide progress, +5 and +6 values taken from the
  * chatbox on a step that would overshoot the end.
  * Returns 1 once event flag 0xF5 is set, else 0. */
-static u32 step_slide_sprite_triple(u32 step, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 step_slide_sprite_triple(u32 step, Toolkit *toolkit) {
     s32 progress = LD8(step + 4) + SLIDE_STEP;
 
     if (progress > SLIDE_END) {
@@ -1781,7 +1780,7 @@ static u32 step_slide_sprite_triple(u32 step, u32 toolkit_addr) {
 /* battle_scriptStepSlideSpriteTriple(r5 = script step state, r10 = toolkit)
  * -> nz (Z clear when flag 0xF5 is set) */
 Next battle_scriptStepSlideSpriteTriple(void) {
-    R0 = step_slide_sprite_triple(R5, R10);
+    R0 = step_slide_sprite_triple(R5, G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

@@ -13279,13 +13279,11 @@ static u32 call_action_handler_sub_80C9726(u32 action, u32 object, u32 handler) 
     return R0;
 }
 
-static void set_object_flag_bits(u32 object_addr, u8 bits) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static void set_object_flag_bits(ObjectHeader *object, u8 bits) {
     object->Flags = object->Flags | bits;
 }
 
-static void clear_object_flag_bits(u32 object_addr, u8 bits) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static void clear_object_flag_bits(ObjectHeader *object, u8 bits) {
     object->Flags = object->Flags & ~bits;
 }
 
@@ -13298,18 +13296,18 @@ static void update_battle_object(u32 object_addr) {
     call_action_handler_sub_80C9726(action, object_addr, handler);
 
     /* Assume a target until proven otherwise. */
-    set_object_flag_bits(object_addr, OBJ_FLAG_HAS_TARGET);
+    set_object_flag_bits(G(ObjectHeader, object_addr), OBJ_FLAG_HAS_TARGET);
 
     /* No player with this alliance means no target. */
     u32 alliance = object->Alliance;
     if (call_battle_findPlayerByAlliance_800EB6C(alliance).r0 == 0)
-        clear_object_flag_bits(object_addr, OBJ_FLAG_HAS_TARGET);
+        clear_object_flag_bits(G(ObjectHeader, object_addr), OBJ_FLAG_HAS_TARGET);
 
     /* The related object's AI data can also cancel the target. */
     BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
     u32 ai_flags = call_GetAIDataUnk0x48Flag((u32)(uintptr_t)related).r0;
     if (ai_flags & AI_FLAG_CLEARS_TARGET)
-        clear_object_flag_bits(object_addr, OBJ_FLAG_HAS_TARGET);
+        clear_object_flag_bits(G(ObjectHeader, object_addr), OBJ_FLAG_HAS_TARGET);
 }
 
 /* battle_runObjectActionHandler_80C9726(r5 = object) -> r5 unchanged; memory only */
@@ -81372,38 +81370,36 @@ static call_spawn_t1_0x0_EffectObject_result_battle_runObjectDestroy spawn_destr
 }
 
 /* Take the object out of battle: events, object list, panel reservation and status slot. */
-static void remove_destroyed_object(u32 self_addr) {
-    BattleObject *self = G(BattleObject, self_addr);
-    call_battle_dispatchDestroyEvents_802EF5C_battle_runObjectDestroy(self_addr);
-    call_clearEntryOfBattleStateBattleObjectList_800F656_battle_runObjectDestroy(self_addr);
+static void remove_destroyed_object(BattleObject *self) {
+    call_battle_dispatchDestroyEvents_802EF5C_battle_runObjectDestroy((u32)(uintptr_t)self);
+    call_clearEntryOfBattleStateBattleObjectList_800F656_battle_runObjectDestroy((u32)(uintptr_t)self);
 
     u32 panelX = self->FuturePanelX;
     u32 panelY = self->FuturePanelY;
-    call_object_removePanelReserve_battle_runObjectDestroy(panelX, panelY, self_addr);
+    call_object_removePanelReserve_battle_runObjectDestroy(panelX, panelY, (u32)(uintptr_t)self);
 
     self->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-    call_battle_statusListReleaseSlot_801DD34(self_addr);
+    call_battle_statusListReleaseSlot_801DD34((u32)(uintptr_t)self);
 }
 
 /* Run one frame of a battle object's destruction. */
-static DestroyResult_battle_runObjectDestroy run_object_destroy(u32 self_addr) {
-    BattleObject *self = G(BattleObject, self_addr);
+static DestroyResult_battle_runObjectDestroy run_object_destroy(BattleObject *self) {
     DestroyResult_battle_runObjectDestroy result = { DESTROY_FINISHED, 0 };
 
-    call_object_clearCollisionRegion_battle_runObjectDestroy(self_addr);
-    u32 flags2 = call_object_getFlag2_battle_runObjectDestroy(self_addr);
+    call_object_clearCollisionRegion_battle_runObjectDestroy((u32)(uintptr_t)self);
+    u32 flags2 = call_object_getFlag2_battle_runObjectDestroy((u32)(uintptr_t)self);
 
     if (flags2 & OBJ_FLAG2_EFFECTS) {
         if (flags2 & OBJ_FLAG2_BURST) {
-            call_battle_buildSpawnAttrsFromObject_battle_runObjectDestroy(0xA, self_addr);
+            call_battle_buildSpawnAttrsFromObject_battle_runObjectDestroy(0xA, (u32)(uintptr_t)self);
         } else {
-            u32 blink = call_battle_objectDestroyBlinkStep_battle_runObjectDestroy(flags2, self_addr).r0;
+            u32 blink = call_battle_objectDestroyBlinkStep_battle_runObjectDestroy(flags2, (u32)(uintptr_t)self).r0;
             if (blink == 0) {
                 result.exit = DESTROY_BLINKING;
                 return result;
             }
             if (blink != 1)
-                spawn_destroy_effect(self_addr, 0xC0000, 0x14);
+                spawn_destroy_effect((u32)(uintptr_t)self, 0xC0000, 0x14);
         }
     } else {
         bool wait = true;
@@ -81413,7 +81409,7 @@ static DestroyResult_battle_runObjectDestroy run_object_destroy(u32 self_addr) {
             self->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
             self->Flags = self->Flags & ~OBJ_FLAG_VISIBLE_battle_runObjectDestroy;
             if (self->HP == 0) {
-                u32 spawnR2 = spawn_destroy_effect(self_addr, 0, 0).r2;
+                u32 spawnR2 = spawn_destroy_effect((u32)(uintptr_t)self, 0, 0).r2;
                 call_PlaySoundEffect_battle_runObjectDestroy(SOUND_HIT_BOMB_1, spawnR2);
                 wait = false;
             }
@@ -81429,7 +81425,7 @@ static DestroyResult_battle_runObjectDestroy run_object_destroy(u32 self_addr) {
         }
     }
 
-    remove_destroyed_object(self_addr);
+    remove_destroyed_object(self);
     return result;
 }
 
@@ -81437,7 +81433,7 @@ static DestroyResult_battle_runObjectDestroy run_object_destroy(u32 self_addr) {
  * behind (all of NZCV after the slot release, C and V after the time-stop check). No typed value
  * can express "leave unchanged", so the adapter has to branch. */
 Next battle_runObjectDestroy(void) {
-    DestroyResult_battle_runObjectDestroy result = run_object_destroy(R5);
+    DestroyResult_battle_runObjectDestroy result = run_object_destroy(G(BattleObject, R5));
     if (result.exit == DESTROY_BLINKING)
         SET_FLAGS_CMP(0, 0);                  /* cmp blink step, #0 */
     else if (result.exit == DESTROY_TIME_STOPPED)
@@ -87132,8 +87128,7 @@ static inline call_PlaySoundEffect_result_battle_repeatActionPhase call_PlaySoun
  * r10 from PlaySoundEffect, r5 unchanged), so the adapter leaves them alone;
  * on the early-return paths they are untouched, matching the original.
  */
-static void repeat_action_phase(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void repeat_action_phase(BattleObject *obj) {
     /* First entry into this phase: set up animation and start the timer. */
     if (obj->PhaseInitialized == 0) {
         obj->CurAnim = 1;
@@ -87148,9 +87143,9 @@ static void repeat_action_phase(u32 obj_addr) {
         return;
 
     /* Timer expired: reload it and replay the panel effect and sound. */
-    obj->Timer = LD32(obj_addr + oBattleObject_ExtraVars + 4);
+    obj->Timer = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 4);
     call_battle_spawnPanelElementEffect_result fx =
-        call_battle_spawnPanelElementEffect(obj_addr);
+        call_battle_spawnPanelElementEffect((u32)(uintptr_t)obj);
     call_PlaySoundEffect_battle_repeatActionPhase(0xC7, fx.r2);
 
     /* Count down the number of repeats; keep repeating while any remain. */
@@ -87166,7 +87161,7 @@ static void repeat_action_phase(u32 obj_addr) {
 
 /* battle_repeatActionPhase(r5 = battle object) */
 Next battle_repeatActionPhase(void) {
-    repeat_action_phase(R5);
+    repeat_action_phase(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -89857,19 +89852,18 @@ Next battle_spawnLinkedObjectA0(void) {
  * left behind are those of comparing the object with 0 (carry set, overflow clear).
  * Both callers (ai_attackCleanSubObjects, ai_attackFreeAuxObjects) go on using their
  * own state after the call. */
-static void release_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    if (object_addr == 0)
+static void release_object(BattleObject *object) {
+    if ((u32)(uintptr_t)object == 0)
         return;
 
-    ST32(LD32(object_addr + oBattleObject_ExtraVars), 0);   /* clear the owner's slot for this object */
+    ST32(LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars), 0);   /* clear the owner's slot for this object */
     object->CurAction = CUR_ACTION_WAIT_TIMER;        /* destroy it on its next update */
 }
 
 /* battle_releaseObject_80D9532: first argument = object; no result. The flags
  * come from the comparison of the object with 0. */
 Next battle_releaseObject_80D9532(void) {
-    release_object(R0);
+    release_object(G(BattleObject, R0));
     SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }

@@ -1977,8 +1977,7 @@ static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
 
 /* Reset the battle state pointers if the battle event flag is set or the map changed,
  * then always clear the battle event flag. */
-static void reset_battle_state_if_map_changed(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void reset_battle_state_if_map_changed(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
 
     /* TestEventFlag: Z clear when the flag is set */
@@ -2003,7 +2002,7 @@ static void reset_battle_state_if_map_changed(u32 toolkit_addr) {
 /* battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC: r10 = toolkit; no results
  * in registers. r4-r7 are restored by the original's pop, so they are left untouched. */
 Next battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC(void) {
-    reset_battle_state_if_map_changed(R10);
+    reset_battle_state_if_map_changed(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

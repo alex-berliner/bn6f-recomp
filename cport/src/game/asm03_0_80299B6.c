@@ -2566,8 +2566,7 @@ static void operands_for_carry_overflow_battle_runNextPhase(bool carry, bool ove
 
 /* Start the next battle phase: snapshot the alive actor list and, if it is not empty,
  * update the HUD and reset BG2's horizontal scroll. Then advance the caller's step. */
-static NextPhaseResult run_next_phase(u32 phase_state, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static NextPhaseResult run_next_phase(u32 phase_state, Toolkit *toolkit) {
     NextPhaseResult result;
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 actor_count = battle_state->AliveActorTurnIndex;
@@ -2604,7 +2603,7 @@ static NextPhaseResult run_next_phase(u32 phase_state, u32 toolkit_addr) {
 
 /* battle_runNextPhase(r5 = phase state, r10 = toolkit) */
 Next battle_runNextPhase(void) {
-    NextPhaseResult result = run_next_phase(R5, R10);
+    NextPhaseResult result = run_next_phase(R5, G(Toolkit, R10));
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.r2;
@@ -8869,21 +8868,20 @@ Next getTable2036720EntryFields_802CE78(void) {
 
 /* Fill in the record belonging to the battle object's alliance (side) with
  * the four given values and a pointer back to the object. */
-static void set_alliance_record(u32 object_addr, u16 value0, u32 value4, u16 value2, u32 valueC) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void set_alliance_record(BattleObject *object, u16 value0, u32 value4, u16 value2, u32 valueC) {
     u32 record = A_unk_2036720 + (u32)object->Alliance * ALLIANCE_RECORD_SIZE;
 
     ST16(record + 0x0, value0);
     ST32(record + 0x4, value4);
     ST16(record + 0x2, value2);
-    ST32(record + 0x8, object_addr);
+    ST32(record + 0x8, (u32)(uintptr_t)object);
     ST32(record + 0xC, valueC);
 }
 
 /* battle_setAllianceRecord_802CE8A(r0 = battle object, r1, r2, r3, r4 = record values)
  * r5 is listed as an output, but the original restores it, so it stays untouched. */
 Next battle_setAllianceRecord_802CE8A(void) {
-    set_alliance_record(R0, R1, R2, R3, R4);
+    set_alliance_record(G(BattleObject, R0), R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 

@@ -8132,31 +8132,30 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_resetL
  * to 8 first. Then run the object's dispatch update in every phase.
  * The dispatch call leaves all result registers in place, so the adapter
  * writes no outputs of its own. */
-static void reset_linked_child_timers_and_update(u32 obj_addr, u32 r2, u32 r3, u32 r4,
+static void reset_linked_child_timers_and_update(BattleObject *obj, u32 r2, u32 r3, u32 r4,
                                                  u32 r6, u32 r7, u32 r8, u32 r9,
                                                  u32 r11, u32 r12) {
-    BattleObject *obj = G(BattleObject, obj_addr);
     if (obj->CurPhase == 0) {
-        ST32(obj_addr + (oBattleObject_ExtraVars + 8), 0);
+        ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8), 0);
 
-        u32 childA = LD32(obj_addr + (oBattleObject_ExtraVars + 0xC));
+        u32 childA = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0xC));
         if (childA != 0) {
             call_battle_ResetObjectTimerTo8_80C4072_battle_resetLinkedChildTimersAndUpdate(childA);
-            ST32(obj_addr + (oBattleObject_ExtraVars + 0xC), 0);
+            ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0xC), 0);
         }
 
-        u32 childB = LD32(obj_addr + (oBattleObject_ExtraVars + 4));
+        u32 childB = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4));
         if (childB != 0) {
             call_battle_ResetObjectTimerTo8_80C4072_battle_resetLinkedChildTimersAndUpdate(childB);
-            ST32(obj_addr + (oBattleObject_ExtraVars + 4), 0);
+            ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4), 0);
         }
     }
 
-    call_battle_objectUpdateDispatchPhase_80165C2_battle_resetLinkedChildTimersAndUpdate(r2, r3, r4, obj_addr, r6, r7, r8, r9, r11, r12);
+    call_battle_objectUpdateDispatchPhase_80165C2_battle_resetLinkedChildTimersAndUpdate(r2, r3, r4, (u32)(uintptr_t)obj, r6, r7, r8, r9, r11, r12);
 }
 
 Next battle_resetLinkedChildTimersAndUpdate(void) {
-    reset_linked_child_timers_and_update(R5, R2, R3, R4, R6, R7, R8, R9, R11, R12);
+    reset_linked_child_timers_and_update(G(BattleObject, R5), R2, R3, R4, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

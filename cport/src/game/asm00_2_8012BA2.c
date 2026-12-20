@@ -7534,14 +7534,12 @@ static void call_ai_table_handler(u32 target, u32 hit_elem, u32 battle_obj, u32 
 /* Dispatch the per-type AI step for a beast-transformation attack, then update the
  * sprite animation unless the AI-data flag bit 0x80000 says to skip it.
  * Out-of-range actor types clear flag 0x80 and return. */
-static void beast_transformation_ai_step(u32 battle_obj_addr, u32 attack_vars_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void beast_transformation_ai_step(BattleObject *battle_obj, AIAttackVars *attack_vars) {
     u32 alliance = battle_obj->Alliance;
     u32 actor_type = call_battle_ai_getActorInfo_801595E_battle_runBeastTransformationAction_8014A38(alliance).r0;
 
     if (actor_type < 1 || actor_type > 0x18) {
-        call_ClearAIDataUnk0x48Flag_battle_runBeastTransformationAction_8014A38(0x80, battle_obj_addr);
+        call_ClearAIDataUnk0x48Flag_battle_runBeastTransformationAction_8014A38(0x80, (u32)(uintptr_t)battle_obj);
         return;
     }
 
@@ -7550,7 +7548,7 @@ static void beast_transformation_ai_step(u32 battle_obj_addr, u32 attack_vars_ad
     if (actor_type >= 0x17) {
         table_base = A_off_8014AF0;
     } else if (actor_type >= 0x0D) {
-        u32 stat_val = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, battle_obj_addr).r0; /* asm: r5 stays the battle object (callee reads its Alliance); passing the alliance byte read the wrong navi's stat */
+        u32 stat_val = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, (u32)(uintptr_t)battle_obj).r0; /* asm: r5 stays the battle object (callee reads its Alliance); passing the alliance byte read the wrong navi's stat */
         table_base = ((s32)stat_val > 0x0A) ? A_off_8014B04 : A_off_8014ADC;
     } else if (actor_type >= 0x0B) {
         table_base = A_off_8014AC8;
@@ -7561,17 +7559,17 @@ static void beast_transformation_ai_step(u32 battle_obj_addr, u32 attack_vars_ad
     /* Index the table by hit element and call the selected handler */
     u32 hit_elem = attack_vars->HitElement;
     u32 target = LD32(table_base + hit_elem);
-    call_ai_table_handler(target, hit_elem, battle_obj_addr, attack_vars_addr);
+    call_ai_table_handler(target, hit_elem, (u32)(uintptr_t)battle_obj, (u32)(uintptr_t)attack_vars);
 
     /* After the step returns, refresh sprite animation if not suppressed */
-    u32 ai_flag = call_GetAIDataUnk0x48Flag(battle_obj_addr).r0;
+    u32 ai_flag = call_GetAIDataUnk0x48Flag((u32)(uintptr_t)battle_obj).r0;
     if (!(ai_flag & 0x80000))
-        call_battleObject_updateSpriteAnimIfChanged_801BCD0(battle_obj_addr);
+        call_battleObject_updateSpriteAnimIfChanged_801BCD0((u32)(uintptr_t)battle_obj);
 }
 
 /* r5 = battle object, r7 = AI attack vars -> r5 r8 r9 r10 r11 r12 (via callees) */
 Next battle_runBeastTransformationAction_8014A38(void) {
-    beast_transformation_ai_step(R5, R7);
+    beast_transformation_ai_step(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

@@ -10832,9 +10832,8 @@ static inline call_battle_render_setBlurAndAnimUpdate_804C478_result call_battle
 /* Does all of the work; r10 (toolkit pointer) is the only input the original
  * actually reads -- r5/r7 are only pushed/popped, never used before being
  * overwritten by the GFX queuer's results. */
-static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(u32 toolkit_addr)
+static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(Toolkit *toolkit)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Queue an 8-word-aligned tile transfer: the effect's GFX at BlurEffectGFX
      * is sent to VRAM at 0x600CB00, 0x4C0 bytes. The queuer leaves the affected
      * object pointer in r5 (and r7) behind, which the rest of the code uses. */
@@ -10861,7 +10860,7 @@ static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(
 /* battle_render_startBlurEffect_804C43C(r5, r7, r10 = toolkit, lr) -> r2 r8 r9 (left by the anim update) */
 Next battle_render_startBlurEffect_804C43C(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;  /* push {r4-r7} */
-    call_battle_render_setBlurAndAnimUpdate_804C478_result res = setup_battle_blur(R10);
+    call_battle_render_setBlurAndAnimUpdate_804C478_result res = setup_battle_blur(G(Toolkit, R10));
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;      /* pop {r4-r7} */
     R2 = res.r2, R8 = res.r8, R9 = res.r9;
     RETURN_TO_CALLER();

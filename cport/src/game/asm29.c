@@ -17538,8 +17538,7 @@ static u32 item_table_for(u32 kind) {
  * "item waiting" flag. Returns the final loop counter (4), since the
  * callers only see the flags of the loop's terminating comparison.
  */
-static u32 roll_random_drop(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 roll_random_drop(Toolkit *toolkit) {
     u32 rng = get_positive_rng();
     u32 chosen_state = 0;
     u32 chosen_item = 0;
@@ -17575,7 +17574,7 @@ static u32 roll_random_drop(u32 toolkit_addr) {
 
 /* battle_rollRandomItemDrops_80AA88C(r10 = toolkit) -> flags c/v from the loop exit compare */
 Next battle_rollRandomItemDrops_80AA88C(void) {
-    SET_FLAGS_CMP(roll_random_drop(R10), 4);
+    SET_FLAGS_CMP(roll_random_drop(G(Toolkit, R10)), 4);
     RETURN_TO_CALLER();
 }
 
@@ -17611,9 +17610,8 @@ typedef struct {
  * sp is the frame base the callee sees, so the argument copies land where the
  * original stores them. */
 static ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 pick_chip_attr_frame(u32 r0, u32 r1, u32 r2, u32 r3,
-                                           u32 r4, u32 r5, u32 battleCtx_addr,
+                                           u32 r4, u32 r5, Toolkit *battleCtx,
                                            u32 r7, u32 sp) {
-    Toolkit *battleCtx = G(Toolkit, battleCtx_addr);
     ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 out;
     u32 pickResult = 0;
     u32 bonus = 0;
@@ -17652,7 +17650,7 @@ Next battle_rollRewardAndBonus_80AA8E0(void) {
     /* register form: the callee reads its stack arguments through SP, so the caller's
      * 0x40-byte frame must be live (SP-relative) while the callee runs. */
     SP -= 0x40;
-    ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 res = pick_chip_attr_frame(R0, R1, R2, R3, R4, R5, R10, R7, SP);
+    ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 res = pick_chip_attr_frame(R0, R1, R2, R3, R4, R5, G(Toolkit, R10), R7, SP);
     SP += 0x40;
     R0 = res.r0;
     R1 = res.r1;

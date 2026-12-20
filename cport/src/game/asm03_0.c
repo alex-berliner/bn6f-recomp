@@ -3134,8 +3134,7 @@ static u32 spawn_batch_entry(u8 a, u8 b, u32 arg2) {
  * 0x44 frames remain, or on the B button at any point in that window.
  * Returns the value to leave in r3: the joypad pointer when it was read, otherwise
  * the last spawn call's leftover r3. */
-static u32 run_batch_and_wait(u32 script_pos, u32 owner, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 run_batch_and_wait(u32 script_pos, u32 owner, Toolkit *toolkit) {
     u32 pos = script_pos + 1;  /* skip the byte in front of the first entry */
     u32 leftover_r3;
 
@@ -3171,7 +3170,7 @@ static u32 run_batch_and_wait(u32 script_pos, u32 owner, u32 toolkit_addr) {
 /* battle_runScriptBatchAndWait_8027332(r4 = entry-list position, r5 = owning object, r10 = toolkit).
  * r2 keeps whatever the last spawn call left there; r5/r6/r10 are untouched. */
 Next battle_runScriptBatchAndWait_8027332(void) {
-    R3 = run_batch_and_wait(R4, R5, R10);
+    R3 = run_batch_and_wait(R4, R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
