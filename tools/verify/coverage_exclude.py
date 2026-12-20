@@ -390,7 +390,7 @@ def main():
         hand = {int(l.split("\t")[0], 16) for l in keep}
         for a, f, n, via in rows:
             if a in hand:
-                continue                 # already excluded by a hand-curated line (link, gregar)
+                continue                 # already excluded by a hand-curated line (link, wireless, gregar)
             how = ("no bl/b to it, no pointer to it or into it in the ROM outside its own literals, no fallthrough"
                    " into it, no source mention" if not via
                    else "its only referrers are unused: " + ", ".join(via))

@@ -1322,7 +1322,7 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 Dead code (user, 2026-12-20): the 1,160 functions symbols/coverage-exclude.tsv marks unused (278), unreachable (592) or
 Gregar-only (290) can never run, so no test can check them. Their level 3 is the interface only: typed C (a typed
 function with a signature behind a thin adapter) counts as idiomatic whatever its body (`north_star.dead_code()`).
-Link cable functions (482) stay live code. Repro: `python3 -c "import sys; sys.path[:0]=['tools','tools/verify',
+Link functions stay live code (482 then; 391 since the wireless split below). Repro: `python3 -c "import sys; sys.path[:0]=['tools','tools/verify',
 'tools/convert']; import north_star; print(len(north_star.dead_code()))"` prints 1160.
 
 Dead-code interfaces (2026-12-20, no model calls): `python3 tools/dead_interface.py --install` gave 1,150 of the 1,158
@@ -1333,6 +1333,15 @@ whose result is r0 when the contract lists r0, and the thin adapter, which retur
 cpu.ret. Behaviour is unchanged: the body runs on the same guest state. Left: 6 units with more than one entry and 2
 that read arguments from the caller's stack frame. North star 52.2% -> 56.4% (C 46.7% -> 55.1%); suite dead-0-804 on the spare: 123 of 123 routes.
 Repro: `python3 tools/dead_interface.py --dry` prints "the scheme handles 0; left 8".
+
+North star scope (user, 2026-12-20): wireless-adapter code is out of scope. 91 of the 482 `link` lines of
+symbols/coverage-exclude.tsv are now class `wireless` (only a GBA wireless adapter session runs them; method and
+groups: docs/reviews/never-run-roots.md, "Wireless-only link functions"). Their 91 lifted units count in neither half
+(`north_star.out_of_scope()`); they stay in the refactor work, and link cable code still counts. North star 56.45% ->
+56.64% from the scope alone (symbols 57.78 -> 57.79, C 55.12 -> 55.49; rows 2026-12-20 09:09 and 09:11 of
+build/north-star-levels.tsv). Repro: `python3 tools/wireless_reach.py --check` prints "0 lines whose class and verdict
+disagree"; `python3 -c "import sys; sys.path[:0]=['tools']; import north_star; print(len(north_star.out_of_scope()))"`
+prints 91.
 
 - **Goal of 2026-12-19 (start 50.7%: symbols 57.1%, C 44.3%; target 51.5%; deadline the weekly reset 2026-12-22
   02:00):** the north star reached 51.5% at 2026-12-19 16:37, row `2026-12-19 16:37  51.54  57.78  45.30` of

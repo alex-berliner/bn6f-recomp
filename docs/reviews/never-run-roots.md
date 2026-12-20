@@ -1339,3 +1339,34 @@ battleObject_runAIScript_802DE5C sites).
 - battleObject_applyHPAndHandleSpecial_800E2FC (4): needs the opponent's AntiRecv (0xBD) armed while an enemy recovers HP.
 
 Last updated: 2026-12-06 12:15 EST
+
+## Wireless-only link functions (2026-12-20)
+
+User, 2026-12-20: code only the GBA wireless adapter (RFU) runs stays in the refactor work but leaves the north star;
+link cable code still counts. 91 of the 482 `link` lines are now class `wireless` in symbols/coverage-exclude.tsv.
+
+- **Method.** `tools/wireless_reach.py` walks the referrer graph of tools/never_run_roots.py forward from every function
+  an execution map enters (routes and the cable sessions of tools/traces/links.tsv), passing through link-excluded
+  functions, once as is and once with the wireless gates cut. A function is wireless-only when run code reaches it only
+  through a gate. The gates are the proofs above: the wireless session of sub_8129FE0 (off_8129FF4 +8..+0x10, group 4
+  of "Proofs (2026-12-05)"), save callback state 8 ("Menu pass w4m"), main subsystem 0x18 ("Wireless lobby, AI 0x17
+  action 0xE, HUD bits"), eStruct200BC30 modes 4, 8 and 0xC ("RFU session modes"), GUI types 6-8 and 0x21, and battle
+  mode 1 (HUD bit 5, site 0x0800B1CC: "Battle setting gates").
+- **Wireless (91).** The wireless connect-screen session (35), GUI types 6-8 of subsystem 0x18 (20), GUI type 0x21 (11),
+  the RFU helpers of modes 4 and 8 (10), HUD bit 5 (6), and 9 single functions under subsystem 0x18, the lobby or the
+  RFU state machines (sub_80134C8, init_tableEntry, sub_81291D8, sub_813D5C8, sub_813D750, rfu_setFlag10h, sub_813D924,
+  rfu_endConnection, sprite_setCoordinatesIfActive). sprite_setCoordinatesIfActive's line named the 0x1E/0x1F handlers,
+  but its only callers are gui_initSpriteWithPosition (type 0x21) and sub_81327B0 (under sub_812A1C4 of the wireless
+  session): `python3 tools/rom_refs.py 0x0811AE5C`.
+- **Still `link` (391).** Every other line has a path from run code that avoids the gates: the PET Network (Comm)
+  states 0x10-0x48 and the GUI types they spawn (0x1E, 0x1F, 0x20/0x27, 0x26) follow a made connection of either kind,
+  and the battle gates (effect bit 8, flag 0x40, AIData Unk48, custom screen 0x40, HUD bits 0xB and 0x13-0x15, entity
+  kind 9, navi 0xB) hold in a cable link battle too. No entered function is wireless.
+- **Undecided.** The connected Comm states may hold code only a wireless session runs (rfu_finishCommScreenStep, for
+  one), but nothing above proves which states a cable session skips; they stay `link` until a cable session enters them
+  or a proof splits them.
+
+Reproduce: `python3 tools/wireless_reach.py --check` prints "0 lines whose class and verdict disagree";
+`python3 tools/wireless_reach.py | awk -F'\t' '{print $4}' | sort | uniq -c` gives the verdicts.
+
+Last updated: 2026-12-20 09:10 EST

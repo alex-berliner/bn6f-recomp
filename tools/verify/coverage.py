@@ -13,7 +13,7 @@
       ./wf intervene and ./wf scenario map); only routes listed in tools/traces/routes.tsv count, and
       a map that does not cover its whole route is left out (as intervene does). --spare first copies
       the spare box's maps into build/intervene/exec-maps-spare and reads those. Functions listed in
-      symbols/coverage-exclude.tsv (link cable, Gregar-only and other code a single Falzar player
+      symbols/coverage-exclude.tsv (link cable, wireless adapter, Gregar-only and other code a single Falzar player
       cannot reach, each with its reason) are left out of the target. --by-route also prints, per
       route, the target functions only that route enters; --list writes the never-run target
       functions (address, file, name).

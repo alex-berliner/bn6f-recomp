@@ -77,7 +77,7 @@ def lifted_blocks() -> dict[str, tuple[str, str]]:
 
 
 def exclude_classes() -> dict[int, str]:
-    """Start address -> the coverage-exclude class (unused, unreachable, gregar, link)."""
+    """Start address -> the coverage-exclude class (unused, unreachable, gregar, link, wireless)."""
     out: dict[int, str] = {}
     for line in open(os.path.join(ROOT, "symbols", "coverage-exclude.tsv")):
         if line.strip() and not line.startswith("#"):

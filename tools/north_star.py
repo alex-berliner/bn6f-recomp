@@ -29,6 +29,10 @@ Gregar-only can never run, so it cannot be tested and its body does not matter. 
 only: once it is typed C (a typed function with a signature behind a thin adapter, so any caller could call it
 directly) it counts as idiomatic, whatever its body. dead_code() lists these units. Link cable code counts as
 live code.
+
+Wireless-adapter code is out of scope (user, 2026-12-20): a lifted unit that symbols/coverage-exclude.tsv marks
+wireless (only a GBA wireless adapter session runs it; tools/wireless_reach.py) counts in neither half. It stays
+in the refactor work; it just does not move the north star. out_of_scope() lists these units.
 The overall percentage is the mean of the two halves. The earlier measure (a symbol done when named with
 an entry, C done when typed) is printed as "before levels" and kept in build/north-star.tsv's columns.
 """
@@ -61,20 +65,33 @@ C_LEVELS = ("lifted only", "register form", "typed", "idiomatic")
 
 
 DEAD = ("unused", "unreachable", "gregar")
+OUT_OF_SCOPE = ("wireless",)
+
+
+def units_of_class(classes: tuple[str, ...]) -> set[str]:
+    """Lifted units that start at a symbols/coverage-exclude.tsv function whose class is in CLASSES. Matched by
+    address, so a rename since the file was written does not matter."""
+    by_start = {lo & ~1: n for n, (lo, _hi) in funcindex.unit_ranges(funcindex.LIFTED_DIR).items()}
+    out = set()
+    for line in (ROOT / "symbols/coverage-exclude.tsv").read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            addr, _name, reason = line.split("\t", 2)
+            if reason.split(":", 1)[0].strip() in classes and (int(addr, 16) & ~1) in by_start:
+                out.add(by_start[int(addr, 16) & ~1])
+    return out
+
+
+def out_of_scope() -> set[str]:
+    """Lifted units whose coverage-exclude class is wireless: code only a GBA wireless adapter session runs. They
+    count in neither half (user, 2026-12-20)."""
+    return units_of_class(OUT_OF_SCOPE)
 
 
 def dead_code() -> set[str]:
     """Lifted units that start at a symbols/coverage-exclude.tsv function whose class is unused, unreachable or
     gregar: code no single Falzar player can run (user, 2026-12-20). Matched by address, so a rename since the
     file was written does not matter."""
-    by_start = {lo & ~1: n for n, (lo, _hi) in funcindex.unit_ranges(funcindex.LIFTED_DIR).items()}
-    out = set()
-    for line in (ROOT / "symbols/coverage-exclude.tsv").read_text().splitlines():
-        if line.strip() and not line.startswith("#"):
-            addr, _name, reason = line.split("\t", 2)
-            if reason.split(":", 1)[0].strip() in DEAD and (int(addr, 16) & ~1) in by_start:
-                out.add(by_start[int(addr, 16) & ~1])
-    return out
+    return units_of_class(DEAD)
 
 
 def statuses() -> dict[str, str]:
@@ -120,7 +137,8 @@ def symbols() -> tuple[dict[str, Counter], float]:
     """Per kind (functions, struct fields, data labels): how many items sit at each level 0 to 3; and the earlier
     measure for comparison (a function done when named with an entry, a field or label when named)."""
     st = statuses()
-    units = funcindex.unit_ranges(funcindex.LIFTED_DIR)
+    gone = out_of_scope()
+    units = [n for n in funcindex.unit_ranges(funcindex.LIFTED_DIR) if n not in gone]
     fields = [m[1] for p in sorted((ROOT / "bn6f/include/structs").glob("*.inc"))
               for m in FIELD.finditer(p.read_text(errors="replace"))]
     labels = {m[1] for p in sorted(set((ROOT / "bn6f/data").rglob("*.s")))
@@ -579,8 +597,9 @@ def idiomatic_without_casts(name: str) -> bool:
 
 
 def conversion() -> Counter:
-    """How many lifted functions sit at each C level 0 to 3."""
-    units = funcindex.unit_ranges(funcindex.LIFTED_DIR)
+    """How many lifted functions sit at each C level 0 to 3 (wireless units left out: out_of_scope())."""
+    gone = out_of_scope()
+    units = [n for n in funcindex.unit_ranges(funcindex.LIFTED_DIR) if n not in gone]
     readable = set(funcindex.readable_functions(funcindex.GAME_DIR))
     kinds = project_stats.lint_kinds()
     import cast_pass
