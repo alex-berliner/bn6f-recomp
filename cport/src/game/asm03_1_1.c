@@ -2232,8 +2232,7 @@ static inline call_sub_8123360_result call_sub_8123360(void) {
 /* Run the chatbox script for the current state, chosen by the main jumptable index.
  * Returns r4 unchanged: the original restores r4 with pop {r4-r7,pc}, and the
  * folder lookup clobbers it, so the adapter writes the entry value back. */
-static u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, Toolkit *toolkit) {
     u8 state = LD8(toolkit->MainJumptableIndexPtr);
 
     if (state == 0x28 || state == 0x30) {
@@ -2254,7 +2253,7 @@ static u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, u32 toolk
 /* chatbox_dispatchNetworkScript_803BB2C: picks and runs the chatbox script. The callee wrappers leave
  * r0-r3 and the flags, so only r4 needs writing back. */
 Next chatbox_dispatchNetworkScript_803BB2C(void) {
-    R4 = run_chatbox_script_for_state(R0, R4, R5, R10);
+    R4 = run_chatbox_script_for_state(R0, R4, R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

@@ -124056,8 +124056,7 @@ static inline call_object_updateSprite_result_chargeShotChargeObject_update_80E0
 #define OBJECT_FLAG_ACTIVE 0x02u   /* bit 1 of oObjectHeader_Flags, cleared when the charge stops */
 
 /* Sets or clears OBJECT_FLAG_ACTIVE in the object's header flags. */
-static void set_object_active_flag(u32 obj_addr, bool on) {
-    ObjectHeader *obj = G(ObjectHeader, obj_addr);
+static void set_object_active_flag(ObjectHeader *obj, bool on) {
     u8 flags = obj->Flags;
     if (on)
         flags |= OBJECT_FLAG_ACTIVE;
@@ -124076,7 +124075,7 @@ static void charge_shot_charge_object_update(u32 obj_addr) {
         /* Game is paused: stop the charge if the power attack button is not held. */
         u32 ai_data = source->AIDataPtr;
         if (G(AIData, ai_data)->PwrAtkButton == 0)
-            set_object_active_flag(obj_addr, false);
+            set_object_active_flag(G(ObjectHeader, obj_addr), false);
         return;
     }
 
@@ -124089,19 +124088,19 @@ static void charge_shot_charge_object_update(u32 obj_addr) {
 
     /* Stay active only while the source's alliance has a player, a target
      * is recorded in ExtraVars+4, and the source stands on a valid panel. */
-    set_object_active_flag(obj_addr, true);
+    set_object_active_flag(G(ObjectHeader, obj_addr), true);
     u32 player = call_battle_findPlayerByAlliance_800EB6C_chargeShotChargeObject_update_80E0E20(source->Alliance).r0;
     if (player == 0) {
-        set_object_active_flag(obj_addr, false);
+        set_object_active_flag(G(ObjectHeader, obj_addr), false);
     } else {
-        set_object_active_flag(obj_addr, true);
+        set_object_active_flag(G(ObjectHeader, obj_addr), true);
         if (LD32(obj_addr + oBattleObject_ExtraVars + 4) == 0) {
-            set_object_active_flag(obj_addr, false);
+            set_object_active_flag(G(ObjectHeader, obj_addr), false);
         } else {
-            set_object_active_flag(obj_addr, true);
+            set_object_active_flag(G(ObjectHeader, obj_addr), true);
             if (call_object_isValidPanel_chargeShotChargeObject_update_80E0E20(source->PanelX,
                                          source->PanelY).z)
-                set_object_active_flag(obj_addr, false);
+                set_object_active_flag(G(ObjectHeader, obj_addr), false);
         }
     }
 
@@ -124109,11 +124108,11 @@ static void charge_shot_charge_object_update(u32 obj_addr) {
     u32 ai_data = source->AIDataPtr;
     u32 button = G(AIData, ai_data)->PwrAtkButton;
     if (button == 0) {
-        set_object_active_flag(obj_addr, false);
+        set_object_active_flag(G(ObjectHeader, obj_addr), false);
     } else if (button != 2) {
         /* Button 1 (or any other value): stop if the alliance is inverted. */
         if (call_battle_networkInvert(source->Alliance).r0 != 0)
-            set_object_active_flag(obj_addr, false);
+            set_object_active_flag(G(ObjectHeader, obj_addr), false);
     }
 
     call_battle_setExtraAnimState_80E0F2E(button, obj_addr);
@@ -124124,7 +124123,7 @@ static void charge_shot_charge_object_update(u32 obj_addr) {
     ST32(obj_addr + oBattleObject_ExtraVars + 0x14, power_state);
     obj->CurAnim = power_state;
     if (power_state == 0)
-        set_object_active_flag(obj_addr, false);
+        set_object_active_flag(G(ObjectHeader, obj_addr), false);
 
     call_battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E(obj_addr);
 
