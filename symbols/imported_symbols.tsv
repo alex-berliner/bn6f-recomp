@@ -12416,10 +12416,10 @@
 0x0813188C	thumb	battleObject_setFlag40AndDispatchUpdate
 0x081318B0	thumb	link_resetOrWaitAndSwitchState_81318B0
 0x08131C04	thumb	e_linkDispatchSubStateTick_8131C04
-0x08131C2C	thumb	sub_8131C2C
+0x08131C2C	thumb	e_linkShuffleRowPointerTable_8131C2C
 0x08131CAC	thumb	rng_pickRandomRecordSetA_8131CAC
 0x08131D80	thumb	rng_pickRandomRecordSetB_8131D80
-0x08131E70	thumb	sub_8131E70
+0x08131E70	thumb	e_linkFillThreeRandomRows_8131E70
 0x08131EB0	thumb	sub_8131EB0
 0x08131EE4	thumb	t3_remapIdsViaLookupTable
 0x08131F20	thumb	linkScene_dispatchStateHandler_8131F20
