@@ -20849,19 +20849,18 @@ static inline call_spawnIllusionObject_80E33FA_result call_spawnIllusionObject_8
 
 /* Spawn a flip illusion at the given object's position. The flip state
  * from object_getFlip goes into the top byte of the spawn word. */
-static u32 spawn_flip_illusion_at_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 flip = call_object_getFlip(object_addr).r0;
+static u32 spawn_flip_illusion_at_object(BattleObject *object) {
+    u32 flip = call_object_getFlip((u32)(uintptr_t)object).r0;
     u32 spawn_word = (flip << 24) | ILLUSION_SPAWN_FLIP_TAG;
 
-    u32 x = LD32(object_addr + oBattleObject_X);
-    u32 y = LD32(object_addr + oBattleObject_Y);
-    u32 z = LD32(object_addr + oBattleObject_Z);
+    u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X);
+    u32 y = LD32((u32)(uintptr_t)object + oBattleObject_Y);
+    u32 z = LD32((u32)(uintptr_t)object + oBattleObject_Z);
 
-    call_spawnIllusionObject_80E33FA(x, y, z, spawn_word, object_addr,
+    call_spawnIllusionObject_80E33FA(x, y, z, spawn_word, (u32)(uintptr_t)object,
                                      ILLUSION_SPAWN_R6_PARAM,
                                      ILLUSION_SPAWN_R7_PARAM);
-    return object_addr;
+    return (u32)(uintptr_t)object;
 }
 
 /* battle_spawnFlipIllusionAtObject(r5 = object) -> r5 (unchanged).
@@ -20872,7 +20871,7 @@ Next battle_spawnFlipIllusionAtObject(void) {
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
 
-    R5 = spawn_flip_illusion_at_object(R5);
+    R5 = spawn_flip_illusion_at_object(G(BattleObject, R5));
 
     R4 = saved_r4;
     R6 = saved_r6;

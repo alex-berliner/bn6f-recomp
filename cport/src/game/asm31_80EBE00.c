@@ -53996,10 +53996,9 @@ typedef struct {
 
 /* If the panel one step ahead of the object (along its enemy direction) is solid,
  * spawn a blocking collision region there. r4, r6 and r7 come back unchanged. */
-static BlockerResult spawnBlockerIfPanelAheadSolid(u32 object_addr, u32 r4, u32 r6, u32 r7) {
-    BattleObject *object = G(BattleObject, object_addr);
+static BlockerResult spawnBlockerIfPanelAheadSolid(BattleObject *object, u32 r4, u32 r6, u32 r7) {
     BlockerResult res;
-    u32 direction = call_object_getEnemyDirection_battle_spawnBlockerIfPanelAheadSolid(object_addr).r0;
+    u32 direction = call_object_getEnemyDirection_battle_spawnBlockerIfPanelAheadSolid((u32)(uintptr_t)object).r0;
     u32 targetX = direction + (u32)object->PanelX;
     u32 panelY = object->PanelY;
 
@@ -54013,7 +54012,7 @@ static BlockerResult spawnBlockerIfPanelAheadSolid(u32 object_addr, u32 r4, u32 
     }
 
     res.r1 = call_object_spawnCollisionRegion_battle_spawnBlockerIfPanelAheadSolid(targetX, panelY, 0, 0, BLOCKER_REGION_PARAMS,
-                                              object_addr,
+                                              (u32)(uintptr_t)object,
                                               object->DamageAndStaminaDamageCounterDisabler,
                                               BLOCKER_REGION_KIND).r1;
     return res;
@@ -54022,7 +54021,7 @@ static BlockerResult spawnBlockerIfPanelAheadSolid(u32 object_addr, u32 r4, u32 
 /* 080F7520: sub entry point. Inputs: r5 (object). r2, r3, r5 and the flags are left
  * by the callees, as in the original. */
 Next battle_spawnBlockerIfPanelAheadSolid(void) {
-    BlockerResult res = spawnBlockerIfPanelAheadSolid(R5, R4, R6, R7);
+    BlockerResult res = spawnBlockerIfPanelAheadSolid(G(BattleObject, R5), R4, R6, R7);
     R1 = res.r1;
     R4 = res.r4;
     R6 = res.r6;
@@ -99268,8 +99267,7 @@ static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnAlliancePanelEff
  * The first coordinate pair comes from a table indexed by the object's alliance,
  * and the effect parameter combines the alliance with a per-panel table byte.
  * The spawn call leaves its result registers (r3, r5, r7) as the original does. */
-static void spawn_alliance_panel_effect(u32 panel_number, u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static void spawn_alliance_panel_effect(u32 panel_number, BattleObject *battle_object) {
     u32 panel_index = panel_number - 1;
 
     u32 alliance = battle_object->Alliance;
@@ -99292,7 +99290,7 @@ static void spawn_alliance_panel_effect(u32 panel_number, u32 battle_object_addr
 Next battle_spawnAlliancePanelEffect(void) {
     /* The original pushes and pops r4; the spawn wrapper overwrites it, so restore it. */
     u32 saved_r4 = R4;
-    spawn_alliance_panel_effect(R0, R5);
+    spawn_alliance_panel_effect(R0, G(BattleObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -124549,12 +124547,11 @@ static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnEffectAtFrontPan
 }
 
 /* Spawn the selected effect one panel ahead, facing the same way as the object. */
-static void spawn_effect_at_front_panel(u32 effectIndex, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void spawn_effect_at_front_panel(u32 effectIndex, BattleObject *object) {
     u32 effect = LD8(A_dword_8108E94 + effectIndex);
-    effect += call_object_getFlip_battle_spawnEffectAtFrontPanel(object_addr).r0 << 8;
+    effect += call_object_getFlip_battle_spawnEffectAtFrontPanel((u32)(uintptr_t)object).r0 << 8;
 
-    u32 direction = call_object_getFrontDirection_battle_spawnEffectAtFrontPanel(object_addr).r0;
+    u32 direction = call_object_getFrontDirection_battle_spawnEffectAtFrontPanel((u32)(uintptr_t)object).r0;
     u32 panelX = (u32)object->PanelX + direction;
     u32 panelY = object->PanelY;
     call_object_getCoordinatesForPanels_result_battle_spawnEffectAtFrontPanel position =
@@ -124566,7 +124563,7 @@ static void spawn_effect_at_front_panel(u32 effectIndex, u32 object_addr) {
 
 Next battle_spawnEffectAtFrontPanel(void) {
     u32 savedR4 = R4;
-    spawn_effect_at_front_panel(R0, R5);
+    spawn_effect_at_front_panel(R0, G(BattleObject, R5));
     R4 = savedR4;
     RETURN_TO_CALLER();
 }
@@ -124597,22 +124594,20 @@ static inline call_object_spawnCollisionRegion_result_battle_spawnFrontPanelHitR
 }
 
 /* Spawn a hit region on the panel directly in front of the attacker. */
-static void spawn_front_panel_hit_region(u32 attacker_addr, u32 attackVars_addr) {
-    BattleObject *attacker = G(BattleObject, attacker_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    u32 direction = call_object_getFrontDirection_battle_spawnFrontPanelHitRegion_8108E98(attacker_addr).r0;
+static void spawn_front_panel_hit_region(BattleObject *attacker, AIAttackVars *attackVars) {
+    u32 direction = call_object_getFrontDirection_battle_spawnFrontPanelHitRegion_8108E98((u32)(uintptr_t)attacker).r0;
     u32 panelX = (u32)attacker->PanelX + direction;
     u32 panelY = attacker->PanelY;
     u8 initFlag = attackVars->InitFlag;
-    u32 damage = LD32(attackVars_addr + oAIAttackVars_Damage);
+    u32 damage = LD32((u32)(uintptr_t)attackVars + oAIAttackVars_Damage);
 
     call_object_spawnCollisionRegion_battle_spawnFrontPanelHitRegion_8108E98(panelX, panelY, initFlag, 0,
-                                     0x405FF02, attacker_addr, damage, 0x1001);
+                                     0x405FF02, (u32)(uintptr_t)attacker, damage, 0x1001);
 }
 
 Next battle_spawnFrontPanelHitRegion_8108E98(void) {
     u32 savedR4 = R4, savedR6 = R6, attackVars = R7;
-    spawn_front_panel_hit_region(R5, attackVars);
+    spawn_front_panel_hit_region(G(BattleObject, R5), G(AIAttackVars, attackVars));
     R4 = savedR4;
     R6 = savedR6;
     R7 = attackVars;
@@ -134780,19 +134775,18 @@ typedef struct {
     u32 r7;       /* r7 out - entry value (the 0x4600 constant lives only inside the call) */
 } CollisionRegionSpawn;
 
-static CollisionRegionSpawn spawn_collision_region_for_object(u32 object_addr,
+static CollisionRegionSpawn spawn_collision_region_for_object(BattleObject *object,
                                                               u32 savedR4,
                                                               u32 savedR6,
                                                               u32 savedR7)
 {
-    BattleObject *object = G(BattleObject, object_addr);
     /* Panel position of the object the region is spawned for. */
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
 
     call_object_spawnCollisionRegion_result_sub_810C14A spawned =
         call_object_spawnCollisionRegion_sub_810C14A(panelX, panelY, 5, 0,
-                                         0x3205FF83, object_addr, 0, 0x4600);
+                                         0x3205FF83, (u32)(uintptr_t)object, 0, 0x4600);
 
     CollisionRegionSpawn out;
     out.object = spawned.r5;
@@ -134804,7 +134798,7 @@ static CollisionRegionSpawn spawn_collision_region_for_object(u32 object_addr,
 
 /* battle_spawnCollisionRegionAtObjectPanel_810C14A(r5 = object) -> r5 = updated object, r7 unchanged (r4/r6 preserved) */
 Next battle_spawnCollisionRegionAtObjectPanel_810C14A(void) {
-    CollisionRegionSpawn out = spawn_collision_region_for_object(R5, R4, R6, R7);
+    CollisionRegionSpawn out = spawn_collision_region_for_object(G(BattleObject, R5), R4, R6, R7);
     R4 = out.r4;
     R5 = out.object;
     R6 = out.r6;

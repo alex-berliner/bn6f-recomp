@@ -1139,19 +1139,18 @@ static inline call_battle_spawnExtraVarsObject_result_sub_80B8564 call_battle_sp
  * object at the target panel. Nothing happens if the object already stands in the
  * far column of the opposing side. Returns what the last spawn leaves in r3, or
  * r3 unchanged when nothing is spawned. */
-static u32 spawn_dimming_attack(u32 obj_addr, u32 r3) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 spawn_dimming_attack(BattleObject *obj, u32 r3) {
     u32 farColumn = (obj->Alliance ^ 1) * 5 + 1;
     if (farColumn == obj->PanelX)
         return r3;
 
-    call_sub_80B84A4_result panel = call_sub_80B84A4(obj_addr);    /* r0 = panel X, r1 = panel Y */
+    call_sub_80B84A4_result panel = call_sub_80B84A4((u32)(uintptr_t)obj);    /* r0 = panel X, r1 = panel Y */
     u32 damage = obj->DamageAndStaminaDamageCounterDisabler;
 
     /* two collision regions on the same panel, differing only in their parameters */
     call_object_spawnDimmingCollisionRegion_result_sub_80B8564 first =
         call_object_spawnDimmingCollisionRegion_sub_80B8564(panel.r0, panel.r1, 0, REGION_HALF_WORD_ARG,
-                                                REGION_PARAMS_FIRST, obj_addr, damage, 3);
+                                                REGION_PARAMS_FIRST, (u32)(uintptr_t)obj, damage, 3);
     call_object_spawnDimmingCollisionRegion_result_sub_80B8564 second =
         call_object_spawnDimmingCollisionRegion_sub_80B8564(panel.r0, panel.r1, 0, REGION_HALF_WORD_ARG,
                                                 REGION_PARAMS_SECOND, first.r5, first.r6, first.r7);
@@ -1173,7 +1172,7 @@ static u32 spawn_dimming_attack(u32 obj_addr, u32 r3) {
 /* battle_spawnDimmingAttackAtTarget_80B8564(r5 = battle object) -> r3; r4, r6 and r7 are preserved */
 Next battle_spawnDimmingAttackAtTarget_80B8564(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    R3 = spawn_dimming_attack(R5, R3);
+    R3 = spawn_dimming_attack(G(BattleObject, R5), R3);
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -2992,9 +2991,8 @@ static void flags_to_compare(bool carry, bool overflow, ElemProjResult *result) 
 }
 
 /* Store the next delay and advance the object to the following phase. */
-static void finish_projectile_phase(u32 obj_addr, u32 delay, bool carry, bool overflow,
+static void finish_projectile_phase(BattleObject *obj, u32 delay, bool carry, bool overflow,
                                     ElemProjResult *result) {
-    BattleObject *obj = G(BattleObject, obj_addr);
     obj->Timer = delay;
     obj->CurPhaseAndPhaseInitialized = ELEMPROJ_NEXT_PHASE;
     result->r0 = ELEMPROJ_NEXT_PHASE;
@@ -3004,8 +3002,7 @@ static void finish_projectile_phase(u32 obj_addr, u32 delay, bool carry, bool ov
 
 /* Wind up, then fire an elemental projectile in front of the object.
  * r3 and r4 are passed through to the spawned object. */
-static ElemProjResult spawn_elemental_projectile_forward(u32 r1, u32 r3, u32 r4, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static ElemProjResult spawn_elemental_projectile_forward(u32 r1, u32 r3, u32 r4, BattleObject *obj) {
     ElemProjResult result;
     result.r1 = r1;
 
@@ -3021,7 +3018,7 @@ static ElemProjResult spawn_elemental_projectile_forward(u32 r1, u32 r3, u32 r4,
         if (!(panel.r0 & ELEMPROJ_PANEL_FLAG)) {
             /* panel check failed: give up on the shot */
             result.r1 = ELEMPROJ_PANEL_FLAG;
-            finish_projectile_phase(obj_addr, ELEMPROJ_ABORT_TICKS, panel.c, panel.v, &result);
+            finish_projectile_phase(obj, ELEMPROJ_ABORT_TICKS, panel.c, panel.v, &result);
             return result;
         }
 
@@ -3042,25 +3039,25 @@ static ElemProjResult spawn_elemental_projectile_forward(u32 r1, u32 r3, u32 r4,
     }
 
     /* timer expired: spawn the projectile some distance ahead */
-    u32 direction = call_object_getFrontDirection_battle_spawnElementalProjectileForward(obj_addr).r0;
-    u32 x = ((direction * ELEMPROJ_SPAWN_DISTANCE) << 16) + LD32(obj_addr + oBattleObject_X);
-    u32 y = LD32(obj_addr + oBattleObject_Y);
+    u32 direction = call_object_getFrontDirection_battle_spawnElementalProjectileForward((u32)(uintptr_t)obj).r0;
+    u32 x = ((direction * ELEMPROJ_SPAWN_DISTANCE) << 16) + LD32((u32)(uintptr_t)obj + oBattleObject_X);
+    u32 y = LD32((u32)(uintptr_t)obj + oBattleObject_Y);
     u32 element = obj->Element;
     u32 damage = obj->DamageAndStaminaDamageCounterDisabler;
 
     call_battle_spawnTypeB2Object_result spawned =
-        call_battle_spawnTypeB2Object(x, y, element, r3, r4, obj_addr, damage);
+        call_battle_spawnTypeB2Object(x, y, element, r3, r4, (u32)(uintptr_t)obj, damage);
     call_PlaySoundEffect_result_battle_spawnElementalProjectileForward sound = call_PlaySoundEffect_battle_spawnElementalProjectileForward(ELEMPROJ_SPAWN_SOUND, spawned.r2);
 
     result.r1 = sound.r1;
-    finish_projectile_phase(obj_addr, ELEMPROJ_RECOVER_TICKS, sound.c, sound.v, &result);
+    finish_projectile_phase(obj, ELEMPROJ_RECOVER_TICKS, sound.c, sound.v, &result);
     return result;
 }
 
 /* battle_spawnElementalProjectileForward(r3, r4 = spawn parameters, r5 = battle object) */
 Next battle_spawnElementalProjectileForward(void) {
     u32 saved_r6 = R6;
-    ElemProjResult result = spawn_elemental_projectile_forward(R1, R3, R4, R5);
+    ElemProjResult result = spawn_elemental_projectile_forward(R1, R3, R4, G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;
     R6 = saved_r6;
@@ -36443,9 +36440,8 @@ typedef struct {
  * The child takes the parent's alliance and facing. If `spawnedFlagPtr` is not
  * null, the byte it points to is set to 1 once the child exists. */
 static ChildSpawnResult spawn_child_object_at_panel(u32 panelX, u32 panelY, u32 element,
-                                                    u32 z, u32 params, u32 parent_addr,
+                                                    u32 z, u32 params, BattleObject *parent,
                                                     u32 damage, u32 spawnedFlagPtr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
     ChildSpawnResult result;
     u32 child;
     u32 headerFlags;
@@ -36455,7 +36451,7 @@ static ChildSpawnResult spawn_child_object_at_panel(u32 panelX, u32 panelY, u32 
 
     result.object = child;
     result.element = element;
-    result.parent = parent_addr;
+    result.parent = (u32)(uintptr_t)parent;
 
     if (child == 0) {
         result.r1 = panelX;
@@ -36468,7 +36464,7 @@ static ChildSpawnResult spawn_child_object_at_panel(u32 panelX, u32 panelY, u32 
     G(BattleObject, child)->PanelY = panelY;
     G(BattleObject, child)->Element = element;
     G(BattleObject, child)->DamageAndStaminaDamageCounterDisabler = damage;
-    G(BattleObject, child)->RelatedObject1Ptr = parent_addr;
+    G(BattleObject, child)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
     ST32(child + (oBattleObject_ExtraVars + 4), spawnedFlagPtr);
     if (spawnedFlagPtr != 0)
         ST8(spawnedFlagPtr, 1);
@@ -36487,7 +36483,7 @@ static ChildSpawnResult spawn_child_object_at_panel(u32 panelX, u32 panelY, u32 
 /* battle_spawnChildObjectAtPanel(r0 = panel X, r1 = panel Y, r2 = element, r3 = z,
  * r4 = spawn params, r5 = parent, r6 = damage, r7 = spawned-flag pointer) -> r0 = child */
 Next battle_spawnChildObjectAtPanel(void) {
-    ChildSpawnResult result = spawn_child_object_at_panel(R0, R1, R2, R3, R4, R5, R6, R7);
+    ChildSpawnResult result = spawn_child_object_at_panel(R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7);
     R0 = result.object;
     R1 = result.r1;
     R2 = result.r2;
@@ -44016,8 +44012,7 @@ static inline call_object_spawnType1_result_sub_80C1400 call_object_spawnType1_s
  * parent's side, facing, velocity, position and a few object-specific bytes.
  * Returns the value left in r1: the parent's Z if the child was spawned,
  * otherwise whatever object_spawnType1 left there. */
-static u32 spawn_child_object_sub_80C1400(u32 parent_addr, u32 x, u32 argA, u32 argB, u32 params) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+static u32 spawn_child_object_sub_80C1400(BattleObject *parent, u32 x, u32 argA, u32 argB, u32 params) {
     call_object_spawnType1_result_sub_80C1400 spawned = call_object_spawnType1_sub_80C1400(0x2F, x, argA, argB, params);
     u32 child = spawned.r5;
     u32 xVelocity, yVelocity, z;
@@ -44025,7 +44020,7 @@ static u32 spawn_child_object_sub_80C1400(u32 parent_addr, u32 x, u32 argA, u32 
     if (child == 0)
         return spawned.r1;
 
-    G(BattleObject, child)->RelatedObject1Ptr = parent_addr;
+    G(BattleObject, child)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
     G(BattleObject, child)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
 
     ST8(child + SPAWN_VAR_ARG_A, argA);
@@ -44044,9 +44039,9 @@ static u32 spawn_child_object_sub_80C1400(u32 parent_addr, u32 x, u32 argA, u32 
     G(BattleObject, child)->XVelocity = xVelocity;
     G(BattleObject, child)->YVelocity = yVelocity;
 
-    ST32(child + oBattleObject_X, LD32(parent_addr + oBattleObject_X));
-    ST32(child + oBattleObject_Y, LD32(parent_addr + oBattleObject_Y));
-    z = LD32(parent_addr + oBattleObject_Z);
+    ST32(child + oBattleObject_X, LD32((u32)(uintptr_t)parent + oBattleObject_X));
+    ST32(child + oBattleObject_Y, LD32((u32)(uintptr_t)parent + oBattleObject_Y));
+    z = LD32((u32)(uintptr_t)parent + oBattleObject_Z);
     ST32(child + oBattleObject_Z, z);
     return z;
 }
@@ -44055,7 +44050,7 @@ static u32 spawn_child_object_sub_80C1400(u32 parent_addr, u32 x, u32 argA, u32 
 Next battle_spawnChildObjectType1_80C1400(void) {
     u32 parent = R5;
     u32 argB = R3;
-    R1 = spawn_child_object_sub_80C1400(parent, R1, R2, argB, R4);
+    R1 = spawn_child_object_sub_80C1400(G(BattleObject, parent), R1, R2, argB, R4);
     R3 = argB;
     R5 = parent;
     RETURN_TO_CALLER();
@@ -49428,10 +49423,9 @@ static inline call_object_spawnDimmingCollisionRegion_result_battle_spawnFrontDi
 
 /* Spawn a dimming collision region in front of the battle object `obj`.
  * `kind` selects how many panels ahead it lands and which attack values it uses. */
-static void spawn_front_dim_region(u32 kind, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void spawn_front_dim_region(u32 kind, BattleObject *obj) {
     /* front direction (toward the opponent) scaled by this kind's panel distance */
-    u32 front = call_object_getFrontDirection_battle_spawnFrontDimRegion(obj_addr).r0;
+    u32 front = call_object_getFrontDirection_battle_spawnFrontDimRegion((u32)(uintptr_t)obj).r0;
     u32 distance = LD8(A_dword_80C2664 + kind);
     u32 panel_x = front * distance + obj->PanelX;
     u32 panel_y = obj->PanelY;
@@ -49439,9 +49433,9 @@ static void spawn_front_dim_region(u32 kind, u32 obj_addr) {
     u32 element = obj->Element | LD32(A_byte_80C266C + kind * 4);
     u32 hit_params = LD32(A_byte_80C2640 + kind * 4);
     /* the kind's base damage plus the value held in the object's ExtraVars */
-    u32 damage = LD32(A_byte_80C2654 + kind * 4) + LD32(obj_addr + oBattleObject_ExtraVars);
+    u32 damage = LD32(A_byte_80C2654 + kind * 4) + LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
 
-    call_object_spawnDimmingCollisionRegion_battle_spawnFrontDimRegion(panel_x, panel_y, element, 0, hit_params, obj_addr,
+    call_object_spawnDimmingCollisionRegion_battle_spawnFrontDimRegion(panel_x, panel_y, element, 0, hit_params, (u32)(uintptr_t)obj,
                                             damage, FRONT_DIM_REGION_PARAM7);
 }
 
@@ -49450,7 +49444,7 @@ static void spawn_front_dim_region(u32 kind, u32 obj_addr) {
  * except r4, r6 and r7, which keep the caller's values. */
 Next battle_spawnFrontDimRegion(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_front_dim_region(R0, R5);
+    spawn_front_dim_region(R0, G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -51135,16 +51129,15 @@ static void compare_operands_for_cv(bool carry, bool overflow, u32 *a, u32 *b) {
 
 /* Spawn a log-in effect over the object, wait, then check the object's panel:
  * destroy the object if the check fails, otherwise move on to action 4. */
-static SpawnWaitResult spawn_effect_wait_panel_check(u32 obj_addr, u32 work, u32 entry_r1) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static SpawnWaitResult spawn_effect_wait_panel_check(BattleObject *obj, u32 work, u32 entry_r1) {
     SpawnWaitResult result;
 
     if (obj->PhaseInitialized == 0) {
         obj->Timer = SPAWN_WAIT_FRAMES;
 
-        u32 x = LD32(obj_addr + oBattleObject_X);
-        u32 y = LD32(obj_addr + oBattleObject_Y);
-        u32 z = LD32(obj_addr + oBattleObject_Z) + SPAWN_EFFECT_HEIGHT;
+        u32 x = LD32((u32)(uintptr_t)obj + oBattleObject_X);
+        u32 y = LD32((u32)(uintptr_t)obj + oBattleObject_Y);
+        u32 z = LD32((u32)(uintptr_t)obj + oBattleObject_Z) + SPAWN_EFFECT_HEIGHT;
         call_spawn_t1_0x0_EffectObject_result_battle_spawnEffectWaitPanelCheck effect = call_spawn_t1_0x0_EffectObject_battle_spawnEffectWaitPanelCheck(x, y, z, 3);
         call_PlaySoundEffect_result_battle_spawnEffectWaitPanelCheck sound = call_PlaySoundEffect_battle_spawnEffectWaitPanelCheck(SOUND_LOG_IN_77, effect.r2);
 
@@ -51198,7 +51191,7 @@ static SpawnWaitResult spawn_effect_wait_panel_check(u32 obj_addr, u32 work, u32
 
 /* battle_spawnEffectWaitPanelCheck(r5 = battle object, r7 = work area) */
 Next battle_spawnEffectWaitPanelCheck(void) {
-    SpawnWaitResult result = spawn_effect_wait_panel_check(R5, R7, R1);
+    SpawnWaitResult result = spawn_effect_wait_panel_check(G(BattleObject, R5), R7, R1);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
@@ -58236,8 +58229,7 @@ static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
  * `activeFlagPtr` is a byte that is set to 1 once the object exists; its address
  * is kept in the new object's ExtraVars.
  * Returns the parent, which stays the current object (r5) for the caller. */
-static u32 spawn_allied_linked_object(u32 activeFlagPtr, u32 x, u32 y, u32 z, u32 params, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+static u32 spawn_allied_linked_object(u32 activeFlagPtr, u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
     u32 child = call_object_spawnType1_battle_spawnAlliedLinkedObject(LINKED_OBJECT_INDEX, x, y, z, params).r5;
 
     if (child != 0) {
@@ -58248,13 +58240,13 @@ static u32 spawn_allied_linked_object(u32 activeFlagPtr, u32 x, u32 y, u32 z, u3
         u32 player = call_battle_findPlayer(parent->Alliance).r0;
         G(BattleObject, child)->RelatedObject1Ptr = player;
     }
-    return parent_addr;
+    return (u32)(uintptr_t)parent;
 }
 
 /* battle_spawnAlliedLinkedObject(r0 = active flag address, r1 = x, r2 = y, r3 = z,
  * r4 = params, r5 = parent object) -> r5 = parent object */
 Next battle_spawnAlliedLinkedObject(void) {
-    R5 = spawn_allied_linked_object(R0, R1, R2, R3, R4, R5);
+    R5 = spawn_allied_linked_object(R0, R1, R2, R3, R4, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

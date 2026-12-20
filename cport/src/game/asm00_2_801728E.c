@@ -4691,9 +4691,8 @@ typedef struct { u32 r4, r5, r6, r7; } ArmHitEffectRegs;
 #define ARM_POSITION_KIND       5       /* r1 argument to getBattleArmPositionMaybe */
 #define HIT_EFFECT_KIND         3       /* r4 argument to the effect spawner */
 
-static ArmHitEffectRegs battle_spawnArmHitEffect(u32 r4, u32 r5_addr, u32 r6, u32 r7) {
-    BattleObject *r5 = G(BattleObject, r5_addr);
-    ArmHitEffectRegs out = { r4, r5_addr, r6, r7 };
+static ArmHitEffectRegs battle_spawnArmHitEffect(u32 r4, BattleObject *r5, u32 r6, u32 r7) {
+    ArmHitEffectRegs out = { r4, (u32)(uintptr_t)r5, r6, r7 };
     CollisionData *collisionData = G(CollisionData, r5->CollisionDataPtr);
     u8 collisionType = LD8((u32)(uintptr_t)collisionData + COLLISION_TYPE_OFFSET);
 
@@ -4718,7 +4717,7 @@ static ArmHitEffectRegs battle_spawnArmHitEffect(u32 r4, u32 r5_addr, u32 r6, u3
 
 /* battle_spawnArmHitEffect_801A4A6: inputs r5 lr; outputs r4 r5 r6 r7 */
 Next battle_spawnArmHitEffect_801A4A6(void) {
-    ArmHitEffectRegs res = battle_spawnArmHitEffect(R4, R5, R6, R7);
+    ArmHitEffectRegs res = battle_spawnArmHitEffect(R4, G(BattleObject, R5), R6, R7);
     R4 = res.r4;
     R5 = res.r5;
     R6 = res.r6;
