@@ -1319,6 +1319,12 @@ Numbers: `tools/project_stats.py --suite-spare TAG` (lifted, readable, names, co
 `python3 tools/north_star.py --dry` (the north star); `python3 tools/sig/rank_meaning.py` (the meaning score);
 the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 
+Dead code (user, 2026-12-20): the 1,160 functions symbols/coverage-exclude.tsv marks unused (278), unreachable (592) or
+Gregar-only (290) can never run, so no test can check them. Their level 3 is the interface only: typed C (a typed
+function with a signature behind a thin adapter) counts as idiomatic whatever its body (`north_star.dead_code()`).
+Link cable functions (482) stay live code. Repro: `python3 -c "import sys; sys.path[:0]=['tools','tools/verify',
+'tools/convert']; import north_star; print(len(north_star.dead_code()))"` prints 1160.
+
 - **Goal of 2026-12-19 (start 50.7%: symbols 57.1%, C 44.3%; target 51.5%; deadline the weekly reset 2026-12-22
   02:00):** the north star reached 51.5% at 2026-12-19 16:37, row `2026-12-19 16:37  51.54  57.78  45.30` of
   build/north-star-levels.tsv. Repro: `awk -F'\t' '$2>=51.5 && $1>"2026-12-19"{print; exit}' build/north-star-levels.tsv`.

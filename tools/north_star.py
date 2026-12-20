@@ -24,6 +24,11 @@ C conversion: every lifted function counts once. Its level:
        part makes no GUEST_CALL at all: every callee is reached by a direct typed C call, not through a
        generated call_ wrapper (strict level, 2026-12-10)
 
+Dead code (user, 2026-12-20): a lifted unit that symbols/coverage-exclude.tsv marks unused, unreachable or
+Gregar-only can never run, so it cannot be tested and its body does not matter. Its level 3 is the interface
+only: once it is typed C (a typed function with a signature behind a thin adapter, so any caller could call it
+directly) it counts as idiomatic, whatever its body. dead_code() lists these units. Link cable code counts as
+live code.
 The overall percentage is the mean of the two halves. The earlier measure (a symbol done when named with
 an entry, C done when typed) is printed as "before levels" and kept in build/north-star.tsv's columns.
 """
@@ -53,6 +58,23 @@ STATUS = re.compile(r"^status:\s*(\w+)", re.M)
 LEVEL = {"hypothesis": 1, "probable": 2, "confirmed": 3}
 SYM_LEVELS = ("none", "hypothesis", "probable", "confirmed")
 C_LEVELS = ("lifted only", "register form", "typed", "idiomatic")
+
+
+DEAD = ("unused", "unreachable", "gregar")
+
+
+def dead_code() -> set[str]:
+    """Lifted units that start at a symbols/coverage-exclude.tsv function whose class is unused, unreachable or
+    gregar: code no single Falzar player can run (user, 2026-12-20). Matched by address, so a rename since the
+    file was written does not matter."""
+    by_start = {lo & ~1: n for n, (lo, _hi) in funcindex.unit_ranges(funcindex.LIFTED_DIR).items()}
+    out = set()
+    for line in (ROOT / "symbols/coverage-exclude.tsv").read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            addr, _name, reason = line.split("\t", 2)
+            if reason.split(":", 1)[0].strip() in DEAD and (int(addr, 16) & ~1) in by_start:
+                out.add(by_start[int(addr, 16) & ~1])
+    return out
 
 
 def statuses() -> dict[str, str]:
@@ -563,6 +585,7 @@ def conversion() -> Counter:
     kinds = project_stats.lint_kinds()
     import cast_pass
     cast_pass.prefetch([n for n in typed_parts() if idiomatic_without_casts(n)])
+    dead = dead_code()
     out = Counter()
     for n in units:
         if n not in readable:
@@ -570,7 +593,7 @@ def conversion() -> Counter:
         elif kinds.get(n) != "adapter":
             out[1] += 1
         else:
-            out[3 if idiomatic(n) else 2] += 1
+            out[3 if n in dead or idiomatic(n) else 2] += 1
     return out
 
 
