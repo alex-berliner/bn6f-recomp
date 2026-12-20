@@ -6102,6 +6102,10 @@ Next rng_FillSeedBuffer_803FAEE(void) {
 }
 
 /* ── save_CommitWorkBufferToGamePak_803FB04 ── */
+/* Size of the save work buffer, and the Game Pak save area it is copied to. */
+#define SAVE_WORK_BUFFER_BYTES 0x80
+#define GAMEPAK_SAVE_AREA_ADDR 0x0E007F80
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 copy_to_gamepak(u32 src, u32 dst, u32 count);
 /* generated wrapper: libSave_CopyToGamePak calls its typed function copy_to_gamepak directly (C values, no guest registers) */
@@ -6109,23 +6113,22 @@ static inline void call_libSave_CopyToGamePak(u32 src, u32 dst, u32 count) {
     copy_to_gamepak(src, dst, count);
 }
 
-/* Stores the work-buffer pointer in eSaveWorkBuffer, then copies 0x80 bytes
- * from that buffer to the game pak save area at 0x0E007F80. */
+/* Stores the work-buffer pointer in eSaveWorkBuffer, then copies the work
+ * buffer to the Game Pak save area. */
 static void commit_work_buffer_to_game_pak(u32 buffer_ptr) {
     eSaveWorkBuffer[0] = buffer_ptr;
-    call_libSave_CopyToGamePak(A_eSaveWorkBuffer, 0xE007F80, 0x80);
+    call_libSave_CopyToGamePak(A_eSaveWorkBuffer, GAMEPAK_SAVE_AREA_ADDR, SAVE_WORK_BUFFER_BYTES);
 }
 
-/* save_CommitWorkBufferToGamePak_803FB04(r0 = buffer pointer) -> -
- * The original pops r0-r3 back to their entry values after the copy call,
- * so the adapter restores them after the typed call. */
+/* Takes the buffer pointer from the caller. The copy call leaves the argument
+ * registers changed, so the adapter restores the entry values afterwards. */
 Next save_CommitWorkBufferToGamePak_803FB04(void) {
-    u32 buffer_ptr = R0, saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
+    u32 buffer_ptr = R0, arg1 = R1, arg2 = R2, arg3 = R3;
     commit_work_buffer_to_game_pak(buffer_ptr);
     R0 = buffer_ptr;
-    R1 = saved_r1;
-    R2 = saved_r2;
-    R3 = saved_r3;
+    R1 = arg1;
+    R2 = arg2;
+    R3 = arg3;
     RETURN_TO_CALLER();
 }
 

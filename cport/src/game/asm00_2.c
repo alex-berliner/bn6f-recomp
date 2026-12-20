@@ -10475,17 +10475,16 @@ typedef struct {
  * holds the tst scratch value (2, then 1) on the paths that inspect the
  * chip data. */
 static ChipFullRestoreAiResult chip_matches_hp_full_restore_ai_branch(
-    u32 chip_id, u32 skip_ai_state_check, u32 battle_object_addr, u32 in_r2, u32 in_r6)
+    u32 chip_id, u32 skip_ai_state_check, BattleObject *battle_object, u32 in_r2, u32 in_r6)
 {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     ChipFullRestoreAiResult out;
     out.r6 = in_r6;
 
     /* The branch only applies for certain values of the navi stats byte,
      * read first at 0x29 and then at 0x2C. */
-    u32 stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x29, battle_object_addr).r0;
+    u32 stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x29, (u32)(uintptr_t)battle_object).r0;
     if (stats != 6) {
-        stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, battle_object_addr).r0;
+        stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, (u32)(uintptr_t)battle_object).r0;
         if (stats != 6 && stats != 0x12) {
             out.r0 = 0;
             out.r2 = in_r2;         /* early out: r2 never modified */
@@ -10537,7 +10536,7 @@ static ChipFullRestoreAiResult chip_matches_hp_full_restore_ai_branch(
 
 Next battle_chipMatchesHpFullRestoreAiBranch_8012B4E(void) {
     ChipFullRestoreAiResult out =
-        chip_matches_hp_full_restore_ai_branch(R0, R1, R5, R2, R6);
+        chip_matches_hp_full_restore_ai_branch(R0, R1, G(BattleObject, R5), R2, R6);
     R0 = out.r0;
     R2 = out.r2;
     R6 = out.r6;

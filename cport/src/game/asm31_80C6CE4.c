@@ -8706,6 +8706,17 @@ Next battle_objectTimedVanishUpdate(void) {
 }
 
 /* ── object_anim2ThenDestroy ── */
+/* Phase the object enters on its first tick, when it switches to animation 2. */
+enum {
+    ANIM2_START_PHASE = 4,
+    ANIM2_TIMER_FRAMES = 2,
+};
+
+/* Operands whose ADDS produces the carry and overflow flags the routine leaves behind. */
+static const u32 ADD_OPERAND_SIGN_BIT_object_anim2ThenDestroy = 0x80000000;
+static const u32 ADD_OPERAND_ALL_BUT_SIGN = 0x7FFFFFFF;
+static const u32 ADD_OPERAND_MINUS_ONE = 0xFFFFFFFF;
+
 /* Results of one tick: the value left in the result register, the phase left in
  * the second result register, and a pair of operands whose ADDS yields the carry
  * and overflow flags the routine leaves behind. */
@@ -8718,17 +8729,16 @@ typedef struct {
 
 /* First tick: switch to animation 2 and start a 2-frame timer.
  * Later ticks: count the timer down, and destroy the object when it runs out. */
-static Anim2DestroyResult anim2_then_destroy(u32 object_addr, u32 incoming_arg, bool carry, bool overflow) {
-    BattleObject *object = G(BattleObject, object_addr);
+static Anim2DestroyResult anim2_then_destroy(BattleObject *object, u32 incoming_arg, bool carry, bool overflow) {
     Anim2DestroyResult result;
 
     result.phase = incoming_arg;
 
     if (object->CurPhase == 0) {
-        result.phase = 4;
+        result.phase = ANIM2_START_PHASE;
         object->CurPhase = result.phase;
         object->CurAnim = CUR_ANIM_SETTLE;
-        result.value = 2;
+        result.value = ANIM2_TIMER_FRAMES;
         object->Timer = result.value;
     } else {
         u32 timer = object->Timer;
@@ -8748,13 +8758,13 @@ static Anim2DestroyResult anim2_then_destroy(u32 object_addr, u32 incoming_arg, 
 
     /* Encode carry/overflow as addition operands */
     if (carry && overflow) {
-        result.flag_lhs = 0x80000000;
-        result.flag_rhs = 0x80000000;
+        result.flag_lhs = ADD_OPERAND_SIGN_BIT_object_anim2ThenDestroy;
+        result.flag_rhs = ADD_OPERAND_SIGN_BIT_object_anim2ThenDestroy;
     } else if (carry) {
-        result.flag_lhs = 0xFFFFFFFF;
+        result.flag_lhs = ADD_OPERAND_MINUS_ONE;
         result.flag_rhs = 1;
     } else if (overflow) {
-        result.flag_lhs = 0x7FFFFFFF;
+        result.flag_lhs = ADD_OPERAND_ALL_BUT_SIGN;
         result.flag_rhs = 1;
     } else {
         result.flag_lhs = 0;
@@ -8765,7 +8775,7 @@ static Anim2DestroyResult anim2_then_destroy(u32 object_addr, u32 incoming_arg, 
 
 /* object_anim2ThenDestroy(r5 = battle object) -> r0, r1, flags */
 Next object_anim2ThenDestroy(void) {
-    Anim2DestroyResult result = anim2_then_destroy(R5, R1, CARRY_FLAG(), OVERFLOW_FLAG());
+    Anim2DestroyResult result = anim2_then_destroy(G(BattleObject, R5), R1, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.value;
     R1 = result.phase;
     SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);   /* C and V */
@@ -61836,8 +61846,7 @@ static u32 bios_divide(u32 numerator, u32 denominator) { /* register form: a BIO
 /* Horizontal distance from the object to the target column on its own row,
  * divided by the value in the object's ExtraVars (e.g. a speed or frame count).
  * The target is column 7 for alliance 0, and column 0 for the other side. */
-static u32 distance_to_target_column(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 distance_to_target_column(BattleObject *object) {
     u32 target_column = 7;
     if (object->Alliance != 0)
         target_column = 0;
@@ -61845,16 +61854,16 @@ static u32 distance_to_target_column(u32 object_addr) {
     u32 panel_y = object->PanelY;
     u32 target_x = call_object_getCoordinatesForPanels_battle_calcDistanceToTargetColumn(target_column, panel_y).r0;
 
-    s32 distance = target_x - LD32(object_addr + oBattleObject_X);
+    s32 distance = target_x - LD32((u32)(uintptr_t)object + oBattleObject_X);
     if (distance < 0)
         distance = 0u - distance;
 
-    return bios_divide(distance, LD32(object_addr + oBattleObject_ExtraVars));
+    return bios_divide(distance, LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars));
 }
 
 /* battle_calcDistanceToTargetColumn(r5 = battle object) -> r0 */
 Next battle_calcDistanceToTargetColumn(void) {
-    R0 = distance_to_target_column(R5);
+    R0 = distance_to_target_column(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -72717,16 +72726,18 @@ Next object_hitStateHandler(void) {
 }
 
 /* ── battle_objectWait5FramesThenAction4 ── */
+/* Action id returned on the frame the 5-frame wait starts (see the summary: CurAction 4). */
+enum { WAIT_SETUP_ACTION_ID = 4 };
+
 /* Hold the object for 5 frames, then switch it to action 4.
- * Returns 4 on the frame the wait is set up. Otherwise returns incomingValue
+ * Returns WAIT_SETUP_ACTION_ID on the frame the wait is set up. Otherwise returns incomingValue
  * unchanged, so the caller's previous result passes through. */
-static u32 wait_5_frames_then_action_4(u32 obj_addr, u32 incomingValue) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 wait_5_frames_then_action_4(BattleObject *obj, u32 incomingValue) {
     if (obj->CurPhase == 0) {
         /* first frame: start the timer (any nonzero phase means "waiting") */
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         obj->Timer = BATTLE_OBJECT_TIMER_FIVE_FRAME_DELAY;
-        return 4;
+        return WAIT_SETUP_ACTION_ID;
     }
 
     s32 timeLeft = obj->Timer - 1;
@@ -72742,7 +72753,7 @@ static u32 wait_5_frames_then_action_4(u32 obj_addr, u32 incomingValue) {
 
 /* Adapter: battle object in, result out. */
 Next battle_objectWait5FramesThenAction4(void) {
-    R1 = wait_5_frames_then_action_4(R5, R1);
+    R1 = wait_5_frames_then_action_4(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
@@ -90596,16 +90607,15 @@ static inline call_object_getCoordinatesForPanels_result_battle_checkReachedFron
  * 3 pixels of its current panel's centre along X. If so, snap it to that centre
  * and return 1; otherwise return 0.
  * *r1Out holds the entry r1 and is left unchanged if the object has no extra vars. */
-static u32 check_reached_front_panel(u32 obj_addr, u32 *r1Out) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 extraVars = LD32(obj_addr + oBattleObject_ExtraVars);
+static u32 check_reached_front_panel(BattleObject *obj, u32 *r1Out) {
+    u32 extraVars = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
     if (extraVars == 0)
         return 0;
 
     u32 targetX = LD8(extraVars + EXTRA_VARS_TARGET_PANEL_X);
     u32 columnsPast = (u32)obj->PanelX - targetX;
 
-    call_object_getFrontDirection_result_battle_checkReachedFrontPanel front = call_object_getFrontDirection_battle_checkReachedFrontPanel(obj_addr);
+    call_object_getFrontDirection_result_battle_checkReachedFrontPanel front = call_object_getFrontDirection_battle_checkReachedFrontPanel((u32)(uintptr_t)obj);
     *r1Out = front.r1;
 
     /* Negative progress means the target is still ahead. The original's `blt`
@@ -90617,7 +90627,7 @@ static u32 check_reached_front_panel(u32 obj_addr, u32 *r1Out) {
     call_object_getCoordinatesForPanels_result_battle_checkReachedFrontPanel centre = call_object_getCoordinatesForPanels_battle_checkReachedFrontPanel(
         obj->PanelX, obj->PanelY);
 
-    s32 distance = centre.r0 - LD32(obj_addr + oBattleObject_X);
+    s32 distance = centre.r0 - LD32((u32)(uintptr_t)obj + oBattleObject_X);
     if (distance <= 0)
         distance = 0 - (u32)distance;
 
@@ -90628,8 +90638,8 @@ static u32 check_reached_front_panel(u32 obj_addr, u32 *r1Out) {
     /* Close enough: snap to the panel's centre. */
     centre = call_object_getCoordinatesForPanels_battle_checkReachedFrontPanel(
         obj->PanelX, obj->PanelY);
-    ST32(obj_addr + oBattleObject_X, centre.r0);
-    ST32(obj_addr + oBattleObject_Y, centre.r1);
+    ST32((u32)(uintptr_t)obj + oBattleObject_X, centre.r0);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Y, centre.r1);
     *r1Out = centre.r1;
     return 1;
 }
@@ -90637,7 +90647,7 @@ static u32 check_reached_front_panel(u32 obj_addr, u32 *r1Out) {
 /* battle_checkReachedFrontPanel(r5 = battle object) -> r0 = reached, r1 */
 Next battle_checkReachedFrontPanel(void) {
     u32 r1 = R1;
-    R0 = check_reached_front_panel(R5, &r1);
+    R0 = check_reached_front_panel(G(BattleObject, R5), &r1);
     R1 = r1;
     RETURN_TO_CALLER();
 }
@@ -95007,9 +95017,8 @@ static u32 bios_div_battle_calcConstDivSpeedTimer(u32 num, u32 den) { /* registe
     return R0;
 }
 
-static SpeedSignCompare calc_const_div_speed_timer(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 distance_index = LD8(object_addr + SPEED_DISTANCE_INDEX_OFFSET);
+static SpeedSignCompare calc_const_div_speed_timer(BattleObject *object) {
+    u32 distance_index = LD8((u32)(uintptr_t)object + SPEED_DISTANCE_INDEX_OFFSET);
     u32 distance = LD32(A_byte_80DE7C0 + distance_index * 4);
     u32 speed = object->YVelocity;
     SpeedSignCompare sign_check = { speed, 0 };
@@ -95021,13 +95030,13 @@ static SpeedSignCompare calc_const_div_speed_timer(u32 object_addr) {
         speed = 0 - speed;
     }
 
-    ST8(object_addr + SPEED_TIMER_OFFSET, bios_div_battle_calcConstDivSpeedTimer(distance, speed));
+    ST8((u32)(uintptr_t)object + SPEED_TIMER_OFFSET, bios_div_battle_calcConstDivSpeedTimer(distance, speed));
     return sign_check;
 }
 
 /* battle_calcConstDivSpeedTimer(r5 = battle object) */
 Next battle_calcConstDivSpeedTimer(void) {
-    SpeedSignCompare sign_check = calc_const_div_speed_timer(R5);
+    SpeedSignCompare sign_check = calc_const_div_speed_timer(G(BattleObject, R5));
     R1 = SPEED_TIMER_OFFSET;
     SET_FLAGS_CMP(sign_check.lhs, sign_check.rhs);
     RETURN_TO_CALLER();
@@ -97175,8 +97184,7 @@ typedef struct {
 /* Wait phase of a battle object's action. The first call loads the timer from Param1.
  * Later calls count it down, and when it runs out the object moves to action 4
  * with the phase reset. The caller's value is passed through except on the first call. */
-static WaitPhaseResult update_wait_timer_phase(u32 object_addr, u32 callerValue) {
-    BattleObject *object = G(BattleObject, object_addr);
+static WaitPhaseResult update_wait_timer_phase(BattleObject *object, u32 callerValue) {
     WaitPhaseResult result;
 
     result.secondValue = callerValue;
@@ -97185,7 +97193,7 @@ static WaitPhaseResult update_wait_timer_phase(u32 object_addr, u32 callerValue)
 
     if (result.started) {
         /* Enter the wait phase and arm the timer with the delay from Param1 */
-        result.secondValue = 4;
+        result.secondValue = BATTLE_OBJECT_PHASE_WAIT;
         object->CurPhase = result.secondValue;
         result.timerValue = object->Param1;
         object->Timer = result.timerValue;
@@ -97212,7 +97220,7 @@ static WaitPhaseResult update_wait_timer_phase(u32 object_addr, u32 callerValue)
 /* register form: C and V must keep their entry values on the first call, but come from
  * the timer decrement on later calls, so they can only be set conditionally. */
 Next battle_updateWaitTimerPhase(void) {
-    WaitPhaseResult result = update_wait_timer_phase(R5, R1);
+    WaitPhaseResult result = update_wait_timer_phase(G(BattleObject, R5), R1);
     R0 = result.timerValue;
     R1 = result.secondValue;
     if (!result.started)

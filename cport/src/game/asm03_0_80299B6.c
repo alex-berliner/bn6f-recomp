@@ -72,32 +72,43 @@ Next battle_getPrepStatus_80299B6(void) {
 }
 
 /* ── battleTutorial_getMessageId ── */
+/* Battle tutorial phases and text message ids. */
+enum {
+    TUTORIAL_PHASE_NO_MESSAGE = 0x0B,   /* phase: tutorial case that shows no message */
+    TUTORIAL_PHASE_CASE_A     = 0x0A,   /* phase: tutorial case with its own text */
+    TUTORIAL_MSG_CASE_A       = 0x25,   /* text message id: tutorial case A */
+    TUTORIAL_MSG_DEFAULT      = 0x24,   /* text message id: all other phases */
+};
+
 /* Battle tutorial message chooser.
  * Reads the battle state's phase byte (which selects the tutorial case) and its
  * beast-out flag (which suppresses the message when set).
  * Returns which text message to show:
- *   phase 0x0B          -> 0    (no message)
- *   phase 0x0A          -> 0x25 if the flag is clear, else 0
- *   any other phase     -> 0x24 if the flag is clear, else 0
+ *   phase TUTORIAL_PHASE_NO_MESSAGE -> 0 (no message)
+ *   phase TUTORIAL_PHASE_CASE_A     -> TUTORIAL_MSG_CASE_A if the flag is clear, else 0
+ *   any other phase                 -> TUTORIAL_MSG_DEFAULT if the flag is clear, else 0
  */
 static u32 battleTutorial_pick_message(BattleState *battle_state) {
     u32 phase = battle_state->BattlePhase;
 
-    if (phase == 0x0B)
+    /* phase TUTORIAL_PHASE_NO_MESSAGE: this tutorial case shows no message */
+    if (phase == TUTORIAL_PHASE_NO_MESSAGE)
         return 0;
 
-    if (phase == 0x0A) {
+    /* phase TUTORIAL_PHASE_CASE_A: tutorial case with its own text message */
+    if (phase == TUTORIAL_PHASE_CASE_A) {
         if (battle_state->BeastOutFlag != 0)
             return 0;
-        return 0x25;
+        return TUTORIAL_MSG_CASE_A;
     }
 
+    /* all other phases: default tutorial text message */
     if (battle_state->BeastOutFlag != 0)
         return 0;
-    return 0x24;
+    return TUTORIAL_MSG_DEFAULT;
 }
 
-/* r5 = battle state pointer, r0 = message id */
+/* Adapter: battle state pointer arrives in R5, message id is returned in R0. */
 Next battleTutorial_getMessageId(void) {
     R0 = battleTutorial_pick_message(G(BattleState, R5));
     RETURN_TO_CALLER();
@@ -2162,8 +2173,7 @@ static bool battle_mode_checks_navi_stats(u32 mode) {
 
 /* Returns 1 if the slot-8 chip's navi is ready in a battle mode that checks navi stats,
  * else 0. toolkit is the battle toolkit pointer (guest r10). */
-static u32 check_active_slot8_navi_ready(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 check_active_slot8_navi_ready(Toolkit *toolkit) {
     u32 chip_loc = call_getLocOfActiveChips_8027E1C_battle_checkActiveSlot8NaviStatReady_802A5DA(8).r0;
     if (LD8(chip_loc) == 8)
         return 0;
@@ -2181,7 +2191,7 @@ static u32 check_active_slot8_navi_ready(u32 toolkit_addr) {
  * The original sets r4 to 0/1 internally, but its final pop {r4,pc} restores the caller's r4
  * on every path, so the adapter must leave R4 untouched. */
 Next battle_checkActiveSlot8NaviStatReady_802A5DA(void) {
-    R0 = check_active_slot8_navi_ready(R10);
+    R0 = check_active_slot8_navi_ready(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -6968,9 +6978,8 @@ typedef struct {
 
 /* Moves the chip-select cursor up or down, clamping the row span.
  * battle_obj holds two row indices at offsets 6 and 7. */
-static chip_select_updown_result chip_select_handle_updown(u32 battle_obj_addr, u32 r2_in, u32 r3_in,
+static chip_select_updown_result chip_select_handle_updown(S20364C0 *battle_obj, u32 r2_in, u32 r3_in,
                                                            u32 r4_in, u32 r6_in) {
-    S20364C0 *battle_obj = G(S20364C0, battle_obj_addr);
     chip_select_updown_result res;
     call_battle_chipSelectClampRowSpan_802C490_result clamp;
     call_call_sub_3005EBA_result_battle_chipSelect_handleUpDownInput_802C460 sub;
@@ -6982,7 +6991,7 @@ static chip_select_updown_result chip_select_handle_updown(u32 battle_obj_addr, 
     res.r2 = r2_in;
     res.r3 = r3_in;
     res.r4 = r4_in;
-    res.r5 = battle_obj_addr;
+    res.r5 = (u32)(uintptr_t)battle_obj;
     res.r1 = (u32)row_b;
 
     if (row_a == row_b) {              /* nothing to move: the original's CMP flags stand */
@@ -7017,7 +7026,7 @@ static chip_select_updown_result chip_select_handle_updown(u32 battle_obj_addr, 
 
 /* battle_chipSelect_handleUpDownInput_802C460: 0802C460-0802C490 THUMB */
 Next battle_chipSelect_handleUpDownInput_802C460(void) {
-    chip_select_updown_result res = chip_select_handle_updown(R5, R2, R3, R4, R6);
+    chip_select_updown_result res = chip_select_handle_updown(G(S20364C0, R5), R2, R3, R4, R6);
     R1 = res.r1;
     R2 = res.r2;
     R3 = res.r3;
@@ -7689,8 +7698,7 @@ static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMe
 /* Draws one row of meter blocks for a battle object.
  * Does nothing when the object's visible byte (+0xF) is zero. Otherwise it picks
  * one of two 4-entry tile-block sets from bit 4 of the toolkit's current frame flags. */
-static void draw_meter_blocks(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void draw_meter_blocks(u32 object, Toolkit *toolkit) {
     if (LD8(object + 0xF) == 0)
         return;
 
@@ -7705,7 +7713,7 @@ static void draw_meter_blocks(u32 object, u32 toolkit_addr) {
 
 /* battle_chipSelectDrawMeterBlocks_802C85C(r5 = object, r10 = toolkit) */
 Next battle_chipSelectDrawMeterBlocks_802C85C(void) {
-    draw_meter_blocks(R5, R10);
+    draw_meter_blocks(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

@@ -770,8 +770,7 @@ static inline call_byte_203CF00_getEntryPtr_800BF5C_result_battle_chipUseStep ca
 
 /* First phase: once the opposing side is in state 0 or 3, show the chip being used
  * (effect and sound) and move on to the waiting phase. */
-static void chip_use_start(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void chip_use_start(BattleObject *obj) {
     call_object_setBattleEffectParam2_800B884_battle_chipUseStep(obj->Alliance, 2);
 
     u32 opponentState = call_battleObject_getIndex_800B892_battle_chipUseStep(obj->Alliance ^ 1);
@@ -809,7 +808,7 @@ static void chip_use_start(u32 obj_addr) {
     }
 
     call_battle_dispatchKindEffect_801E792_result_battle_chipUseStep effect = call_battle_dispatchKindEffect_801E792_battle_chipUseStep(
-        effectKind, damage, savedZ, shownChipId, regs.r4, obj_addr, regs.r6, regs.r7);
+        effectKind, damage, savedZ, shownChipId, regs.r4, (u32)(uintptr_t)obj, regs.r6, regs.r7);
     call_PlaySoundEffect_battle_chipUseStep(CHIP_USE_SOUND, effect.r2);
 
     obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
@@ -817,8 +816,7 @@ static void chip_use_start(u32 obj_addr) {
 
 /* Later phase: wait until the battle and the opposing side are ready, then advance the action.
  * The action moves on by 4 or 8 depending on a halfword in this side's entry. */
-static void chip_use_finish(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void chip_use_finish(BattleObject *obj) {
     if (call_comm_checkCrossNetBattleReady_801E754_battle_chipUseStep().r0 != 0)
         return;
 
@@ -840,17 +838,16 @@ static void chip_use_finish(u32 obj_addr) {
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-static void battle_chip_use_step(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void battle_chip_use_step(BattleObject *obj) {
     if (obj->PhaseInitialized == 0)
-        chip_use_start(obj_addr);
+        chip_use_start(obj);
     else
-        chip_use_finish(obj_addr);
+        chip_use_finish(obj);
 }
 
 /* battle_chipUseStep(r5 = battle object) */
 Next battle_chipUseStep(void) {
-    battle_chip_use_step(R5);
+    battle_chip_use_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -6128,8 +6128,7 @@ typedef struct {
     u32 r2;
 } CanActResult;
 
-static CanActResult battle_canAllianceAct(u32 alliance, u32 r2_on_entry, u32 battle_obj_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static CanActResult battle_canAllianceAct(u32 alliance, u32 r2_on_entry, BattleObject *battle_obj) {
     CanActResult out;
     AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
     u8 lockout_timer = ai_data->ChipLockoutTimer;
@@ -6153,7 +6152,7 @@ static CanActResult battle_canAllianceAct(u32 alliance, u32 r2_on_entry, u32 bat
 
 /* battle_canAllianceAct_800A772(r0 = alliance, r2 = pass-through, r5 = battle object) -> r0, r2 */
 Next battle_canAllianceAct_800A772(void) {
-    CanActResult res = battle_canAllianceAct(R0, R2, R5);
+    CanActResult res = battle_canAllianceAct(R0, R2, G(BattleObject, R5));
     R0 = res.r0;
     R2 = res.r2;
     RETURN_TO_CALLER();
@@ -7815,8 +7814,7 @@ static inline call_battle_computeBustingLevelScore_800AC20_result call_battle_co
 #define NIBBLE_PLAYER_SIDE_OK   1u   /* nibble value that keeps the player side as-is */
 #define CATEGORY_SIDE_PATH      2u
 
-static void battle_bustingLevelCategoryForEffect(u32 r4, u32 r6, u32 r7, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void battle_bustingLevelCategoryForEffect(u32 r4, u32 r6, u32 r7, Toolkit *toolkit) {
     u32 effects = call_GetBattleEffects_battle_bustingLevelCategoryForEffect_800AF84();
     u32 arg0;
     u32 arg1;
@@ -7837,7 +7835,7 @@ static void battle_bustingLevelCategoryForEffect(u32 r4, u32 r6, u32 r7, u32 too
 
 /* battle_bustingLevelCategoryForEffect_800AF84: r4 r6 r7 r10 in; results left by battle_computeBustingLevelScore_800AC20 */
 Next battle_bustingLevelCategoryForEffect_800AF84(void) {
-    battle_bustingLevelCategoryForEffect(R4, R6, R7, R10);
+    battle_bustingLevelCategoryForEffect(R4, R6, R7, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -7897,8 +7895,7 @@ typedef struct {
  * Z set: usable. Chips of limit type 1 or 2 are blocked when the navi's
  * stat byte (0xA + type) is below the limit in dword_20367E0[type]. Chips
  * with an id below 0x19B also need to be in the pack. */
-static CanUseChipResult can_use_chip(u32 chip, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static CanUseChipResult can_use_chip(u32 chip, Toolkit *toolkit) {
     CanUseChipResult result;
     u32 effect_bits = 0;
 
@@ -7938,7 +7935,7 @@ static CanUseChipResult can_use_chip(u32 chip, u32 toolkit_addr) {
 /* battle_canUseChip_800AFBA(r0 = chip, r10 = toolkit) -> Z set if usable; r1-r7 preserved */
 Next battle_canUseChip_800AFBA(void) {
     u32 saved_r1 = R1, saved_r2 = R2, saved_r6 = R6;   /* original pushes/pops r1-r7 */
-    CanUseChipResult result = can_use_chip(R0, R10);
+    CanUseChipResult result = can_use_chip(R0, G(Toolkit, R10));
     R0 = result.effect_bits;
     R1 = saved_r1;
     R2 = saved_r2;

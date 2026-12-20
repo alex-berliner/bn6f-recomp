@@ -6232,57 +6232,63 @@ Next chatbox_setChoiceCursorGeometry(void) {
 }
 
 /* ── chatbox_initFromScriptEntry_80428C0 ── */
-/* chatbox_initFromScriptEntry_80428C0 (0x080428C0):
- * Copies the text-script fields from a script entry (r4) into the chatbox (r5),
- * computes the cursor position, and advances the script pointer past the entry.
- * Results: r0 = 1, r2 = 12 * column, r3 = column byte, r4 = entry + 5. */
+/* Byte positions within a chatbox script entry, and the entry's total length. */
+enum {
+    SCRIPT_ENTRY_CHAR_IDX = 2,
+    SCRIPT_ENTRY_CURSOR_ROW = 3,
+    SCRIPT_ENTRY_CURSOR_COLUMN = 4,
+    SCRIPT_ENTRY_SIZE_chatbox_initFromScriptEntry_80428C0 = 5
+};
+
+enum {
+    CURSOR_IDX_BASE = 0xAF,     /* added to the character index to get the cursor index */
+    CURSOR_COLUMN_WIDTH = 12    /* horizontal units per cursor column */
+};
+
 typedef struct {
-    u32 r0;
-    u32 r2;
-    u32 r3;
-    u32 r4;
+    u32 status;
+    u32 columnOffset;
+    u32 cursorColumn;
+    u32 entrySize;
 } ChatboxInitResult;
 
-static ChatboxInitResult chatbox_init_from_script_entry(u32 scriptEntry, u32 chatbox_addr) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
-    ChatboxInitResult res;
+/* Copies the text-script fields from a script entry into the chatbox, computes the
+ * cursor position and reports how far to advance the script. The status is always 1. */
+static ChatboxInitResult chatbox_init_from_script_entry(const u8 *scriptEntry, Chatbox *chatbox) {
+    ChatboxInitResult result;
 
-    /* Entry byte 2: text script character index. */
-    u8 charIdx = LD8(scriptEntry + 2);
+    u8 charIdx = scriptEntry[SCRIPT_ENTRY_CHAR_IDX];
     chatbox->TextScriptCharIdx = charIdx;
 
-    /* Cursor index is the character index offset by 0xAF. */
-    u8 cursorIdx = charIdx + 0xAF;
+    u8 cursorIdx = charIdx + CURSOR_IDX_BASE;
     chatbox->CursorIdx = cursorIdx;
 
-    /* Entry byte 3: cursor row. */
-    u8 cursorRow = LD8(scriptEntry + 3);
+    u8 cursorRow = scriptEntry[SCRIPT_ENTRY_CURSOR_ROW];
     chatbox->CursorY = cursorRow;
 
-    /* Entry byte 4: cursor column; each column is 12 units wide. */
-    u8 cursorCol = LD8(scriptEntry + 4);
-    u32 colOffset = 12u * cursorCol;
-    u8 cursorX = cursorRow + colOffset;
+    u8 cursorColumn = scriptEntry[SCRIPT_ENTRY_CURSOR_COLUMN];
+    u32 columnOffset = CURSOR_COLUMN_WIDTH * cursorColumn;
+    u8 cursorX = cursorRow + columnOffset;
     chatbox->CursorX = cursorX;
 
-    /* Re-read the stored character index (as the original does) and copy it to chatbox+0x94. */
+    /* Re-read the stored character index, as the original does, and keep a copy. */
     u8 storedCharIdx = chatbox->TextScriptCharIdx;
     chatbox->Unk_94 = storedCharIdx;
 
-    res.r0 = 1;
-    res.r2 = colOffset;
-    res.r3 = cursorCol;
-    res.r4 = scriptEntry + 5;   /* advance past the 5-byte entry */
-    return res;
+    result.status = 1;
+    result.columnOffset = columnOffset;
+    result.cursorColumn = cursorColumn;
+    result.entrySize = SCRIPT_ENTRY_SIZE_chatbox_initFromScriptEntry_80428C0;
+    return result;
 }
 
 /* chatbox_initFromScriptEntry_80428C0(r4 = script entry, r5 = chatbox) -> r0, r2, r3, r4 */
 Next chatbox_initFromScriptEntry_80428C0(void) {
-    ChatboxInitResult res = chatbox_init_from_script_entry(R4, R5);
-    R0 = res.r0;
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
+    ChatboxInitResult res = chatbox_init_from_script_entry(G(u8, R4), G(Chatbox, R5));
+    R0 = res.status;
+    R2 = res.columnOffset;
+    R3 = res.cursorColumn;
+    R4 += res.entrySize;
     RETURN_TO_CALLER();
 }
 

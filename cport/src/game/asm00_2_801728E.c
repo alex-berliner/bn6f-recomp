@@ -5293,8 +5293,7 @@ static inline call_memory_bcdConvert_result call_memory_bcdConvert(u32 r0) {
 /* Returns 1 if the state is active, or if it is being checked and HP has a 4 digit.
  * When the check finds no 4 digit, the state byte is cleared to 0.
  * Otherwise returns 0. */
-static u32 check_hp_digit4_state(u32 obj_state_base, u32 battle_obj_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static u32 check_hp_digit4_state(u32 obj_state_base, BattleObject *battle_obj) {
     u8 digit_state = LD8(obj_state_base + HP_DIGIT_STATE_OFFSET);
 
     if (digit_state == HP_DIGIT_STATE_SET)
@@ -5321,7 +5320,7 @@ static u32 check_hp_digit4_state(u32 obj_state_base, u32 battle_obj_addr) {
 
 /* battle_checkHPDigit4State_801A6E8: inputs r4 (state base), r5 (battle object) -> r0 */
 Next battle_checkHPDigit4State_801A6E8(void) {
-    R0 = check_hp_digit4_state(R4, R5);
+    R0 = check_hp_digit4_state(R4, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

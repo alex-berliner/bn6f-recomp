@@ -4341,10 +4341,9 @@ Next aiAttack_pickRandomStepOffset_810EF40(void) {
 
 typedef struct { u32 bonus; u32 count; u32 list_index; } TargetCount;
 
-static TargetCount count_battle_targets(u32 object_ptr_addr) {
-    BattleObject *object_ptr = G(BattleObject, object_ptr_addr);
+static TargetCount count_battle_targets(BattleObject *object_ptr) {
     /* Save HP into the object's extra variable slot 2. */
-    ST32(object_ptr_addr + BATTLE_OBJECT_HP_SNAPSHOT_OFFSET,
+    ST32((u32)(uintptr_t)object_ptr + BATTLE_OBJECT_HP_SNAPSHOT_OFFSET,
          object_ptr->HP);
 
     /* Resolve the per-alliance pointer array within the battle state. */
@@ -4373,7 +4372,7 @@ static TargetCount count_battle_targets(u32 object_ptr_addr) {
 
     /* Store the bonus in the object's predecessor bonus field. */
     u32 bonus = 0x14 * count;
-    ST16(object_ptr_addr + BATTLE_OBJECT_PREDECESSOR_BONUS, bonus);
+    ST16((u32)(uintptr_t)object_ptr + BATTLE_OBJECT_PREDECESSOR_BONUS, bonus);
 
     TargetCount result = { bonus, count, list_index };
     return result;
@@ -4381,7 +4380,7 @@ static TargetCount count_battle_targets(u32 object_ptr_addr) {
 
 /* battle_calcPredecessorSlotBonus_810F040(r5 = battle object, r10 = toolkit) -> r0..r3, nzcv */
 Next battle_calcPredecessorSlotBonus_810F040(void) {
-    TargetCount res = count_battle_targets(R5);
+    TargetCount res = count_battle_targets(G(BattleObject, R5));
     R0 = res.bonus;
     R1 = BATTLE_OBJECT_PREDECESSOR_BONUS;
     R2 = res.list_index;
@@ -14980,8 +14979,7 @@ Next ai_attackStepTick(void) {
  *
  * Returns the summed hit flags. If the object's current action is 0x0B the check
  * is skipped entirely and passThroughValue is returned unchanged. */
-static u32 battle_checkAnyHitFlag_impl(u32 self_addr, u32 passThroughValue) {
-    BattleObject *self = G(BattleObject, self_addr);
+static u32 battle_checkAnyHitFlag_impl(BattleObject *self, u32 passThroughValue) {
     /* Custom actions (0x0B) never run the hit-flag check. */
     if (self->CurAction == CUR_ACTION_FOLLOW_OWNER)
         return passThroughValue;
@@ -14996,14 +14994,14 @@ static u32 battle_checkAnyHitFlag_impl(u32 self_addr, u32 passThroughValue) {
                  + collision->PanelDamage5;
 
     if (hitFlags != 0)
-        ST32(self_addr + oBattleObject_ExtraVars, 1);
+        ST32((u32)(uintptr_t)self + oBattleObject_ExtraVars, 1);
 
     return hitFlags;
 }
 
 /* battle_checkAnyHitFlag(object, pass-through value) -> hit flag sum */
 Next battle_checkAnyHitFlag(void) {
-    R1 = battle_checkAnyHitFlag_impl(R5, R1);
+    R1 = battle_checkAnyHitFlag_impl(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
@@ -23099,22 +23097,21 @@ static inline call_object_setFlag1_result call_object_setFlag1(u32 r0, u32 r5) {
  *     test bit into r1 and leaves it there even when the test fails),
  *   - object_setFlag1's r1 result when the flag path runs.
  */
-static u32 maybe_cut_short_animation(u32 object_addr, u32 r1) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 maybe_cut_short_animation(BattleObject *object, u32 r1) {
     if (object->CurAnim != ANIM_CHARGE_RELEASE)
         return r1;
 
-    call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(object_addr);
+    call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters((u32)(uintptr_t)object);
     if (!(frame.r0 & FRAME_CUTOFF_BIT))
         return FRAME_CUTOFF_BIT;              /* r1 was set to 0x80 for the test */
 
     object->CurAnim = ANIM_FORCE_IDLE;
-    return call_object_setFlag1(OBJECT_FLAGS_GUARD, object_addr).r1;
+    return call_object_setFlag1(OBJECT_FLAGS_GUARD, (u32)(uintptr_t)object).r1;
 }
 
 /* battle_checkCutShortChargeAnimSetGuard_81154B8(r5 = battle object, r1 passed through) -> r1 */
 Next battle_checkCutShortChargeAnimSetGuard_81154B8(void) {
-    R1 = maybe_cut_short_animation(R5, R1);
+    R1 = maybe_cut_short_animation(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
@@ -23450,11 +23447,10 @@ typedef struct {
     u32 param_ptr;   /* r3: left by the panel check */
 } RowShiftResult;
 
-static RowShiftResult check_row_shift_destination(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static RowShiftResult check_row_shift_destination(BattleObject *object) {
     RowShiftResult result;
     u32 panel_y = object->PanelY;
-    u32 extra = LD32(object_addr + oBattleObject_ExtraVars);
+    u32 extra = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
     u32 shift;
 
     /* Middle row keeps the stored shift, row 1 shifts by +1,
@@ -23466,13 +23462,13 @@ static RowShiftResult check_row_shift_destination(u32 object_addr) {
     else
         shift = -1;
 
-    ST32(object_addr + oBattleObject_ExtraVars, shift);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, shift);
 
     {
         u32 row = panel_y + shift;
         u32 panel_x = object->PanelX;
         call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination params =
-            call_GetAllianceDependentPanelParamArgs_battle_checkRowShiftDestination(A_allianceDependentPanelFlags_81156D0, object_addr);
+            call_GetAllianceDependentPanelParamArgs_battle_checkRowShiftDestination(A_allianceDependentPanelFlags_81156D0, (u32)(uintptr_t)object);
         call_object_checkPanelParameters_result_battle_checkRowShiftDestination check =
             call_object_checkPanelParameters_battle_checkRowShiftDestination(panel_x, row, params.r2, params.r3);
 
@@ -23489,7 +23485,7 @@ static RowShiftResult check_row_shift_destination(u32 object_addr) {
 
 /* battle_checkRowShiftDestination(r5 = object) -> r0 r1 r3 */
 Next battle_checkRowShiftDestination(void) {
-    RowShiftResult result = check_row_shift_destination(R5);
+    RowShiftResult result = check_row_shift_destination(G(BattleObject, R5));
     R0 = result.panel_x;
     R1 = result.row;
     R3 = result.param_ptr;

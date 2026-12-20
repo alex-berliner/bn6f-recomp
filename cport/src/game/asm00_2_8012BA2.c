@@ -4623,8 +4623,7 @@ Next battle_setPoisonDamagePerTick(void) {
 /* ── battle_checkAIDataUnk36IsNonZero_8014490 ── */
 /* Returns the poison damage-per-tick value (zero-extended halfword) from a
  * battle object's AI data. */
-static u32 get_poison_damage_per_tick(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 get_poison_damage_per_tick(BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     return ai_data->PoisonDamagePerTick;
 }
@@ -4632,7 +4631,7 @@ static u32 get_poison_damage_per_tick(u32 battle_object_addr) {
 /* battle_checkAIDataUnk36IsNonZero_8014490(r5 = battle object) -> r0 = value,
  * flags as from CMP r0, #0. */
 Next battle_checkAIDataUnk36IsNonZero_8014490(void) {
-    R0 = get_poison_damage_per_tick(R5);
+    R0 = get_poison_damage_per_tick(G(BattleObject, R5));
     SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }

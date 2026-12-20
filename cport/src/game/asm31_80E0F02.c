@@ -21397,8 +21397,7 @@ Next sub_80E79CE(void) {
 #define ACTION_RELATED_EXEMPT 0x0B
 #define ACTION_RELATED_RESET  0x04
 
-static void check_related_action(u32 battleObj_addr) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+static void check_related_action(BattleObject *battleObj) {
     BattleObject *relatedObj = G(BattleObject, battleObj->RelatedObject1Ptr);
     u8 relatedAction = relatedObj->CurAction;
 
@@ -21411,7 +21410,7 @@ static void check_related_action(u32 battleObj_addr) {
 
 /* battle_checkRelatedAction(r5 = battle object) */
 Next battle_checkRelatedAction(void) {
-    check_related_action(R5);
+    check_related_action(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

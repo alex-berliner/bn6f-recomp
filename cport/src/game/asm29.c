@@ -7086,8 +7086,7 @@ typedef struct {
  * distance^2 < 2 * range^2, where range is the attack's byte at +1.
  * Triggers the attack-counter update and returns found = 1 in that case.
  * 'toolkit' is r10 on entry. */
-static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, Toolkit *toolkit) {
     EnemyRangeCheck out = { 0, entry_r5, entry_r6 };
     call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32 gate =
         call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_checkEnemyInAttackRangeAndTrigger_80A7B32();
@@ -7121,7 +7120,7 @@ static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, u32 
 
 /* battle_checkEnemyInAttackRangeAndTrigger_80A7B32(r5 r6 r10) -> r0, r5, r6 (r5/r6 unchanged), nz */
 Next battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
-    EnemyRangeCheck result = battle_checkEnemyInRange(R5, R6, R10);
+    EnemyRangeCheck result = battle_checkEnemyInRange(R5, R6, G(Toolkit, R10));
     R0 = result.found;
     R5 = result.r5;
     R6 = result.r6;
@@ -7291,9 +7290,8 @@ static inline void call_StartCutscene(u32 r0, u32 r1) {
  *
  * All guest registers are maintained by the generated call wrappers.
  */
-static void check_beast_sp_trigger(u32 toolkit_addr)
+static void check_beast_sp_trigger(Toolkit *toolkit)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* 1. Precondition: input allowed and battle not busy.
      *    bne → if Z is clear (not allowed / busy), return without triggering. */
     call_battle_isInputAllowedOrBattleBusy_80A7C58_result pre
@@ -7375,7 +7373,7 @@ static void check_beast_sp_trigger(u32 toolkit_addr)
 /* battle_checkBeastSpTrigger_80A7BC0(r5 = trigger, r10 = toolkit, lr)
  * → r5 r6 r10 preserved */
 Next battle_checkBeastSpTrigger_80A7BC0(void) {
-    check_beast_sp_trigger(R10);
+    check_beast_sp_trigger(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

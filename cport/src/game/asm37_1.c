@@ -586,8 +586,7 @@ static inline call_TestEventFlagFromImmediate_result_battle_canBeastOut_8141AD2 
 /* Returns 0 if Beast Out can be used now, 1 if it is blocked.
  * Allowed only when event flag 701 is set, byte 0x11 of the battle
  * object is zero, and the current map group is in the table above. */
-static u32 can_beast_out(u32 battle_object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 can_beast_out(u32 battle_object, Toolkit *toolkit) {
     /* EVENT_701 (movflag: r0 = 7, r1 = 1); Z set means the flag is clear */
     if (call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(7, 1).z)
         return 1;
@@ -609,7 +608,7 @@ static u32 can_beast_out(u32 battle_object, u32 toolkit_addr) {
 
 /* battle_canBeastOut_8141AD2(r5 = battle object, r10 = toolkit) -> r0, flags NZ from r0 */
 Next battle_canBeastOut_8141AD2(void) {
-    u32 result = can_beast_out(R5, R10);
+    u32 result = can_beast_out(R5, G(Toolkit, R10));
     R0 = result;
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();

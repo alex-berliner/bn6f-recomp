@@ -231,11 +231,15 @@ Next palette_InitTransferState_80027D4(void) {
 }
 
 /* ── sprite_initPlacementSettings ── */
+/* Starting values of the sprite placement block at byte_20098A8. */
+#define PLACEMENT_BYTE_START_VALUE 0x10     /* byte_20098A8 (unk_00) */
+#define PLACEMENT_WORD_START_VALUE 0x2FF    /* halfword at 0x20098AA */
+
 /* Reset the sprite placement settings to their starting values. */
 void init_placement_settings(void) {
-    ST8(A_byte_20098A9, 0);
-    ST8(A_byte_20098A8, 0x10);
-    word_20098AA = 0x2FF;   /* the disassembly comment says 0xFF; the data word is 0x2FF */
+    byte_20098A8.unk_01 = 0;                /* projection: isometric */
+    byte_20098A8.unk_00 = PLACEMENT_BYTE_START_VALUE;
+    word_20098AA = PLACEMENT_WORD_START_VALUE;
 }
 
 /* sprite_initPlacementSettings() */

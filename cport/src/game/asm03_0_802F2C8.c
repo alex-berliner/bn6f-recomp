@@ -3803,45 +3803,40 @@ Next math_pointCrossHalfPlaneTest_8031594(void) {
 }
 
 /* ── math_pointLeftOfLineTest_80315DC ── */
-/* Result of the point-versus-line test, one field per output register of the original. */
+/* Result of the point-versus-line test. */
 typedef struct {
-    u32 leftOfLine;  /* r0: 1 if the point lies left of the line, else 0 */
-    u32 cross;       /* r2: y1*x1 - y2*x2 */
-    u32 dotTerm;     /* r3: px*dx + py*dy */
-    u32 pyDy;        /* r4: py*dy, the last product left in r4 */
-    u32 dx;          /* r6: x2 - x1 */
-    u32 dy;          /* r7: y2 - y1 */
+    u32 leftOfLine;  /* 1 if the point lies left of the line, else 0 */
+    u32 cross;       /* y1*x1 - y2*x2 */
+    u32 dotTerm;     /* px*dx + py*dy */
+    u32 pyDy;        /* py*dy, the last product computed */
+    u32 dx;          /* x2 - x1 */
+    u32 dy;          /* y2 - y1 */
 } PointLineTest;
 
-/* Tests whether the point stored at pointAddr (px at +0, py at +4) lies left of
- * the line from (x1, y1) to (x2, y2). The sign of the test is taken as signed. */
-static PointLineTest math_point_left_of_line(u32 pointAddr, u32 y2, u32 y1, u32 x1, u32 x2) {
-    PointLineTest t;
+/* Tests whether the point (x, then y) lies left of the line from (x1, y1) to
+ * (x2, y2). The sign of the test is taken as signed. */
+static PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2) {
+    PointLineTest test;
     u32 px;
     u32 py;
-    s32 sum;
 
-    t.dx = x2 - x1;
-    t.dy = y2 - y1;
-    t.cross = y1 * x1 - y2 * x2;
+    test.dx = x2 - x1;
+    test.dy = y2 - y1;
+    test.cross = y1 * x1 - y2 * x2;
 
-    px = LD32(pointAddr);
-    py = LD32(pointAddr + 4);
-    t.pyDy = py * t.dy;
-    t.dotTerm = px * t.dx + t.pyDy;
+    px = point[0];
+    py = point[1];
+    test.pyDy = py * test.dy;
+    test.dotTerm = px * test.dx + test.pyDy;
 
-    sum = (s32)(t.cross + t.dotTerm);
-    if (sum > 0)
-        t.leftOfLine = 1;
-    else
-        t.leftOfLine = 0;
-    return t;
+    test.leftOfLine = (s32)(test.cross + test.dotTerm) > 0;
+    return test;
 }
 
 /* math_pointLeftOfLineTest_80315DC(r0 = point ptr, r2 = y2, r3 = y1, r4 = x1, r5 = x2)
  *   -> r0 = left flag, r2 = cross, r3 = dot term, r4 = py*dy, r6 = dx, r7 = dy */
 Next math_pointLeftOfLineTest_80315DC(void) {
-    PointLineTest t = math_point_left_of_line(R0, R2, R3, R4, R5);
+    PointLineTest t = math_point_left_of_line(G(u32, R0), R2, R3, R4, R5);
     R0 = t.leftOfLine;
     R2 = t.cross;
     R3 = t.dotTerm;

@@ -2652,49 +2652,52 @@ Next calc_hypotFixed12(void) {
 }
 
 /* ── copyWords_80014EC ── */
+enum {
+    WORD_BYTES = 4   /* the copy moves one 32-bit word per step; sizes count bytes */
+};
+
 /* Copy `size` bytes (a multiple of 4) of words from src to dst, one word at a time,
  * for a non-overlapping or forward-safe copy. Returns the count before the final decrement,
- * which is what the original's last SUBS compared against 4. */
-static u32 copy_words_forward(u32 src, u32 dst, u32 size) {
+ * which is what the original's last SUBS compared against the word size. */
+static u32 copy_words_forward(const u32 *src, u32 *dst, u32 size) {
     u32 before;
     do {
-        ST32(dst, LD32(src));
-        src += 4;
-        dst += 4;
+        *dst++ = *src++;
         before = size;
-        size -= 4;
-    } while ((s32)before > 4);   /* bgt: continue while old size > 4 */
+        size -= WORD_BYTES;
+    } while ((s32)before > WORD_BYTES);   /* continue while more than one word was left */
     return before;
 }
 
 /* Copy words from the end backwards, for when dst is above src and the ranges overlap.
  * Returns the count before the final decrement, as above. */
-static u32 copy_words_backward(u32 src, u32 dst, u32 size) {
+static u32 copy_words_backward(const u32 *src, u32 *dst, u32 size) {
     u32 before;
-    size -= 4;
-    src += size;
-    dst += size;
+    s32 last_word;
+
+    size -= WORD_BYTES;
+    last_word = (s32)size / WORD_BYTES;   /* signed: an empty size steps back one word */
+    src += last_word;
+    dst += last_word;
     do {
-        ST32(dst, LD32(src));
-        src -= 4;
-        dst -= 4;
+        *dst-- = *src--;
         before = size;
-        size -= 4;
-    } while ((s32)before >= 4);  /* bge: continue while old size >= 4 */
+        size -= WORD_BYTES;
+    } while ((s32)before >= WORD_BYTES);  /* continue while the old count held a word */
     return before;
 }
 
-/* Copy `size` bytes of words from src to dst, choosing the direction the original picks
- * (signed src < dst means copy backwards). Returns the count before the final decrement. */
-static u32 copy_words_copyWords_80014EC(u32 src, u32 dst, u32 size) {
-    if ((s32)src < (s32)dst)
+/* Copy `size` bytes of words from src to dst, backwards if the destination is above the source.
+ * Returns the count before the final decrement. */
+static u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_above_src) {
+    if (dst_above_src)
         return copy_words_backward(src, dst, size);
     return copy_words_forward(src, dst, size);
 }
 
 /* copyWords_80014EC(r0 = src, r1 = dst, r2 = size) -> r0..r7 unchanged, flags from the last size - 4 */
 Next copyWords_80014EC(void) {
-    u32 before = copy_words_copyWords_80014EC(R0, R1, R2);
+    u32 before = copy_words_copyWords_80014EC(G(u32, R0), G(u32, R1), R2, (s32)R0 < (s32)R1);
     SET_FLAGS_CMP(before, 4);
     RETURN_TO_CALLER();
 }
