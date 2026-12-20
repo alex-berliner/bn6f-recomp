@@ -3278,15 +3278,14 @@ Next battleObject_tickSpawnAnimPhase_810E97A(void) {
 /* Count the object's timer down. When it runs out, switch to animation 5, set byte 0x10
  * of the linked struct (ExtraVars+4) to 9, restart the timer and move to phase 0xC.
  * Returns 9 on expiry, else r1 unchanged (the original leaves r1 alone). */
-static u32 tick_timer_then_advance_phase(u32 obj_addr, u32 r1) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 tick_timer_then_advance_phase(BattleObject *obj, u32 r1) {
     s32 timer = obj->Timer - 1;
     obj->Timer = timer;
     if (timer >= 0)
         return r1;
 
     obj->CurAnim = CUR_ANIM_ATTACK_START;
-    u32 linked = LD32(obj_addr + (oBattleObject_ExtraVars + 4));
+    u32 linked = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4));
     ST8(linked + 0x10, 9);
     obj->Timer = BATTLE_OBJECT_TIMER_SPAWN_DELAY;
     /* halfword write: sets the phase and clears the phase-initialized byte */
@@ -3296,7 +3295,7 @@ static u32 tick_timer_then_advance_phase(u32 obj_addr, u32 r1) {
 
 /* battle_tickTimerThenAdvancePhase(r5 = battle object) -> r1 */
 Next battle_tickTimerThenAdvancePhase(void) {
-    R1 = tick_timer_then_advance_phase(R5, R1);
+    R1 = tick_timer_then_advance_phase(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 

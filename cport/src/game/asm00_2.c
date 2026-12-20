@@ -6294,8 +6294,7 @@ static void tick_down_u16(u32 addr) {
  * lockout and unknown-0x15 timers, then tick down the alliance entry's
  * counters at offsets 0x2E, 0x3A and 0x3C if the entry's byte 0 is nonzero.
  * The input r4 is preserved across the call (callee-saved). */
-static u32 per_frame_ai_update(u32 orig_r4, u32 battle_object_ptr_addr) {
-    BattleObject *battle_object_ptr = G(BattleObject, battle_object_ptr_addr);
+static u32 per_frame_ai_update(u32 orig_r4, BattleObject *battle_object_ptr) {
     if (battle_is_time_stopped()) {
         return orig_r4;
     }
@@ -6319,7 +6318,7 @@ static u32 per_frame_ai_update(u32 orig_r4, u32 battle_object_ptr_addr) {
 }
 
 Next battle_tickBattleObject_80107D4(void) {
-    R4 = per_frame_ai_update(R4, R5);
+    R4 = per_frame_ai_update(R4, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

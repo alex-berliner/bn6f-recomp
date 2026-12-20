@@ -5558,18 +5558,17 @@ static inline call_sprite_setColorShader_result_battle_updateAngerTint_80143E4 c
  * Shader index 0xF is the anger tint. Does nothing when anger is 0. */
 #define ANGER_TINT_SHADER 0xF
 
-static void update_anger_tint(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static void update_anger_tint(BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     u16 anger = ai_data->Anger;
 
     if (anger != 0)
-        call_sprite_setColorShader_battle_updateAngerTint_80143E4(ANGER_TINT_SHADER, battle_object_addr);
+        call_sprite_setColorShader_battle_updateAngerTint_80143E4(ANGER_TINT_SHADER, (u32)(uintptr_t)battle_object);
 }
 
 /* battle_updateAngerTint_80143E4: r5 = battle object. No results. */
 Next battle_updateAngerTint_80143E4(void) {
-    update_anger_tint(R5);
+    update_anger_tint(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5968,8 +5967,7 @@ static inline call_battle_isBattleOver_result call_battle_isBattleOver(void) {
 /* Poison damage: each battle tick, a poisoned object loses 1 HP.
  * Nothing happens once the battle is over, when the AI data sets no
  * poison damage, or when HP is already 1 (poison never kills). */
-static void tick_poison_hp_loss(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void tick_poison_hp_loss(BattleObject *object) {
     if (call_battle_isBattleOver().r0 != 0)
         return;
 
@@ -5987,7 +5985,7 @@ static void tick_poison_hp_loss(u32 object_addr) {
 
 /* battle_tickPoisonHpLoss_8014498: r5 = battle object. No results. */
 Next battle_tickPoisonHpLoss_8014498(void) {
-    tick_poison_hp_loss(R5);
+    tick_poison_hp_loss(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -14111,8 +14109,7 @@ static void post_teardown_hook(void) {
  * actor init based on the enemy's (version, actor_type, ai_index) record, optionally
  * signal the battle is over (when param2 < 1), then run a post-teardown hook and
  * set curPhaseAndPhaseInitialized = 4. Returns 4. */
-static u32 teardown_battle_object(u32 obj_ptr_addr) {
-    BattleObject *obj_ptr = G(BattleObject, obj_ptr_addr);
+static u32 teardown_battle_object(BattleObject *obj_ptr) {
     clear_collision_region();
     clear_object_collision_result();
     reset_collision_state();
@@ -14149,7 +14146,7 @@ static u32 teardown_battle_object(u32 obj_ptr_addr) {
 }
 
 Next battle_teardownObject_80165F8(void) {
-    R0 = teardown_battle_object(R5);
+    R0 = teardown_battle_object(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

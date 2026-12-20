@@ -20901,8 +20901,7 @@ static inline call_PlaySoundEffect_result_battle_updateDelayedRegionAttackObject
 
 /* Show the emotion over the target: project the related object's position to the
  * screen and set up its emotion table entry. */
-static void delayed_region_show_emotion(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void delayed_region_show_emotion(BattleObject *obj) {
     u32 target = obj->RelatedObject1Ptr + 0x34;
     u32 screen_pos = call_projectObjectToScreen_800362C_battle_updateDelayedRegionAttackObject(target).r1;
     call_battle_initEmotionTableEntry_8046670(0x34, 0, screen_pos);
@@ -20910,24 +20909,22 @@ static void delayed_region_show_emotion(u32 obj_addr) {
 
 /* Spawn the dimming collision region from the object's extra-vars settings, then
  * move the object on to its after-spawn action and clear its phase. */
-static void delayed_region_spawn(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 extra = LD32(obj_addr + oBattleObject_ExtraVars);
+static void delayed_region_spawn(BattleObject *obj) {
+    u32 extra = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
     call_object_spawnDimmingCollisionRegion_battle_updateDelayedRegionAttackObject(
         LD8(extra + 0x12),
         LD8(extra + 0x13),
         obj->Element,
         0,
         A_byte_805FF01,
-        obj_addr,
+        (u32)(uintptr_t)obj,
         obj->DamageAndStaminaDamageCounterDisabler,
         DELAYED_DIMMING_MODE);
     obj->CurAction = DELAYED_ACTION_AFTER_SPAWN;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-static void update_delayed_region_attack(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void update_delayed_region_attack(BattleObject *obj) {
     /* First frame: arm the attack and start the countdown. */
     if (obj->CurPhase == 0) {
         obj->CurPhase = DELAYED_PHASE_ARMED;
@@ -20945,7 +20942,7 @@ static void update_delayed_region_attack(u32 obj_addr) {
     obj->Timer = timer;
 
     if (timer == DELAYED_TIMER_REVEAL) {
-        delayed_region_show_emotion(obj_addr);
+        delayed_region_show_emotion(obj);
         return;
     }
     if (timer == DELAYED_TIMER_CHIME) {
@@ -20956,7 +20953,7 @@ static void update_delayed_region_attack(u32 obj_addr) {
     if (timer > 0)
         return;
 
-    delayed_region_spawn(obj_addr);
+    delayed_region_spawn(obj);
 }
 
 /* Thin adapter: the object pointer arrives in r5. The original pushes and pops
@@ -20965,7 +20962,7 @@ Next battle_updateDelayedRegionAttackObject(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
-    update_delayed_region_attack(R5);
+    update_delayed_region_attack(G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -26945,8 +26942,7 @@ typedef struct {
     u32 r1;   /* 1 if this frame started the wait, else the input r1 unchanged */
 } StepWaitResult;
 
-static StepWaitResult step_wait_and_signal(u32 obj_addr, u32 r1_in) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static StepWaitResult step_wait_and_signal(BattleObject *obj, u32 r1_in) {
     StepWaitResult res = { 0, r1_in };
 
     if (obj->PhaseInitialized == 0) {
@@ -26972,7 +26968,7 @@ static StepWaitResult step_wait_and_signal(u32 obj_addr, u32 r1_in) {
 /* Flags come from the SUBS of the timer (old timer compared with 1); the later MOVs
  * only change N/Z to the same values, so CMP(new + 1, 1) reproduces them on every path. */
 Next battle_stepWaitAndSignalRelated(void) {
-    StepWaitResult res = step_wait_and_signal(R5, R1);
+    StepWaitResult res = step_wait_and_signal(G(BattleObject, R5), R1);
     R0 = res.r0;
     R1 = res.r1;
     SET_FLAGS_CMP(R0 + 1, 1);
@@ -35199,11 +35195,10 @@ static inline call_sprite_update_result_battle_updateAttachedSprite call_sprite_
 /* battle_updateAttachedSprite: the attached sprite follows its parent. Its offset block
  * becomes the parent's offset plus this object's velocities, both 16-bit tick counters advance,
  * and the object is destroyed when its frame parameters have bit 0x80 set. */
-static void update_attached_sprite(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void update_attached_sprite(BattleObject *obj) {
     BattleObject *parent = G(BattleObject, obj->RelatedObject1Ptr);
     u32 parentOffset = (uintptr_t)parent + 0x34;
-    u32 ownOffset = obj_addr + 0x34;
+    u32 ownOffset = (u32)(uintptr_t)obj + 0x34;
 
     /* Offset = parent's offset + velocity, per axis. */
     u32 x = LD32(parentOffset) + obj->XVelocity;
@@ -35219,18 +35214,18 @@ static void update_attached_sprite(u32 obj_addr) {
 
     /* Frame parameters with bit 0x80 mean the sprite is finished: clear the
      * header's bit 1 and switch the object to the destroy state. */
-    if (call_sprite_getFrameParameters_battle_updateAttachedSprite(obj_addr).r0 & 0x80) {
+    if (call_sprite_getFrameParameters_battle_updateAttachedSprite((u32)(uintptr_t)obj).r0 & 0x80) {
         u8 flags = obj->Flags;
         obj->Flags = flags & ~0x02;
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     }
 
-    call_sprite_update_battle_updateAttachedSprite(obj_addr);
+    call_sprite_update_battle_updateAttachedSprite((u32)(uintptr_t)obj);
 }
 
 /* battle_updateAttachedSprite(r5 = object) -> r5 */
 Next battle_updateAttachedSprite(void) {
-    update_attached_sprite(R5);
+    update_attached_sprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

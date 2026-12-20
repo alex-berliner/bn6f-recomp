@@ -3013,8 +3013,7 @@ enum {
 /* One step of the tutorial script. The script pointer and state object are
  * taken as parameters. After a callee runs, the original code continues from
  * the callee's returned r4 and r5, so those are used here too. */
-static void tutorial_runScriptStep(u32 scriptPtr, u32 tutorial, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void tutorial_runScriptStep(u32 scriptPtr, u32 tutorial, Toolkit *toolkit) {
     u8 opcode = LD8(scriptPtr);
 
     switch (opcode) {
@@ -3065,7 +3064,7 @@ static void tutorial_runScriptStep(u32 scriptPtr, u32 tutorial, u32 toolkit_addr
 /* battle_tutorialRunScriptStep: r4 = script pointer, r5 = tutorial state,
  * r10 = toolkit. Results are left in memory and in the callees' registers. */
 Next battle_tutorialRunScriptStep(void) {
-    tutorial_runScriptStep(R4, R5, R10);
+    tutorial_runScriptStep(R4, R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

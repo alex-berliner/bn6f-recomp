@@ -94536,9 +94536,7 @@ static inline call_object_highlightPanel_result_battle_swordAreaHighlightStep ca
     return (call_object_highlightPanel_result_battle_swordAreaHighlightStep){ R2, R3 };
 }
 
-static u32 sword_area_highlight_step(u32 object_addr, u32 attack_addr, u32 lastPanelY) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attack = G(AIAttackVars, attack_addr);
+static u32 sword_area_highlight_step(BattleObject *object, AIAttackVars *attack, u32 lastPanelY) {
     /* Start the warning timer on the first frame. */
     if (attack->AttackElement == 0) {
         attack->StepTimer = attack->AttackBoost2;
@@ -94548,7 +94546,7 @@ static u32 sword_area_highlight_step(u32 object_addr, u32 attack_addr, u32 lastP
 
     /* Flash the two columns ahead for two frames out of every four. */
     if (attack->StepTimer & AI_ATTACK_STEP_TIMER_START_STEP) {
-        u32 direction = call_object_getFrontDirection_battle_swordAreaHighlightStep(object_addr).r0;
+        u32 direction = call_object_getFrontDirection_battle_swordAreaHighlightStep((u32)(uintptr_t)object).r0;
         u32 x = object->PanelX;
         u32 y = object->PanelY;
 
@@ -94565,13 +94563,13 @@ static u32 sword_area_highlight_step(u32 object_addr, u32 attack_addr, u32 lastP
     s32 remaining = (s32)attack->StepTimer - 1;
     attack->StepTimer = remaining;
     if (remaining <= 0)
-        ST16(attack_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
+        ST16((u32)(uintptr_t)attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
 
     return lastPanelY;
 }
 
 Next battle_swordAreaHighlightStep(void) {
-    R1 = sword_area_highlight_step(R5, R7, R1);
+    R1 = sword_area_highlight_step(G(BattleObject, R5), G(AIAttackVars, R7), R1);
     RETURN_TO_CALLER();
 }
 
@@ -133934,27 +133932,25 @@ static void run_ai_script_handler(u32 handler, u32 script_id) {
 }
 
 /* Returns nothing; all results come from the callees' register state. */
-static void try_use_chip_action(u32 obj_addr, u32 ai_addr, u32 r4, u32 r7) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIState *ai = G(AIState, ai_addr);
+static void try_use_chip_action(BattleObject *obj, AIState *ai, u32 r4, u32 r7) {
     /* Nothing to do once the battle has ended. */
     if (call_battle_isBattleOver().r0 != 0)
         return;
 
     /* Clear the pending byte if it is set. */
-    if (LD8(obj_addr + OBJ_PENDING_BYTE) != 0)
-        ST8(obj_addr + OBJ_PENDING_BYTE, 0);
+    if (LD8((u32)(uintptr_t)obj + OBJ_PENDING_BYTE) != 0)
+        ST8((u32)(uintptr_t)obj + OBJ_PENDING_BYTE, 0);
 
-    if ((call_object_getFlag_battle_tryUseChipAction_810BC44(obj_addr) & OBJ_FLAG_MASK_A000) != 0) {
+    if ((call_object_getFlag_battle_tryUseChipAction_810BC44((u32)(uintptr_t)obj) & OBJ_FLAG_MASK_A000) != 0) {
         /* Flagged object: switch to the killrEye script unless already on it. */
         if (ai->ScriptId != AI_SCRIPT_ATTACK) {
             obj->CurAnim = OBJ_ANIM_CHIP_ATTK;
             ai->ScriptId = AI_SCRIPT_ATTACK;
-            ST16(obj_addr + OBJ_LINK_FIELD_88, 0);
+            ST16((u32)(uintptr_t)obj + OBJ_LINK_FIELD_88, 0);
         }
     } else {
         /* Otherwise try to start a chip attack; stop if it refused. */
-        if (call_battle_tryStartChipAttack_810BDC4(r4, obj_addr, r7).r0 != 0)
+        if (call_battle_tryStartChipAttack_810BDC4(r4, (u32)(uintptr_t)obj, r7).r0 != 0)
             return;
     }
 
@@ -133966,7 +133962,7 @@ static void try_use_chip_action(u32 obj_addr, u32 ai_addr, u32 r4, u32 r7) {
 }
 
 Next battle_tryUseChipAction_810BC44(void) {
-    try_use_chip_action(R5, R6, R4, R7);
+    try_use_chip_action(G(BattleObject, R5), G(AIState, R6), R4, R7);
     RETURN_TO_CALLER();
 }
 

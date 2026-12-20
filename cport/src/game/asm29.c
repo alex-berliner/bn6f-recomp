@@ -16805,8 +16805,7 @@ static EncounterResult make_result(u32 result, u32 out_r2) {
     return res;
 }
 
-static EncounterResult try_encounter(u32 toolkit_addr, u32 entry_r2) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static EncounterResult try_encounter(Toolkit *toolkit, u32 entry_r2) {
     GameState *game_state = toolkit->GameStatePtr;
     S2001c04 *encounter = toolkit->S2001c04_Ptr;
     u32 out_r2 = entry_r2;
@@ -16937,7 +16936,7 @@ static EncounterResult try_encounter(u32 toolkit_addr, u32 entry_r2) {
 }
 
 Next battle_tryEncounter_80AA4C0(void) {
-    EncounterResult res = try_encounter(R10, R2);
+    EncounterResult res = try_encounter(G(Toolkit, R10), R2);
     R0 = res.result;
     R2 = res.out_r2;
     SET_FLAGS_NZ(R0);

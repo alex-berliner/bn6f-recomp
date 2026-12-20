@@ -8283,8 +8283,7 @@ static void set_menu_tick(u32 ticks) {
  * (A = confirm current option, B = exit submenu).  state_ptr is the menu
  * state block; toolkit_ptr gives access to the joypad.
  */
-static void menu_input_update(u32 state_ptr, u32 toolkit_ptr_addr) {
-    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+static void menu_input_update(u32 state_ptr, Toolkit *toolkit_ptr) {
     if (!screen_fade_active_sub_812933C()) {
         u32 pressed = toolkit_ptr->JoypadPtr->Pressed;
         u32 cursor  = LD8(state_ptr + 0xD);
@@ -8331,7 +8330,7 @@ static void menu_input_update(u32 state_ptr, u32 toolkit_ptr_addr) {
 
 /* battle_submenuInputUpdate_812933C(r5 = menu state ptr, r10 = toolkit ptr) */
 Next battle_submenuInputUpdate_812933C(void) {
-    menu_input_update(R5, R10);
+    menu_input_update(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -10707,8 +10706,7 @@ typedef struct {
 /* One frame of the battle submenu: up/down moves the cursor, A confirms,
  * B cancels. r4 is passed through because the fade-wait exit leaves it
  * unchanged. Returns the guest r4, r5, r6 the original leaves behind. */
-static SubmenuRegs battle_submenu_frame(u32 r4, u32 r5, u32 r6, u32 r7, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static SubmenuRegs battle_submenu_frame(u32 r4, u32 r5, u32 r6, u32 r7, Toolkit *toolkit) {
     SubmenuRegs regs;
     regs.r4 = r4;
     regs.r5 = r5;
@@ -10770,7 +10768,7 @@ static SubmenuRegs battle_submenu_frame(u32 r4, u32 r5, u32 r6, u32 r7, u32 tool
 /* battle_submenuTickInput_8129B34: one frame of the battle submenu.
  * R4 is read here (not a declared input) so the fade-wait exit can return it unchanged. */
 Next battle_submenuTickInput_8129B34(void) {
-    SubmenuRegs regs = battle_submenu_frame(R4, R5, R6, R7, R10);
+    SubmenuRegs regs = battle_submenu_frame(R4, R5, R6, R7, G(Toolkit, R10));
     R4 = regs.r4;
     R5 = regs.r5;
     R6 = regs.r6;

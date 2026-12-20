@@ -13171,13 +13171,12 @@ static TimeStopFlashResult flash_result(u32 r0, u32 r1, bool carry, bool overflo
 
 /* Time stop flash: cycle the object's sprite through four palettes until the
  * total duration runs out or the player presses the cancel button. */
-static TimeStopFlashResult time_stop_flash_phase(u32 sound_r2, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static TimeStopFlashResult time_stop_flash_phase(u32 sound_r2, BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         /* First frame: show the first palette and start both countdowns. */
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
-        ST32(obj_addr + oBattleObject_ExtraVars, 0);      /* palette index */
-        call_sprite_setPalette_battle_timeStopFlashPhase(LD8(A_dword_80BAC4C), obj_addr);
+        ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, 0);      /* palette index */
+        call_sprite_setPalette_battle_timeStopFlashPhase(LD8(A_dword_80BAC4C), (u32)(uintptr_t)obj);
         call_PlaySoundEffect_result_battle_timeStopFlashPhase sound = call_PlaySoundEffect_battle_timeStopFlashPhase(SE_TIME_STOP_FLASH, sound_r2);
 
         u32 flash_frames = obj->Param1;
@@ -13202,9 +13201,9 @@ static TimeStopFlashResult time_stop_flash_phase(u32 sound_r2, u32 obj_addr) {
     s32 flash_left = obj->Timer - 1;
     obj->Timer = flash_left;
     if (flash_left <= 0) {
-        u32 index = (LD32(obj_addr + oBattleObject_ExtraVars) + 1) % FLASH_PALETTE_COUNT;
-        ST32(obj_addr + oBattleObject_ExtraVars, index);
-        call_sprite_setPalette_battle_timeStopFlashPhase(LD8(A_dword_80BAC4C + index), obj_addr);
+        u32 index = (LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars) + 1) % FLASH_PALETTE_COUNT;
+        ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, index);
+        call_sprite_setPalette_battle_timeStopFlashPhase(LD8(A_dword_80BAC4C + index), (u32)(uintptr_t)obj);
         call_PlaySoundEffect_battle_timeStopFlashPhase(SE_TIME_STOP_FLASH, sound_r2);
         obj->Timer = obj->Param1;
         r1 = A_dword_80BAC4C;
@@ -13221,9 +13220,9 @@ static TimeStopFlashResult time_stop_flash_phase(u32 sound_r2, u32 obj_addr) {
 
     /* Finished: settle on a random palette and move on. */
     u32 index = call_GetPositiveSignedRNG_battle_timeStopFlashPhase().r0 % FLASH_PALETTE_COUNT;
-    ST32(obj_addr + oBattleObject_ExtraVars, index);
+    ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, index);
     call_sprite_setPalette_result_battle_timeStopFlashPhase palette =
-        call_sprite_setPalette_battle_timeStopFlashPhase(LD8(A_dword_80BAC4C + index), obj_addr);
+        call_sprite_setPalette_battle_timeStopFlashPhase(LD8(A_dword_80BAC4C + index), (u32)(uintptr_t)obj);
     obj->CurAction = TIME_STOP_NEXT_ACTION;
     obj->CurPhaseAndPhaseInitialized = 0;
     return flash_result(0, A_dword_80BAC4C, palette.c, palette.v);
@@ -13231,7 +13230,7 @@ static TimeStopFlashResult time_stop_flash_phase(u32 sound_r2, u32 obj_addr) {
 
 /* battle_timeStopFlashPhase(r2, r5 = battle object) -> r0, r1, flags */
 Next battle_timeStopFlashPhase(void) {
-    TimeStopFlashResult result = time_stop_flash_phase(R2, R5);
+    TimeStopFlashResult result = time_stop_flash_phase(R2, G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
@@ -17474,16 +17473,15 @@ typedef struct {
 /* Walk up to five columns ahead of the object, calling battle_spawnSweepPanelObject_80E7942 on each panel until
  * one is off the field. ExtraVars+4 picks the pattern: a (column step, row step) byte
  * pair, with both offsets growing with the distance. */
-static SweepResult sweep_line_panels(u32 object_addr, u32 saved_r4) {
-    BattleObject *object = G(BattleObject, object_addr);
+static SweepResult sweep_line_panels(BattleObject *object, u32 saved_r4) {
     SweepResult result;
     s32 distance;
 
     result.r4 = saved_r4;
 
     for (distance = 1; distance <= SWEEP_PANEL_COUNT; distance++) {
-        u32 forward = call_object_getFrontDirection_battle_sweepLinePanels(object_addr).r0 * distance;
-        u32 pattern = A_byte_80BB860 + (LD32(object_addr + (oBattleObject_ExtraVars + 4)) << 1);
+        u32 forward = call_object_getFrontDirection_battle_sweepLinePanels((u32)(uintptr_t)object).r0 * distance;
+        u32 pattern = A_byte_80BB860 + (LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4)) << 1);
         u32 dx = LDS8(pattern) * forward;
         u32 dy = LDS8(pattern + 1) * distance;
         u32 panel_x = (u32)object->PanelX + dx;
@@ -17498,7 +17496,7 @@ static SweepResult sweep_line_panels(u32 object_addr, u32 saved_r4) {
         }
 
         call_sub_80E7942_result hit = call_sub_80E7942(
-            panel_x, panel_y, dy, 1, object->Param1, object_addr);
+            panel_x, panel_y, dy, 1, object->Param1, (u32)(uintptr_t)object);
         result.r1 = hit.r1;
         result.r2 = hit.r2;
         result.r3 = hit.r3;
@@ -17509,7 +17507,7 @@ static SweepResult sweep_line_panels(u32 object_addr, u32 saved_r4) {
 
 /* battle_sweepLinePanels(r5 = battle object) */
 Next battle_sweepLinePanels(void) {
-    SweepResult result = sweep_line_panels(R5, R4);
+    SweepResult result = sweep_line_panels(G(BattleObject, R5), R4);
     R1 = result.r1;
     R2 = result.r2;
     R3 = result.r3;
@@ -20768,8 +20766,7 @@ typedef struct {
 /* Update the battle object's sprite, unless the battle is paused or in time stop,
  * or its related object has no HP or has a blocking flag set.
  * r1 and r3 come in so they can be returned unchanged on paths that never set them. */
-static TryUpdateSpriteResult try_update_object_sprite(u32 object_addr, u32 r1, u32 r3) {
-    BattleObject *object = G(BattleObject, object_addr);
+static TryUpdateSpriteResult try_update_object_sprite(BattleObject *object, u32 r1, u32 r3) {
     TryUpdateSpriteResult result = { 0, r1, r3 };
 
     if (call_GetBattleMode_battle_tryUpdateObjectSprite() != BATTLE_MODE_IGNORES_PAUSE) {
@@ -20794,7 +20791,7 @@ static TryUpdateSpriteResult try_update_object_sprite(u32 object_addr, u32 r1, u
     if (!time_stop.z)
         return result;
 
-    call_UpdateBattleObjectSprite_result_battle_tryUpdateObjectSprite sprite = call_UpdateBattleObjectSprite_battle_tryUpdateObjectSprite(object_addr);
+    call_UpdateBattleObjectSprite_result_battle_tryUpdateObjectSprite sprite = call_UpdateBattleObjectSprite_battle_tryUpdateObjectSprite((u32)(uintptr_t)object);
     result.r1 = sprite.r1;
     result.related_obj = sprite.r3;
     result.updated = 1;
@@ -20803,7 +20800,7 @@ static TryUpdateSpriteResult try_update_object_sprite(u32 object_addr, u32 r1, u
 
 /* battle_tryUpdateObjectSprite(r5 = battle object) -> r0 = 1 if updated; r1-r3, r5 leftovers */
 Next battle_tryUpdateObjectSprite(void) {
-    TryUpdateSpriteResult result = try_update_object_sprite(R5, R1, R3);
+    TryUpdateSpriteResult result = try_update_object_sprite(G(BattleObject, R5), R1, R3);
     R0 = result.updated;
     R1 = result.r1;
     R3 = result.related_obj;
@@ -22912,8 +22909,7 @@ static void run_action_handler_battle_syncSpriteStateFromRelated(u32 action, u32
 
 /* Make this object's sprite mirror its related object's sprite (visibility, color
  * shader, palette, render info, facing, mosaic/alpha), then run its action handler. */
-static void sync_sprite_state_from_related(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void sync_sprite_state_from_related(BattleObject *obj) {
     BattleObject *related = G(BattleObject, obj->RelatedObject1Ptr);
 
     /* Take the visibility bit from the related object, keep our other flags. */
@@ -22922,7 +22918,7 @@ static void sync_sprite_state_from_related(u32 obj_addr) {
     obj->Flags = ownFlags | relatedFlag;
 
     u32 shader = call_sprite_getColorShader_battle_syncSpriteStateFromRelated(obj->RelatedObject1Ptr);
-    call_sprite_setColorShader_battle_syncSpriteStateFromRelated(shader, obj_addr);
+    call_sprite_setColorShader_battle_syncSpriteStateFromRelated(shader, (u32)(uintptr_t)obj);
 
     u32 palette = call_sprite_getFinalPalette_battle_syncSpriteStateFromRelated(obj->RelatedObject1Ptr).r1;
     set_final_palette_battle_syncSpriteStateFromRelated(palette);
@@ -22933,12 +22929,12 @@ static void sync_sprite_state_from_related(u32 obj_addr) {
 
     BattleObject *source = G(BattleObject, obj->RelatedObject1Ptr);
     obj->DirectionFlip = source->DirectionFlip;
-    u32 flip = call_object_getFlip_battle_syncSpriteStateFromRelated(obj_addr).r0;
-    call_sprite_setFlip_battle_syncSpriteStateFromRelated(flip, obj_addr);
+    u32 flip = call_object_getFlip_battle_syncSpriteStateFromRelated((u32)(uintptr_t)obj).r0;
+    call_sprite_setFlip_battle_syncSpriteStateFromRelated(flip, (u32)(uintptr_t)obj);
 
     call_sprite_getMosaicScalingParameters_result_battle_syncSpriteStateFromRelated mosaic =
         call_sprite_getMosaicScalingParameters_battle_syncSpriteStateFromRelated(obj->RelatedObject1Ptr);
-    call_sprite_setAlpha_battle_syncSpriteStateFromRelated(mosaic.r0, mosaic.r2, obj_addr);
+    call_sprite_setAlpha_battle_syncSpriteStateFromRelated(mosaic.r0, mosaic.r2, (u32)(uintptr_t)obj);
 
     /* CurAction is already a byte offset into the handler table. */
     u32 action = obj->CurAction;
@@ -22946,7 +22942,7 @@ static void sync_sprite_state_from_related(u32 obj_addr) {
 }
 
 Next battle_syncSpriteStateFromRelated(void) {
-    sync_sprite_state_from_related(R5);
+    sync_sprite_state_from_related(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -25094,15 +25090,14 @@ typedef struct {
 
 /* Keep a battle object alive for a short countdown, then hide it and switch it to the
  * destroy state. */
-static TimedDespawnResult timed_despawn_update(u32 object_addr, u32 r1) {
-    BattleObject *object = G(BattleObject, object_addr);
+static TimedDespawnResult timed_despawn_update(BattleObject *object, u32 r1) {
     TimedDespawnResult result;
 
     /* First frame: pick the animation and start the countdown. */
     if (object->PhaseInitialized == 0) {
         object->CurAnim = CUR_ANIM_DESPAWN;
         r1 = call_battle_resetObjectPhaseCounter_80B8E58_battle_timedDespawnUpdate(
-                 LD32(object_addr + (oBattleObject_ExtraVars + 4))).r1;
+                 LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4))).r1;
         object->Timer = BATTLE_OBJECT_TIMER_DESPAWN_COUNTDOWN;
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
@@ -25129,7 +25124,7 @@ static TimedDespawnResult timed_despawn_update(u32 object_addr, u32 r1) {
 
 /* battle_timedDespawnUpdate(r5 = battle object) -> r0, r1, flags */
 Next battle_timedDespawnUpdate(void) {
-    TimedDespawnResult result = timed_despawn_update(R5, R1);
+    TimedDespawnResult result = timed_despawn_update(G(BattleObject, R5), R1);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.timerBefore, 1);  /* C and V come from the countdown decrement */
@@ -37743,17 +37738,16 @@ typedef struct {
 
 /* Snap this object to its related object's position, then nudge it by one
  * whole unit along both Y and Z. */
-static SyncResult sync_from_related_and_advance_yz(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static SyncResult sync_from_related_and_advance_yz(BattleObject *object) {
     BattleObject *relatedObject = G(BattleObject, object->RelatedObject1Ptr);
 
     u32 relatedX = LD32((uintptr_t)relatedObject + OBJECT_POSITION_X_battle_syncFromRelatedAndAdvanceYZ);
     u32 relatedY = LD32((uintptr_t)relatedObject + OBJECT_POSITION_Y_battle_syncFromRelatedAndAdvanceYZ);
     u32 relatedZ = LD32((uintptr_t)relatedObject + OBJECT_POSITION_Z_battle_syncFromRelatedAndAdvanceYZ);
 
-    ST32(object_addr + OBJECT_POSITION_X_battle_syncFromRelatedAndAdvanceYZ, relatedX);
-    ST32(object_addr + OBJECT_POSITION_Y_battle_syncFromRelatedAndAdvanceYZ, relatedY);
-    ST32(object_addr + OBJECT_POSITION_Z_battle_syncFromRelatedAndAdvanceYZ, relatedZ);
+    ST32((u32)(uintptr_t)object + OBJECT_POSITION_X_battle_syncFromRelatedAndAdvanceYZ, relatedX);
+    ST32((u32)(uintptr_t)object + OBJECT_POSITION_Y_battle_syncFromRelatedAndAdvanceYZ, relatedY);
+    ST32((u32)(uintptr_t)object + OBJECT_POSITION_Z_battle_syncFromRelatedAndAdvanceYZ, relatedZ);
 
     /* Y16/Z16 are the integer halves of the position just copied */
     u32 newY = object->Y16 + 1;
@@ -37767,7 +37761,7 @@ static SyncResult sync_from_related_and_advance_yz(u32 object_addr) {
 
 /* battle_syncFromRelatedAndAdvanceYZ(battle object in R5) -> R1, R2, R3 */
 Next battle_syncFromRelatedAndAdvanceYZ(void) {
-    SyncResult result = sync_from_related_and_advance_yz(R5);
+    SyncResult result = sync_from_related_and_advance_yz(G(BattleObject, R5));
     R1 = result.newZ;
     R2 = result.relatedY;
     R3 = result.relatedZ;
@@ -51612,8 +51606,7 @@ static inline call_battle_findPlayer_result_sub_80C2EB0 call_battle_findPlayer_s
 #define AIDATA_FLAGS_2C 0x2C
 
 /* Read the AI data flags (halfword at +0x2C) of the player on the same side as this object. */
-static u32 read_own_player_ai_flags(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 read_own_player_ai_flags(BattleObject *object) {
     u32 player = call_battle_findPlayer_sub_80C2EB0(object->Alliance).r0;
     AIData *ai_data = G(AIData, G(BattleObject, player)->AIDataPtr);
 
@@ -51623,7 +51616,7 @@ static u32 read_own_player_ai_flags(u32 object_addr) {
 /* battle_testOwnPlayerTimeStopMirror_80C2EB0(r5 = battle object) -> Z clear if bit 0 of its player's AI flags is set;
  * also leaves the flags halfword in r1 and its offset in r2. */
 Next battle_testOwnPlayerTimeStopMirror_80C2EB0(void) {
-    R1 = read_own_player_ai_flags(R5);
+    R1 = read_own_player_ai_flags(G(BattleObject, R5));
     R2 = AIDATA_FLAGS_2C;
     SET_FLAGS_NZ(R1 & 1);
     RETURN_TO_CALLER();

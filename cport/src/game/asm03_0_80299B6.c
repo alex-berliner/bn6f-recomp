@@ -1803,8 +1803,7 @@ static bool guest_is_beast_over_enabled(void) {
 /* Compute the beast-out counter byte and write it to [dest + 6].
  * toolkit: pointer to the Toolkit struct (contains BattleStatePtr).
  * dest:    pointer whose byte at offset 6 receives the computed counter. */
-static void beast_update_out_counter(u32 toolkit_addr, u32 dest) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void beast_update_out_counter(Toolkit *toolkit, u32 dest) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
 
     /* Link/cross-fade modes (2,3,4,5,8): counter is always 5. */
@@ -1863,7 +1862,7 @@ static void beast_update_out_counter(u32 toolkit_addr, u32 dest) {
 /* battle_updateBeastOutCounter_802A40C(r5 = dest, r10 = toolkit) -> writes dest[6]; r4/r5/r6/r7 preserved */
 Next battle_updateBeastOutCounter_802A40C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    beast_update_out_counter(R10, saved_r5);
+    beast_update_out_counter(G(Toolkit, R10), saved_r5);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -6676,8 +6675,7 @@ typedef struct {
 
 /* Wait for the timer, then heal the player; on the following update, remove the effect.
  * A heal amount of 0 restores the player to full HP. */
-static HealEffectRegs update_heal_effect(u32 effect, u32 toolkit_addr, u32 r7) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static HealEffectRegs update_heal_effect(u32 effect, Toolkit *toolkit, u32 r7) {
     HealEffectRegs regs = { effect, r7 };
 
     if (LD8(effect + HEAL_EFFECT_STATE) != 0) {
@@ -6712,7 +6710,7 @@ static HealEffectRegs update_heal_effect(u32 effect, u32 toolkit_addr, u32 r7) {
 
 /* battle_updateHealEffect(r5 = effect object, r10 = toolkit) -> r5, r7 */
 Next battle_updateHealEffect(void) {
-    HealEffectRegs regs = update_heal_effect(R5, R10, R7);
+    HealEffectRegs regs = update_heal_effect(R5, G(Toolkit, R10), R7);
     R5 = regs.effect;
     R7 = regs.r7;
     RETURN_TO_CALLER();
@@ -8335,8 +8333,7 @@ typedef struct {
  * slot from sub_80AABA4. Buffers swap by loser side.
  * Early-return caveat: the original keeps the C/V that GetBattleEffects left.
  * The typed wrapper does not return those, so C/V are approximated as (0, 0). */
-static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, u32 battle_obj_addr) {
-    Toolkit *battle_obj = G(Toolkit, battle_obj_addr);
+static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, Toolkit *battle_obj) {
     SyncResult out;
 
     u32 effects = call_GetBattleEffects_battle_syncEffectSlotBetweenBuffers_802C9EA();   /* uses the battle object in r10 */
@@ -8387,7 +8384,7 @@ static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, u32 battle_obj_addr) {
 /* battle_syncEffectSlotBetweenBuffers_802C9EA: r10 (battle object), r6, r7 -> r1 r6 r7, flags c v.
  * lr and r2-r5 are left as the wrapper calls left them. */
 Next battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
-    SyncResult res = sync_effect_slot(R6, R7, R10);
+    SyncResult res = sync_effect_slot(R6, R7, G(Toolkit, R10));
     R1 = res.r1;
     R6 = res.r6;
     R7 = res.r7;

@@ -517,9 +517,10 @@ static inline call_sub_8144AFC_result call_sub_8144AFC(void) {
     return (call_sub_8144AFC_result){ R12 };
 }
 
-/* register form: generated wrapper: sio_timer3EnableUpdate has no typed C interface yet */
+void timer3_enable_update(void);
+/* generated wrapper: sio_timer3EnableUpdate calls its typed function timer3_enable_update directly (C values, no guest registers) */
 static inline void call_sio_timer3EnableUpdate(void) {
-    GUEST_CALL(sio_timer3EnableUpdate);
+    timer3_enable_update();
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r12; } call_rfu_multiStartProbe_result;
@@ -605,12 +606,12 @@ Next sio_linkStateUpdate(void) {
 /* SIOControlRegister bit that libSIOControlStart sets (start bit, 0x80). */
 #define SIO_CONTROL_START_BIT 0x80
 
-/* Set the start bit in SIOControlRegister, leaving the other bits unchanged.
+/* Set the start bit in the SIO control register, leaving the other bits unchanged.
  * Returns the register value that was written. */
 static u32 sio_control_set_start_bit(void) {
-    u32 control = LD16(A_SIOControlRegister);
+    u32 control = REG_SIOCNT;
     control |= SIO_CONTROL_START_BIT;
-    ST16(A_SIOControlRegister, control);
+    REG_SIOCNT = control;
     return control;
 }
 
@@ -710,7 +711,7 @@ Next libStopAndReloadTimer3If_eTimerEnable200F460(void) {
 /* sio_timer3EnableUpdate: once the link-state byte reaches 8, clear the
  * enable flag and the state byte. Otherwise, if the enable flag is set,
  * turn on the timer 3 enable bit (0x80) in Timer3Control. */
-static void timer3_enable_update(void) {
+void timer3_enable_update(void) {
     u32 enable_state = A_eTimerEnable200F460;
     u32 phase_addr = enable_state + 0x29;
 
@@ -773,26 +774,26 @@ Next battle_getTimerEnableFlag(void) {
 }
 
 /* ── sub_8144D18 ── */
-/* Read the byte at byte_200F440 (zero-extended). */
-static u32 read_byte_200F440(void) {
-    return LD8(A_byte_200F440);
+/* Return the link state byte kept at byte_200F440 (zero-extended to 32 bits). */
+static u32 read_link_state_byte(void) {
+    return byte_200F440;
 }
 
-/* sub_8144D18() -> r0 = byte at byte_200F440 */
+/* Link sync status accessor: returns the link state byte. */
 Next sub_8144D18(void) {
-    R0 = read_byte_200F440();
+    R0 = read_link_state_byte();
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8144D24 ── */
-/* Read the byte at 0x0200F448 (bn6f byte_200F448). Its game meaning is not yet known. */
-static u32 read_byte_200F448(void) {
-    return LD8(A_byte_200F448);
+/* Returns the link state byte kept at byte_200F448. */
+static u32 read_link_state_byte_sub_8144D24(void) {
+    return byte_200F448;
 }
 
 /* sub_8144D24(lr) -> r0 */
 Next sub_8144D24(void) {
-    R0 = read_byte_200F448();
+    R0 = read_link_state_byte_sub_8144D24();
     RETURN_TO_CALLER();
 }
 
