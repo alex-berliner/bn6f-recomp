@@ -20792,9 +20792,8 @@ static inline call_battle_spawnObj27LinkedToR5_result call_battle_spawnObj27Link
 /* Record the object's current panel in its extra vars, then spawn an object #27
  * linked to it and remember that object's address. r3 and r4 are passed through
  * to the spawn routine. The flags and r0-r3 are left as the spawn routine set them. */
-static void spawn_linked_obj27_at_own_panel(u32 self_addr, u32 r3, u32 r4) {
-    BattleObject *self = G(BattleObject, self_addr);
-    ST32(self_addr + oBattleObject_ExtraVars, 0);
+static void spawn_linked_obj27_at_own_panel(BattleObject *self, u32 r3, u32 r4) {
+    ST32((u32)(uintptr_t)self + oBattleObject_ExtraVars, 0);
 
     u8 panel_x = self->PanelX;
     u8 panel_y = self->PanelY;
@@ -20803,7 +20802,7 @@ static void spawn_linked_obj27_at_own_panel(u32 self_addr, u32 r3, u32 r4) {
     self->SpriteData.AttributeFlags = 0;
 
     call_battle_spawnObj27LinkedToR5_result spawned =
-        call_battle_spawnObj27LinkedToR5(0, 0, r3, r4, self_addr);
+        call_battle_spawnObj27LinkedToR5(0, 0, r3, r4, (u32)(uintptr_t)self);
 
     /* stored through r5 as the spawn routine returns it */
     ST32(spawned.r5 + SPAWNER_LINKED_OBJ, spawned.r0);
@@ -20812,7 +20811,7 @@ static void spawn_linked_obj27_at_own_panel(u32 self_addr, u32 r3, u32 r4) {
 /* battle_spawnLinkedObj27AtOwnPanel(r5 = object, r3, r4 = spawn arguments) */
 Next battle_spawnLinkedObj27AtOwnPanel(void) {
     u32 self = R5;
-    spawn_linked_obj27_at_own_panel(self, R3, R4);
+    spawn_linked_obj27_at_own_panel(G(BattleObject, self), R3, R4);
     R5 = self;  /* the caller's object pointer is preserved */
     RETURN_TO_CALLER();
 }

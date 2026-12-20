@@ -6614,6 +6614,20 @@ Next getBattleSettingsFromList0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getBattleSettingsFromList1 ── */
+/* getBattleSettingsFromList1 (0800A728): returns the address of entry
+ * battleSettingsIdx in BattleSettingsList1. Each entry is 0x10 bytes.
+ * Clobbers r1 and the flags; only r0 is an output. */
+u32 get_battle_settings_from_list1(u32 battleSettingsIdx) {
+    return A_BattleSettingsList1 + battleSettingsIdx * 0x10;
+}
+
+/* (int battleSettingsIdx = r0) -> BattleSettings* in r0 */
+Next getBattleSettingsFromList1(void) {
+    R0 = get_battle_settings_from_list1(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── isSameSubsystem_800A732 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 in_use_flag, in_use_detail; bool z, n; } call_IsCurSubsystemInUse_result;
@@ -7259,6 +7273,47 @@ static u32 loser_effect_timer(void) {
 Next battle_getLoserEffectTimer(void) {
     R0 = loser_effect_timer();
     R1 = A_byte_800A8C8;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_800A8D4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 battle_player_side(u32 toolkit_addr);
+/* generated wrapper: battle_getStateByte0d_800A7E2 calls its typed function battle_player_side directly (C values, no guest registers) */
+static inline u32 call_battle_getStateByte0d_800A7E2_sub_800A8D4(void) {
+    return battle_player_side(A_eToolkit);
+}
+
+typedef struct { u32 r0; } call_GetBattleNaviStatsByte_result;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result){ R0 };
+}
+
+/* Table of 12 bytes at byte_800A8EC, indexed by a navi stats byte. */
+typedef struct {
+    u32 r0;   /* table entry: the value returned to the caller */
+    u32 r1;   /* table base address (the original leaves it in r1) */
+} navi_table_result;
+
+/* Reads the current battle state byte, fetches the navi stats value for
+ * field 0x29, then returns the table entry selected by that value. */
+static navi_table_result read_navi_table_entry(void) {
+    u32 state_byte = call_battle_getStateByte0d_800A7E2_sub_800A8D4();
+    u32 stat_index = call_GetBattleNaviStatsByte(state_byte, 0x29).r0;
+    u32 table = A_byte_800A8EC;
+
+    return (navi_table_result){ LD8(table + stat_index), table };
+}
+
+/* sub_800A8D4: returns r0 = table entry, r1 = table base. */
+Next sub_800A8D4(void) {
+    navi_table_result result = read_navi_table_entry();
+    R0 = result.r0;
+    R1 = result.r1;
     RETURN_TO_CALLER();
 }
 

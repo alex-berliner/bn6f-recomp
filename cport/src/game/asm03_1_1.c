@@ -4033,6 +4033,121 @@ Next link_getModeSelector_803DD30(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_803DD60 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_sub_803DD60;
+/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
+static inline call_eStruct200BC30_getJumpOffset00_result_sub_803DD60 call_eStruct200BC30_getJumpOffset00_sub_803DD60(void) {
+    GUEST_CALL(eStruct200BC30_getJumpOffset00);
+    return (call_eStruct200BC30_getJumpOffset00_result_sub_803DD60){ R0 };
+}
+
+/* sub_803DD60: returns the result of the jump-offset check in r0, and the
+ * offset (or 3 when the link-state path ran) in r1. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} JumpCheckResult;
+
+static JumpCheckResult check_jump_offset(u32 jump_offset) {
+    JumpCheckResult res;
+    res.r0 = 0;
+    res.r1 = jump_offset;
+
+    /* Offsets 4 and 8 are handled directly. Any other nonzero offset,
+     * or a zero offset, falls through to the link-state check. */
+    if (jump_offset != 0) {
+        if (jump_offset == 4)
+            return res;
+        if (jump_offset == 8) {
+            res.r0 = 1;
+            return res;
+        }
+    }
+
+    /* Link-state check: true when the low two bits of the state word are set. */
+    res.r1 = 3;
+    u32 link_state_bits = LD32(A_eLinkState + (A_dword_2009A18 - 0x20099D0)) & 3;
+    res.r0 = (link_state_bits != 0);
+    return res;
+}
+
+Next sub_803DD60(void) {
+    JumpCheckResult res = check_jump_offset(call_eStruct200BC30_getJumpOffset00_sub_803DD60().r0);
+    R0 = res.r0;
+    R1 = res.r1;
+    RETURN_TO_CALLER();
+}
+
+/* ── initLinkState ── */
+/* Reset the link state block: clear the state byte, set the two
+ * camera-related bytes, and set the halfword at +0xC to 0x10. */
+static void init_link_state(void) {
+    ST8(A_eLinkState + 0x0, 0x10);
+    ST8(A_eLinkState + 0x1, 0x0C);
+    ST16(A_eLinkState + 0xC, 0x10);
+    ST8(A_eLinkState + 0x8, 0);
+}
+
+/* initLinkState: 0803DDA4. Clobbers r0 only; r7 is restored by the original's pop,
+ * so the adapter leaves it untouched. Returns to LR. */
+Next initLinkState(void) {
+    init_link_state();
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_isLinkBusy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 link_slot_mask_from_flags(u32 flags);
+/* generated wrapper: rfu_getLinkSlotMask calls its typed function link_slot_mask_from_flags directly (C values, no guest registers) */
+static inline u32 call_rfu_getLinkSlotMask(u32 flags) {
+    return link_slot_mask_from_flags(flags);
+}
+
+/* eLinkState fields read here (names inferred from their use) */
+#define LINK_STATE_MODE          (A_eLinkState + 0x00)  /* u8 */
+#define LINK_STATE_PHASE         (A_eLinkState + 0x01)  /* u8 */
+#define LINK_STATE_QUEUE_COUNT   (A_eLinkState + 0x0C)  /* u16 */
+#define LINK_STATE_SLOT_REQUEST  (A_eLinkState + 0x48)  /* u32, argument of the slot mask lookup */
+
+enum {
+    LINK_PHASE_ACTIVE = 0x0C,
+    LINK_MODE_ACTIVE = 0x10,
+    LINK_SLOT_BITS = 0x7F,
+    LINK_QUEUE_LIMIT = 8
+};
+
+/* Is the wireless link unable to take more work? Returns 1 if busy, 0 if free.
+ * The link only counts as free in the active mode and phase:
+ *  - with a linked slot, while fewer than LINK_QUEUE_LIMIT entries are queued;
+ *  - with no linked slot, only when the queue is empty.
+ * *slot_bits receives the linked slot bits if they were looked up, and is
+ * otherwise left unchanged. */
+static u32 link_is_busy(u32 *slot_bits) {
+    u32 queued;
+
+    if (LD8(LINK_STATE_PHASE) != LINK_PHASE_ACTIVE)
+        return 1;
+    if (LD8(LINK_STATE_MODE) != LINK_MODE_ACTIVE)
+        return 1;
+
+    *slot_bits = call_rfu_getLinkSlotMask(LD32(LINK_STATE_SLOT_REQUEST)) & LINK_SLOT_BITS;
+    queued = LD16(LINK_STATE_QUEUE_COUNT);
+
+    if (*slot_bits != 0)
+        return queued < LINK_QUEUE_LIMIT ? 0 : 1;
+    return queued == 0 ? 0 : 1;
+}
+
+/* rfu_isLinkBusy() -> r0 = busy flag, r1 = linked slot bits (unchanged if not looked up) */
+Next rfu_isLinkBusy(void) {
+    u32 slot_bits = R1;
+    R0 = link_is_busy(&slot_bits);
+    R1 = slot_bits;
+    SET_FLAGS_ADD(R0, 0);   /* final `mov r0, r4` clears C and V */
+    RETURN_TO_CALLER();
+}
+
 /* ── setFlag_200A284_803DE5C ── */
 /* Sets the 32-bit flag word at unk_200A284 to 1. The original's push/pop of the
  * return address is replaced by the adapter's RETURN_TO_CALLER(). */
@@ -4309,6 +4424,731 @@ Next battle_updateLinkState_803DEB4(void) {
     R1 = result.r1;
     R2 = result.r2;
     R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_getLinkSlotMask ── */
+/* Map the link-slot bits of a flag word to the slot mask the link code expects.
+ * Bits 8 and 16..21 of the input each set one slot bit in the result:
+ *   bit 8  -> 0x80,  bit 22 -> 0x40,  bit 17 -> 0x02,  bit 16 -> 0x01,
+ *   bit 18 -> 0x04,  bit 19 -> 0x08,  bit 20 -> 0x10,  bit 21 -> 0x20. */
+u32 link_slot_mask_from_flags(u32 flags) {
+    u32 mask = 0;
+
+    if (flags & (1u << 8))  mask |= 0x80;
+    if (flags & (1u << 22)) mask |= 0x40;
+    if (flags & (1u << 17)) mask |= 0x02;
+    if (flags & (1u << 16)) mask |= 0x01;
+    if (flags & (1u << 18)) mask |= 0x04;
+    if (flags & (1u << 19)) mask |= 0x08;
+    if (flags & (1u << 20)) mask |= 0x10;
+    if (flags & (1u << 21)) mask |= 0x20;
+
+    return mask;
+}
+
+/* rfu_getLinkSlotMask(r0 = flags) -> r0 = slot mask.
+ * r4..r7 are preserved by the original (its pop restores them), so only r0 is written. */
+Next rfu_getLinkSlotMask(void) {
+    R0 = link_slot_mask_from_flags(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E018 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r7, r8, r9, r10, r11, r12; } call_ho_803E114_result;
+/* register form: generated wrapper: ho_803E114 has no typed C interface yet */
+static inline call_ho_803E114_result call_ho_803E114(u32 r2, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R4 = r4;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(ho_803E114);
+    return (call_ho_803E114_result){ R2, R3, R7, R8, R9, R10, R11, R12 };
+}
+
+u32 link_slot_mask_from_flags(u32 flags);
+/* generated wrapper: rfu_getLinkSlotMask calls its typed function link_slot_mask_from_flags directly (C values, no guest registers) */
+static inline u32 call_rfu_getLinkSlotMask_sub_803E018(u32 flags) {
+    return link_slot_mask_from_flags(flags);
+}
+
+typedef struct { u32 r0, r1, r6, r7; } call_link_getSlotHalfwordByMode_result;
+/* register form: generated wrapper: link_getSlotHalfwordByMode has no typed C interface yet */
+static inline call_link_getSlotHalfwordByMode_result call_link_getSlotHalfwordByMode(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(link_getSlotHalfwordByMode);
+    return (call_link_getSlotHalfwordByMode_result){ R0, R1, R6, R7 };
+}
+
+u32 debounce_input_value(u32 input, u32 state);
+/* generated wrapper: t3_debounceInputValue calls its typed function debounce_input_value directly (C values, no guest registers) */
+static inline u32 call_t3_debounceInputValue(u32 input, u32 state) {
+    return debounce_input_value(input, state);
+}
+
+/* Result of the slot probe: the mode (the original's r0 on return) and the
+ * r1 the original leaves behind on that path. */
+typedef struct {
+    u32 mode;
+    u32 r1;
+} SlotModeResult;
+
+/* Picks the link mode from the RFU slot mask. The HO call only refreshes
+ * state the original keeps, so its output registers are left by the wrapper. */
+static SlotModeResult probe_slot_mode(u32 entry_r0, u32 entry_r2, u32 entry_r4,
+                                      u32 entry_r6, u32 entry_r8, u32 entry_r9,
+                                      u32 entry_r11, u32 entry_r12) {
+    call_ho_803E114(entry_r2, entry_r4, entry_r6, entry_r8, entry_r9,
+                    entry_r11, entry_r12);
+
+    /* The original reloads r0 from the stack, so the RFU call gets the entry r0. */
+    u32 slot_mask = call_rfu_getLinkSlotMask_sub_803E018(entry_r0);
+
+    /* Low slot bits set: mode 4, with those bits left in r1. */
+    u32 low_slots = slot_mask & 0x7F;
+    if (low_slots != 0)
+        return (SlotModeResult){4, low_slots};
+
+    /* Bit 7 set: mode 8, with that bit left in r1. */
+    u32 bit7 = slot_mask & 0x80;
+    if (bit7 != 0)
+        return (SlotModeResult){8, bit7};
+
+    /* No slot bits: query the slot half-word for mode 4. r6 is callee-saved,
+     * so the mode stays 2, the value set before the call. */
+    call_link_getSlotHalfwordByMode_result link = call_link_getSlotHalfwordByMode(4);
+    if (link.r1 != 0)
+        return (SlotModeResult){2, link.r1};
+
+    /* Nothing from the half-word: debounce the input using the link call's
+     * r0 and r7 as arguments. */
+    u32 debounced =
+        call_t3_debounceInputValue(link.r0, link.r7);
+    return (SlotModeResult){2, debounced};
+}
+
+/* sub_803E018: returns the link mode in r0 and the matching r1. */
+Next sub_803E018(void) {
+    SlotModeResult res = probe_slot_mode(R0, R2, R4, R6, R8, R9, R11, R12);
+    R0 = res.mode;
+    R1 = res.r1;
+    RETURN_TO_CALLER();
+}
+
+/* ── ho_803E114 ── */
+/* register form: the handler is reached through a jump-table address, takes its
+ * work-area and state pointers in r5/r7, and may trash r4-r9, which this
+ * dispatcher must hand back to its caller unchanged. */
+static void call_link_state_handler(u32 handler) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+    u32 saved_r8 = R8;
+    u32 saved_r9 = R9;
+
+    R0 = handler;
+    R1 = A_jt_803E138;
+    R3 = saved_r9;
+    R5 = A_byte_200DD10;
+    R7 = A_eLinkState;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
+    R9 = saved_r9;
+}
+
+/* Run the handler for the current link state.
+ * Returns the caller's r9, which the original leaves behind in r3. */
+static u32 update_link_state_ho_803E114(u32 caller_r9) {
+    /* The first byte of eLinkState is a byte offset into the handler table. */
+    u32 state_offset = LD8(A_eLinkState);
+    u32 handler = LD32(A_jt_803E138 + state_offset);
+
+    call_link_state_handler(handler);
+    return caller_r9;
+}
+
+Next ho_803E114(void) {
+    R3 = update_link_state_ho_803E114(R9);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E154 ── */
+/* Copies four fields from the record at src into the record at dst, then writes
+ * the 0x60 type halfword at offset 0. Returns 0x60, which the original leaves in r0. */
+static u32 copy_record_fields(u32 dst, u32 src) {
+    ST32(dst + 4, LD32(src + 0x1C));
+    ST16(dst + 2, LD16(src + 0xA));
+    ST32(dst + 0xC, LD32(src + 0x44));
+    ST32(dst + 8, LD32(src + 0x20));
+    ST16(dst, 0x60);
+    return 0x60;
+}
+
+/* sub_803E154(r5 = dst record, r7 = src record) -> r0, NZ from r0 */
+Next sub_803E154(void) {
+    R0 = copy_record_fields(R5, R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E16C ── */
+/* Operands for an addition that clears C and leaves V at the given value:
+ * 0 + 0 gives V = 0, and 0x7FFFFFFF + 1 gives V = 1. Neither carries. */
+typedef struct {
+    u32 a;
+    u32 b;
+} FlagOperands;
+
+static FlagOperands carry_clear_operands(bool overflow) {
+    FlagOperands operands;
+
+    operands.a = (u32)overflow * 0x7FFFFFFF;
+    operands.b = (u32)overflow;
+    return operands;
+}
+
+/* register form: the handler is called through a code address and receives the dispatcher's
+ * r0, r1 and flags. It can leave any of them unchanged for the caller, so they must be set
+ * before the call: C clear and N/Z from the table offset (the original's LSL), V as on entry. */
+static void call_handler(u32 handler, u32 table, u32 offset, u32 add_a, u32 add_b) {
+    R0 = handler;
+    R1 = table;
+    SET_FLAGS_ADD(add_a, add_b); /* C = 0, V unchanged from entry */
+    SET_FLAGS_NZ(offset);
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the object's type byte (+2).
+ * The table holds six entries: types 0 and 5 use sub_803E198, types 1-4 use sub_803E1AC. */
+static void run_type_handler(u32 object, bool overflow) {
+    u32 offset = LD8(object + 2) * 4;
+    u32 handler = LD32(A_off_803E180 + offset);
+    FlagOperands flags = carry_clear_operands(overflow);
+
+    call_handler(handler, A_off_803E180, offset, flags.a, flags.b);
+}
+
+/* sub_803E16C(r7 = object, V flag); outputs are whatever the handler leaves */
+Next sub_803E16C(void) {
+    run_type_handler(R7, OVERFLOW_FLAG());
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E198 ── */
+/* sub_803E198: copies a 16-byte block of halfwords from the pointer stored at [r7 + 0x34] to r5.
+ * Returns the source pointer and the last halfword copied (r3). The loop always runs
+ * 8 times, so the final compare is 0x10 vs 0x10 and the flags are Z=1, C=1, N=0, V=0. */
+#define BLOCK_COPY_BYTES 0x10
+
+typedef struct {
+    u32 source;         /* r0 after the copy: pointer read from the object */
+    u32 last_halfword;  /* r3 after the copy: last halfword read */
+} BlockCopy;
+
+static BlockCopy copy_block_16(u32 dst, u32 obj) {
+    BlockCopy result;
+    u32 offset;
+
+    result.source = LD32(obj + 0x34);
+    result.last_halfword = 0;
+    for (offset = 0; offset < BLOCK_COPY_BYTES; offset += 2) {
+        result.last_halfword = LD16(result.source + offset);
+        ST16(dst + offset, result.last_halfword);
+    }
+    return result;
+}
+
+/* sub_803E198(r5 = dst, r7 = object) -> r0, r2, r3, r4 and flags from the final cmp r2, r4 */
+Next sub_803E198(void) {
+    BlockCopy result = copy_block_16(R5, R7);
+    R0 = result.source;
+    R2 = BLOCK_COPY_BYTES;
+    R3 = result.last_halfword;
+    R4 = BLOCK_COPY_BYTES;
+    SET_FLAGS_CMP(R2, R4);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E1AC ── */
+/* Copies eight halfwords (0x10 bytes) from the buffer whose pointer is stored at base+0x34 to dst.
+ * The results are returned so the adapter can set r0, r2, r3, r4 and the flags. */
+typedef struct {
+    u32 src;        /* r0: source buffer pointer read from base+0x34 */
+    u32 offset;     /* r2: final byte offset, 0x10 */
+    u32 last;       /* r3: last halfword copied */
+    u32 length;     /* r4: copy length, 0x10 */
+} CopyResult;
+
+static CopyResult copy_eight_halfwords(u32 base, u32 dst) {
+    CopyResult res;
+    u32 src = LD32(base + 0x34);
+    u32 offset = 0;
+    u32 last = 0;
+
+    /* Always runs at least once; the length is fixed at 0x10 bytes. */
+    do {
+        last = LD16(src + offset);
+        ST16(dst + offset, last);
+        offset += 2;
+    } while (offset < 0x10);
+
+    res.src = src;
+    res.offset = offset;
+    res.last = last;
+    res.length = 0x10;
+    return res;
+}
+
+/* sub_803E1AC(r5 = dst, r7 = base) -> r0, r2, r3, r4; flags from the final CMP r2, r4 */
+Next sub_803E1AC(void) {
+    CopyResult res = copy_eight_halfwords(R7, R5);
+    R0 = res.src;
+    R2 = res.offset;
+    R3 = res.last;
+    R4 = res.length;
+    SET_FLAGS_CMP(R2, R4);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E1D0 ── */
+/* Copies a 16-bit field from src+0xA to dst+2 and a 32-bit field from src+0x1C to dst+4,
+ * then writes the tag 0x62 to dst+8. Returns 0x62, which the original leaves in r0. */
+static u32 copy_entry_fields(u32 dst, u32 src) {
+    ST16(dst + 2, LD16(src + 0xA));
+    ST32(dst + 4, LD32(src + 0x1C));
+    ST16(dst + 8, 0x62);
+    return 0x62;
+}
+
+/* sub_803E1D0(r5 = dst, r7 = src) -> r0 = 0x62, with flags set from r0 */
+Next sub_803E1D0(void) {
+    R0 = copy_entry_fields(R5, R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E200 ── */
+/* sub_803E200: flag the link state active, then call the handler table entry
+ * selected by the state byte. The original indexes the table with the raw byte
+ * (ldr r0, [r1, r0]), not byte * 4, so the port reads LD32(table + index) too.
+ * r4-r7 and lr are restored after the handler returns, as the original's pop does. */
+
+#define LINK_STATE_ACTIVE_OFF  0x5   /* eLinkState+0x5: active flag (eCamera.unk_55) */
+#define LINK_STATE_INDEX_OFF   0x1   /* eLinkState+0x1: handler table index (eCamera.unk_51) */
+
+/* register form: the handler is entered with r1 = handler table, r5 = unk_2009480
+ * and r6 = eLinkState, as the original sets them. r4 and r7 reach the handler
+ * unchanged. Afterwards r4-r7 and lr are written back to their entry values,
+ * because the original's pop restores them. */
+static u32 call_link_state_handler_sub_803E200(u32 handler, u32 return_lr,
+                                   u32 entry_r4, u32 entry_r5,
+                                   u32 entry_r6, u32 entry_r7) {
+    R1 = A_off_803E21C;
+    R5 = A_unk_2009480;
+    R6 = A_eLinkState;
+    GUEST_CALL_ADDR(handler);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    LR = return_lr;
+    return R0;
+}
+
+/* Set the active flag, pick the handler by the state byte, and call it.
+ * Returns the handler's R0. */
+static u32 dispatch_link_state(u32 return_lr, u32 entry_r4, u32 entry_r5,
+                               u32 entry_r6, u32 entry_r7) {
+    u32 link_state = A_eLinkState;
+    ST8(link_state + LINK_STATE_ACTIVE_OFF, 1);
+    u32 index = LD8(link_state + LINK_STATE_INDEX_OFF);
+    u32 handler = LD32(A_off_803E21C + index);
+    return call_link_state_handler_sub_803E200(handler, return_lr,
+                                   entry_r4, entry_r5, entry_r6, entry_r7);
+}
+
+/* sub_803E200(): no arguments; outputs are the handler's registers, left in place. */
+Next sub_803E200(void) {
+    R0 = dispatch_link_state(LR, R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E234 ── */
+/* Byte of the record in r6 that selects which handler to run. */
+#define HANDLER_INDEX_OFFSET 2
+
+/* register form: the handler is reached through a code address and must receive the
+ * guest state the original sets up: r0 = handler, r1 = table, N/Z from the scaled index,
+ * C cleared by the index shift and V as it was on entry. A handler may leave any of
+ * these untouched and so pass them back to our caller. */
+static void call_handler_sub_803E234(u32 handler, u32 table, u32 table_offset) {
+    u32 overflow = OVERFLOW_FLAG() ? 1 : 0;
+
+    R0 = handler;
+    R1 = table;
+    /* This addition never carries and reproduces the old V: 0 + 0, or 0x7FFFFFFF + 1. */
+    SET_FLAGS_ADD(overflow * 0x7FFFFFFFu, overflow);
+    SET_FLAGS_NZ(table_offset);
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler selected by the record's index byte. */
+static void dispatch_by_index(u32 record) {
+    u32 table_offset = LD8(record + HANDLER_INDEX_OFFSET) * 4;
+    u32 handler = LD32(A_off_803E248 + table_offset);
+
+    call_handler_sub_803E234(handler, A_off_803E248, table_offset);
+}
+
+/* sub_803E234(r6 = record); all results are whatever the chosen handler leaves behind. */
+Next sub_803E234(void) {
+    dispatch_by_index(R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E260 ── */
+/* sub_803E260: returns 0 to its caller. The original pushes LR and pops it
+ * back into PC, so the only effect is r0 = 0, with N and Z set from that value. */
+static u32 return_zero(void) {
+    return 0;
+}
+
+/* sub_803E260(lr) -> r0 = 0, flags nz from r0 */
+Next sub_803E260(void) {
+    R0 = return_zero();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E564 ── */
+/* register form: the state handler is called through a table address and receives
+ * what the dispatch leaves behind: r0 = its own address, r1 = the table, and the
+ * flags of `lsl r0, r0, #2` (N/Z of the offset, C clear, V as on entry). A handler
+ * may leave any of these untouched for this function's callers. */
+static void call_state_handler_sub_803E564(u32 handler, u32 table, u32 tableOffset) {
+    /* Clear C while keeping V: 0x7FFFFFFF + 1 overflows without carry, 0 + 0 does neither. */
+    u32 addend = OVERFLOW_FLAG() ? 1 : 0;
+
+    SET_FLAGS_ADD(addend * 0x7FFFFFFF, addend);
+    SET_FLAGS_NZ(tableOffset);
+    R0 = handler;
+    R1 = table;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the object's current state (byte at +2). */
+static void run_object_state(u32 object) {
+    u32 tableOffset = LD8(object + 2) * 4;
+    u32 handler = LD32(A_off_803E578 + tableOffset);
+
+    call_state_handler_sub_803E564(handler, A_off_803E578, tableOffset);
+}
+
+/* sub_803E564(r6 = object): all results are whatever the state handler leaves. */
+Next sub_803E564(void) {
+    run_object_state(R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E590 ── */
+/* Returns 0. The original pushes r4-r7 and lr, sets r0 = 0, then pops r4-r7 and
+ * returns through lr, so r4-r7 end unchanged and the only result is r0 = 0. */
+static u32 zero_result(void) {
+    return 0;
+}
+
+/* sub_803E590() -> r0 = 0, flags set from r0 (MOV #0 gives Z set, N clear) */
+Next sub_803E590(void) {
+    R0 = zero_result();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── link_isSlotTimerEnabled_803E78C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_getTimerEnableFlag_result;
+/* register form: generated wrapper: battle_getTimerEnableFlag has no typed C interface yet */
+static inline call_battle_getTimerEnableFlag_result call_battle_getTimerEnableFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getTimerEnableFlag);
+    return (call_battle_getTimerEnableFlag_result){ R0 };
+}
+
+/* Returns 1 if the slot's timer is enabled, else 0.
+ * battle_getTimerEnableFlag reports 2 or 0xFF for "not enabled". */
+static u32 slot_timer_enabled(u32 slot) {
+    u32 timerState = call_battle_getTimerEnableFlag(slot - 1).r0;
+    if (timerState == 2 || timerState == 0xFF)
+        return 0;
+    return 1;
+}
+
+/* link_isSlotTimerEnabled_803E78C(r0 = slot) -> Z set when the timer is not enabled, N clear.
+ * r0-r3 and LR are restored as on entry (the original pops them). */
+Next link_isSlotTimerEnabled_803E78C(void) {
+    u32 entryR0 = R0, entryR1 = R1, entryR2 = R2, entryR3 = R3;
+    u32 enabled = slot_timer_enabled(entryR0);
+    R0 = entryR0;
+    R1 = entryR1;
+    R2 = entryR2;
+    R3 = entryR3;
+    SET_FLAGS_NZ(enabled);
+    RETURN_TO_CALLER();
+}
+
+/* ── link_getSlotHalfwordByMode ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r7; } call_link_getModeSelector_803DD30_result_link_getSlotHalfwordByMode;
+/* register form: generated wrapper: link_getModeSelector_803DD30 has no typed C interface yet */
+static inline call_link_getModeSelector_803DD30_result_link_getSlotHalfwordByMode call_link_getModeSelector_803DD30_link_getSlotHalfwordByMode(void) {
+    GUEST_CALL(link_getModeSelector_803DD30);
+    return (call_link_getModeSelector_803DD30_result_link_getSlotHalfwordByMode){ R0, R7 };
+}
+
+/* link_getSlotHalfwordByMode: look up a halfword in the link slot table for the
+ * current mode. Returns r0 = halfword, r1 = 0 if found; r0 = 0, r1 = 1 if not. */
+
+#define SLOT_NOT_FOUND 0xFF
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+} SlotHalfwordResult;
+
+/* The original multiplies by r7 after the mode-selector call, so the callee's
+ * returned r7 is the value used for the table offset. */
+static SlotHalfwordResult slot_halfword_for_mode(void) {
+    call_link_getModeSelector_803DD30_result_link_getSlotHalfwordByMode sel = call_link_getModeSelector_803DD30_link_getSlotHalfwordByMode();
+    u32 mode_index = sel.r0;
+    u8 table_entry = LD8(A_dword_803E7D4 + mode_index);
+
+    SlotHalfwordResult res;
+    if (table_entry == SLOT_NOT_FOUND) {
+        res.r0 = 0;
+        res.r1 = 1;
+        return res;
+    }
+
+    u32 offset = sel.r7 * 8 + table_entry;
+    res.r0 = LD16(A_byte_2009940 + offset);
+    res.r1 = 0;
+    return res;
+}
+
+Next link_getSlotHalfwordByMode(void) {
+    /* register form: the original copies its slot argument into r7 before the call
+     * and restores the caller's r7 with pop, so r7 is saved, set, and restored here */
+    u32 entry_r7 = R7;
+    R7 = R0;
+    SlotHalfwordResult res = slot_halfword_for_mode();
+    R0 = res.r0;
+    R1 = res.r1;
+    R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── t3_debounceInputValue ── */
+/* Input debounce state block (r7). Offsets are the halfwords the original reads and writes. */
+#define oDebounce_Stable     0x10  /* debounced input value */
+#define oDebounce_Previous   0x12  /* debounced value before the last change */
+#define oDebounce_Raw        0x14  /* raw input sampled last frame */
+#define oDebounce_Edge       0x16  /* newly pressed inputs */
+#define oDebounce_Frames     0x18  /* frames the raw input has been unchanged */
+
+#define DEBOUNCE_STABLE_FRAMES 8
+
+/* Feed one raw input sample through the debouncer.
+ * Returns the frame count while the input is settling, or the value that
+ * the stable slot held before this change (0 when nothing was held before). */
+u32 debounce_input_value(u32 input, u32 state) {
+    u32 frames;
+
+    /* A changed raw value restarts the settle count. */
+    if (input != LD16(state + oDebounce_Raw)) {
+        ST16(state + oDebounce_Raw, input);
+        ST16(state + oDebounce_Frames, 0);
+    }
+
+    frames = LD16(state + oDebounce_Frames);
+    if (frames != DEBOUNCE_STABLE_FRAMES) {
+        /* Still settling: count this frame and report the count. */
+        frames = frames + 1;
+        ST16(state + oDebounce_Frames, frames);
+        return frames;
+    }
+
+    /* Input has been stable long enough: commit it. */
+    if (LD16(state + oDebounce_Previous) == 0) {
+        ST16(state + oDebounce_Edge, input);
+        ST16(state + oDebounce_Stable, input);
+        ST16(state + oDebounce_Previous, input);
+        return 0;
+    }
+
+    {
+        u32 old_stable = LD16(state + oDebounce_Stable);
+        ST16(state + oDebounce_Previous, old_stable);
+        ST16(state + oDebounce_Stable, input);
+        ST16(state + oDebounce_Edge, 0);
+        return old_stable;
+    }
+}
+
+/* t3_debounceInputValue(r0 = input, r7 = state) -> r1 */
+Next t3_debounceInputValue(void) {
+    R1 = debounce_input_value(R0, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── link_setStateFromObjectCoords ── */
+/* Set the link state's target from the larger of two coordinates at object+0xE and object+0xF.
+ * Does nothing if both coordinates are <= 5. The original's push/pop preserves r2, so the
+ * adapter never writes it back. */
+static void set_link_state_from_coords(u32 obj, s32 entry_r2) {
+    s32 coord_a = LD8(obj + 0xE);
+    s32 coord_b = entry_r2;
+
+    if (coord_a <= 5) {
+        coord_b = LD8(obj + 0xF);
+        if (coord_b <= 5)
+            return;
+    }
+
+    /* Use the larger coordinate, offset by 8, as the link state's target. */
+    s32 larger = coord_a;
+    if (coord_a < coord_b)
+        larger = coord_b;
+
+    ST32(A_eLinkState + (A_dword_2009A24 - 0x20099D0), (u32)(larger + 8));
+    ST8(A_eLinkState, 0xC);
+}
+
+/* link_setStateFromObjectCoords(r2 = entry r2, r5 = object) */
+Next link_setStateFromObjectCoords(void) {
+    set_link_state_from_coords(R5, (s32)R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── eLinkState_setWaitTimeout ── */
+/* eLinkState_setWaitTimeout: the wait timeout is max(max(f0E, x) + 8, stored floor),
+ * where x is the second field f0F if f0E <= 5, or the input r2 otherwise (the original
+ * never loads f0F on that path). Returns early when f0E and f0F are both <= 5.
+ * Restores r0-r2 and r7 on exit, so only the record and timeout memory change. */
+#define ELINK_TIMEOUT_FLOOR_ADDR (A_eLinkState + (A_dword_2009A24 - 0x20099D0))
+
+void set_wait_timeout(u32 record, u32 entry_r2) {
+    s32 first = (s32)LD8(record + 0xE);
+    s32 second = (s32)entry_r2;             /* used as-is when first > 5 */
+
+    if (first <= 5) {
+        second = (s32)LD8(record + 0xF);
+        if (second <= 5)
+            return;                         /* both small: nothing to do */
+    }
+
+    s32 timeout = first;
+    if (first < second)
+        timeout = second;
+    timeout += 8;
+
+    /* Never go below the stored floor. */
+    s32 floor_value = (s32)LD32(ELINK_TIMEOUT_FLOOR_ADDR);
+    if (timeout < floor_value)
+        timeout = floor_value;
+
+    ST32(ELINK_TIMEOUT_FLOOR_ADDR, (u32)timeout);
+    ST8(A_eLinkState, 0x0C);
+}
+
+/* eLinkState_setWaitTimeout: r5 = link record, r2 = fallback value. r2 is left unchanged. */
+Next eLinkState_setWaitTimeout(void) {
+    set_wait_timeout(R5, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803E8B4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool z, n; } call_link_isSlotTimerEnabled_803E78C_result_sub_803E8B4;
+/* register form: generated wrapper: link_isSlotTimerEnabled_803E78C has no typed C interface yet */
+static inline call_link_isSlotTimerEnabled_803E78C_result_sub_803E8B4 call_link_isSlotTimerEnabled_803E78C_sub_803E8B4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(link_isSlotTimerEnabled_803E78C);
+    return (call_link_isSlotTimerEnabled_803E78C_result_sub_803E8B4){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r7; } call_link_getModeSelector_803DD30_result_sub_803E8B4;
+/* register form: generated wrapper: link_getModeSelector_803DD30 has no typed C interface yet */
+static inline call_link_getModeSelector_803DD30_result_sub_803E8B4 call_link_getModeSelector_803DD30_sub_803E8B4(void) {
+    GUEST_CALL(link_getModeSelector_803DD30);
+    return (call_link_getModeSelector_803DD30_result_sub_803E8B4){ R0, R7 };
+}
+
+/* sub_803E8B4(r0 = base) -> r0
+ *
+ * Scans timer slots 1..4. For each slot whose timer is enabled, it reads the
+ * mode selector. A slot whose selector equals (slot - 1) is skipped. On the
+ * first enabled slot whose selector differs, the result is base + (slot - 1) * 2.
+ * If no slot stops the scan, the result is base.
+ *
+ * The original keeps the running value in r7, which is set from base on entry and
+ * never changed by the callees' results. The callee's r7 output is not used.
+ * The original's pop restores r1, r2, r3 and r7 to their entry values, so those
+ * are passed in and returned unchanged. */
+typedef struct {
+    u32 r0;    /* result */
+    u32 r1;    /* entry value, unchanged */
+    u32 r2;    /* entry value, unchanged */
+    u32 r3;    /* entry value, unchanged */
+    u32 r7;    /* entry value, unchanged */
+} SlotScanResult;
+
+static SlotScanResult scan_enabled_slots(u32 base, u32 entry_r1, u32 entry_r2,
+                                         u32 entry_r3, u32 entry_r7) {
+    SlotScanResult out;
+    u32 slot;
+
+    out.r1 = entry_r1;
+    out.r2 = entry_r2;
+    out.r3 = entry_r3;
+    out.r7 = entry_r7;
+    out.r0 = base;
+
+    for (slot = 1; slot <= 4; slot++) {
+        call_link_isSlotTimerEnabled_803E78C_result_sub_803E8B4 timer =
+            call_link_isSlotTimerEnabled_803E78C_sub_803E8B4(slot);
+        if (timer.z)                      /* slot not enabled: try the next one */
+            continue;
+
+        call_link_getModeSelector_803DD30_result_sub_803E8B4 sel =
+            call_link_getModeSelector_803DD30_sub_803E8B4();
+
+        if (sel.r0 != slot - 1) {         /* selector differs from this slot's index */
+            out.r0 = base + ((slot - 1) << 1);
+            return out;
+        }
+    }
+
+    return out;                           /* no slot stopped the scan: result is base */
+}
+
+/* sub_803E8B4(r0 = base) -> r0 */
+Next sub_803E8B4(void) {
+    SlotScanResult res = scan_enabled_slots(R0, R1, R2, R3, R7);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 
@@ -4741,6 +5581,35 @@ u32 link_is_connected(void) {
 /* net_isLinkConnected_803EA2C(-> return value = 1 if link connected, else 0) */
 Next net_isLinkConnected_803EA2C(void) {
     R0 = link_is_connected();
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_shouldRestartWirelessLink ── */
+/* rfu_shouldRestartWirelessLink: 0803EA50-0803EA58
+ * Returns the restart-request byte at eStruct200BC30 + 1 (byte_200BC31).
+ * Non-zero means the wireless link should be restarted. */
+static u8 rfu_should_restart_wireless_link(void) {
+    return LD8(A_eStruct200BC30 + 1);
+}
+
+/* rfu_shouldRestartWirelessLink(): no arguments; r0 = restart flag, r1 is clobbered */
+Next rfu_shouldRestartWirelessLink(void) {
+    R0 = rfu_should_restart_wireless_link();
+    RETURN_TO_CALLER();
+}
+
+/* ── eStruct200BC30_setByte01 ── */
+/* Store the low byte of value at byte offset 1 of eStruct200BC30.
+ * Returns the struct's base address, which the original leaves in r1. */
+static u32 set_struct_byte_01(u8 value) {
+    u32 base = A_eStruct200BC30;
+    ST8(base + 1, value);
+    return base;
+}
+
+/* eStruct200BC30_setByte01(r0 = value) -> r1 = &eStruct200BC30 */
+Next eStruct200BC30_setByte01(void) {
+    R1 = set_struct_byte_01((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -5178,6 +6047,240 @@ Next resetAndInitStruct200BC30_803EBC8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_setJumpOffset ── */
+/* Store the jump offset (low byte of the argument) in eStruct200BC30.
+ * Returns the struct's base address, which the original leaves in r1. */
+static u32 store_jump_offset(u8 offset) {
+    u32 struct_base = A_eStruct200BC30;
+    /* Same address as the original: base + (JumpOffset05 - 0x200BC30) */
+    ST8(struct_base + (A_eStruct200BC30_JumpOffset05 - 0x200BC30), offset);
+    return struct_base;
+}
+
+/* e_setJumpOffset(r0 = offset) -> r1 = &eStruct200BC30 */
+Next e_setJumpOffset(void) {
+    R1 = store_jump_offset((u8)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── eStruct200BC30_getRef ── */
+/* eStruct200BC30_getRef: returns the address of the eStruct200BC30 object. */
+u32 eStruct200BC30_address(void) {
+    return A_eStruct200BC30;
+}
+
+/* eStruct200BC30_getRef() -> r0 = &eStruct200BC30 */
+Next eStruct200BC30_getRef(void) {
+    R0 = eStruct200BC30_address();
+    RETURN_TO_CALLER();
+}
+
+/* ── e_dispatchStateHandler ── */
+/* Byte offset into the handler table; it is also the current link state (0 = check state). */
+#define STATE_OFFSET (A_eStruct200BC30_JumpOffset05 - A_eStruct200BC30)
+
+typedef struct {
+    u32 value;   /* what the dispatcher returns */
+    u32 state;   /* state offset after the handler ran */
+} DispatchResult;
+
+/* register form: the handler is reached through a jump table and runs with r5 = the link
+ * state struct and r7 = the dispatcher's argument; r4-r7 are kept for our caller. */
+static u32 call_state_handler_e_dispatchStateHandler(u32 handler, u32 offset, u32 arg) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 status;
+
+    R0 = handler;
+    R1 = offset;
+    R5 = A_eStruct200BC30;
+    R7 = arg;
+    GUEST_CALL_ADDR(handler);
+    status = R0;
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return status;
+}
+
+/* Run the handler for the current link state (check state table, or sync inputs).
+ * Passes `arg` back, except that a handler status of 4 is returned when the state
+ * is (back) at 0 afterwards. */
+static DispatchResult dispatch_state_handler(u32 arg) {
+    u32 offset = LD8(A_eStruct200BC30 + STATE_OFFSET);
+    u32 handler = LD32(A_off_803ED40 + offset);
+    u32 status = call_state_handler_e_dispatchStateHandler(handler, offset, arg);
+    DispatchResult result;
+
+    result.state = LD8(A_eStruct200BC30 + STATE_OFFSET);
+    result.value = arg;
+    if (result.state == 0 && status == 4)
+        result.value = status;
+    return result;
+}
+
+/* e_dispatchStateHandler(r0 = default result) -> r0, r1 = state offset, flags of r0 */
+Next e_dispatchStateHandler(void) {
+    DispatchResult result = dispatch_state_handler(R0);
+    R0 = result.value;
+    R1 = result.state;
+    SET_FLAGS_ADD(R0, 0);   /* mov r0, r7: N/Z from r0, C and V clear */
+    RETURN_TO_CALLER();
+}
+
+/* ── link_syncInputs ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool z, n; } call_link_isSlotTimerEnabled_803E78C_result;
+/* register form: generated wrapper: link_isSlotTimerEnabled_803E78C has no typed C interface yet */
+static inline call_link_isSlotTimerEnabled_803E78C_result call_link_isSlotTimerEnabled_803E78C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(link_isSlotTimerEnabled_803E78C);
+    return (call_link_isSlotTimerEnabled_803E78C_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; } call_link_setStateFromObjectCoords_result;
+/* register form: generated wrapper: link_setStateFromObjectCoords has no typed C interface yet */
+static inline call_link_setStateFromObjectCoords_result call_link_setStateFromObjectCoords(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(link_setStateFromObjectCoords);
+    return (call_link_setStateFromObjectCoords_result){ R2 };
+}
+
+void set_wait_timeout(u32 record, u32 entry_r2);
+/* generated wrapper: eLinkState_setWaitTimeout calls its typed function set_wait_timeout directly (C values, no guest registers) */
+static inline u32 call_eLinkState_setWaitTimeout(u32 entry_r2, u32 record) {
+    set_wait_timeout(record, entry_r2);
+    return entry_r2;
+}
+
+u32 read_link_state_word_34(void);
+/* generated wrapper: sub_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
+static inline u32 call_sub_803EF7C_link_syncInputs(void) {
+    return read_link_state_word_34();
+}
+
+/* register form: generated wrapper: sub_8144D18 has no typed C interface yet */
+static inline u32 call_sub_8144D18(void) {
+    GUEST_CALL(sub_8144D18);
+    return R0;
+}
+
+/* register form: generated wrapper: sub_8144D24 has no typed C interface yet */
+static inline u32 call_sub_8144D24(void) {
+    GUEST_CALL(sub_8144D24);
+    return R0;
+}
+
+u32 eStruct200BC30_address(void);
+/* generated wrapper: eStruct200BC30_getRef calls its typed function eStruct200BC30_address directly (C values, no guest registers) */
+static inline u32 call_eStruct200BC30_getRef(void) {
+    return eStruct200BC30_address();
+}
+
+/* eLinkState fields used here */
+#define LINK_STATE_STREAM_SIZE   0x20  /* bytes to unpack into each player's buffer */
+#define LINK_STATE_FIRST_BUFFER  0x38  /* pointer: first active player's data */
+#define LINK_STATE_SECOND_BUFFER 0x3C  /* pointer: second active player's data */
+
+#define LINK_SLOT_COUNT_link_syncInputs   4
+#define LINK_FRAME_SIZE   (LINK_SLOT_COUNT_link_syncInputs * 2)  /* one halfword per slot */
+#define LINK_HEADER_MASK  0xFC
+
+typedef struct {
+    u32 sequence;     /* r0: outgoing packet sequence number after the increment */
+    u32 sequenceRef;  /* r1: struct that holds the sequence counter */
+    u32 r2;           /* last unpacked halfword, or what the header handlers left */
+    u32 firstEnd;     /* r3: end of the data written to the first player's buffer */
+    u32 r5;           /* caller's r5, unchanged */
+} LinkSyncResult;
+
+/* Split the received link data into the two active players' buffers, handle
+ * any command header in them, then fill in this frame's outgoing packet. */
+static LinkSyncResult link_sync_inputs(u32 callerR5) {
+    LinkSyncResult result;
+    u32 firstOffset = 0;
+    u32 secondOffset = 0;
+    bool foundFirst = false;
+
+    /* Find which halfword of each received frame belongs to each active player. */
+    for (u32 slot = 0; slot < LINK_SLOT_COUNT_link_syncInputs; slot++) {
+        if (call_link_isSlotTimerEnabled_803E78C(slot + 1).z)
+            continue;
+        if (!foundFirst) {
+            firstOffset = slot * 2;
+            foundFirst = true;
+        } else {
+            secondOffset = slot * 2;
+        }
+    }
+
+    u32 first = LD32(A_eLinkState + LINK_STATE_FIRST_BUFFER);
+    u32 second = LD32(A_eLinkState + LINK_STATE_SECOND_BUFFER);
+    s32 remaining = (s32)LD32(A_eLinkState + LINK_STATE_STREAM_SIZE);
+    u32 received = A_unk_2009480;
+    u32 halfword;
+    bool more;
+
+    /* De-interleave the received frames (always at least one halfword each). */
+    do {
+        ST16(first, LD16(received + firstOffset));
+        halfword = LD16(received + secondOffset);
+        ST16(second, halfword);
+        received += LINK_FRAME_SIZE;
+        first += 2;
+        second += 2;
+        more = remaining > 2;
+        remaining -= 2;
+    } while (more);
+
+    result.r2 = halfword;
+    result.firstEnd = first;
+
+    /* A header of 0xFC..0xFF at the start of a buffer is a command. */
+    u32 buffer = LD32(A_eLinkState + LINK_STATE_FIRST_BUFFER);
+    if ((LD8(buffer) & LINK_HEADER_MASK) == LINK_HEADER_MASK) {
+        u32 data = LD32(A_eLinkState + LINK_STATE_FIRST_BUFFER);
+        result.r2 = call_link_setStateFromObjectCoords(result.r2, data).r2;
+    }
+
+    buffer = LD32(A_eLinkState + LINK_STATE_SECOND_BUFFER);
+    if ((LD8(buffer) & LINK_HEADER_MASK) == LINK_HEADER_MASK) {
+        u32 data = LD32(A_eLinkState + LINK_STATE_SECOND_BUFFER);
+        result.r2 = call_eLinkState_setWaitTimeout(result.r2, data);
+    }
+
+    /* Build the outgoing packet: held buttons (high byte), sequence, status. */
+    u32 packet = call_sub_803EF7C_link_syncInputs();
+    ST8(packet + 0xE, call_sub_8144D18());
+    ST8(packet + 0xF, call_sub_8144D24());
+
+    u32 sequenceRef = call_eStruct200BC30_getRef();
+    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+    ST8(packet, LD16(joypad + oJoypad_Held) >> 8);
+
+    u32 sequence = LD8(sequenceRef + 7) + 1;
+    ST8(sequenceRef + 7, sequence);
+    ST8(packet + 1, sequence);
+
+    result.sequence = sequence;
+    result.sequenceRef = sequenceRef;
+    result.r5 = callerR5;
+    return result;
+}
+
+Next link_syncInputs(void) {
+    LinkSyncResult result = link_sync_inputs(R5);
+    R0 = result.sequence;
+    R1 = result.sequenceRef;
+    R2 = result.r2;
+    R3 = result.firstEnd;
+    R5 = result.r5;  /* the header-handler wrappers load r5 with their argument */
+    SET_FLAGS_ADD(result.sequence - 1, 1);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_803EF60 ── */
 /* Byte size of the state buffer that sub_803EF7C returns. */
 enum { STATE_BUFFER_BYTES = 0x100 };
@@ -5208,6 +6311,19 @@ void zero_fill_after_setup(void) {
 /* sub_803EF60: push {lr}; bl sub_803EF7C; ldr r1, =0x100; bl ZeroFillByEightWords; pop {pc} */
 Next sub_803EF60(void) {
     zero_fill_after_setup();
+    RETURN_TO_CALLER();
+}
+
+/* ── get_eLinkStateUnk38 ── */
+/* get_eLinkStateUnk38 (0803EF74): returns the word at offset 0x38 of the link state block.
+ * The disassembly labels it eCamera.unk_88, so the field is a camera value stored in eLinkState. */
+static u32 get_link_state_unk38(void) {
+    return LD32(A_eLinkState + 0x38);
+}
+
+/* get_eLinkStateUnk38() -> r0 */
+Next get_eLinkStateUnk38(void) {
+    R0 = get_link_state_unk38();
     RETURN_TO_CALLER();
 }
 
@@ -5517,6 +6633,71 @@ Next battle_getLinkStateCode_803F560(void) {
     R6 = out.saved_code_arg;
     R7 = out.saved_loop_arg;
     SET_FLAGS_ADD(out.code, 0);   /* ADDS code,#0 then TST: N/Z from code, C=V=0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── copy_storeHalfwordRecord ── */
+/* copy_storeHalfwordRecord: 0803F618-0803F62C THUMB, bn6f asm03_1_1.s:14602
+ *
+ * Stores the low halfword of value at A_byte_2009940 + 2*index + 8*stride_count
+ * (index = r1, stride_count = r2). The original saves r0-r7 and lr on entry and
+ * pops them on return, so r4 and r5 end up with their entry values. The adapter
+ * therefore writes no output registers, even though the contract lists r4 and r5.
+ */
+static void store_halfword_record(u32 value, u32 index, u32 stride_count) {
+    u32 record_stride = 4 << 1;                       /* 8 bytes per stride unit */
+    u32 offset = (index << 1) + stride_count * record_stride;
+    ST16(A_byte_2009940 + offset, (u16)value);
+}
+
+Next copy_storeHalfwordRecord(void) {
+    store_halfword_record(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_countPlayersByStatus ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_getTimerEnableFlag_result_rfu_countPlayersByStatus;
+/* register form: generated wrapper: battle_getTimerEnableFlag has no typed C interface yet */
+static inline call_battle_getTimerEnableFlag_result_rfu_countPlayersByStatus call_battle_getTimerEnableFlag_rfu_countPlayersByStatus(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getTimerEnableFlag);
+    return (call_battle_getTimerEnableFlag_result_rfu_countPlayersByStatus){ R0 };
+}
+
+/* Per-status player counts for rfu_countPlayersByStatus.
+ * count_status1: slots whose battle_getTimerEnableFlag returned 1.
+ * count_status2: slots whose battle_getTimerEnableFlag returned 2. */
+typedef struct {
+    u32 count_status1;
+    u32 count_status2;
+} PlayerStatusCounts;
+
+/* Bits 2..4 of the link-state word hold the number of player slots. */
+#define LINK_PLAYER_COUNT_MASK 0x1C
+
+static PlayerStatusCounts count_players_by_status(void) {
+    PlayerStatusCounts counts = {0, 0};
+    u32 link_flags = LD32(A_eLinkState + (A_dword_2009A18 - 0x20099D0));
+    u32 player_count = (link_flags & LINK_PLAYER_COUNT_MASK) >> 2;
+
+    for (u32 slot = 0; slot < player_count; slot++) {
+        u32 status = call_battle_getTimerEnableFlag_rfu_countPlayersByStatus(slot).r0;
+        if (status == 2) {
+            counts.count_status2++;
+        } else if (status == 1) {
+            counts.count_status1++;
+        }
+    }
+    return counts;
+}
+
+/* rfu_countPlayersByStatus: r0 = count_status1, r1 = count_status2.
+ * r4-r6 are restored by the original's pop, so the adapter leaves them alone. */
+Next rfu_countPlayersByStatus(void) {
+    PlayerStatusCounts counts = count_players_by_status();
+    R0 = counts.count_status1;
+    R1 = counts.count_status2;
     RETURN_TO_CALLER();
 }
 

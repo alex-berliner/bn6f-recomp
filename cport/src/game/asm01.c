@@ -136,6 +136,20 @@ Next battle_getSubstateFinishedFlag_801FE5E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearSubstateFlag_801FE64 ── */
+/* Clear the battle substate flag byte. Returns its address, which the original leaves in r1. */
+static u32 clear_substate_flag(void) {
+    u32 flag_addr = A_eStruct203F7D8;
+    ST8(flag_addr, 0);
+    return flag_addr;
+}
+
+/* battle_clearSubstateFlag_801FE64(lr) -> r1 (r0 clobbered) */
+Next battle_clearSubstateFlag_801FE64(void) {
+    R1 = clear_substate_flag();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateCustomGauge_801FE6C ── */
 /* Register-form helpers: each calls a game function outside this file which has no typed C
  * interface yet. They put arguments in R0.., call the function, and return the result. */

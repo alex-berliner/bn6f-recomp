@@ -3570,6 +3570,49 @@ Next encryption_800708c(void) {
     return DONE;
 }
 
+/* ── encryption_80070bc ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* encryption_80070bc: 080070BC-080070E6 THUMB, bn6f asm00_1.s:8892 */
+
+#define ENCRYPT_FLAG_BASE 0x2020   /* first event flag of the scrambled range */
+#define ENCRYPT_COUNT     0x200    /* number of flags, and of bytes, to process */
+#define ENCRYPT_KEY       0xFE     /* XOR key applied to each source byte */
+
+/* For each flag in the range that is set, copy the matching byte from
+ * byte_2001600 into the toolkit's output buffer, XORed with the key. */
+static void encrypt_flagged_bytes(void) {
+    for (u32 i = 0; i < ENCRYPT_COUNT; i++) {
+        u32 flag = ENCRYPT_FLAG_BASE + i;
+
+        /* TestEventFlag: Z is set when the flag is clear, so skip those. */
+        if (call_TestEventFlag(flag).z)
+            continue;
+
+        u32 buffer = LD32(A_eToolkit + oToolkit_Unk2004e24_Ptr);
+        u8 plain = (u8)LD8(A_byte_2001600 + i);
+        ST8(buffer + i, (u8)(plain ^ ENCRYPT_KEY));
+    }
+}
+
+/* The TestEventFlag wrapper overwrites r1 and r3, but the original's
+ * push/pop leaves them as they were on entry, so restore them here. */
+Next encryption_80070bc(void) {
+    u32 saved_r1 = R1;
+    u32 saved_r3 = R3;
+    encrypt_flagged_bytes();
+    R1 = saved_r1;
+    R3 = saved_r3;
+    RETURN_TO_CALLER();
+}
+
 /* ── encryption_80070e6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_encryption_testPack_8006e84_result;

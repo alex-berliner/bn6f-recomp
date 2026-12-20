@@ -9,55 +9,55 @@
 #include "runtime.h"
 
 /* ── start_clearMemory ── */
-/* Zero-fill memory in 4-byte words, walking backwards from the end of the
- * range: for each step, decrement the byte count by 4 and clear the word at
- * dst + count. The count must be a multiple of 4. r1 and r2 end clobbered
- * (the count is consumed; r2 is the zero constant), flags end Z-set. */
+/* Zero-fill memory in words, walking backwards from the end of the range:
+ * each step takes one word off the byte count and clears the word at that
+ * position. The byte count must be a multiple of the word size. */
 
-static void clear_memory(u32 dst, u32 byte_count) {
+enum { WORD_BYTES = sizeof(u32) };
+
+static void clear_memory(u32 *dst, u32 byte_count) {
     while (byte_count != 0) {
-        byte_count -= 4;
-        ST32(dst + byte_count, 0);
+        byte_count -= WORD_BYTES;
+        dst[byte_count / WORD_BYTES] = 0;
     }
 }
 
 /* start_clearMemory(r0 = dst, r1 = byte count) */
 Next start_clearMemory(void) {
-    clear_memory(R0, R1);
+    clear_memory(G(u32, R0), R1);
     RETURN_TO_CALLER();
 }
 
 /* ── start_copyMemory ── */
-/* start_copyMemory copies 'size' bytes (r2) from src (r0) to dst (r1),
- * one word at a time, walking backwards from the end of the buffers.
- * Each iteration pre-decrements r2 by 4, copies the word at that offset,
- * and loops until the subtraction yields zero. The Z/C/V flags the
- * callers see are those of that final SUBS (r2 was 4, so Z set, C set,
- * V clear); r2 ends at 0 and r3 holds the last word copied. */
+/* Copies a buffer one word at a time, walking backwards from its end to its
+ * start. The size is in bytes, and the loop stops only when it reaches exactly
+ * zero, so it must be a non-zero multiple of the word size. */
 
-/* Result of the copy: the value r2 held before the final subtraction
- * (so the adapter can set the flags exactly as that SUBS did), the
- * final r2, and the last word read into r3. */
+enum { BYTES_PER_WORD = 4 };
+
+/* Result of the copy: the byte count left before the final subtraction (the
+ * flags callers see come from that subtraction), the byte count left after it,
+ * and the last word copied. */
 struct start_copyMemory_result {
     u32 size_before_last_sub;
-    u32 final_r2;
+    u32 remaining_size;
     u32 last_word;
 };
 
-static struct start_copyMemory_result copy_memory_backwards(u32 src, u32 dst, u32 size) {
-    u32 size_before_last_sub = size;
-    u32 last_word = 0;
+static struct start_copyMemory_result copy_memory_backwards(const u32 *src, u32 *dst, u32 size) {
+    u32 size_before_last_sub;
+    u32 last_word;
 
     do {
         size_before_last_sub = size;
-        size -= 4;
-        last_word = LD32(src + size);
-        ST32(dst + size, last_word);
+        size -= BYTES_PER_WORD;
+        last_word = src[size / BYTES_PER_WORD];
+        dst[size / BYTES_PER_WORD] = last_word;
     } while (size != 0);
 
     struct start_copyMemory_result result;
     result.size_before_last_sub = size_before_last_sub;
-    result.final_r2 = size;
+    result.remaining_size = size;
     result.last_word = last_word;
     return result;
 }
@@ -65,10 +65,10 @@ static struct start_copyMemory_result copy_memory_backwards(u32 src, u32 dst, u3
 /* inputs: r0 = src, r1 = dst, r2 = size (bytes), lr = return address
  * outputs: nz c v from the final SUBS, r2 = 0, r3 = last word copied */
 Next start_copyMemory(void) {
-    struct start_copyMemory_result result = copy_memory_backwards(R0, R1, R2);
-    R2 = result.final_r2;
+    struct start_copyMemory_result result = copy_memory_backwards(G(u32, R0), G(u32, R1), R2);
+    R2 = result.remaining_size;
     R3 = result.last_word;
-    SET_FLAGS_CMP(result.size_before_last_sub, 4);
+    SET_FLAGS_CMP(result.size_before_last_sub, BYTES_PER_WORD);
     RETURN_TO_CALLER();
 }
 

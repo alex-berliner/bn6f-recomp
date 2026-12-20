@@ -7138,12 +7138,11 @@ static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawn
  * second related object. `kind` goes in bits 16 and up of the spawn parameter
  * word, on top of a fixed 0x0D top byte. r1 and r3 pass through to the spawner.
  * Returns the new object, as returned by the spawner. */
-static u32 spawn_object56_as_related2(u32 r1, u32 kind, u32 r3, u32 owner_addr) {
-    BattleObject *owner = G(BattleObject, owner_addr);
+static u32 spawn_object56_as_related2(u32 r1, u32 kind, u32 r3, BattleObject *owner) {
     u32 type_bits = 0x0Du << 24;
     u32 spawn_params = (kind << 16) + type_bits;
 
-    u32 object = call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AsOwnerRelated2(r1, type_bits, r3, spawn_params, owner_addr).r0;
+    u32 object = call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AsOwnerRelated2(r1, type_bits, r3, spawn_params, (u32)(uintptr_t)owner).r0;
     owner->RelatedObject2Ptr = object;
     return object;
 }
@@ -7151,7 +7150,7 @@ static u32 spawn_object56_as_related2(u32 r1, u32 kind, u32 r3, u32 owner_addr) 
 /* battle_spawnObject56AsOwnerRelated2(r1, r2 = kind, r3, r5 = owner) -> r0 = new object */
 Next battle_spawnObject56AsOwnerRelated2(void) {
     u32 saved_r4 = R4; /* the spawner takes an argument in r4; the caller's value must survive */
-    R0 = spawn_object56_as_related2(R1, R2, R3, R5);
+    R0 = spawn_object56_as_related2(R1, R2, R3, G(BattleObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }

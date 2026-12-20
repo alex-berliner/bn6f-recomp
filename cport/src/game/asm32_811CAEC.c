@@ -7002,6 +7002,160 @@ Next battle_drawChipSelectFighterNames_81200EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8120194 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: WordFill has no typed C interface yet */
+static inline void call_WordFill_sub_8120194(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(WordFill);
+}
+
+typedef struct { u32 r2, r3, r6; } call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194;
+/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
+static inline call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194 call_text_encodeStringToTileIndexPairs_81202B4_sub_8120194(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
+    return (call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194){ R2, R3, R6 };
+}
+
+/* Each list entry is 0x20 bytes; the halfword at 0x1C holds the chip ID in its top 9 bits. */
+#define CHIP_ENTRY_SIZE      0x20
+#define CHIP_ENTRY_ID_FIELD  0x1C
+#define CHIP_ENTRY_ID_SHIFT  7
+
+#define END_OF_LIST_TEXT_ID  0x31   /* script entry drawn on the first empty row */
+#define CHIP_NAME_LENGTH     8
+#define NAME_TILE_BASE       0x200
+#define NAME_ROW_STEP        0x10
+
+/* Draw the names of `rowCount` chips from a chip list, starting at entry `firstEntry`.
+ * The first empty entry gets the end-of-list text; any later empty rows are cleared.
+ * tileDest is the graphics destination of the first row. */
+static void draw_chip_list_names(u32 firstEntry, u32 chipList, u32 tileDest, u32 palette, s32 rowCount) {
+    u32 tileAttr = (palette << 12) | NAME_TILE_BASE;
+    u32 entry = firstEntry * CHIP_ENTRY_SIZE + chipList;
+    u32 topDest = tileDest;
+    u32 bottomDest = tileDest + 0x10;
+    bool endTextDrawn = false;
+    s32 row = 0;
+
+    do {
+        u32 chipId = LD16(entry + CHIP_ENTRY_ID_FIELD) >> CHIP_ENTRY_ID_SHIFT;
+
+        if (chipId == 0 && endTextDrawn) {
+            /* blank out the rest of the list */
+            call_WordFill_sub_8120194(topDest, 0x20, 0);
+            topDest += NAME_ROW_STEP;
+            bottomDest += NAME_ROW_STEP;
+        } else {
+            u32 script;
+            u32 textId;
+
+            if (chipId == 0) {
+                endTextDrawn = true;
+                script = LD32(A_off_8120220);
+                textId = END_OF_LIST_TEXT_ID;
+            } else {
+                /* chip names are split into two scripts of 256 entries each */
+                script = LD32(A_off_8120218 + (chipId >> 8) * 4);
+                textId = chipId & 0xFF;
+            }
+
+            u32 text = script + LD16(script + textId * 2);
+            call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194 next =
+                call_text_encodeStringToTileIndexPairs_81202B4_sub_8120194(text, topDest, bottomDest,
+                                                               tileAttr, CHIP_NAME_LENGTH);
+            topDest = next.r2;
+            bottomDest = next.r3;
+        }
+
+        entry += CHIP_ENTRY_SIZE;
+        topDest += NAME_ROW_STEP;
+        bottomDest += NAME_ROW_STEP;
+        row++;
+    } while (row < rowCount);
+}
+
+/* sub_8120194(r0 = first entry, r1 = chip list, r2 = tile destination, r3 = palette, r5 = row count)
+ * r4 and r5 are loaded for the text encoder call, so they are saved and restored here,
+ * as the original does with push/pop. */
+Next sub_8120194(void) {
+    u32 savedR4 = R4;
+    u32 savedR5 = R5;
+    draw_chip_list_names(R0, R1, R2, R3, (s32)savedR5);
+    R4 = savedR4;
+    R5 = savedR5;
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_expandStringById ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_text_encodeStringToTileIndexPairs_81202B4_result;
+/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
+static inline call_text_encodeStringToTileIndexPairs_81202B4_result call_text_encodeStringToTileIndexPairs_81202B4(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
+    return (call_text_encodeStringToTileIndexPairs_81202B4_result){ R0 };
+}
+
+/* chatbox_expandStringById: 08120228-08120280 THUMB, bn6f asm32.s:39460
+ *
+ * Looks up the text for a string id and encodes it into tile index pairs.
+ * Id 0 selects the fixed string at index 0x31 of eTextScript201BA20. Any other
+ * id selects a chip-name table by its high byte and a string within it by its
+ * low byte.
+ *
+ * The original stores the tile flags and column into a 0x10-byte scratch area
+ * on the stack before the call. Nothing reads those values back, and the callee
+ * takes no stack arguments, so this port passes them in registers and does not
+ * reproduce the scratch stores. The original's push/pop leaves r4-r7 intact, so
+ * the adapter restores them after the callee (which overwrites r4 and r5).
+ */
+
+/* Address of the text bytes for string_id: a table entry plus the halfword offset stored at index. */
+static u32 chatbox_string_address(u32 string_id) {
+    u32 table;
+    u32 index;
+
+    if (string_id == 0) {
+        table = LD32(A_off_8120278);                                    /* eTextScript201BA20 */
+        index = 0x31;
+    } else {
+        table = LD32(A_off_8120270 + ((string_id >> 8) << 2));          /* TextScriptChipNames0/1 */
+        index = string_id & 0xFF;
+    }
+    return table + LD16(table + index * 2);
+}
+
+/* Encodes the string for the chatbox at column. palette selects the tile palette bank.
+ * Returns the callee's r0. */
+static u32 chatbox_encode_string(u32 string_id, u32 column, u32 palette) {
+    u32 tile_flags = (palette << 12) | 0x200;
+    u32 text = chatbox_string_address(string_id);
+    return call_text_encodeStringToTileIndexPairs_81202B4(text, column, column + 0x10, tile_flags, 8).r0;
+}
+
+/* chatbox_expandStringById(r2 = column, r3 = palette, r4 = string id) -> r0 */
+Next chatbox_expandStringById(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = chatbox_encode_string(R4, R2, R3);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── text_encodeStringToTileIndexPairs_81202B4 ── */
 /* Byte codes used by the string encoder. */
 #define TEXT_END_MIN    0xE6  /* a byte >= this ends the string */

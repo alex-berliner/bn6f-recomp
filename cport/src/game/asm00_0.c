@@ -320,6 +320,32 @@ Next sound_dispatchSoundRequest_8000642(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sound_800065A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
+static inline void call_sound_8000808_sound_800065A(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sound_8000808);
+}
+
+/* Look up entry `index` in the sound table at off_8000704 and pass it to
+ * sound_8000808, along with the shared callback sub_814FA14 (Thumb bit set).
+ * arg1 and arg2 are forwarded unchanged. */
+static void play_sound_table_entry(u32 index, u32 arg1, u32 arg2) {
+    u32 entry = LD32(A_off_8000704 + (index << 2));
+    call_sound_8000808_sound_800065A(entry, arg1, arg2, A_sub_814FA14 + 1);
+}
+
+/* sound_800065A(r0 = table index, r1, r2) -> nothing. r4-r6 and r10 are
+ * left as they were on entry, since the callee's changes are undone. */
+Next sound_800065A(void) {
+    play_sound_table_entry(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── sound_dispatchSmashHandler_8000672 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n, c, v; } call_sound_8000808_result_sound_8000672;

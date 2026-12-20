@@ -425,6 +425,33 @@ Next timer_IsEnabled_8144CE0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getTimerEnableFlag ── */
+/* battle_getTimerEnableFlag: reads one byte of the timer-enable table.
+ * The table is at A_eTimerEnable200F460 + 0x2A. The index is the low byte of r0.
+ * Returns the byte in r0 and the table base (before adding the index) in r1,
+ * as the original leaves it. */
+#define TIMER_ENABLE_TABLE_OFFSET 0x2A
+
+typedef struct {
+    u32 flag_value;
+    u32 table_address;
+} TimerEnableRead;
+
+static TimerEnableRead read_timer_enable_flag(u8 index) {
+    TimerEnableRead result;
+    result.table_address = A_eTimerEnable200F460 + TIMER_ENABLE_TABLE_OFFSET;
+    result.flag_value = (u32)LD8(result.table_address + index);
+    return result;
+}
+
+/* battle_getTimerEnableFlag(r0 = index) -> r0 = flag byte, r1 = table address */
+Next battle_getTimerEnableFlag(void) {
+    TimerEnableRead read = read_timer_enable_flag((u8)R0);
+    R0 = read.flag_value;
+    R1 = read.table_address;
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_handleVBlank_81453D4 ── */
 /* Callback code for the connection callback when the sync timer ran out.
  * The game sends it as RFU command 0xF1. */

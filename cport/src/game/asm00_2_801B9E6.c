@@ -4155,6 +4155,127 @@ Next object_countdownTimer_801CA0C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801CA28 ── */
+/* Mask that wraps the counter back to 0 after 63: the original keeps the value in 6 bits. */
+#define COUNTER_WRAP_MASK 0x3F
+
+/* Increment the byte counter at addr, wrapping at 64. Returns the new value. */
+static u32 advance_wrapping_counter(u32 addr) {
+    u32 next = ((u32)LD8(addr) + 1) & COUNTER_WRAP_MASK;
+    ST8(addr, next);
+    return next;
+}
+
+/* sub_801CA28(r5 = counter address, lr = return address)
+ * Outputs: r0 = new counter value, r1 = wrap mask, flags from the masked result.
+ * The carry and overflow flags come from the original ADDS of a byte plus 1,
+ * which can never carry or overflow, so both are clear. SET_FLAGS_ADD(x, 0)
+ * sets N and Z from x and clears C and V, matching that. */
+Next sub_801CA28(void) {
+    R0 = advance_wrapping_counter(R5);
+    R1 = COUNTER_WRAP_MASK;
+    SET_FLAGS_ADD(R0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_drawTilePatchByState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call_CopyBackgroundTiles_result_ow_drawTilePatchByState;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_ow_drawTilePatchByState call_CopyBackgroundTiles_ow_drawTilePatchByState(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_ow_drawTilePatchByState){ R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r7; bool z, n, c, v; } call_call_sub_3005EBA_result_ow_drawTilePatchByState;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_ow_drawTilePatchByState call_call_sub_3005EBA_ow_drawTilePatchByState(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_ow_drawTilePatchByState){ R0, R1, R2, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* ow_drawTilePatchByState (0801CA34): draws a 32x32 block of background tiles for an
+ * overworld object whose state byte is on a 32-pixel boundary.
+ * r4 and r6 are restored to their entry values (the original pops them), and r5 is
+ * the object pointer, returned unchanged. */
+
+typedef struct {
+    u32 r0;        /* result for r0 */
+    u32 r1;        /* result for r1 */
+    u32 r4;        /* entry value, restored */
+    u32 r5;        /* object pointer, restored */
+    u32 r6;        /* entry value, restored */
+    u32 nz_value;  /* SET_FLAGS_NZ(nz_value) reproduces the N/Z flags */
+} TilePatchResult;
+
+/* Re-encode a callee's Z and N flags so that SET_FLAGS_NZ reproduces them. */
+static u32 nz_value_from_flags(bool z, bool n) {
+    if (z) return 0;
+    if (n) return 0x80000000u;
+    return 1;
+}
+
+static TilePatchResult draw_tile_patch(u32 obj, u32 entry_r4, u32 entry_r6) {
+    u8 state = LD8(obj);
+    /* Table at dword_801CA7C indexed by the byte at obj+0xB. */
+    u8 tile_group = LD8(A_dword_801CA7C + LD8(obj + 0xB));
+    u32 j = 0x16 - tile_group;
+    u32 j_size = 8 + tile_group;
+    TilePatchResult res;
+
+    /* The original restores r4, r5 and r6 on every path. */
+    res.r4 = entry_r4;
+    res.r5 = obj;
+    res.r6 = entry_r6;
+
+    if ((state & 0x1F) != 0) {
+        /* Not on a 32-pixel boundary: nothing is drawn. The AND leaves
+         * r0 = state and r1 = state & 0x1F, and sets N/Z from r1. */
+        res.r0 = state;
+        res.r1 = state & 0x1F;
+        res.nz_value = res.r1;
+        return res;
+    }
+
+    if (state < 0x20) {
+        call_CopyBackgroundTiles_result_ow_drawTilePatchByState r =
+            call_CopyBackgroundTiles_ow_drawTilePatchByState(j, 4, 3, A_byte_801D984, j_size, 2);
+        res.r0 = r.r0;
+        res.r1 = r.r1;
+        res.nz_value = nz_value_from_flags(r.z, r.n);
+        return res;
+    }
+
+    call_call_sub_3005EBA_result_ow_drawTilePatchByState s = call_call_sub_3005EBA_ow_drawTilePatchByState(j, 4, 3, 0, j_size, 2);
+    res.r0 = s.r0;
+    res.r1 = s.r1;
+    res.nz_value = nz_value_from_flags(s.z, s.n);
+    return res;
+}
+
+Next ow_drawTilePatchByState(void) {
+    TilePatchResult res = draw_tile_patch(R5, R4, R6);
+    R0 = res.r0;
+    R1 = res.r1;
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    SET_FLAGS_NZ(res.nz_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── background_drawTileStrips_801CA80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r6; } call_CopyBackgroundTiles_result_background_drawTileStrips_801CA80;
@@ -5073,6 +5194,181 @@ Next sprite_queueObjectOamParts_801CF9E(void) {
     R4 = regs.r4;
     R5 = regs.r5;
     R6 = regs.r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── req_countdownDispatch ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result_req_countdownDispatch;
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline call_flags_clearBits_eStruct2035280_801BED6_result_req_countdownDispatch call_flags_clearBits_eStruct2035280_801BED6_req_countdownDispatch(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+    return (call_flags_clearBits_eStruct2035280_801BED6_result_req_countdownDispatch){ R1, R2 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_req_countdownDispatch;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_req_countdownDispatch call_dispatch_801DACC_req_countdownDispatch(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_req_countdownDispatch){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* req_countdownDispatch: 0801D1D8-0801D1F6 THUMB, bn6f asm00_2.s:31062.
+ * Decrements the countdown byte at byte_2036857. When it reaches zero, it clears
+ * the event bit (1 << 16) and dispatches with that bit set.
+ * r0 is the decremented count while the countdown runs, otherwise dispatch's r0.
+ *
+ * Known gap: on the dispatched path the original's N/Z/C/V are whatever
+ * dispatch_801DACC's last flag-setting instruction left. The adapter's
+ * SET_FLAGS_CMP reproduces only the decrement's flags, so nz/c/v differ on that
+ * path. Matching them needs the callee's final flags (the wrapper reports them as
+ * .z/.n/.c/.v), and no macro sets arbitrary flags. */
+
+#define COUNTDOWN_EVENT_BIT (1u << 16)
+
+typedef struct {
+    u32 r0;      /* value for r0 */
+    u32 before;  /* countdown value before the decrement; the flags compare against it */
+} CountdownStep;
+
+static CountdownStep countdown_tick_and_dispatch(void) {
+    CountdownStep step;
+    u32 before = LD8(A_byte_2036857);
+    u32 remaining = before - 1;
+    ST8(A_byte_2036857, remaining);
+    step.before = before;
+    if (remaining != 0) {
+        step.r0 = remaining;
+        return step;
+    }
+    /* Countdown finished: clear the event bit, then dispatch with it set. */
+    call_flags_clearBits_eStruct2035280_801BED6_req_countdownDispatch(COUNTDOWN_EVENT_BIT);
+    step.r0 = call_dispatch_801DACC_req_countdownDispatch(COUNTDOWN_EVENT_BIT).r0;
+    return step;
+}
+
+Next req_countdownDispatch(void) {
+    /* The original loads the countdown block pointer into r3 first. On the
+     * still-running path r3 keeps this value; on the dispatch path the wrappers
+     * overwrite it with the callee's end state. */
+    R3 = A_unk_2036850;
+    CountdownStep step = countdown_tick_and_dispatch();
+    R0 = step.r0;
+    SET_FLAGS_CMP(step.before, 1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801D1F6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_sub_801D1F6;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_801D1F6 call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_801D1F6){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* State block of the on-screen gauge (byte offsets from A_unk_2036850) */
+#define GAUGE_X_sub_801D1F6           0x2   /* screen X of the first body tile */
+#define GAUGE_Y_sub_801D1F6           0x3   /* screen Y */
+#define GAUGE_BODY_TILES  0x9   /* number of 8px body sprites (at least 1) */
+#define GAUGE_BAR1_UNITS  0xA   /* 0..4: visible 8px units of the first 32px bar, 0 = none */
+#define GAUGE_BAR2_UNITS  0xB   /* same for the second bar */
+#define GAUGE_HAS_CAP     0xC   /* nonzero: draw the end cap */
+
+/* OAM attr0 | attr1 << 16 fields */
+#define ATTR01_TALL             0x8000u       /* shape of a body sprite */
+#define ATTR01_BAR_SHAPE_SIZE   0x80004000u   /* wide, size 2 (32x8) */
+#define ATTR01_SHAPE_SIZE_MASK  0xC000C000u
+#define ATTR01_CAP_SHAPE_SIZE   0x40000000u   /* square, size 1 (16x16) */
+#define ATTR01_X(px)            ((u32)(px) << 16)
+
+#define GAUGE_BODY_ATTR2  0xB394
+#define GAUGE_BAR1_ATTR2  0xB3A4
+#define GAUGE_BAR2_ATTR2  0xB3AC
+#define GAUGE_CAP_ATTR2   0xB390
+
+#define GAUGE_LAYER       0
+#define GAUGE_LIST_POS    6
+
+/* What the function leaves in r0, r1 and the condition flags. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 nzValue;        /* a value whose N/Z are the final N/Z */
+    u32 addLhs, addRhs; /* an addition whose C/V are the final C/V */
+} GaugeDrawResult;
+
+static GaugeDrawResult gauge_result(u32 r0, u32 r1, bool n, bool z, bool c, bool v) {
+    GaugeDrawResult result;
+
+    result.r0 = r0;
+    result.r1 = r1;
+    result.nzValue = z ? 0 : (n ? 0x80000000u : 1);
+    if (v) {
+        result.addLhs = c ? 0x80000000u : 0x40000000u;
+        result.addRhs = result.addLhs;
+    } else {
+        result.addLhs = c ? 0xFFFFFFFFu : 0;
+        result.addRhs = c ? 1 : 0;
+    }
+    return result;
+}
+
+/* Queue the gauge's sprites from left to right: body tiles, up to two
+ * partially visible bars, then the end cap. */
+static GaugeDrawResult draw_gauge(void) {
+    u32 attr01 = ATTR01_TALL + ATTR01_X(LD8(A_unk_2036850 + GAUGE_X_sub_801D1F6))
+               + LD8(A_unk_2036850 + GAUGE_Y_sub_801D1F6);
+    u32 attr2 = GAUGE_BODY_ATTR2;
+    u32 tilesLeft = LD8(A_unk_2036850 + GAUGE_BODY_TILES);
+    u32 units;
+
+    do {
+        call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(attr01, attr2, GAUGE_LAYER, GAUGE_LIST_POS);
+        attr01 += ATTR01_X(8);
+        attr2 += 2;
+        tilesLeft--;
+    } while (tilesLeft != 0);
+
+    units = LD8(A_unk_2036850 + GAUGE_BAR1_UNITS);
+    if (units == 0)
+        return gauge_result(attr01, units, false, true, true, false); /* flags of cmp 0, 0 */
+
+    /* switch to the bar shape; the hidden part of a bar is shifted left, under what precedes it */
+    attr01 = attr01 - ATTR01_TALL - ATTR01_X((4 - units) * 8) + ATTR01_BAR_SHAPE_SIZE;
+    call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(attr01, GAUGE_BAR1_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
+    attr01 += ATTR01_X(32);
+
+    units = LD8(A_unk_2036850 + GAUGE_BAR2_UNITS);
+    if (units != 0) {
+        attr01 -= ATTR01_X((4 - units) * 8);
+        call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(attr01, GAUGE_BAR2_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
+        attr01 += ATTR01_X(32);
+    }
+
+    units = LD8(A_unk_2036850 + GAUGE_HAS_CAP);
+    if (units == 0)
+        return gauge_result(attr01, units, false, true, true, false); /* flags of cmp 0, 0 */
+
+    attr01 = (attr01 & ~ATTR01_SHAPE_SIZE_MASK) | ATTR01_CAP_SHAPE_SIZE;
+    call_sprite_queueOamEntryThunk_802FE28_result_sub_801D1F6 queued =
+        call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(attr01, GAUGE_CAP_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
+    return gauge_result(queued.r0, GAUGE_CAP_ATTR2, queued.n, queued.z, queued.c, queued.v);
+}
+
+/* sub_801D1F6() -> r0, r1, flags (r2/r3 are left by the sprite calls) */
+Next sub_801D1F6(void) {
+    GaugeDrawResult result = draw_gauge();
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_ADD(result.addLhs, result.addRhs); /* C and V */
+    SET_FLAGS_NZ(result.nzValue);                /* then N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -9101,6 +9397,148 @@ Next window_updatePanelTimerAndText_801E270(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801E44C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_sub_801E44C;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_sub_801E44C call_call_sub_3005EBA_sub_801E44C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_sub_801E44C){ R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E44C;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E44C call_flags_clearBits_20352C4_801BEC2_sub_801E44C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E44C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Bit cleared in the flag word handled by flags_clearBits_20352C4_801BEC2. */
+#define SUB_801E44C_FLAG (1u << 12)
+
+/* Flags the function leaves for its caller (C is always clear). */
+typedef struct {
+    bool v;     /* left by sub_3005EBA */
+    bool z, n;  /* left by the flag clear */
+} Sub801E44CFlags;
+
+/* Run sub_3005EBA on a fixed block (apparently position (0x13, 4), size 0xB x 2),
+ * then clear flag 0x1000. */
+static Sub801E44CFlags refresh_block_and_clear_flag(void) {
+    Sub801E44CFlags flags;
+    flags.v = call_call_sub_3005EBA_sub_801E44C(0x13, 4, 3, 0, 0xB, 2).v;
+
+    call_flags_clearBits_20352C4_801BEC2_result_sub_801E44C cleared =
+        call_flags_clearBits_20352C4_801BEC2_sub_801E44C(SUB_801E44C_FLAG);
+    flags.z = cleared.z;
+    flags.n = cleared.n;
+    return flags;
+}
+
+/* sub_801E44C() */
+Next sub_801E44C(void) {
+    /* r4 and r5 carry arguments to sub_3005EBA, but the caller's values must survive. */
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    Sub801E44CFlags flags = refresh_block_and_clear_flag();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    /* C clear, V as recorded: 0x7FFFFFFF + 1 overflows without carry, 0 + 0 does neither. */
+    SET_FLAGS_ADD((u32)flags.v * 0x7FFFFFFFu, (u32)flags.v);
+    /* Then N and Z as recorded; this keeps C and V. */
+    SET_FLAGS_NZ(((u32)flags.n << 31) | (u32)!flags.z);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801E468 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E468;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E468 call_flagSetBits_eStruct2035280_801BEB8_sub_801E468(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E468){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* flagSetBits_eStruct2035280_801BEB8 takes a bit mask; this is bit 12. */
+#define STRUCT2035280_FLAG_BIT12 (1u << 12)
+
+/* Set flag bit 12 in eStruct2035280. */
+static void set_struct2035280_flag_bit12(void) {
+    call_flagSetBits_eStruct2035280_801BEB8_sub_801E468(STRUCT2035280_FLAG_BIT12);
+}
+
+/* register form: the original's `lsl` leaves carry clear without writing V. SET_FLAGS_ADD and
+ * SET_FLAGS_CMP also overwrite V, and SET_FLAGS_NZ cannot set carry, so carry is written alone. */
+/* sub_801E468() -> r0 = the mask, r1/r2 and N/Z as flagSetBits leaves them, carry clear */
+Next sub_801E468(void) {
+    cpu.c = 0; /* carry out of building the mask; flagSetBits keeps it */
+    set_struct2035280_flag_bit12();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setHudVariant ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueGFXTransfersInList_result_battle_setHudVariant;
+/* register form: generated wrapper: QueueGFXTransfersInList has no typed C interface yet */
+static inline call_QueueGFXTransfersInList_result_battle_setHudVariant call_QueueGFXTransfersInList_battle_setHudVariant(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(QueueGFXTransfersInList);
+    return (call_QueueGFXTransfersInList_result_battle_setHudVariant){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_setHudVariant;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_setHudVariant call_eStruct2035280_SetRequestBits_801BECC_battle_setHudVariant(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_setHudVariant){ R1, R2 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_setHudVariant;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_battle_setHudVariant call_dispatch_801DA48_battle_setHudVariant(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_battle_setHudVariant){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* battle_setHudVariant (0801E474): select a HUD variant.
+ * Stores the variant index, queues that variant's GFX transfer list,
+ * marks the HUD state byte, then requests and dispatches the update. */
+
+#define HUD_VARIANT_BYTE_OFFSET 0xB  /* variant index byte inside eStruct2035280 (byte_203528B) */
+#define HUD_STATE_IDLE_BYTE     0x3F /* value written to byte_2035280 before the requests */
+#define HUD_REQUEST_BITS        0x1000 /* 1 << 12 */
+
+static void set_hud_variant(u32 variant) {
+    u32 gfx_list;
+
+    ST8(A_eStruct2035280 + HUD_VARIANT_BYTE_OFFSET, (u8)variant);
+
+    /* Each variant indexes a 4-byte pointer in the table of GFX transfer lists. */
+    gfx_list = LD32(A_off_801E4A0 + (variant << 2));
+    call_QueueGFXTransfersInList_battle_setHudVariant(gfx_list);
+
+    ST8(A_eStruct2035280, HUD_STATE_IDLE_BYTE);
+
+    call_eStruct2035280_SetRequestBits_801BECC_battle_setHudVariant(HUD_REQUEST_BITS);
+    call_dispatch_801DA48_battle_setHudVariant(HUD_REQUEST_BITS);
+}
+
+/* battle_setHudVariant(r0 = variant) */
+Next battle_setHudVariant(void) {
+    set_hud_variant(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_801E4B0 ── */
 /* sub_801E4B0: scan the four u16 slots at +0x28 of the struct passed in r5
  * (0xFF marks the end of the used slots; values above 8 count as 8). Each
@@ -10408,6 +10846,79 @@ Next selectPlayerSide_801EA5A(void) {
     select_player_side(&vram_base, &palette_base);
     R2 = vram_base;
     R3 = palette_base;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_refreshChipListLine ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_chip_renderListEntry_result_submenu_refreshChipListLine;
+/* register form: generated wrapper: chip_renderListEntry has no typed C interface yet */
+static inline call_chip_renderListEntry_result_submenu_refreshChipListLine call_chip_renderListEntry_submenu_refreshChipListLine(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chip_renderListEntry);
+    return (call_chip_renderListEntry_result_submenu_refreshChipListLine){ R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_submenu_refreshChipListLine;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_submenu_refreshChipListLine call_eStruct2035280_SetRequestBits_801BECC_submenu_refreshChipListLine(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_submenu_refreshChipListLine){ R1, R2 };
+}
+
+typedef struct { u32 r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_submenu_refreshChipListLine;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_submenu_refreshChipListLine call_dispatch_801DA48_submenu_refreshChipListLine(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_submenu_refreshChipListLine){ R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Registers the original restores from its stack frame before returning.
+ * Callers see r4 and r5 exactly as they were on entry. */
+typedef struct {
+    u32 r4;
+    u32 r5;
+} ChipLineSavedRegs;
+
+/* Copies the chip-list line record into the line state buffer, renders the
+ * line, sets the line's trailing byte, then requests the render and dispatch
+ * update. The callees leave r3 and r6-r12 with their results. */
+static ChipLineSavedRegs refresh_chip_list_line(u32 entryIndex, u32 renderArg1,
+                                                u32 renderArg2, u32 savedR4,
+                                                u32 savedR5) {
+    /* Pointer table entry at pt_801EFD4 (pt_801EF84 + 0x50). */
+    u32 recordPtr = LD32(A_pt_801EF84 + 0x50);
+    u32 lineState = A_unk_2036850;
+
+    /* Copy the record's halfword and trailing byte into the line state. */
+    ST16(A_word_2036852, LD16(recordPtr));
+    ST8(A_byte_2036858, LD8(recordPtr + 2));
+
+    /* Render the line. Keep the returned r5 as the line state base,
+     * since the callee's output is what the original sees afterwards. */
+    lineState = call_chip_renderListEntry_submenu_refreshChipListLine(renderArg1, renderArg2, entryIndex, 1, lineState).r5;
+    ST8(lineState + 7, 0x3C);
+
+    /* Request the update and dispatch it. Both take 0x10000 (1 << 16). */
+    call_eStruct2035280_SetRequestBits_801BECC_submenu_refreshChipListLine(1u << 16);
+    call_dispatch_801DA48_submenu_refreshChipListLine(1u << 16);
+
+    /* The original pops r4 and r5 back to their entry values. */
+    ChipLineSavedRegs result = { savedR4, savedR5 };
+    return result;
+}
+
+/* submenu_refreshChipListLine (0x0801EB18): thin adapter. */
+Next submenu_refreshChipListLine(void) {
+    ChipLineSavedRegs saved = refresh_chip_list_line(R0, R1, R2, R4, R5);
+    R4 = saved.r4;
+    R5 = saved.r5;
     RETURN_TO_CALLER();
 }
 

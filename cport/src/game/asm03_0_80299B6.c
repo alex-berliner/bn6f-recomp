@@ -10260,6 +10260,62 @@ Next GetBattlePanelColumnPatternFromBattleSettings(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getBattleSettings_200AF60 ── */
+/* getBattleSettings_200AF60: returns the address of the battle settings table. */
+static u32 get_battle_settings_address(void) {
+    return A_BattleSettings_200AF60;
+}
+
+/* getBattleSettings_200AF60() -> r0 = address of BattleSettings_200AF60 */
+Next getBattleSettings_200AF60(void) {
+    R0 = get_battle_settings_address();
+    RETURN_TO_CALLER();
+}
+
+/* ── copyBattleSettingsTo_200AF60 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyWords_result_copyBattleSettingsTo_200AF60;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_copyBattleSettingsTo_200AF60 call_CopyWords_copyBattleSettingsTo_200AF60(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_copyBattleSettingsTo_200AF60){ R2, R3 };
+}
+
+/* Copy the 16-word battle settings block from src into BattleSettings_200AF60.
+ * Returns the r2 value left by CopyWords. */
+#define BATTLE_SETTINGS_SIZE 0x10
+
+static u32 copy_battle_settings(u32 src) {
+    return call_CopyWords_copyBattleSettingsTo_200AF60(src, A_BattleSettings_200AF60, BATTLE_SETTINGS_SIZE).r2;
+}
+
+/* copyBattleSettingsTo_200AF60(r0 = src) -> r2 */
+Next copyBattleSettingsTo_200AF60(void) {
+    R2 = copy_battle_settings(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleSettings_setFlags_unkSettings ── */
+/* battleSettings_setFlags_unkSettings: ORs the given bits into the
+ * BattleSettings optional-settings word and returns the updated word. */
+#define BATTLE_SETTINGS_OPTIONAL_FLAGS_OFFSET 0x8
+
+static u32 battle_settings_set_optional_flags(u32 flags) {
+    u32 settings = A_BattleSettings_200AF60;
+    u32 updated = LD32(settings + BATTLE_SETTINGS_OPTIONAL_FLAGS_OFFSET) | flags;
+    ST32(settings + BATTLE_SETTINGS_OPTIONAL_FLAGS_OFFSET, updated);
+    return updated;
+}
+
+/* battleSettings_setFlags_unkSettings(r0 = flags) -> r2 = updated optional-settings word */
+Next battleSettings_setFlags_unkSettings(void) {
+    R2 = battle_settings_set_optional_flags(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battlteSettings_clearFlags_UnkSettings ── */
 /*
  * battlteSettings_clearFlags_UnkSettings: Turns off the bits given in r0 in the UnknownOptionalSettings word of
@@ -10306,6 +10362,19 @@ static void battlteSettings_clearFlags_UnkSettings_typed(u32 a0) {
 Next battlteSettings_clearFlags_UnkSettings(void) {
     battlteSettings_clearFlags_UnkSettings_typed(R0);
     return DONE;
+}
+
+/* ── battleSettings_setBackground ── */
+/* battleSettings_setBackground: store the background id (r0) into BattleSettings.background.
+ * The original also loads the settings base into r1 (clobbered, so not reproduced). */
+static void set_battle_background(u8 background) {
+    ST8(A_BattleSettings_200AF60 + 4, background);   /* BattleSettings.background */
+}
+
+/* battleSettings_setBackground(r0 = background) -> no outputs */
+Next battleSettings_setBackground(void) {
+    set_battle_background((u8)R0);
+    RETURN_TO_CALLER();
 }
 
 /* ── battle_clearAIDataStateBlock ── */

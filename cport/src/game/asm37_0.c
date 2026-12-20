@@ -7373,6 +7373,81 @@ Next sub_813DAF4(void) {
     return DONE;
 }
 
+/* ── e_pickBre5TagBlock ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r7; bool z, n; } call_link_getModeSelector_803DD30_result;
+/* register form: generated wrapper: link_getModeSelector_803DD30 has no typed C interface yet */
+static inline call_link_getModeSelector_803DD30_result call_link_getModeSelector_803DD30(void) {
+    GUEST_CALL(link_getModeSelector_803DD30);
+    return (call_link_getModeSelector_803DD30_result){ R0, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* e_pickBre5TagBlock: choose which BRE5 tag block to use.
+ * r0 = index (shifted left by 2 into r7 before the callee runs), r1 = flag,
+ * r2 = kept unchanged when the block tag does not match.
+ * Returns the chosen block address (or BRE5_NO_BLOCK) in r0 and r2.
+ *
+ * The original's first pass over both slots only reads memory and does not
+ * affect the result, so it is omitted. Its stack scratch is not reproduced. */
+
+#define BRE5_TAG_MAGIC     0x42523545u  /* tag word at offset 0 of a BRE5 block */
+#define BRE5_NO_BLOCK      0xFFu        /* returned when no block matches */
+#define LINK_STATE_SLOT_A  0x38u        /* eLinkState+0x38: eCamera.unk_88 */
+#define LINK_STATE_SLOT_B  0x3Cu        /* eLinkState+0x3C: eCamera.unk_8C */
+
+typedef struct {
+    u32 r0;   /* chosen block address, or BRE5_NO_BLOCK */
+    u32 r2;   /* r2 after the call */
+} PickResult;
+
+static PickResult pick_bre5_tag_block(u32 flag, u32 r2_in) {
+    PickResult out;
+
+    /* The callee reads the table index from r7, which the adapter has set. */
+    call_link_getModeSelector_803DD30_result mode = call_link_getModeSelector_803DD30();
+
+    /* Its r7 output is the table offset used below. */
+    u32 tableOffset = mode.r7;
+
+    /* Use the callee's r0 when its Z flag is set, otherwise 1. Store it as a byte. */
+    u8 selector = mode.z ? (u8)mode.r0 : (u8)1;
+    ST8(A_eStruct200F360, selector);
+
+    /* Slot A is current when the selector is nonzero, slot B otherwise. */
+    u32 block = (selector != 0)
+              ? LD32(A_eLinkState + LINK_STATE_SLOT_A)
+              : LD32(A_eLinkState + LINK_STATE_SLOT_B);
+
+    out.r2 = r2_in;
+    if (LD32(block) != BRE5_TAG_MAGIC) {
+        out.r0 = BRE5_NO_BLOCK;
+        return out;
+    }
+
+    /* With a nonzero flag, only the high byte of the key is compared.
+     * The original leaves r2 as the flag-derived mask on this path. */
+    u32 keyMask = (flag != 0) ? 0xFF00u : 0xFFFFFFFFu;
+    out.r2 = (flag != 0) ? 0xFF00u : 0u;
+
+    u32 blockKey = LD16(block + 4);
+    u32 tableKey = LD32(A_byte_813DBAC + tableOffset);
+    out.r0 = ((blockKey & keyMask) == (tableKey & keyMask)) ? block : BRE5_NO_BLOCK;
+    return out;
+}
+
+Next e_pickBre5TagBlock(void) {
+    /* The original shifts the index into r7 before its call, and the callee
+     * reads it there. Set it here, then restore the entry value, since the
+     * original's pop restores r4-r7. */
+    u32 entryR7 = R7;
+    R7 = R0 << 2;
+    PickResult res = pick_bre5_tag_block(R1, R2);
+    R7 = entryR7;
+    R0 = res.r0;
+    R2 = res.r2;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_813DBC0 ── */
 /* sub_813DBC0(r0 = some u16, r1 = some u16, r2 = some u16):
  * Initialize the "ERE5B" magic tag block at 0x200B1B0 (0x0E?53B1B0):
