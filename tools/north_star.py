@@ -24,6 +24,9 @@ C conversion: every lifted function counts once. Its level:
        part makes no GUEST_CALL at all: every callee is reached by a direct typed C call, not through a
        generated call_ wrapper (strict level, 2026-12-10)
 
+Dead code is out of scope (user, 2026-12-20): a lifted unit that symbols/coverage-exclude.tsv marks unused,
+unreachable or Gregar-only (no single Falzar player can run it) counts in neither half; link cable code still
+counts. out_of_scope() lists them.
 The overall percentage is the mean of the two halves. The earlier measure (a symbol done when named with
 an entry, C done when typed) is printed as "before levels" and kept in build/north-star.tsv's columns.
 """
@@ -53,6 +56,23 @@ STATUS = re.compile(r"^status:\s*(\w+)", re.M)
 LEVEL = {"hypothesis": 1, "probable": 2, "confirmed": 3}
 SYM_LEVELS = ("none", "hypothesis", "probable", "confirmed")
 C_LEVELS = ("lifted only", "register form", "typed", "idiomatic")
+
+
+OUT_OF_SCOPE = ("unused", "unreachable", "gregar")
+
+
+def out_of_scope() -> set[str]:
+    """Lifted units that start at a symbols/coverage-exclude.tsv function whose class is unused, unreachable or
+    gregar: code no single Falzar player can run (user, 2026-12-20). Matched by address, so a rename since the
+    file was written does not matter."""
+    by_start = {lo & ~1: n for n, (lo, _hi) in funcindex.unit_ranges(funcindex.LIFTED_DIR).items()}
+    out = set()
+    for line in (ROOT / "symbols/coverage-exclude.tsv").read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            addr, _name, reason = line.split("\t", 2)
+            if reason.split(":", 1)[0].strip() in OUT_OF_SCOPE and (int(addr, 16) & ~1) in by_start:
+                out.add(by_start[int(addr, 16) & ~1])
+    return out
 
 
 def statuses() -> dict[str, str]:
@@ -98,7 +118,8 @@ def symbols() -> tuple[dict[str, Counter], float]:
     """Per kind (functions, struct fields, data labels): how many items sit at each level 0 to 3; and the earlier
     measure for comparison (a function done when named with an entry, a field or label when named)."""
     st = statuses()
-    units = funcindex.unit_ranges(funcindex.LIFTED_DIR)
+    gone = out_of_scope()
+    units = [n for n in funcindex.unit_ranges(funcindex.LIFTED_DIR) if n not in gone]
     fields = [m[1] for p in sorted((ROOT / "bn6f/include/structs").glob("*.inc"))
               for m in FIELD.finditer(p.read_text(errors="replace"))]
     labels = {m[1] for p in sorted(set((ROOT / "bn6f/data").rglob("*.s")))
@@ -558,7 +579,8 @@ def idiomatic_without_casts(name: str) -> bool:
 
 def conversion() -> Counter:
     """How many lifted functions sit at each C level 0 to 3."""
-    units = funcindex.unit_ranges(funcindex.LIFTED_DIR)
+    gone = out_of_scope()
+    units = [n for n in funcindex.unit_ranges(funcindex.LIFTED_DIR) if n not in gone]
     readable = set(funcindex.readable_functions(funcindex.GAME_DIR))
     kinds = project_stats.lint_kinds()
     import cast_pass
