@@ -9,6 +9,7 @@
  *
  * Two machines on a link cable: --link-id 0|1 --link-save FILE --link-input TRACE
  * [--link-state FILE --link-resume G] [--link-save-state FILE] [--link-dump-save FILE] [--link-log FILE]
+ * [--link-main-poke G SPEC]... [--link-peer-poke G SPEC]... (memory writes at game frame G, see struct LinkNode)
  * (see the --link block above main; tools/verify/link_session.py runs the sessions). LINK_DEBUG=1 in the
  * environment logs the SIO registers at every change and the parent's transfer requests.
  *
@@ -624,6 +625,10 @@ struct LinkNode {
     uint32_t hw;                  /* hardware frame of the last key update */
     Ev *evs; size_t nev, evi; unsigned keys;
     unsigned gc_base, gc_last;    /* this core's unwrapped game frame counter (as game_counter) */
+    /* --link-main-poke / --link-peer-poke G SPEC: memory writes at the first hardware frame whose game
+     * frame is >= G (with the keys of that frame); SPEC is "ADDR=VALUE/SIZE" or "ADDR|=VALUE/SIZE" (OR into
+     * what is there), comma separated. A session's .poke files hold them (tools/verify/link_session.py). */
+    unsigned long pk_g[64]; const char *pk_spec[64]; int npk, pki;
 };
 static struct {
     struct LinkNode n[2];         /* [0] main core, [1] peer */
@@ -724,6 +729,24 @@ static void link_keys(struct LinkNode *n) {
     unsigned when = link_counter(n);
     while (n->evi < n->nev && n->evs[n->evi].frame <= when) n->keys = n->evs[n->evi++].keyinput;
     n->core->setKeys(n->core, ~n->keys & 0x3FF);
+    while (n->pki < n->npk && n->pk_g[n->pki] <= when) {
+        char spec[1024];
+        snprintf(spec, sizeof spec, "%s", n->pk_spec[n->pki]);
+        for (char *tok = strtok(spec, ","); tok; tok = strtok(NULL, ",")) {
+            char *eq = strchr(tok, '=');
+            if (!eq) continue;
+            int or_in = eq > tok && eq[-1] == '|';
+            uint32_t a = strtoul(tok, 0, 0), v = strtoul(eq + 1, 0, 0);
+            char *sl = strchr(eq, '/');
+            unsigned sz = sl ? strtoul(sl + 1, 0, 0) : 4;
+            struct mCore *c = n->core;
+            if (sz == 1) c->busWrite8(c, a, (or_in ? c->busRead8(c, a) : 0) | v);
+            else if (sz == 2) c->busWrite16(c, a, (or_in ? c->busRead16(c, a) : 0) | v);
+            else c->busWrite32(c, a, (or_in ? c->busRead32(c, a) : 0) | v);
+            printf("link poke %s game=%u %08x%s%x/%u\n", n->is_main ? "main" : "peer", when, a, or_in ? "|=" : "=", v, sz);
+        }
+        n->pki++;
+    }
 }
 static void link_slice(struct mTiming *timing, void *ctx, uint32_t late) {
     struct LinkNode *n = ctx;
@@ -1039,6 +1062,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--link-state")) link_state = argv[++i];
         else if (!strcmp(argv[i], "--link-resume")) link_resume = strtoul(argv[++i], 0, 0);
         else if (!strcmp(argv[i], "--link-input")) link_input = argv[++i];
+        else if (!strcmp(argv[i], "--link-main-poke") || !strcmp(argv[i], "--link-peer-poke")) {
+            struct LinkNode *ln = &g_link.n[!strcmp(argv[i], "--link-peer-poke")];
+            if (ln->npk == 64) { fprintf(stderr, "too many %s\n", argv[i]); return 1; }
+            ln->pk_g[ln->npk] = strtoul(argv[++i], 0, 0); ln->pk_spec[ln->npk++] = argv[++i];
+        }
         else if (!strcmp(argv[i], "--link-save-state")) link_save_state = argv[++i];
         else if (!strcmp(argv[i], "--link-dump-save")) link_dump_save = argv[++i];
         else if (!strcmp(argv[i], "--link-log")) g_link.log = fopen(argv[++i], "w");

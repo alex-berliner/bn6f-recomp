@@ -1,0 +1,5 @@
+# link_program machine b: set EVENT_F2 (flag 0xF2: eEventFlags 0x02001C88 + 0x1E, bit 0x20) after the save is loaded.
+# Why: Trade > Program says "You can't pick this mode yet!" unless EVENT_F2 is set (bn6f asm/asm33.s:13809, battleObject_handleSubMenuInput_81299B0),
+# and no tracked save has it. Approved by the user on 2026-12-20 for this session only.
+# Format: GAME_FRAME ADDR|=VALUE/SIZE (OR into the byte), applied at the start of that game frame (mgba_run --link-main-poke / --link-peer-poke).
+900 0x2001ca6|=0x20/1

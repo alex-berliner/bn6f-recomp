@@ -2,7 +2,7 @@
 """Two-GBA link sessions: the original game on two machines joined by a Game Link cable (mgba_run --link).
 
 A session is a row of tools/traces/links.tsv (name, frames, the two machines' saves) and two input traces,
-tools/traces/link/NAME.a.trace and NAME.b.trace. Machine a is the cable's parent (SIO id 0), b the child; both
+tools/traces/link/NAME.a.trace and NAME.b.trace, with optional approved memory writes in NAME.a.poke / NAME.b.poke. Machine a is the cable's parent (SIO id 0), b the child; both
 boot from their save (tools/traces/SAVE) and the traces drive them from the title screen through the PET's
 Comm menu to the linked part (a NetBattle, a trade, a library compare) and back. The run is one thread and
 deterministic, and either machine can be the one mgba_run profiles or captures (the other runs as its peer):
@@ -79,7 +79,23 @@ def command(name: str, side: str, rom: str, extra: list[str]) -> list[str]:
     save = lambda x: os.path.join(TRACES, s[f"save_{x}"])
     return [path("MGBA_RUN"), rom, "--quiet", "--bios", path("GBA_BIOS"), "--game-frame-addr", path("GAME_FRAME_ADDR"),
             "--save", save(side), "--input", trace(side), "--frames", str(s["frames"] * 3),
-            "--link-id", "0" if side == "a" else "1", "--link-save", save(other), "--link-input", trace(other)] + extra
+            "--link-id", "0" if side == "a" else "1", "--link-save", save(other), "--link-input", trace(other)] + \
+        pokes(name, side, "--link-main-poke") + pokes(name, other, "--link-peer-poke") + extra
+
+
+def pokes(name: str, side: str, flag: str) -> list[str]:
+    """FLAG G SPEC for each line "G SPEC" of tools/traces/link/NAME.SIDE.poke (memory writes at game frame G, applied
+    at the start of that machine's frame; SPEC is ADDR=VALUE/SIZE or ADDR|=VALUE/SIZE, comma separated). A session
+    has a .poke only for a write the user approved; its header says why."""
+    path = os.path.join(TRACES, "link", f"{name}.{side}.poke")
+    if not os.path.exists(path):
+        return []
+    out = []
+    for line in open(path):
+        if line.strip() and not line.startswith("#"):
+            g, spec = line.split(maxsplit=1)
+            out += [flag, g, spec.strip()]
+    return out
 
 
 def run(cmd: list[str], cwd: str | None = None) -> str:
