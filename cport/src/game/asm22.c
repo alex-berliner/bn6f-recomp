@@ -27,8 +27,7 @@ static inline call_SpawnOverworldMapObject_result_sub_8086F18 call_SpawnOverworl
  * (byte 5 of the game state when the map group is 0x81, else entry 3).
  * The count is also stored in the map-object state, then objects 0..count-1
  * are spawned with type 9. */
-static void spawn_map_objects(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void spawn_map_objects(Toolkit *toolkit) {
     u32 objectState = LD32(A_areaStatePointer_8086D18);
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u32 tableIndex;
@@ -55,7 +54,7 @@ static void spawn_map_objects(u32 toolkit_addr) {
  * The original pushes and pops r4-r7, so they are restored on return. */
 Next ow_spawnMapGroupObjects_8086F18(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    spawn_map_objects(R10);
+    spawn_map_objects(G(Toolkit, R10));
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;

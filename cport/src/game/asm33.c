@@ -1034,15 +1034,14 @@ static u16 move_menu_cursor(u32 held, u32 step, u32 wrap, u16 cursor, u32 r4_val
  * menu_ptr (r5) -> sub-menu state; toolkit_ptr (r10) -> toolkit;
  * r3-r7 carried through to callees as preserved arguments. */
 static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, u32 menu_ptr,
-                                u32 r6, u32 r7, u32 toolkit_ptr_addr) {
-    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+                                u32 r6, u32 r7, Toolkit *toolkit_ptr) {
 
     /* --- B pressed: go back --- */
     if (is_button_pressed(JOYPAD_B)) {
         ST8(menu_ptr + oMenu_State, MSTATE_BACK);
-        call_811B314(1, 0, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+        call_811B314(1, 0, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
         play_sound_sub_812368C(SOUND_EXIT_SUBMENU);
-        call_8119118(0, r3, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+        call_8119118(0, r3, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
         return;
     }
 
@@ -1050,15 +1049,15 @@ static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, u32 menu_ptr,
     if (is_button_pressed(JOYPAD_A)) {
         play_sound_sub_812368C(SOUND_MENU_SELECT);
 
-        u32 mode = get_navi_mode(r3, r4, menu_ptr, r6, r7, toolkit_ptr_addr, NULL);
+        u32 mode = get_navi_mode(r3, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr, NULL);
         u32 table_addr = LD32(A_navi_state_tables + mode * 4);
         u16 cursor = LD16(menu_ptr + oMenu_Cursor);
         u8 state = LD8(table_addr + cursor);
         ST8(menu_ptr + oMenu_State, state);
 
         if (state != MSTATE_TRANSITION) {
-            set_screen_fade(FADE_TYPE, FADE_AMOUNT, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
-            call_8123D70(r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+            set_screen_fade(FADE_TYPE, FADE_AMOUNT, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
+            call_8123D70(r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
             return;
         }
 
@@ -1067,35 +1066,35 @@ static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, u32 menu_ptr,
         u32 navi_idx = LD8(menu_ptr + oMenu_NaviIndex);
 
         u8 saved_stat = get_pet_stat(pet_slot, STAT_IDX_TRANSITION,
-                                     r2, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+                                     r2, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
         set_pet_stat(pet_slot, STAT_IDX_TRANSITION, navi_idx,
-                     r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+                     r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
 
-        if (call_8120D10_is_zero(1, saved_stat, menu_ptr, r6, r7, toolkit_ptr_addr)) {
+        if (call_8120D10_is_zero(1, saved_stat, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr)) {
             /* Rejected: back to previous menu */
             ST8(menu_ptr + oMenu_State, MSTATE_BACK);
-            call_811B314(1, 0, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+            call_811B314(1, 0, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
             play_sound_sub_812368C(SOUND_NAVI_REJECT);
-            call_8119118(0, r3, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+            call_8119118(0, r3, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
             return;
         }
 
         /* Accepted: restore original stat, show status dialog */
         set_pet_stat(pet_slot, STAT_IDX_TRANSITION, saved_stat,
-                     r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+                     r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
 
         u32 status = get_navi_status(navi_idx, r2, r3, r4, menu_ptr, r6, r7) >> 4;
         u32 dialog = (status >= 2) ? DIALOG_READY : DIALOG_NOT_READY;
 
         u32 updated_r5;
-        call_8123A40(dialog, STAT_IDX_TRANSITION, dialog, r7, toolkit_ptr_addr, &updated_r5);
+        call_8123A40(dialog, STAT_IDX_TRANSITION, dialog, r7, (u32)(uintptr_t)toolkit_ptr, &updated_r5);
         ST8(updated_r5 + oMenu_State, MSTATE_CONFIRMED);
-        call_8119118(0, r3, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+        call_8119118(0, r3, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
         return;
     }
 
     /* --- Neither A nor B: move cursor --- */
-    u32 cursor_mode = get_navi_mode(r3, 3, menu_ptr, r6, r7, toolkit_ptr_addr, NULL);
+    u32 cursor_mode = get_navi_mode(r3, 3, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr, NULL);
     u32 step = (cursor_mode != 0) ? 1u : 3u;
 
     Joypad *joypad_ptr = toolkit_ptr->JoypadPtr;
@@ -1103,17 +1102,17 @@ static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, u32 menu_ptr,
     u16 cur = LD16(menu_ptr + oMenu_Cursor);
 
     u16 new_cursor = move_menu_cursor(held, step, 1, cur, step,
-                                      menu_ptr, r6, r7, toolkit_ptr_addr);
+                                      menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
     ST16(menu_ptr + oMenu_Cursor, new_cursor);
 
-    call_8123D70(r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+    call_8123D70(r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
 }
 
 /* petNaviMenuFrame_812368C: PET navi sub-menu frame handler
  * inputs: r2 r3 r4 r5 r6 r7 r10 lr; preserved: r4 r5 r6 r7 r10 */
 Next petNaviMenuFrame_812368C(void) {
     u32 sr4 = R4, sr5 = R5, sr6 = R6, sr7 = R7, sr10 = R10;
-    pet_navi_menu_frame(R2, R3, R4, R5, R6, R7, R10);
+    pet_navi_menu_frame(R2, R3, R4, R5, R6, R7, G(Toolkit, R10));
     R4 = sr4; R5 = sr5; R6 = sr6; R7 = sr7; R10 = sr10;
     RETURN_TO_CALLER();
 }

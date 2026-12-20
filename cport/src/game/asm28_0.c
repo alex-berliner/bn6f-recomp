@@ -2936,8 +2936,7 @@ static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTri
 
 /* Fill in a request based on the coordinate trigger the player is standing on.
  * Returns the player's integer height (the original leaves it in r1). */
-static s32 setup_coord_trigger_request(u32 toolkit_addr, u32 request) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static s32 setup_coord_trigger_request(Toolkit *toolkit, u32 request) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
     u32 trigger_id = call_checkCoordinateTrigger_8031a7a((uintptr_t)player + PLAYER_COORDS).r0;
@@ -2959,7 +2958,7 @@ static s32 setup_coord_trigger_request(u32 toolkit_addr, u32 request) {
 
 /* ow_setupCoordTriggerRequest(r5 = request, r10 = toolkit) -> r1 = player height, Z set */
 Next ow_setupCoordTriggerRequest(void) {
-    R1 = (u32)setup_coord_trigger_request(R10, R5);
+    R1 = (u32)setup_coord_trigger_request(G(Toolkit, R10), R5);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

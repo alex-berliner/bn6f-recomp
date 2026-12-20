@@ -2321,8 +2321,7 @@ static void pet_exit_to_map(void) {
  *   +0x0C (u32) : bit flags – bit 0 = "first choice", bit 1 = "second choice",
  *                 neither = user exited
  * toolkit:       pointer to the global Toolkit (used for SubmenuPtr) */
-static void pet_menu_screen_tick(u32 battle_state, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void pet_menu_screen_tick(u32 battle_state, Toolkit *toolkit) {
     run_all_entity_updates();
 
     /* Start a fade transition if one hasn't been initiated yet */
@@ -2371,7 +2370,7 @@ static void pet_menu_screen_tick(u32 battle_state, u32 toolkit_addr) {
 
 /* pet_menuScreenTick_8126FF0(r5 = battle_state ptr, r10 = toolkit ptr) -> (flags, r0-r4 from callees) */
 Next pet_menuScreenTick_8126FF0(void) {
-    pet_menu_screen_tick(R5, R10);
+    pet_menu_screen_tick(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3025,8 +3024,7 @@ static u32 closing_glyph(void) {
 }
 
 /* Draws the three PET stat lines and the closing line of the intro chatbox. */
-static void draw_pet_intro(u32 toolkit_addr, ChatboxRegs_petNaviIntro_812741C regs) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void draw_pet_intro(Toolkit *toolkit, ChatboxRegs_petNaviIntro_812741C regs) {
     regs.r6 = (uintptr_t)toolkit->Unk200a220_Ptr;
 
     regs = draw_stat_line(regs, 1, 5, 0x000);
@@ -3047,7 +3045,7 @@ static void draw_pet_intro(u32 toolkit_addr, ChatboxRegs_petNaviIntro_812741C re
 Next petNaviIntro_812741C(void) {
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
     ChatboxRegs_petNaviIntro_812741C regs = { entryR5, entryR6, entryR7 };
-    draw_pet_intro(R10, regs);
+    draw_pet_intro(G(Toolkit, R10), regs);
     R4 = entryR4;
     R5 = entryR5;
     R6 = entryR6;

@@ -8716,8 +8716,7 @@ static inline void call_ClearEventFlag(u32 r0) {
  *
  * Returns objPtr unchanged (the original leaves r5 alone).
  */
-u32 swap_map_event_flags(u32 objPtr, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 swap_map_event_flags(u32 objPtr, Toolkit *toolkit) {
     /* Gate: do nothing unless EVENT_9D6 is set (Z clear there means set). */
     if (call_TestEventFlagFromImmediate_ow_swapMapEventFlags(EVENT_9D6 >> 8, EVENT_9D6 & 0xFF).z)
         return objPtr;
@@ -8746,7 +8745,7 @@ u32 swap_map_event_flags(u32 objPtr, u32 toolkit_addr) {
 
 /* ow_swapMapEventFlags(r5 = work object, r10 = toolkit) -> r5 (unchanged) */
 Next ow_swapMapEventFlags(void) {
-    R5 = swap_map_event_flags(R5, R10);
+    R5 = swap_map_event_flags(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -11343,8 +11342,7 @@ typedef struct {
 
 /* Turn the object's heading toward the angle defined by its offset from the
  * overworld player, moving by at most maxStep per call. */
-static AngleStep step_angle_toward_target(s32 maxStep, u32 mover, u32 state, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static AngleStep step_angle_toward_target(s32 maxStep, u32 mover, u32 state, Toolkit *toolkit) {
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
     u32 playerY = LD32((uintptr_t)player + OW_OBJECT_Y);
@@ -11371,7 +11369,7 @@ static AngleStep step_angle_toward_target(s32 maxStep, u32 mover, u32 state, u32
 /* ow_stepAngleTowardTarget(r0 = max step, r5 = object, r7 = state, r10 = toolkit)
  * -> r0 = new angle, r1 = applied step */
 Next ow_stepAngleTowardTarget(void) {
-    AngleStep result = step_angle_toward_target((s32)R0, R5, R7, R10);
+    AngleStep result = step_angle_toward_target((s32)R0, R5, R7, G(Toolkit, R10));
     R0 = result.angle;
     R1 = result.step;
     RETURN_TO_CALLER();
@@ -11411,8 +11409,7 @@ enum {
 /* While the overworld player is near the cybercrow, count its timer down and
  * switch to the next action when it runs out. If the player is out of range,
  * set a new random timer instead. */
-static void cybercrow_countdown_near_player(u32 toolkit_addr, u32 crow, u32 state) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void cybercrow_countdown_near_player(Toolkit *toolkit, u32 crow, u32 state) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
     u32 player_y = LD32((uintptr_t)player + CROW_PLAYER_Y);
@@ -11434,7 +11431,7 @@ static void cybercrow_countdown_near_player(u32 toolkit_addr, u32 crow, u32 stat
 
 /* ow_cybercrowCountdownWhileNearPlayer_80A8D42(r5 = cybercrow object, r7 = its state, r10 = toolkit) */
 Next ow_cybercrowCountdownWhileNearPlayer_80A8D42(void) {
-    cybercrow_countdown_near_player(R10, R5, R7);
+    cybercrow_countdown_near_player(G(Toolkit, R10), R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -17014,9 +17011,8 @@ static u32 settings_slot_for_events(void) {
  * toolkit:  the global toolkit pointer (original r10).
  * r4..r7:   the caller's register values, returned unchanged.
  * The chosen entry address goes in .entry, or 0 if no entry qualifies. */
-static PickResult pick_battle_settings_entry(u32 filter, u32 toolkit_addr,
+static PickResult pick_battle_settings_entry(u32 filter, Toolkit *toolkit,
                                              u32 r4, u32 r5, u32 r6, u32 r7) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     PickResult res = { 0, r4, r5, r6, r7 };
 
     u32 slot = settings_slot_for_events();
@@ -17060,7 +17056,7 @@ static PickResult pick_battle_settings_entry(u32 filter, u32 toolkit_addr,
 
 /* pickBattleSettingsEntry_80AA5F4(r2 = filter, r10 = toolkit, r4-r7 kept) -> r0 */
 Next pickBattleSettingsEntry_80AA5F4(void) {
-    PickResult res = pick_battle_settings_entry(R2, R10, R4, R5, R6, R7);
+    PickResult res = pick_battle_settings_entry(R2, G(Toolkit, R10), R4, R5, R6, R7);
     R0 = res.entry;
     R4 = res.r4;
     R5 = res.r5;

@@ -115,8 +115,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
 /* While the player can advance forward, tick the sound timer down. Once it runs
  * out, restart it with a random delay and play entry `soundIndex` of the sound
  * effect table. */
-static void tick_advance_sound(u32 soundIndex, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void tick_advance_sound(u32 soundIndex, Toolkit *toolkit) {
     S2001c04 *state = G(S2001c04, toolkit->S2001c04_Ptr);
 
     if (call_check_playerCanAdvanceForward_8034C36().z)
@@ -139,7 +138,7 @@ static void tick_advance_sound(u32 soundIndex, u32 toolkit_addr) {
 Next ow_tickAdvanceSoundEffect_8072B70(void) {
     /* the callees overwrite r4, r5 and r7, which the original saves and restores */
     u32 savedR4 = R4, savedR5 = R5, savedR7 = R7;
-    tick_advance_sound(R0, R10);
+    tick_advance_sound(R0, G(Toolkit, R10));
     R4 = savedR4;
     R5 = savedR5;
     R7 = savedR7;

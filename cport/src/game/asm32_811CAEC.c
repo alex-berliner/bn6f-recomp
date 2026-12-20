@@ -8185,8 +8185,7 @@ static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result call_pack_addCh
  * the library). If the byte at params+2 is zero, the list is also written into
  * the chip folder numbered folderIndex. Entries with chip ID 0 are skipped, and
  * their folder slot is left as it was. */
-static void install_chip_folder(u32 chipList, u32 folderIndex, u32 params, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void install_chip_folder(u32 chipList, u32 folderIndex, u32 params, Toolkit *toolkit) {
     u32 folderSlot = toolkit->S_Chip_2002178_Ptr
                      + folderIndex * FOLDER_SIZE_BYTES;
     u32 entry = chipList;
@@ -8211,7 +8210,7 @@ static void install_chip_folder(u32 chipList, u32 folderIndex, u32 params, u32 t
 
 /* pack_installChipFolderFromChipList(r0 = chip list, r1 = folder index, r5 = params, r10 = toolkit) */
 Next pack_installChipFolderFromChipList(void) {
-    install_chip_folder(R0, R1, R5, R10);
+    install_chip_folder(R0, R1, R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -9278,13 +9277,12 @@ static bool exceeds_element_limit(u32 navi, u32 limit_stat, u32 element) {
     return count > limit;
 }
 
-static u32 folder_count(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 folder_count(Toolkit *toolkit) {
     return LD8((u32)(uintptr_t)toolkit->S2001c04_Ptr + S2001C04_FOLDER_COUNT);
 }
 
 /* Hand out the element folder and return the slot it went into (the newest one). */
-static u32 give_element_folder(u32 toolkit) {
+static u32 give_element_folder(Toolkit *toolkit) {
     call_GiveFolder(ELEMENT_FOLDER_ID);
     return folder_count(toolkit) - 1;
 }
@@ -9299,7 +9297,7 @@ static bool held_folder_fails_check(u32 slot) {
 /* If the current PET navi's folder is over either element chip limit, make sure
  * it has the element folder and record which slot that folder is in.
  * A nonzero skip_check keeps an already held folder without checking its chips. */
-static u32 try_give_element_folder(u32 skip_check, u32 toolkit) {
+static u32 try_give_element_folder(u32 skip_check, Toolkit *toolkit) {
     u32 navi = call_GetCurPETNavi_petNaviTryGiveElementFolder_8120D10().r0;
     u32 result;
     u32 slot;
@@ -9330,7 +9328,7 @@ static u32 try_give_element_folder(u32 skip_check, u32 toolkit) {
 
 /* petNaviTryGiveElementFolder_8120D10(r0 = skip chip check) -> r1 = result code, flags */
 Next petNaviTryGiveElementFolder_8120D10(void) {
-    R1 = try_give_element_folder(R0, R10);
+    R1 = try_give_element_folder(R0, G(Toolkit, R10));
     SET_FLAGS_ADD(R1, 0);  /* N/Z from the result, C and V clear */
     RETURN_TO_CALLER();
 }

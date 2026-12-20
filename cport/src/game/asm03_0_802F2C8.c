@@ -1685,8 +1685,7 @@ static inline call_redrawBGTileMapWholeWindow_803086C_result call_redrawBGTileMa
 
 /* Redraw the overworld BG tilemap for the whole window, centered on the camera.
  * The camera's X/Y (signed 16-bit pixels at +4/+6) are converted to tile units. */
-static void redraw_tilemap_at_camera(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void redraw_tilemap_at_camera(Toolkit *toolkit) {
     Camera *camera = toolkit->CameraPtr;
     s32 camera_x = (s16)camera->ScrollX;
     s32 camera_y = (s16)camera->CameraYInt;
@@ -1708,7 +1707,7 @@ void redraw_tilemap_at_camera_preserving(void) {
     u32 saved_r9 = R9;
     u32 saved_r12 = R12;
 
-    redraw_tilemap_at_camera(R10);
+    redraw_tilemap_at_camera(G(Toolkit, R10));
 
     R4 = saved_r4;
     R5 = saved_r5;

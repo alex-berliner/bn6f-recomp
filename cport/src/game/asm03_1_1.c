@@ -3551,8 +3551,7 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
 /* Recomputes the navi stat from the key items counters at toolkit->KeyItems + 0x72..0x74.
  * The value is b0 + 2*b1 + 3*b2 + 4, clamped to NAVI_STAT_MAX. It is written to
  * stat slot 9 for navi 0 and then to stat slot 9 of the current PET navi. */
-static void update_navi_stat_byte9_from_key_items(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void update_navi_stat_byte9_from_key_items(Toolkit *toolkit) {
     u32 key_items = toolkit->KeyItemsPtr;
 
     u32 count_a = LD8(key_items + 0x72);
@@ -3571,7 +3570,7 @@ static void update_navi_stat_byte9_from_key_items(u32 toolkit_addr) {
 
 /* pet_updateNaviStatByte9FromKeyItems: r10 = toolkit -> r1 r2 r3 (left by the last call) */
 Next pet_updateNaviStatByte9FromKeyItems(void) {
-    update_navi_stat_byte9_from_key_items(R10);
+    update_navi_stat_byte9_from_key_items(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3650,23 +3649,22 @@ static void call_encryption_54(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
  * zenny integrity check (encryption_zenny_8006f78) signals success. */
 static void protect_zenny(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
                           u32 arg4, u32 arg5, u32 arg6, u32 arg7,
-                          u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                          Toolkit *toolkit) {
     if (call_encryption_78(arg0, arg1, arg2, arg3,
-                           arg4, arg5, arg6, arg7, toolkit_addr))
+                           arg4, arg5, arg6, arg7, (u32)(uintptr_t)toolkit))
         return;
 
     /* R0 still holds arg0 (encryption_78 preserves it) */
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     game_state->ProtectedZenny = arg0;
     call_encryption_54(arg0, (uintptr_t)game_state, arg2, arg3,
-                       arg4, arg5, arg6, arg7, toolkit_addr);
+                       arg4, arg5, arg6, arg7, (u32)(uintptr_t)toolkit);
 }
 
 /* protectZenny_803D02C(r0..r7 = caller state, r10 = Toolkit)
  *   -> r0..r7 preserved, r1 = last callee result, nz/c/v from callee */
 Next protectZenny_803D02C(void) {
-    protect_zenny(R0, R1, R2, R3, R4, R5, R6, R7, R10);
+    protect_zenny(R0, R1, R2, R3, R4, R5, R6, R7, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

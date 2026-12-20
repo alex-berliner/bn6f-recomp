@@ -2319,8 +2319,7 @@ typedef struct {
     u32 mapNumber;
 } MapIds;
 
-static MapIds play_map_music_for_event(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static MapIds play_map_music_for_event(Toolkit *toolkit) {
     GameState *gameState = toolkit->GameStatePtr;
     S2001c04 *musicState = toolkit->S2001c04_Ptr;
     u32 mapGroup = gameState->MapGroup;
@@ -2345,7 +2344,7 @@ static MapIds play_map_music_for_event(u32 toolkit_addr) {
 
 /* playCertainMapMusicBasedOnEventByte_8036e44: r10 = toolkit -> r1 = map group, r2 = map number */
 Next playCertainMapMusicBasedOnEventByte_8036e44(void) {
-    MapIds ids = play_map_music_for_event(R10);
+    MapIds ids = play_map_music_for_event(G(Toolkit, R10));
     R1 = ids.mapGroup;
     R2 = ids.mapNumber;
     RETURN_TO_CALLER();

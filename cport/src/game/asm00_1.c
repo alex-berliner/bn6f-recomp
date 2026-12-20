@@ -1296,9 +1296,8 @@ typedef struct {
  * relative to the camera's next-frame scroll. When eCamera.unk_4C is set the
  * x axis is mirrored. Points outside the clip bounds collapse to the fixed
  * fallback position with the visible flag cleared. */
-static ScreenProjection project_object_to_screen(u32 object, u32 toolkit_addr)
+static ScreenProjection project_object_to_screen(u32 object, Toolkit *toolkit)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     ScreenProjection out;
     Camera *camera = G(Camera, toolkit->CameraPtr);
 
@@ -1329,7 +1328,7 @@ static ScreenProjection project_object_to_screen(u32 object, u32 toolkit_addr)
 /* projectObjectToScreen_800362C(r0 = object ptr, r10 = toolkit) -> r0 = screen x, r1 = screen y,
  * r2 = visible flag, r3 = camera ptr; r4-r7 preserved. */
 Next projectObjectToScreen_800362C(void) {
-    ScreenProjection out = project_object_to_screen(R0, R10);
+    ScreenProjection out = project_object_to_screen(R0, G(Toolkit, R10));
     R0 = out.x;
     R1 = out.y;
     R2 = out.visible;

@@ -1374,27 +1374,24 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_pwrAtk
 #define BATTLE_MODE_DUSTMAN   9
 
 /* During time stop: only the mirror-hold request can be raised. */
-static void read_joypad_time_stop(u32 obj_addr, u32 ai_addr, u32 flags) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIData *ai = G(AIData, ai_addr);
-    if (call_battle_canAllianceAct_800A772(obj->Alliance, obj_addr).r0 == 0)
+static void read_joypad_time_stop(BattleObject *obj, AIData *ai, u32 flags) {
+    if (call_battle_canAllianceAct_800A772(obj->Alliance, (u32)(uintptr_t)obj).r0 == 0)
         return;
     if (flags & ACT_TIMESTOP_MIRROR)
         return;
-    u32 chip = call_getCurChipInBattleHand_8010004_pwrAtkRelated_readsFromJoypad_8012FC8(obj_addr).r0;
+    u32 chip = call_getCurChipInBattleHand_8010004_pwrAtkRelated_readsFromJoypad_8012FC8((u32)(uintptr_t)obj).r0;
     if (((chip + 1) & 0xFFFF) == 0)                  /* no chip (0xFFFF) */
         return;
     if (ai->TimeStopMirrorHeld & 1)
-        call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_TIMESTOP_MIRROR, obj_addr);
+        call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_TIMESTOP_MIRROR, (u32)(uintptr_t)obj);
 }
 
 /* Start, continue or cancel the "hold A on a chip" / "hold B on the buster" states. */
-static void update_hold_states(u32 obj, u32 ai_addr, u32 flags, u32 held) {
-    AIData *ai = G(AIData, ai_addr);
+static void update_hold_states(u32 obj, AIData *ai, u32 flags, u32 held) {
     u32 state = call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj).r0;
 
     if (!(state & ACT_HOLD_MASK)) {
-        if (!call_aiTrySelectChipFromHand_801336C(ai_addr, obj, flags, held).z && (held & 1)) {
+        if (!call_aiTrySelectChipFromHand_801336C((u32)(uintptr_t)ai, obj, flags, held).z && (held & 1)) {
             call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_CHIP_HOLD, obj);
             return;
         }
@@ -1414,11 +1411,11 @@ static void update_hold_states(u32 obj, u32 ai_addr, u32 flags, u32 held) {
             call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BUSTER_HOLD, obj);
             return;
         }
-        if (!call_aiTrySelectChipFromHand_801336C(ai_addr, obj, flags, held).z && (held & 1))
+        if (!call_aiTrySelectChipFromHand_801336C((u32)(uintptr_t)ai, obj, flags, held).z && (held & 1))
             return;                                  /* still holding */
         call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_HOLD_MASK, obj);
     } else if (state & ACT_BUSTER_HOLD) {
-        if (!call_aiTrySelectChipFromHand_801336C(ai_addr, obj, flags, held).z
+        if (!call_aiTrySelectChipFromHand_801336C((u32)(uintptr_t)ai, obj, flags, held).z
             && (ai->JoypadPressed & 1)) {
             /* switch from buster hold to chip hold */
             call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BUSTER_HOLD, obj);
@@ -1432,9 +1429,7 @@ static void update_hold_states(u32 obj, u32 ai_addr, u32 flags, u32 held) {
 }
 
 /* Burst shot (B-left ability): B starts an 8-frame window for B + forward. */
-static void update_burst_shot(u32 obj_addr, u32 ai_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIData *ai = G(AIData, ai_addr);
+static void update_burst_shot(BattleObject *obj, AIData *ai) {
     if (ai->BLeftAbility == 0xFF)
         return;
     if (ai->ChipUseDelayAlt != 0)
@@ -1451,7 +1446,7 @@ static void update_burst_shot(u32 obj_addr, u32 ai_addr) {
 
     u32 forward = obj->DirectionFlip ? 0x10 : 0x20;
     if ((pressed & forward) && (ai->JoypadHeld & 2)) {
-        call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BURST_SHOT, obj_addr);
+        call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BURST_SHOT, (u32)(uintptr_t)obj);
         ai->BurstShotTimer = 0;
     } else {
         ai->BurstShotTimer = timer - 1;
@@ -1459,8 +1454,7 @@ static void update_burst_shot(u32 obj_addr, u32 ai_addr) {
 }
 
 /* B button attack request. */
-static void update_b_attack(u32 obj, u32 ai_addr, u32 flags) {
-    AIData *ai = G(AIData, ai_addr);
+static void update_b_attack(u32 obj, AIData *ai, u32 flags) {
     u32 bButton = ai->BButton;
     if (bButton == 0xFF)
         return;
@@ -1491,18 +1485,16 @@ static void update_b_attack(u32 obj, u32 ai_addr, u32 flags) {
 }
 
 /* A button chip-use request. */
-static void update_chip_use(u32 obj_addr, u32 ai_addr, u32 flags, u32 held) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIData *ai = G(AIData, ai_addr);
-    if (call_battle_canAllianceAct_800A772(obj->Alliance, obj_addr).r0 == 0)
+static void update_chip_use(BattleObject *obj, AIData *ai, u32 flags, u32 held) {
+    if (call_battle_canAllianceAct_800A772(obj->Alliance, (u32)(uintptr_t)obj).r0 == 0)
         return;
     if (flags & 0xC)
         return;
-    if (call_getCurChipInBattleHand_8010004_pwrAtkRelated_readsFromJoypad_8012FC8(obj_addr).r0 == 0xFFFF)
+    if (call_getCurChipInBattleHand_8010004_pwrAtkRelated_readsFromJoypad_8012FC8((u32)(uintptr_t)obj).r0 == 0xFFFF)
         return;
 
     u32 buttons;
-    if (!call_aiTrySelectChipFromHand_801336C(ai_addr, obj_addr, flags, held).z)
+    if (!call_aiTrySelectChipFromHand_801336C((u32)(uintptr_t)ai, (u32)(uintptr_t)obj, flags, held).z)
         buttons = ai->JoypadUp;
     else
         buttons = ai->JoypadPressed;
@@ -1512,18 +1504,16 @@ static void update_chip_use(u32 obj_addr, u32 ai_addr, u32 flags, u32 held) {
     u32 request = ACT_USE_CHIP;
     if (ai->PwrAtkButton == 1 && ai->PwrAtkState == 2)
         request = ACT_USE_CHIP_CHARGED;
-    call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(request, obj_addr);
+    call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(request, (u32)(uintptr_t)obj);
 }
 
 /* Translate this battle object's joypad state into AI action request flags. */
-static void read_joypad_actions(u32 obj_addr, u32 toolkit_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void read_joypad_actions(BattleObject *obj, Toolkit *toolkit) {
     AIData *ai = G(AIData, obj->AIDataPtr);
-    u32 flags = call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj_addr).r0;
+    u32 flags = call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8((u32)(uintptr_t)obj).r0;
 
     if (!call_battle_isTimeStop_pwrAtkRelated_readsFromJoypad_8012FC8().z) {
-        read_joypad_time_stop(obj_addr, (u32)(uintptr_t)ai, flags);
+        read_joypad_time_stop(obj, ai, flags);
         return;
     }
 
@@ -1531,7 +1521,7 @@ static void read_joypad_actions(u32 obj_addr, u32 toolkit_addr) {
     if (!call_battle_testFlag0x40_800A8F8().z && (ai->JoypadPressed & 4)) {
         u32 entry = call_getEntryPtr_2036120_1D0_802E070(obj->Alliance).r0;
         if (LD16(entry + 0x28) >= 0x1500) {
-            call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(A_timer_2000000, obj_addr);
+            call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(A_timer_2000000, (u32)(uintptr_t)obj);
             return;
         }
         BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
@@ -1543,14 +1533,14 @@ static void read_joypad_actions(u32 obj_addr, u32 toolkit_addr) {
 
     /* L/R: turn around, or open the custom screen */
     if (call_GetBattleMode_pwrAtkRelated_readsFromJoypad_8012FC8() != BATTLE_MODE_1) {
-        if (call_GetAIDataUnk0x48Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj_addr).r0 & 0x400) {
+        if (call_GetAIDataUnk0x48Flag_pwrAtkRelated_readsFromJoypad_8012FC8((u32)(uintptr_t)obj).r0 & 0x400) {
             if (ai->JoypadPressed & 0x300) {
                 if (obj->DirectionFlip) {
-                    call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_LEFT, obj_addr);
-                    call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_RIGHT, obj_addr);
+                    call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_LEFT, (u32)(uintptr_t)obj);
+                    call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_RIGHT, (u32)(uintptr_t)obj);
                 } else {
-                    call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_RIGHT, obj_addr);
-                    call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_LEFT, obj_addr);
+                    call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_RIGHT, (u32)(uintptr_t)obj);
+                    call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_LEFT, (u32)(uintptr_t)obj);
                 }
             }
         } else if ((call_battle_getFlags() & 2) && (ai->JoypadPressed & 0x300)) {
@@ -1560,14 +1550,14 @@ static void read_joypad_actions(u32 obj_addr, u32 toolkit_addr) {
     }
 
     u32 held = ai->JoypadHeld;
-    update_hold_states(obj_addr, (u32)(uintptr_t)ai, flags, held);
-    update_burst_shot(obj_addr, (u32)(uintptr_t)ai);
-    update_b_attack(obj_addr, (u32)(uintptr_t)ai, flags);
+    update_hold_states((u32)(uintptr_t)obj, ai, flags, held);
+    update_burst_shot(obj, ai);
+    update_b_attack((u32)(uintptr_t)obj, ai, flags);
 
     if (call_GetBattleMode_pwrAtkRelated_readsFromJoypad_8012FC8() == BATTLE_MODE_DUSTMAN && (ai->JoypadPressed & 1))
-        call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_DUSTMAN_GAME_A, obj_addr);
+        call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_DUSTMAN_GAME_A, (u32)(uintptr_t)obj);
 
-    update_chip_use(obj_addr, (u32)(uintptr_t)ai, flags, held);
+    update_chip_use(obj, ai, flags, held);
 }
 
 /* pwrAtkRelated_readsFromJoypad_8012FC8(r5 = battle object, r10 = toolkit)
@@ -1576,7 +1566,7 @@ Next pwrAtkRelated_readsFromJoypad_8012FC8(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
-    read_joypad_actions(R5, R10);
+    read_joypad_actions(G(BattleObject, R5), G(Toolkit, R10));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;

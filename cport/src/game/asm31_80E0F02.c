@@ -47788,15 +47788,14 @@ static void call_ai_jump_table_entry(u32 entry, u32 table_offset) { /* register 
 
 /* One AI update for a battle object. r4, r6, r8, r9, r11 and r12 are passed
  * through unchanged to ai_useChipAttack. */
-static void playerAI_update(u32 r4, u32 battleObject_addr, u32 r6,
+static void playerAI_update(u32 r4, BattleObject *battleObject, u32 r6,
                             u32 r8, u32 r9, u32 r11, u32 r12) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     u32 flags;
 
     if (call_battle_isBattleOver_playerAI_update_80EA734().r0 != 0) {
         /* Battle is over: reset the object's power-attack and status state. */
-        call_battleObject_clearPwrAtkState_8012EA8(battleObject_addr);
-        call_battle_clearObjectStatusFlagsAndTimers_801A264(battleObject_addr);
+        call_battleObject_clearPwrAtkState_8012EA8((u32)(uintptr_t)battleObject);
+        call_battle_clearObjectStatusFlagsAndTimers_801A264((u32)(uintptr_t)battleObject);
         call_dispatch_801DACC_result dispatched = call_dispatch_801DACC(0x42);
 
         /* The calls above may change r5 and r7, so use the values they return. */
@@ -47815,15 +47814,15 @@ static void playerAI_update(u32 r4, u32 battleObject_addr, u32 r6,
     }
 
     /* Battle is still running: pick the next action from the AI flags. */
-    flags = call_GetAIData_Unk_44_Flag(battleObject_addr).r0;
+    flags = call_GetAIData_Unk_44_Flag((u32)(uintptr_t)battleObject).r0;
     if (flags & AI_FLAGS_CHIP_ATTACK) {
-        call_ai_useChipAttack(flags, 0, 0, r4, battleObject_addr, r6, r8, r9, r11, r12);
+        call_ai_useChipAttack(flags, 0, 0, r4, (u32)(uintptr_t)battleObject, r6, r8, r9, r11, r12);
         return;
     }
 
-    flags = call_GetAIData_Unk_44_Flag(battleObject_addr).r0;
+    flags = call_GetAIData_Unk_44_Flag((u32)(uintptr_t)battleObject).r0;
     if (flags & AI_FLAG_ATTACK_SETUP) {
-        call_object_setAttack0(0x49, battleObject_addr);
+        call_object_setAttack0(0x49, (u32)(uintptr_t)battleObject);
         return;
     }
 
@@ -47839,7 +47838,7 @@ static void playerAI_update(u32 r4, u32 battleObject_addr, u32 r6,
 
 /* playerAI_update_80EA734: r4 r5 r6 r7 r8 r9 r10 r11 r12 lr -> r1 r3 r5 r8 r9 r10 r11 r12 */
 Next playerAI_update_80EA734(void) {
-    playerAI_update(R4, R5, R6, R8, R9, R11, R12);
+    playerAI_update(R4, G(BattleObject, R5), R6, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

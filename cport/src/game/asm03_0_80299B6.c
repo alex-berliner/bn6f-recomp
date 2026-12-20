@@ -4014,8 +4014,7 @@ typedef struct {
 /* Scroll BG2 one step to the left and write the tile columns that come into view.
  * state: +2 initialised byte, +0x38 scroll X, +0x3C next tile column (counts down).
  * soundArg is the r2 handed through to PlaySoundEffect on the first call. */
-static Bg2ScrollResult scroll_bg2_left_write_tiles(u32 state, u32 toolkit_addr, u32 soundArg) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static Bg2ScrollResult scroll_bg2_left_write_tiles(u32 state, Toolkit *toolkit, u32 soundArg) {
     Bg2ScrollResult result;
     u32 columnsLeft;
 
@@ -4055,7 +4054,7 @@ static Bg2ScrollResult scroll_bg2_left_write_tiles(u32 state, u32 toolkit_addr, 
 /* ow_scrollBg2LeftWriteTiles(r5 = state, r10 = toolkit, r2) -> r0 = scroll X, r1 = render info,
  * flags = compare of scroll X with 0 */
 Next ow_scrollBg2LeftWriteTiles(void) {
-    Bg2ScrollResult result = scroll_bg2_left_write_tiles(R5, R10, R2);
+    Bg2ScrollResult result = scroll_bg2_left_write_tiles(R5, G(Toolkit, R10), R2);
     R0 = result.scrollX;
     R1 = result.renderInfo;
     SET_FLAGS_CMP(result.scrollX, 0);
@@ -4098,8 +4097,7 @@ typedef struct {
 
 /* Advance the BG2 column wipe by one frame: blank the next one or two tile
  * columns and scroll BG2 along by 12 pixels. */
-static WipeBg2Result wipe_bg2_columns(u32 wipe, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static WipeBg2Result wipe_bg2_columns(u32 wipe, Toolkit *toolkit) {
     WipeBg2Result result;
 
     if (LD8(wipe + WIPE_STATE) == 0) {
@@ -4132,7 +4130,7 @@ static WipeBg2Result wipe_bg2_columns(u32 wipe, u32 toolkit_addr) {
  * r4 and r5 are kept: the tile copy call uses them for its arguments. */
 Next ow_wipeBg2Columns(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    WipeBg2Result result = wipe_bg2_columns(saved_r5, R10);
+    WipeBg2Result result = wipe_bg2_columns(saved_r5, G(Toolkit, R10));
     R4 = saved_r4;
     R5 = saved_r5;
     R0 = result.scroll_x;
@@ -10616,14 +10614,13 @@ typedef struct {
 /* AI step: unless the object at the target's panel is flagged as not attackable,
  * try to use the current chip. Moves to the "attack started" step on success,
  * otherwise to the "give up" step. */
-static AttackStepResult try_attack_chip_on_target(u32 aiState, u32 obj_addr, u32 r8, u32 r9,
+static AttackStepResult try_attack_chip_on_target(u32 aiState, BattleObject *obj, u32 r8, u32 r9,
                                                   u32 r11, u32 r12) {
-    BattleObject *obj = G(BattleObject, obj_addr);
     AttackStepResult result;
 
     /* The target is only checked during the first phases */
     if (LD16(aiState + AI_STEP_PHASE) <= 3) {
-        call_ai_getTargetObjectPos_result pos = call_ai_getTargetObjectPos(obj_addr);
+        call_ai_getTargetObjectPos_result pos = call_ai_getTargetObjectPos((u32)(uintptr_t)obj);
         u32 alliance = obj->Alliance;
         call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result found =
             call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(pos.r0, pos.r1,
@@ -10645,16 +10642,16 @@ static AttackStepResult try_attack_chip_on_target(u32 aiState, u32 obj_addr, u32
         }
     }
 
-    call_getCurChipInBattleHand_8010004_result chip = call_getCurChipInBattleHand_8010004(obj_addr);
+    call_getCurChipInBattleHand_8010004_result chip = call_getCurChipInBattleHand_8010004((u32)(uintptr_t)obj);
     u32 r1 = chip.r1;
 
     result.r3 = NO_CHIP;
 
     if (chip.r0 != NO_CHIP) {
-        call_SetAIData_Unk_44_Flag_playerAI_stepTryAttackChipOnTarget(4, obj_addr);
+        call_SetAIData_Unk_44_Flag_playerAI_stepTryAttackChipOnTarget(4, (u32)(uintptr_t)obj);
 
         call_playerAI_tryExecuteAttackChip_800FB54_result attack =
-            call_playerAI_tryExecuteAttackChip_800FB54(obj_addr, r8, r9, r11, r12);
+            call_playerAI_tryExecuteAttackChip_800FB54((u32)(uintptr_t)obj, r8, r9, r11, r12);
         r1 = attack.r1;
 
         if (attack.r0 != NO_CHIP) {
@@ -10679,7 +10676,7 @@ static AttackStepResult try_attack_chip_on_target(u32 aiState, u32 obj_addr, u32
 
 /* playerAI_stepTryAttackChipOnTarget(r5 = battle object, r6 = AI step state) -> r0 */
 Next playerAI_stepTryAttackChipOnTarget(void) {
-    AttackStepResult result = try_attack_chip_on_target(R6, R5, R8, R9, R11, R12);
+    AttackStepResult result = try_attack_chip_on_target(R6, G(BattleObject, R5), R8, R9, R11, R12);
     R0 = result.started;
     R1 = result.r1;
     R3 = result.r3;
@@ -10981,8 +10978,7 @@ static void invoke_pick_handler(u32 handler, u32 state, u32 state_ptr, u32 ai_pt
 
 /* Reads the AI state byte and calls the matching pick-state handler.
  * The state byte is used as a byte offset into the handler table, not as an index. */
-static void dispatch_pick_state_step(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static void dispatch_pick_state_step(BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     u32 state_ptr = (u32)(uintptr_t)ai_data + 0xF0;   /* the original subtracts 0xF, then adds 0xFF */
     u32 ai_ptr = (u32)(uintptr_t)ai_data + 0xA0;
@@ -10995,7 +10991,7 @@ static void dispatch_pick_state_step(u32 battle_object_addr) {
  * so restore them to their entry values before returning. */
 Next playerAI_dispatchPickStateStep_802D4C6(void) {
     u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7, return_lr = LR;
-    dispatch_pick_state_step(R5);
+    dispatch_pick_state_step(G(BattleObject, R5));
     R4 = entry_r4;
     R6 = entry_r6;
     R7 = entry_r7;

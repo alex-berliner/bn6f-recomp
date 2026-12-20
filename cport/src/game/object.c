@@ -5966,8 +5966,7 @@ static void check_panel_parameters(u32 x, u32 y, u32 param_a, u32 param_b) {
     /* leaves r0-r3 and nz/c/v exactly as object_checkPanelParameters set them */
 }
 
-static void player_object_moving_to_panel_check(u32 x, u32 y, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void player_object_moving_to_panel_check(u32 x, u32 y, BattleObject *obj) {
     if (!target_panel_is_valid(x, y))
         return;                   /* early out: flags (Z set) and r1-r3 stay as object_isValidPanel left them */
 
@@ -5983,7 +5982,7 @@ static void player_object_moving_to_panel_check(u32 x, u32 y, u32 obj_addr) {
 }
 
 Next playerObjectMovingToPanelValidityRelated_800E618(void) {
-    player_object_moving_to_panel_check(R0, R1, R5);
+    player_object_moving_to_panel_check(R0, R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

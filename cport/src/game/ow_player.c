@@ -749,9 +749,7 @@ static inline call_TestEventFlagFromImmediate_result_ow_setPlayerAnimByDirection
  * at or above INTERNET_MAP_GROUP_START) and on event 1716. A non-zero script
  * timer replaces the table with the OW routine pointer. Each facing has a
  * 12-byte entry: animation data pointer, a second word, and an animation byte. */
-static void set_player_anim_by_direction(u32 playerObj_addr, u32 toolkit_addr) {
-    OWPlayerObject *playerObj = G(OWPlayerObject, playerObj_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void set_player_anim_by_direction(OWPlayerObject *playerObj, Toolkit *toolkit) {
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u32 mapGroup = gameState->MapGroup;
     u32 naviOffset = 0;
@@ -789,7 +787,7 @@ static void set_player_anim_by_direction(u32 playerObj_addr, u32 toolkit_addr) {
 Next ow_setPlayerAnimByDirection(void) {
     /* register form: the TestEventFlagFromImmediate call may clobber r3 and r4, which the original saves and restores around its bl */
     u32 savedR3 = R3, savedR4 = R4;
-    set_player_anim_by_direction(R5, R10);
+    set_player_anim_by_direction(G(OWPlayerObject, R5), G(Toolkit, R10));
     R3 = savedR3;
     R4 = savedR4;
     RETURN_TO_CALLER();
@@ -1273,8 +1271,7 @@ Next owPlayer_triggerNpcChat(void) {
 
 /* If the NPC the player just interacted with is in the talk-ready movement state,
  * put the player into the counter-talk action sub-state. */
-static void ow_player_set_counter_talk_after_npc_interact(u32 player_obj_addr) {
-    OWPlayerObject *player_obj = G(OWPlayerObject, player_obj_addr);
+static void ow_player_set_counter_talk_after_npc_interact(OWPlayerObject *player_obj) {
     OverworldNPCObject *npc_obj = G(OverworldNPCObject, player_obj->interactedNPCObject_58);
     u8 npc_movement_flag = npc_obj->MovementFlag_0a;
 
@@ -1284,7 +1281,7 @@ static void ow_player_set_counter_talk_after_npc_interact(u32 player_obj_addr) {
 
 /* ow_player_setCounterTalkStateAfterNpcInteract_809D7C8(r5 = player object) */
 Next ow_player_setCounterTalkStateAfterNpcInteract_809D7C8(void) {
-    ow_player_set_counter_talk_after_npc_interact(R5);
+    ow_player_set_counter_talk_after_npc_interact(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1511,14 +1508,13 @@ Next owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4(void) {
 
 /* Clamps a low state index up into the upper half of the table (indices 0..3 become 4..7),
  * then loads that state's entry: a facing/animation byte at +0 and two words at +4 and +8. */
-static void ow_player_set_facing_and_state(u32 player_addr) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+static void ow_player_set_facing_and_state(OWPlayerObject *player) {
     /* Offsets 0x64, 0x66 and 0x5C have no named field in bn6f, so each address is bound to a local. */
-    u32 direction_counter_addr = player_addr + 0x64;
+    u32 direction_counter_addr = (u32)(uintptr_t)player + 0x64;
     u16 state = LD16(direction_counter_addr);
     if (state <= 3)
         state += 4;
-    u32 remapped_state_addr = player_addr + 0x66;
+    u32 remapped_state_addr = (u32)(uintptr_t)player + 0x66;
     ST16(remapped_state_addr, state);
 
     /* The table pointer is stored at off_809D9DC. */
@@ -1540,12 +1536,12 @@ static void ow_player_set_facing_and_state(u32 player_addr) {
     player->ActionSubState = 4;
 
     /* Flag set after the state change. */
-    u32 flag_addr = player_addr + 0x5C;
+    u32 flag_addr = (u32)(uintptr_t)player + 0x5C;
     ST8(flag_addr, 1);
 }
 
 Next ow_playerSetFacingAndState(void) {
-    ow_player_set_facing_and_state(R5);
+    ow_player_set_facing_and_state(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1619,9 +1615,8 @@ static inline call_ClearEventFlagFromImmediate_result_ow_playerAdvanceForwardSte
 /* While the coordinate trigger is inside the range, move the player by its per-step
  * offsets. Otherwise clear the advance-forward event flag and reset the player's
  * jump table index, action sub-state and unk_0b. */
-static void ow_player_advance_forward(u32 player_addr) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
-    s32 trigger = call_checkCoordinateTrigger_8031a7a_ow_playerAdvanceForwardStep(player_addr + 0x1C).r0;
+static void ow_player_advance_forward(OWPlayerObject *player) {
+    s32 trigger = call_checkCoordinateTrigger_8031a7a_ow_playerAdvanceForwardStep((u32)(uintptr_t)player + 0x1C).r0;
 
     if (trigger >= COORD_TRIGGER_MIN && trigger <= COORD_TRIGGER_MAX) {
         u32 dx = player->Unk_38;
@@ -1641,7 +1636,7 @@ static void ow_player_advance_forward(u32 player_addr) {
 /* ow_playerAdvanceForwardStep: r5 = player object. No results to write back;
  * the wrappers already leave r8-r12 as the original does. */
 Next ow_playerAdvanceForwardStep(void) {
-    ow_player_advance_forward(R5);
+    ow_player_advance_forward(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2161,8 +2156,7 @@ Next endSlipRunState_809DE30(void) {
  * Map groups from 0x80 upward take the table-list offset from a byte of eStruct2000aa0;
  * other groups use the first table. Each table entry is 12 bytes: facing*12 selects the entry,
  * and its second and third words are the two run vectors. */
-static void init_slip_run_dirs(u32 player_addr) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+static void init_slip_run_dirs(OWPlayerObject *player) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     u32 table_offset = 0;
     if (game_state->MapGroup >= MAP_GROUP_REAL_WORLD_START) {
@@ -2182,7 +2176,7 @@ static void init_slip_run_dirs(u32 player_addr) {
 
 /* ow_initSlipRunDirs: inputs r5 (player object), r10 (toolkit); no outputs. */
 Next ow_initSlipRunDirs(void) {
-    init_slip_run_dirs(R5);
+    init_slip_run_dirs(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2272,8 +2266,7 @@ static u32 ow_try_tile_interaction(u32 arg0, u32 player_obj) {
  *
  * Returns the resulting r0: 0 on the suppressed path, or the callee's value.
  */
-static u32 ow_gate_tile_interaction(u32 player_obj_addr) {
-    OWPlayerObject *player_obj = G(OWPlayerObject, player_obj_addr);
+static u32 ow_gate_tile_interaction(OWPlayerObject *player_obj) {
     if (pet_menu_data_flag_set(1) || !cutscene_script_is_null()) {
         /* Interaction suppressed – clear the pending action byte */
         player_obj->Unk_07 = 0;
@@ -2282,12 +2275,12 @@ static u32 ow_gate_tile_interaction(u32 player_obj_addr) {
 
     /* Dispatch via the jump table (only entry → ow_tryTileInteraction). */
     u32 table_offset = player_obj->Unk_07 << 2;
-    return ow_try_tile_interaction(table_offset, player_obj_addr);
+    return ow_try_tile_interaction(table_offset, (u32)(uintptr_t)player_obj);
 }
 
 /* ow_gatePendingTileInteraction_809DED4(r5 = player-object pointer) -> r0; flags left by callees */
 Next ow_gatePendingTileInteraction_809DED4(void) {
-    R0 = ow_gate_tile_interaction(R5);
+    R0 = ow_gate_tile_interaction(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2304,10 +2297,8 @@ static inline call_ow_findInteractableNPC_809E01C_result call_ow_findInteractabl
 /* Interact with the tile in front of the player. If an NPC is interactable there,
  * record the tile's interaction value (and mark the chip description dirty when
  * it is nonzero) and return 0. Otherwise set the player-busy flag and return 1. */
-static u32 ow_tryTileInteraction(u32 playerObj_addr, u32 toolkit_addr) {
-    OWPlayerObject *playerObj = G(OWPlayerObject, playerObj_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 npc = call_ow_findInteractableNPC_809E01C(playerObj_addr).r0;
+static u32 ow_tryTileInteraction(OWPlayerObject *playerObj, Toolkit *toolkit) {
+    u32 npc = call_ow_findInteractableNPC_809E01C((u32)(uintptr_t)playerObj).r0;
     /* Read the game state after the call, as the original does. */
     GameState *gameState = toolkit->GameStatePtr;
 
@@ -2325,7 +2316,7 @@ static u32 ow_tryTileInteraction(u32 playerObj_addr, u32 toolkit_addr) {
 
 /* ow_tryTileInteraction_809DF00: r5 = player object, r10 = toolkit -> r0 (r2 left by the callee) */
 Next ow_tryTileInteraction_809DF00(void) {
-    R0 = ow_tryTileInteraction(R5, R10);
+    R0 = ow_tryTileInteraction(G(OWPlayerObject, R5), G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3314,8 +3305,7 @@ static inline call_ClearEventFlagFromImmediate_result_ow_restorePlayerSpriteAfte
 /* ow_restorePlayerSpriteAfterBeastOut (0809E31A): clear the two beast-out state
  * bytes, reload the overworld player's sprite, then set event flag 0x68E and clear
  * 0x68F. `toolkit` is the toolkit pointer the original passes in r10. */
-static void ow_restore_player_sprite_after_beast_out(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void ow_restore_player_sprite_after_beast_out(Toolkit *toolkit) {
     ST8(A_eStruct2000aa0 + 0x8, 0);   /* byte_2000AA8 */
     eStruct2000aa0.Sprite_04 = 0;   /* byte_2000AA4 */
 
@@ -3346,7 +3336,7 @@ static void ow_restore_player_sprite_after_beast_out(u32 toolkit_addr) {
 Next ow_restorePlayerSpriteAfterBeastOut(void) {
     /* register form: the wrappers clobber r5, and the original restores it from the stack */
     u32 entry_r5 = R5;
-    ow_restore_player_sprite_after_beast_out(R10);
+    ow_restore_player_sprite_after_beast_out(G(Toolkit, R10));
     R5 = entry_r5;
     RETURN_TO_CALLER();
 }

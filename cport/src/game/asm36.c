@@ -18922,8 +18922,7 @@ Next battle_copyMaskedJoypadState_8137670(void) {
  * value, the held-keys word, and the 16-bit word at +2 (the same three fields
  * the original writes). Returns the joypad state pointer, which the original
  * leaves in r2. */
-static u32 force_keys_on(u16 keyMask, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 force_keys_on(u16 keyMask, Toolkit *toolkit) {
     Joypad *joypad = G(Joypad, toolkit->JoypadPtr);
 
     joypad->Held = joypad->Held | keyMask;
@@ -18935,7 +18934,7 @@ static u32 force_keys_on(u16 keyMask, u32 toolkit_addr) {
 
 /* ow_forceKeyState(r0 = key mask, r10 = toolkit) -> r2 = joypad state pointer */
 Next ow_forceKeyState(void) {
-    R2 = force_keys_on((u16)R0, R10);
+    R2 = force_keys_on((u16)R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

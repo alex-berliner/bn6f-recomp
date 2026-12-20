@@ -1770,9 +1770,8 @@ static s32 bios_div_remainder(u32 numerator, u32 denominator) {
     return (s32)R1;
 }
 
-static weighted_pick pick_weighted_index(u32 table, s32 count, u32 toolkit_addr)
+static weighted_pick pick_weighted_index(u32 table, s32 count, Toolkit *toolkit)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Stir the RNG: one draw to size the stir, then that many more. */
     u32 rng = draw_rng();
     u32 frame = LD16(toolkit->CurFramePtr);
@@ -1819,7 +1818,7 @@ static weighted_pick pick_weighted_index(u32 table, s32 count, u32 toolkit_addr)
 /* pickWeightedIndex_8000E3A(r0 = weight table, r1 = entry count, r10 = toolkit)
  * -> r0 = chosen index, r2 = chosen index, r3 = last weight byte read */
 Next pickWeightedIndex_8000E3A(void) {
-    weighted_pick pick = pick_weighted_index(R0, (s32)R1, R10);
+    weighted_pick pick = pick_weighted_index(R0, (s32)R1, G(Toolkit, R10));
     R0 = pick.index;
     R2 = pick.index;
     R3 = pick.last_weight;

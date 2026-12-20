@@ -221,8 +221,7 @@ Next battle_sumBeastSpFlagGroups_81418F0(void) {
 
 /* Sets the warp trigger from the position (x, y, z) and table entry 'index', using the
  * map group and number from the game state. Returns the adjusted y (the original's r1). */
-static u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index, Toolkit *toolkit) {
     u32 base = A_eStruct2001010;
     u32 entry = A_byte_8141958 + (index << 3);
     GameState *game_state;
@@ -254,7 +253,7 @@ static u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index, u32 toolkit_addr) {
 
 /* ow_setWarpTrigger(r0 = x, r1 = y, r2 = z, r3 = index, r10 = toolkit) -> r1 */
 Next ow_setWarpTrigger(void) {
-    R1 = set_warp_trigger(R0, R1, R2, R3, R10);
+    R1 = set_warp_trigger(R0, R1, R2, R3, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
