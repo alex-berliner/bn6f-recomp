@@ -5144,8 +5144,7 @@ static inline call_PlaySoundEffect_result_battle_customScreenConfirmSelectedChip
 /* Confirm the chip selection on the custom screen.
  * customScreen is the custom-screen state struct (r5 on entry).
  * Each callee takes the r2..r6 left by the previous one, as in the original. */
-static void confirm_selected_chip(u32 customScreen_addr) {
-    S20364C0 *customScreen = G(S20364C0, customScreen_addr);
+static void confirm_selected_chip(S20364C0 *customScreen) {
     /* Do nothing while a screen fade is still running. */
     if (call_IsScreenFadeActive_battle_customScreenConfirmSelectedChip().r0 != 0)
         return;
@@ -5171,7 +5170,7 @@ static void confirm_selected_chip(u32 customScreen_addr) {
 Next battle_customScreenConfirmSelectedChip(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
-    confirm_selected_chip(R5);
+    confirm_selected_chip(G(S20364C0, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -10179,40 +10178,34 @@ Next custom_resetSelectedChipState_80293F8(void) {
 }
 
 /* ── battle_compactFolderChipList_802945A ── */
-/* Folder chip list: 30 halfword slots, empty slots hold 0xFFFF (reads back as -1). */
+/* Folder chip list: 30 halfword slots, empty slots hold 0xFFFF (reads back as -1).
+ * Note: bn6f_data.h declares eBattleFolder with 28 entries, but this list walks
+ * all 30 slots, as the original does. Check the declared size against the RAM layout. */
 #define FOLDER_SLOT_COUNT 30
-#define FOLDER_BYTE_SIZE  0x3C
 #define FOLDER_EMPTY_SLOT 0xFFFF
 
 /* Pack the filled chip slots of the folder list to the front, keeping their
- * order, then fill the freed slots at the end with the empty marker.
- * Writes only the folder list in memory; the caller's r4/r6 are unchanged. */
-static void compact_folder_chip_list(u32 folder) {
-    u32 write_offset = 0;
-    u32 empty_left = FOLDER_SLOT_COUNT;
+ * order, then fill the freed slots at the end with the empty marker. */
+static void compact_folder_chip_list(void) {
+    u32 write_index = 0;
 
     /* Walk every slot; keep the ones that are not empty. */
-    for (u32 read_offset = 0; read_offset < FOLDER_BYTE_SIZE; read_offset += 2) {
-        s32 chip = LDS16(folder + read_offset);
-        if (chip != -1) {
-            ST16(folder + write_offset, (u16)chip);
-            write_offset += 2;
-            empty_left--;
+    for (u32 read_index = 0; read_index < FOLDER_SLOT_COUNT; read_index++) {
+        u16 chip = eBattleFolder[read_index];
+        if (chip != FOLDER_EMPTY_SLOT) {
+            eBattleFolder[write_index] = chip;
+            write_index++;
         }
     }
 
     /* Mark the remaining slots as empty. */
-    while (empty_left != 0) {
-        ST16(folder + write_offset, FOLDER_EMPTY_SLOT);
-        write_offset += 2;
-        empty_left--;
-    }
+    for (; write_index < FOLDER_SLOT_COUNT; write_index++)
+        eBattleFolder[write_index] = FOLDER_EMPTY_SLOT;
 }
 
-/* battle_compactFolderChipList_802945A: no register inputs beyond lr; returns to caller.
- * r4 and r6 are restored by the original's pop, so they are left unchanged here. */
+/* battle_compactFolderChipList_802945A: no register inputs beyond lr; returns to caller. */
 Next battle_compactFolderChipList_802945A(void) {
-    compact_folder_chip_list(A_eBattleFolder);
+    compact_folder_chip_list();
     RETURN_TO_CALLER();
 }
 

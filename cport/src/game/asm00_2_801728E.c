@@ -3996,11 +3996,10 @@ static inline call_object_clearFlag2_result_battle_clearObjectStatusFlagsAndTime
 /* battle_clearObjectStatusFlagsAndTimers_801A264: clears the object's status-effect
  * flags and the six collision-data timers. Returns the object's collision data pointer
  * (the original leaves it in r3). */
-static u32 clear_object_status_and_timers(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 clear_object_status_and_timers(BattleObject *object) {
     /* Clear the status-effect flag bitfields. */
-    call_object_clearFlag_battle_clearObjectStatusFlagsAndTimers_801A264(0x8001E800, object_addr);
-    call_object_clearFlag2_battle_clearObjectStatusFlagsAndTimers_801A264(0x300E8, object_addr);
+    call_object_clearFlag_battle_clearObjectStatusFlagsAndTimers_801A264(0x8001E800, (u32)(uintptr_t)object);
+    call_object_clearFlag2_battle_clearObjectStatusFlagsAndTimers_801A264(0x300E8, (u32)(uintptr_t)object);
 
     /* Zero every status and hit timer in the object's collision data. */
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
@@ -4016,7 +4015,7 @@ static u32 clear_object_status_and_timers(u32 object_addr) {
 
 /* battle_clearObjectStatusFlagsAndTimers_801A264(r5 = object) -> r0 = 0, r3 = collision data ptr, flags from r0 = 0 */
 Next battle_clearObjectStatusFlagsAndTimers_801A264(void) {
-    R3 = clear_object_status_and_timers(R5);
+    R3 = clear_object_status_and_timers(G(BattleObject, R5));
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -4741,8 +4740,7 @@ typedef struct {
 } PackedParamResult;
 
 /* Store (high << 8) + low as the packed parameter in the object's collision data. */
-static PackedParamResult set_collision_packed_param(u32 object_addr, u32 low, u32 high) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PackedParamResult set_collision_packed_param(BattleObject *object, u32 low, u32 high) {
     PackedParamResult result;
 
     result.collisionData = object->CollisionDataPtr;
@@ -4754,7 +4752,7 @@ static PackedParamResult set_collision_packed_param(u32 object_addr, u32 low, u3
 
 /* battle_collisionSetPackedParam(r0 = low byte, r1 = high byte, r5 = battle object) */
 Next battle_collisionSetPackedParam(void) {
-    PackedParamResult result = set_collision_packed_param(R5, R0, R1);
+    PackedParamResult result = set_collision_packed_param(G(BattleObject, R5), R0, R1);
     SET_FLAGS_ADD(result.highBits, R0);     /* C and V come from the packing add */
     R0 = COLLISION_PACKED_PARAM;
     SET_FLAGS_NZ(R0);                       /* N and Z come from loading the offset */

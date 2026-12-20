@@ -4906,8 +4906,7 @@ static inline call_battle_clearObjectStatusFlagsAndTimers_801A264_result call_ba
  * otherwise runs battle_clearObjectStatusFlagsAndTimers on the current object.
  * Returns the outgoing r3: the callee's result, or the incoming r3 untouched
  * when the phase-1 check skips the call (the original leaves r3 alone there). */
-static u32 clear_object_status_unless_phase1(u32 object_r5, u32 toolkit_addr, u32 r3) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 clear_object_status_unless_phase1(u32 object_r5, Toolkit *toolkit, u32 r3) {
     BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
     u32 battlePhase = battleState->BattlePhase;
 
@@ -4920,7 +4919,7 @@ static u32 clear_object_status_unless_phase1(u32 object_r5, u32 toolkit_addr, u3
 /* battle_clearObjectStatusUnlessPhase1(r5 = battle object, r10 = toolkit, lr = return)
  * -> r3; nz/c/v and r0-r2/lr are clobbered, callers ignore them. */
 Next battle_clearObjectStatusUnlessPhase1(void) {
-    R3 = clear_object_status_unless_phase1(R5, R10, R3);
+    R3 = clear_object_status_unless_phase1(R5, G(Toolkit, R10), R3);
     RETURN_TO_CALLER();
 }
 
@@ -5082,8 +5081,7 @@ static inline call_object_updateCollisionAndResolveCleared_8014606_result_sub_80
 /* Per-frame object step: outside battle phase 1, first reset the object's status flags
  * and timers; then update its collision and resolve it if cleared.
  * Registers and flags left for the caller come straight from the last callee. */
-static void clear_status_and_update_collision(u32 toolkit_addr, u32 r4, u32 object, u32 r6) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void clear_status_and_update_collision(Toolkit *toolkit, u32 r4, u32 object, u32 r6) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
 
     if (battle_state->BattlePhase != 1)
@@ -5094,7 +5092,7 @@ static void clear_status_and_update_collision(u32 toolkit_addr, u32 r4, u32 obje
 
 /* battle_clearStatusAndUpdateCollision_801462A(r4, r5 = object, r6, r10 = toolkit) */
 Next battle_clearStatusAndUpdateCollision_801462A(void) {
-    clear_status_and_update_collision(R10, R4, R5, R6);
+    clear_status_and_update_collision(G(Toolkit, R10), R4, R5, R6);
     RETURN_TO_CALLER();
 }
 

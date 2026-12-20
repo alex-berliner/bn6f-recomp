@@ -2440,47 +2440,54 @@ Next chatbox_804110C(void) {
 }
 
 /* ── chatbox_E9_newline ── */
+/* Number of lines after which the chatbox's flag path is taken instead of loading a line graphic. */
+enum { CHATBOX_THIRD_LINE = 3 };
+
+/* Offset of the "box ready" flag field, returned as the line index on the flag path. */
+enum { CHATBOX_READY_FLAG_FIELD = oChatbox_Und_8C };
+
 /* Advance the chatbox to the next line. The state byte counts lines in this box;
- * on the third line it sets the flag at +0x8C, otherwise it loads the next
+ * on the third line it sets the ready flag, otherwise it loads the next
  * line-graphic pointer from the table at byte_803FCE4.
- * Returns r2 and r3 (r3 is left unchanged on the flag path) and r4 + 1. */
+ * line_index: the table index, or the ready flag field offset on the flag path.
+ * table_offset: the table byte offset, or the extra argument unchanged on the flag path.
+ * line_count: the incoming line counter plus one. */
 typedef struct {
-    u32 r2;
-    u32 r3;
-    u32 r4;
+    u32 line_index;
+    u32 table_offset;
+    u32 line_count;
 } ChatboxNewlineResult;
 
-static ChatboxNewlineResult chatbox_advance_line(u32 r3_in, u32 r4_in, u32 chatbox_addr) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+static ChatboxNewlineResult chatbox_advance_line(u32 extra_arg, u32 line_count_in, Chatbox *chatbox) {
     ChatboxNewlineResult res;
-    u32 line_state = (u32)chatbox->BoxGfxLoadState_0F + 1;
+    u32 line_state = chatbox->BoxGfxLoadState_0F + 1;
 
     chatbox->BoxGfxLoadState_0F = (u8)line_state;
     chatbox->TileBufferOffset = 0;
-    res.r4 = r4_in + 1;
+    res.line_count = line_count_in + 1;
 
-    if (line_state == 3) {
-        /* Third line: set the flag at +0x8C instead of loading a graphic pointer. */
+    if (line_state == CHATBOX_THIRD_LINE) {
+        /* Third line: set the ready flag instead of loading a graphic pointer. */
         chatbox->Und_8C = 1;
-        res.r2 = 0x8C;
-        res.r3 = r3_in;
+        res.line_index = CHATBOX_READY_FLAG_FIELD;
+        res.table_offset = extra_arg;
     } else {
         u32 index = line_state - 1;
         u32 offset = index << 2;
         chatbox->Unk_7C = byte_803FCE4[offset / sizeof(*byte_803FCE4)];
-        res.r2 = index;
-        res.r3 = offset;
+        res.line_index = index;
+        res.table_offset = offset;
     }
     return res;
 }
 
-/* chatbox_E9_newline: inputs r3 (passed through), r4 (line counter), r5 (chatbox). */
+/* chatbox_E9_newline: the adapter reads the arguments, advances the chatbox and writes the results back. */
 Next chatbox_E9_newline(void) {
-    ChatboxNewlineResult res = chatbox_advance_line(R3, R4, R5);
+    ChatboxNewlineResult res = chatbox_advance_line(R3, R4, G(Chatbox, R5));
     R0 = 0;
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
+    R2 = res.line_index;
+    R3 = res.table_offset;
+    R4 = res.line_count;
     RETURN_TO_CALLER();
 }
 

@@ -2531,29 +2531,29 @@ Next NPCCommand_play_music(void) {
 }
 
 /* ── NPCCommand_set_text_script_index_and_ptr_to_decomp_buffer ── */
-/* Set the NPC's text script index and text script pointer from a script command, and
- * turn on the chatbox flag. Reads the script index from the command's first argument
- * byte and returns the command pointer advanced past the two-byte command.
- * (The original leaves r6 advanced by 2 and does not change any other register it outputs.) */
-static u32 npc_set_text_script_from_command(OverworldNPCObject *npc, u32 command_ptr) {
-    u8 script_index = LD8(command_ptr + 1);
-    u32 flags;
+/* Layout of the "set text script" script command. */
+enum {
+    SET_TEXT_SCRIPT_ARG_INDEX = 1,      /* byte holding the text script index */
+    SET_TEXT_SCRIPT_COMMAND_LENGTH = 2  /* opcode byte plus the index byte */
+};
 
-    npc->TextScriptIndex = script_index;
+/* Set the NPC's text script index and text script pointer from a script command, and
+ * turn on the chatbox flag. Returns the command's length so the script can advance past it. */
+static u32 npc_set_text_script_from_command(OverworldNPCObject *npc, const u8 *command) {
+    npc->TextScriptIndex = command[SET_TEXT_SCRIPT_ARG_INDEX];
 
     /* Turn on the chatbox flag, keeping the other unk flags. */
-    flags = npc->UnkFlags_60;
-    npc->UnkFlags_60 = flags | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400;
+    npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400;
 
     /* Point the NPC at the decompressed text script buffer. */
     npc->TextScriptPtr = A_byte_202FA04;
 
-    return command_ptr + 2;
+    return SET_TEXT_SCRIPT_COMMAND_LENGTH;
 }
 
 /* NPCCommand_set_text_script_index_and_ptr_to_decomp_buffer: r5 = NPC, r6 = command ptr -> r6 */
 Next NPCCommand_set_text_script_index_and_ptr_to_decomp_buffer(void) {
-    R6 = npc_set_text_script_from_command(G(OverworldNPCObject, R5), R6);
+    R6 += npc_set_text_script_from_command(G(OverworldNPCObject, R5), G(u8, R6));
     RETURN_TO_CALLER();
 }
 

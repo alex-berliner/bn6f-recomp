@@ -692,8 +692,7 @@ static bool chip_pack_eligible(s32 chip_index) {
 /* Iterate all 320 chips; for each eligible one, sum the per-slot entry from the
  * toolkit chip-count table (stride 12). Also accumulate a type-2 subtotal,
  * but the original discards that (it lands in clobbered r1). Returns the grand total. */
-static s32 count_valid_chip_slots(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static s32 count_valid_chip_slots(Toolkit *toolkit) {
     u32 chip_table_base = toolkit->Unk2002230_Ptr;
     s32 total = 0;
     s32 type2_total = 0;
@@ -722,7 +721,7 @@ static s32 count_valid_chip_slots(u32 toolkit_addr) {
 
 /* battle_countValidChipSlots_8021CA8(r10 = toolkit ptr) -> r0 = total chip-slot count */
 Next battle_countValidChipSlots_8021CA8(void) {
-    R0 = (u32)count_valid_chip_slots(R10);
+    R0 = (u32)count_valid_chip_slots(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

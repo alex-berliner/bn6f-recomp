@@ -4619,12 +4619,11 @@ static void flags_as_addition(bool n, bool z, bool c, bool v, u32 *a, u32 *b) {
 
 /* List every panel of the 6x3 field that passes the object's panel filter (each entry is
  * row << 4 | column), store the number found, then shuffle the list into a random order. */
-static CollectPanelsResult collect_shuffled_matching_panels(u32 object_addr, u32 entry_r4) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 extra_vars = LD32(object_addr + oBattleObject_ExtraVars);
+static CollectPanelsResult collect_shuffled_matching_panels(BattleObject *object, u32 entry_r4) {
+    u32 extra_vars = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
     u32 required_flags = LD32(extra_vars + 4);
     u32 forbidden_flags = LD32(extra_vars + 8);
-    u32 panel_list = object_addr + PANEL_LIST_OFFSET;
+    u32 panel_list = (u32)(uintptr_t)object + PANEL_LIST_OFFSET;
     u32 count = 0;
     CollectPanelsResult result;
 
@@ -4636,7 +4635,7 @@ static CollectPanelsResult collect_shuffled_matching_panels(u32 object_addr, u32
             }
         }
     }
-    ST32(object_addr + (oBattleObject_ExtraVars + 4), count);
+    ST32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4), count);
     result.r4 = entry_r4;
 
     if (count == 0) {
@@ -4663,7 +4662,7 @@ static CollectPanelsResult collect_shuffled_matching_panels(u32 object_addr, u32
 
 /* battle_collectShuffledMatchingPanels(r5 = battle object) */
 Next battle_collectShuffledMatchingPanels(void) {
-    CollectPanelsResult result = collect_shuffled_matching_panels(R5, R4);
+    CollectPanelsResult result = collect_shuffled_matching_panels(G(BattleObject, R5), R4);
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.r2;
@@ -6970,8 +6969,7 @@ static inline call_object_freeMemory_result_battle_despawnEnemyObject call_objec
  * object's memory. Register and flag state on return is exactly what
  * object_freeMemory leaves behind; battle_runObjectTeardownByNameID's r4-r12 results are likewise
  * left in place by its wrapper, so nothing needs to be copied through here. */
-static void despawn_enemy_object(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void despawn_enemy_object(BattleObject *obj) {
     if (obj->Param1 == 0xFF) {
         BattleObject *related = G(BattleObject, obj->RelatedObject2Ptr);
         if (related != 0)
@@ -6980,12 +6978,12 @@ static void despawn_enemy_object(u32 obj_addr) {
 
     call_unpackVerActorTyAndAIIdx_800F29C_result ids =
         call_unpackVerActorTyAndAIIdx_800F29C(obj->NameID);
-    call_sub_8011044_result slot = call_sub_8011044(ids.r0, ids.r1, obj_addr);
+    call_sub_8011044_result slot = call_sub_8011044(ids.r0, ids.r1, (u32)(uintptr_t)obj);
     call_object_freeMemory_battle_despawnEnemyObject(slot.r5);
 }
 
 Next battle_despawnEnemyObject(void) {
-    despawn_enemy_object(R5);
+    despawn_enemy_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7643,15 +7641,14 @@ static inline call_spawnBattleObjectTypeFour_result call_spawnBattleObjectTypeFo
  * a link back to the parent, the parent's alliance, and the damage and chip ID
  * values left in r6/r7. Returns the new object, or 0 if none could be spawned. */
 static u32 spawn_with_parent_identity(u32 spawn_r1, u32 element, u32 spawn_r3,
-                                      u32 spawn_r4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                      u32 spawn_r4, BattleObject *parent) {
     call_spawnBattleObjectTypeFour_result spawned =
         call_spawnBattleObjectTypeFour(COPY_IDENTITY_OBJECT_ID, spawn_r1, element, spawn_r3, spawn_r4);
     u32 object = spawned.r5;
 
     if (object != 0) {
         G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+        G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
         G(BattleObject, object)->Alliance = parent->Alliance;
         G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
         ST32(object + oBattleObject_ChipID, spawned.r7);
@@ -7664,7 +7661,7 @@ static u32 spawn_with_parent_identity(u32 spawn_r1, u32 element, u32 spawn_r3,
  * r4, r6, r7 are left as the spawn leaves them; r5 is restored to the parent. */
 Next battle_copyObjectIdentityFields(void) {
     u32 parent = R5;
-    R0 = spawn_with_parent_identity(R1, R2, R3, R4, parent);
+    R0 = spawn_with_parent_identity(R1, R2, R3, R4, G(BattleObject, parent));
     R5 = parent;
     RETURN_TO_CALLER();
 }
@@ -13422,12 +13419,11 @@ typedef call_object_dispatchPhaseHandler_result PhaseHandlerRegs;
  * Note: the generated wrapper takes r5 as a parameter but passes r10 through
  * from the live register, so the adapter must not have touched R10 yet when
  * this runs — it still holds the r10 the thunk was entered with. */
-static PhaseHandlerRegs sub_80E527A_body(u32 object_addr, u32 r8, u32 r9, u32 r10,
+static PhaseHandlerRegs sub_80E527A_body(BattleObject *object, u32 r8, u32 r9, u32 r10,
                                          u32 r11, u32 r12)
 {
-    BattleObject *object = G(BattleObject, object_addr);
     PhaseHandlerRegs unchanged;
-    unchanged.r5 = object_addr;
+    unchanged.r5 = (u32)(uintptr_t)object;
     unchanged.r8 = r8;
     unchanged.r9 = r9;
     unchanged.r10 = r10;
@@ -13443,12 +13439,12 @@ static PhaseHandlerRegs sub_80E527A_body(u32 object_addr, u32 r8, u32 r9, u32 r1
     if (flags1 & 0x80010000)
         return unchanged;
 
-    return call_object_dispatchPhaseHandler(object_addr);
+    return call_object_dispatchPhaseHandler((u32)(uintptr_t)object);
 }
 
 /* battle_condDispatchRelatedPhase_80E527A(r5 = object, r10 = handler context) -> r5 r8 r9 r10 r11 r12 */
 Next battle_condDispatchRelatedPhase_80E527A(void) {
-    PhaseHandlerRegs out = sub_80E527A_body(R5, R8, R9, R10, R11, R12);
+    PhaseHandlerRegs out = sub_80E527A_body(G(BattleObject, R5), R8, R9, R10, R11, R12);
     R5 = out.r5;
     R8 = out.r8;
     R9 = out.r9;
@@ -22664,8 +22660,7 @@ typedef struct {
 
 /* Spawns the double-hero object once per battle object (PhaseInitialized gates it).
  * When Param2 is clear, the object's action is set to 0xC and its phase is reset. */
-static DblHeroSpawnPhaseResult run_dblHeroSpawnPhase(u32 obj_addr, u32 r1, u32 r2, u32 r3) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static DblHeroSpawnPhaseResult run_dblHeroSpawnPhase(BattleObject *obj, u32 r1, u32 r2, u32 r3) {
     DblHeroSpawnPhaseResult out;
     u32 param2;
 
@@ -22678,7 +22673,7 @@ static DblHeroSpawnPhaseResult run_dblHeroSpawnPhase(u32 obj_addr, u32 r1, u32 r
         BattleObject *relatedObj = G(BattleObject, obj->RelatedObject1Ptr);
         call_spawnDblHeroObject_80BD20A_result spawn =
             call_spawnDblHeroObject_80BD20A(panelX, panelY, element, z16, 0,
-                                            (u32)(uintptr_t)relatedObj, damage, obj_addr + 5);
+                                            (u32)(uintptr_t)relatedObj, damage, (u32)(uintptr_t)obj + 5);
         r1 = spawn.r1;
         r2 = spawn.r2;
         r3 = spawn.r3;
@@ -22702,7 +22697,7 @@ static DblHeroSpawnPhaseResult run_dblHeroSpawnPhase(u32 obj_addr, u32 r1, u32 r
  * The original pops r4-r7 on exit, so their entry values are restored here. */
 Next battle_dblHeroSpawnPhase(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-    DblHeroSpawnPhaseResult res = run_dblHeroSpawnPhase(r5, R1, R2, R3);
+    DblHeroSpawnPhaseResult res = run_dblHeroSpawnPhase(G(BattleObject, r5), R1, R2, R3);
     R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3;
     R4 = r4, R5 = r5, R6 = r6, R7 = r7;
     SET_FLAGS_CMP(R0, 0);

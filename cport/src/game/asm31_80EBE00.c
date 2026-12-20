@@ -10568,21 +10568,20 @@ static inline call_object_exitAttackState_result_battle_clearTempAttackObject ca
 
 /* Forget the temporary attack object a battle object was using, then leave the
  * attack state. r6 and r7 are only passed through to object_exitAttackState. */
-static void clear_temp_attack_object(u32 object_addr, u32 r6, u32 r7) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void clear_temp_attack_object(BattleObject *object, u32 r6, u32 r7) {
     object->RelatedObject1Ptr = 0;
 
     AIData *ai_data = G(AIData, object->AIDataPtr);
     ai_data->TempAttackObjectPtr = 0;
 
     /* The registers and flags it returns are this function's results as they stand. */
-    call_object_exitAttackState_battle_clearTempAttackObject(object_addr, r6, r7);
+    call_object_exitAttackState_battle_clearTempAttackObject((u32)(uintptr_t)object, r6, r7);
 }
 
 /* battle_clearTempAttackObject(r5 = battle object, r6, r7)
  * -> r0-r3, r6, r7, flags as left by object_exitAttackState */
 Next battle_clearTempAttackObject(void) {
-    clear_temp_attack_object(R5, R6, R7);
+    clear_temp_attack_object(G(BattleObject, R5), R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -107272,11 +107271,8 @@ static inline call_GetPositiveSignedRNG_result_sub_810B6F0 call_GetPositiveSigne
 /* Select difficulty (fixed or random coin-flip), then fill AIAttackVars from the
  * version-indexed damage/timing tables and arm the BattleObject extra-var flag.
  * r3 is an output: set by GetPositiveSignedRNG on the random path, unchanged otherwise. */
-static u32 configure_ai_attack(u32 mode, u32 ai_data_addr, u32 battle_obj_addr,
-                               u32 ai_attack_vars_addr, u32 r3_in) {
-    AIData *ai_data = G(AIData, ai_data_addr);
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
-    AIAttackVars *ai_attack_vars = G(AIAttackVars, ai_attack_vars_addr);
+static u32 configure_ai_attack(u32 mode, AIData *ai_data, BattleObject *battle_obj,
+                               AIAttackVars *ai_attack_vars, u32 r3_in) {
     u32 tier;
     u32 damage_table;
     u32 r3_out = r3_in;
@@ -107307,17 +107303,17 @@ static u32 configure_ai_attack(u32 mode, u32 ai_data_addr, u32 battle_obj_addr,
     ai_attack_vars->Damage = LD8(damage_table + version);
     ai_attack_vars->StepTimer = LD8(A_byte_810B74C + version);
     ai_attack_vars->AttackDuration = LD8(A_byte_810B752 + version);
-    ST16(ai_attack_vars_addr + oAIAttackVars_SubStepIndex, 0);
+    ST16((u32)(uintptr_t)ai_attack_vars + oAIAttackVars_SubStepIndex, 0);
 
     /* Signal that AI attack data is ready in the battle object's extra vars */
-    ST32(battle_obj_addr + oBattleObject_ExtraVars + 4, 1);
+    ST32((u32)(uintptr_t)battle_obj + oBattleObject_ExtraVars + 4, 1);
 
     return r3_out;
 }
 
 /* battle_configureAiAttack_810B6F0(r0 = mode, r4 = AIData*, r5 = BattleObject*, r7 = AIAttackVars*) -> r3, r7 (preserved) */
 Next battle_configureAiAttack_810B6F0(void) {
-    R3 = configure_ai_attack(R0, R4, R5, R7, R3);
+    R3 = configure_ai_attack(R0, G(AIData, R4), G(BattleObject, R5), G(AIAttackVars, R7), R3);
     RETURN_TO_CALLER();
 }
 

@@ -9150,8 +9150,7 @@ Next GetBattlePanelColumnPatternFromBattleSettings(void) {
 
 /* Zero the 16-byte state block in a battle object's AI data.
  * Returns the block's address. */
-static u32 clear_ai_state_block(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 clear_ai_state_block(BattleObject *object) {
     u32 block = object->AIDataPtr + AI_STATE_BLOCK_OFFSET;
     u32 word = block;
 
@@ -9167,7 +9166,7 @@ static u32 clear_ai_state_block(u32 object_addr) {
 
 /* battle_clearAIDataStateBlock(r5 = battle object) -> r0 = state block, r1 = 0, flags */
 Next battle_clearAIDataStateBlock(void) {
-    R0 = clear_ai_state_block(R5);
+    R0 = clear_ai_state_block(G(BattleObject, R5));
     R1 = 0;
     SET_FLAGS_ADD(R0 - AI_STATE_BLOCK_LAST_ADD, AI_STATE_BLOCK_LAST_ADD); /* C, V */
     SET_FLAGS_NZ(R1);                                                     /* N, Z */

@@ -2807,11 +2807,9 @@ typedef struct {
  * r5 is the battle state pointer; r10 the toolkit (read only). r3/r4/r6 are
  * untouched pass-throughs except when the script runner leaves new values. */
 static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r4,
-                                                  u32 battleState_addr, u32 in_r6,
-                                                  u32 toolkit_addr)
+                                                  BattleState *battleState, u32 in_r6,
+                                                  Toolkit *toolkit)
 {
-    BattleState *battleState = G(BattleState, battleState_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     DadTutStepResult out;
 
     if (battleState->SubPhaseInitFlag == 0) {
@@ -2842,7 +2840,7 @@ static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r
         out.r2 = in_r2;
         out.r3 = in_r3;
         out.r4 = in_r4;
-        out.r5 = battleState_addr;
+        out.r5 = (u32)(uintptr_t)battleState;
         out.r6 = in_r6;
         return out;
     }
@@ -2856,14 +2854,14 @@ static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r
     out.r2 = index;
     out.r3 = in_r3;
     out.r4 = in_r4;
-    out.r5 = battleState_addr;
+    out.r5 = (u32)(uintptr_t)battleState;
     out.r6 = in_r6;
     return out;
 }
 
 /* battle_dadCybeastTutStep_8009552(r5 = battle state, r10 = toolkit) -> r2 r3 r4 r5 r6 */
 Next battle_dadCybeastTutStep_8009552(void) {
-    DadTutStepResult out = dad_cybeast_tutorial_step(R2, R3, R4, R5, R6, R10);
+    DadTutStepResult out = dad_cybeast_tutorial_step(R2, R3, R4, G(BattleState, R5), R6, G(Toolkit, R10));
     R2 = out.r2;
     R3 = out.r3;
     R4 = out.r4;
@@ -6185,8 +6183,7 @@ Next sfx_playSfx0C_800A79C(void) {
 /* ── battle_countOpponentActorsWithNameIdInRange_800A7A6 ── */
 /* Count opponent actors whose NameID lies in [min_id, max_id] (inclusive, signed compare).
  * Scans the four OpponentActors slots; empty (zero) slots are skipped. */
-static u32 count_opponent_actors_in_range(u32 toolkit_addr, s32 min_id, s32 max_id) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 count_opponent_actors_in_range(Toolkit *toolkit, s32 min_id, s32 max_id) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 actors = (u32)(uintptr_t)battle_state + oBattleState_OpponentActors;
     u32 count = 0;
@@ -6206,7 +6203,7 @@ static u32 count_opponent_actors_in_range(u32 toolkit_addr, s32 min_id, s32 max_
  * The original restores r4-r7 from the stack, so they are left untouched here.
  * The loop ends with r3 = 0x10. */
 Next battle_countOpponentActorsWithNameIdInRange_800A7A6(void) {
-    R0 = count_opponent_actors_in_range(R10, (s32)R1, (s32)R2);
+    R0 = count_opponent_actors_in_range(G(Toolkit, R10), (s32)R1, (s32)R2);
     R3 = 0x10;
     RETURN_TO_CALLER();
 }

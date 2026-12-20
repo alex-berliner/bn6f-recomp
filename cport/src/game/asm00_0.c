@@ -3595,32 +3595,38 @@ Next bg_writeTileIdRow_80018E0(void) {
 
 /* ── fillOamTileStripes_8001930 ── */
 /* Writes two rows of OAM tile-pair halfwords. The top row starts at dest and the
- * bottom row sits stride bytes below it. Tile numbers count up from
+ * bottom row sits one row stride below it. Tile numbers count up from
  * tile | palette << 12 and wrap at 16 bits. The column counter is not reset
  * between row passes (as in the original), so after the first row each extra
  * pass writes only one group. The row loop repeats while the pre-decrement
  * row count is < 1 (signed), so a zero or negative count keeps writing. */
-static void fill_oam_tile_stripes(u32 dest, u32 tile, u32 palette, u32 pairs, u32 rows) {
+static void fill_oam_tile_stripes(u16 *dest, u32 tile, u32 palette, u32 pairs, u32 rows) {
+    /* Each column is a 2x2 block of consecutive tiles: a pair on top, a pair below. */
+    enum {
+        TOP_LEFT,
+        TOP_RIGHT,
+        BOTTOM_LEFT,
+        BOTTOM_RIGHT,
+        TILES_PER_COLUMN,
+        HALFWORDS_PER_COLUMN = 2,
+        BYTES_PER_COLUMN = 4
+    };
     u16 value = tile | (palette << 12);
-    s32 stride = pairs << 2;   /* byte offset from top row to bottom row */
+    s32 stride = pairs << 2;          /* byte offset from top row to bottom row */
     u32 covered = 0;                  /* bytes written so far; not reset between row passes */
     bool more_rows;
 
     do {
         do {
-            /* Plain OAM memory, no struct: each pair is two halfwords, 2 bytes apart. */
-            u32 top_left = dest;
-            u32 top_right = dest + 2;
-            u32 bottom_left = dest + stride;
-            u32 bottom_right = bottom_left + 2;
+            u16 *bottom = dest + (stride >> 1);   /* byte stride as a halfword count */
 
-            ST16(top_left, value);
-            ST16(top_right, value + 1);
-            ST16(bottom_left, value + 2);
-            ST16(bottom_right, value + 3);
-            value = value + 4;
-            dest += 4;
-            covered += 4;
+            dest[0] = value + TOP_LEFT;
+            dest[1] = value + TOP_RIGHT;
+            bottom[0] = value + BOTTOM_LEFT;
+            bottom[1] = value + BOTTOM_RIGHT;
+            value += TILES_PER_COLUMN;
+            dest += HALFWORDS_PER_COLUMN;
+            covered += BYTES_PER_COLUMN;
         } while ((s32)covered < stride);
 
         more_rows = ((s32)rows < 1);
@@ -3632,7 +3638,7 @@ static void fill_oam_tile_stripes(u32 dest, u32 tile, u32 palette, u32 pairs, u3
  * The original restores r4 (and r5-r7) from the stack before returning, so r4 is
  * unchanged on return and is not written back. */
 Next fillOamTileStripes_8001930(void) {
-    fill_oam_tile_stripes(R4, R0, R1, R2, R3);
+    fill_oam_tile_stripes(G(u16, R4), R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 

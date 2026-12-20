@@ -7578,15 +7578,14 @@ static void store_word_pair(u32 dst, u32 first_word, u32 second_word) {
  * high halfword to 0x63, divide by 10 to get tens/ones, offset each by src_base, and pack
  * into two consecutive words at dst.  Otherwise store two zeros.
  * The struct is assumed to be oBattleObject, the closest match for the panel fields. */
-static void convert_panel(u32 panel_addr_addr, u32 src_base, u32 dst) {
-    BattleObject *panel_addr = G(BattleObject, panel_addr_addr);
-    u16 flags = LD16(panel_addr_addr + oBattleObject_ContactPanelOffsetX);
+static void convert_panel(BattleObject *panel_addr, u32 src_base, u32 dst) {
+    u16 flags = LD16((u32)(uintptr_t)panel_addr + oBattleObject_ContactPanelOffsetX);
     if (flags >> 7 == 0) {
         store_word_pair(dst, 0, 0);
         return;
     }
 
-    u32 field = LD32(panel_addr_addr + oBattleObject_FuturePanelXY);
+    u32 field = LD32((u32)(uintptr_t)panel_addr + oBattleObject_FuturePanelXY);
     if ((u16)field == 0) {
         store_word_pair(dst, 0, 0);
         return;
@@ -7618,7 +7617,7 @@ void decode_panels(u32 first, u32 table_base, u32 dst,
     u32 panel = first * 0x20 + table_base;
     u32 i = 0;
     do {
-        convert_panel(panel, src_base, dst);
+        convert_panel(G(BattleObject, panel), src_base, dst);
         panel += 0x20;
         dst   += 8;
         i++;

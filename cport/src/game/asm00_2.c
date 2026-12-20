@@ -9649,41 +9649,47 @@ Next computeBeastDamageCap_801265A(void) {
 }
 
 /* ── battle_advanceInputSequenceMatch_8012792 ── */
-/* r0 = slot index or NO_SEQUENCE; r1-r3 = the last values the search worked with. */
+/* The matched slot (or NO_SEQUENCE), plus the last values the search worked with. */
 typedef struct {
     u32 slot;
-    u32 progress;   /* byte offset reached in the last sequence examined */
-    u32 sequence;   /* address of the last sequence examined */
-    u32 entry;      /* last entry read from that sequence */
+    u32 progress;           /* byte offset reached in the last sequence examined */
+    const u8 *sequence;     /* the last sequence examined */
+    u32 entry;              /* last entry read from that sequence */
 } SequenceMatch;
 
 #define NO_SEQUENCE 0xFF
 
+enum {
+    SLOT_SHIFT = 2,                 /* log2 of the size of one table slot */
+    SLOT_BYTES = sizeof(u32),       /* one sequence address in the table */
+    ENTRY_BYTES = sizeof(u16)       /* one input in a sequence */
+};
+
 /*
  * Feed one value to a set of u16 sequences, checking them from last to first.
- *   tableBytes:  size in bytes of the table of sequence pointers
- *   value:       the value to match against each sequence's next entry
- *   table:       one u32 sequence address per slot
- *   progressEnd: one past the per-slot progress bytes (byte offset into each sequence)
+ *   tableBytes:    size in bytes of the table of sequence pointers
+ *   value:         the value to match against each sequence's next entry
+ *   sequenceTable: one sequence pointer per slot
+ *   progressEnd:   one past the per-slot progress bytes (byte offset into each sequence)
  * Stops at the first slot whose sequence is finished and reports its index.
  * match->progress/sequence/entry are left as passed in if the table is empty.
  */
-static void advance_input_sequences(u32 tableBytes, u32 value, u32 table, u32 progressEnd,
-                                    SequenceMatch *match) {
+static void advance_input_sequences(u32 tableBytes, u32 value, const u8 *const *sequenceTable,
+                                    u8 *progressEnd, SequenceMatch *match) {
     u32 tableOffset = tableBytes;
-    u32 progressAddr = progressEnd;
+    u8 *slotProgress = progressEnd;
 
     for (;;) {
-        tableOffset -= 4;
+        tableOffset -= SLOT_BYTES;
         if ((s32)tableOffset < 0) {
             match->slot = NO_SEQUENCE;
             return;
         }
-        progressAddr -= 1;
+        slotProgress--;
 
-        match->sequence = LD32(table + tableOffset);
-        match->progress = LD8(progressAddr);
-        match->entry = LD16(match->sequence + match->progress);
+        match->sequence = sequenceTable[tableOffset >> SLOT_SHIFT];
+        match->progress = *slotProgress;
+        match->entry = *(const u16 *)&match->sequence[match->progress];
 
         /* Already at the terminator: this sequence counts as finished */
         if (match->entry == 0)
@@ -9693,26 +9699,26 @@ static void advance_input_sequences(u32 tableBytes, u32 value, u32 table, u32 pr
             continue;
 
         /* Matched: step to the next entry and remember it */
-        match->progress += 2;
-        ST8(progressAddr, match->progress);
+        match->progress += ENTRY_BYTES;
+        *slotProgress = match->progress;
 
         /* The sequence is finished when the following word is zero */
-        match->entry = LD32(match->sequence + match->progress);
+        match->entry = *(const u32 *)&match->sequence[match->progress];
         if (match->entry == 0)
             break;
     }
 
-    match->slot = tableOffset >> 2;
+    match->slot = tableOffset >> SLOT_SHIFT;
 }
 
 /* battle_advanceInputSequenceMatch_8012792(r0 = table size in bytes, r1 = value, r2 = sequence table,
  *             r3 = end of progress bytes) -> r0 = finished slot or 0xFF */
 Next battle_advanceInputSequenceMatch_8012792(void) {
-    SequenceMatch match = { R0, R1, R2, R3 };
-    advance_input_sequences(R0, R1, R2, R3, &match);
+    SequenceMatch match = { R0, R1, G(u8, R2), R3 };
+    advance_input_sequences(R0, R1, G(const u8 *, R2), G(u8, R3), &match);
     R0 = match.slot;
     R1 = match.progress;
-    R2 = match.sequence;
+    R2 = (u32)(uintptr_t)match.sequence;
     R3 = match.entry;
     RETURN_TO_CALLER();
 }

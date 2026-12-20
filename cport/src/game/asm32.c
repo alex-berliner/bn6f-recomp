@@ -3422,16 +3422,15 @@ static inline call_battle_statusListReleaseSlot_801DD34_result call_battle_statu
 /* Set the object's third extra-var word, run battle_statusListReleaseSlot_801DD34 on it, then restart its
  * phase state machine (current phase and "initialized" byte both back to 0).
  * The r1/r3 results callers see are the ones battle_statusListReleaseSlot_801DD34 leaves behind. */
-static void clear_record_and_reset_phase(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    ST32(battle_object_addr + (oBattleObject_ExtraVars + 8), 1);
-    call_battle_statusListReleaseSlot_801DD34(battle_object_addr);
+static void clear_record_and_reset_phase(BattleObject *battle_object) {
+    ST32((u32)(uintptr_t)battle_object + (oBattleObject_ExtraVars + 8), 1);
+    call_battle_statusListReleaseSlot_801DD34((u32)(uintptr_t)battle_object);
     battle_object->CurPhaseAndPhaseInitialized = 0;
 }
 
 /* battle_clearRecordAndResetPhase(r5 = battle object) -> r1, r3 (from battle_statusListReleaseSlot_801DD34) */
 Next battle_clearRecordAndResetPhase(void) {
-    clear_record_and_reset_phase(R5);
+    clear_record_and_reset_phase(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7962,16 +7961,15 @@ static inline call_battle_ResetObjectTimerTo8_80C4072_result call_battle_ResetOb
 /* battle_clearExtraVarsTimers: clears ExtraVars+8. If ExtraVars+0xC holds a timer
  * pointer, resets that timer to 8 and clears the pointer.
  * Returns r1: the entry value if no timer was reset, else the callee's r1. */
-static u32 clear_extra_vars_timers(u32 battle_object_addr, u32 r1_in) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    ST32(battle_object_addr + (oBattleObject_ExtraVars + 8), 0);
+static u32 clear_extra_vars_timers(BattleObject *battle_object, u32 r1_in) {
+    ST32((u32)(uintptr_t)battle_object + (oBattleObject_ExtraVars + 8), 0);
 
-    u32 timer = LD32(battle_object_addr + (oBattleObject_ExtraVars + 0xC));
+    u32 timer = LD32((u32)(uintptr_t)battle_object + (oBattleObject_ExtraVars + 0xC));
     if (timer == NULL)
         return r1_in;
 
     u32 r1 = call_battle_ResetObjectTimerTo8_80C4072_battle_clearExtraVarsTimers(timer).r1;
-    ST32(battle_object_addr + (oBattleObject_ExtraVars + 0xC), 0);
+    ST32((u32)(uintptr_t)battle_object + (oBattleObject_ExtraVars + 0xC), 0);
     return r1;
 }
 
@@ -7980,7 +7978,7 @@ static u32 clear_extra_vars_timers(u32 battle_object_addr, u32 r1_in) {
  * The reset path's MOV leaves C/V as the callee left them, but the typed wrapper
  * does not return those flags, so C/V here are only exact on the early-exit path. */
 Next battle_clearExtraVarsTimers(void) {
-    R1 = clear_extra_vars_timers(R5, R1);
+    R1 = clear_extra_vars_timers(G(BattleObject, R5), R1);
     R0 = 0;
     SET_FLAGS_CMP(0, 0);
     RETURN_TO_CALLER();

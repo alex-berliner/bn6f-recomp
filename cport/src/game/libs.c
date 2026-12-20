@@ -3546,8 +3546,14 @@ Next sound_tickAllMusicPlayers_814EA58(void) {
 /* Tag word in the object's Coords slot (+0x34) that identifies the object type this routine patches. */
 #define SHADOW_OBJECT_TAG 0x68736D53u
 
+/* Active state written to NameID when the object is patched. */
+#define TAGGED_SEQUENCE_ACTIVE_NAME_ID 2
+
+/* Mask that clears bit 31; also the value reported on the tagged path. */
+#define CLEAR_SIGN_BIT_MASK 0x7FFFFFFFu
+
 /* Values the typed routine hands back to the adapter: the value to report,
- * the object pointer, and the tag word read from the object. */
+ * the object address, and the tag word read from the object. */
 typedef struct {
     u32 reported_value;
     u32 object;
@@ -3555,12 +3561,13 @@ typedef struct {
 } TaggedStepResult;
 
 /* If the object carries the expected tag, store the 16-bit value into its MaxHP and HP fields,
- * set its NameID field to 2, and clear bit 31 of its Params word. Otherwise leave the object untouched.
- * On the tagged path the reported value is the 0x7FFFFFFF mask. */
-static TaggedStepResult reset_tagged_sequence_step(u32 object_addr, u32 value) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * set its NameID field to the active state, and clear bit 31 of its Params word. Otherwise leave the object untouched.
+ * On the tagged path the reported value is the CLEAR_SIGN_BIT_MASK value.
+ * The tag is a 32-bit read that starts at the 16-bit Coords member, so it is read through a
+ * u32 view of that member (the same 4-byte access the original's LD32 makes). */
+static TaggedStepResult reset_tagged_sequence_step(BattleObject *object, u32 object_addr, u32 value) {
     TaggedStepResult result;
-    u32 tag = LD32(object_addr + oBattleObject_Coords);   /* object type tag */
+    u32 tag = *(volatile u32 *)&object->Coords;   /* object type tag, 32-bit read */
     u16 value16 = value;
 
     result.reported_value = value16;
@@ -3568,18 +3575,18 @@ static TaggedStepResult reset_tagged_sequence_step(u32 object_addr, u32 value) {
     result.tag = tag;
 
     if (tag == SHADOW_OBJECT_TAG) {
-        object->MaxHP = value16;   /* new max value */
-        object->HP = value16;      /* new current value */
-        object->NameID = 2;        /* active state */
-        object->Params = object->Params & 0x7FFFFFFFu;   /* clear bit 31 */
-        result.reported_value = 0x7FFFFFFFu;
+        object->MaxHP = value16;                                  /* new max value */
+        object->HP = value16;                                     /* new current value */
+        object->NameID = TAGGED_SEQUENCE_ACTIVE_NAME_ID;          /* active state */
+        object->Params = object->Params & CLEAR_SIGN_BIT_MASK;    /* clear bit 31 */
+        result.reported_value = CLEAR_SIGN_BIT_MASK;
     }
     return result;
 }
 
 /* sub_814EAF0(r0 = object, r1 = 16-bit value) -> r1, r2, r3 */
 Next sub_814EAF0(void) {
-    TaggedStepResult result = reset_tagged_sequence_step(R0, R1);
+    TaggedStepResult result = reset_tagged_sequence_step(G(BattleObject, R0), R0, R1);
     R1 = result.reported_value;
     R2 = result.object;
     R3 = result.tag;
