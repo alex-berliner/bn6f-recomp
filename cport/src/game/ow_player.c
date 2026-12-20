@@ -2404,8 +2404,7 @@ static MovingCheck check_axis(u32 cur, u32 next) {
  * moving while any of its X/Y/Z coordinates differs from the "next" coordinate
  * it is heading toward. Checks stop at the first axis that differs, so later
  * axes are not read in that case. */
-static MovingCheck owPlayer_checkMoving(u32 player_addr) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+static MovingCheck owPlayer_checkMoving(OWPlayerObject *player) {
     MovingCheck check = check_axis(player->X,
                                    player->NextX);
     if (check.moving)
@@ -2424,7 +2423,7 @@ static MovingCheck owPlayer_checkMoving(u32 player_addr) {
  * The last compared pair is left in the output registers, and the condition
  * flags are set as the final CMP of that pair. */
 Next owPlayer_isMoving_809DFA0(void) {
-    MovingCheck check = owPlayer_checkMoving(R5);
+    MovingCheck check = owPlayer_checkMoving(G(OWPlayerObject, R5));
     R0 = check.moving;
     R1 = check.lastCur;
     R2 = check.lastNext;

@@ -5510,8 +5510,7 @@ typedef struct {
 
 /* Battle object phase: wait 60 frames, then switch to the next action
  * and reset the phase state. */
-static WaitResult_battle_objectPhaseWait60Frames wait_60_frames(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static WaitResult_battle_objectPhaseWait60Frames wait_60_frames(BattleObject *object) {
     WaitResult_battle_objectPhaseWait60Frames result;
     u32 remaining;
 
@@ -5537,7 +5536,7 @@ static WaitResult_battle_objectPhaseWait60Frames wait_60_frames(u32 object_addr)
 
 /* battle_objectPhaseWait60Frames(r5 = battle object) -> r0, flags */
 Next battle_objectPhaseWait60Frames(void) {
-    WaitResult_battle_objectPhaseWait60Frames result = wait_60_frames(R5);
+    WaitResult_battle_objectPhaseWait60Frames result = wait_60_frames(G(BattleObject, R5));
     R0 = result.remainingFrames;
     SET_FLAGS_CMP(result.timerBefore, 1); /* C and V from the timer decrement */
     SET_FLAGS_NZ(result.remainingFrames); /* N and Z always match r0 */
@@ -10585,8 +10584,7 @@ typedef struct {
 
 /* Battle object phase: wait while the timer counts down from 90, then switch
  * to the next action and reset the phase state. */
-static Wait90Result object_phase_wait90(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static Wait90Result object_phase_wait90(BattleObject *object) {
     Wait90Result result;
 
     if (object->PhaseInitialized == 0) {
@@ -10608,7 +10606,7 @@ static Wait90Result object_phase_wait90(u32 object_addr) {
 
 /* battle_objectPhaseWait90(r5 = battle object) -> r0, flags */
 Next battle_objectPhaseWait90(void) {
-    Wait90Result result = object_phase_wait90(R5);
+    Wait90Result result = object_phase_wait90(G(BattleObject, R5));
     R0 = result.newTimer;
     SET_FLAGS_CMP(result.oldTimer, 1); /* C and V come from the timer decrement */
     SET_FLAGS_NZ(R0);                  /* N and Z match r0 on both paths */
@@ -26923,8 +26921,7 @@ typedef struct {
 } BeastOutTransformResult;
 
 /* Main path, taken once when CurPhase is 0. Returns r2 as the last call leaves it. */
-static u32 begin_beast_out(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 begin_beast_out(BattleObject *obj) {
     BattleObject *related;
     u32 saved_r1, saved_r2, saved_r3;   /* words the original pushes from related+0x34 */
     u32 arm_x, arm_y, missing, stat, gb, phase, stats;
@@ -26996,8 +26993,7 @@ static u32 begin_beast_out(u32 obj_addr) {
 
 /* Timer step shared by both paths: cue at timer 0x1C, count down, and when it
  * runs out, reset the action and phase. */
-static BeastOutTransformResult tick_beast_out_timer(u32 obj_addr, u32 r2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static BeastOutTransformResult tick_beast_out_timer(BattleObject *obj, u32 r2) {
     BeastOutTransformResult res;
     u32 timer;
     u32 next;
@@ -27027,17 +27023,16 @@ static BeastOutTransformResult tick_beast_out_timer(u32 obj_addr, u32 r2) {
     return res;
 }
 
-static BeastOutTransformResult beast_out_transform_action(u32 obj_addr, u32 r2, u32 r4, u32 r6, u32 r7) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static BeastOutTransformResult beast_out_transform_action(BattleObject *obj, u32 r2, u32 r4, u32 r6, u32 r7) {
     BeastOutTransformResult res;
 
     /* A fresh start only happens in phase 0; otherwise r2 is the entry value */
     if (obj->CurPhase == 0)
-        r2 = begin_beast_out(obj_addr);
+        r2 = begin_beast_out(obj);
 
-    res = tick_beast_out_timer(obj_addr, r2);
+    res = tick_beast_out_timer(obj, r2);
     res.r4 = r4;
-    res.r5 = obj_addr;
+    res.r5 = (u32)(uintptr_t)obj;
     res.r6 = r6;
     res.r7 = r7;
     return res;
@@ -27045,7 +27040,7 @@ static BeastOutTransformResult beast_out_transform_action(u32 obj_addr, u32 r2, 
 
 /* battle_beastOutTransformAction(r2 = r2, r5 = object, r10 = toolkit) */
 Next battle_beastOutTransformAction(void) {
-    BeastOutTransformResult res = beast_out_transform_action(R5, R2, R4, R6, R7);
+    BeastOutTransformResult res = beast_out_transform_action(G(BattleObject, R5), R2, R4, R6, R7);
     R0 = res.r0;
     R4 = res.r4;
     R5 = res.r5;

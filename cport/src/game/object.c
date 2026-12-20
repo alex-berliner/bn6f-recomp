@@ -5167,8 +5167,7 @@ static inline void call_battle_clearImpactSlot_battle_applyHPRecovery(u32 r0) {
  * If `can_be_countered` and the opposing side has AntiRecovery set, the heal is
  * turned into an attack on the healer instead. Returns true if it was countered.
  * `r4` is the caller's r4, which is handed on to the attack. */
-static bool apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static bool apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, BattleObject *object) {
     if (can_be_countered != 0) {
         u32 opponent = object->Alliance ^ 1;
         call_getTable2036720EntryFields_802CE78_result_battle_applyHPRecovery trap =
@@ -5182,7 +5181,7 @@ static bool apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, u32 obje
                 0,
                 trap.r3,
                 r4,
-                object_addr,
+                (u32)(uintptr_t)object,
                 amount + ANTI_RECOVERY_FLAGS,
                 trap.r0);
 
@@ -5196,10 +5195,10 @@ static bool apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, u32 obje
     }
 
     /* normal recovery: add the HP and show the effect at the object's position */
-    call_object_addHP_battle_applyHPRecovery(amount, object_addr);
-    call_spawn_t1_0x0_EffectObject_battle_applyHPRecovery(LD32(object_addr + OBJECT_POSITION),
-                                   LD32(object_addr + OBJECT_POSITION + 4),
-                                   LD32(object_addr + OBJECT_POSITION + 8),
+    call_object_addHP_battle_applyHPRecovery(amount, (u32)(uintptr_t)object);
+    call_spawn_t1_0x0_EffectObject_battle_applyHPRecovery(LD32((u32)(uintptr_t)object + OBJECT_POSITION),
+                                   LD32((u32)(uintptr_t)object + OBJECT_POSITION + 4),
+                                   LD32((u32)(uintptr_t)object + OBJECT_POSITION + 8),
                                    RECOVERY_EFFECT_ID);
     return false;
 }
@@ -5207,7 +5206,7 @@ static bool apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, u32 obje
 /* battle_applyHPRecovery(r0 = amount, r1 = can be countered, r5 = battle object) -> r0 = countered */
 Next battle_applyHPRecovery(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R0 = apply_hp_recovery(R0, R1, R4, R5);
+    R0 = apply_hp_recovery(R0, R1, R4, G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;

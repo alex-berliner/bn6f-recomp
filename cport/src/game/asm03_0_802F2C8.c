@@ -620,13 +620,12 @@ Next camera_LoadPositionFromSource_8030126(void) {
 
 /* ── camera_applyDeltaToRenderInfoScroll_8030136 ── */
 /* Shift the BG scroll by how far the camera moved since the last frame.
- * camera: the camera struct. The battle toolkit is A_eToolkit. */
-static void camera_apply_delta_to_render_info_scroll(u32 camera_addr) {
-    Camera *camera = G(Camera, camera_addr);
+ * camera: the camera struct. The render info is the one the battle toolkit points to. */
+static void camera_apply_delta_to_render_info_scroll(Camera *camera) {
     u32 delta_x = camera->ScrollX - camera->SavedScrollX;
     u32 delta_y = camera->CameraYInt - camera->SavedCameraYInt;
 
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     /* Add the camera movement to the current background scroll (16-bit wrap). */
     u16 scroll_x = render_info->BGScrollXOffset + delta_x;
@@ -644,7 +643,7 @@ static void camera_apply_delta_to_render_info_scroll(u32 camera_addr) {
  *   outputs: -
  *   clobbers: nz c v r0 r1 r2 r4 r6 r7 */
 Next camera_applyDeltaToRenderInfoScroll_8030136(void) {
-    camera_apply_delta_to_render_info_scroll(R5);
+    camera_apply_delta_to_render_info_scroll(G(Camera, R5));
     RETURN_TO_CALLER();
 }
 

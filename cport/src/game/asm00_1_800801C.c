@@ -1202,8 +1202,7 @@ static inline call_eStruct200A008_setUnk02_result call_eStruct200A008_setUnk02(u
  * it reaches zero it raises the battle-end flag on the object (state byte 4
  * slot), tells the game state that the battle end substate has begun, and
  * clears the toolkit's unk02 flag. */
-static void battle_battleEndDelayStep_impl(u32 battleObj, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void battle_battleEndDelayStep_impl(u32 battleObj, Toolkit *toolkit) {
     /* First entry: initialize the countdown (30 frames) and enter state 4. */
     if (LD8(battleObj + 3) == 0) {
         ST16(battleObj + 8, 30);
@@ -1228,7 +1227,7 @@ static void battle_battleEndDelayStep_impl(u32 battleObj, u32 toolkit_addr) {
 }
 
 Next battle_battleEndDelayStep(void) {
-    battle_battleEndDelayStep_impl(R5, R10);
+    battle_battleEndDelayStep_impl(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3440,6 +3439,11 @@ Next battle_state4WaitLinkReady(void) {
 #define SUBPHASE_STARTED   4
 #define NEXT_BATTLE_PHASE  8
 
+/* Operands of an addition that sets C and V to the wanted values. */
+#define FLAG_ADD_TOP_BIT       0x80000000u   /* only the sign bit set */
+#define FLAG_ADD_ALL_BITS      0xFFFFFFFFu   /* all bits set: adding 1 carries out */
+#define FLAG_ADD_ALL_BUT_TOP   0x7FFFFFFFu   /* largest positive s32: adding 1 overflows */
+
 typedef struct {
     u32 lastValue;       /* last value handled; N and Z follow it */
     u32 flagAddLhs;      /* an addition of these two yields the final C and V */
@@ -3452,13 +3456,13 @@ static PhaseWaitResult phase_wait_result(u32 value, bool carry, bool overflow) {
 
     result.lastValue = value;
     if (carry && overflow) {
-        result.flagAddLhs = 0x80000000;
-        result.flagAddRhs = 0x80000000;
+        result.flagAddLhs = FLAG_ADD_TOP_BIT;
+        result.flagAddRhs = FLAG_ADD_TOP_BIT;
     } else if (carry) {
-        result.flagAddLhs = 0xFFFFFFFF;
+        result.flagAddLhs = FLAG_ADD_ALL_BITS;
         result.flagAddRhs = 1;
     } else if (overflow) {
-        result.flagAddLhs = 0x7FFFFFFF;
+        result.flagAddLhs = FLAG_ADD_ALL_BUT_TOP;
         result.flagAddRhs = 1;
     } else {
         result.flagAddLhs = 0;
@@ -3469,8 +3473,7 @@ static PhaseWaitResult phase_wait_result(u32 value, bool carry, bool overflow) {
 
 /* Battle phase: wait 10 frames, then switch to battle phase 8.
  * carry/overflow are the incoming flags, which the setup frame leaves alone. */
-static PhaseWaitResult wait_then_set_phase8(u32 battleState_addr, bool carry, bool overflow) {
-    BattleState *battleState = G(BattleState, battleState_addr);
+static PhaseWaitResult wait_then_set_phase8(BattleState *battleState, bool carry, bool overflow) {
     u32 timer;
 
     /* First frame: start the countdown. */
@@ -3495,7 +3498,7 @@ static PhaseWaitResult wait_then_set_phase8(u32 battleState_addr, bool carry, bo
 
 /* battle_phaseWait10framesThenSetPhase8(r5 = battle state) -> r0, nz, c, v */
 Next battle_phaseWait10framesThenSetPhase8(void) {
-    PhaseWaitResult result = wait_then_set_phase8(R5, CARRY_FLAG(), OVERFLOW_FLAG());
+    PhaseWaitResult result = wait_then_set_phase8(G(BattleState, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.lastValue;
     SET_FLAGS_ADD(result.flagAddLhs, result.flagAddRhs);
     SET_FLAGS_NZ(result.lastValue);

@@ -9892,19 +9892,18 @@ static inline call_GetPositiveSignedRNG_result_battle_applyGuardStatus call_GetP
  * Returns the stored roll. Flags: n/z come from the masked roll (the final
  * `ands`); c/v stay as GetPositiveSignedRNG left them, since `ands`
  * preserves them. */
-static u32 apply_guard_status(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_setFlag1_battle_applyGuardStatus(OBJECT_FLAGS_GUARD, object_addr);
-    call_object_setFlag1_battle_applyGuardStatus(OBJECT_FLAGS_CANNOT_SLIDE, object_addr);
+static u32 apply_guard_status(BattleObject *object) {
+    call_object_setFlag1_battle_applyGuardStatus(OBJECT_FLAGS_GUARD, (u32)(uintptr_t)object);
+    call_object_setFlag1_battle_applyGuardStatus(OBJECT_FLAGS_CANNOT_SLIDE, (u32)(uintptr_t)object);
 
     u32 roll = call_GetPositiveSignedRNG_battle_applyGuardStatus().r0 & 3;
-    ST32(object_addr + oBattleObject_ExtraVars + 8, roll);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 8, roll);
     return roll;
 }
 
 /* battle_applyGuardStatus(r5 = object) -> r0 = roll (0..3), r1 = 3, nz c v */
 Next battle_applyGuardStatus(void) {
-    u32 roll = apply_guard_status(R5);
+    u32 roll = apply_guard_status(G(BattleObject, R5));
 
     R0 = roll;
     R1 = 3;                       /* the and-mask the original leaves in r1 */

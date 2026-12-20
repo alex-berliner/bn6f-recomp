@@ -3367,8 +3367,7 @@ typedef struct {
     u32 table_offset; /* byte offset of the row in the pointer table (row * 4) */
 } BeastOutMapEntry;
 
-static BeastOutMapEntry beast_out_get_map_entry(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static BeastOutMapEntry beast_out_get_map_entry(BattleObject *object) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     u32 row;
 
@@ -3389,7 +3388,7 @@ static BeastOutMapEntry beast_out_get_map_entry(u32 object_addr) {
 }
 
 Next battle_beastOutGetMapEntry(void) {
-    BeastOutMapEntry e = beast_out_get_map_entry(R5);
+    BeastOutMapEntry e = beast_out_get_map_entry(G(BattleObject, R5));
     R0 = e.entry;
     R2 = e.table_offset;
     RETURN_TO_CALLER();

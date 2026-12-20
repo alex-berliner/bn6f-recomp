@@ -6043,7 +6043,10 @@ Next chatbox_80427B4(void) {
 
 /* ── chatbox_80427E4 ── */
 /* Chatbox step: reads the pending request index, maps it through the lookup table,
- * stores (lookup + 1) in the chatbox text parameter, and advances the text cursor by 2 bytes. */
+ * stores (lookup + 1) in the chatbox text parameter, and advances the text cursor. */
+
+/* Bytes the text cursor advances per step. */
+enum { TEXT_CURSOR_STEP_BYTES = 2 };
 
 typedef struct {
     u32 success;        /* 1 when the step completed */
@@ -6051,28 +6054,25 @@ typedef struct {
     u32 next_text_pos;  /* text cursor after the step */
 } ChatboxStepResult;
 
-static ChatboxStepResult chatbox_step_chatbox_80427E4(u32 chatbox_addr, u32 text_pos) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+static ChatboxStepResult chatbox_step_chatbox_80427E4(Chatbox *chatbox, u32 text_pos) {
     ChatboxStepResult result;
 
-    /* Read the request index from the BBS GUI request block, then map it through the table.
-     * The request block's struct is not named in this part; the offset name below is the
-     * bn6f field at the same offset (0xF) and may need correcting. */
-    u8 req_index = LD8(A_eReqBBSGui + oChatbox_BoxGfxLoadState_0F);
-    u8 mapped = LD8(A_byte_813F380 + req_index);
+    /* Read the pending request index from the BBS GUI request block, then map it through the table. */
+    u8 req_index = eReqBBSGui.Unk_0F;
+    u8 mapped = byte_813F380[req_index];
 
     /* Store the mapped value plus one into the chatbox text parameter. */
     chatbox->TextParam1 = mapped + 1;
 
     result.success = 1;
-    result.store_offset = oChatbox_TextParam1;
-    result.next_text_pos = text_pos + 2;  /* the text cursor moves past two bytes */
+    result.store_offset = offsetof(Chatbox, TextParam1);
+    result.next_text_pos = text_pos + TEXT_CURSOR_STEP_BYTES;
     return result;
 }
 
 /* Adapter: the chatbox and text position come from the guest registers; the results go back to them. */
 Next chatbox_80427E4(void) {
-    ChatboxStepResult res = chatbox_step_chatbox_80427E4(R5, R4);
+    ChatboxStepResult res = chatbox_step_chatbox_80427E4(G(Chatbox, R5), R4);
     R0 = res.success;
     R2 = res.store_offset;
     R4 = res.next_text_pos;

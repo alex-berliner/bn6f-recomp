@@ -10330,52 +10330,56 @@ Next battle_scanChipSeq_80295C8(void) {
 }
 
 /* ── matchHalfwordPatternEntry_802961A ── */
-/* Result of matchHalfwordPatternEntry_802961A: r0 = status/value, r1 = tag. */
+/* Positions, in halfwords, within a pattern record. */
+enum {
+    RECORD_VALUE_INDEX = 1,   /* the value the record yields on a full match */
+    RECORD_PATTERN_INDEX = 2  /* first halfword of the pattern to compare */
+};
+
+/* Outcome of comparing a buffer run against a pattern record. */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 value;   /* the record's value on a full match, else 0 */
+    u32 detail;  /* the run's offset on a full match, else the record halfword that differed */
 } HalfwordMatchResult;
 
-/* Compares `count` halfwords of the pattern (at pattern_base + pattern_offset)
- * against the entry's table (starting 4 bytes into the entry).
- * On a full match, returns the entry's halfword at +2 and pattern_offset.
- * On a mismatch, returns 0 and the table halfword that failed to match. */
-static HalfwordMatchResult match_halfword_pattern_entry(u32 count, u32 entry,
-                                                        u32 pattern_base,
-                                                        u32 pattern_offset) {
+/* Compares `count` halfwords of the buffer run (found `run_offset` bytes into
+ * the buffer) against the record's pattern. */
+static HalfwordMatchResult match_halfword_pattern_entry(u32 count, const u16 *record,
+                                                        const u16 *run,
+                                                        u32 run_offset) {
     HalfwordMatchResult result;
-    u32 pattern_ptr = pattern_base + pattern_offset;
-    u32 table_ptr = entry + 4;
+    const u16 *expected = &record[RECORD_PATTERN_INDEX];
     u32 remaining = count;
 
-    /* The original loop runs at least once and wraps on a zero count,
-     * so this is a do/while that tests the decremented count. */
+    /* The loop runs at least once and wraps on a zero count,
+     * so it tests the decremented count. */
     do {
-        u32 pattern_hw = LD16(pattern_ptr);
-        u32 table_hw = LD16(table_ptr);
+        u32 actual_halfword = *run;
+        u32 expected_halfword = *expected;
 
-        if (pattern_hw != table_hw) {
-            result.r0 = 0;
-            result.r1 = table_hw;
+        if (actual_halfword != expected_halfword) {
+            result.value = 0;
+            result.detail = expected_halfword;
             return result;
         }
 
-        table_ptr += 2;
-        pattern_ptr += 2;
+        expected++;
+        run++;
         remaining--;
     } while (remaining != 0);
 
-    result.r0 = LD16(entry + 2);
-    result.r1 = pattern_offset;
+    result.value = record[RECORD_VALUE_INDEX];
+    result.detail = run_offset;
     return result;
 }
 
-/* matchHalfwordPatternEntry_802961A(r2 = count, r3 = entry, r6 = pattern offset,
- * r7 = pattern base) -> r0, r1. r2, r4 and r7 are restored on return. */
+/* matchHalfwordPatternEntry_802961A(r2 = count, r3 = record, r6 = run offset,
+ * r7 = buffer base) -> r0, r1. r2, r4 and r7 are restored on return. */
 Next matchHalfwordPatternEntry_802961A(void) {
-    HalfwordMatchResult match = match_halfword_pattern_entry(R2, R3, R7, R6);
-    R0 = match.r0;
-    R1 = match.r1;
+    HalfwordMatchResult match =
+        match_halfword_pattern_entry(R2, G(u16, R3), G(u16, R7 + R6), R6);
+    R0 = match.value;
+    R1 = match.detail;
     RETURN_TO_CALLER();
 }
 

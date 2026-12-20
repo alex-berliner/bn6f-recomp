@@ -9660,28 +9660,31 @@ Next submenu_rebuildKeyItemList(void) {
 
 /* ── navicust_findSlotIndexByKey_8135DF8 ── */
 /* navicust_findSlotIndexByKey_8135DF8: 08135DF8-08135E18 THUMB, bn6f asm36.s:12529
- * Looks up the caller's id (r0) in the 4-byte-stride table at word_201DA80.
- * Compares the 16-bit key at each entry against id + 0x90 and returns the
- * index of the first match (0..0xBC), or 0 if no entry matches.
- *   inputs:  r0 lr
- *   outputs: r0
- *   clobbers (unused by callers): nz c v r1 r2 r4 r6
- *   preserved: - */
+ * Looks up the caller's id in the table word_201DA80.
+ * Adds SLOT_KEY_BIAS to the id to form a key, then compares it with the
+ * 16-bit key at each entry. Returns the index of the first match (0..0xBC),
+ * or 0 if no entry matches.
+ * Entries are 4 bytes apart and each key is a halfword, so entry i's key is
+ * word_201DA80[i * SLOT_TABLE_STRIDE_HALFWORDS].
+ * The scan runs to index 0xBC, past the 80 halfwords the table declares;
+ * those reads are kept as the original makes them.
+ */
 
-#define SLOT_KEY_OFFSET       0x90
-#define SLOT_TABLE_STRIDE     4
-#define SLOT_TABLE_LAST_INDEX 0xBC
+/* Added to the caller's id to form the key. This is a value added to an id,
+ * not a struct field offset. */
+#define SLOT_KEY_BIAS              0x90
+#define SLOT_TABLE_LAST_INDEX      0xBC
+/* Halfwords per 4-byte entry: the key sits at the start of each entry. */
+#define SLOT_TABLE_STRIDE_HALFWORDS 2
 
 /* Scan entries 0..SLOT_TABLE_LAST_INDEX for a key match. */
 u32 find_slot_index(u32 id) {
-    u32 key = id + SLOT_KEY_OFFSET;
-    u32 entry = A_word_201DA80;
+    u32 key = id + SLOT_KEY_BIAS;
     u32 index;
 
     for (index = 0; index <= SLOT_TABLE_LAST_INDEX; index++) {
-        if (key == LD16(entry))
+        if (key == word_201DA80[index * SLOT_TABLE_STRIDE_HALFWORDS])
             return index;
-        entry += SLOT_TABLE_STRIDE;
     }
     return 0;
 }
@@ -12430,8 +12433,7 @@ static inline call_battle_beastOutReapplyCrossLevels_result_battle_beastOutTimer
  * the closing sequence runs; otherwise the cross-level reapply step runs. */
 
 /* Zero the four bytes of the beast-out overlay block. */
-static void clear_beast_out_overlay(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void clear_beast_out_overlay(Toolkit *toolkit) {
     S2009740 *overlay = G(S2009740, toolkit->Unk2009740_Ptr);
     overlay->Unk_00 = 0;
     overlay->Unk_02 = 0;
@@ -12440,16 +12442,14 @@ static void clear_beast_out_overlay(u32 toolkit_addr) {
 }
 
 /* Clear the two 16-bit render offsets in the render info block. */
-static void clear_render_offsets(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void clear_render_offsets(Toolkit *toolkit) {
     RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
     renderInfo->BG2ScrollX = 0;
     renderInfo->BG3ScrollY = 0;
 }
 
 /* Set the three fade bytes used for the beast-out effect. */
-static void set_beast_out_fade_bytes(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void set_beast_out_fade_bytes(Toolkit *toolkit) {
     S200F3A0 *fade = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
     fade->Unk_09 = 0x2F;
     fade->Unk_0a = 0x3F;
@@ -12458,7 +12458,7 @@ static void set_beast_out_fade_bytes(u32 toolkit_addr) {
 
 /* Timer expired: play the closing sequence and reset the beast-out display.
  * Returns the beast object pointer as the last closing call left it. */
-static u32 finish_beast_out(u32 beast, u32 toolkit) {
+static u32 finish_beast_out(u32 beast, Toolkit *toolkit) {
     ST8(beast + 3, 0x28);
     ST8(beast + 0x12, 0);
     clear_beast_out_overlay(toolkit);
@@ -12472,8 +12472,7 @@ static u32 finish_beast_out(u32 beast, u32 toolkit) {
 }
 
 /* Count the beast-out timer down by one frame and return the beast object pointer. */
-static u32 beast_out_timer_tick(u32 beast, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 beast_out_timer_tick(u32 beast, Toolkit *toolkit) {
     S2009740 *overlay = G(S2009740, toolkit->Unk2009740_Ptr);
     u8 timer = LD8(beast + 0x12);
     overlay->Unk_02 = timer >> 2;
@@ -12481,7 +12480,7 @@ static u32 beast_out_timer_tick(u32 beast, u32 toolkit_addr) {
         ST8(beast + 0x12, timer - 1);
         beast = call_battle_beastOutReapplyCrossLevels_battle_beastOutTimerTick(3, beast).r5;
     } else {
-        beast = finish_beast_out(beast, toolkit_addr);
+        beast = finish_beast_out(beast, toolkit);
     }
     ST8(beast + 0x13, 0);
     return beast;
@@ -12489,7 +12488,7 @@ static u32 beast_out_timer_tick(u32 beast, u32 toolkit_addr) {
 
 /* battle_beastOutTimerTick: r5 = beast object, r10 = toolkit. Returns r5. */
 Next battle_beastOutTimerTick(void) {
-    R5 = beast_out_timer_tick(R5, R10);
+    R5 = beast_out_timer_tick(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

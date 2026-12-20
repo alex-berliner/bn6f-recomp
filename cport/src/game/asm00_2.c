@@ -4850,9 +4850,8 @@ typedef struct {
  * r4, r6 and r7 are restored from the original's stack, so they come back as
  * passed in. r3 is returned as passed in on the early-out paths. */
 static InvisibleClearRegs apply_invisible_clear(u32 chip_index, u32 r3_in, u32 r4_in,
-                                                u32 battle_addr, u32 r6_in, u32 r7_in) {
-    BattleObject *battle = G(BattleObject, battle_addr);
-    InvisibleClearRegs out = { 0, r3_in, r4_in, battle_addr, r6_in, r7_in };
+                                                BattleObject *battle, u32 r6_in, u32 r7_in) {
+    InvisibleClearRegs out = { 0, r3_in, r4_in, (u32)(uintptr_t)battle, r6_in, r7_in };
 
     u32 effects = call_GetBattleEffects_battle_applyInvisibleClear_80106C0();
     if ((effects & EFFECT_INVISIBLE_CLEAR_BIT) == 0)
@@ -4896,7 +4895,7 @@ static InvisibleClearRegs apply_invisible_clear(u32 chip_index, u32 r3_in, u32 r
 
 /* battle_applyInvisibleClear_80106C0(r0 = chip index, r5 = battle object) -> r0 */
 Next battle_applyInvisibleClear_80106C0(void) {
-    InvisibleClearRegs out = apply_invisible_clear(R0, R3, R4, R5, R6, R7);
+    InvisibleClearRegs out = apply_invisible_clear(R0, R3, R4, G(BattleObject, R5), R6, R7);
     R0 = out.r0;
     R3 = out.r3;
     R4 = out.r4;

@@ -281,12 +281,11 @@ enum {
  * stand on, spawn a hit on three of those panels and shake the camera.
  * `buffer` is the guest address of a HIT_BUFFER_SIZE byte stack buffer.
  * r0 and r5 are left as the last callee leaves them. */
-static void beast_power_attack_hit_enemies(u32 buffer, u32 object_addr, u32 entry_r4, u32 entry_r7) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void beast_power_attack_hit_enemies(u32 buffer, BattleObject *object, u32 entry_r4, u32 entry_r7) {
     /* Gather enemies from two name ranges into one list. */
     call_object_getEnemyByNameRange_result first = call_object_getEnemyByNameRange(
         buffer, 0, 0xBA, object->Alliance ^ 1,
-        entry_r4, object_addr, buffer, entry_r7);
+        entry_r4, (u32)(uintptr_t)object, buffer, entry_r7);
     call_object_getEnemyByNameRange_result second = call_object_getEnemyByNameRange(
         first.r6 + first.r0 * 4, 0x100, 0x1C3, LD8(first.r5 + oBattleObject_Alliance) ^ 1,
         first.r0, first.r5, first.r6, first.r7);
@@ -327,7 +326,7 @@ static void beast_power_attack_hit_enemies(u32 buffer, u32 object_addr, u32 entr
 Next battle_beastPwrAtkHitEnemies(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     SP -= SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies + HIT_BUFFER_SIZE;
-    beast_power_attack_hit_enemies(SP, R5, saved_r4, saved_r7);
+    beast_power_attack_hit_enemies(SP, G(BattleObject, R5), saved_r4, saved_r7);
     SP += SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies + HIT_BUFFER_SIZE;
     R4 = saved_r4;
     R6 = saved_r6;
@@ -3272,17 +3271,16 @@ static inline call_object_setFlag2_result_battle_applyBlindStatus call_object_se
 #define BLIND_STATUS_FLAG     0x20
 
 /* Blind a battle object: start its blind timer, then raise the matching status flag. */
-static void apply_blind_status(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void apply_blind_status(BattleObject *object) {
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
 
     collision->BlindTimer = BLIND_DURATION_FRAMES;
-    call_object_setFlag2_battle_applyBlindStatus(BLIND_STATUS_FLAG, object_addr);
+    call_object_setFlag2_battle_applyBlindStatus(BLIND_STATUS_FLAG, (u32)(uintptr_t)object);
 }
 
 /* battle_applyBlindStatus(r5 = battle object) */
 Next battle_applyBlindStatus(void) {
-    apply_blind_status(R5);
+    apply_blind_status(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3691,12 +3689,12 @@ static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_GetNaviStatsAddrGivenCur
 /* Each CurPET Navi's stats entry is 100 bytes, indexed through the NaviStatsIndex lookup. */
 #define NAVI_STATS_ENTRY_SIZE 100u
 
-/* Returns &Toolkit->NaviStatsPtr[100 * index], where index is the stats index for the
- * current PET Navi. The index lookup runs first, then the pointer is read from the Toolkit. */
+/* Returns the address of the stats entry for the current PET Navi. The index lookup runs
+ * first, then the stats table pointer is read from the Toolkit. */
 u32 navi_stats_addr_for_cur_pet_navi(u32 cur_pet_navi) {
     u32 stats_index = call_GetNaviStatsIndexGivenCurPETNavi_GetNaviStatsAddrGivenCurPETNavi(cur_pet_navi);
-    u32 navi_stats_base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
-    return navi_stats_base + stats_index * NAVI_STATS_ENTRY_SIZE;
+    u32 stats_table_base = (u32)eToolkit.NaviStatsPtr;
+    return stats_table_base + stats_index * NAVI_STATS_ENTRY_SIZE;
 }
 
 /* GetNaviStatsAddrGivenCurPETNavi(r0 = cur PET Navi) -> r0 */
@@ -4043,8 +4041,7 @@ typedef struct {
     u32 flagResult;  /* result of the last flag-setting instruction (for N/Z) */
 } SelfDamageResult;
 
-static SelfDamageResult apply_self_damage_from_battle_effect(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static SelfDamageResult apply_self_damage_from_battle_effect(BattleObject *battleObject) {
     SelfDamageResult result;
     u32 effects = call_GetBattleEffects_battle_applySelfDamageFromBattleEffect_80142C2();
     u32 masked = effects & BATTLE_EFFECT_SELF_DAMAGE_MASK;
@@ -4070,7 +4067,7 @@ static SelfDamageResult apply_self_damage_from_battle_effect(u32 battleObject_ad
 
 /* battle_applySelfDamageFromBattleEffect_80142C2(r5 = battle object) -> r0, r1, nz */
 Next battle_applySelfDamageFromBattleEffect_80142C2(void) {
-    SelfDamageResult result = apply_self_damage_from_battle_effect(R5);
+    SelfDamageResult result = apply_self_damage_from_battle_effect(G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_NZ(result.flagResult);

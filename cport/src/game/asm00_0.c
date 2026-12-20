@@ -4411,18 +4411,22 @@ Next buildGFXAnimFrame_8001CFC(void) {
 }
 
 /* ── gfx_copy32ByteBlock_8001D64 ── */
-/* Copy eight consecutive 32-bit words from src to dst, one word at a time.
+enum {
+    WORDS_PER_BLOCK = 8 /* one 0x20-byte graphics block */
+};
+
+/* Copy one 32-byte graphics block from src to dst, one word at a time.
  * Each word is read before it is written, as in the original, so overlapping
- * blocks behave the same. Leaves r0 clobbered, which callers ignore. */
-static void copy_words_8(u32 src, u32 dst) {
-    for (u32 i = 0; i < 8; i++) {
-        ST32(dst + i * 4, LD32(src + i * 4));
+ * blocks behave the same. */
+static void copy_words_8(const u32 *src, u32 *dst) {
+    for (u32 i = 0; i < WORDS_PER_BLOCK; i++) {
+        dst[i] = src[i];
     }
 }
 
 /* gfx_copy32ByteBlock_8001D64(r4 = src, r5 = dst); returns via lr */
 Next gfx_copy32ByteBlock_8001D64(void) {
-    copy_words_8(R4, R5);
+    copy_words_8(G(u32, R4), G(u32, R5));
     RETURN_TO_CALLER();
 }
 
