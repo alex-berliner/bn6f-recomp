@@ -3147,8 +3147,7 @@ static inline call_SetEventFlagFromImmediate_result_sub_806C532 call_SetEventFla
  * Returns the value the original leaves in r1: the game state pointer when the
  * flags are skipped, else r1 as SetEventFlagFromImmediate leaves it. r3 is
  * untouched when skipping and otherwise comes from that same call. */
-static u32 update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber, Toolkit *toolkit) {
     if (mapGroup == 3 && mapNumber == 2) {
         GameState *gameState = G(GameState, toolkit->GameStatePtr);
         if (gameState->SavedRealWorldZ == 0)
@@ -3161,7 +3160,7 @@ static u32 update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber, u32 toolkit_add
 
 /* homePages_updateEventFlags8E8F_806C532(r0 = map group, r1 = map number, r10 = toolkit) -> r1, r3 */
 Next homePages_updateEventFlags8E8F_806C532(void) {
-    R1 = update_event_flags_8e_8f(R0, R1, R10);
+    R1 = update_event_flags_8e_8f(R0, R1, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

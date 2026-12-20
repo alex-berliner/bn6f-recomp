@@ -4592,15 +4592,14 @@ Next ai_getVersionSlotIndex_810F1E6(void) {
  * battle_object: guest address of the battle object.
  * slot: index of the 32-bit slot in the ExtraVars array.
  * Returns the 32-bit value stored in that slot. */
-static u32 battle_object_extra_var(u32 battle_object_addr, u32 slot) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    return LD32(battle_object_addr + oBattleObject_ExtraVars + slot * 4);
+static u32 battle_object_extra_var(BattleObject *battle_object, u32 slot) {
+    return LD32((u32)(uintptr_t)battle_object + oBattleObject_ExtraVars + slot * 4);
 }
 
 /* get_battleObjectExtraVar1(r5 = battle object) -> r0
  * Returns the second extra variable slot (index 1) of the battle object. */
 Next get_battleObjectExtraVar1(void) {
-    R0 = battle_object_extra_var(R5, 1);
+    R0 = battle_object_extra_var(G(BattleObject, R5), 1);
     RETURN_TO_CALLER();
 }
 
@@ -31145,8 +31144,7 @@ static inline call_renderTextGfx_8045F8C_result_keyItemMenu_renderDescription_81
 /* keyItemMenu_renderDescription_81179E4 (0x081179E4): look up the key item in the menu
  * entry at `entry`, store the lookup result in the toolkit's info block (+8), then render
  * the description text using the cursor state that CheckKeyItem returned in r7. */
-static void render_key_item_description(u32 entry, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void render_key_item_description(u32 entry, Toolkit *toolkit) {
     call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4 check = call_CheckKeyItem_keyItemMenu_renderDescription_81179E4(LD16(entry + 2));
     S200A220 *info = toolkit->Unk200a220_Ptr;
     info->Unk_08 = check.r0;
@@ -31158,7 +31156,7 @@ static void render_key_item_description(u32 entry, u32 toolkit_addr) {
  * r4-r7 are preserved by the original (it pops them back), so restore their entry values. */
 Next keyItemMenu_renderDescription_81179E4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    render_key_item_description(R4, R10);
+    render_key_item_description(R4, G(Toolkit, R10));
     /* register form: the renderTextGfx wrapper overwrites r4-r7 with its own arguments,
      * so the entry values must be written back to the registers. */
     R4 = saved_r4;

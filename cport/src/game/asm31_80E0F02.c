@@ -20305,8 +20305,7 @@ typedef struct {
 
 /* Looks up drop entry `index` in the battle state that the toolkit points to.
  * Each entry is 4 bytes in the Drop array, and the word at +8 is read too. */
-static DropEntry get_battle_drop_entry(u32 toolkit_addr, u32 index) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static DropEntry get_battle_drop_entry(Toolkit *toolkit, u32 index) {
     DropEntry entry;
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
 
@@ -20318,7 +20317,7 @@ static DropEntry get_battle_drop_entry(u32 toolkit_addr, u32 index) {
 
 /* r0 = drop index, r10 = toolkit pointer -> r0, r1 = drop words, r2 = entry address */
 Next getBattleDropEntry(void) {
-    DropEntry entry = get_battle_drop_entry(R10, R0);
+    DropEntry entry = get_battle_drop_entry(G(Toolkit, R10), R0);
 
     R0 = entry.word0;
     R1 = entry.word8;
@@ -30730,8 +30729,7 @@ typedef struct {
 /* Find the alive battle actor whose collision sits on panel (panel_x, panel_y),
  * but only if the panel's flag for this layer is set. */
 static PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y,
-                                                           u32 layer, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                                           u32 layer, Toolkit *toolkit) {
     PanelActorSearch found;
     call_object_getPanelParameters_result panel;
     u32 panel_key;   /* packed PanelXY value */
@@ -30788,7 +30786,7 @@ static PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 pane
 /* ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 (r0 = panel X, r1 = panel Y,
  * r2 = layer, r10 = toolkit) -> r0 = actor or 0, r1, r3 */
 Next ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(void) {
-    PanelActorSearch found = find_actor_with_collision_on_panel(R0, R1, R2, R10);
+    PanelActorSearch found = find_actor_with_collision_on_panel(R0, R1, R2, G(Toolkit, R10));
     R0 = found.actor;
     R1 = found.r1;
     R3 = found.slot;

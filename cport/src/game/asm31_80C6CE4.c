@@ -71509,18 +71509,17 @@ static inline call_sub_80D5874_result call_sub_80D5874(u32 r0, u32 r5, u32 r7) {
 
 /* Once the timer reaches Param2, run sub_80D5874 on every column from the object's
  * own panel to the edge of the field in the direction it faces. */
-static void sweep_columns_ahead(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void sweep_columns_ahead(BattleObject *obj) {
     if (obj->Timer != obj->Param2)
         return;
 
-    u32 direction = call_object_getFrontDirection_sub_80D584E(obj_addr).r0;
+    u32 direction = call_object_getFrontDirection_sub_80D584E((u32)(uintptr_t)obj).r0;
     u32 column = obj->PanelX;
-    u32 slot = obj_addr + COLUMN_SLOTS_OFFSET;
+    u32 slot = (u32)(uintptr_t)obj + COLUMN_SLOTS_OFFSET;
 
     do {
         /* sub_80D5874 leaves the direction and slot pointer alone */
-        column = call_sub_80D5874(column, obj_addr, slot).r0 + direction;
+        column = call_sub_80D5874(column, (u32)(uintptr_t)obj, slot).r0 + direction;
         slot += 4;
     } while (column != 0 && (s32)column <= FIELD_LAST_COLUMN);
 }
@@ -71528,7 +71527,7 @@ static void sweep_columns_ahead(u32 obj_addr) {
 /* dollThunderObject_markPanelRow_80D584E(r5 = battle object) -> r5 unchanged */
 Next dollThunderObject_markPanelRow_80D584E(void) {
     u32 saved_r7 = R7;   /* the slot pointer passed to sub_80D5874 goes through r7 */
-    sweep_columns_ahead(R5);
+    sweep_columns_ahead(G(BattleObject, R5));
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }

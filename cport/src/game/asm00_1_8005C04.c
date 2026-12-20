@@ -1789,8 +1789,7 @@ static inline call_sub_8002378_result_e_stepColorCycle call_sub_8002378_e_stepCo
  * It also flags the three render layers and writes the blend coefficient
  * word built from object +6.
  * Returns the last shifted nibble value, which the original leaves in r2. */
-static u32 step_color_cycle(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 step_color_cycle(u32 object, Toolkit *toolkit) {
     /* Blend palette slot 0x14, then 0x15, at the current step's intensity */
     u32 step = LD8(object + 0xD);
     u32 intensity = LD16(A_byte_80065BC + step * 2);
@@ -1827,7 +1826,7 @@ Next e_stepColorCycle(void) {
     /* register form: the blend call's wrapper passes its 5th argument in r4,
      * which the original saves and restores around its body (push/pop r4) */
     u32 saved_r4 = R4;
-    R2 = step_color_cycle(R5, R10);
+    R2 = step_color_cycle(R5, G(Toolkit, R10));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -3634,8 +3633,7 @@ typedef struct {
  * or the two bytes match (Z set); returns 1 with Z clear on a mismatch.
  * Z set always implies N clear for a flag-setting result, so the flag value 0
  * covers the callee's flags on the early-exit path. */
-static Encryption80070eResult encryption_80070e6_compare(u32 index, u32 base_r10_addr) {
-    Toolkit *base_r10 = G(Toolkit, base_r10_addr);
+static Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10) {
     Encryption80070eResult result;
     result.r0 = index;
     result.flags = 0;
@@ -3657,7 +3655,7 @@ static Encryption80070eResult encryption_80070e6_compare(u32 index, u32 base_r10
 
 /* encryption_80070e6(r0 = index, r10 = base) -> r0; sets nz */
 Next encryption_80070e6(void) {
-    Encryption80070eResult result = encryption_80070e6_compare(R0, R10);
+    Encryption80070eResult result = encryption_80070e6_compare(R0, G(Toolkit, R10));
     R0 = result.r0;
     SET_FLAGS_NZ(result.flags);
     RETURN_TO_CALLER();

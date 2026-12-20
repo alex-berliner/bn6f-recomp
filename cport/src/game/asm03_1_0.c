@@ -3407,8 +3407,7 @@ static void start_cutscene_sub_8034F68(u32 script_addr, u32 param) {
 /* Door-entrance cutscene trigger: when the player's overworld position sits on a door,
  * if the per-door event flag is set and the door's slot is enabled, start the entrance
  * cutscene script for that door (slot id 1..15). */
-static void maybe_start_entrance_cutscene(u32 toolkit_r10_addr, u32 saved_r2) {
-    Toolkit *toolkit_r10 = G(Toolkit, toolkit_r10_addr);
+static void maybe_start_entrance_cutscene(Toolkit *toolkit_r10, u32 saved_r2) {
     (void)saved_r2;               /* caller-preserved; original never wrote r2 here */
 
     if (cutscene_script_non_null_sub_8034F68())
@@ -3440,7 +3439,7 @@ Next maybeStartEntranceCutscene_8034F68(void) {
     u32 r2_in = R2;
     u32 r10_in = R10;
     R2 = r2_in;     /* caller-preserved on this path; original leaves r2 unchanged */
-    maybe_start_entrance_cutscene(r10_in, r2_in);
+    maybe_start_entrance_cutscene(G(Toolkit, r10_in), r2_in);
     RETURN_TO_CALLER();
 }
 
@@ -4183,8 +4182,7 @@ Next ghostNaviCheck_8035274(void) {
 /* Copy the 25-entry default game-progress table into gameProgressBuffer,
  * then reset the current game's progress byte to 0.
  * The table is read at 2-byte stride: only the first byte of each pair is used. */
-static void init_game_progress_buffer(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void init_game_progress_buffer(Toolkit *toolkit) {
     u32 src = A_byte_8037694;
     u32 dst = A_gameProgressBuffer_20010f0;
 
@@ -4201,7 +4199,7 @@ static void init_game_progress_buffer(u32 toolkit_addr) {
 /* initGameProgressBuffer_803532c: reads the toolkit pointer from r10.
  * No results; r4 and r7 are restored to their entry values by the original's pop. */
 Next initGameProgressBuffer_803532c(void) {
-    init_game_progress_buffer(R10);
+    init_game_progress_buffer(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

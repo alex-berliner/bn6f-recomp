@@ -5279,8 +5279,7 @@ static void call_load_indexed_palette(u32 idx) {
 
 /* ---------- main typed function ---------- */
 
-static void init_new_game_data(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void init_new_game_data(Toolkit *toolkit) {
     GameState *gs = toolkit->GameStatePtr;
 
     /* Zero out / set initial GameState fields */
@@ -5456,7 +5455,7 @@ static void init_new_game_data(u32 toolkit_addr) {
 
 /* initNewGameData_8004DF0() -> (r2, r4-r12 preserved/callee-side-effects) */
 Next initNewGameData_8004DF0(void) {
-    init_new_game_data(R10);
+    init_new_game_data(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -5988,8 +5987,7 @@ static void call_sub_8005AF4(void) {
 
 /* Per-frame overworld map update: cutscene, object movement, interactions,
  * camera, tile scroll, sprite drawing, events, and battle check. */
-static void map_update_body(u32 game_state_addr) {
-    GameState *game_state = G(GameState, game_state_addr);
+static void map_update_body(GameState *game_state) {
     /* Clear any pending cutscene scripting position marker */
     call_clearCutsceneScriptPos();
 
@@ -6058,7 +6056,7 @@ static void map_update_body(u32 game_state_addr) {
 
 /* gamestate_OnMapUpdate_8005268(r5 = GameState*) */
 Next gamestate_OnMapUpdate_8005268(void) {
-    map_update_body(R5);
+    map_update_body(G(GameState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7124,8 +7122,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A call_reloa
 /* One frame of this game state: run the scenario, objects and sprite drawing.
  * While IsScreenFadeActive leaves Z clear, also free the scene and switch the
  * main jumptable to its next state. r8-r12 are left as the callees leave them. */
-static void update_frame_and_teardown(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void update_frame_and_teardown(Toolkit *toolkit) {
     call_dispatch_80339CC_sub_800555A();
     call_scenario_runEffectStateJumptable_80039AA_result_sub_800555A scenario =
         call_scenario_runEffectStateJumptable_80039AA_sub_800555A();
@@ -7170,7 +7167,7 @@ static void update_frame_and_teardown(u32 toolkit_addr) {
 }
 
 Next gameState_runFrameAndTeardownOnFadeEnd_800555A(void) {
-    update_frame_and_teardown(R10);
+    update_frame_and_teardown(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

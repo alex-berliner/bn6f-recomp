@@ -27,18 +27,17 @@ static void call_object_handler_ho_80A4984(u32 handler, u32 ptr_offset, u32 data
 }
 
 /* Look up the object's handler from its state byte and run it on the object. */
-static void dispatch_map_object(u32 map_object_addr) {
-    OverworldMapObject *map_object = G(OverworldMapObject, map_object_addr);
-    u32 object_id = LD8(map_object_addr + oOverworldMapObject_ObjectID);
+static void dispatch_map_object(OverworldMapObject *map_object) {
+    u32 object_id = LD8((u32)(uintptr_t)map_object + oOverworldMapObject_ObjectID);
     u32 object_data = A_OverworldMapObjects + object_id * oMapObjectData_Size;
-    u32 ptr_offset = LD8(map_object_addr + oOverworldMapObject_ObjectPtr);
+    u32 ptr_offset = LD8((u32)(uintptr_t)map_object + oOverworldMapObject_ObjectPtr);
     u32 handler = jt_80A49A0[ptr_offset / sizeof(*jt_80A49A0)];
     call_object_handler_ho_80A4984(handler, ptr_offset, oMapObjectData_Size, object_data);
 }
 
 /* ho_80A4984(r5 = map object) -> returns to the caller */
 Next ho_80A4984(void) {
-    dispatch_map_object(R5);
+    dispatch_map_object(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 

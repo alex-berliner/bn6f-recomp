@@ -3857,8 +3857,7 @@ static void call_dialog_handler(u32 handler_address, u32 table_entry, u32 table_
     GUEST_CALL_ADDR(handler_address);
 }
 
-static void run_map_group_dialog(u32 toolkit_addr, u32 context, u32 actor) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_map_group_dialog(Toolkit *toolkit, u32 context, u32 actor) {
     u8 map_group = G(GameState, toolkit->GameStatePtr)->MapGroup;
 
     if (map_group < FIRST_DIALOG_MAP_GROUP) {
@@ -3878,7 +3877,7 @@ static void run_map_group_dialog(u32 toolkit_addr, u32 context, u32 actor) {
 
 /* mapObj_interactDispatch_81245D4: r4 = context, r5 = actor, r10 = toolkit. No results; returns to caller. */
 Next mapObj_interactDispatch_81245D4(void) {
-    run_map_group_dialog(R10, R4, R5);
+    run_map_group_dialog(G(Toolkit, R10), R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -6485,8 +6484,7 @@ static inline call_submenu_moveListCursor_result call_submenu_moveListCursor(u32
 /* Menu input: START/B confirms exit, bit 4 of the repeat/held word plays a
  * sound and sets state 4, otherwise the D-pad moves the list cursor.
  * Returns the incoming r0 unchanged; the caller needs it in r8. */
-static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, u32 r5, u32 r10_addr) {
-    Toolkit *r10 = G(Toolkit, r10_addr);
+static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, u32 r5, Toolkit *r10) {
     Joypad *joypad = r10->JoypadPtr;
     u32 pressed = joypad->Pressed;
 
@@ -6529,7 +6527,7 @@ static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, u32 r5, u32 r10_addr) {
  * (the callee wrappers leave them changed). */
 Next menu_handleStartAndDpad_8125594(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R8 = menu_handle_start_and_dpad(R0, R2, R5, R10);
+    R8 = menu_handle_start_and_dpad(R0, R2, R5, G(Toolkit, R10));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;

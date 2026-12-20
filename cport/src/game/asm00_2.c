@@ -138,9 +138,8 @@ typedef struct {
     u32 r0, r1, r2, r3, r4, r5, r6, r7;
 } BattleObjectStateInfo;
 
-static BattleObjectStateInfo battle_object_state_info(u32 object_addr, u32 arg, u32 r4_in,
+static BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 arg, u32 r4_in,
                                                       u32 r5_in, u32 r6_in, u32 r7_in) {
-    BattleObject *object = G(BattleObject, object_addr);
     BattleObjectStateInfo info;
 
     /* Restored by the original's pop, so returned unchanged on every path. */
@@ -169,7 +168,7 @@ static BattleObjectStateInfo battle_object_state_info(u32 object_addr, u32 arg, 
     /* Element weakness bonus for the entry's chip. The callee returns updated
      * hand, slot and entry values, which the rest of the code uses. */
     call_battle_chipElementWeaknessBonus_800EF34_result bonus =
-        call_battle_chipElementWeaknessBonus_800EF34(LD16(entry), arg, hand, object_addr, slot, entry);
+        call_battle_chipElementWeaknessBonus_800EF34(LD16(entry), arg, hand, (u32)(uintptr_t)object, slot, entry);
     hand = bonus.r4;
     slot = bonus.r6;
     entry = bonus.r7;
@@ -189,7 +188,7 @@ static BattleObjectStateInfo battle_object_state_info(u32 object_addr, u32 arg, 
 
 /* Thin adapter for the original entry point. */
 Next getBattleObjectStateInfo_800EDD0(void) {
-    BattleObjectStateInfo info = battle_object_state_info(R0, R1, R4, R5, R6, R7);
+    BattleObjectStateInfo info = battle_object_state_info(G(BattleObject, R0), R1, R4, R5, R6, R7);
     R0 = info.r0, R1 = info.r1, R2 = info.r2, R3 = info.r3;
     R4 = info.r4, R5 = info.r5, R6 = info.r6, R7 = info.r7;
     RETURN_TO_CALLER();
@@ -802,8 +801,7 @@ Next battleObject_decrementChipHeldAndClearChip_800F322(void) {
 /* Palette index for a battle object. Viruses multiply the version by the
  * version variant. Other actors look up a per-version byte in the table and
  * scale it by the variant. */
-static u32 get_battle_object_palette(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 get_battle_object_palette(BattleObject *obj) {
     AIData *ai_data = G(AIData, obj->AIDataPtr);
     u32 actor_type = ai_data->ActorType;
     u32 version = ai_data->Version_16;
@@ -817,7 +815,7 @@ static u32 get_battle_object_palette(u32 obj_addr) {
 
 /* getBattleObjectPalette_800F334(r5 = obj) -> r0 */
 Next getBattleObjectPalette_800F334(void) {
-    R0 = get_battle_object_palette(R5);
+    R0 = get_battle_object_palette(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1063,8 +1061,7 @@ static u32 call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 hand
 }
 
 /* Reads the AI data, finds the handler through the two-level table, and runs it. */
-static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 actorTable, u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 actorTable, BattleObject *battleObject) {
     AiDispatchResult out;
 
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
@@ -1086,7 +1083,7 @@ static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F
  * ADDS offset, 0 gives exactly those N/Z/C values. It also forces V to 0,
  * which the lsl does not do; this is the one known difference. */
 Next indexByActorTypeAndAIIdxThenDispatch_800F420(void) {
-    AiDispatchResult r = run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(R0, R5);
+    AiDispatchResult r = run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(R0, G(BattleObject, R5));
     R0 = r.handlerResult;
     SET_FLAGS_ADD(r.aiIndexOffset, 0);
     RETURN_TO_CALLER();

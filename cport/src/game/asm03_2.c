@@ -3829,9 +3829,8 @@ static void render_text_gfx(u32 text_ptr, u32 style, u32 source_gfx, u32 dest_vr
 
 /* Redraw the currently highlighted entry of the mail list: its icon tiles,
  * the name strip next to it, and the text the reader shows for it. */
-static void draw_highlighted_mail_entry(u32 entry, u32 toolkit_addr)
+static void draw_highlighted_mail_entry(u32 entry, Toolkit *toolkit)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 cursor = LD8(entry + ENTRY_CURSOR_INDEX);
     u32 info_value = LD32(LD32(entry + ENTRY_INFO_PTR));
 
@@ -3858,7 +3857,7 @@ static void draw_highlighted_mail_entry(u32 entry, u32 toolkit_addr)
  * leave r10-r12 alone, so only the callee-clobbered r4-r7 need restoring. */
 Next mail_drawSelectedEntry_80478D4(void) {
     u32 keep_r4 = R4, keep_r5 = R5, keep_r6 = R6, keep_r7 = R7;
-    draw_highlighted_mail_entry(R5, R10);
+    draw_highlighted_mail_entry(R5, G(Toolkit, R10));
     R4 = keep_r4;
     R5 = keep_r5;
     R6 = keep_r6;
@@ -5254,8 +5253,7 @@ typedef struct {
     u32 r1;
 } InitSaveStateResult;
 
-static InitSaveStateResult init_save_state_block(u32 entry_value, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static InitSaveStateResult init_save_state_block(u32 entry_value, Toolkit *toolkit) {
     /* Zero the whole save-state block. */
     call_ZeroFillByWord(A_eS200A290, ZERO_FILL_SAVE_STATE_BLOCK);
 
@@ -5274,7 +5272,7 @@ static InitSaveStateResult init_save_state_block(u32 entry_value, u32 toolkit_ad
 
 /* initSaveStateBlock_8048F9C(r0 = entry value, r10 = toolkit) -> r0, r1 */
 Next initSaveStateBlock_8048F9C(void) {
-    InitSaveStateResult result = init_save_state_block(R0, R10);
+    InitSaveStateResult result = init_save_state_block(R0, G(Toolkit, R10));
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_NZ(R0);
@@ -7763,8 +7761,7 @@ static bool menu_handleButtons(u32 *menu, u32 r2) {
 
 /* Per-frame input handling and redraw of the menu. Input is ignored while a
  * screen fade is running, but the cursor and the graphics are still updated. */
-static void menu_updateInputAndDraw(u32 r2, u32 menu, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void menu_updateInputAndDraw(u32 r2, u32 menu, Toolkit *toolkit) {
     bool moveCursor = true;
 
     if (!call_IsScreenFadeActive_menu_processFrameInput().z)
@@ -7784,7 +7781,7 @@ static void menu_updateInputAndDraw(u32 r2, u32 menu, u32 toolkit_addr) {
 
 /* menu_processFrameInput(r2, r5 = menu state, r10 = toolkit) */
 Next menu_processFrameInput(void) {
-    menu_updateInputAndDraw(R2, R5, R10);
+    menu_updateInputAndDraw(R2, R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

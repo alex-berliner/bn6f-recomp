@@ -9264,8 +9264,7 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
 
 /* Handle cursor movement and A/B button presses on a menu sub-page.
  * menu: sub-page descriptor, toolkit: global toolkit pointer. */
-static void submenu_cursor_and_buttons(u32 menu, u32 r6, u32 r7, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void submenu_cursor_and_buttons(u32 menu, u32 r6, u32 r7, Toolkit *toolkit) {
     Joypad *joypad = toolkit->JoypadPtr;
     u32 pressed = joypad->Pressed;
     u32 cursor = LD8(menu + 0xE);
@@ -9300,7 +9299,7 @@ static void submenu_cursor_and_buttons(u32 menu, u32 r6, u32 r7, u32 toolkit_add
 /* menu_submenuHandleCursorAndButtons_81296D8(r5=menu, r6, r7, r10=toolkit) -> r4 r5 r6 r10; r4 r6 r7 r10 preserved */
 Next menu_submenuHandleCursorAndButtons_81296D8(void) {
     u32 saved_r4 = R4;
-    submenu_cursor_and_buttons(R5, R6, R7, R10);
+    submenu_cursor_and_buttons(R5, R6, R7, G(Toolkit, R10));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -11270,8 +11269,7 @@ typedef struct {
     u32 r4, r5, r6, r10;
 } sub_8129D00_result;
 
-static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, u32 r10_addr) {
-    Toolkit *r10 = G(Toolkit, r10_addr);
+static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, Toolkit *r10) {
     /* Read the joypad pressed-this-frame bitmask via the toolkit pointer. */
     u32 joypad = r10->JoypadPtr->Pressed;
     /* List item count at byte offset 0x20; current cursor at byte offset 0x13. */
@@ -11283,7 +11281,7 @@ static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, u32 r10
         call_menu_moveCursorUpDown_811FA22_sub_8129D00(joypad, count, 1, cursor, cursor, r5, r6, r7);
     u32 new_cursor = mc.r0;
 
-    sub_8129D00_result res = { cursor, r5, r6, r10_addr };
+    sub_8129D00_result res = { cursor, r5, r6, (u32)(uintptr_t)r10 };
 
     if (cursor != new_cursor) {
         /* Cursor moved: store new index and refresh whatever depends on it. */
@@ -11292,7 +11290,7 @@ static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, u32 r10
         res.r4 = s.r4;
         res.r5 = s.r5;
         res.r6 = r6;      /* preserved – callee may have touched it */
-        res.r10 = r10_addr;    /* preserved */
+        res.r10 = (u32)(uintptr_t)r10;    /* preserved */
     } else if (!call_IsButtonPressed_sub_8129D00(JOYPAD_A).z) {
         /* Confirm: play select sound then let the target-chooser take over. */
         call_PlaySoundEffect_sub_8129D00(SOUND_MENU_SELECT, mc.r2);
@@ -11300,7 +11298,7 @@ static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, u32 r10
         res.r4 = s.r4;
         res.r5 = s.r5;
         res.r6 = r6;
-        res.r10 = r10_addr;
+        res.r10 = (u32)(uintptr_t)r10;
     } else if (!call_IsButtonPressed_sub_8129D00(JOYPAD_B).z) {
         /* Back out: play exit sound, mark list as closing (offset 3 ← 0x0C),
          * clear two sub-fields at 0x1C/0x1E, and set bit-0 of the flag byte at 0x1B. */
@@ -11318,7 +11316,7 @@ static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, u32 r10
 
 /* menu_handleListInput_8129D00(r5 = list base, r6 r7 r10 preserved) -> r4 r5 r6 r10 */
 Next menu_handleListInput_8129D00(void) {
-    sub_8129D00_result res = menu_handle_list_input(R5, R6, R7, R10);
+    sub_8129D00_result res = menu_handle_list_input(R5, R6, R7, G(Toolkit, R10));
     R4  = res.r4;
     R5  = res.r5;
     R6  = res.r6;

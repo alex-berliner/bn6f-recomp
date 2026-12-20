@@ -2278,8 +2278,7 @@ Next battle_clearActiveChipState2(void) {
 /* ── expireBattleFlag_802A646 ── */
 /* If the battle-state flag at offset 0x44 is set and the counter at offset 0x45
  * is strictly less than the byte at r5+6, clear the flag. */
-static void expire_battle_flag(u32 battle_state_ptr_addr, u32 source) {
-    BattleState *battle_state_ptr = G(BattleState, battle_state_ptr_addr);
+static void expire_battle_flag(BattleState *battle_state_ptr, u32 source) {
     if (battle_state_ptr->Unk_44 == 0)
         return;
     if ((u32)battle_state_ptr->Unk_45 >= LD8(source + 6))
@@ -2291,7 +2290,7 @@ static void expire_battle_flag(u32 battle_state_ptr_addr, u32 source) {
  * a guest struct pointer (battle state) and a guest object, which has no typed
  * C interface, so the typed helper takes raw guest addresses. */
 Next expireBattleFlag_802A646(void) {
-    expire_battle_flag(LD32(R10 + oToolkit_BattleStatePtr), R5);
+    expire_battle_flag(G(BattleState, LD32(R10 + oToolkit_BattleStatePtr)), R5);
     RETURN_TO_CALLER();
 }
 

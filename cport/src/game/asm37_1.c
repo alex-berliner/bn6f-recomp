@@ -2994,8 +2994,7 @@ Next ow_calcMapTileOffset_8142D58(void) {
  * offset = ((delta * 2 * width + delta * 4) << 1)   [delta = |index - 0x80|]
  *
  * r5 (the tile-state pointer) is preserved for the caller. */
-static u32 resolve_map_tile_addr(u32 base_addr, u32 tile_state_ptr_addr, u32 tile_data_ptr) {
-    MapTilesState200be70 *tile_state_ptr = G(MapTilesState200be70, tile_state_ptr_addr);
+static u32 resolve_map_tile_addr(u32 base_addr, MapTilesState200be70 *tile_state_ptr, u32 tile_data_ptr) {
     u32 map_width = tile_state_ptr->MapWidth;
     u32 tile_byte = LD8(tile_data_ptr + 9);
     u32 delta, offset;
@@ -3013,7 +3012,7 @@ static u32 resolve_map_tile_addr(u32 base_addr, u32 tile_state_ptr_addr, u32 til
 
 /* map_resolveTileAddress_8142DA0(r0 = base address) -> r0 = adjusted tile address */
 Next map_resolveTileAddress_8142DA0(void) {
-    R0 = resolve_map_tile_addr(R0, A_eMapTilesState200be70, A_unk_2000B40);
+    R0 = resolve_map_tile_addr(R0, G(MapTilesState200be70, A_eMapTilesState200be70), A_unk_2000B40);
     RETURN_TO_CALLER();
 }
 

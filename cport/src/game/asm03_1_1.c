@@ -3160,8 +3160,7 @@ static inline call_GiveItem_result_keyItems_RemoveFromInventoryAndGive_803CDF8 c
  * then hands the item over to GiveItem with the same argument registers.
  * GiveItem's results stay in the registers, so nothing is returned here. */
 static void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32 r9,
-                                     u32 r11, u32 r12, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                     u32 r11, u32 r12, Toolkit *toolkit) {
     u32 key_items = toolkit->KeyItemsPtr;
     ST8(key_items + item_index, 0);
     call_GiveItem_keyItems_RemoveFromInventoryAndGive_803CDF8(item_index, r1, r5, r7, r9, r11, r12);
@@ -3171,7 +3170,7 @@ static void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32
  * inputs:  r0 r1 r5 r7 r9 r10 r11 r12 lr
  * outputs: r0 r2 r3 r5-r12 (as left by GiveItem) */
 Next keyItems_RemoveFromInventoryAndGive_803CDF8(void) {
-    remove_key_item_and_give(R0, R1, R5, R7, R9, R11, R12, R10);
+    remove_key_item_and_give(R0, R1, R5, R7, R9, R11, R12, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4274,8 +4273,7 @@ static void call_music_80005F2(u8 bg_music_indicator) {
 /* Initialise the logo/title screen: configure LCD control, fade in, reset graphics,
  * load logo tiles, start BGM, and advance the state machine to index 4.
  * Returns the fade mode (r4): 4 when the transition flag is set, 0xC otherwise. */
-static u32 logoScreen_init(u32 state_addr) {
-    LogoScreenState *state = G(LogoScreenState, state_addr);
+static u32 logoScreen_init(LogoScreenState *state) {
     call_sub_80015FC(0xe);
 
     /* offset 5 flag selects fade mode and LCD bits */
@@ -4303,7 +4301,7 @@ static u32 logoScreen_init(u32 state_addr) {
 
 /* logoScreen_init_803D1FC(r5 = *LogoScreenState) -> r0=4, r4=fade_mode, nz/c/v */
 Next logoScreen_init_803D1FC(void) {
-    R4 = logoScreen_init(R5);
+    R4 = logoScreen_init(G(LogoScreenState, R5));
     R0 = 4;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

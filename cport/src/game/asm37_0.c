@@ -1307,8 +1307,7 @@ Next battle_naviCustCountDistinctColours_813BEA8(void) {
 /* ── getUnk200431cTableByteCapped3_813BF0C ── */
 /* Look up the table byte at index in the toolkit's Unk200431c table and cap it at 3.
  * Returns the capped value (the original computes min(byte, 3) unsigned). */
-static u32 get_unk200431c_byte_capped3(u32 index, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 get_unk200431c_byte_capped3(u32 index, Toolkit *toolkit) {
     u32 table = toolkit->Unk200431c_Ptr;
     u32 value = LD8(table + index);
     if (value > 3)
@@ -1318,7 +1317,7 @@ static u32 get_unk200431c_byte_capped3(u32 index, u32 toolkit_addr) {
 
 /* getUnk200431cTableByteCapped3_813BF0C(r0 = index, r10 = toolkit) -> r0 */
 Next getUnk200431cTableByteCapped3_813BF0C(void) {
-    R0 = get_unk200431c_byte_capped3(R0, R10);
+    R0 = get_unk200431c_byte_capped3(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

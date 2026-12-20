@@ -125025,8 +125025,7 @@ static inline call_enemy_getStruct2_result call_enemy_getStruct2(u32 r0) {
 
 /* Apply a version change to an enemy battle object: update palette,
  * spawn a transition effect, shift the name ID, and reload stats. */
-static void apply_version_change(u32 battle_obj_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static void apply_version_change(BattleObject *battle_obj) {
     AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
     u32 version_16 = ai_data->Version_16;
     u32 version_17 = ai_data->Version_17;
@@ -125040,13 +125039,13 @@ static void apply_version_change(u32 battle_obj_addr) {
 
     /* Recolour the sprite: palette index = version * per-AI factor. */
     u32 palette = version_16 * ai_data->VersionVariant;
-    call_sprite_setPalette_enemy_applyVersionChange_81095D0(palette, battle_obj_addr);
+    call_sprite_setPalette_enemy_applyVersionChange_81095D0(palette, (u32)(uintptr_t)battle_obj);
 
     /* Spawn a transition effect using three parameter words stored
      * at battle_obj + 0x34/0x38/0x3C, with effect type 0x26. */
-    u32 eff_x = LD32(battle_obj_addr + 0x34);
-    u32 eff_y = LD32(battle_obj_addr + 0x38);
-    u32 eff_z = LD32(battle_obj_addr + 0x3C);
+    u32 eff_x = LD32((u32)(uintptr_t)battle_obj + 0x34);
+    u32 eff_y = LD32((u32)(uintptr_t)battle_obj + 0x38);
+    u32 eff_z = LD32((u32)(uintptr_t)battle_obj + 0x3C);
     call_spawn_t1_0x0_EffectObject_result_enemy_applyVersionChange_81095D0 eff =
         call_spawn_t1_0x0_EffectObject_enemy_applyVersionChange_81095D0(eff_x, eff_y, eff_z, 0x26);
 
@@ -125087,7 +125086,7 @@ static void apply_version_change(u32 battle_obj_addr) {
  * wrappers for spawn clobber r4/r6/r7 so the adapter restores them. */
 Next enemy_applyVersionChange_81095D0(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    apply_version_change(R5);
+    apply_version_change(G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -125651,8 +125650,7 @@ static void exit_attack_state(bool use_801171C_variant) {
 }
 
 /* Count down the AI attack's step timer; once it runs out, leave the attack state. */
-static void exit_attack_state_after_delay(u32 attack_vars_addr, bool use_801171C_variant) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant) {
     s32 time_left = attack_vars->StepTimer - 1;
 
     attack_vars->StepTimer = time_left;
@@ -125662,7 +125660,7 @@ static void exit_attack_state_after_delay(u32 attack_vars_addr, bool use_801171C
 
 /* genericAI_exitAttackStateAffterDelay_81097B4(r5 = object, r7 = attack vars) */
 Next genericAI_exitAttackStateAffterDelay_81097B4(void) {
-    exit_attack_state_after_delay(R7, true);
+    exit_attack_state_after_delay(G(AIAttackVars, R7), true);
     RETURN_TO_CALLER();
 }
 
@@ -126011,8 +126009,7 @@ static u32 call_attack_state_handler(u32 handler, u32 state) {
     return R0;
 }
 
-static u32 genericAI_movementRelated(u32 ai_vars_addr_addr) {
-    AIAttackVars *ai_vars_addr = G(AIAttackVars, ai_vars_addr_addr);
+static u32 genericAI_movementRelated(AIAttackVars *ai_vars_addr) {
     u32 state   = ai_vars_addr->HitElement;
     u32 handler = LD32(A_off_8109964 + state);
     return call_attack_state_handler(handler, state);
@@ -126022,7 +126019,7 @@ static u32 genericAI_movementRelated(u32 ai_vars_addr_addr) {
  * lr = caller's return address; r5, r6, r10 are ambient context. */
 Next genericAI_movementRelated_8109952(void) {
     u32 saved_lr = LR;                /* preserve caller's return address (push {lr}) */
-    R0 = genericAI_movementRelated(R7);
+    R0 = genericAI_movementRelated(G(AIAttackVars, R7));
     LR = saved_lr;                    /* restore it (pop {pc}) */
     RETURN_TO_CALLER();
 }
@@ -131797,8 +131794,7 @@ typedef struct {
 } StepTimerResult_genericAI_exitAttackStateOnStepTimer;
 
 /* Counts down the attack step timer. When it reaches zero, leaves the attack state. */
-static StepTimerResult_genericAI_exitAttackStateOnStepTimer step_timer_tick(u32 r5, u32 r6, u32 r7_addr) {
-    AIAttackVars *r7 = G(AIAttackVars, r7_addr);
+static StepTimerResult_genericAI_exitAttackStateOnStepTimer step_timer_tick(u32 r5, u32 r6, AIAttackVars *r7) {
     StepTimerResult_genericAI_exitAttackStateOnStepTimer out;
     u32 timer = r7->StepTimer;
     u32 remaining = timer - 1;
@@ -131812,14 +131808,14 @@ static StepTimerResult_genericAI_exitAttackStateOnStepTimer step_timer_tick(u32 
         return out;
     }
 
-    call_object_exitAttackState_result_genericAI_exitAttackStateOnStepTimer res = call_object_exitAttackState_genericAI_exitAttackStateOnStepTimer(r5, r6, r7_addr);
+    call_object_exitAttackState_result_genericAI_exitAttackStateOnStepTimer res = call_object_exitAttackState_genericAI_exitAttackStateOnStepTimer(r5, r6, (u32)(uintptr_t)r7);
     out.r0 = res.r0;
     flags_as_cmp_genericAI_exitAttackStateOnStepTimer(res.n, res.z, res.c, res.v, &out.cmp_a, &out.cmp_b);
     return out;
 }
 
 Next genericAI_exitAttackStateOnStepTimer(void) {
-    StepTimerResult_genericAI_exitAttackStateOnStepTimer result = step_timer_tick(R5, R6, R7);
+    StepTimerResult_genericAI_exitAttackStateOnStepTimer result = step_timer_tick(R5, R6, G(AIAttackVars, R7));
     R0 = result.r0;
     SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
     RETURN_TO_CALLER();

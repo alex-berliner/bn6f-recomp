@@ -2051,9 +2051,8 @@ typedef struct {
     u32 byte1;   /* entry+6 */
 } MapEntryValues;
 
-static MapEntryValues read_map_entry(u32 objPtr, u32 toolkit_addr)
+static MapEntryValues read_map_entry(u32 objPtr, Toolkit *toolkit)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u32 index;
 
@@ -2074,7 +2073,7 @@ static MapEntryValues read_map_entry(u32 objPtr, u32 toolkit_addr)
 }
 
 Next getAreaTableEntry_808FFC0(void) {
-    MapEntryValues v = read_map_entry(R5, R10);
+    MapEntryValues v = read_map_entry(R5, G(Toolkit, R10));
     R0 = v.half0;
     R1 = v.half1;
     R2 = v.byte0;

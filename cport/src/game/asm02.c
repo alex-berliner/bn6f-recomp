@@ -642,8 +642,7 @@ static u32 find_chip_code_index(u32 chip_data, u32 search_code) {
 
 /* Looks up the chip's data, finds the matching code slot, and returns the
  * address of that entry in the toolkit's 12-byte-per-chip table. */
-static ChipCodeLookup lookup_chip_code_entry(u32 toolkit_addr, u32 chip_id, u32 search_code) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code) {
     ChipCodeLookup found;
     u32 chip_data = call_getChip8021DA8(chip_id).r0;
     u32 code_index = find_chip_code_index(chip_data, search_code);
@@ -658,7 +657,7 @@ static ChipCodeLookup lookup_chip_code_entry(u32 toolkit_addr, u32 chip_id, u32 
 /* getOffsetToQuantityOfChipCodeMaybe_8021c7c(r0 = chip id, r1 = search code,
  * r10 = toolkit) -> r0 = entry address, r2 = chip id, r3 = code index */
 Next getOffsetToQuantityOfChipCodeMaybe_8021c7c(void) {
-    ChipCodeLookup found = lookup_chip_code_entry(R10, R0, R1);
+    ChipCodeLookup found = lookup_chip_code_entry(G(Toolkit, R10), R0, R1);
     R0 = found.entry_address;
     R2 = found.chip_id;
     R3 = found.code_index;

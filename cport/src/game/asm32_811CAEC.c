@@ -5291,8 +5291,7 @@ Next replaySpriteFrames_811F24C(void) {
 #define off_811F2B0 0x0811F2B0u
 
 /* Return the BGM id for the current map (0xFF = no BGM assigned). */
-static u32 current_map_bgm(u32 game_state_ptr_addr) {
-    GameState *game_state_ptr = G(GameState, game_state_ptr_addr);
+static u32 current_map_bgm(GameState *game_state_ptr) {
     u32 map_group  = game_state_ptr->MapGroup;
     u32 map_number = game_state_ptr->MapNumber;
 
@@ -5311,7 +5310,7 @@ static u32 game_state_from_toolkit(void) {
 }
 
 Next getCurrentMapBgm_811F290(void) {
-    R0 = current_map_bgm(game_state_from_toolkit());
+    R0 = current_map_bgm(G(GameState, game_state_from_toolkit()));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -6467,8 +6466,7 @@ typedef struct {
     u32 r4, r5, r6, r7; /* pass-through: the original pops these back */
 } KeyLookup;
 
-static KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7, Toolkit *toolkit) {
     KeyLookup out;
     out.r4 = inR4;
     out.r5 = inR5;
@@ -6505,7 +6503,7 @@ static KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32
 }
 
 Next getKeyedTableEntry_811FB84(void) {
-    KeyLookup out = find_key_entry(R0, R1, R4, R5, R6, R7, R10);
+    KeyLookup out = find_key_entry(R0, R1, R4, R5, R6, R7, G(Toolkit, R10));
     R0 = out.value;
     R2 = out.lastKey, R3 = out.slotList;
     R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;

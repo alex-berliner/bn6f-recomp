@@ -6543,8 +6543,7 @@ static void post_step_8134548(void) { GUEST_CALL(object_resolveTableEntryWrapper
  * folder-edit handler runs with argument 3; if it returns nonzero we skip
  * saving, else we save state and switch into state 8. The post-step helpers
  * run unconditionally on every path. */
-static void folder_edit_step(u32 folder_obj, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void folder_edit_step(u32 folder_obj, Toolkit *toolkit) {
     if (guard_8133BB4_passed()
         && guard_8133C0C_passed()
         && guard_8134A3C_passed()) {
@@ -6567,7 +6566,7 @@ post:
 
 /* folderEdit_step_813388C(r2 r3 r4 r5 r6 r7 r8 r10 lr) -> nz c v r0..r10 r12 lr */
 Next folderEdit_step_813388C(void) {
-    folder_edit_step(R5, R10);
+    folder_edit_step(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -10974,8 +10973,7 @@ static inline call_PlaySoundEffect_result_folder_chipMoveError call_PlaySoundEff
  * mark the folder slot as rejected. The original leaves r4 holding its entry
  * value on the mode-5 rejection path, so `chatbox` starts as `entry_r4`. */
 static void chip_move_error_show(u32 flag, u32 message, u32 mode, u32 index,
-                                 u32 entry_r4, u32 state, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                 u32 entry_r4, u32 state, Toolkit *toolkit) {
     Chatbox *chatbox = G(Chatbox, entry_r4);
     u32 script;
 
@@ -11017,7 +11015,7 @@ static void chip_move_error_show(u32 flag, u32 message, u32 mode, u32 index,
  * r4 is preserved: the original pops its entry value back from the stack. */
 Next folder_chipMoveError(void) {
     u32 entry_r4 = R4;
-    chip_move_error_show(R0, R1, R2, R3, entry_r4, R5, R10);
+    chip_move_error_show(R0, R1, R2, R3, entry_r4, R5, G(Toolkit, R10));
     /* register form: the callee wrappers leave r4 holding the chatbox pointer,
      * and no typed result carries r4, so the entry value is restored here */
     R4 = entry_r4;
