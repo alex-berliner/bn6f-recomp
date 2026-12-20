@@ -5,9 +5,9 @@ A rung names one model setting:
   haiku | sonnet | opus | claude:MODEL        the Claude Code CLI (`claude -p`, no tools, no settings)
   codex:MODEL:EFFORT                          the Codex CLI (`codex exec`, read-only sandbox in an empty
                                               directory, no user config), e.g. codex:gpt-6-luna:low
-  opencode:MODEL                              OpenCode Go (user, 2026-12-20): OpenAI-style chat completions through
-                                              the local pacer (pi-pacer@opencode, 127.0.0.1:8792, 2 at a time), key
-                                              from ~/.opencodego_key2 (OPENCODE_KEY_FILE), e.g. opencode:glm-5.4
+  opencode:MODEL                              OpenCode Go (user, 2026-12-20): OpenAI-style chat completions at
+                                              opencode.ai/zen/go/v1 (OPENCODE_API), key from ~/.opencodego_key2
+                                              (OPENCODE_KEY_FILE), e.g. opencode:kimi-k3.1-pro
 A ladder is a comma list of rungs, tried in order (tools/claude_convert.py --models).
 
   python3 tools/models.py usage               the subscriptions' meters (5-hour and weekly, percent used; OpenCode
@@ -35,7 +35,9 @@ CLAUDE = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local/bin/claude"))
 CODEX = os.environ.get("CODEX_BIN", str(Path.home() / ".local/bin/codex"))
 CLAUDE_MODELS = ("haiku", "sonnet", "opus")
 OPENCODE_KEY_FILE = os.environ.get("OPENCODE_KEY_FILE", str(Path.home() / ".opencodego_key2"))
-OPENCODE_API = os.environ.get("OPENCODE_API", "http://127.0.0.1:8792/v1")      # the pacer; upstream opencode.ai/zen/go
+# direct: the local pacer (pi-pacer@opencode, http://127.0.0.1:8792/v1) lets 2 calls through at a time, which held
+# the 2026-12-20 pilot's glm-5.4 at about 10 minutes per function; the batch runs -j 8 (a 429 is RungOut)
+OPENCODE_API = os.environ.get("OPENCODE_API", "https://opencode.ai/zen/go/v1")
 OPENCODE_USAGE = "https://opencode.ai/zen/go/v1/usage"     # not in the docs (anomalyco/opencode#31084); answers since 2026-12-20
 OPENCODE_MAX_TOKENS = int(os.environ.get("OPENCODE_MAX_TOKENS", "32000"))
 
@@ -156,7 +158,9 @@ def opencode_key() -> str:
 def _opencode_get(url: str, body: dict[str, Any] | None, timeout: int) -> dict[str, Any]:
     req = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None,
                                  headers={"Content-Type": "application/json", "Authorization": "Bearer " + opencode_key(),
-                                          "User-Agent": "recomp-models"})
+                                          "User-Agent": "recomp-models",
+                                          # the upstream refuses a call without one (HTTP 400 MissingSessionID)
+                                          "x-opencode-session": "recomp"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.load(r)
