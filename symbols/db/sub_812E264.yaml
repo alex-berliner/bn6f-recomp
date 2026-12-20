@@ -2,7 +2,8 @@ name: sub_812E264
 address: '0x0812E264'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: dispatch_callHandlerFromRecordByte_812E264. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,22 @@ evidence:
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812DB10, off_812E278.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E264' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-20'
+  detail: The routine loads the byte at [r5,#3], uses it as a raw offset into the table at off_812E278,
+    and calls the code address found there with mov lr, pc and bx r0. It is a generic indexed dispatch
+    with no game-specific work of its own.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-20'
+  detail: The only referrers are data blocks off_812DB10 and off_812E278, not named functions, so the
+    calling subsystem is not visible in this context.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E264|dispatch_callHandlerFromRecordByte_812E264'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 open_questions:
 - What sub_812E264 does; its entry would settle this label.
