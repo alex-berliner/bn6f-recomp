@@ -6358,8 +6358,7 @@ static void map_trigger_enter_on_warp(void) {
  * then, while a screen fade is running, step the warp countdown in
  * oGameState_FrameCountdown — play cue sounds at fixed steps and, once it expires,
  * finish the warp via the chatbox and the map's on-warp-enter event. */
-static void game_state_tick(u32 self_addr) {
-    GameState *self = G(GameState, self_addr);
+static void game_state_tick(GameState *self) {
     run_overworld_updates();
 
     if (!screen_fade_active())
@@ -6385,7 +6384,7 @@ static void game_state_tick(u32 self_addr) {
 
 /* overworld_owMap_renderAndTickSubsystems_800536E(r5 = self) -> r8..r12 (left by the callees) */
 Next overworld_owMap_renderAndTickSubsystems_800536E(void) {
-    game_state_tick(R5);
+    game_state_tick(G(GameState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8206,8 +8205,7 @@ static u32 start_warp_cutscene(u32 handler, u32 warp_data, u32 data_offset, u32 
 /* Check the player's position against the map's warp triggers and start the matching warp
  * cutscene when one fires.  Returns entry_r5 unchanged; the original's push/pop keeps r5
  * intact across every path, so the adapter writes it back. */
-static u32 check_map_warp_start(u32 entry_r5, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 check_map_warp_start(u32 entry_r5, Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
 
     /* Warp triggers are only honoured while the on-map-update gamestate is active. */
@@ -8258,7 +8256,7 @@ static u32 check_map_warp_start(u32 entry_r5, u32 toolkit_addr) {
  * r8-r12 are the original's outputs: unchanged on the early paths, and on the warp path
  * whatever the cutscene handler left, which the guest calls already left in place. */
 Next owMap_checkWarpTrigger_80058D0(void) {
-    R5 = check_map_warp_start(R5, R10);
+    R5 = check_map_warp_start(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

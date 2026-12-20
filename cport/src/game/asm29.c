@@ -1507,8 +1507,7 @@ typedef struct {
     u32 r11;
 } sub_80A5514_result;
 
-static sub_80A5514_result ow_obj_spawn_setup(u32 ow_obj, u32 src_obj, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static sub_80A5514_result ow_obj_spawn_setup(u32 ow_obj, u32 src_obj, Toolkit *toolkit) {
     /* State byte -> "spawning" (3). */
     ST8(ow_obj, 3);
 
@@ -1574,7 +1573,7 @@ static sub_80A5514_result ow_obj_spawn_setup(u32 ow_obj, u32 src_obj, u32 toolki
 
 /* owMapObject_bbsObjectInit_80A5514(r5 = ow_object, r6 = source_object, r10 = toolkit) -> r2 r5 r10 r11 */
 Next owMapObject_bbsObjectInit_80A5514(void) {
-    sub_80A5514_result res = ow_obj_spawn_setup(R5, R6, R10);
+    sub_80A5514_result res = ow_obj_spawn_setup(R5, R6, G(Toolkit, R10));
     R2 = res.r2;
     R5 = res.r5;
     R10 = res.r10;

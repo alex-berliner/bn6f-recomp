@@ -937,8 +937,7 @@ static void destroy_battle_object(u32 object_addr) {
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
-static u32 undim_battle_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 undim_battle_object(BattleObject *object) {
     /* First visit: pick the screen fade for this object's side. */
     if (object->PhaseInitialized == 0) {
         u32 alliance = object->Alliance;
@@ -946,8 +945,8 @@ static u32 undim_battle_object(u32 object_addr) {
 
         /* Only indices 0 and 5 get a fade; any other object is destroyed right away. */
         if (index != 5 && index != 0) {
-            destroy_battle_object(object_addr);
-            return object_addr;
+            destroy_battle_object((u32)(uintptr_t)object);
+            return (u32)(uintptr_t)object;
         }
 
         call_SetScreenFade(0x38, 4);
@@ -956,14 +955,14 @@ static u32 undim_battle_object(u32 object_addr) {
 
     /* Wait while the fade is still running, then destroy the object. */
     if (call_IsScreenFadeActive().r0 != 0)
-        return object_addr;
+        return (u32)(uintptr_t)object;
 
-    destroy_battle_object(object_addr);
-    return object_addr;
+    destroy_battle_object((u32)(uintptr_t)object);
+    return (u32)(uintptr_t)object;
 }
 
 Next object_undimScreen(void) {
-    R5 = undim_battle_object(R5);
+    R5 = undim_battle_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -825,9 +825,8 @@ static inline call_TestEventFlagFromImmediate_result_owPlayer_applyCountdownUpda
  * While the countdown is running, the player moves by its per-frame deltas,
  * scaled by 2 when a Z-coordinate modifier applies. Once it finishes, the
  * player snaps to the pending target position. */
-static void apply_countdown_update(u32 obj_addr) {
-    OWPlayerObject *obj = G(OWPlayerObject, obj_addr);
-    if (call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4(obj_addr) == 0) {
+static void apply_countdown_update(OWPlayerObject *obj) {
+    if (call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4((u32)(uintptr_t)obj) == 0) {
         /* Countdown finished: snap to the pending target position. */
         u32 next_x = obj->NextX;
         u32 next_y = obj->NextY;
@@ -842,7 +841,7 @@ static void apply_countdown_update(u32 obj_addr) {
     u32 shift = 0;
     u8 state = 1;
 
-    if (call_checkZCoordModifiers_8031612(obj_addr + 0x1C).r1 == 1) {
+    if (call_checkZCoordModifiers_8031612((u32)(uintptr_t)obj + 0x1C).r1 == 1) {
         /* Modifier active: double the step unless EVENT_1716 is set,
          * which cancels the doubling. The flag is passed as two bytes. */
         shift = 1;
@@ -864,7 +863,7 @@ static void apply_countdown_update(u32 obj_addr) {
 
 /* owPlayer_applyCountdownUpdate_809D5C4: r5 = object pointer. */
 Next owPlayer_applyCountdownUpdate_809D5C4(void) {
-    apply_countdown_update(R5);
+    apply_countdown_update(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1247,8 +1246,7 @@ static inline u32 call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat(void) {
  * script is running. Otherwise copies the player's facing into its animation
  * select and, unless the NPC is interaction-locked, flags the NPC's chat as
  * triggered and moves the player to action sub-state 4. */
-static void trigger_npc_chat(u32 player_addr) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+static void trigger_npc_chat(OWPlayerObject *player) {
     if (call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat() != 0)
         return;
 
@@ -1264,7 +1262,7 @@ static void trigger_npc_chat(u32 player_addr) {
 
 /* owPlayer_triggerNpcChat: r5 = player object; no outputs. */
 Next owPlayer_triggerNpcChat(void) {
-    trigger_npc_chat(R5);
+    trigger_npc_chat(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1686,8 +1684,7 @@ static bool player_has_active_cutscene(void) {
 }
 
 /* Test the point directly in front of the player for an interaction. */
-static void check_player_interaction(u32 player_addr, u32 coords) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+static void check_player_interaction(OWPlayerObject *player, u32 coords) {
     u32 facing = player->FacingDirection;
     u32 offset = off_809DC0C[facing];
 
@@ -1748,7 +1745,7 @@ static PlayerInteractionResult read_player_interaction(u32 player, u32 coords,
             ST32(SP, 0);
             ST32(SP + 4, pressed);
             ST32(SP + 8, joypad);
-            check_player_interaction(player, coords);
+            check_player_interaction(G(OWPlayerObject, player), coords);
             SP += 12;
         }
 
@@ -1846,8 +1843,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * reward is not yet taken, and the slip-run events are in the right state, mark the reward
  * events as taken and play the reward sound. Returns status & 0x20, which the original leaves
  * in r0 on every path. r2 is passed through to PlaySoundEffect. */
-static u32 check_sliprun_reward(u32 obj_addr, u32 r2_in) {
-    OWPlayerObject *obj = G(OWPlayerObject, obj_addr);
+static u32 check_sliprun_reward(OWPlayerObject *obj, u32 r2_in) {
     u32 status_bit = obj->Unk_4c & 0x20;
 
     if (status_bit == 0)
@@ -1874,7 +1870,7 @@ static u32 check_sliprun_reward(u32 obj_addr, u32 r2_in) {
 
 /* owPlayer_checkSliprunRewardAndPlaySfx_809DB02: inputs r2 r5 r10 lr, outputs r0 r5 r10. */
 Next owPlayer_checkSliprunRewardAndPlaySfx_809DB02(void) {
-    R0 = check_sliprun_reward(R5, R2);
+    R0 = check_sliprun_reward(G(OWPlayerObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -1928,11 +1924,9 @@ static void call_809DBC4(u32 r0, u32 r1) {
  *    indexed by facing;
  *  - if game-state byte 0x11 is set, refresh Unk_48 from the table at off_809DC0C indexed by facing;
  *  - always clear Unk_34, Unk_48 and Unk_50 on the player object. */
-static void ow_player_input_tick(u32 player_r5_addr, u32 toolkit_r10_addr) {
-    OWPlayerObject *player_r5 = G(OWPlayerObject, player_r5_addr);
-    Toolkit *toolkit_r10 = G(Toolkit, toolkit_r10_addr);
+static void ow_player_input_tick(OWPlayerObject *player_r5, Toolkit *toolkit_r10) {
     /* Prime Unk_34 with the base animation data. */
-    call_809DBC4(A_byte_809DBF4, player_r5_addr + oOWPlayerObject_Unk_34);
+    call_809DBC4(A_byte_809DBF4, (u32)(uintptr_t)player_r5 + oOWPlayerObject_Unk_34);
 
     /* Skip arrows check when the slip-run event is active. */
     bool slip = event_flag_set_u16(0x17, 0x3D); /* EVENT_IN_SLIPRUN_STATE */
@@ -1943,14 +1937,14 @@ static void ow_player_input_tick(u32 player_r5_addr, u32 toolkit_r10_addr) {
     if (slip || arrows_held) {
         u32 facing = player_r5->FacingDirection;
         u32 ptr = LD32(A_off_809DCEC + facing * 4);
-        call_809DBC4(ptr, player_r5_addr + oOWPlayerObject_Unk_50);
+        call_809DBC4(ptr, (u32)(uintptr_t)player_r5 + oOWPlayerObject_Unk_50);
     }
 
     GameState *gamestate_ptr = G(GameState, toolkit_r10->GameStatePtr);
     if (gamestate_ptr->CoordInteractionTriggered != 0) {
         u32 facing = player_r5->FacingDirection;
         u32 ptr = LD32(A_off_809DC0C + facing * 4);
-        call_809DBC4(ptr, player_r5_addr + oOWPlayerObject_Unk_48);
+        call_809DBC4(ptr, (u32)(uintptr_t)player_r5 + oOWPlayerObject_Unk_48);
     }
 
     /* Always clear the three animation slots on the player object. */
@@ -1961,7 +1955,7 @@ static void ow_player_input_tick(u32 player_r5_addr, u32 toolkit_r10_addr) {
 
 Next owPlayerInputTick_809DB60(void) {
     /* r5 must be preserved (per contract). */
-    ow_player_input_tick(R5, R10);
+    ow_player_input_tick(G(OWPlayerObject, R5), G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -2446,38 +2440,36 @@ static inline u32 call_owPlayer_isMoving_809DFA0(u32 r5) {
 
 /* Set this facing's bit (from byte_809DFFC) in the landing mask. On completion,
  * start the landing timer and clear the mask. */
-static void accumulate_landing_facing(u32 player_addr) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
-    u8 facingBits = LD8(player_addr + OW_LANDING_FACING_BITS);
+static void accumulate_landing_facing(OWPlayerObject *player) {
+    u8 facingBits = LD8((u32)(uintptr_t)player + OW_LANDING_FACING_BITS);
     u8 facing = player->FacingDirection;
     facingBits = facingBits | LD8(A_byte_809DFFC + facing);
-    ST8(player_addr + OW_LANDING_FACING_BITS, facingBits);
+    ST8((u32)(uintptr_t)player + OW_LANDING_FACING_BITS, facingBits);
 
     if (facingBits != LANDING_FACING_COMPLETE)
         return;
 
     player->Unk_18 = LANDING_TIMER_VALUE;
-    ST8(player_addr + OW_LANDING_FACING_BITS, 0);
+    ST8((u32)(uintptr_t)player + OW_LANDING_FACING_BITS, 0);
 }
 
 /* While jumping/landing (jumptable index 4 or 8) and the player is not moving,
  * accumulate facing bits. Otherwise clear the mask (halfword write, as the
  * original's strh does). The push/pop of LR is not reproduced here. */
-static void owPlayer_checkJumpLandingAccumulateFacing(u32 player_addr) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+static void owPlayer_checkJumpLandingAccumulateFacing(OWPlayerObject *player) {
     u8 jumptableIndex = player->JumptableIndex_09;
     bool isLandingState = (jumptableIndex == 4 || jumptableIndex == 8);
 
-    if (isLandingState && call_owPlayer_isMoving_809DFA0(player_addr) == 0) {
-        accumulate_landing_facing(player_addr);
+    if (isLandingState && call_owPlayer_isMoving_809DFA0((u32)(uintptr_t)player) == 0) {
+        accumulate_landing_facing(player);
     } else {
-        ST16(player_addr + OW_LANDING_FACING_BITS, 0);
+        ST16((u32)(uintptr_t)player + OW_LANDING_FACING_BITS, 0);
     }
 }
 
 /* owPlayer_checkJumpLandingAccumulateFacing_809DFC0(r5 = player) */
 Next owPlayer_checkJumpLandingAccumulateFacing_809DFC0(void) {
-    owPlayer_checkJumpLandingAccumulateFacing(R5);
+    owPlayer_checkJumpLandingAccumulateFacing(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3425,8 +3417,7 @@ static inline void call_SetEventFlagFromImmediate_ow_applyBeastOutForm(u32 r0, u
  * sprite, keep the current animation, and update the matching event flags.
  * caller_r5 is handed back unchanged: the sprite calls use r5 for the player
  * object, and the original restores the caller's value before returning. */
-static u32 apply_beast_out_form(u32 toolkit_addr, u32 caller_r5) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 apply_beast_out_form(Toolkit *toolkit, u32 caller_r5) {
     ST8(A_eStruct2000aa0 + 0x8, 1);
     eStruct2000aa0.Sprite_04 = 1;
 
@@ -3451,7 +3442,7 @@ static u32 apply_beast_out_form(u32 toolkit_addr, u32 caller_r5) {
 
 /* ow_applyBeastOutForm(r10 = toolkit); r5 is preserved */
 Next ow_applyBeastOutForm(void) {
-    R5 = apply_beast_out_form(R10, R5);
+    R5 = apply_beast_out_form(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 

@@ -4892,11 +4892,10 @@ static inline call_object_clearCollisionRegion_result_object_updateFalling call_
 
 /* Make an object fall. When it reaches the ground it bursts (solid panel) or spawns
  * an effect (otherwise), drops its collision and moves to the destroy state. */
-static void update_falling_object_object_updateFalling(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void update_falling_object_object_updateFalling(BattleObject *object) {
     if (object->CurPhase == 0
             && object->Z16 < FALL_MIN_START_HEIGHT) {
-        call_object_setCollisionRegion_object_updateFalling(1, object_addr);
+        call_object_setCollisionRegion_object_updateFalling(1, (u32)(uintptr_t)object);
         object->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
         return;
     }
@@ -4905,25 +4904,25 @@ static void update_falling_object_object_updateFalling(u32 object_addr) {
     u32 velocity = object->ZVelocity + FALL_GRAVITY;
     object->ZVelocity = velocity;
 
-    u32 height = LD32(object_addr + oBattleObject_Z);
-    ST32(object_addr + oBattleObject_Z, height - velocity);
+    u32 height = LD32((u32)(uintptr_t)object + oBattleObject_Z);
+    ST32((u32)(uintptr_t)object + oBattleObject_Z, height - velocity);
     if ((s32)height > (s32)velocity)
         return;                              /* still in the air */
 
     /* landed */
-    if (!call_object_isCurrentPanelSolid_object_updateFalling(object_addr).z) {
-        call_battle_spawnRandomParticleBurstAtObject(object_addr);
+    if (!call_object_isCurrentPanelSolid_object_updateFalling((u32)(uintptr_t)object).z) {
+        call_battle_spawnRandomParticleBurstAtObject((u32)(uintptr_t)object);
     } else {
-        u32 x = LD32(object_addr + oBattleObject_X);
-        u32 y = LD32(object_addr + oBattleObject_X + 4);
-        u32 z = LD32(object_addr + oBattleObject_X + 8);
+        u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X);
+        u32 y = LD32((u32)(uintptr_t)object + oBattleObject_X + 4);
+        u32 z = LD32((u32)(uintptr_t)object + oBattleObject_X + 8);
         call_spawn_t1_0x0_EffectObject_object_updateFalling(x, y, z, NON_SOLID_LANDING_EFFECT);
     }
 
-    call_object_clearCollisionRegion_object_updateFalling(object_addr);
+    call_object_clearCollisionRegion_object_updateFalling((u32)(uintptr_t)object);
 
     /* tell the owner's counter, if any, that this object is gone */
-    u32 counter = LD32(object_addr + oBattleObject_ExtraVars);
+    u32 counter = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
     if (counter != 0)
         ST32(counter, LD32(counter) - 1);
 
@@ -4932,7 +4931,7 @@ static void update_falling_object_object_updateFalling(u32 object_addr) {
 
 /* object_updateFalling(r5 = battle object) */
 Next object_updateFalling(void) {
-    update_falling_object_object_updateFalling(R5);
+    update_falling_object_object_updateFalling(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10003,15 +10002,14 @@ typedef struct {
 /* Per-frame collision handling for an object whose action is gated by Param1:
  * destroy it if the battle is over; otherwise run the current action (always when
  * Param1 is 4, else only outside time stop) and present its collision data. */
-static CollisionStateResult_object_updateCollisionStateParam1Gated update_collision_state_param1_gated(u32 r4, u32 obj_addr, u32 r7, u32 r8) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static CollisionStateResult_object_updateCollisionStateParam1Gated update_collision_state_param1_gated(u32 r4, BattleObject *obj, u32 r7, u32 r8) {
     CollisionStateResult_object_updateCollisionStateParam1Gated result;
 
-    call_object_removeCollisionData_object_updateCollisionStateParam1Gated(r4, obj_addr, r7);
-    call_object_spawnCollisionEffect_object_updateCollisionStateParam1Gated(obj_addr);
+    call_object_removeCollisionData_object_updateCollisionStateParam1Gated(r4, (u32)(uintptr_t)obj, r7);
+    call_object_spawnCollisionEffect_object_updateCollisionStateParam1Gated((u32)(uintptr_t)obj);
 
     if (call_battle_isBattleOver_object_updateCollisionStateParam1Gated().r0 != 0) {
-        call_object_clearCollisionRegion_object_updateCollisionStateParam1Gated(obj_addr);
+        call_object_clearCollisionRegion_object_updateCollisionStateParam1Gated((u32)(uintptr_t)obj);
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         result.r0 = CUR_STATE_DESTROY;
         result.nz_value = CUR_STATE_DESTROY;
@@ -10020,7 +10018,7 @@ static CollisionStateResult_object_updateCollisionStateParam1Gated update_collis
 
     CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
     if (collision->FlagsFromCollision != 0)
-        call_object_clearCollisionRegion_object_updateCollisionStateParam1Gated(obj_addr);
+        call_object_clearCollisionRegion_object_updateCollisionStateParam1Gated((u32)(uintptr_t)obj);
 
     bool run_action = obj->Param1 == BATTLE_OBJECT_PARAM1_MOVE;
     u32 present_r1 = 0;
@@ -10037,14 +10035,14 @@ static CollisionStateResult_object_updateCollisionStateParam1Gated update_collis
     }
 
     call_object_presentCollisionData_result_object_updateCollisionStateParam1Gated present =
-        call_object_presentCollisionData_object_updateCollisionStateParam1Gated(present_r1, obj_addr, r8);
+        call_object_presentCollisionData_object_updateCollisionStateParam1Gated(present_r1, (u32)(uintptr_t)obj, r8);
     result.r0 = present.r0;
     result.nz_value = present.z ? 0 : (present.n ? 0x80000000u : 1);
     return result;
 }
 
 Next object_updateCollisionStateParam1Gated(void) {
-    CollisionStateResult_object_updateCollisionStateParam1Gated result = update_collision_state_param1_gated(R4, R5, R7, R8);
+    CollisionStateResult_object_updateCollisionStateParam1Gated result = update_collision_state_param1_gated(R4, G(BattleObject, R5), R7, R8);
     R0 = result.r0;
     SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
@@ -13963,22 +13961,21 @@ static void run_collision_action_object_updateCollisionPanelState(u32 action, u3
 /* Per-frame collision and panel update for a battle object. Once the battle is over, the object
  * instead spawns an effect at its position, drops its collision region and is destroyed.
  * Returns saved_r4 unchanged: the callees use r4, and the original restores it. */
-static u32 update_collision_panel_state(u32 saved_r4, u32 obj_addr, u32 r7, u32 r8) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    call_object_removeCollisionData_object_updateCollisionPanelState(saved_r4, obj_addr, r7);
-    call_object_spawnCollisionEffect_object_updateCollisionPanelState(obj_addr);
+static u32 update_collision_panel_state(u32 saved_r4, BattleObject *obj, u32 r7, u32 r8) {
+    call_object_removeCollisionData_object_updateCollisionPanelState(saved_r4, (u32)(uintptr_t)obj, r7);
+    call_object_spawnCollisionEffect_object_updateCollisionPanelState((u32)(uintptr_t)obj);
 
     if (call_battle_isBattleOver_object_updateCollisionPanelState().r0 != 0) {
-        u32 position = obj_addr + 0x34;   /* the object's three position words */
+        u32 position = (u32)(uintptr_t)obj + 0x34;   /* the object's three position words */
         call_spawn_t1_0x0_EffectObject_object_updateCollisionPanelState(LD32(position), LD32(position + 4), LD32(position + 8), 0x14);
-        call_object_clearCollisionRegion_object_updateCollisionPanelState(obj_addr);
+        call_object_clearCollisionRegion_object_updateCollisionPanelState((u32)(uintptr_t)obj);
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         return saved_r4;
     }
 
     CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
     if (collision->FlagsFromCollision != 0)
-        call_object_clearCollisionRegion_object_updateCollisionPanelState(obj_addr);
+        call_object_clearCollisionRegion_object_updateCollisionPanelState((u32)(uintptr_t)obj);
 
     /* Remember the panel, then let the current action move the object. */
     u32 old_panel_xy = collision->PanelXY;
@@ -14002,10 +13999,10 @@ static u32 update_collision_panel_state(u32 saved_r4, u32 obj_addr, u32 r7, u32 
     if (obj->CurState != CUR_STATE_DESTROY) {
         u32 data = obj->CollisionDataPtr;
         if (G(CollisionData, data)->PanelXY != old_panel_xy)
-            r1 = call_object_setCollisionRegion_object_updateCollisionPanelState(1, obj_addr).r1;
+            r1 = call_object_setCollisionRegion_object_updateCollisionPanelState(1, (u32)(uintptr_t)obj).r1;
     }
 
-    call_object_presentCollisionData_object_updateCollisionPanelState(r1, obj_addr, r8);
+    call_object_presentCollisionData_object_updateCollisionPanelState(r1, (u32)(uintptr_t)obj, r8);
 
     u32 data = obj->CollisionDataPtr;
     call_object_highlightPanel_object_updateCollisionPanelState(G(CollisionData, data)->PanelX,
@@ -14014,7 +14011,7 @@ static u32 update_collision_panel_state(u32 saved_r4, u32 obj_addr, u32 r7, u32 
 }
 
 Next object_updateCollisionPanelState(void) {
-    R4 = update_collision_panel_state(R4, R5, R7, R8);
+    R4 = update_collision_panel_state(R4, G(BattleObject, R5), R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -21545,25 +21542,24 @@ static inline call_object_getEnemyDirection_result_object_updateOrbitPosition ca
 /* Place an orbiting object on its circle around the orbit centre.
  * Timer2's low byte is the angle (256 steps per turn). The horizontal offset
  * is mirrored according to which way the object's enemy lies. */
-static void update_orbit_position(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 mirror = 0 - call_object_getEnemyDirection_object_updateOrbitPosition(obj_addr).r0;
+static void update_orbit_position(BattleObject *obj) {
+    u32 mirror = 0 - call_object_getEnemyDirection_object_updateOrbitPosition((u32)(uintptr_t)obj).r0;
 
     u32 table_offset = (obj->Timer2 & 0xFF) * 2;   /* s16 table entries */
-    u32 radius_addr = obj_addr + (oBattleObject_ExtraVars + 4);
+    u32 radius_addr = (u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4);
 
     u32 sine = LDS16(A_math_sinTable + table_offset);
     u32 offset_x = ((sine * LD32(radius_addr)) << 8) * mirror;
-    ST32(obj_addr + oBattleObject_X, LD32(obj_addr + (oBattleObject_ExtraVars + 0xC)) + offset_x);
+    ST32((u32)(uintptr_t)obj + oBattleObject_X, LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0xC)) + offset_x);
 
     u32 cosine = LDS16(A_math_cosTable + table_offset);
     u32 offset_y = (cosine * LD32(radius_addr)) << 8;
-    ST32(obj_addr + oBattleObject_Y, LD32(obj_addr + (oBattleObject_ExtraVars + 0x10)) + offset_y);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Y, LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0x10)) + offset_y);
 }
 
 /* object_updateOrbitPosition(r5 = battle object); r4 and r6 are left as on entry */
 Next object_updateOrbitPosition(void) {
-    update_orbit_position(R5);
+    update_orbit_position(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -35853,10 +35849,9 @@ static u32 run_hit_action_object_updateHitReaction(u32 action, u32 handler) { /*
  * and presents the collision data.
  * Once the battle is over, it leaves an effect at the object's position, hides
  * the object and marks it for destruction. */
-static void update_hit_reaction(u32 r4, u32 object_addr, u32 r7, u32 r8) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_removeCollisionData_object_updateHitReaction(r4, object_addr, r7);
-    call_object_spawnCollisionEffect_object_updateHitReaction(object_addr);
+static void update_hit_reaction(u32 r4, BattleObject *object, u32 r7, u32 r8) {
+    call_object_removeCollisionData_object_updateHitReaction(r4, (u32)(uintptr_t)object, r7);
+    call_object_spawnCollisionEffect_object_updateHitReaction((u32)(uintptr_t)object);
 
     if (call_battle_isBattleOver_object_updateHitReaction().r0 == 0) {
         call_battle_isTimeStop_result_object_updateHitReaction time_stop = call_battle_isTimeStop_object_updateHitReaction();
@@ -35869,27 +35864,27 @@ static void update_hit_reaction(u32 r4, u32 object_addr, u32 r7, u32 r8) {
             present_r1 = run_hit_action_object_updateHitReaction(action, handler);
         }
 
-        call_object_presentCollisionData_object_updateHitReaction(present_r1, object_addr, r8);
+        call_object_presentCollisionData_object_updateHitReaction(present_r1, (u32)(uintptr_t)object, r8);
         return;
     }
 
-    u32 x = LD32(object_addr + oBattleObject_X);
-    u32 y = LD32(object_addr + oBattleObject_Y);
-    u32 z = LD32(object_addr + oBattleObject_Z);
+    u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X);
+    u32 y = LD32((u32)(uintptr_t)object + oBattleObject_Y);
+    u32 z = LD32((u32)(uintptr_t)object + oBattleObject_Z);
     call_spawn_t1_0x0_EffectObject_object_updateHitReaction(x, y, z, 0x14);
 
     /* clear flag 0x02 (visible) */
     u32 flags = object->Flags;
     object->Flags = flags & ~2u;
 
-    call_object_clearCollisionRegion_object_updateHitReaction(object_addr);
+    call_object_clearCollisionRegion_object_updateHitReaction((u32)(uintptr_t)object);
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 /* object_updateHitReaction(r4, r5 = object, r7, r8); r4 is preserved */
 Next object_updateHitReaction(void) {
     u32 saved_r4 = R4;
-    update_hit_reaction(saved_r4, R5, R7, R8);
+    update_hit_reaction(saved_r4, G(BattleObject, R5), R7, R8);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -38014,21 +38009,20 @@ static inline call_object_freeMemory_result_object_unlinkExtraListAndFree call_o
  * ExtraVars+4 holds the address of that list's head pointer: if the head is
  * this object, the head is cleared. Then the object's collision data and the
  * object itself are freed. */
-static void unlink_extra_list_and_free(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 list_head_ptr = LD32(object_addr + (oBattleObject_ExtraVars + 4));
+static void unlink_extra_list_and_free(BattleObject *object) {
+    u32 list_head_ptr = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4));
 
-    if (LD32(list_head_ptr) == object_addr)
+    if (LD32(list_head_ptr) == (u32)(uintptr_t)object)
         ST32(list_head_ptr, 0);
 
     call_object_freeCollisionData_object_unlinkExtraListAndFree(object->CollisionDataPtr);
     /* r5 on return is whatever object_freeMemory leaves there */
-    call_object_freeMemory_object_unlinkExtraListAndFree(object_addr);
+    call_object_freeMemory_object_unlinkExtraListAndFree((u32)(uintptr_t)object);
 }
 
 /* object_unlinkExtraListAndFree(r5 = object) -> r5 (as left by object_freeMemory) */
 Next object_unlinkExtraListAndFree(void) {
-    unlink_extra_list_and_free(R5);
+    unlink_extra_list_and_free(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -46080,16 +46074,14 @@ static inline call_object_clearCollisionRegion_result_object_updateCollisionAndD
 #define COLLISION_ACTION_TABLE A_off_80D0494
 
 /* Returns true when the object has collision flags set in its collision data. */
-static bool object_has_collision_flags(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static bool object_has_collision_flags(BattleObject *obj) {
     CollisionData *collision_data = G(CollisionData, obj->CollisionDataPtr);
     return collision_data->FlagsFromCollision != 0;
 }
 
 /* Clears the collision region and marks the object as destroyed. */
-static void destroy_collided_object(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    call_object_clearCollisionRegion_object_updateCollisionAndDestroy(obj_addr);
+static void destroy_collided_object(BattleObject *obj) {
+    call_object_clearCollisionRegion_object_updateCollisionAndDestroy((u32)(uintptr_t)obj);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
@@ -46116,8 +46108,8 @@ static void update_collision_and_destroy(u32 r4, u32 obj, u32 r7, u32 r8) {
     obj = spawned.r5;
 
     /* Destroy the object once the battle is over or its collision flags are set */
-    if (call_battle_isBattleOver_object_updateCollisionAndDestroy().r0 != 0 || object_has_collision_flags(obj)) {
-        destroy_collided_object(obj);
+    if (call_battle_isBattleOver_object_updateCollisionAndDestroy().r0 != 0 || object_has_collision_flags(G(BattleObject, obj))) {
+        destroy_collided_object(G(BattleObject, obj));
         return;
     }
 
@@ -61202,32 +61194,31 @@ static inline call_object_presentCollisionData_result_object_updateBattleTick ca
  * collision results and refreshes its sprite. Once the battle is over it hides the object,
  * releases its collision region and moves it to the destroy state.
  * r4, r7 and r8 are only handed on to the callees that read them. */
-static void update_battle_tick(u32 r4, u32 object_addr, u32 r7, u32 r8) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_removeCollisionData_object_updateBattleTick(r4, object_addr, r7);
-    call_object_spawnCollisionEffect_object_updateBattleTick(object_addr);
+static void update_battle_tick(u32 r4, BattleObject *object, u32 r7, u32 r8) {
+    call_object_removeCollisionData_object_updateBattleTick(r4, (u32)(uintptr_t)object, r7);
+    call_object_spawnCollisionEffect_object_updateBattleTick((u32)(uintptr_t)object);
 
     if (!call_battle_isBattleOver_object_updateBattleTick().z) {
         /* clear the visibility bit (2) in the object header */
         u32 flags = object->Flags;
         object->Flags = flags & ~2u;
-        call_object_clearCollisionRegion_object_updateBattleTick(object_addr);
+        call_object_clearCollisionRegion_object_updateBattleTick((u32)(uintptr_t)object);
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         return;
     }
 
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     if (collision->FlagsFromCollision != 0)
-        call_object_clearCollisionRegion_object_updateBattleTick(object_addr);
+        call_object_clearCollisionRegion_object_updateBattleTick((u32)(uintptr_t)object);
 
-    call_sub_80D3946(object_addr);
-    u32 sprite_r1 = call_object_updateSprite_object_updateBattleTick(object_addr).r1;
-    call_object_presentCollisionData_object_updateBattleTick(sprite_r1, object_addr, r8);
+    call_sub_80D3946((u32)(uintptr_t)object);
+    u32 sprite_r1 = call_object_updateSprite_object_updateBattleTick((u32)(uintptr_t)object).r1;
+    call_object_presentCollisionData_object_updateBattleTick(sprite_r1, (u32)(uintptr_t)object, r8);
 }
 
 /* object_updateBattleTick(r5 = battle object) */
 Next object_updateBattleTick(void) {
-    update_battle_tick(R4, R5, R7, R8);
+    update_battle_tick(R4, G(BattleObject, R5), R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -80634,23 +80625,22 @@ static u32 run_action_handler_object_updateWithHitShake(u32 action, u32 handler)
 /* Per-frame update of an object that shakes the camera the first time it is hit:
  * process collisions, run the current action, then redraw and re-register collision.
  * r4, r7 and r8 are only handed on to the callees that read them. */
-static void update_with_hit_shake(u32 obj_addr, u32 r4, u32 r7, u32 r8) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    call_object_removeCollisionData_object_updateWithHitShake(r4, obj_addr, r7);
-    call_object_spawnCollisionEffect_object_updateWithHitShake(obj_addr);
+static void update_with_hit_shake(BattleObject *obj, u32 r4, u32 r7, u32 r8) {
+    call_object_removeCollisionData_object_updateWithHitShake(r4, (u32)(uintptr_t)obj, r7);
+    call_object_spawnCollisionEffect_object_updateWithHitShake((u32)(uintptr_t)obj);
 
     CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
     if (collision->FlagsFromCollision != 0) {
         /* Hit: remember the panel it happened on and drop the collision region. */
-        ST32(obj_addr + oBattleObject_ExtraVars, obj->PanelXY);
-        call_object_clearCollisionRegion_object_updateWithHitShake(obj_addr);
+        ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, obj->PanelXY);
+        call_object_clearCollisionRegion_object_updateWithHitShake((u32)(uintptr_t)obj);
 
         /* ExtraVars+4 flags that the shake has already been started. */
-        if (LD32(obj_addr + (oBattleObject_ExtraVars + 4)) == 0) {
+        if (LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4)) == 0) {
             u32 timer = bios_divide_object_updateWithHitShake(SHAKE_DISTANCE, obj->YVelocity);
             obj->TimerAndTimer2 = timer + 2;
             call_camera_initShakeEffect_80302a8_object_updateWithHitShake(1, 0x1E);
-            ST32(obj_addr + (oBattleObject_ExtraVars + 4), 1);
+            ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4), 1);
         }
     }
 
@@ -80663,8 +80653,8 @@ static void update_with_hit_shake(u32 obj_addr, u32 r4, u32 r7, u32 r8) {
             && obj->CurAction != CUR_ACTION_WAIT_ANIM
             && obj->CurState != CUR_STATE_DESTROY) {
         /* No region at the moment: restore it once the object has left the hit panel. */
-        if (obj->PanelXY != LD32(obj_addr + oBattleObject_ExtraVars))
-            call_object_setCollisionRegion_object_updateWithHitShake(1, obj_addr);
+        if (obj->PanelXY != LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars))
+            call_object_setCollisionRegion_object_updateWithHitShake(1, (u32)(uintptr_t)obj);
         else
             highlight = false;
     }
@@ -80672,13 +80662,13 @@ static void update_with_hit_shake(u32 obj_addr, u32 r4, u32 r7, u32 r8) {
         call_object_highlightPanel_object_updateWithHitShake(obj->PanelX,
                                    obj->PanelY);
 
-    u32 sprite_r1 = call_object_updateSprite_object_updateWithHitShake(obj_addr).r1;
-    call_object_presentCollisionData_object_updateWithHitShake(sprite_r1, obj_addr, r8);
+    u32 sprite_r1 = call_object_updateSprite_object_updateWithHitShake((u32)(uintptr_t)obj).r1;
+    call_object_presentCollisionData_object_updateWithHitShake(sprite_r1, (u32)(uintptr_t)obj, r8);
 }
 
 /* object_updateWithHitShake(r5 = object); registers and flags are left by the last callee */
 Next object_updateWithHitShake(void) {
-    update_with_hit_shake(R5, R4, R7, R8);
+    update_with_hit_shake(G(BattleObject, R5), R4, R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -97846,8 +97836,7 @@ static void set_countdown_carry_overflow(u32 timerBeforeTick) {
 
 /* Wait for Param3 frames, then end the current action.
  * The first call only starts the timer; each later call counts it down by one. */
-static WaitResult_object_waitThenEndAction wait_then_end_action(u32 object_addr, u32 incomingValue) {
-    BattleObject *object = G(BattleObject, object_addr);
+static WaitResult_object_waitThenEndAction wait_then_end_action(BattleObject *object, u32 incomingValue) {
     WaitResult_object_waitThenEndAction result;
 
     if (object->CurPhase == 0) {
@@ -97885,7 +97874,7 @@ static WaitResult_object_waitThenEndAction wait_then_end_action(u32 object_addr,
 
 /* object_waitThenEndAction(battle object in R5, incoming value in R1) -> R0, R1, flags */
 Next object_waitThenEndAction(void) {
-    WaitResult_object_waitThenEndAction result = wait_then_end_action(R5, R1);
+    WaitResult_object_waitThenEndAction result = wait_then_end_action(G(BattleObject, R5), R1);
     R0 = result.framesLeft;
     R1 = result.phaseOrIncoming;
     SET_FLAGS_NZ(result.nzValue);
@@ -99476,9 +99465,8 @@ typedef struct {
 } VanishResult_object_updateVanishAndDestroy;
 
 /* Remove the object's collision and switch it to the destroy state. */
-static void destroy_object_object_updateVanishAndDestroy(u32 obj_addr, VanishResult_object_updateVanishAndDestroy *result) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    result->r1 = call_object_clearCollisionRegion_object_updateVanishAndDestroy(obj_addr).r1;
+static void destroy_object_object_updateVanishAndDestroy(BattleObject *obj, VanishResult_object_updateVanishAndDestroy *result) {
+    result->r1 = call_object_clearCollisionRegion_object_updateVanishAndDestroy((u32)(uintptr_t)obj).r1;
     result->r0 = CUR_STATE_DESTROY;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
@@ -99496,24 +99484,23 @@ static void encode_carry_overflow_object_updateVanishAndDestroy(bool carry, bool
 
 /* Blink a vanishing object until its timer runs out, then destroy it.
  * An object over a non-solid panel is replaced by an effect and destroyed at once. */
-static void update_vanish_and_destroy(u32 obj_addr, VanishResult_object_updateVanishAndDestroy *result) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void update_vanish_and_destroy(BattleObject *obj, VanishResult_object_updateVanishAndDestroy *result) {
     CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
     u32 timer;
     u8 flags;
 
     if (collision->FlagsFromCollision != 0)
-        call_object_clearCollisionRegion_object_updateVanishAndDestroy(obj_addr);
+        call_object_clearCollisionRegion_object_updateVanishAndDestroy((u32)(uintptr_t)obj);
 
-    if (call_object_isCurrentPanelSolid_object_updateVanishAndDestroy(obj_addr).z) {
+    if (call_object_isCurrentPanelSolid_object_updateVanishAndDestroy((u32)(uintptr_t)obj).z) {
         /* Spawn the effect at the object's X/Y/Z position */
         call_spawn_t1_0x0_EffectObject_result_object_updateVanishAndDestroy effect = call_spawn_t1_0x0_EffectObject_object_updateVanishAndDestroy(
-            LD32(obj_addr + oBattleObject_X),
-            LD32(obj_addr + oBattleObject_X + 4),
-            LD32(obj_addr + oBattleObject_X + 8),
+            LD32((u32)(uintptr_t)obj + oBattleObject_X),
+            LD32((u32)(uintptr_t)obj + oBattleObject_X + 4),
+            LD32((u32)(uintptr_t)obj + oBattleObject_X + 8),
             VANISH_EFFECT_ID_object_updateVanishAndDestroy);
         encode_carry_overflow_object_updateVanishAndDestroy(effect.c, effect.v, result);
-        destroy_object_object_updateVanishAndDestroy(obj_addr, result);
+        destroy_object_object_updateVanishAndDestroy(obj, result);
         return;
     }
 
@@ -99540,13 +99527,13 @@ static void update_vanish_and_destroy(u32 obj_addr, VanishResult_object_updateVa
         result->r1 = OBJECT_FLAG_VISIBLE_BIT;
         return;
     }
-    destroy_object_object_updateVanishAndDestroy(obj_addr, result);
+    destroy_object_object_updateVanishAndDestroy(obj, result);
 }
 
 /* object_updateVanishAndDestroy(r5 = battle object) */
 Next object_updateVanishAndDestroy(void) {
     VanishResult_object_updateVanishAndDestroy result;
-    update_vanish_and_destroy(R5, &result);
+    update_vanish_and_destroy(G(BattleObject, R5), &result);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
@@ -108464,21 +108451,20 @@ static void run_object_action_object_updateCollisionAndDispatch(u32 action, u32 
 /* Per-frame update of a colliding battle object: refresh its collision data, run its
  * current action, then either present the collision for its panel or start destroying it.
  * The object is also destroyed once the battle is over (unless time is stopped). */
-static void update_collision_and_dispatch(u32 r4, u32 object_addr, u32 r7, u32 r8) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_removeCollisionData_object_updateCollisionAndDispatch(r4, object_addr, r7);
-    call_object_spawnCollisionEffect_object_updateCollisionAndDispatch(object_addr);
+static void update_collision_and_dispatch(u32 r4, BattleObject *object, u32 r7, u32 r8) {
+    call_object_removeCollisionData_object_updateCollisionAndDispatch(r4, (u32)(uintptr_t)object, r7);
+    call_object_spawnCollisionEffect_object_updateCollisionAndDispatch((u32)(uintptr_t)object);
 
     /* The battle-over check is skipped during time stop. */
     if (call_battle_isTimeStop_object_updateCollisionAndDispatch().z && call_battle_isBattleOver_object_updateCollisionAndDispatch().r0 != 0) {
-        call_object_startDestroyState(object_addr);
+        call_object_startDestroyState((u32)(uintptr_t)object);
         return;
     }
 
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     if (collision->FlagsFromCollision & COLLISION_FLAGS_DROP_REGION) {
-        call_object_clearCollisionRegion_object_updateCollisionAndDispatch(object_addr);
-        ST32(object_addr + oBattleObject_ExtraVars, object->PanelXY);
+        call_object_clearCollisionRegion_object_updateCollisionAndDispatch((u32)(uintptr_t)object);
+        ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, object->PanelXY);
     }
 
     /* CurAction is a byte offset into the handler table. */
@@ -108489,22 +108475,22 @@ static void update_collision_and_dispatch(u32 r4, u32 object_addr, u32 r7, u32 r
     if (object->CurState != OBJECT_STATE_DESTROY) {
         collision = G(CollisionData, object->CollisionDataPtr);
         if (collision->Region == 0
-            && object->PanelXY != LD32(object_addr + oBattleObject_ExtraVars)) {
-            call_object_setCollisionRegion_object_updateCollisionAndDispatch(1, object_addr);
+            && object->PanelXY != LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars)) {
+            call_object_setCollisionRegion_object_updateCollisionAndDispatch(1, (u32)(uintptr_t)object);
         }
     }
 
-    call_object_isCurrentPanelValid_result_object_updateCollisionAndDispatch panel = call_object_isCurrentPanelValid_object_updateCollisionAndDispatch(object_addr);
+    call_object_isCurrentPanelValid_result_object_updateCollisionAndDispatch panel = call_object_isCurrentPanelValid_object_updateCollisionAndDispatch((u32)(uintptr_t)object);
     if (panel.r0 != 0)
-        call_object_presentCollisionData_object_updateCollisionAndDispatch(panel.r1, object_addr, r8);
+        call_object_presentCollisionData_object_updateCollisionAndDispatch(panel.r1, (u32)(uintptr_t)object, r8);
     else
-        call_object_startDestroyState(object_addr);
+        call_object_startDestroyState((u32)(uintptr_t)object);
 }
 
 /* object_updateCollisionAndDispatch(r5 = battle object); r4, r7, r8 are forwarded to callees.
  * All output registers and flags are left by the last calls made. */
 Next object_updateCollisionAndDispatch(void) {
-    update_collision_and_dispatch(R4, R5, R7, R8);
+    update_collision_and_dispatch(R4, G(BattleObject, R5), R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -112359,15 +112345,14 @@ typedef struct {
 /* Per-frame update of a collision object: refresh its collision data, run its
  * current action (frozen during time stop), then present the new collision region.
  * Once the battle is over the object is marked for destruction instead. */
-static CollisionUpdateResult_object_updateCollisions update_collision_object(u32 r4, u32 object_addr, u32 r7, u32 r8) {
-    BattleObject *object = G(BattleObject, object_addr);
+static CollisionUpdateResult_object_updateCollisions update_collision_object(u32 r4, BattleObject *object, u32 r7, u32 r8) {
     CollisionUpdateResult_object_updateCollisions result;
 
-    call_object_removeCollisionData_object_updateCollisions(r4, object_addr, r7);
-    call_object_spawnCollisionEffect_object_updateCollisions(object_addr);
+    call_object_removeCollisionData_object_updateCollisions(r4, (u32)(uintptr_t)object, r7);
+    call_object_spawnCollisionEffect_object_updateCollisions((u32)(uintptr_t)object);
 
     if (call_battle_isBattleOver_object_updateCollisions().r0 != 0) {
-        call_object_clearCollisionRegion_object_updateCollisions(object_addr);
+        call_object_clearCollisionRegion_object_updateCollisions((u32)(uintptr_t)object);
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         result.r0 = CUR_STATE_DESTROY;
         result.flagValue = CUR_STATE_DESTROY;
@@ -112376,7 +112361,7 @@ static CollisionUpdateResult_object_updateCollisions update_collision_object(u32
 
     CollisionData *collisionData = G(CollisionData, object->CollisionDataPtr);
     if (collisionData->FlagsFromCollision & 0xFF800000)
-        call_object_clearCollisionRegion_object_updateCollisions(object_addr);
+        call_object_clearCollisionRegion_object_updateCollisions((u32)(uintptr_t)object);
 
     call_battle_isTimeStop_result_object_updateCollisions timeStop = call_battle_isTimeStop_object_updateCollisions();
     u32 presentArg = timeStop.r1;
@@ -112387,9 +112372,9 @@ static CollisionUpdateResult_object_updateCollisions update_collision_object(u32
         presentArg = run_action_handler_object_updateCollisions(action, handler, (uintptr_t)collisionData);
     }
 
-    call_object_presentCollisionData_object_updateCollisions(presentArg, object_addr, r8);
+    call_object_presentCollisionData_object_updateCollisions(presentArg, (u32)(uintptr_t)object, r8);
     call_object_highlightCurrentCollisionPanels_result_object_updateCollisions highlight =
-        call_object_highlightCurrentCollisionPanels_object_updateCollisions(object_addr);
+        call_object_highlightCurrentCollisionPanels_object_updateCollisions((u32)(uintptr_t)object);
 
     result.r0 = highlight.r0;
     result.flagValue = highlight.z ? 0 : (highlight.n ? 0x80000000 : 1);
@@ -112400,7 +112385,7 @@ static CollisionUpdateResult_object_updateCollisions update_collision_object(u32
 Next object_updateCollisions(void) {
     u32 savedR4 = R4;
     u32 savedR7 = R7;
-    CollisionUpdateResult_object_updateCollisions result = update_collision_object(R4, R5, R7, R8);
+    CollisionUpdateResult_object_updateCollisions result = update_collision_object(R4, G(BattleObject, R5), R7, R8);
     R0 = result.r0;
     R4 = savedR4;
     R7 = savedR7;
@@ -119462,47 +119447,45 @@ enum {
 
 /* Set collision region 1, tag it with a side bit and mark the request as handled
  * (ExtraVars goes back to 0, so the region is cleared on the next update). */
-static void set_side_collision_region(u32 object_addr, u32 sideFlag) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void set_side_collision_region(BattleObject *object, u32 sideFlag) {
     u32 collision, flags;
 
-    call_object_setCollisionRegion_object_updateCollisionSideAndFlags(1, object_addr);
+    call_object_setCollisionRegion_object_updateCollisionSideAndFlags(1, (u32)(uintptr_t)object);
 
     collision = object->CollisionDataPtr;
     flags = G(CollisionData, collision)->SelfCollisionTypeFlags;
     G(CollisionData, collision)->SelfCollisionTypeFlags = flags | sideFlag;
-    ST32(object_addr + oBattleObject_ExtraVars, 0);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, 0);
 }
 
 /* Move the object in front of its related object, apply the requested collision
  * change with fresh side bits, then highlight the panels it now covers. */
-static void update_collision_side_and_flags(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void update_collision_side_and_flags(BattleObject *object) {
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     u32 flags = collision->SelfCollisionTypeFlags;
 
     collision->SelfCollisionTypeFlags = flags & ~SELF_COLLISION_SIDE_MASK;
-    call_object_placeInFrontOfRelated(object_addr);
+    call_object_placeInFrontOfRelated((u32)(uintptr_t)object);
 
-    switch (LD32(object_addr + oBattleObject_ExtraVars)) {
+    switch (LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars)) {
     case COLLISION_REQUEST_CLEAR:
-        call_object_clearCollisionRegion_object_updateCollisionSideAndFlags(object_addr);
+        call_object_clearCollisionRegion_object_updateCollisionSideAndFlags((u32)(uintptr_t)object);
         break;
     case COLLISION_REQUEST_SIDE_1000:
-        set_side_collision_region(object_addr, SELF_COLLISION_SIDE_1000);
+        set_side_collision_region(object, SELF_COLLISION_SIDE_1000);
         break;
     case COLLISION_REQUEST_SIDE_2000:
-        set_side_collision_region(object_addr, SELF_COLLISION_SIDE_2000);
+        set_side_collision_region(object, SELF_COLLISION_SIDE_2000);
         break;
     }
 
     /* its r1 result is also this function's r1 output */
-    call_object_highlightCurrentCollisionPanels_object_updateCollisionSideAndFlags(object_addr);
+    call_object_highlightCurrentCollisionPanels_object_updateCollisionSideAndFlags((u32)(uintptr_t)object);
 }
 
 /* object_updateCollisionSideAndFlags(r5 = battle object) -> r1 (left by the highlight call) */
 Next object_updateCollisionSideAndFlags(void) {
-    update_collision_side_and_flags(R5);
+    update_collision_side_and_flags(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -7309,20 +7309,19 @@ typedef struct {
 
 /* Spawn the collision region on the panel in front of the object, with its visual
  * effect, sound and screen shake. */
-static void strike_front_panel_object_updateDimmingRegion(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 panelX = call_object_getFrontDirection_object_updateDimmingRegion(obj_addr).r0;
+static void strike_front_panel_object_updateDimmingRegion(BattleObject *obj) {
+    u32 panelX = call_object_getFrontDirection_object_updateDimmingRegion((u32)(uintptr_t)obj).r0;
     panelX += obj->PanelX;
     u32 panelY = obj->PanelY;
     u32 element = obj->Element;
     u32 damage = obj->DamageAndStaminaDamageCounterDisabler;
     call_object_spawnDimmingCollisionRegion_object_updateDimmingRegion(panelX, panelY, element, 0,
-                                            DIMMING_REGION_PARAMS, obj_addr, damage, 1);
+                                            DIMMING_REGION_PARAMS, (u32)(uintptr_t)obj, damage, 1);
 
     /* effect parameters: effect id, mirrored according to the object's flip */
-    u32 effectParams = (call_object_getFlip_object_updateDimmingRegion(obj_addr).r0 << 8) + DIMMING_EFFECT_ID;
+    u32 effectParams = (call_object_getFlip_object_updateDimmingRegion((u32)(uintptr_t)obj).r0 << 8) + DIMMING_EFFECT_ID;
 
-    u32 effectX = call_object_getFrontDirection_object_updateDimmingRegion(obj_addr).r0;
+    u32 effectX = call_object_getFrontDirection_object_updateDimmingRegion((u32)(uintptr_t)obj).r0;
     effectX += obj->PanelX;
     u32 effectY = obj->PanelY;
     call_object_getCoordinatesForPanels_result_object_updateDimmingRegion coords =
@@ -7336,8 +7335,7 @@ static void strike_front_panel_object_updateDimmingRegion(u32 obj_addr) {
 
 /* Run one frame of the dimming attack: set up, count down, strike shortly after the
  * start, and move to the next action once the timer runs out. */
-static DimmingUpdate update_dimming_region(u32 obj_addr, u32 r1) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static DimmingUpdate update_dimming_region(BattleObject *obj, u32 r1) {
     DimmingUpdate result;
     result.r1 = r1;
     result.countedDown = false;
@@ -7355,7 +7353,7 @@ static DimmingUpdate update_dimming_region(u32 obj_addr, u32 r1) {
     obj->Timer = timer;
 
     if (timer == DIMMING_STRIKE_TIME) {
-        strike_front_panel_object_updateDimmingRegion(obj_addr);
+        strike_front_panel_object_updateDimmingRegion(obj);
         result.r0 = 1;
         result.r1 = DIMMING_SHAKE_TIME;
         result.flagValue = DIMMING_SHAKE_TIME;
@@ -7380,7 +7378,7 @@ static DimmingUpdate update_dimming_region(u32 obj_addr, u32 r1) {
  * r4, r6 and r7 are restored as the original's push/pop does. */
 Next object_updateDimmingRegion(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    DimmingUpdate result = update_dimming_region(R5, R1);
+    DimmingUpdate result = update_dimming_region(G(BattleObject, R5), R1);
     R0 = result.r0;
     R1 = result.r1;
     R4 = savedR4;
@@ -49951,8 +49949,7 @@ static void keep_carry_overflow_object_waitThenStepForward(WaitThenStepResult *r
 
 /* Wait 30 frames, then start a one-panel step forward. The object is destroyed
  * instead if the panel check on its current panel fails. */
-static WaitThenStepResult wait_then_step_forward(u32 obj_addr, bool carryIn, bool overflowIn) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static WaitThenStepResult wait_then_step_forward(BattleObject *obj, bool carryIn, bool overflowIn) {
     WaitThenStepResult result;
 
     /* first frame: start the wait */
@@ -49989,14 +49986,14 @@ static WaitThenStepResult wait_then_step_forward(u32 obj_addr, bool carryIn, boo
     }
 
     /* target the panel in front and switch to action 4 */
-    u32 direction = call_object_getFrontDirection_object_waitThenStepForward(obj_addr).r0;
+    u32 direction = call_object_getFrontDirection_object_waitThenStepForward((u32)(uintptr_t)obj).r0;
     u32 panelX = obj->PanelX;
     obj->FuturePanelX = direction + panelX;
     obj->FuturePanelY = 1;
-    ST32(obj_addr + (oBattleObject_ExtraVars + 8), 1);
+    ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8), 1);
 
-    u32 flip = call_object_getFlip_object_waitThenStepForward(obj_addr).r0;
-    ST32(obj_addr + (oBattleObject_ExtraVars + 0xC), flip);
+    u32 flip = call_object_getFlip_object_waitThenStepForward((u32)(uintptr_t)obj).r0;
+    ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0xC), flip);
     obj->CurAction = CUR_ACTION_WAIT_ANIM;
     obj->CurPhaseAndPhaseInitialized = 0;
 
@@ -50009,7 +50006,7 @@ static WaitThenStepResult wait_then_step_forward(u32 obj_addr, bool carryIn, boo
 
 /* object_waitThenStepForward(r5 = battle object) */
 Next object_waitThenStepForward(void) {
-    WaitThenStepResult result = wait_then_step_forward(R5, CARRY_FLAG(), OVERFLOW_FLAG());
+    WaitThenStepResult result = wait_then_step_forward(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.r0;
     SET_FLAGS_ADD(result.carryA, result.carryB);
     SET_FLAGS_NZ(result.nzValue);
@@ -50967,8 +50964,7 @@ static void set_carry_overflow_object_wobbleTelegraph(WobbleResult *out, bool ca
 
 /* Telegraph an attack by flickering the object every other frame for a short time,
  * then show it solid and advance to the next phase. */
-static void wobble_telegraph(u32 object_addr, u32 r2, WobbleResult *out) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void wobble_telegraph(BattleObject *object, u32 r2, WobbleResult *out) {
     if (object->PhaseInitialized == 0) {
         /* First frame: start the countdown and play the warning sound. */
         object->WobbleOrEffectTimer = WOBBLE_DURATION;
@@ -51010,7 +51006,7 @@ static void wobble_telegraph(u32 object_addr, u32 r2, WobbleResult *out) {
 /* object_wobbleTelegraph(r5 = battle object, r2 = passed to the sound call) */
 Next object_wobbleTelegraph(void) {
     WobbleResult result;
-    wobble_telegraph(R5, R2, &result);
+    wobble_telegraph(G(BattleObject, R5), R2, &result);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
@@ -53163,13 +53159,12 @@ static u32 count_down_timer(u32 object_addr) {
 /* Wait out the object's timer, switch to animation 0 for another 0x1E frames,
  * then put the object into its destroy state.
  * value is the remaining time while waiting, or CUR_STATE_DESTROY once done. */
-static WaitResult_object_updateWaitThenDestroy update_wait_then_destroy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static WaitResult_object_updateWaitThenDestroy update_wait_then_destroy(BattleObject *object) {
     WaitResult_object_updateWaitThenDestroy result;
 
     if (object->PhaseInitialized == 0) {
         /* first wait */
-        result.timerBefore = count_down_timer(object_addr);
+        result.timerBefore = count_down_timer((u32)(uintptr_t)object);
         result.value = result.timerBefore - 1;
         if (result.value != 0)
             return result;
@@ -53181,7 +53176,7 @@ static WaitResult_object_updateWaitThenDestroy update_wait_then_destroy(u32 obje
     }
 
     /* second wait */
-    result.timerBefore = count_down_timer(object_addr);
+    result.timerBefore = count_down_timer((u32)(uintptr_t)object);
     result.value = result.timerBefore - 1;
     if (result.value == 0) {
         /* also clears the action, phase and phase-initialized bytes */
@@ -53193,7 +53188,7 @@ static WaitResult_object_updateWaitThenDestroy update_wait_then_destroy(u32 obje
 
 /* object_updateWaitThenDestroy(r5 = battle object) -> r0, flags */
 Next object_updateWaitThenDestroy(void) {
-    WaitResult_object_updateWaitThenDestroy result = update_wait_then_destroy(R5);
+    WaitResult_object_updateWaitThenDestroy result = update_wait_then_destroy(G(BattleObject, R5));
 
     R0 = result.value;
     SET_FLAGS_CMP(result.timerBefore, 1); /* C and V from the last timer decrement */

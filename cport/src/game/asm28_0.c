@@ -1515,8 +1515,7 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
 
 /* Draw the Bugfrag Trader screen: copy its two background tile blocks and render its text.
  * `column` is the left tile column of the layout; `object` is the caller's work struct (r5). */
-static void draw_bugfrag_trader_screen(u32 column, u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void draw_bugfrag_trader_screen(u32 column, u32 object, Toolkit *toolkit) {
     S200A220 *unk200a220 = toolkit->Unk200a220_Ptr;
     unk200a220->Unk_08 = LD32(object + 0x70);
 
@@ -1534,7 +1533,7 @@ static void draw_bugfrag_trader_screen(u32 column, u32 object, u32 toolkit_addr)
 /* ow_bugfragTraderDrawScreen(r0 = tile column, r5 = work struct, r10 = toolkit) */
 Next ow_bugfragTraderDrawScreen(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    draw_bugfrag_trader_screen(R0, R5, R10);
+    draw_bugfrag_trader_screen(R0, R5, G(Toolkit, R10));
     R4 = saved_r4;   /* the calls load their arguments into r4-r7; the original restores them */
     R5 = saved_r5;
     R6 = saved_r6;
