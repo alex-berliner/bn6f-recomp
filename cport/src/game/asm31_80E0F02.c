@@ -41349,12 +41349,11 @@ static inline call_object_spawnType4_result_battle_linkBigEnemySubobject call_ob
 /* Spawn the extra type-4 object belonging to a big enemy and attach it to its parent,
  * facing the same way and on the same side. Returns the new object, or 0 if the
  * spawn failed. */
-static u32 link_big_enemy_subobject(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+static u32 link_big_enemy_subobject(u32 arg1, u32 arg2, u32 arg3, u32 arg4, BattleObject *parent) {
     u32 child = call_object_spawnType4_battle_linkBigEnemySubobject(BIG_ENEMY_SUBOBJECT_ID, arg1, arg2, arg3, arg4).r5;
 
     if (child != 0) {
-        G(BattleObject, child)->RelatedObject1Ptr = parent_addr;
+        G(BattleObject, child)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
         G(BattleObject, child)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
         G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
     }
@@ -41364,7 +41363,7 @@ static u32 link_big_enemy_subobject(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 
 /* battle_linkBigEnemySubobject(r1..r4 = spawn arguments, r5 = parent object) -> r0 = child */
 Next battle_linkBigEnemySubobject(void) {
     u32 parent = R5;
-    R0 = link_big_enemy_subobject(R1, R2, R3, R4, parent);
+    R0 = link_big_enemy_subobject(R1, R2, R3, R4, G(BattleObject, parent));
     R5 = parent;    /* the spawn call leaves the child in r5; the caller keeps its parent */
     RETURN_TO_CALLER();
 }
@@ -42609,8 +42608,7 @@ static inline call_battleObject_spawnCollisionChild_80C24D2_result call_battleOb
  * Then, if neither Param1 nor Param2 is set, advance the phase to 8.
  * Returns the value the original leaves in r0 (Param1, else Param2, else 8).
  * The spawn calls leave r1/r3 set by the callees. */
-static u32 update_spawn_element_pair(u32 object_addr, u32 r1, u32 r3) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 update_spawn_element_pair(BattleObject *object, u32 r1, u32 r3) {
     if (object->PhaseInitialized == 0) {
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
 
@@ -42621,7 +42619,7 @@ static u32 update_spawn_element_pair(u32 object_addr, u32 r1, u32 r3) {
         call_battle_spawnObj33WithElement_result first_child =
             call_battle_spawnObj33WithElement(disabler_shift, r1,
                                               object->Element, r3,
-                                              0, (u32)(uintptr_t)related, z16_flags, object_addr + 4);
+                                              0, (u32)(uintptr_t)related, z16_flags, (u32)(uintptr_t)object + 4);
         r1 = first_child.r1;
         r3 = first_child.r3;
 
@@ -42631,7 +42629,7 @@ static u32 update_spawn_element_pair(u32 object_addr, u32 r1, u32 r3) {
         related = G(BattleObject, object->RelatedObject1Ptr);
         call_battleObject_spawnCollisionChild_80C24D2(disabler_shift, r1,
                                                       object->Element, r3,
-                                                      0, (u32)(uintptr_t)related, z16_flags, object_addr + 5);
+                                                      0, (u32)(uintptr_t)related, z16_flags, (u32)(uintptr_t)object + 5);
     }
 
     /* Advance the phase once both parameters are clear. */
@@ -42649,7 +42647,7 @@ static u32 update_spawn_element_pair(u32 object_addr, u32 r1, u32 r3) {
  * compare of r0 with 0, as the original's last flag-setting instruction does. */
 Next battle_obj33UpdateSpawnElementPair(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, object = R5;
-    R0 = update_spawn_element_pair(object, R1, R3);
+    R0 = update_spawn_element_pair(G(BattleObject, object), R1, R3);
     R4 = saved_r4;
     R5 = object;
     R6 = saved_r6;

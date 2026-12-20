@@ -5591,8 +5591,7 @@ typedef struct {
 
 /* Give a battle object the barrier of the given type: record the type and its
  * index, then load its HP, related value and counter from the parameter table. */
-static InstalledBarrier install_barrier(u32 barrier_type, u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static InstalledBarrier install_barrier(u32 barrier_type, BattleObject *battle_object) {
     InstalledBarrier result;
     CollisionData *collision = G(CollisionData, battle_object->CollisionDataPtr);
     u32 params;
@@ -5614,7 +5613,7 @@ static InstalledBarrier install_barrier(u32 barrier_type, u32 battle_object_addr
 /* battle_installBarrier(r0 = barrier type, r5 = battle object)
  *   -> r1 = barrier counter, r3 = collision data */
 Next battle_installBarrier(void) {
-    InstalledBarrier barrier = install_barrier(R0, R5);
+    InstalledBarrier barrier = install_barrier(R0, G(BattleObject, R5));
     R1 = barrier.counter;
     R3 = barrier.collision_data;
     RETURN_TO_CALLER();

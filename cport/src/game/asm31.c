@@ -2803,8 +2803,7 @@ static inline call_sub_80B8AD4_result call_sub_80B8AD4(u32 r3, u32 r4, u32 r5, u
 /* Initialise a battle object that mirrors its related (parent) object: load the parent's
  * sprite, copy its position, palette and facing, clean up the parent's battle state, then
  * enter the update state and run the first update. */
-static void init_mirrored_object(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void init_mirrored_object(BattleObject *obj) {
     u32 source = obj->RelatedObject1Ptr;
     u32 sprite_category;
     u32 sprite_index;
@@ -2827,9 +2826,9 @@ static void init_mirrored_object(u32 obj_addr) {
         source = sprite.r4;
     }
 
-    call_sprite_load_sub_80B8A3C(0x80, sprite_category, sprite_index, obj_addr);
-    call_sprite_loadAnimationData_sub_80B8A3C(obj_addr);
-    call_sprite_hasShadow_sub_80B8A3C(obj_addr);
+    call_sprite_load_sub_80B8A3C(0x80, sprite_category, sprite_index, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_sub_80B8A3C((u32)(uintptr_t)obj);
+    call_sprite_hasShadow_sub_80B8A3C((u32)(uintptr_t)obj);
 
     obj->CurAnim = 0;
     obj->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;      /* differs from CurAnim: restart the animation */
@@ -2840,20 +2839,20 @@ static void init_mirrored_object(u32 obj_addr) {
     u32 x = LD32((uintptr_t)parent + 0x34);
     u32 y = LD32((uintptr_t)parent + 0x38);
     u32 z = LD32((uintptr_t)parent + 0x3c);
-    ST32(obj_addr + 0x34, x);
-    ST32(obj_addr + 0x38, y);
-    ST32(obj_addr + 0x3c, z);
-    call_object_setPanelsFromCoordinates_sub_80B8A3C(obj_addr);
+    ST32((u32)(uintptr_t)obj + 0x34, x);
+    ST32((u32)(uintptr_t)obj + 0x38, y);
+    ST32((u32)(uintptr_t)obj + 0x3c, z);
+    call_object_setPanelsFromCoordinates_sub_80B8A3C((u32)(uintptr_t)obj);
 
     /* Match the parent's palette and facing. */
     u32 palette = call_battle_pickPaletteIndexForNavi_801002C_sub_80B8A3C(
         obj->RelatedObject1Ptr).r0;
-    call_sprite_setPalette_sub_80B8A3C(palette, obj_addr);
-    call_sprite_setFlip_sub_80B8A3C(call_object_getFlip_sub_80B8A3C(obj_addr).r0, obj_addr);
+    call_sprite_setPalette_sub_80B8A3C(palette, (u32)(uintptr_t)obj);
+    call_sprite_setFlip_sub_80B8A3C(call_object_getFlip_sub_80B8A3C((u32)(uintptr_t)obj).r0, (u32)(uintptr_t)obj);
 
     call_unpackVerActorTyAndAIIdx_800F29C_result_sub_80B8A3C actor =
         call_unpackVerActorTyAndAIIdx_800F29C_sub_80B8A3C(G(BattleObject, source)->NameID);
-    u32 self = call_sub_8010DF6_sub_80B8A3C(actor.r0, actor.r1, 1, obj_addr).r5;
+    u32 self = call_sub_8010DF6_sub_80B8A3C(actor.r0, actor.r1, 1, (u32)(uintptr_t)obj).r5;
 
     call_battle_objectCleanup_result_sub_80B8A3C regs =
         call_battle_objectCleanup_sub_80B8A3C(G(BattleObject, self)->RelatedObject1Ptr, 0xf);
@@ -2869,7 +2868,7 @@ static void init_mirrored_object(u32 obj_addr) {
 Next battle_mirroredObjectInitSprite_80B8A3C(void) {
     u32 saved_r4 = R4;
     u32 saved_r7 = R7;
-    init_mirrored_object(R5);
+    init_mirrored_object(G(BattleObject, R5));
     R4 = saved_r4;
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -6214,15 +6213,14 @@ typedef struct {
 /* Landing phase of a battle object: on the first frame, start the landing
  * animation and sound; once the timer runs out, pick the next action from the
  * panel underneath. */
-static LandingResult update_landing_phase(u32 object_addr, u32 r1, u32 r2) {
-    BattleObject *object = G(BattleObject, object_addr);
+static LandingResult update_landing_phase(BattleObject *object, u32 r1, u32 r2) {
     LandingResult result;
 
     if (object->CurPhase == 0) {
         object->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         object->CurAnim = CUR_ANIM_ANIM_WAIT;
         call_PlaySoundEffect_battle_landingPhase(0x94, r2);
-        call_sub_8010DF6_result_battle_landingPhase effect = call_sub_8010DF6_battle_landingPhase(2, 6, 1, object_addr);
+        call_sub_8010DF6_result_battle_landingPhase effect = call_sub_8010DF6_battle_landingPhase(2, 6, 1, (u32)(uintptr_t)object);
         object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
         object->TimerAndTimer2 = LANDING_FRAMES;
 
@@ -6273,7 +6271,7 @@ static LandingResult update_landing_phase(u32 object_addr, u32 r1, u32 r2) {
 
 /* battle_landingPhase(r5 = battle object) */
 Next battle_landingPhase(void) {
-    LandingResult result = update_landing_phase(R5, R1, R2);
+    LandingResult result = update_landing_phase(G(BattleObject, R5), R1, R2);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
@@ -8588,8 +8586,7 @@ static LiftOffResult lift_off_result(u32 r0, u32 flag_value, bool carry, bool ov
 
 /* Battle object lift-off: start the animation, drop the shadow partway through
  * while moving the object to its lifted Z, then advance to the next action. */
-static LiftOffResult obj_lift_off_phase(u32 obj_addr, bool carry, bool overflow) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static LiftOffResult obj_lift_off_phase(BattleObject *obj, bool carry, bool overflow) {
     u32 timer;
 
     if (obj->CurPhase == 0) {
@@ -8605,7 +8602,7 @@ static LiftOffResult obj_lift_off_phase(u32 obj_addr, bool carry, bool overflow)
 
     if (timer == LIFT_OFF_SHADOW_OFF_TIME) {
         obj->Z16 = LIFT_OFF_Z;
-        call_sprite_noShadow_result_battle_objLiftOffPhase sprite = call_sprite_noShadow_battle_objLiftOffPhase(obj_addr);
+        call_sprite_noShadow_result_battle_objLiftOffPhase sprite = call_sprite_noShadow_battle_objLiftOffPhase((u32)(uintptr_t)obj);
         /* pass the callee's N and Z through */
         u32 sprite_flags = sprite.z ? 0 : (sprite.n ? 0x80000000 : 1);
         return lift_off_result(sprite.r0, sprite_flags, sprite.c, sprite.v);
@@ -8623,7 +8620,7 @@ static LiftOffResult obj_lift_off_phase(u32 obj_addr, bool carry, bool overflow)
 
 /* battle_objLiftOffPhase(r5 = battle object) -> r0, nzcv (r1, r3, lr as left by sprite_noShadow) */
 Next battle_objLiftOffPhase(void) {
-    LiftOffResult result = obj_lift_off_phase(R5, CARRY_FLAG(), OVERFLOW_FLAG());
+    LiftOffResult result = obj_lift_off_phase(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.r0;
     SET_FLAGS_ADD(result.add_a, result.add_b);
     SET_FLAGS_NZ(result.flag_value);
@@ -9801,8 +9798,7 @@ static MovePhaseResult move_phase_result(u32 r0, bool carry, bool overflow) {
 }
 
 /* Switch to another action, restarting its phase counter. */
-static void set_action(u32 obj_addr, u32 action) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void set_action(BattleObject *obj, u32 action) {
     obj->CurAction = action;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
@@ -9815,7 +9811,7 @@ static MovePhaseResult start_panel_move(u32 obj_addr) {
 
     call_battle_checkFrontPanelLine_result panel = call_battle_checkFrontPanelLine(obj_addr);
     if (panel.r0 == 0) {
-        set_action(obj_addr, ACTION_NO_PANEL_TO_MOVE);
+        set_action(G(BattleObject, obj_addr), ACTION_NO_PANEL_TO_MOVE);
         return move_phase_result(0, panel.c, panel.v);
     }
 
@@ -9828,8 +9824,7 @@ static MovePhaseResult start_panel_move(u32 obj_addr) {
 
 /* Later frames: count down, warp to the destination partway through,
  * and change action when the timer runs out. */
-static MovePhaseResult continue_panel_move(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static MovePhaseResult continue_panel_move(BattleObject *obj) {
     s32 timeLeft = (s32)obj->Timer - 1;
     obj->Timer = timeLeft;
 
@@ -9839,7 +9834,7 @@ static MovePhaseResult continue_panel_move(u32 obj_addr) {
         obj->PanelX = panelX;
         obj->PanelY = panelY;
 
-        call_object_setCoordinatesFromPanels_result_battle_objMoveToPanelPhase coords = call_object_setCoordinatesFromPanels_battle_objMoveToPanelPhase(obj_addr);
+        call_object_setCoordinatesFromPanels_result_battle_objMoveToPanelPhase coords = call_object_setCoordinatesFromPanels_battle_objMoveToPanelPhase((u32)(uintptr_t)obj);
         obj->CurAnim = MOVE_ANIM_ARRIVE;
         return move_phase_result(MOVE_ANIM_ARRIVE, coords.c, coords.v);
     }
@@ -9848,21 +9843,20 @@ static MovePhaseResult continue_panel_move(u32 obj_addr) {
     if (timeLeft > 0)
         return move_phase_result(timeLeft, true, false);
 
-    set_action(obj_addr, ACTION_AFTER_MOVE);
+    set_action(obj, ACTION_AFTER_MOVE);
     return move_phase_result(0, true, false);
 }
 
 /* One frame of an object's move to another panel. */
-static MovePhaseResult move_to_panel_phase(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static MovePhaseResult move_to_panel_phase(BattleObject *obj) {
     if (obj->CurPhase == 0)
-        return start_panel_move(obj_addr);
-    return continue_panel_move(obj_addr);
+        return start_panel_move((u32)(uintptr_t)obj);
+    return continue_panel_move(obj);
 }
 
 /* battle_objMoveToPanelPhase(r5 = battle object) -> r0, flags */
 Next battle_objMoveToPanelPhase(void) {
-    MovePhaseResult result = move_to_panel_phase(R5);
+    MovePhaseResult result = move_to_panel_phase(G(BattleObject, R5));
     R0 = result.r0;
     SET_FLAGS_ADD(result.addA, result.addB);  /* C and V */
     SET_FLAGS_NZ(result.r0);                  /* N and Z */
@@ -11015,8 +11009,7 @@ static void set_carry_overflow_battle_leapForwardPhaseHandler(LeapResult *result
 /* Battle object leaps three panels forward. The first frame moves it to the target
  * panel and raises it; later frames lower it until the timer runs out, then the
  * next action depends on the panel it landed on. */
-static LeapResult leap_forward_phase(u32 obj_addr, u32 r1, u32 r2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static LeapResult leap_forward_phase(BattleObject *obj, u32 r1, u32 r2) {
     LeapResult result;
     result.r1 = r1;
     result.r2 = r2;
@@ -11024,12 +11017,12 @@ static LeapResult leap_forward_phase(u32 obj_addr, u32 r1, u32 r2) {
     if (obj->CurPhase == 0) {
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
 
-        u32 direction = call_object_getFrontDirection_battle_leapForwardPhaseHandler(obj_addr).r0;
+        u32 direction = call_object_getFrontDirection_battle_leapForwardPhaseHandler((u32)(uintptr_t)obj).r0;
         u32 target_x = direction * LEAP_TILES + obj->PanelX;
         obj->PanelX = target_x;
 
         call_object_setCoordinatesFromPanels_result_battle_leapForwardPhaseHandler coords =
-            call_object_setCoordinatesFromPanels_battle_leapForwardPhaseHandler(obj_addr);
+            call_object_setCoordinatesFromPanels_battle_leapForwardPhaseHandler((u32)(uintptr_t)obj);
         obj->Z16 = LEAP_HEIGHT;
         obj->CurAnim = LEAP_ANIM;
         obj->TimerAndTimer2 = LEAP_FRAMES;
@@ -11074,7 +11067,7 @@ static LeapResult leap_forward_phase(u32 obj_addr, u32 r1, u32 r2) {
 
 /* battle_leapForwardPhaseHandler(r5 = battle object) -> r0, r1, r2, flags */
 Next battle_leapForwardPhaseHandler(void) {
-    LeapResult result = leap_forward_phase(R5, R1, R2);
+    LeapResult result = leap_forward_phase(G(BattleObject, R5), R1, R2);
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.r2;
@@ -14788,9 +14781,8 @@ static void set_carry_overflow_operands(MirrorTimerResult *out, bool carry, bool
 
 /* Tick the mirror's lifetime and flash timers. The mirror ends when its
  * lifetime runs out, or when its owner's "mirror held" bit is set. */
-static void update_mirror_timers(MirrorTimerResult *out, u32 r2, u32 r3, u32 r4, u32 object_addr,
+static void update_mirror_timers(MirrorTimerResult *out, u32 r2, u32 r3, u32 r4, BattleObject *object,
                                  u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    BattleObject *object = G(BattleObject, object_addr);
     u32 lifetime = object->Timer2 - 1;
     object->Timer2 = lifetime;
 
@@ -14802,7 +14794,7 @@ static void update_mirror_timers(MirrorTimerResult *out, u32 r2, u32 r3, u32 r4,
         if (flashTimer == 1) {
             object->Timer = MIRROR_FLASH_PERIOD;
             call_ho_80BB170_result flash =
-                call_ho_80BB170(r2, r3, r4, object_addr, r7, r8, r9, r11, r12);
+                call_ho_80BB170(r2, r3, r4, (u32)(uintptr_t)object, r7, r8, r9, r11, r12);
             call_PlaySoundEffect_result_battle_mirrorTimerStateUpdate sound =
                 call_PlaySoundEffect_battle_mirrorTimerStateUpdate(MIRROR_SOUND_FLASH, flash.r2);
             r2 = sound.r2;
@@ -14834,7 +14826,7 @@ static void update_mirror_timers(MirrorTimerResult *out, u32 r2, u32 r3, u32 r4,
 /* battle_mirrorTimerStateUpdate(r5 = battle object) */
 Next battle_mirrorTimerStateUpdate(void) {
     MirrorTimerResult result;
-    update_mirror_timers(&result, R2, R3, R4, R5, R7, R8, R9, R11, R12);
+    update_mirror_timers(&result, R2, R3, R4, G(BattleObject, R5), R7, R8, R9, R11, R12);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
@@ -17594,8 +17586,7 @@ typedef struct {
 } TimeStopMirrorState;
 
 /* Check whether the related object's AI data has the time-stop mirror held. */
-static TimeStopMirrorState check_time_stop_mirror(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static TimeStopMirrorState check_time_stop_mirror(BattleObject *battle_object) {
     TimeStopMirrorState state;
     BattleObject *related_object = G(BattleObject, battle_object->RelatedObject1Ptr);
     AIData *ai_data = G(AIData, related_object->AIDataPtr);
@@ -17608,7 +17599,7 @@ static TimeStopMirrorState check_time_stop_mirror(u32 battle_object_addr) {
 
 /* battle_isTimeStopMirrorActive(r5 = battle object) -> r0 = active, r1 = held value, r2 = mask */
 Next battle_isTimeStopMirrorActive(void) {
-    TimeStopMirrorState state = check_time_stop_mirror(R5);
+    TimeStopMirrorState state = check_time_stop_mirror(G(BattleObject, R5));
     R0 = state.active;
     R1 = state.held;
     R2 = state.mask;
@@ -20903,11 +20894,10 @@ static void set_compare_for_cv(LinkOwnerResult *result, bool c, bool v) {
 /* Unless the battle is paused, pass the horizontal distance between this object and
  * its related (owner) object to battle_setOwnedSlotValues_801DCCC, running it on the owner. Nothing happens
  * if the owner has no HP left or has one of the blocking collision flags. */
-static LinkOwnerResult link_related_object_to_owner(u32 object_addr, u32 entry_r3,
+static LinkOwnerResult link_related_object_to_owner(BattleObject *object, u32 entry_r3,
                                                     bool entry_c, bool entry_v) {
-    BattleObject *object = G(BattleObject, object_addr);
     LinkOwnerResult result;
-    result.object = object_addr;
+    result.object = (u32)(uintptr_t)object;
 
     call_battle_isPaused_result_battle_linkRelatedObjectToOwner paused = call_battle_isPaused_battle_linkRelatedObjectToOwner();
     if (!paused.z) {
@@ -20944,7 +20934,7 @@ static LinkOwnerResult link_related_object_to_owner(u32 object_addr, u32 entry_r
 
     /* whole-pixel part of the 16.16 X difference */
     u32 owner_x = LD32((uintptr_t)owner + oBattleObject_X);
-    u32 object_x = LD32(object_addr + oBattleObject_X);
+    u32 object_x = LD32((u32)(uintptr_t)object + oBattleObject_X);
     u32 distance_x = (object_x - owner_x) >> 16;
 
     call_sub_801DCCC_result update = call_sub_801DCCC(distance_x, 0, (uintptr_t)owner);
@@ -20958,7 +20948,7 @@ static LinkOwnerResult link_related_object_to_owner(u32 object_addr, u32 entry_r
 
 /* battle_linkRelatedObjectToOwner(r5 = battle object) */
 Next battle_linkRelatedObjectToOwner(void) {
-    LinkOwnerResult result = link_related_object_to_owner(R5, R3, CARRY_FLAG(), OVERFLOW_FLAG());
+    LinkOwnerResult result = link_related_object_to_owner(G(BattleObject, R5), R3, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.r0;
     R1 = result.r1;
     R3 = result.r3;

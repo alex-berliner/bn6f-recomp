@@ -4535,8 +4535,7 @@ static void call_SetScreenFade(int level, int speed) {
 
 /* Initialize VRAM, GFX, render-info header, battle-state table, and trigger a screen fade.
  * battle_data (r5) is the main battle-state struct; toolkit (r10) provides RenderInfoPtr. */
-static u32 init_battle_data(u32 battle_data, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 init_battle_data(u32 battle_data, Toolkit *toolkit) {
     /* Clear VRAM, byte table at 0x3001960, and GFX data at 0x30025C0 */
     call_zeroFillVRAM();
     call_zeroFillByteTable();
@@ -4605,7 +4604,7 @@ static u32 init_battle_data(u32 battle_data, u32 toolkit_addr) {
 
 /* battle_init_8124B5C(r5 = battle_data, r10 = toolkit) -> r0=0 */
 Next battle_init_8124B5C(void) {
-    R0 = init_battle_data(R5, R10);
+    R0 = init_battle_data(R5, G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

@@ -2156,8 +2156,7 @@ static inline call_GetBattleNaviStatsByte_result_battle_isBeastOverEnabled_802A5
  * the empty slot (8), the battle mode is not one of the excluded modes
  * (1, 6, 7, 9), and the player's navi stats byte 0x61 equals 1.
  * Returns 1 if enabled, else 0. */
-static u32 is_beast_over_enabled(u32 battle_toolkit_addr) {
-    Toolkit *battle_toolkit = G(Toolkit, battle_toolkit_addr);
+static u32 is_beast_over_enabled(Toolkit *battle_toolkit) {
     u32 front_chip_id = LD8(call_getLocOfActiveChips_8027E1C_battle_isBeastOverEnabled_802A5A0(8).r0);
     if (front_chip_id == 8)
         return 0;
@@ -2174,7 +2173,7 @@ static u32 is_beast_over_enabled(u32 battle_toolkit_addr) {
 
 /* battle_isBeastOverEnabled_802A5A0(r10 = battle toolkit) -> r0 */
 Next battle_isBeastOverEnabled_802A5A0(void) {
-    R0 = is_beast_over_enabled(R10);
+    R0 = is_beast_over_enabled(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

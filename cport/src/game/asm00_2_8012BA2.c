@@ -4028,18 +4028,17 @@ static void ai_action_d(void) {
 
 /* AI tick for a battle navi.  Builds a 16-slot probability table from a
  * weight array, picks a new decision state via RNG, and dispatches. */
-static void ai_navi_update(u32 battle_obj_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static void ai_navi_update(BattleObject *battle_obj) {
     if (is_battle_paused())
         return;
 
     /* Require navis to have three stats present before acting */
-    if (!get_navi_stat(battle_obj_addr, 0x24))
+    if (!get_navi_stat((u32)(uintptr_t)battle_obj, 0x24))
         return;
-    if (!get_navi_stat(battle_obj_addr, 0x21))
+    if (!get_navi_stat((u32)(uintptr_t)battle_obj, 0x21))
         return;
 
-    u32 stat_2c = get_navi_stat(battle_obj_addr, 0x2C);
+    u32 stat_2c = get_navi_stat((u32)(uintptr_t)battle_obj, 0x2C);
     if (stat_2c != 0) {
         /* All stats present and 0x2C non-zero: fire immediate action pair */
         ai_action_a(stat_2c, 0x2C);
@@ -4097,7 +4096,7 @@ static void ai_navi_update(u32 battle_obj_addr) {
 
 /* battle_naviAI_tick_8013DA0(r5 = battle object) – AI tick */
 Next battle_naviAI_tick_8013DA0(void) {
-    ai_navi_update(R5);
+    ai_navi_update(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

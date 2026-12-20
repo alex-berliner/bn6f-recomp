@@ -1253,8 +1253,7 @@ static inline call_sub_813B780_result_sub_813BEA8 call_sub_813B780_sub_813BEA8(u
  * byte_2006D30 buffer (max 0x31 slots), then bump a tally byte when more
  * than four distinct IDs are found.  r7 is used internally but saved via
  * push/pop, so callers observe it unchanged. */
-static void scan_unknown_entries(u32 toolkit_addr, u32 id_buf) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void scan_unknown_entries(Toolkit *toolkit, u32 id_buf) {
     /* Fill the ID buffer with 0xFF (empty sentinel). */
     call_ByteFill(id_buf, 0x31, 0xFF);
 
@@ -1301,7 +1300,7 @@ static void scan_unknown_entries(u32 toolkit_addr, u32 id_buf) {
 
 /* battle_naviCustCountDistinctColours_813BEA8(r10 = toolkit) -> r7 (preserved, no change) */
 Next battle_naviCustCountDistinctColours_813BEA8(void) {
-    scan_unknown_entries(R10, A_byte_2006D30);
+    scan_unknown_entries(G(Toolkit, R10), A_byte_2006D30);
     RETURN_TO_CALLER();
 }
 

@@ -49740,15 +49740,14 @@ static u32 ai_attack_table_entry_address(u32 attackIndex, u32 tableBase) {
     return attackIndex * 8 + tableBase;
 }
 
-static u32 store_ai_attack_damage(u32 battleObject_addr, u32 attackIndex) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static u32 store_ai_attack_damage(BattleObject *battleObject, u32 attackIndex) {
     /* The original loads these table bases from literal pool words that hold
      * the addresses of byte_80F669C and byte_80F66C0, so use the addresses directly. */
     u32 lowEntry = call_battle_aiGetVersionedTableEntry_800FE12_battle_loadAiAttackParams(
-        ai_attack_table_entry_address(attackIndex, A_byte_80F669C), battleObject_addr).r0;
+        ai_attack_table_entry_address(attackIndex, A_byte_80F669C), (u32)(uintptr_t)battleObject).r0;
 
     u32 highEntry = call_battle_aiGetVersionedTableEntry_800FE12_battle_loadAiAttackParams(
-        ai_attack_table_entry_address(attackIndex, A_byte_80F66C0), battleObject_addr).r0;
+        ai_attack_table_entry_address(attackIndex, A_byte_80F66C0), (u32)(uintptr_t)battleObject).r0;
 
     u32 damageWord = lowEntry | (highEntry << 16);
 
@@ -49759,7 +49758,7 @@ static u32 store_ai_attack_damage(u32 battleObject_addr, u32 attackIndex) {
 }
 
 Next battle_loadAiAttackParams(void) {
-    R3 = store_ai_attack_damage(R5, R0);
+    R3 = store_ai_attack_damage(G(BattleObject, R5), R0);
     RETURN_TO_CALLER();
 }
 
@@ -75531,9 +75530,7 @@ static inline call_object_getEnemyDirection_result call_object_getEnemyDirection
  * player_obj: the local player's BattleObject* (entry r5)
  * toolkit:    the Toolkit*          (entry r10)
  * Returns 1 if such a threat is found, 0 otherwise. */
-static u32 detect_enemy_attack(u32 player_obj_addr, u32 toolkit_addr) {
-    BattleObject *player_obj = G(BattleObject, player_obj_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 detect_enemy_attack(BattleObject *player_obj, Toolkit *toolkit) {
     /* battle_findPlayer returns the BattleObject of the opposing alliance. */
     u32 opp_alliance = player_obj->Alliance ^ 1u;
     u32 enemy_obj = call_battle_findPlayer(opp_alliance).r0;
@@ -75561,7 +75558,7 @@ static u32 detect_enemy_attack(u32 player_obj_addr, u32 toolkit_addr) {
         u32 dx = enemy_panel_x - LD8(obj + 0x12);
 
         /* Facing direction sign returned for the player's BattleObject. */
-        u32 dir = call_object_getEnemyDirection(player_obj_addr).r0;
+        u32 dir = call_object_getEnemyDirection((u32)(uintptr_t)player_obj).r0;
 
         /* dx * dir == 1 ⇒ attack points directly at the enemy's position. */
         if (dx * dir == 1)
@@ -75573,7 +75570,7 @@ static u32 detect_enemy_attack(u32 player_obj_addr, u32 toolkit_addr) {
 
 /* battle_isPlayerThreatenedByEnemyAttack_80FD31C(r5 = player BattleObject*, r10 = Toolkit*) -> r0 = threat flag; r5, r6 preserved */
 Next battle_isPlayerThreatenedByEnemyAttack_80FD31C(void) {
-    R0 = detect_enemy_attack(R5, R10);
+    R0 = detect_enemy_attack(G(BattleObject, R5), G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -127032,24 +127029,23 @@ static inline call_battle_ResetObjectActionState_80165B8_result_battle_objFirstP
  * ExtraVars+4, register the object in the unique list, and clear Param4.
  * Every call: reset the object's action state.
  * Returns the list call's r1 on the first-phase path, otherwise r1_in unchanged. */
-static u32 first_phase_init_and_common_update(u32 obj_addr, u32 r1_in) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 first_phase_init_and_common_update(BattleObject *obj, u32 r1_in) {
     u32 r1 = r1_in;
 
     if (obj->CurPhase == 0) {
         u32 facing = (u32)(obj->Alliance ^ obj->DirectionFlip);
-        ST32(obj_addr + (oBattleObject_ExtraVars + 4), facing);
-        r1 = call_list_tryAddUniqueEntry_800AA1A_battle_objFirstPhaseInitAndCommonUpdate_8109F4C(facing, obj_addr).r1;
+        ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4), facing);
+        r1 = call_list_tryAddUniqueEntry_800AA1A_battle_objFirstPhaseInitAndCommonUpdate_8109F4C(facing, (u32)(uintptr_t)obj).r1;
         obj->Param4 = 0;
     }
 
-    call_battle_ResetObjectActionState_80165B8_battle_objFirstPhaseInitAndCommonUpdate_8109F4C(obj_addr);
+    call_battle_ResetObjectActionState_80165B8_battle_objFirstPhaseInitAndCommonUpdate_8109F4C((u32)(uintptr_t)obj);
     return r1;
 }
 
 /* battle_objFirstPhaseInitAndCommonUpdate_8109F4C: inputs r5 lr, outputs r1 */
 Next battle_objFirstPhaseInitAndCommonUpdate_8109F4C(void) {
-    R1 = first_phase_init_and_common_update(R5, R1);
+    R1 = first_phase_init_and_common_update(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 

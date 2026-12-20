@@ -5216,8 +5216,7 @@ typedef struct {
 
 /* The battle is over when no alliance is alive, or the secondary flag is clear,
  * or the battle-over condition flag is set. */
-static BattleOverResult check_battle_over(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static BattleOverResult check_battle_over(Toolkit *toolkit) {
     BattleOverResult out;
 
     out.battleState = toolkit->BattleStatePtr;
@@ -5243,7 +5242,7 @@ static BattleOverResult check_battle_over(u32 toolkit_addr) {
 
 /* battle_isBattleOver(r10 = toolkit) -> r0 = result, r1 = last byte, r3 = battle state; flags from r1 */
 Next battle_isBattleOver(void) {
-    BattleOverResult check = check_battle_over(R10);
+    BattleOverResult check = check_battle_over(G(Toolkit, R10));
     R0 = check.result;
     R1 = check.lastByte;
     R3 = check.battleState;
@@ -5584,8 +5583,7 @@ static u32 bios_div_battle_initTypeAndFieldFromSettings_800A2F8(u32 numerator, u
 /* Converts the navi's HP (offset 0x3E of the navi stats) into a percentage of 100
  * and stores it at offset 0x2B. Then copies the battle type and battlefield from
  * the battle settings into the battle state. */
-static void battle_init_type_and_field(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void battle_init_type_and_field(Toolkit *toolkit) {
     NaviStats *navi_stats = toolkit->NaviStatsPtr;
     u16 hp = navi_stats->MaxBaseHP;
     u32 percent = bios_div_battle_initTypeAndFieldFromSettings_800A2F8(hp, 100);
@@ -5598,7 +5596,7 @@ static void battle_init_type_and_field(u32 toolkit_addr) {
 }
 
 Next battle_initTypeAndFieldFromSettings_800A2F8(void) {
-    battle_init_type_and_field(R10);
+    battle_init_type_and_field(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -7518,8 +7516,7 @@ typedef struct {
     u32 player_side;  /* r2: player side byte, zero-extended */
 } InvertResult;
 
-static InvertResult battle_network_invert(u32 value, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static InvertResult battle_network_invert(u32 value, Toolkit *toolkit) {
     InvertResult out;
     /* Battle state pointer lives in the toolkit struct. */
     out.battle_state = toolkit->BattleStatePtr;
@@ -7531,7 +7528,7 @@ static InvertResult battle_network_invert(u32 value, u32 toolkit_addr) {
 
 /* battle_networkInvert(r0 = value, r10 = toolkit) -> r0, r1, r2; sets NZ from r0 */
 Next battle_networkInvert(void) {
-    InvertResult res = battle_network_invert(R0, R10);
+    InvertResult res = battle_network_invert(R0, G(Toolkit, R10));
     R0 = res.result;
     R1 = res.battle_state;
     R2 = res.player_side;

@@ -3076,8 +3076,7 @@ typedef struct {
 
 /* Look up a base value by index and scale it by the multiplier for the
  * battle object's Param1. Also hands back Param1, which callers read. */
-static MulTableResult mul_table_lookup(u32 index, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static MulTableResult mul_table_lookup(u32 index, BattleObject *object) {
     MulTableResult result;
     u32 base = LD8(A_byte_80212BB + index);
 
@@ -3088,7 +3087,7 @@ static MulTableResult mul_table_lookup(u32 index, u32 object_addr) {
 
 /* battle_mulTableLookup(r0 = table index, r5 = battle object) -> r0 = product, r2 = Param1 */
 Next battle_mulTableLookup(void) {
-    MulTableResult result = mul_table_lookup(R0, R5);
+    MulTableResult result = mul_table_lookup(R0, G(BattleObject, R5));
     R0 = result.product;
     R2 = result.param1;
     RETURN_TO_CALLER();
@@ -5855,10 +5854,9 @@ typedef struct {
 #define NAVI_STAT_NO_VALUE      0xFFu   /* navi stat lookup returned nothing */
 #define LOW_HP_TILE_EFFECT_ID   0x17Bu  /* effect id queued for the panel */
 
-static LowHPTileResult trigger_low_hp_tile(u32 battleObj_addr, u32 savedR4, u32 savedR6, u32 savedR7) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+static LowHPTileResult trigger_low_hp_tile(BattleObject *battleObj, u32 savedR4, u32 savedR6, u32 savedR7) {
     /* Default exit: r0 = 0, r5 = battle object, saved registers restored. */
-    LowHPTileResult res = { 0, 0, savedR4, battleObj_addr, savedR6, savedR7 };
+    LowHPTileResult res = { 0, 0, savedR4, (u32)(uintptr_t)battleObj, savedR6, savedR7 };
 
     /* The effect bit must be set. */
     u32 effects = call_GetBattleEffects_battle_lowHPTileTrigger_8010660();
@@ -5869,7 +5867,7 @@ static LowHPTileResult trigger_low_hp_tile(u32 battleObj_addr, u32 savedR4, u32 
 
     /* The navi stat must exist and have its trigger flag armed. */
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_lowHPTileTrigger_8010660 navi =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(NAVI_STAT_BYTE_INDEX, battleObj_addr);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(NAVI_STAT_BYTE_INDEX, (u32)(uintptr_t)battleObj);
     if (navi.r0 == NAVI_STAT_NO_VALUE || (navi.r0 & NAVI_STAT_TRIGGER_FLAG) == 0) {
         res.r1 = navi.r1;
         return res;
@@ -5886,16 +5884,16 @@ static LowHPTileResult trigger_low_hp_tile(u32 battleObj_addr, u32 savedR4, u32 
 
     /* Disarm the trigger flag so it fires only once. */
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_lowHPTileTrigger_8010660 navi2 =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(NAVI_STAT_BYTE_INDEX, battleObj_addr);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(NAVI_STAT_BYTE_INDEX, (u32)(uintptr_t)battleObj);
     u32 newNaviStat = navi2.r0 & ~NAVI_STAT_TRIGGER_FLAG;
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject(NAVI_STAT_BYTE_INDEX, newNaviStat, battleObj_addr);
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject(NAVI_STAT_BYTE_INDEX, newNaviStat, (u32)(uintptr_t)battleObj);
 
     /* Queue the tile effect at the object's panel. The effect call returns the
      * registers that the queue call uses next (r2, r4, r5). */
     u32 panelX = battleObj->PanelX;
     u32 panelY = battleObj->PanelY;
     call_sub_80E90FE_result effect =
-        call_sub_80E90FE(panelX, panelY, 0, 0, 2, battleObj_addr, 0, LOW_HP_TILE_EFFECT_ID);
+        call_sub_80E90FE(panelX, panelY, 0, 0, 2, (u32)(uintptr_t)battleObj, 0, LOW_HP_TILE_EFFECT_ID);
     u32 alliance = LD8(effect.r5 + oBattleObject_Alliance);
     call_battle_queueEffectRequest_result queued =
         call_battle_queueEffectRequest(alliance, 1, effect.r0, effect.r4, effect.r5);
@@ -5909,7 +5907,7 @@ static LowHPTileResult trigger_low_hp_tile(u32 battleObj_addr, u32 savedR4, u32 
 
 /* battle_lowHPTileTrigger_8010660(r5 = battle object) -> r0 r1 r3 r4 r5 r6 */
 Next battle_lowHPTileTrigger_8010660(void) {
-    LowHPTileResult res = trigger_low_hp_tile(R5, R4, R6, R7);
+    LowHPTileResult res = trigger_low_hp_tile(G(BattleObject, R5), R4, R6, R7);
     R0 = res.r0;
     R1 = res.r1;
     R4 = res.r4;
@@ -17716,8 +17714,7 @@ static void tst_mask_in_r2(u32 mask) {
  * and - unless force_armed skips the check - an AI power attack that is in
  * mid-state (2) with its button held (1).  The trait-test masks (2, then 1)
  * stay behind in r2 exactly as in the original. */
-static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, u32 owner_object_addr) {
-    BattleObject *owner_object = G(BattleObject, owner_object_addr);
+static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, BattleObject *owner_object) {
     u32 navi = navi_stats_byte(battle_object, NAVI_STAT_NAVI);
     if (navi != 7) {
         u32 form = navi_stats_byte(navi, NAVI_STAT_FORM); /* fed the first byte, like the original */
@@ -17749,7 +17746,7 @@ static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, u32 owner_obj
 /* battle_isPowerAttackChipArmed_8012AFA(r0 = battle object, r1 = force-armed flag, r5 = object owning the AI data) -> r0
  * (r2's trait-test mask is written inside via tst_mask_in_r2; r6/r7 are left alone) */
 Next battle_isPowerAttackChipArmed_8012AFA(void) {
-    R0 = pwr_atk_chip_ready(R0, R1, R5);
+    R0 = pwr_atk_chip_ready(R0, R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

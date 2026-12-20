@@ -2215,9 +2215,8 @@ static LotteryResult finish_with_script(u32 archive, u32 script) {
 }
 
 /* One frame of the lottery number entry. */
-static LotteryResult lottery_step(u32 lottery, u32 toolkit_addr, u32 sound_r2,
+static LotteryResult lottery_step(u32 lottery, Toolkit *toolkit, u32 sound_r2,
                                   u32 r9, u32 r11, u32 r12) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* With event flag 1725 set, B cancels the entry. */
     call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20 cancel_flag = call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(0x17, 0x25);
     u32 leftover_r1 = cancel_flag.r1;
@@ -2300,7 +2299,7 @@ static LotteryResult lottery_step(u32 lottery, u32 toolkit_addr, u32 sound_r2,
 /* battle_lotteryStep_809AB20(r5 = lottery state) -> Z set when the entry is finished */
 Next battle_lotteryStep_809AB20(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    LotteryResult result = lottery_step(R5, R10, R2, R9, R11, R12);
+    LotteryResult result = lottery_step(R5, G(Toolkit, R10), R2, R9, R11, R12);
     R1 = result.r1;
     SET_FLAGS_NZ(result.waiting);
     R4 = saved_r4;
@@ -3781,8 +3780,7 @@ typedef struct {
 /* Read the beast special damage parameters from the cutscene state.
  * The count is capped at 16; values compared as signed, so negative
  * counts pass through unchanged. */
-static BeastSpDmg load_beast_sp_dmg(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static BeastSpDmg load_beast_sp_dmg(Toolkit *toolkit) {
     CutsceneState *cutscene_state = G(CutsceneState, toolkit->CutsceneStatePtr);
     u32 block = (uintptr_t)cutscene_state + BEAST_SP_DMG_BLOCK_OFFSET;
     BeastSpDmg result;
@@ -3802,7 +3800,7 @@ static BeastSpDmg load_beast_sp_dmg(u32 toolkit_addr) {
 /* battle_loadBeastSpDmg_809BA14(r10 = toolkit) -> r0..r3 = values, r4 = capped count
  * (r5/r6 are saved and restored by the original, so they stay unchanged) */
 Next battle_loadBeastSpDmg_809BA14(void) {
-    BeastSpDmg dmg = load_beast_sp_dmg(R10);
+    BeastSpDmg dmg = load_beast_sp_dmg(G(Toolkit, R10));
     R0 = dmg.values[0];
     R1 = dmg.values[1];
     R2 = dmg.values[2];
