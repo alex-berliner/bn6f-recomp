@@ -6513,45 +6513,55 @@ Next chatbox_centerTextX(void) {
 }
 
 /* ── sub_80429D8 ── */
-/* Results of one chatbox text-advance step, mapped to the output registers. */
+/* Script command read by the text-advance step: a 3-byte header whose last byte
+ * is the column count. */
+enum {
+    SCRIPT_COLUMNS_INDEX = 2,
+    SCRIPT_HEADER_SIZE = 3
+};
+
+/* Horizontal layout of the chatbox line, in pixels. */
+enum {
+    TEXT_AREA_WIDTH = 0xAC,
+    COLUMN_WIDTH = 11,
+    TEXT_PADDING = 16
+};
+
+/* Results of one chatbox text-advance step. */
 typedef struct {
-    u32 half;      /* r8: half of the remaining width (also stored as the char slot base) */
-    u32 scaled;    /* r2: byte offset added to the chatbox accumulator */
-    u32 char_sum;  /* r3: half + current script char index */
-    u32 next_ptr;  /* r4: script pointer advanced past the 3-byte header */
+    u32 half_width;      /* half of the remaining width (also added to the char slot) */
+    u32 accum_step;      /* byte offset added to the chatbox accumulator */
+    u32 char_slot;       /* half width + current script char index */
+    u32 consumed_bytes;  /* how far the script pointer moves */
 } ChatboxStep;
 
 /* Advances the chatbox text cursor for one script command.
- * Width = 0xAC - (11 * (columns - 1) + 16), halved; the byte at +0x94 gets
- * the new char slot, and the accumulator at oChatbox_Unk_7C grows by 8 * (half / 2). */
-static ChatboxStep advance_chatbox_text(u32 script_ptr, u32 chatbox_addr) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
-    const u32 base_width = 0x79 + 0x33;                       /* 0xAC */
-    u32 columns = LD8(script_ptr + 2) - 1;
-    u32 indent = 0xB * columns + 8 * 2;
-    u32 half = (base_width - indent) >> 1;
+ * The width left after the columns and padding is halved; the new char slot is
+ * stored, and the chatbox accumulator grows by 8 * (half width / 2). */
+static ChatboxStep advance_chatbox_text(const u8 *script, Chatbox *chatbox) {
+    u32 extra_columns = script[SCRIPT_COLUMNS_INDEX] - 1;
+    u32 used_width = COLUMN_WIDTH * extra_columns + TEXT_PADDING;
+    u32 half_width = (TEXT_AREA_WIDTH - used_width) >> 1;
 
-    u32 char_idx = chatbox->TextScriptCharIdx;
-    u32 char_sum = half + char_idx;
-    chatbox->Unk_94 = char_sum;
+    u32 char_slot = half_width + chatbox->TextScriptCharIdx;
+    chatbox->Unk_94 = char_slot;
 
-    u32 scaled = (half >> 1) << 3;   /* (half >> 1), then << 1, then << 2 */
-    u32 accum = chatbox->Unk_7C + scaled;
-    chatbox->Unk_7C = accum;
+    u32 accum_step = (half_width >> 1) << 3;   /* 8-byte aligned slots */
+    chatbox->Unk_7C += accum_step;
 
-    ChatboxStep step = { half, scaled, char_sum, script_ptr + 3 };
+    ChatboxStep step = { half_width, accum_step, char_slot, SCRIPT_HEADER_SIZE };
     return step;
 }
 
 /* sub_80429D8(r4 = script pointer, r5 = chatbox) -> r0 = 1, r2, r3, r4, r8.
  * r6/r7 are pushed and popped by the original, so they are left untouched. */
 Next sub_80429D8(void) {
-    ChatboxStep step = advance_chatbox_text(R4, R5);
+    ChatboxStep step = advance_chatbox_text(G(u8, R4), G(Chatbox, R5));
     R0 = 1;
-    R2 = step.scaled;
-    R3 = step.char_sum;
-    R4 = step.next_ptr;
-    R8 = step.half;
+    R2 = step.accum_step;
+    R3 = step.char_slot;
+    R4 += step.consumed_bytes;
+    R8 = step.half_width;
     RETURN_TO_CALLER();
 }
 

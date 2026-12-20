@@ -9740,7 +9740,7 @@ static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4
     if ((flags2 & 1) != 0) {
         call_object_clearFlag2_sub_801B750(1, obj);
         call_object_setFlag1_sub_801B750(1u << OBJECT_FLAGS_INVULNERABLE, obj);
-        G(BattleObject, obj)->CurAction = 2;
+        G(BattleObject, obj)->CurAction = CUR_ACTION_ENTER;
         G(BattleObject, obj)->CurPhaseAndPhaseInitialized = 0;
         run_current_action(table_base, obj);
         return;
@@ -9779,11 +9779,11 @@ static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4
         call_object_clearFlag2_sub_801B750(0x100, obj);
         if (G(BattleObject, obj)->PendingStateAction == 0)
             G(BattleObject, obj)->PendingStateAction = G(BattleObject, obj)->CurStateActionPhaseAndPhaseInitialized;
-        G(BattleObject, obj)->CurAction = 5;
+        G(BattleObject, obj)->CurAction = CUR_ACTION_HIT_REACTION;
         G(BattleObject, obj)->CurPhase = 0;
         G(BattleObject, obj)->MoveSubState = 0;
     } else if ((call_object_getFlag_sub_801B750(obj) & (1u << 20)) != 0) {
-        G(BattleObject, obj)->CurAction = 5;
+        G(BattleObject, obj)->CurAction = CUR_ACTION_HIT_REACTION;
     } else {
         G(BattleObject, obj)->MoveSubState = 0;
     }

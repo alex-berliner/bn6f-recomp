@@ -3610,7 +3610,7 @@ static PanelReserveOut try_start_panel_reserve_attack(AIData *ai_data, BattleObj
     } else {
         /* No panel found: clear the reserve and wait 0x3C steps before retrying. */
         ST32((u32)(uintptr_t)battle_obj + oBattleObject_ExtraVars + 0x1C, 0);
-        attack_vars->StepTimer = 0x3C;
+        attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_LONG;
         ai_state->ScriptId = 0;
         call_object_setAttack0_result_ai_tryStartPanelReserveAttack attack = call_object_setAttack0_ai_tryStartPanelReserveAttack(9, (u32)(uintptr_t)battle_obj);
         out.r1 = attack.r1;
@@ -5514,7 +5514,7 @@ static DiveResult dive_to_back_row_update(u32 r4, u32 object, u32 r6, u32 attack
         if (target_col != G(BattleObject, object)->PanelX) {
             ST8(object + 0x77, 0);
             ST32(object + oBattleObject_ExtraVars + 0x18, LD32(object + oBattleObject_Y));
-            ST16(attack + oAIAttackVars_HitElement, 0xC);
+            ST16(attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
             G(AIAttackVars, attack)->AttackElement = 0;
             result.r1 = 0;
             result.r3 = sync_r3;
@@ -5525,7 +5525,7 @@ static DiveResult dive_to_back_row_update(u32 r4, u32 object, u32 r6, u32 attack
     /* Otherwise the object is landing: compute the dive duration and set the attack. */
     call_ai_computeDiveDuration_result dive = call_ai_computeDiveDuration(object);
     attack = dive.r7;
-    ST16(attack + oAIAttackVars_HitElement, 0x10);
+    ST16(attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
     G(AIAttackVars, attack)->AttackElement = 0;
     result.r1 = dive.r1;
     result.r3 = dive.r3;
@@ -5923,7 +5923,7 @@ static void swoop_finish_attack(u32 obj_addr, u32 attack_vars_addr) {
 
     obj->CurAnim = 0;
     attack_vars->StepTimer = attack_vars->AttackDuration;
-    ST16(attack_vars_addr + oAIAttackVars_HitElement, 0x18);
+    ST16(attack_vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_HIT);
     attack_vars->AttackElement = 0;
     call_object_clearFlag_ai_swoopAttackUpdate(0x40, obj_addr);
 }
@@ -21077,7 +21077,7 @@ static u32 ai_moveToChosenPanel_body(BattleObject *object, u32 r6, AIAttackVars 
         object->CurAnim = attack_vars->SubStepIndex;
 
     attack_vars->StepTimer = LD32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar);
-    ST16((u32)(uintptr_t)attack_vars + oAIAttackVars_HitElement, 4);
+    ST16((u32)(uintptr_t)attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
     return 1;
 }
 

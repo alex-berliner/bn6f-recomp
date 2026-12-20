@@ -7492,34 +7492,37 @@ Next battle_fillChipPackEntries_81204C4(void) {
 }
 
 /* ── battle_packChipIntoBattlePackEntry_8120504 ── */
-/* Address of the word_index-th 32-bit word of a battle chip pack entry (the entry is two words). */
-static u32 pack_entry_word_addr(u32 entry_addr, u32 word_index) {
-    return entry_addr + word_index * 4;
-}
+enum {
+    DECIMAL_BASE_battle_packChipIntoBattlePackEntry_8120504 = 10,
+    FIRST_LABEL_SLOT_OFFSET = 11,   /* first fixed slot id after the digit ids */
+    SECOND_LABEL_SLOT_OFFSET = 12   /* second fixed slot id after the digit ids */
+};
 
-/* Splits value into tens and ones the way the BIOS Div (svc 6) does with a divisor of 10:
- * signed quotient and remainder, truncated toward zero. Then writes two packed 32-bit words
- * at entry_addr. Word 0 is (ones + base + 1) in the high half and (tens + base, plus 1 when
- * tens != 0) in the low half. Word 1 is (base + 12) in the high half and (base + 11) in the low half. */
-static void write_battle_pack_entry(u32 entry_addr, s32 value, u32 base) {
-    s32 ones = value % 10;
-    s32 tens = value / 10;
+/* Splits value into tens and ones the way the BIOS Div does with a divisor of ten:
+ * signed quotient and remainder, truncated toward zero. Then writes the two packed words
+ * of the battle chip pack entry. Each word holds two slot ids, one per halfword.
+ * First word: the ones digit id (base + digit + 1) in the high half and the tens digit id
+ * in the low half (base when the tens digit is zero, else base + digit + 1).
+ * Second word: the two fixed ids that follow the digits. */
+static void write_battle_pack_entry(u32 *entry, s32 value, u32 base) {
+    s32 ones = value % DECIMAL_BASE_battle_packChipIntoBattlePackEntry_8120504;
+    s32 tens = value / DECIMAL_BASE_battle_packChipIntoBattlePackEntry_8120504;
 
     u32 tens_slot = tens + base;
     if (tens != 0)
         tens_slot += 1;
     u32 ones_slot = ones + base + 1;
 
-    ST32(pack_entry_word_addr(entry_addr, 0), (ones_slot << 16) | tens_slot);
+    entry[0] = (ones_slot << 16) | tens_slot;
 
-    u32 label_slot = base + 11;
-    u32 value_slot = base + 12;
-    ST32(pack_entry_word_addr(entry_addr, 1), (value_slot << 16) | label_slot);
+    u32 first_label_slot = base + FIRST_LABEL_SLOT_OFFSET;
+    u32 second_label_slot = base + SECOND_LABEL_SLOT_OFFSET;
+    entry[1] = (second_label_slot << 16) | first_label_slot;
 }
 
 /* sub_8120504(r0 = value, r1 = entry address, r2 = base) -> writes two words, preserves r4-r7 */
 Next battle_packChipIntoBattlePackEntry_8120504(void) {
-    write_battle_pack_entry(R1, (s32)R0, R2);
+    write_battle_pack_entry(G(u32, R1), (s32)R0, R2);
     RETURN_TO_CALLER();
 }
 

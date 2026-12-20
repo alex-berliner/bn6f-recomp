@@ -3826,28 +3826,28 @@ Next ai_refreshNaviAiDataFromStats_800FF5E(void) {
 #define BUTTON_ALT_B      0x04
 #define BUTTON_ALT_C      0x2C
 
-static bool is_beast_out_pwr(s32 value) {
-    return value >= BEAST_OUT_PWR_MIN && value <= BEAST_OUT_PWR_MAX;
+static bool is_beast_out_pwr(u32 pwr_id) {
+    return pwr_id >= BEAST_OUT_PWR_MIN && pwr_id <= BEAST_OUT_PWR_MAX;
 }
 
-/* Store the new power attack unless it is invalid and the current one is valid.
- * Then, if the stored power attack is valid, normalize the B button value. */
+/* Store the new power attack unless it is invalid and the held one is valid.
+ * Then, if the held power attack is valid, normalize the B button value.
+ * ai is the AI data block address; it stays u32 because other files call this function. */
 void set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA(u32 new_pwr, u32 ai) {
-    u32 pwr_addr = ai + oAIData_BPwrAtk;
-    u32 button_addr = ai + oAIData_BButton;
+    AIData *ai_data = (AIData *)ai;
 
-    if (is_beast_out_pwr((s32)new_pwr) || !is_beast_out_pwr((s32)LD8(pwr_addr)))
-        ST8(pwr_addr, new_pwr);
+    if (is_beast_out_pwr(new_pwr) || !is_beast_out_pwr(ai_data->BPwrAtk))
+        ai_data->BPwrAtk = new_pwr;
 
-    if (!is_beast_out_pwr((s32)LD8(pwr_addr)))
+    if (!is_beast_out_pwr(ai_data->BPwrAtk))
         return;
 
     {
-        u8 button = LD8(button_addr);
+        u8 button = ai_data->BButton;
         if (button == BUTTON_ALT_A || button == BUTTON_ALT_B)
-            ST8(button_addr, BUTTON_NONE);
+            ai_data->BButton = BUTTON_NONE;
         else if (button == BUTTON_ALT_C)
-            ST8(button_addr, BUTTON_BEAST_OUT);
+            ai_data->BButton = BUTTON_BEAST_OUT;
     }
 }
 

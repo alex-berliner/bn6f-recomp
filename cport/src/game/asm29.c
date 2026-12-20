@@ -3362,27 +3362,32 @@ Next sprite_updateAnimFacingPlayer(void) {
 /* battle_beastOutGetMapEntry: 080A5D0C-080A5D48 THUMB, bn6f asm29.s:2073
  * Looks up the Beast Out data entry for an object on the current map.
  * Entry = table[row] + the object's first parameter * 8. Row = map number on map group 0x81, else 3. */
+enum {
+    BEAST_OUT_DEFAULT_ROW = 3,  /* table row for every other map group */
+    BEAST_OUT_ENTRY_SIZE = 8    /* bytes per map entry */
+};
+
 typedef struct {
     u32 entry;        /* address of the 8-byte map entry */
     u32 table_offset; /* byte offset of the row in the pointer table (row * 4) */
 } BeastOutMapEntry;
 
 static BeastOutMapEntry beast_out_get_map_entry(BattleObject *object) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 row;
 
-    /* Only map group 0x81 selects a row by map number; any other group uses row 3. */
+    /* Only map group 0x81 selects a row by map number. */
     if (game_state->MapGroup == MAP_GROUP_BEAST_OUT)
         row = game_state->MapNumber;
     else
-        row = 3;
+        row = BEAST_OUT_DEFAULT_ROW;
     u32 table_offset = row << 2;  /* table of 32-bit pointers */
 
-    /* The object's first parameter byte picks a record of 8 bytes. */
-    u32 record_offset = object->Param1 * 8;
+    /* The object's first parameter byte picks a record within the row. */
+    u32 record_offset = object->Param1 * BEAST_OUT_ENTRY_SIZE;
 
     BeastOutMapEntry result;
-    result.entry = LD32(A_off_80A5D38 + table_offset) + record_offset;
+    result.entry = off_80A5D38[row] + record_offset;
     result.table_offset = table_offset;
     return result;
 }

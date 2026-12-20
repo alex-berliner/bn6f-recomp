@@ -13719,12 +13719,12 @@ static void sync_with_related_sprite(u32 obj_addr) {
         u32 cur_action = obj->CurAction;
         if (cur_action == 1) {
             /* Action 1: switch to animation 7 and return to idle. */
-            obj->CurAnim = 7;
-            obj->CurAnimCopy = 0xFF;
+            obj->CurAnim = CUR_ANIM_CHARGE_HOLD;
+            obj->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
             obj->CurAction = 0;
             return;
         }
-        if (cur_action != 2)
+        if (cur_action != CUR_ACTION_ENTER)
             return;
     }
     /* Battle over, action mismatch, or action 2: end this object. */
@@ -15914,7 +15914,7 @@ static inline call_object_fallToGroundAndFreeSelf_result call_object_fallToGroun
  * callee left it in r5. */
 static u32 init_battle_object(u32 obj) {
     /* Set bit 1 of the object header flags. */
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | 2;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE;
 
     obj = call_sprite_load_sub_80E46F8(0x80, 0x10, 1, obj).r5;
 
@@ -18481,11 +18481,11 @@ static void fly_in_init(u32 obj) {
     ST32(obj + oBattleObject_Z, 0x280000);
     G(BattleObject, obj)->XVelocity = 0x208000 * direction;
     G(BattleObject, obj)->ZVelocity = 0xC8000;
-    G(BattleObject, obj)->Timer = 2;
+    G(BattleObject, obj)->Timer = BATTLE_OBJECT_TIMER_BRIEF_WAIT;
     call_sprite_setPalette_object_flyInInit(G(BattleObject, obj)->Param1, obj);
 
     /* Mark the object as flagged (bit 1) and play the fly-in sound. */
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | 2;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE;
     obj = call_PlaySoundEffect_object_flyInInit(0x188, newX).r5;
 
     G(BattleObject, obj)->CurAnimAndCurAnimCopy = 4;
@@ -18576,7 +18576,7 @@ static inline call_battle_hopUpdate_result call_battle_hopUpdate(u32 r5) {
  * then run the hop update. The battle object pointer is passed and returned in r5. */
 static u32 hop_action_handler(u32 battleObject) {
     battleObject = call_spawnFlippedIllusion(battleObject).r5;
-    G(BattleObject, battleObject)->CurAction = 4;
+    G(BattleObject, battleObject)->CurAction = CUR_ACTION_WAIT_ANIM;
     return call_battle_hopUpdate(battleObject).r5;
 }
 
@@ -26351,76 +26351,78 @@ Next object_phaseStealPanels(void) {
 /* Step size added to Z each frame: the literal-pool constant at 0x080E674C (ROM, never changes). */
 #define BATTLE_OBJECT_RISE_STEP 0x40000u
 
-/* Height in pixels at which the rise stops and the countdown starts. */
+/* Height in pixels at which the rise stops and the countdown starts (also the countdown length). */
 #define BATTLE_OBJECT_RISE_HEIGHT 16
 
-/* Result of one frame of battleObject_raiseZThenWaitAndAdvance_80E6644. The original's last flag-setting instruction differs
- * per path, so the flags are given as the operands of an ADDS (CMN): ADDS flag_a, flag_b sets
- * the same N, Z, C, V as CMP a, b when flag_a = a and flag_b = -b, and as CMN 0, 0 for the
- * expired-timer case. */
+/* Result of one frame of battleObject_raiseZThenWaitAndAdvance_80E6644. The original's last
+ * flag-setting instruction differs per path, so the flags are given as the operands of an ADDS
+ * (CMN): ADDS flag_a, flag_b sets the same N, Z, C, V as CMP a, b when flag_a = a and
+ * flag_b = -b, and as CMN 0, 0 for the expired-timer case. */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 value;      /* height while rising, else the timer after this frame (0 once expired) */
+    u32 rise_step;  /* the Z step if the object rose this frame, else the value passed in */
     u32 flag_a;
     u32 flag_b;
 } TimerStepResult;
 
 /* Rising phase: Z climbs one step per frame until the object is 16 pixels high, then the
- * countdown runs; at zero the object switches to action 8 and its phase is reset.
- * r1 is left as it came in unless the rising phase runs, in which case it holds the step. */
-static TimerStepResult battle_object_rise_and_countdown(u32 obj_addr, u32 r1_in) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * countdown runs; at zero the object switches to the next action and its phase is reset.
+ * The incoming step value is handed back unchanged unless the rising phase runs. */
+static TimerStepResult battle_object_rise_and_countdown(BattleObject *obj, u32 step_in) {
     TimerStepResult out;
-    out.r1 = r1_in;
+    out.rise_step = step_in;
 
     if (obj->PhaseInitialized == 0) {
+        /* Z is moved here as a whole 32-bit fixed-point word (pixels in the upper half).
+         * The header declares the member as 16 bits, so view it as a word to keep the width. */
+        u32 *z_fixed = (u32 *)&obj->Z;
+
         /* Rise: add one step to Z, then read the height in pixels back from it. */
-        u32 z = LD32(obj_addr + oBattleObject_Z) + BATTLE_OBJECT_RISE_STEP;
-        ST32(obj_addr + oBattleObject_Z, z);
-        out.r1 = BATTLE_OBJECT_RISE_STEP;
+        u32 z = *z_fixed + BATTLE_OBJECT_RISE_STEP;
+        *z_fixed = z;
+        out.rise_step = BATTLE_OBJECT_RISE_STEP;
 
         s32 height = (s32)z >> 16;
         if (height < BATTLE_OBJECT_RISE_HEIGHT) {
-            /* Still rising: flags are those of CMP height, #16. */
-            out.r0 = (u32)height;
-            out.flag_a = (u32)height;
-            out.flag_b = (u32)-BATTLE_OBJECT_RISE_HEIGHT;
+            /* Still rising: flags are those of comparing the height with the target. */
+            out.value = height;
+            out.flag_a = height;
+            out.flag_b = -BATTLE_OBJECT_RISE_HEIGHT;
             return out;
         }
 
-        /* Reached 16 pixels: snap Z to exactly 16 and start the countdown. */
-        ST32(obj_addr + oBattleObject_Z, (u32)BATTLE_OBJECT_RISE_HEIGHT << 16);
+        /* Reached the target: snap Z to exactly that height and start the countdown. */
+        *z_fixed = BATTLE_OBJECT_RISE_HEIGHT << 16;
         obj->Timer = BATTLE_OBJECT_RISE_HEIGHT;
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    /* Countdown: decrement the timer; the flags are those of SUBS timer, #1. */
+    /* Countdown: decrement the timer; the flags are those of subtracting 1 from it. */
     u32 timer = obj->Timer;
     u32 next = timer - 1;
     obj->Timer = next;
 
     if (timer == 0) {
-        /* Expired: go to action 8 and clear the phase. MOVS #0 sets the result to 0 and
-         * leaves the flags of the borrow in C and V as they are, which CMN 0, 0 reproduces
-         * (N=0, Z=1, C=0, V=0). */
+        /* Expired: go to the next action and clear the phase. The result is zero with the
+         * carry and overflow of the borrow left clear, which CMN 0, 0 reproduces. */
         obj->CurAction = CUR_ACTION_DELAY_WAIT;
         obj->CurPhaseAndPhaseInitialized = 0;
-        out.r0 = 0;
+        out.value = 0;
         out.flag_a = 0;
         out.flag_b = 0;
     } else {
-        out.r0 = next;
+        out.value = next;
         out.flag_a = timer;
-        out.flag_b = 0xFFFFFFFFu;   /* ADDS timer, -1 == CMP timer, #1 */
+        out.flag_b = -1;   /* ADDS timer, -1 == CMP timer, #1 */
     }
     return out;
 }
 
 /* battleObject_raiseZThenWaitAndAdvance_80E6644(r5 = battle object, r1 passed through) -> r0, r1, flags */
 Next battleObject_raiseZThenWaitAndAdvance_80E6644(void) {
-    TimerStepResult res = battle_object_rise_and_countdown(R5, R1);
-    R0 = res.r0;
-    R1 = res.r1;
+    TimerStepResult res = battle_object_rise_and_countdown(G(BattleObject, R5), R1);
+    R0 = res.value;
+    R1 = res.rise_step;
     SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
@@ -40428,28 +40430,33 @@ Next object_collectFilteredPanelsToFlags(void) {
 }
 
 /* ── object_setPanelFlagFromOffsets ── */
-/* Mark panel (x + dx, y + dy) as flagged for each of the 9 (dx, dy) pairs in the
- * table, stopping at the grid edges: x in 1..6, y in 1..3. The panel index is
- * x + 6 * y, and the flag is a byte at flag_base + index. */
-static void set_panel_flags_from_offsets(s32 x, s32 y, u32 flag_base) {
+enum {
+    PANEL_COLUMNS_object_setPanelFlagFromOffsets = 6,
+    PANEL_ROWS_object_setPanelFlagFromOffsets = 3,
+    PANEL_OFFSET_COUNT = 9,
+    PANEL_OFFSET_PAIR_SIZE = 2, /* each table entry is a (dx, dy) pair of signed bytes */
+};
+
+/* Mark panel (x + dx, y + dy) as flagged for each of the (dx, dy) pairs in the
+ * table, skipping panels off the grid: x in 1..PANEL_COLUMNS_object_setPanelFlagFromOffsets, y in 1..PANEL_ROWS_object_setPanelFlagFromOffsets.
+ * The panel index is x + PANEL_COLUMNS_object_setPanelFlagFromOffsets * y, with one flag byte per panel. */
+static void set_panel_flags_from_offsets(s32 x, s32 y, const s8 *offsets, u8 *panel_flags) {
     /* The original walks the table from the last pair back to the first. */
-    for (s32 k = 0x10; k >= 0; k -= 2) {
-        u32 pair = (u32)A_byte_80E8D80 + (u32)k;
-        s32 nx = x + (s32)LDS8(pair);
-        if (nx < 1 || nx > 6)
+    for (s32 pair = (PANEL_OFFSET_COUNT - 1) * PANEL_OFFSET_PAIR_SIZE; pair >= 0; pair -= PANEL_OFFSET_PAIR_SIZE) {
+        s32 column = x + offsets[pair];
+        if (column < 1 || column > PANEL_COLUMNS_object_setPanelFlagFromOffsets)
             continue;
-        s32 ny = y + (s32)LDS8(pair + 1);
-        if (ny < 1 || ny > 3)
+        s32 row = y + offsets[pair + 1];
+        if (row < 1 || row > PANEL_ROWS_object_setPanelFlagFromOffsets)
             continue;
-        u32 index = (u32)(nx + ny * 6);
-        ST8(flag_base + index, 1);
+        panel_flags[column + row * PANEL_COLUMNS_object_setPanelFlagFromOffsets] = 1;
     }
 }
 
 /* object_setPanelFlagFromOffsets(r0 = x, r1 = y, r4 = flag base) -> none.
  * The push/pop pairs restore r0, r1, r3, r5, r6 and r7, so none of them change. */
 Next object_setPanelFlagFromOffsets(void) {
-    set_panel_flags_from_offsets((s32)R0, (s32)R1, R4);
+    set_panel_flags_from_offsets((s32)R0, (s32)R1, G(s8, A_byte_80E8D80), G(u8, R4));
     RETURN_TO_CALLER();
 }
 

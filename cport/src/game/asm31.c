@@ -55032,30 +55032,36 @@ static inline void call_object_setPanelsFromCoordinates_battle_applyBackRowOffse
 #define BACK_ROW_STEP      0x180000   /* 16.16 fixed point: 24 pixels per row */
 
 /* Shift a battle object according to how many rows it is from row 3. The same
- * amount is added to Y and Z, then both are nudged by one more whole pixel.
- * Returns the object, which the caller gets back unchanged in r5. */
-static u32 apply_back_row_offset(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * amount is added to Y and Z, then both whole-pixel halves (Y16, Z16) get one
+ * more pixel. Y and Z are 32-bit values split into a low halfword (Y, Z) and a
+ * high halfword (Y16, Z16); they are read and written as those two halves.
+ * Returns object_addr unchanged. */
+static u32 apply_back_row_offset(BattleObject *object, u32 object_addr) {
     call_object_setPanelsFromCoordinates_battle_applyBackRowOffset(object_addr);
 
-    u32 rowsFromBack = BACK_ROW_PANEL_Y - object->PanelY;
-    u32 offset = rowsFromBack * BACK_ROW_STEP;
+    u32 rows_from_back = BACK_ROW_PANEL_Y - object->PanelY;
+    u32 offset = rows_from_back * BACK_ROW_STEP;
 
-    u32 y = LD32(object_addr + oBattleObject_Y);
-    u32 z = LD32(object_addr + oBattleObject_Z);
-    ST32(object_addr + oBattleObject_Y, y + offset);
-    ST32(object_addr + oBattleObject_Z, z + offset);
+    u32 y = (u32)object->Y | ((u32)object->Y16 << 16);
+    u32 z = (u32)object->Z | ((u32)object->Z16 << 16);
+    u32 new_y = y + offset;
+    u32 new_z = z + offset;
 
-    /* Y16/Z16 are the whole-pixel halves of the coordinates. */
-    object->Y16 = object->Y16 + 1;
-    object->Z16 = object->Z16 + 1;
+    object->Y = (u16)new_y;
+    object->Y16 = (u16)(new_y >> 16);
+    object->Z = (u16)new_z;
+    object->Z16 = (u16)(new_z >> 16);
+
+    /* Y16/Z16 are the whole-pixel halves of the coordinates; nudge each by one pixel. */
+    object->Y16++;
+    object->Z16++;
 
     return object_addr;
 }
 
-/* battle_applyBackRowOffset(r5 = battle object) -> r5 */
+/* battle_applyBackRowOffset(battle object) -> battle object */
 Next battle_applyBackRowOffset(void) {
-    R5 = apply_back_row_offset(R5);
+    R5 = apply_back_row_offset(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

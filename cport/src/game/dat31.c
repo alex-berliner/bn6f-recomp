@@ -200,8 +200,7 @@ static void call_attack_init_handler(u32 handler, u32 script_id, u32 object,
     LR = saved_lr;
 }
 
-static void run_attack_script_init(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void run_attack_script_init(BattleObject *object) {
     AIData *ai_data = G(AIData, object->AIDataPtr);
     AIState *ai_state = G(AIState, (u32)(uintptr_t)ai_data + 0x80);
     u32 script_id = ai_state->ScriptId;
@@ -209,13 +208,13 @@ static void run_attack_script_init(u32 object_addr) {
      * address of the table itself. */
     u32 table = A_off_810C748;
     u32 handler = LD32(table + script_id);
-    call_attack_init_handler(handler, script_id, object_addr, (u32)(uintptr_t)ai_data, (u32)(uintptr_t)ai_state);
+    call_attack_init_handler(handler, script_id, (u32)(uintptr_t)object, (u32)(uintptr_t)ai_data, (u32)(uintptr_t)ai_state);
 }
 
 /* aiAttack_dispatchScriptInitHandler_810C72E: dispatch to the attack script init handler for object r5.
  * Nothing is returned; r1, r3, r5, r8-r12 are left by the handler. */
 Next aiAttack_dispatchScriptInitHandler_810C72E(void) {
-    run_attack_script_init(R5);
+    run_attack_script_init(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
