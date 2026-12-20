@@ -1005,11 +1005,10 @@ static inline call_battle_updateBeastOutCounter_802A40C_result_battle_initCustom
     return (call_battle_updateBeastOutCounter_802A40C_result_battle_initCustomScreen_8026840){ R4, R5, R6 };
 }
 
-typedef struct { u32 r4, r6; } call_battle_compactFolderChipList_802945A_result_battle_initCustomScreen_8026840;
-/* register form: generated wrapper: battle_compactFolderChipList_802945A has no typed C interface yet */
-static inline call_battle_compactFolderChipList_802945A_result_battle_initCustomScreen_8026840 call_battle_compactFolderChipList_802945A_battle_initCustomScreen_8026840(void) {
-    GUEST_CALL(battle_compactFolderChipList_802945A);
-    return (call_battle_compactFolderChipList_802945A_result_battle_initCustomScreen_8026840){ R4, R6 };
+void compact_folder_chip_list(void);
+/* generated wrapper: battle_compactFolderChipList_802945A calls its typed function compact_folder_chip_list directly (C values, no guest registers) */
+static inline void call_battle_compactFolderChipList_802945A_battle_initCustomScreen_8026840(void) {
+    compact_folder_chip_list();
 }
 
 /* register form: generated wrapper: expireBattleFlag_802A646 has no typed C interface yet */
@@ -10186,7 +10185,7 @@ Next custom_resetSelectedChipState_80293F8(void) {
 
 /* Pack the filled chip slots of the folder list to the front, keeping their
  * order, then fill the freed slots at the end with the empty marker. */
-static void compact_folder_chip_list(void) {
+void compact_folder_chip_list(void) {
     u32 write_index = 0;
 
     /* Walk every slot; keep the ones that are not empty. */
@@ -10415,18 +10414,21 @@ Next encryption_applyPackAndSetEventFlag_802963C(void) {
 /* IDs tracked by this bitfield are numbered from here. */
 #define FIRST_TRACKED_ID 0x140
 
-/* Mark `id` as seen in the bitfield that starts at word `index` of dword_203CA48.
+enum { SEEN_FLAGS_PER_BYTE = 8 };
+
+/* Mark `id` as seen in the bitfield that starts at word `wordIndex` of dword_203CA48.
  * Returns `id` if it was newly marked, or 0 if its bit was already set. */
-static u32 mark_id_if_new(u32 id, u32 index) {
+static u32 mark_id_if_new(u32 id, u32 wordIndex) {
+    u8 *seenBytes = (u8 *)&dword_203CA48;
     u32 bitNumber = id - FIRST_TRACKED_ID;
-    u32 byteAddr = A_dword_203CA48 + (index << 2) + (bitNumber >> 3);
-    u32 mask = 1u << (bitNumber & 7);
-    u32 bits = LD8(byteAddr);
+    u32 byteIndex = (wordIndex << 2) + (bitNumber >> 3);
+    u32 mask = 1u << (bitNumber & (SEEN_FLAGS_PER_BYTE - 1));
+    u32 bits = seenBytes[byteIndex];
 
     if (bits & mask)
         return 0;
 
-    ST8(byteAddr, bits | mask);
+    seenBytes[byteIndex] = bits | mask;
     return id;
 }
 

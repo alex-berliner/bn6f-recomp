@@ -34684,12 +34684,11 @@ static inline call_object_removePanelReserve_result_battle_endAttack call_object
 /* battle_endAttack (080F5A1A): clear the attack flag, claim the status slot, set up
  * collision for the attacking object, and release its target panel reservation.
  * Registers and flags left by the last call (object_removePanelReserve) are the result. */
-static void battle_endAttack_body(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_clearFlag_battle_endAttack(0x40, object_addr);
-    call_battle_statusListClaimSlot_801DC7C_battle_endAttack(0, 0, object_addr);
-    call_object_updateCollisionData_battle_endAttack(1, 2, 3, object_addr);
-    call_object_setCollisionRegion_battle_endAttack(1, object_addr);
+static void battle_endAttack_body(BattleObject *object) {
+    call_object_clearFlag_battle_endAttack(0x40, (u32)(uintptr_t)object);
+    call_battle_statusListClaimSlot_801DC7C_battle_endAttack(0, 0, (u32)(uintptr_t)object);
+    call_object_updateCollisionData_battle_endAttack(1, 2, 3, (u32)(uintptr_t)object);
+    call_object_setCollisionRegion_battle_endAttack(1, (u32)(uintptr_t)object);
 
     /* Copy the damage-counter disabler into the collision data:
      * a 16-bit self-damage field and an 8-bit stamina disabler field. */
@@ -34702,12 +34701,12 @@ static void battle_endAttack_body(u32 object_addr) {
     AIAttackVars *attackVars = G(AIAttackVars, object->AIDataPtr + 0xA0);
     u8 targetPanelX = attackVars->TargetPanelX;
     u8 targetPanelY = attackVars->TargetPanelY;
-    call_object_removePanelReserve_battle_endAttack(targetPanelX, targetPanelY, object_addr);
+    call_object_removePanelReserve_battle_endAttack(targetPanelX, targetPanelY, (u32)(uintptr_t)object);
 }
 
 /* battle_endAttack(r5 = object) -> returns as the original does */
 Next battle_endAttack(void) {
-    battle_endAttack_body(R5);
+    battle_endAttack_body(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -54708,9 +54707,7 @@ typedef struct {
 
 /* One AI tick for an enemy. Counts turns and, after a set number of attacks,
  * moves on to the next attack or panel choice. Enemies below half HP switch sooner. */
-static EnemyAiResult enemy_ai_think(u32 r3_in, u32 battle_object_addr, u32 ai_state_addr, u32 r7) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    AIState *ai_state = G(AIState, ai_state_addr);
+static EnemyAiResult enemy_ai_think(u32 r3_in, BattleObject *battle_object, AIState *ai_state, u32 r7) {
     EnemyAiResult out;
     u8 turn_counter = ai_state->TurnCounter;
 
@@ -54718,10 +54715,10 @@ static EnemyAiResult enemy_ai_think(u32 r3_in, u32 battle_object_addr, u32 ai_st
         /* First tick of the turn: count it and choose the panel for this attack. */
         ai_state->TurnCounter = turn_counter + 1;
         call_ai_beginPanelChooseAttack_result begin =
-            call_ai_beginPanelChooseAttack(battle_object_addr, r7);
+            call_ai_beginPanelChooseAttack((u32)(uintptr_t)battle_object, r7);
         out.r1 = begin.r1;
         out.r3 = r3_in;             /* not touched on this path */
-        out.r5 = battle_object_addr;
+        out.r5 = (u32)(uintptr_t)battle_object;
         return out;
     }
 
@@ -54739,7 +54736,7 @@ static EnemyAiResult enemy_ai_think(u32 r3_in, u32 battle_object_addr, u32 ai_st
         /* Enough attacks used: reset the counter and choose a new attack. */
         ai_state->AttackCounter = 0;
         call_aiAttack_initEnemyPanelChooseAttack_80FAFB4_result choose =
-            call_aiAttack_initEnemyPanelChooseAttack_80FAFB4(battle_object_addr, r7);
+            call_aiAttack_initEnemyPanelChooseAttack_80FAFB4((u32)(uintptr_t)battle_object, r7);
         out.r1 = choose.r1;
         out.r3 = choose.r3;
         out.r5 = choose.r5;
@@ -54751,7 +54748,7 @@ static EnemyAiResult enemy_ai_think(u32 r3_in, u32 battle_object_addr, u32 ai_st
     if ((u32)ai_state->StepCounter >= 1) {
         /* A step is already done: start the attack. */
         ai_state->StepCounter = 0;
-        call_battle_aiAttackInit_result init = call_battle_aiAttackInit(battle_object_addr, r7);
+        call_battle_aiAttackInit_result init = call_battle_aiAttackInit((u32)(uintptr_t)battle_object, r7);
         out.r1 = init.r1;
         out.r3 = init.r3;
         out.r5 = init.r5;
@@ -54765,7 +54762,7 @@ static EnemyAiResult enemy_ai_think(u32 r3_in, u32 battle_object_addr, u32 ai_st
     }
 
     call_aiAttack_initEnemyPanelRowAttack_80FAFF2_result row =
-        call_aiAttack_initEnemyPanelRowAttack_80FAFF2(battle_object_addr, r7);
+        call_aiAttack_initEnemyPanelRowAttack_80FAFF2((u32)(uintptr_t)battle_object, r7);
     out.r1 = row.r1;
     out.r3 = row.r3;
     out.r5 = row.r5;
@@ -54774,7 +54771,7 @@ static EnemyAiResult enemy_ai_think(u32 r3_in, u32 battle_object_addr, u32 ai_st
 
 /* Thin adapter. r3 is read here because the turn-count path returns it unchanged. */
 Next battle_enemyAiThink(void) {
-    EnemyAiResult out = enemy_ai_think(R3, R5, R6, R7);
+    EnemyAiResult out = enemy_ai_think(R3, G(BattleObject, R5), G(AIState, R6), R7);
     R1 = out.r1;
     R3 = out.r3;
     R5 = out.r5;
@@ -71063,8 +71060,7 @@ typedef struct {
     u32 r1, r2, r3, r4, r5;
 } EndRelatedAnimsResult;
 
-static EndRelatedAnimsResult battle_end_related_object_anims(u32 obj_addr, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static EndRelatedAnimsResult battle_end_related_object_anims(BattleObject *obj, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     EndRelatedAnimsResult out = { r1, r2, r3, r4, r5 };
 
     BattleObject *related = G(BattleObject, obj->RelatedObject2Ptr);
@@ -71077,7 +71073,7 @@ static EndRelatedAnimsResult battle_end_related_object_anims(u32 obj_addr, u32 r
         out.r5 = res.r5;
     }
 
-    u32 extra = LD32(obj_addr + oBattleObject_ExtraVars);
+    u32 extra = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
     if (extra != 0) {
         call_battle_EndObjectCurrentAnim_80C44D2_result res = call_battle_EndObjectCurrentAnim_80C44D2(extra);
         out.r1 = res.r1;
@@ -71092,7 +71088,7 @@ static EndRelatedAnimsResult battle_end_related_object_anims(u32 obj_addr, u32 r
 
 /* inputs: r5 (battle object), lr; outputs: r1 r2 r3 r4 r5; clobbers: nz c v r0 lr */
 Next battle_endRelatedObjectAnims(void) {
-    EndRelatedAnimsResult out = battle_end_related_object_anims(R5, R1, R2, R3, R4, R5);
+    EndRelatedAnimsResult out = battle_end_related_object_anims(G(BattleObject, R5), R1, R2, R3, R4, R5);
     R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;

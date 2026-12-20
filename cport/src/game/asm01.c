@@ -312,8 +312,7 @@ static inline u32 call_net_isLinkConnected_803EA2C(void) {
 /* Battle-link per-frame exchange: when the mode is 2, handle both players'
  * received packets, then record our own held buttons, state flags and slot
  * state in the outgoing packet. r2/r3 are left behind by the callees. */
-static void battle_link_exchange(u32 mode, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
     u32 linkState, recvBase, battleState, transferBuf, info, held, idx, counter;
 
     if (mode != 2)
@@ -380,7 +379,7 @@ static void battle_link_exchange(u32 mode, u32 toolkit_addr) {
 
 /* battle_exchangeLinkPackets_801FF18(r0 = mode, r10 = toolkit pointer) -> r2, r3 (left by the callees) */
 Next battle_exchangeLinkPackets_801FF18(void) {
-    battle_link_exchange(R0, R10);
+    battle_link_exchange(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

@@ -3182,20 +3182,19 @@ static inline call_object_genericDestroy_result_battle_destroyUnlinkRelated2 cal
 
 /* Destroy a battle object. If its second related object still has a link back to this one
  * in its header word, clear that link first so it isn't left pointing at a freed object. */
-static void destroy_and_unlink_related2(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void destroy_and_unlink_related2(BattleObject *object) {
     BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
 
-    if (LD32(related + oBattleObject_ObjectHeader) == object_addr)
+    if (LD32(related + oBattleObject_ObjectHeader) == (u32)(uintptr_t)object)
         ST32(related + oBattleObject_ObjectHeader, 0);
 
     /* The result registers and flags are the ones the generic destroy leaves behind. */
-    call_object_genericDestroy_battle_destroyUnlinkRelated2(object_addr);
+    call_object_genericDestroy_battle_destroyUnlinkRelated2((u32)(uintptr_t)object);
 }
 
 /* battle_destroyUnlinkRelated2(r5 = battle object) */
 Next battle_destroyUnlinkRelated2(void) {
-    destroy_and_unlink_related2(R5);
+    destroy_and_unlink_related2(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -20374,30 +20373,28 @@ static inline call_object_genericDestroy_result_battle_effectPlaySoundThenDestro
 
 /* Decrement the counter at ExtraVars+8, clear the flag at ExtraVars+0xC,
  * run the cleanup callback at ExtraVars+0x10, then remove the object. */
-static void destroy_after_effect(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 counter_ptr = LD32(obj_addr + (oBattleObject_ExtraVars + 8));
+static void destroy_after_effect(BattleObject *obj) {
+    u32 counter_ptr = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8));
     ST32(counter_ptr, LD32(counter_ptr) - 1);
 
-    u32 flag_ptr = LD32(obj_addr + (oBattleObject_ExtraVars + 0xC));
+    u32 flag_ptr = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0xC));
     ST32(flag_ptr, 0);
 
-    u32 cleanup_arg = LD32(obj_addr + (oBattleObject_ExtraVars + 0x10));
-    call_sub_80E5BA2(cleanup_arg, obj_addr);
-    call_object_genericDestroy_battle_effectPlaySoundThenDestroy(obj_addr);
+    u32 cleanup_arg = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0x10));
+    call_sub_80E5BA2(cleanup_arg, (u32)(uintptr_t)obj);
+    call_object_genericDestroy_battle_effectPlaySoundThenDestroy((u32)(uintptr_t)obj);
 }
 
-static void play_sound_then_destroy(u32 sound_arg, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void play_sound_then_destroy(u32 sound_arg, BattleObject *obj) {
     u8 action = obj->CurAction;
 
     if (action == 1) {
         /* Wait until the current frame reports the ready bit; then destroy. */
-        if ((call_sprite_getFrameParameters_battle_effectPlaySoundThenDestroy(obj_addr).r0 & FRAME_FLAG_READY) == 0)
+        if ((call_sprite_getFrameParameters_battle_effectPlaySoundThenDestroy((u32)(uintptr_t)obj).r0 & FRAME_FLAG_READY) == 0)
             return;
-        destroy_after_effect(obj_addr);
+        destroy_after_effect(obj);
     } else if (action == CUR_ACTION_ENTER) {
-        destroy_after_effect(obj_addr);
+        destroy_after_effect(obj);
     } else {
         /* First call: enter the wait state and play the sound. */
         obj->CurAction = 1;
@@ -20408,7 +20405,7 @@ static void play_sound_then_destroy(u32 sound_arg, u32 obj_addr) {
 
 /* sub at 080CB924: r2 = sound argument, r5 = battle object */
 Next battle_effectPlaySoundThenDestroy(void) {
-    play_sound_then_destroy(R2, R5);
+    play_sound_then_destroy(R2, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -29742,19 +29739,18 @@ typedef struct {
 
 /* Destroy a battle object. If its effect word is set, first clear its side's panels and
  * queue an effect for its related object; this waits while time is stopped. */
-static DestroyObjectResult destroy_object_with_effect(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static DestroyObjectResult destroy_object_with_effect(BattleObject *object) {
     DestroyObjectResult result;
-    result.object = object_addr;
+    result.object = (u32)(uintptr_t)object;
 
-    if (LD32(object_addr + (oBattleObject_ExtraVars + 4)) != 0) {
+    if (LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4)) != 0) {
         u32 time_stop = call_battle_isTimeStop_battle_destroyObjectWithEffect().r0;
         if (time_stop != 0) {
             result.r0 = time_stop;  /* try again on a later frame */
             return result;
         }
 
-        call_battle_clearPanelsOfAlliance_result panels = call_battle_clearPanelsOfAlliance(object_addr);
+        call_battle_clearPanelsOfAlliance_result panels = call_battle_clearPanelsOfAlliance((u32)(uintptr_t)object);
         result.object = panels.r5;
 
         /* Copy this object's identity, with the related object as the one in r5 */
@@ -29777,7 +29773,7 @@ static DestroyObjectResult destroy_object_with_effect(u32 object_addr) {
 
 /* battle_destroyObjectWithEffect(r5 = battle object) */
 Next battle_destroyObjectWithEffect(void) {
-    DestroyObjectResult result = destroy_object_with_effect(R5);
+    DestroyObjectResult result = destroy_object_with_effect(G(BattleObject, R5));
     R0 = result.r0;
     R5 = result.object;
     SET_FLAGS_NZ(R0);  /* C and V stay as the last callee left them */
@@ -33931,13 +33927,12 @@ enum {
  * depends on Param1; afterwards count it down and move to the next action when
  * it runs out.
  * Returns WAIT_BASE_FRAMES on the setup frame, else previous_value unchanged. */
-static u32 object_wait_timer_state(u32 object_addr, u32 previous_value) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 object_wait_timer_state(BattleObject *object, u32 previous_value) {
     if (object->CurPhase == 0) {
         object->CurPhase = WAIT_PHASE_COUNTING;
 
         u32 variant = object->Param1;
-        u32 delay = LD8(A_dword_80CEF8C + variant);
+        u32 delay = dword_80CEF8C[variant];
         object->Timer = delay + WAIT_BASE_FRAMES;
         return WAIT_BASE_FRAMES;
     }
@@ -33955,7 +33950,7 @@ static u32 object_wait_timer_state(u32 object_addr, u32 previous_value) {
 
 /* battle_objectWaitTimerState(r5 = battle object) -> r1 */
 Next battle_objectWaitTimerState(void) {
-    R1 = object_wait_timer_state(R5, R1);
+    R1 = object_wait_timer_state(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
@@ -34064,15 +34059,14 @@ Next battle_stepRandomColumnAttack(void) {
  * and, once it expires, moves the object to action 0xC.
  * Returns the duration table's address on the setup frame, else the carried
  * value unchanged. */
-static u32 wait_phase_step(u32 object_addr, u32 carriedValue) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 wait_phase_step(BattleObject *object, u32 carriedValue) {
     if (object->CurPhase == 0) {
         /* first frame: start the animation and the timer */
         object->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         object->CurAnim = CUR_ANIM_ANIM_WAIT;
 
         u8 variant = object->Param1;
-        u8 duration = LD8(A_dword_80CF02C + variant);
+        u8 duration = dword_80CF02C[variant];
         object->Timer = duration;
         return A_dword_80CF02C;
     }
@@ -34089,7 +34083,7 @@ static u32 wait_phase_step(u32 object_addr, u32 carriedValue) {
 
 /* Battle object in, carried value in and out. */
 Next battle_objectWaitPhaseStep(void) {
-    R1 = wait_phase_step(R5, R1);
+    R1 = wait_phase_step(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
@@ -43304,19 +43298,18 @@ static inline call_object_genericDestroy_result_battle_destroyWithRelatedUnlink 
 /* Clear the related object's back-pointer, then destroy this battle object.
  * Enters with r5 = battle object; returns the (updated) object pointer in r5. */
 
-static u32 destroy_object_and_unlink_related(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 destroy_object_and_unlink_related(BattleObject *object) {
     /* If the object references a related object, drop that object's owner header
      * so it no longer points back at the object being destroyed. */
     BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
     if (related != 0)
         ST32(related + oBattleObject_ObjectHeader, 0);
 
-    return call_object_genericDestroy_battle_destroyWithRelatedUnlink(object_addr).r5;
+    return call_object_genericDestroy_battle_destroyWithRelatedUnlink((u32)(uintptr_t)object).r5;
 }
 
 Next battle_destroyWithRelatedUnlink(void) {
-    R5 = destroy_object_and_unlink_related(R5);
+    R5 = destroy_object_and_unlink_related(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -46502,16 +46495,15 @@ static u32 call_phase_handler(u32 handler, u32 phase, u32 obj, u32 context) {
     return R0;
 }
 
-static void sub_80D1DEE_dispatch(u32 obj_addr, u32 context) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void sub_80D1DEE_dispatch(BattleObject *obj, u32 context) {
     u32 phase = obj->CurPhase;
     u32 handler = LD32(A_off_80D1E00 + phase);
-    call_phase_handler(handler, phase, obj_addr, context);
+    call_phase_handler(handler, phase, (u32)(uintptr_t)obj, context);
 }
 
 /* battle_dispatchObjectPhaseHandler_80D1DEE(r5 = battle object, r10 = battle context) */
 Next battle_dispatchObjectPhaseHandler_80D1DEE(void) {
-    sub_80D1DEE_dispatch(R5, R10);
+    sub_80D1DEE_dispatch(G(BattleObject, R5), R10);
     RETURN_TO_CALLER();
 }
 
@@ -46547,31 +46539,30 @@ static inline call_battle_objectDraggedPhaseHandler_result call_battle_objectDra
  * object's target panel. If one is found, start the dragged phase handler; otherwise
  * clear the object's collision region and mark it for destruction.
  * Returns the r1 value of whichever callee ran last. */
-static u32 dragged_object_check_target_panel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 dragged_object_check_target_panel(BattleObject *obj) {
     u32 panel_x = obj->PanelX;
     u32 panel_y = obj->PanelY;
     u32 alliance = obj->Alliance;
 
     u32 found_actor = call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(
                           panel_x, panel_y, alliance).r0;
-    ST32(obj_addr + (oBattleObject_ExtraVars + 0x14), found_actor);
+    ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0x14), found_actor);
 
     if (found_actor != 0) {
         /* Target panel is occupied: continue into the dragged phase. */
         obj->Timer2 = BATTLE_OBJ_TIMER2_CHECK_STEP;
         obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
-        return call_battle_objectDraggedPhaseHandler(obj_addr).r1;
+        return call_battle_objectDraggedPhaseHandler((u32)(uintptr_t)obj).r1;
     }
 
     /* Nothing on the panel: drop the collision region and destroy the object. */
-    u32 result = call_object_clearCollisionRegion_battle_draggedObjectCheckTargetPanel(obj_addr).r1;
+    u32 result = call_object_clearCollisionRegion_battle_draggedObjectCheckTargetPanel((u32)(uintptr_t)obj).r1;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     return result;
 }
 
 Next battle_draggedObjectCheckTargetPanel(void) {
-    R1 = dragged_object_check_target_panel(R5);
+    R1 = dragged_object_check_target_panel(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -54433,17 +54424,16 @@ static inline void call_object_genericDestroy_sub_80D4464(u32 battleObject) {
 /* Tear down a battle object: the object pointer stays in r5 throughout.
  * Zeroes the head of its extra-variable list, then hands the object to the
  * generic destroyer. r5 is returned unchanged, as the original leaves it. */
-static u32 destroy_battle_object_sub_80D4464(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 extraVars = LD32(object_addr + oBattleObject_ExtraVars);
+static u32 destroy_battle_object_sub_80D4464(BattleObject *object) {
+    u32 extraVars = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
     ST32(extraVars, 0);
-    call_object_genericDestroy_sub_80D4464(object_addr);
-    return object_addr;
+    call_object_genericDestroy_sub_80D4464((u32)(uintptr_t)object);
+    return (u32)(uintptr_t)object;
 }
 
 /* battle_destroyObjectClearExtraVars_80D4464(r5 = object, lr = return address) -> r5 (unchanged) */
 Next battle_destroyObjectClearExtraVars_80D4464(void) {
-    R5 = destroy_battle_object_sub_80D4464(R5);
+    R5 = destroy_battle_object_sub_80D4464(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -80639,19 +80629,18 @@ static inline call_object_genericDestroy_result_battle_destroyObjectClearExtraFl
 /* Destroy a battle object. If ExtraVars+4 holds a pointer to a flag byte owned by
  * someone else, clear that byte first so the owner sees this object is gone.
  * The registers and flags left behind are those of object_genericDestroy. */
-static void destroy_object_clear_extra_flag(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 extra_flag_addr = LD32(object_addr + (oBattleObject_ExtraVars + 4));
+static void destroy_object_clear_extra_flag(BattleObject *object) {
+    u32 extra_flag_addr = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4));
 
     if (extra_flag_addr != 0)
         ST8(extra_flag_addr, 0);
 
-    call_object_genericDestroy_battle_destroyObjectClearExtraFlag(object_addr);
+    call_object_genericDestroy_battle_destroyObjectClearExtraFlag((u32)(uintptr_t)object);
 }
 
 /* battle_destroyObjectClearExtraFlag(r5 = battle object) */
 Next battle_destroyObjectClearExtraFlag(void) {
-    destroy_object_clear_extra_flag(R5);
+    destroy_object_clear_extra_flag(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -95551,24 +95540,23 @@ static inline call_object_getFrontDirection_result_sub_80DE984 call_object_getFr
 /* Place the object on a circle around the centre kept in ExtraVars, using the
  * angle in the high byte of Timer. Then turn the angle for the next frame and
  * count Timer2 down. Returns the new Timer2 value (not truncated to 16 bits). */
-static u32 orbit_around_center(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 orbit_around_center(BattleObject *obj) {
     u32 angle_offset = (obj->Timer >> 8) * 2;
     s32 cos_value = math_cosTable[angle_offset / sizeof(*math_cosTable)];
     s32 sin_value = (s16)math_sinTable[angle_offset / sizeof(*math_sinTable)];
 
-    u32 x = ORBIT_RADIUS * cos_value + LD32(obj_addr + oBattleObject_ExtraVars);
-    u32 y = ORBIT_RADIUS * sin_value + LD32(obj_addr + oBattleObject_ExtraVars + 4);
-    ST32(obj_addr + oBattleObject_X, x);
-    ST32(obj_addr + oBattleObject_Y, y);
+    u32 x = ORBIT_RADIUS * cos_value + LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
+    u32 y = ORBIT_RADIUS * sin_value + LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 4);
+    ST32((u32)(uintptr_t)obj + oBattleObject_X, x);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Y, y);
 
-    u32 front = call_object_getFrontDirection_sub_80DE984(obj_addr).r0;
+    u32 front = call_object_getFrontDirection_sub_80DE984((u32)(uintptr_t)obj).r0;
 
     /* Param2 selects the angular speed; Param1 (0 or 1) selects the turn direction,
      * relative to the direction the object's side faces. */
     u32 angle = obj->Timer;
     u32 speed = LD32(A_off_80DE9DC + (u32)obj->Param2 * 4);
-    u32 turn_sign = LD16(obj_addr + oBattleObject_Param1) * 2 - 1;
+    u32 turn_sign = LD16((u32)(uintptr_t)obj + oBattleObject_Param1) * 2 - 1;
     obj->Timer = angle + speed * turn_sign * front;
 
     u32 time_left = obj->Timer2 - 1;
@@ -95578,7 +95566,7 @@ static u32 orbit_around_center(u32 obj_addr) {
 
 /* battle_effectObjectCircularMoveTick_80DE984(r5 = battle object) -> r0 = remaining time; r7 is left as on entry */
 Next battle_effectObjectCircularMoveTick_80DE984(void) {
-    R0 = orbit_around_center(R5);
+    R0 = orbit_around_center(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

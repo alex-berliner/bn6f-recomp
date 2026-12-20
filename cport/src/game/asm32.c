@@ -14500,15 +14500,14 @@ static inline call_battle_spawnOwnedObject54_result call_battle_spawnOwnedObject
  * (object 0x11504) exists: the handle is cached at ExtraVars+0x10, so the
  * helper is spawned only once, owned by this object. r4 is passed through
  * untouched, mirroring the original's push/pop. */
-static u32 battle_ensure_aux_object(u32 object_addr, u32 savedR4) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 battle_ensure_aux_object(BattleObject *object, u32 savedR4) {
     object->CurAnim = 1;
 
-    u32 handle = LD32(object_addr + AUX_HANDLE_VAR);
+    u32 handle = LD32((u32)(uintptr_t)object + AUX_HANDLE_VAR);
     if (handle == 0) {
         handle = call_battle_spawnOwnedObject54(0, 0, AUX_SPAWN_KIND, 0,
-                                                AUX_SPAWN_ID, object_addr).r0;
-        ST32(object_addr + AUX_HANDLE_VAR, handle);
+                                                AUX_SPAWN_ID, (u32)(uintptr_t)object).r0;
+        ST32((u32)(uintptr_t)object + AUX_HANDLE_VAR, handle);
     }
     return savedR4;
 }
@@ -14518,7 +14517,7 @@ static u32 battle_ensure_aux_object(u32 object_addr, u32 savedR4) {
  * behind (it preserves r5), which the wrapper already left in place. */
 Next battle_ensureAuxObject54(void) {
     u32 savedR4 = R4;
-    R4 = battle_ensure_aux_object(R5, savedR4);
+    R4 = battle_ensure_aux_object(G(BattleObject, R5), savedR4);
     RETURN_TO_CALLER();
 }
 

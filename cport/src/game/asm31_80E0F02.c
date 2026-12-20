@@ -28623,11 +28623,10 @@ typedef struct { u32 lhs; u32 rhs; } CompareOperands;
 
 /* Advances the D-pad hold timer and hold counter of a battle object.
  * Returns the operands of the last compare on the taken path. */
-static CompareOperands dpad_hold_countdown_tick(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 extra = LD32(obj_addr + oBattleObject_ExtraVars);
+static CompareOperands dpad_hold_countdown_tick(BattleObject *obj) {
+    u32 extra = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
     u32 heldKeys = LD16(LD32(extra + 0x58) + 0x24);
-    u32 holdCountAddr = obj_addr + oBattleObject_ExtraVars + 4;
+    u32 holdCountAddr = (u32)(uintptr_t)obj + oBattleObject_ExtraVars + 4;
     u32 timer2;
     u32 holdCount;
     CompareOperands last;
@@ -28665,7 +28664,7 @@ static CompareOperands dpad_hold_countdown_tick(u32 obj_addr) {
 
 /* battle_dpadHoldCountdownTick (0x080e9f1c): inputs r5; outputs c v. */
 Next battle_dpadHoldCountdownTick(void) {
-    CompareOperands cmp = dpad_hold_countdown_tick(R5);
+    CompareOperands cmp = dpad_hold_countdown_tick(G(BattleObject, R5));
     SET_FLAGS_CMP(cmp.lhs, cmp.rhs);
     RETURN_TO_CALLER();
 }

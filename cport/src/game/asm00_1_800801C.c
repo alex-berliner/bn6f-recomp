@@ -1971,8 +1971,7 @@ static void call_state_handler(u32 handler, u32 phase) {
 
 /* Looks up the handler for the battle's current state phase in the phase table and runs it.
  * The table is indexed by the raw phase byte, so each entry is 4 bytes at table + phase. */
-static void dispatch_state_phase(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+static void dispatch_state_phase(BattleState *battle_state) {
     u32 phase = battle_state->StatePhase;
     u32 handler = LD32(A_off_80092B4 + phase);
     call_state_handler(handler, phase);
@@ -1981,7 +1980,7 @@ static void dispatch_state_phase(u32 battle_state_addr) {
 /* battle_dispatchStatePhase_80092A0 (0x080092A0): dispatch on the battle's state phase.
  * The handler's results are not returned here; the registers it leaves behind are the outputs. */
 Next battle_dispatchStatePhase_80092A0(void) {
-    dispatch_state_phase(R5);
+    dispatch_state_phase(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2184,15 +2183,14 @@ static void lock_beast_out(u32 alliance) {
 }
 
 /* r2, r4, r6, r7 are the values the sub-phase update reads from the caller. */
-static void battle_sub_phase_step(u32 state_addr, u32 r2, u32 r4, u32 r6, u32 r7) {
-    BattleState *state = G(BattleState, state_addr);
+static void battle_sub_phase_step(BattleState *state, u32 r2, u32 r4, u32 r6, u32 r7) {
     if (state->SubPhaseInitFlag == 0) {
         call_setBattleStateUnk11Flag_800A9CA(4);
         state->SubPhaseInitFlag = 1;
 
         /* The custom screen init leaves new values in these registers, which the update reads next. */
         call_battle_initCustomScreen_8026840_result init =
-            call_battle_initCustomScreen_8026840(r4, state_addr, r6, r7);
+            call_battle_initCustomScreen_8026840(r4, (u32)(uintptr_t)state, r6, r7);
         r2 = init.r2;
         r4 = init.r4;
         r6 = init.r6;
@@ -2215,7 +2213,7 @@ static void battle_sub_phase_step(u32 state_addr, u32 r2, u32 r4, u32 r6, u32 r7
 
 /* battle_endSequenceTickAndAdvance_8009338: r5 = battle state; r2 r4 r6 r7 passed through to the sub-phase update. */
 Next battle_endSequenceTickAndAdvance_8009338(void) {
-    battle_sub_phase_step(R5, R2, R4, R6, R7);
+    battle_sub_phase_step(G(BattleState, R5), R2, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -4447,8 +4445,7 @@ static void call_phase_handler(u32 phase, u32 handler) { /* register form: calls
 
 /* Run the handler for the battle's current state phase.
  * The phase is a byte offset into the handler table (0 or 4). */
-static void dispatch_battle_phase_battle_dispatchPhaseHandler(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+static void dispatch_battle_phase_battle_dispatchPhaseHandler(BattleState *battle_state) {
     u32 phase = battle_state->StatePhase;
     u32 handler = LD32(A_off_8009E24 + phase);
 
@@ -4457,7 +4454,7 @@ static void dispatch_battle_phase_battle_dispatchPhaseHandler(u32 battle_state_a
 
 /* battle_dispatchPhaseHandler(r5 = battle state) */
 Next battle_dispatchPhaseHandler(void) {
-    dispatch_battle_phase_battle_dispatchPhaseHandler(R5);
+    dispatch_battle_phase_battle_dispatchPhaseHandler(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5916,26 +5913,26 @@ Next shuffleFolder_800A570(void) {
 /* Insert a chip into a folder (a list of halfwords) at insert_index, shifting the
  * entries from there to the end up by one slot.
  * Returns the new length. If insert_index is past the end of the list, nothing is
- * written and the folder address is returned (the original leaves r0 alone). */
-static u32 insert_folder_entry(u32 folder, s32 length, u32 chip, s32 insert_index) {
+ * written and unchanged_result (the folder's address) is returned, as the original does. */
+static u32 insert_folder_entry(u16 *folder, u32 unchanged_result, s32 length, u32 chip,
+                               s32 insert_index) {
     s32 i;
 
     if (insert_index > length)
-        return folder;
+        return unchanged_result;
 
     /* Work backwards from the last entry so nothing is overwritten early. */
     for (i = length - 1; i >= insert_index; i--) {
-        u32 entry = folder + i * 2;
-        ST16(entry + 2, LD16(entry));
+        folder[i + 1] = folder[i];
     }
-    ST16(folder + (i + 1) * 2, chip);
+    folder[insert_index] = chip;
 
     return length + 1;
 }
 
 /* folder_insertChipAtIndex_800A672(r0 = folder, r1 = length, r2 = chip, r3 = insert index) -> r0 */
 Next folder_insertChipAtIndex_800A672(void) {
-    R0 = insert_folder_entry(R0, (s32)R1, R2, (s32)R3);
+    R0 = insert_folder_entry(G(u16, R0), R0, (s32)R1, R2, (s32)R3);
     RETURN_TO_CALLER();
 }
 

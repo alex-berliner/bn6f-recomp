@@ -1166,8 +1166,7 @@ typedef struct {
     u32 r5;
 } EndTurnRegs;
 
-static EndTurnRegs battle_endTurn_markActed(u32 r2, u32 r3, u32 battle_obj_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static EndTurnRegs battle_endTurn_markActed(u32 r2, u32 r3, BattleObject *battle_obj) {
     call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_8017888 flag;
     call_battle_spawnAndLinkTypeF_80E1620_result spawn;
     EndTurnRegs regs;
@@ -1178,7 +1177,7 @@ static EndTurnRegs battle_endTurn_markActed(u32 r2, u32 r3, u32 battle_obj_addr)
     flag = call_battle_testFlag0x40_800A8F8_battle_endTurnMarkActed_8017888();
     regs.r1 = flag.r1;
     regs.r3 = r3;
-    regs.r5 = battle_obj_addr;
+    regs.r5 = (u32)(uintptr_t)battle_obj;
 
     /* Only continue when the flag test sets Z clear (flag set). */
     if (!flag.z) {
@@ -1191,7 +1190,7 @@ static EndTurnRegs battle_endTurn_markActed(u32 r2, u32 r3, u32 battle_obj_addr)
             ai_slot = 0x40 + battle_obj->AIDataPtr;
             if (LD32(ai_slot) == 0) {
                 spawn = call_battle_spawnAndLinkTypeF_80E1620(actor_type, r2, r3,
-                                                              flag.r4, battle_obj_addr, ai_slot);
+                                                              flag.r4, (u32)(uintptr_t)battle_obj, ai_slot);
                 regs.r1 = spawn.r1;
                 regs.r3 = spawn.r3;
                 regs.r5 = spawn.r5;
@@ -1212,7 +1211,7 @@ Next battle_endTurnMarkActed_8017888(void) {
      * written back after the call. */
     u32 saved_r4 = R4;
     u32 saved_r7 = R7;
-    EndTurnRegs regs = battle_endTurn_markActed(R2, R3, R5);
+    EndTurnRegs regs = battle_endTurn_markActed(R2, R3, G(BattleObject, R5));
     R1 = regs.r1;
     R3 = regs.r3;
     R5 = regs.r5;

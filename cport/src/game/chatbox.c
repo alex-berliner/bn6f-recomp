@@ -6009,42 +6009,49 @@ Next chatbox_setFlag0x1000AndAdvanceStep_80426E0(void) {
 }
 
 /* ── chatbox_80427B4 ── */
-/* chatbox_80427B4 (0x080427B4): advance the eReqBBSGui position byte by a
- * table-derived step plus one, clamped to 0x4B, and step r4 forward by 2.
- * Returns r0 = 1, r2 = position offset, r3 = old position byte, r4 + 2. */
+/* chatbox_80427B4 (0x080427B4): add a table-derived step (plus one) to the
+ * request BBS point count, capped at 0x4B, and skip past the 2-byte chatbox
+ * script command. */
 
-#define REQ_BBS_KEY_OFFSET  0x0F   /* byte used as an index into byte_813F380 */
-#define REQ_BBS_POS_OFFSET  0x0D   /* position byte that gets advanced */
-#define REQ_BBS_POS_MAX     0x4B
+#define REQ_BBS_POINTS_MAX 0x4B
+
+enum {
+    REQ_BBS_SCRIPT_CMD_SIZE = 2  /* bytes the script pointer advances */
+};
 
 typedef struct {
-    u32 r0;
-    u32 r2;
-    u32 r3;
-    u32 r4;
+    u32 keep_going;
+    u32 points_field_offset;
+    u32 old_points;
+    u32 next_script;
 } ChatboxAdvanceResult;
 
-static ChatboxAdvanceResult chatbox_advance_chatbox_80427B4(u32 r4) {
-    u32 key = eReqBBSGui.Unk_0F;
-    u32 step = LD8(A_byte_813F380 + key) + 1;
-    u32 pos_old = eReqBBSGui.NumPoints;
-    u32 pos_new = step + pos_old;
+static ChatboxAdvanceResult chatbox_advance_chatbox_80427B4(u32 script) {
+    u32 step_index = eReqBBSGui.Unk_0F;
+    u32 step = byte_813F380[step_index] + 1;
+    u32 old_points = eReqBBSGui.NumPoints;
+    u32 new_points = step + old_points;
 
-    if (pos_new > REQ_BBS_POS_MAX)
-        pos_new = REQ_BBS_POS_MAX;
-    eReqBBSGui.NumPoints = pos_new;
+    if (new_points > REQ_BBS_POINTS_MAX)
+        new_points = REQ_BBS_POINTS_MAX;
+    eReqBBSGui.NumPoints = new_points;
 
-    ChatboxAdvanceResult result = { 1, REQ_BBS_POS_OFFSET, pos_old, r4 + 2 };
+    ChatboxAdvanceResult result = {
+        1,
+        __builtin_offsetof(__typeof__(eReqBBSGui), NumPoints),
+        old_points,
+        script + REQ_BBS_SCRIPT_CMD_SIZE
+    };
     return result;
 }
 
 /* chatbox_80427B4(r4 = r4, lr = return) -> r0, r2, r3, r4 */
 Next chatbox_80427B4(void) {
     ChatboxAdvanceResult res = chatbox_advance_chatbox_80427B4(R4);
-    R0 = res.r0;
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
+    R0 = res.keep_going;
+    R2 = res.points_field_offset;
+    R3 = res.old_points;
+    R4 = res.next_script;
     RETURN_TO_CALLER();
 }
 

@@ -9,51 +9,45 @@
 #include "runtime.h"
 
 /* ── text_decodeCharTiles8_801263D0_81263D0 ── */
-/* Decode up to 8 character tile entries from a zero-terminated-by-0xE5+ byte string.
- * For each character code ch below 0xE5, writes two halfwords: tile = base_tile + ch*2
- * to dst_a and tile + 1 to dst_b, advancing both destinations by 2 bytes.
- * When the string ends, pads with zeroes until 8 entries have been written.
- * Returns the advanced destination cursors (r2, r3 in the original). */
-typedef struct {
-    u32 dst_a;   /* next write position for the first table */
-    u32 dst_b;   /* next write position for the second table */
-} TileWriteCursors;
+enum {
+    TEXT_CONTROL_CODE_MIN = 0xE5, /* codes from here up end the run of characters */
+    TILE_STRIP_ENTRIES = 8        /* minimum number of entries written to each table */
+};
 
-static TileWriteCursors decode_char_tiles8(u32 src, u32 dst_a, u32 dst_b, u32 base_tile) {
+/* Turn a run of character codes into pairs of tile-map entries: each character gets
+ * the tile base_tile + ch*2 in the first table and the tile after it in the second.
+ * A run shorter than the strip is padded with blank tiles.
+ * Returns the number of entries written to each table. */
+static u32 decode_char_tiles8(const u8 *text, u16 *first_tiles, u16 *second_tiles, u32 base_tile) {
     u32 count = 0;
 
-    /* Copy character codes until the end-of-string marker (0xE5 or higher). */
+    /* Copy character codes until the end-of-string marker or a higher code. */
     for (;;) {
-        u8 ch = LD8(src);
-        if (ch >= 0xE5)
+        u8 ch = text[count];
+        if (ch >= TEXT_CONTROL_CODE_MIN)
             break;
         u32 tile = base_tile + (ch << 1);
-        ST16(dst_a, tile);
-        ST16(dst_b, tile + 1);
-        dst_a += 2;
-        dst_b += 2;
-        src += 1;
-        count += 1;
+        first_tiles[count] = tile;
+        second_tiles[count] = tile + 1;
+        count++;
     }
 
-    /* Pad the remainder of the 8-entry block with blank tiles. */
-    while (count < 8) {
-        ST16(dst_a, 0);
-        ST16(dst_b, 0);
-        dst_a += 2;
-        dst_b += 2;
-        count += 1;
+    /* Pad the remainder of the strip with blank tiles. */
+    while (count < TILE_STRIP_ENTRIES) {
+        first_tiles[count] = 0;
+        second_tiles[count] = 0;
+        count++;
     }
 
-    return (TileWriteCursors){ dst_a, dst_b };
+    return count;
 }
 
 /* text_decodeCharTiles8_801263D0_81263D0(r0 = src, r2 = dst_a, r3 = dst_b, r6 = base_tile) -> r2, r3
  * r4 and r5 are saved and restored by the original, so they are left untouched here. */
 Next text_decodeCharTiles8_801263D0_81263D0(void) {
-    TileWriteCursors cur = decode_char_tiles8(R0, R2, R3, R6);
-    R2 = cur.dst_a;
-    R3 = cur.dst_b;
+    u32 entries = decode_char_tiles8(G(u8, R0), G(u16, R2), G(u16, R3), R6);
+    R2 += entries * sizeof(u16);
+    R3 += entries * sizeof(u16);
     RETURN_TO_CALLER();
 }
 

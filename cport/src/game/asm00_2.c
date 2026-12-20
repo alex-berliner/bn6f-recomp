@@ -2395,8 +2395,7 @@ typedef struct {
     u32 r2_mask;   /* all ones if r2 is set by this function, else 0 */
 } DrawCardResult;
 
-static DrawCardResult draw_card_to_hand(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static DrawCardResult draw_card_to_hand(BattleObject *object) {
     DrawCardResult res;
     call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C hand =
         call_getBattleHandAddr_8010018_battle_drawCardToHand_800FC7C(object->Alliance);
@@ -2436,7 +2435,7 @@ static DrawCardResult draw_card_to_hand(u32 object_addr) {
 /* Thin adapter. r2 is written only on the paths where the original sets it;
  * otherwise it keeps the value the callee left in it. */
 Next battle_drawCardToHand_800FC7C(void) {
-    DrawCardResult res = draw_card_to_hand(R5);
+    DrawCardResult res = draw_card_to_hand(G(BattleObject, R5));
     R1 = res.r1;
     R2 = (R2 & ~res.r2_mask) | (res.r2_value & res.r2_mask);
     R3 = res.r3;
@@ -7716,19 +7715,18 @@ static void call_buster_handler(u32 handler, u32 table_offset, u32 battle_object
     GUEST_CALL_ADDR(handler);
 }
 
-static void dispatch_buster_attack(u32 battle_object_addr, u32 r10_value) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static void dispatch_buster_attack(BattleObject *battle_object, u32 r10_value) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     u32 attack_vars = (uintptr_t)ai_data + oAIData_AttackVars;
     u32 table_offset = ai_data->BPwrAtk << 2;
     u32 handler = LD32(A_off_80117D4 + table_offset);
-    call_buster_handler(handler, table_offset, battle_object_addr, (uintptr_t)ai_data, attack_vars, r10_value);
+    call_buster_handler(handler, table_offset, (u32)(uintptr_t)battle_object, (uintptr_t)ai_data, attack_vars, r10_value);
 }
 
 Next battle_dispatchBusterAtkHandler(void) {
     /* register form: the handler overwrites r6, r7 and lr, and the original restores r6, r7 from the stack and returns through the saved lr */
     u32 caller_r6 = R6, caller_r7 = R7, caller_lr = LR;
-    dispatch_buster_attack(R5, R10);
+    dispatch_buster_attack(G(BattleObject, R5), R10);
     R6 = caller_r6;
     R7 = caller_r7;
     LR = caller_lr;
@@ -7769,16 +7767,15 @@ static u32 call_attack_handler(u32 handler, u32 object, u32 aiData,
 }
 
 /* Run attack step `step` for battle `object`; returns the handler's r0. */
-static u32 dispatch_bpwr_attack(u32 step, u32 object_addr, u32 callerR6, u32 callerR7) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 dispatch_bpwr_attack(u32 step, BattleObject *object, u32 callerR6, u32 callerR7) {
     AIData *aiData = G(AIData, object->AIDataPtr);
     u32 attackVars = (uintptr_t)aiData + oAIData_AttackVars;
     u32 handler    = LD32(A_off_80117D4 + (step << 2));
-    return call_attack_handler(handler, object_addr, (uintptr_t)aiData, attackVars, callerR6, callerR7);
+    return call_attack_handler(handler, (u32)(uintptr_t)object, (uintptr_t)aiData, attackVars, callerR6, callerR7);
 }
 
 Next battle_dispatchBPwrAtkHandler(void) {
-    R0 = dispatch_bpwr_attack(R0, R5, R6, R7);
+    R0 = dispatch_bpwr_attack(R0, G(BattleObject, R5), R6, R7);
     RETURN_TO_CALLER();
 }
 

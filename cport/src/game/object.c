@@ -1388,8 +1388,7 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
 
 /* Blank the 5x1 tile strip of the panel at (panel_x, panel_y) on the battle background.
  * The tile column is looked up per player side, so the field is mirrored for side 1. */
-static void erase_panel_row(u32 panel_x, u32 panel_y, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void erase_panel_row(u32 panel_x, u32 panel_y, Toolkit *toolkit) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 player_side = battle_state->PlayerSide;
 
@@ -1405,7 +1404,7 @@ static void erase_panel_row(u32 panel_x, u32 panel_y, u32 toolkit_addr) {
 Next battle_erasePanelRow(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    erase_panel_row(R0, R1, R10);
+    erase_panel_row(R0, R1, G(Toolkit, R10));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -5485,8 +5484,7 @@ static u32 call_contact_routine(u32 routine, u32 direction) { /* register form: 
 
 /* Looks up the contact routine for the selector (table index in units of 4),
  * then calls it with the object's collision direction. */
-static u32 dispatch_object_contact(u32 selector, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 dispatch_object_contact(u32 selector, BattleObject *object) {
     u32 routine = off_800E4B0[selector];
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     u8 direction = collision->Direction;
@@ -5495,7 +5493,7 @@ static u32 dispatch_object_contact(u32 selector, u32 object_addr) {
 
 /* battle_dispatchObjectContactHandler_800E498(r0 = selector, r5 = object) -> r0 */
 Next battle_dispatchObjectContactHandler_800E498(void) {
-    R0 = dispatch_object_contact(R0, R5);
+    R0 = dispatch_object_contact(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

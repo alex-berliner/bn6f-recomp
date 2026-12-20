@@ -260,28 +260,50 @@ Next firstBattleTutorial_step_8029A56(void) {
 }
 
 /* ── battle_getObjectStatusCode_8029AAA ── */
+/* Battle object mode byte values (+7) that share a status code. */
+enum {
+    OBJ_MODE_PRIMARY = 0,
+    OBJ_MODE_SECONDARY = 2,
+    OBJ_MODE_SPECIAL = 0xA,
+};
+
+/* Battle object sub-state byte values (+8) that the status code depends on. */
+enum {
+    OBJ_STATE_ACTIVE = 1,
+    OBJ_STATE_ABOVE_LIMIT_BASE = 2, /* states above this are "other" */
+};
+
+/* Status codes returned to the battle logic. */
+enum {
+    STATUS_CODE_CLEAR = 0,
+    STATUS_CODE_ACTIVE_PRIMARY = 9,
+    STATUS_CODE_INACTIVE_PRIMARY = 0xE,
+    STATUS_CODE_SPECIAL = 0x10,
+    STATUS_CODE_DEFAULT = 0x16,
+};
+
 /* Compute a status code for a battle object from its mode byte and its current-state byte.
  * Mode 0 or 2: 9 if the state is 1, else 14.
  * Mode 10: 16.
- * Other modes: 0 if the state is greater than 2 (signed), else 22. */
-static u32 get_battle_object_status_code(u32 obj_ptr_addr) {
-    BattleObject *obj_ptr = G(BattleObject, obj_ptr_addr);
-    u8 mode = obj_ptr->Param4;     /* mode byte */
-    u8 state = obj_ptr->CurState;  /* sub-state byte */
+ * Other modes: 0 if the state is greater than 2, else 22. */
+static u32 get_battle_object_status_code(BattleObject *obj) {
+    u8 mode = obj->Param4;     /* mode byte */
+    u8 state = obj->CurState;  /* sub-state byte */
 
-    if (mode == 0 || mode == 2)
-        return (state == 1) ? 9 : 0xE;
+    if (mode == OBJ_MODE_PRIMARY || mode == OBJ_MODE_SECONDARY)
+        return (state == OBJ_STATE_ACTIVE) ? STATUS_CODE_ACTIVE_PRIMARY
+                                           : STATUS_CODE_INACTIVE_PRIMARY;
 
-    if (mode == 0xA)
-        return 0x10;
+    if (mode == OBJ_MODE_SPECIAL)
+        return STATUS_CODE_SPECIAL;
 
-    /* Other modes: check whether the state is greater than 2 (signed) */
-    return (state > 2) ? 0 : 0x16;
+    /* Other modes: check whether the state is past the limit */
+    return (state > OBJ_STATE_ABOVE_LIMIT_BASE) ? STATUS_CODE_CLEAR : STATUS_CODE_DEFAULT;
 }
 
 /* battle_getObjectStatusCode_8029AAA(battle object ptr) -> status code */
 Next battle_getObjectStatusCode_8029AAA(void) {
-    R0 = get_battle_object_status_code(R5);
+    R0 = get_battle_object_status_code(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
