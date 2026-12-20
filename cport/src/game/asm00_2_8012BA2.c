@@ -3953,15 +3953,14 @@ static inline call_PlaySoundEffect_result_naviAi_changePanel_8013CC4 call_PlaySo
     return (call_PlaySoundEffect_result_naviAi_changePanel_8013CC4){ R2, R3, R10 };
 }
 
-static void try_change_navi_panel(u32 x, u32 y, u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static void try_change_navi_panel(u32 x, u32 y, BattleObject *battleObject) {
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     if (aiData->ActorType != ACTOR_TYPE_PLAYER)
         return;
 
     /* The Navi's panel change chance is measured in eighths. */
     u32 chance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(
-        0x13, battleObject_addr).r0;
+        0x13, (u32)(uintptr_t)battleObject).r0;
     if (chance == 0)
         return;
 
@@ -3970,7 +3969,7 @@ static void try_change_navi_panel(u32 x, u32 y, u32 battleObject_addr) {
         return;
 
     u32 newType = call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(
-        0x12, battleObject_addr).r0;
+        0x12, (u32)(uintptr_t)battleObject).r0;
     u32 panel = call_object_getPanelDataOffset_naviAi_changePanel_8013CC4(x, y).r0;
     u32 oldType = G(PanelData, panel)->Type;
 
@@ -3999,7 +3998,7 @@ static void try_change_navi_panel(u32 x, u32 y, u32 battleObject_addr) {
 
 Next naviAi_changePanel_8013CC4(void) {
     u32 savedR7 = R7;
-    try_change_navi_panel(R0, R1, R5);
+    try_change_navi_panel(R0, R1, G(BattleObject, R5));
     R7 = savedR7;
     RETURN_TO_CALLER();
 }

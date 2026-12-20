@@ -4756,8 +4756,7 @@ static inline call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditiona
  * bit 0 of the NPC's flag byte (+0xD), or 0 when it does not. The mode is then
  * passed to chatbox_runVariantScript, and the NPC's byte at +2 is cleared.
  * The original pushes and pops r4, so the caller's r4 is returned unchanged. */
-static u32 npc_run_flag_text(u32 preservedR4, u32 npc, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 npc_run_flag_text(u32 preservedR4, u32 npc, Toolkit *toolkit) {
     u32 mode;
     u32 npcAfter = npc;
 
@@ -4791,7 +4790,7 @@ static u32 npc_run_flag_text(u32 preservedR4, u32 npc, u32 toolkit_addr) {
 }
 
 Next npc_runFlagConditionalText(void) {
-    R4 = npc_run_flag_text(R4, R5, R10);
+    R4 = npc_run_flag_text(R4, R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -8596,8 +8595,7 @@ static inline call_submenu_positionOptionSpriteByIndex_result call_submenu_posit
 #define YESNO_CURSOR_COPY  0x21  /* copy of the selected option, restored when the index wraps to 0 */
 
 /* Current joypad state: buttons pressed this frame. */
-static u32 yesNo_pressedButtons(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 yesNo_pressedButtons(Toolkit *toolkit) {
     return toolkit->JoypadPtr->Pressed;
 }
 
@@ -8637,7 +8635,7 @@ static void yesNo_handleButtons(u32 r2) {
 }
 
 /* Up/down list navigation. An unchanged selection falls through to the buttons. */
-static void yesNo_updownOrButtons(u32 toolkit, u32 menu, u32 r6, u32 r7) {
+static void yesNo_updownOrButtons(Toolkit *toolkit, u32 menu, u32 r6, u32 r7) {
     u32 rowIndex;
     call_menu_moveCursorUpDown_811FA22_result_menu_yesNoPromptUpdate ud;
     u32 index;
@@ -8662,7 +8660,7 @@ static void yesNo_updownOrButtons(u32 toolkit, u32 menu, u32 r6, u32 r7) {
 }
 
 /* One frame of the yes/no prompt. */
-static void yesNoPrompt_update(u32 toolkit, u32 menu, u32 r6, u32 r7) {
+static void yesNoPrompt_update(Toolkit *toolkit, u32 menu, u32 r6, u32 r7) {
     bool moved = false;
     u32 cursor;
     call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate lr;
@@ -8694,7 +8692,7 @@ static void yesNoPrompt_update(u32 toolkit, u32 menu, u32 r6, u32 r7) {
 }
 
 Next menu_yesNoPromptUpdate(void) {
-    yesNoPrompt_update(R10, R5, R6, R7);
+    yesNoPrompt_update(G(Toolkit, R10), R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -9778,8 +9776,7 @@ static inline call_PlaySoundEffect_result_sub_8129870 call_PlaySoundEffect_sub_8
  * On cursor change, save the new index and notify the menu via chatbox_runVariantScriptForObject_812B39C.
  * On A press, play the select sound and advance to the "selected" sub-state.
  * On B press, play the exit sound and advance to the "cancel" sub-state. */
-static void menu_vpad_handler(u32 r5, u32 r6, u32 r7, u32 r10_addr) {
-    Toolkit *r10 = G(Toolkit, r10_addr);
+static void menu_vpad_handler(u32 r5, u32 r6, u32 r7, Toolkit *r10) {
     u16 pressed = r10->JoypadPtr->Pressed;
     u8 old_index = LD8(r5 + 0x12);
 
@@ -9811,7 +9808,7 @@ static void menu_vpad_handler(u32 r5, u32 r6, u32 r7, u32 r10_addr) {
 
 /* menu_verticalListTickInput_8129870(r5 = menu state ptr, r6, r7, r10 = toolkit ptr) -> r4 r5 r6 r10 */
 Next menu_verticalListTickInput_8129870(void) {
-    menu_vpad_handler(R5, R6, R7, R10);
+    menu_vpad_handler(R5, R6, R7, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

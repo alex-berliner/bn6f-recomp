@@ -5374,8 +5374,7 @@ static u32 clamp_final_damage(u32 damage) {
  * Returns the CollisionDataPtr so the adapter can reproduce the flags of
  * the original's final `add r3, #oCollisionData_FinalDamage`.
  * Leaves r2 as battleObject_accumulateFinalDamageUpperBound_802CE10 left it (callers read it from there). */
-static u32 total_panel_damage(u32 object_ptr_addr) {
-    BattleObject *object_ptr = G(BattleObject, object_ptr_addr);
+static u32 total_panel_damage(BattleObject *object_ptr) {
     CollisionData *collision = G(CollisionData, object_ptr->CollisionDataPtr);
 
     PanelData *panel = G(PanelData, get_panel_data_offset(object_ptr->PanelX,
@@ -5407,7 +5406,7 @@ static u32 total_panel_damage(u32 object_ptr_addr) {
 /* object_calculateFinalDamage1(r4 = scratch in, r5 = object, r6 = scratch in, lr)
  * -> r4/r6 restored, r2 as left by battleObject_accumulateFinalDamageUpperBound_802CE10, c/v from collisionPtr + oCollisionData_FinalDamage */
 Next object_calculateFinalDamage1(void) {
-    u32 collision = total_panel_damage(R5);
+    u32 collision = total_panel_damage(G(BattleObject, R5));
     SET_FLAGS_ADD(collision, oCollisionData_FinalDamage);
     RETURN_TO_CALLER();
 }
@@ -5435,8 +5434,7 @@ typedef struct {
     u32 statsBase; /* collision data base, the ADDS operand that sets V */
 } FinalDamageResult;
 
-static FinalDamageResult calc_final_damage(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static FinalDamageResult calc_final_damage(BattleObject *battleObject) {
     FinalDamageResult res;
     u32 panel = call_object_getPanelDataOffset_object_calculateFinalDamage2(
         battleObject->PanelX,
@@ -5467,7 +5465,7 @@ static FinalDamageResult calc_final_damage(u32 battleObject_addr) {
 
 /* object_calculateFinalDamage2(r5 = battle object, lr) -> r2, r3, V */
 Next object_calculateFinalDamage2(void) {
-    FinalDamageResult res = calc_final_damage(R5);
+    FinalDamageResult res = calc_final_damage(G(BattleObject, R5));
     R2 = res.lastValue;
     R3 = res.statsAddr;
     SET_FLAGS_ADD(res.statsBase, 0x80);

@@ -4914,8 +4914,7 @@ Next dead_8007696(void) {
 /* Register an alive actor in the first free AliveBattleActors slot of its alliance.
  * Returns 1 if the actor was registered, 0 if all four slots are taken.
  * On success, the alliance's counter is incremented unless the AI disables it. */
-static u32 register_alive_actor(u32 actor_addr) {
-    BattleObject *actor = G(BattleObject, actor_addr);
+static u32 register_alive_actor(BattleObject *actor) {
     u32 alliance = actor->Alliance;
     BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
     u32 slot = (uintptr_t)battle_state + alliance * 0x10 + oBattleState_AliveBattleActors;
@@ -4924,7 +4923,7 @@ static u32 register_alive_actor(u32 actor_addr) {
         if (LD32(slot) != 0)
             continue;
 
-        ST32(slot, actor_addr);
+        ST32(slot, (u32)(uintptr_t)actor);
 
         AIData *ai_data = G(AIData, actor->AIDataPtr);
         if (ai_data->DisableCounterDecrement != 1) {
@@ -4939,7 +4938,7 @@ static u32 register_alive_actor(u32 actor_addr) {
 
 /* modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(r5 = battle object) -> r0 */
 Next modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(void) {
-    R0 = register_alive_actor(R5);
+    R0 = register_alive_actor(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

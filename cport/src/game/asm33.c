@@ -6591,8 +6591,7 @@ static inline call_sub_8125820_result_sub_81255F8 call_sub_8125820_sub_81255F8(u
 /* Menu exit confirmation kind value. */
 #define CONFIRM_KIND_START_B  0x38
 
-static u32 tick_menu_input(u32 r0_in, u32 r2_in, u32 state, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 tick_menu_input(u32 r0_in, u32 r2_in, u32 state, Toolkit *toolkit) {
     /* r8 = r0_in — set once in the prologue and preserved throughout. */
 
     Joypad *joypad = toolkit->JoypadPtr;
@@ -6663,7 +6662,7 @@ static u32 tick_menu_input(u32 r0_in, u32 r2_in, u32 state, u32 toolkit_addr) {
  */
 Next menu_tickInput_81255F8(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* register form: original's push {r4-r7,lr} */
-    R8 = tick_menu_input(R0, R2, R5, R10);
+    R8 = tick_menu_input(R0, R2, R5, G(Toolkit, R10));
     R4 = saved_r4; R6 = saved_r6; R7 = saved_r7;       /* register form: original's pop {r4-r7,pc} */
     RETURN_TO_CALLER();
 }

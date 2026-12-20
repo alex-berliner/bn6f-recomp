@@ -174,10 +174,9 @@ typedef struct {
  * If new Z is below ground (signed <), the hop lands: Z snaps to ground,
  * interaction is unlocked, and the completion script fires.
  * Otherwise Z is simply stored for the next frame. */
-static HopResult hop_advance(u32 npc_ptr_addr) {
-    OverworldNPCObject *npc_ptr = G(OverworldNPCObject, npc_ptr_addr);
+static HopResult hop_advance(OverworldNPCObject *npc_ptr) {
     /* Ground-level Z scaled into the NPC's fixed-point coordinate space */
-    u32 ground_scaled = get_ground_z(npc_ptr_addr + oOverworldNPCObject_Coords) << 16;
+    u32 ground_scaled = get_ground_z((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Coords) << 16;
 
     /* Compound the per-frame delta into the running total */
     u32 hop_compounded = npc_ptr->HopDeltaCompounded
@@ -185,7 +184,7 @@ static HopResult hop_advance(u32 npc_ptr_addr) {
     npc_ptr->HopDeltaCompounded = hop_compounded;
 
     /* Apply compounded delta to the current Z */
-    u32 current_z = LD32(npc_ptr_addr + oOverworldNPCObject_Z);
+    u32 current_z = LD32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Z);
     u32 new_z = hop_compounded + current_z;
 
     HopResult res;
@@ -196,12 +195,12 @@ static HopResult hop_advance(u32 npc_ptr_addr) {
 
     if ((s32)(new_z - ground_scaled) < 0) {
         /* Hop finished: snap Z to ground, unlock interaction, fire script */
-        ST32(npc_ptr_addr + oOverworldNPCObject_Z, ground_scaled);
+        ST32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Z, ground_scaled);
         npc_ptr->InteractionLocked = 0;
-        res.r0 = fire_hop_completion(npc_ptr_addr);
+        res.r0 = fire_hop_completion((u32)(uintptr_t)npc_ptr);
     } else {
         /* Hop continues: store intermediate Z */
-        ST32(npc_ptr_addr + oOverworldNPCObject_Z, new_z);
+        ST32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Z, new_z);
         res.r0 = new_z;
     }
 
@@ -210,7 +209,7 @@ static HopResult hop_advance(u32 npc_ptr_addr) {
 
 /* npc_updateHopMovement_809e916(r5 = NPC object pointer) -> r0 r1 r2 nzcv */
 Next npc_updateHopMovement_809e916(void) {
-    HopResult r = hop_advance(R5);
+    HopResult r = hop_advance(G(OverworldNPCObject, R5));
     R0 = r.r0;
     R1 = r.r1;
     R2 = r.r2;
@@ -554,9 +553,7 @@ static void call_wait_close(void) {
 /* Select the NPC's facing animation, choose which text script to run, set movement to "wait",
  * and transition into the wait-close state.  The last call (waitClose) produces the function's
  * register and flag outputs. */
-static void chatbox_cur_action_init(u32 npc_ptr_addr, u32 toolkit_ptr_addr, u32 r3) {
-    OverworldNPCObject *npc_ptr = G(OverworldNPCObject, npc_ptr_addr);
-    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+static void chatbox_cur_action_init(OverworldNPCObject *npc_ptr, Toolkit *toolkit_ptr, u32 r3) {
     /* ---- face the player if the NPC hasn't already turned ---- */
     u32 flags = npc_ptr->UnkFlags_60;
     u32 cur_r0 = flags; /* r0 carries the flag value when we skip the face-player block */
@@ -565,8 +562,8 @@ static void chatbox_cur_action_init(u32 npc_ptr_addr, u32 toolkit_ptr_addr, u32 
         GameState *gs = toolkit_ptr->GameStatePtr;
         OWPlayerObject *pl = gs->OverworldPlayerObjectPtr;
 
-        s32 dy = pl->Y - LD32(npc_ptr_addr + oOverworldNPCObject_Y);
-        s32 dx = pl->X - LD32(npc_ptr_addr + oOverworldNPCObject_X);
+        s32 dy = pl->Y - LD32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Y);
+        s32 dx = pl->X - LD32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_X);
 
         u32 angle = call_calc_angle(dy, dx);
 
@@ -609,7 +606,7 @@ static void chatbox_cur_action_init(u32 npc_ptr_addr, u32 toolkit_ptr_addr, u32 
             u8 navi = call_get_cur_pet_navi();
             if (navi != 0) {
                 u32 archive = npc_ptr->TextScriptPtr;
-                call_chatbox_run_script(archive, 0x78, npc_ptr_addr);
+                call_chatbox_run_script(archive, 0x78, (u32)(uintptr_t)npc_ptr);
                 goto done;
             }
         }
@@ -617,11 +614,11 @@ static void chatbox_cur_action_init(u32 npc_ptr_addr, u32 toolkit_ptr_addr, u32 
         /* normal NPC chatbox script */
         u32 archive = npc_ptr->TextScriptPtr;
         u8 idx = npc_ptr->TextScriptIndex;
-        call_chatbox_run_script(archive, idx, npc_ptr_addr);
+        call_chatbox_run_script(archive, idx, (u32)(uintptr_t)npc_ptr);
     } else {
         /* map-loaded text script */
         u8 sid = npc_ptr->TextScriptIndex;
-        call_run_map_script(sid, npc_ptr_addr);
+        call_run_map_script(sid, (u32)(uintptr_t)npc_ptr);
     }
 
 done:
@@ -631,7 +628,7 @@ done:
 
 /* npc_inChatbox_curAction_init_809EB20(r5 = NPC ptr, r10 = toolkit ptr, r3 = script type) */
 Next npc_inChatbox_curAction_init_809EB20(void) {
-    chatbox_cur_action_init(R5, R10, R3);
+    chatbox_cur_action_init(G(OverworldNPCObject, R5), G(Toolkit, R10), R3);
     RETURN_TO_CALLER();
 }
 
@@ -2826,9 +2823,8 @@ static inline call_createOWObjectInteractionArea_80037ac_result call_createOWObj
  * passes through unchanged; after the call r2 is the callee's result. The
  * original restores r5 (push/pop around the call), so r5 always ends as it
  * came in — the wrapper clobbers the guest R5 register, hence the out-param. */
-static void refresh_npc_interaction_area(u32 npc_ptr_addr, u32 r2_in, u32 *r2_out, u32 *r5_out)
+static void refresh_npc_interaction_area(OverworldNPCObject *npc_ptr, u32 r2_in, u32 *r2_out, u32 *r5_out)
 {
-    OverworldNPCObject *npc_ptr = G(OverworldNPCObject, npc_ptr_addr);
     u32 flags = npc_ptr->UnkFlags_60;
     u32 r2 = r2_in;
 
@@ -2846,19 +2842,19 @@ static void refresh_npc_interaction_area(u32 npc_ptr_addr, u32 r2_in, u32 *r2_ou
                  0x804,
                  OW_OBJECT_INTERACTION_AREA_FLAG_0x80000,
                  OW_OBJECT_INTERACTION_AREA_FLAG_0x10000 | OW_OBJECT_INTERACTION_AREA_FLAG_0x40000,
-                 npc_ptr_addr + oOverworldNPCObject_InteractionAreaPtr).r2;
+                 (u32)(uintptr_t)npc_ptr + oOverworldNPCObject_InteractionAreaPtr).r2;
     }
 
     npc_ptr->InteractionAreaPtr = 0;
     *r2_out = r2;
-    *r5_out = npc_ptr_addr;
+    *r5_out = (u32)(uintptr_t)npc_ptr;
 }
 
 /* npc_rebuildInteractionArea_809F5B0(r5 = NPC object pointer) -> r2 (call result or pass-through), r5 (unchanged) */
 Next npc_rebuildInteractionArea_809F5B0(void) {
     u32 r2_out;
     u32 r5_out;
-    refresh_npc_interaction_area(R5, R2, &r2_out, &r5_out);
+    refresh_npc_interaction_area(G(OverworldNPCObject, R5), R2, &r2_out, &r5_out);
     R2 = r2_out;
     R5 = r5_out;
     RETURN_TO_CALLER();
@@ -3128,8 +3124,7 @@ static inline call_clearBattleStateIfEvent1708Pending_809F90C_result call_clearB
 #define DIAMOND_SUM_MAX      0x001C0000
 #define DIAMOND_SUM_MIN     (-0x001C0000)
 
-static u32 check_npc_collision(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 check_npc_collision(Toolkit *toolkit) {
     /* If event 0x0817 is already set, nothing to do. */
     call_TestEventFlagFromImmediate_result_sub_809F942 evt = call_TestEventFlagFromImmediate_sub_809F942(0x17, 8);
     if (!evt.z)
@@ -3178,7 +3173,7 @@ static u32 check_npc_collision(u32 toolkit_addr) {
 
 /* npc_checkProximityDiamond_809F942(r10 = toolkit pointer) -> r3;  r4-r7 preserved */
 Next npc_checkProximityDiamond_809F942(void) {
-    R3 = check_npc_collision(R10);
+    R3 = check_npc_collision(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

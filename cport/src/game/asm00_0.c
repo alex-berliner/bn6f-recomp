@@ -473,17 +473,16 @@ static inline call_sound_8000808_result_musicGameState_8000784 call_sound_800080
  * clear the background-music indicator to 0xFF (no track). The driver call
  * leaves the carry and overflow flags set; the caller's NZ update does not touch them.
  * Returns the toolkit pointer, which the original leaves in r1. */
-static u32 music_game_state_tick(u32 r0_in, u32 r2_in, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    call_sound_8000808_musicGameState_8000784(r0_in, toolkit_addr, r2_in, A_sound_tickAllMusicPlayers_814EA58 + 1);
+static u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit) {
+    call_sound_8000808_musicGameState_8000784(r0_in, (u32)(uintptr_t)toolkit, r2_in, A_sound_tickAllMusicPlayers_814EA58 + 1);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     game_state->BGMusicIndicator = 0xFF;
-    return toolkit_addr;
+    return (u32)(uintptr_t)toolkit;
 }
 
 /* musicGameState_8000784(r0, r2) -> r0 = 0xFF, r1 = r10 (restored), NZ from 0xFF */
 Next musicGameState_8000784(void) {
-    R1 = music_game_state_tick(R0, R2, R10);
+    R1 = music_game_state_tick(R0, R2, G(Toolkit, R10));
     R0 = 0xFF;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

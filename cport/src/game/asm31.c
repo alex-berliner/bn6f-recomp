@@ -18708,8 +18708,7 @@ static void operands_for_carry_overflow_objectHoverPhase(bool carry, bool overfl
 }
 
 /* Hover in place for a few frames, then choose the next action from the panel below. */
-static HoverResult hover_phase(u32 object_addr, u32 r1, u32 soundArg) {
-    BattleObject *object = G(BattleObject, object_addr);
+static HoverResult hover_phase(BattleObject *object, u32 r1, u32 soundArg) {
     HoverResult result;
 
     if (object->CurPhase == 0) {
@@ -18761,7 +18760,7 @@ static HoverResult hover_phase(u32 object_addr, u32 r1, u32 soundArg) {
 
 /* objectHoverPhase(r5 = battle object, r2 = passed to PlaySoundEffect) -> r0, r1, flags */
 Next objectHoverPhase(void) {
-    HoverResult result = hover_phase(R5, R1, R2);
+    HoverResult result = hover_phase(G(BattleObject, R5), R1, R2);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.lhs, result.rhs);
@@ -61441,19 +61440,18 @@ static bool tick_fuse_timer(u32 timer_addr) {
 /* Per-frame update of a lit bomb: replay the fuse sound and the fuse effect on
  * their own timers, and destroy the bomb once its fuse length (Param1) runs out.
  * sound_r2 is the caller's r2, which PlaySoundEffect also takes. */
-static void update_bomb_fuse(u32 bomb_addr, u32 sound_r2) {
-    BattleObject *bomb = G(BattleObject, bomb_addr);
+static void update_bomb_fuse(BattleObject *bomb, u32 sound_r2) {
     s32 fuse_left;
 
-    if (tick_fuse_timer(bomb_addr + oBattleObject_Timer2)) {
+    if (tick_fuse_timer((u32)(uintptr_t)bomb + oBattleObject_Timer2)) {
         call_PlaySoundEffect_object_bombFuseUpdate(SOUND_HIT_BOMB_1, sound_r2);
         bomb->Timer2 = BOMB_SOUND_PERIOD;
     }
 
-    if (tick_fuse_timer(bomb_addr + oBattleObject_Timer)) {
-        u32 x = LD32(bomb_addr + oBattleObject_X);
-        u32 y = LD32(bomb_addr + oBattleObject_Y);
-        u32 z = LD32(bomb_addr + oBattleObject_Z);
+    if (tick_fuse_timer((u32)(uintptr_t)bomb + oBattleObject_Timer)) {
+        u32 x = LD32((u32)(uintptr_t)bomb + oBattleObject_X);
+        u32 y = LD32((u32)(uintptr_t)bomb + oBattleObject_Y);
+        u32 z = LD32((u32)(uintptr_t)bomb + oBattleObject_Z);
 
         call_spawn_t1_0x0_EffectObject_object_bombFuseUpdate(x, y, z, BOMB_FUSE_EFFECT);
         bomb->Timer = BOMB_EFFECT_PERIOD;
@@ -61462,7 +61460,7 @@ static void update_bomb_fuse(u32 bomb_addr, u32 sound_r2) {
     fuse_left = (u32)bomb->Param1 - 1;
     bomb->Param1 = fuse_left;
     if (fuse_left == 0) {
-        call_object_clearCollisionRegion_object_bombFuseUpdate(bomb_addr);
+        call_object_clearCollisionRegion_object_bombFuseUpdate((u32)(uintptr_t)bomb);
         bomb->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     }
 }
@@ -61471,7 +61469,7 @@ static void update_bomb_fuse(u32 bomb_addr, u32 sound_r2) {
 Next object_bombFuseUpdate(void) {
     u32 saved_r4 = R4;   /* spawning the fuse effect uses r4; the caller keeps its value */
 
-    update_bomb_fuse(R5, R2);
+    update_bomb_fuse(G(BattleObject, R5), R2);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -64988,20 +64986,19 @@ typedef struct {
 /* One frame of a bomb's blast. A hit sound plays every 8 frames, and the queued
  * damage is applied when Timer2 runs out. When Timer runs out, the blast either
  * restarts its phase (Param2 counts the repeats left) or is destroyed. */
-static BombBlastResult bomb_blast_tick(u32 r2, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static BombBlastResult bomb_blast_tick(u32 r2, BattleObject *obj) {
     BombBlastResult result;
     u32 r1 = 7;    /* the sound interval mask is left in r1; the sound call keeps it */
 
-    u32 frame = LD32(obj_addr + (oBattleObject_ExtraVars + 8));
-    ST32(obj_addr + (oBattleObject_ExtraVars + 8), frame + 1);
+    u32 frame = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8));
+    ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8), frame + 1);
     if ((frame & 7) == 0)
         call_PlaySoundEffect_object_bombBlastTick(SOUND_HIT_BOMB_1, r2);
 
     u32 damage_delay = obj->Timer2 - 1;
     obj->Timer2 = damage_delay;
     if (damage_delay == 0)
-        r1 = call_battle_applyQueuedDamageEntries(obj_addr).r1;
+        r1 = call_battle_applyQueuedDamageEntries((u32)(uintptr_t)obj).r1;
 
     u32 timer = obj->Timer;
     obj->Timer = timer - 1;
@@ -65020,7 +65017,7 @@ static BombBlastResult bomb_blast_tick(u32 r2, u32 obj_addr) {
             result.flags_lhs = 0;
             result.flags_rhs = 0;
         } else {
-            r1 = call_object_clearCollisionRegion_object_bombBlastTick(obj_addr).r1;
+            r1 = call_object_clearCollisionRegion_object_bombBlastTick((u32)(uintptr_t)obj).r1;
             obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
             result.r0 = CUR_STATE_DESTROY;
             result.flags_lhs = CUR_STATE_DESTROY;
@@ -65034,7 +65031,7 @@ static BombBlastResult bomb_blast_tick(u32 r2, u32 obj_addr) {
 
 /* object_bombBlastTick(r2, r5 = battle object) -> r0, r1, flags */
 Next object_bombBlastTick(void) {
-    BombBlastResult result = bomb_blast_tick(R2, R5);
+    BombBlastResult result = bomb_blast_tick(R2, G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.flags_lhs, result.flags_rhs);

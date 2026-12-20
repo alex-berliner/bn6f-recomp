@@ -14061,8 +14061,7 @@ static s32 scroll_menu_cursor(u32 cursor, u32 pos_off, s32 dir, s32 lo, s32 hi) 
 
 /* Placement-mode cursor input. r2_in is forwarded unchanged to the confirm and cancel
  * helpers. Cursor moves play the menu cursor sound. */
-static void handle_placement_cursor_input(u32 r2_in, u32 cursor, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void handle_placement_cursor_input(u32 r2_in, u32 cursor, Toolkit *toolkit) {
     Joypad *joypad = toolkit->JoypadPtr;
     u32 held = joypad->Pressed;
     u32 table;
@@ -14132,7 +14131,7 @@ static void handle_placement_cursor_input(u32 r2_in, u32 cursor, u32 toolkit_add
 /* navicust_handlePlacementCursorInput: r2 r5 r10 -> r5 r8 r9 r10 r11 r12 (callee wrappers
  * leave r8-r12 as the callees do; r5 is restored by the original's pop). */
 Next navicust_handlePlacementCursorInput(void) {
-    handle_placement_cursor_input(R2, R5, R10);
+    handle_placement_cursor_input(R2, R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

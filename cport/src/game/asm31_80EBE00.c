@@ -15243,9 +15243,7 @@ static void set_expired_flags(void) {
 /* Hold the attack for a short delay, then detach its attack object and leave
  * the attack state. Returns what the original leaves in r0: the remaining time
  * while waiting, otherwise the result of object_exitAttackState. */
-static u32 end_attack_after_delay(u32 object_addr, u32 r6, u32 attack_vars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static u32 end_attack_after_delay(BattleObject *object, u32 r6, AIAttackVars *attack_vars) {
     /* The AttackElement byte doubles as the "delay started" marker here. */
     if (attack_vars->AttackElement == 0) {
         attack_vars->StepTimer = END_DELAY_FRAMES;
@@ -15265,12 +15263,12 @@ static u32 end_attack_after_delay(u32 object_addr, u32 r6, u32 attack_vars_addr)
     ai_data->TempAttackObjectPtr = 0;
 
     set_expired_flags();
-    return call_object_exitAttackState_object_attackEndAfterDelay(object_addr, r6, attack_vars_addr).r0;
+    return call_object_exitAttackState_object_attackEndAfterDelay((u32)(uintptr_t)object, r6, (u32)(uintptr_t)attack_vars).r0;
 }
 
 /* object_attackEndAfterDelay(r5 = battle object, r6, r7 = attack vars) */
 Next object_attackEndAfterDelay(void) {
-    R0 = end_attack_after_delay(R5, R6, R7);
+    R0 = end_attack_after_delay(G(BattleObject, R5), R6, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

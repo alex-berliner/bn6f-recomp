@@ -3861,8 +3861,7 @@ static void spawn_npc_object_list(u32 script_ptr, u32 map_num_x4, u32 area_array
 /* Spawn overworld NPC objects for the current map, unless EVENT_1721 is set.
  * Indexes into the per-group NPC list table (real-world or internet) using
  * MapGroup and MapNumber from the game state, then delegates to the spawn routine. */
-static void npc_spawn_overworld_npc_objects(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void npc_spawn_overworld_npc_objects(Toolkit *toolkit) {
     if (event_flag_1721_set())
         return;
 
@@ -3889,7 +3888,7 @@ static void npc_spawn_overworld_npc_objects(u32 toolkit_addr) {
 
 /* npc_spawnOverworldNPCObjectsForMap(r10 = toolkit ptr) -> r0-r3 from callees */
 Next npc_spawnOverworldNPCObjectsForMap(void) {
-    npc_spawn_overworld_npc_objects(R10);
+    npc_spawn_overworld_npc_objects(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4547,8 +4546,7 @@ static inline void call_SetNaviStatsByte(u32 r0, u32 r1, u32 r2) {
  * Walks a packed u16 table of special map IDs terminated by 0xFFFF.
  * If the current map ID is found in the table, the flag is set to 1;
  * otherwise it is cleared to 0. */
-static void update_navi_stats_real_world(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void update_navi_stats_real_world(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     u8 map_group_byte = game_state->MapGroup;
     u32 map_id = LD16((uintptr_t)game_state + oGameState_MapGroup);
@@ -4579,7 +4577,7 @@ static void update_navi_stats_real_world(u32 toolkit_addr) {
 
 /* navi_updateRealWorldMapFlag_80355EC(r10 = toolkit ptr) -> preserved r4-r7; clobbers r0-r3, lr, flags */
 Next navi_updateRealWorldMapFlag_80355EC(void) {
-    update_navi_stats_real_world(R10);
+    update_navi_stats_real_world(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

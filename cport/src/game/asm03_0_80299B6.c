@@ -5997,8 +5997,7 @@ static inline void call_battle_eStruct2035280_postEvent_801E0A0(u32 event_kind, 
 /* Finish the object's current step: run the IWRAM routine with its fixed
  * arguments, clear the BG2 horizontal scroll, post battle event (0, 0), and
  * move the object to state 4. */
-static void finish_step_and_set_state4(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void finish_step_and_set_state4(u32 object, Toolkit *toolkit) {
     call_call_sub_3005EBA_objStepFinishSetState4_802BE0C(0, 0, 3, 0, 6, 2);
 
     RenderInfo *render_info = toolkit->RenderInfoPtr;
@@ -6013,7 +6012,7 @@ static void finish_step_and_set_state4(u32 object, u32 toolkit_addr) {
 Next objStepFinishSetState4_802BE0C(void) {
     u32 object = R5;
     u32 saved_r4 = R4;
-    finish_step_and_set_state4(object, R10);
+    finish_step_and_set_state4(object, G(Toolkit, R10));
     R4 = saved_r4;   /* the first call's arguments overwrite r4 and r5 */
     R5 = object;
     RETURN_TO_CALLER();

@@ -1433,15 +1433,14 @@ typedef struct {
     u32 slot_offset;
 } SlotInfo;
 
-static SlotInfo register_object_in_slot(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static SlotInfo register_object_in_slot(BattleObject *object) {
     u8 type = object->Type;
     u32 pair_addr = A_object_PtrPairs_800374C + ((type & 0xF) << 3);
     u32 slot_base = LD32(pair_addr);
     u32 count_ptr = LD32(pair_addr + 4);
     u8 count = LD8(count_ptr);
     u32 slot_offset = count << 2;
-    ST32(slot_base + slot_offset, object_addr);
+    ST32(slot_base + slot_offset, (u32)(uintptr_t)object);
     ST8(count_ptr, count + 1);
     SlotInfo info;
     info.count_ptr = count_ptr;
@@ -1450,7 +1449,7 @@ static SlotInfo register_object_in_slot(u32 object_addr) {
 }
 
 Next object_800372A(void) {
-    SlotInfo info = register_object_in_slot(R5);
+    SlotInfo info = register_object_in_slot(G(BattleObject, R5));
     R2 = info.count_ptr;
     R3 = info.slot_offset;
     RETURN_TO_CALLER();
