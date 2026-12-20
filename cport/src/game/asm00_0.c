@@ -1326,32 +1326,36 @@ Next QueueGFXTransfersInList(void) {
 }
 
 /* ── memory_bcdConvert ── */
-/* memory_bcdConvert: packs the value into 8 BCD nibbles, saturating at 99999999.
+/* memory_bcdConvert: packs the value into 8 BCD nibbles, saturating at BCD_MAX_VALUE.
  * Input: the value to convert. The two extra inputs are passed through unchanged
  * on the saturated path; the loop path leaves them as the final digits and 0.
- * Flags: the original's last flag-setting op is either CMP value, 99999999 (saturated path)
+ * Flags: the original's last flag-setting op is either CMP value, BCD_MAX_VALUE (saturated path)
  * or ADDS digits, 0 (conversion path). Both are returned as ADDS operands, since
- * ADDS value, -99999999 yields the same NZCV as CMP value, 99999999. */
+ * ADDS value, -BCD_MAX_VALUE yields the same NZCV as CMP value, BCD_MAX_VALUE. */
+
+#define BCD_MAX_VALUE          99999999u   /* largest convertible value (8 decimal digits) */
+#define BCD_SATURATED_PACKED   0x99999999u /* packed result for values above BCD_MAX_VALUE */
+#define BCD_DIGIT_COUNT        8           /* number of nibbles in the packed result */
 
 typedef struct {
-    u32 packed_digits;        /* first result: the packed BCD value */
-    u32 limit_or_divisor;     /* second result: the limit, or the last divisor used */
+    u32 packed_digits;            /* first result: the packed BCD value */
+    u32 limit_or_divisor;         /* second result: the limit, or the last divisor used */
     u32 digits_or_passthrough_a;  /* third result: the digits, or the first extra input */
     u32 counter_or_passthrough_b; /* fourth result: 0, or the second extra input */
-    u32 flag_a, flag_b;       /* operands for SET_FLAGS_ADD in the adapter */
+    u32 flag_a, flag_b;           /* operands for SET_FLAGS_ADD in the adapter */
 } BcdResult;
 
 static BcdResult bcd_convert(u32 value, u32 passthrough_a, u32 passthrough_b) {
     BcdResult res;
 
-    /* Saturate when value - 99999999 is non-negative (signed N flag clear). */
-    if ((s32)(value - 99999999u) >= 0) {
-        res.packed_digits = 0x99999999;
-        res.limit_or_divisor = 99999999u;
+    /* Saturate when value - BCD_MAX_VALUE is non-negative (signed N flag clear). */
+    if ((s32)(value - BCD_MAX_VALUE) >= 0) {
+        res.packed_digits = BCD_SATURATED_PACKED;
+        res.limit_or_divisor = BCD_MAX_VALUE;
         res.digits_or_passthrough_a = passthrough_a;
         res.counter_or_passthrough_b = passthrough_b;
         res.flag_a = value;
-        res.flag_b = 0u - 99999999u;   /* -99999999: same NZCV as CMP value, 99999999 */
+        res.flag_b = 0u - BCD_MAX_VALUE; /* same NZCV as CMP value, BCD_MAX_VALUE */
         return res;
     }
 
@@ -1360,7 +1364,7 @@ static BcdResult bcd_convert(u32 value, u32 passthrough_a, u32 passthrough_b) {
     u32 digits = 0;
     u32 remainder = value;
     u32 divisor = 0;
-    for (u32 i = 0; i < 8; i++) {
+    for (u32 i = 0; i < BCD_DIGIT_COUNT; i++) {
         digits <<= 4;
         divisor = off_8000C34[i];
         u32 count = 0;
@@ -1372,11 +1376,11 @@ static BcdResult bcd_convert(u32 value, u32 passthrough_a, u32 passthrough_b) {
     }
 
     res.packed_digits = digits;
-    res.limit_or_divisor = divisor;        /* last table entry (1) */
+    res.limit_or_divisor = divisor;   /* last table entry (1) */
     res.digits_or_passthrough_a = digits;
-    res.counter_or_passthrough_b = 0;      /* loop counter ends at zero */
+    res.counter_or_passthrough_b = 0; /* loop counter ends at zero */
     res.flag_a = digits;
-    res.flag_b = 0;                        /* ADDS digits, 0: N/Z from digits, C = V = 0 */
+    res.flag_b = 0;                   /* ADDS digits, 0: N/Z from digits, C = V = 0 */
     return res;
 }
 
@@ -4440,20 +4444,19 @@ Next gfx_copy32ByteBlock_8001D64(void) {
 }
 
 /* ── copyStruct_64bytes_8002000 ── */
+enum { COPY_WORD_COUNT = 16 };          /* a 64-byte structure, in words */
+
 /* Copy one 64-byte (16-word) structure from src to dst, word by word.
  * Returns the last word of the source, re-read after the copy. */
-static u32 copy_64_bytes(u32 dst, u32 src) {
-    u32 last_word_offset = 0;
-    for (u32 word = 0; word < 16; word++) {
-        u32 offset = word * 4;          /* byte offset of this word */
-        ST32(dst + offset, LD32(src + offset));
-        last_word_offset = offset;
+static u32 copy_64_bytes(u32 *dst, const u32 *src) {
+    for (u32 word = 0; word < COPY_WORD_COUNT; word++) {
+        dst[word] = src[word];
     }
-    return LD32(src + last_word_offset); /* last word, re-read after the copy */
+    return src[COPY_WORD_COUNT - 1];    /* last word, re-read after the copy */
 }
 
 Next copyStruct_64bytes_8002000(void) {
-    R0 = copy_64_bytes(R5, R4);
+    R0 = copy_64_bytes(G(u32, R5), G(u32, R4));
     RETURN_TO_CALLER();
 }
 

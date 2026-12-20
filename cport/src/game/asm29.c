@@ -1351,38 +1351,37 @@ typedef struct {
     u32 second_entry;
 } MapEntryPair;
 
-/* Map group that always uses table slot 2 instead of the map number. */
+enum {
+    OVERWORLD_TABLE_SLOT = 2,   /* map group 0x85 always reads table slot 2 */
+    SELECTOR_ENTRY_BYTES = 4    /* bytes per selector entry */
+};
 
 /* Looks up one entry in each of the two per-map pointer tables for the current
  * game state, then offsets both by the object's selector byte (scaled by 4).
  * object: the battle object whose selector byte picks the entry. */
-static MapEntryPair lookup_map_entry_pair(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+static MapEntryPair lookup_map_entry_pair(BattleObject *object) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 table_slot;
-    u32 table_offset;
     u32 entry_index_offset;
     MapEntryPair pair;
 
     /* Map group 0x85 always uses slot 2; otherwise slot is the map number. */
     if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
-        table_slot = 2;
+        table_slot = OVERWORLD_TABLE_SLOT;
     else
         table_slot = game_state->MapNumber;
 
-    table_offset = table_slot << 2;
+    /* Selector byte of the object (its Param1 field), scaled to bytes. */
+    entry_index_offset = object->Param1 * SELECTOR_ENTRY_BYTES;
 
-    /* Selector byte of the object (its Param1 field), scaled by 4. */
-    entry_index_offset = object->Param1 * 4;
-
-    pair.first_entry = LD32(A_off_80A54D8 + table_offset) + entry_index_offset;
-    pair.second_entry = LD32(A_off_80A54E4 + table_offset) + entry_index_offset;
+    pair.first_entry = off_80A54D8[table_slot] + entry_index_offset;
+    pair.second_entry = off_80A54E4[table_slot] + entry_index_offset;
     return pair;
 }
 
 /* lookupMapEntryPair_80A54A4: the object -> two table entries */
 Next lookupMapEntryPair_80A54A4(void) {
-    MapEntryPair pair = lookup_map_entry_pair(R5);
+    MapEntryPair pair = lookup_map_entry_pair(G(BattleObject, R5));
     R0 = pair.first_entry;
     R1 = pair.second_entry;
     RETURN_TO_CALLER();

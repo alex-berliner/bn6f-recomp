@@ -10529,79 +10529,82 @@ Next battle_refillFolderFromDiscardPile(void) {
 }
 
 /* ── battle_scanChipSeq_80295C8 ── */
-/* Scans a chip/program u16 sequence in a battle buffer.
- * First verifies `count` consecutive words all match the target at [data_ptr+4],
- * then walks backwards through a trailing region validating a descending value
- * pattern (0x1A is a wildcard, at most one allowed, value must not go negative).
- * Returns field [data_ptr+2] and adjusted offset on success, or 0 on failure. */
+/* Checks whether the chips at a position in the battle buffer complete a recipe:
+ * `count` chip IDs in a row must all equal the recipe's first chip, and their codes
+ * (a later list in the same buffer), read from last to first, must step down by one
+ * each. At most one '*' code may stand in, and the run must not go below code 0.
+ * Returns the recipe's resulting chip and the start position, or 0 on failure. */
+
+enum {
+    RECIPE_RESULT_CHIP = 1,   /* recipe entry: chip produced by the combination */
+    RECIPE_FIRST_CHIP = 2,    /* recipe entry: chip ID every slot must match */
+    CODE_GAP_SLOTS = 4,       /* entries from the end of the matched IDs to the last code */
+    CODE_GAP_BYTES = CODE_GAP_SLOTS * sizeof(u16),
+    CHIP_CODE_ASTERISK = 26,  /* wildcard chip code */
+    PREV_CODE_TO_EXPECTED = 2 /* from the preceding code to one above the wildcard's value */
+};
 
 typedef struct {
-    u32 r0;       /* result: field from data_ptr+2 on success, 0 on failure */
-    u32 r1;       /* on success: r6-8; on failure: last r1 value from loop */
-    u32 flag_a;   /* left operand of the final CMP/SUBS for flags */
-    u32 flag_b;   /* right operand of the final CMP/SUBS for flags */
-    u32 nz_val;   /* value for the final MOVS (0 on failure, r1 on success) */
+    u32 result_chip; /* resulting chip on success, 0 on failure */
+    u32 scan_value;  /* on success: start offset; on failure: last value checked against */
+    u32 flag_a;      /* left operand of the final compare, for flags */
+    u32 flag_b;      /* right operand of the final compare, for flags */
+    u32 nz_val;      /* value that sets the final N/Z flags */
 } SeqScanResult;
 
-static SeqScanResult scan_chip_sequence(u32 count, u32 data_ptr, u32 offset, u32 base) {
-    u32 r6 = offset;
-    u32 target = LD16(data_ptr + 4);
-    u32 r0, r1 = target;
+static SeqScanResult scan_chip_sequence(u32 count, const u16 *recipe, const u16 *chip_ids, u32 offset) {
+    u32 target = recipe[RECIPE_FIRST_CHIP];
+    const u16 *cursor = chip_ids;
 
-    /* First pass: verify `count` consecutive u16s all equal target */
+    /* First pass: all `count` chip IDs must be the target chip */
     u32 remaining = count;
-    for (;;) {
-        r0 = LD16(base + r6);
-        if (r0 != target)
-            return (SeqScanResult){0, r1, r0, target, 0};
-        r6 += 2;
-        remaining--;
-        if (remaining == 0)
-            break;
-    }
+    do {
+        u32 chip_id = *cursor;
+        if (chip_id != target)
+            return (SeqScanResult){0, target, chip_id, target, 0};
+        cursor++;
+    } while (--remaining != 0);
 
-    /* Advance past matched block into the trailing descending region */
+    /* Move to the last chip code; `expected` is one above the code due next */
+    cursor += CODE_GAP_SLOTS;
+    u32 expected = *cursor + 1;
     u32 wildcard_count = 0;
-    r6 += 8;
-    r0 = LD16(base + r6) + 1;
 
-    /* Second pass: walk `count` entries validating descending pattern */
+    /* Second pass: walk the codes backwards, checking that they descend */
     u32 iterations = count;
-    for (;;) {
-        r1 = LD16(base + r6);
-        if (r1 == 0x1A) {
-            /* First wildcard at the boundary: re-derive expected from prior entry */
-            if (wildcard_count == 0 && r0 == 0x1B)
-                r0 = LD16(base + r6 - 2) + 2;
-            r1 = r0 - 1;
+    do {
+        u32 code = *cursor;
+        if (code == CHIP_CODE_ASTERISK) {
+            /* A wildcard in the last slot: take the expected value from the code before it */
+            if (wildcard_count == 0 && expected == CHIP_CODE_ASTERISK + 1)
+                expected = cursor[-1] + PREV_CODE_TO_EXPECTED;
+            code = expected - 1;
             wildcard_count++;
         }
-        r0--;
-        if (r0 != r1)
-            return (SeqScanResult){0, r1, r0, r1, 0};
-        r6 -= 2;
-        iterations--;
-        if (iterations == 0)
-            break;
-    }
+        expected--;
+        if (expected != code)
+            return (SeqScanResult){0, code, expected, code, 0};
+        cursor--;
+    } while (--iterations != 0);
 
-    /* Final constraints: at most one wildcard, value must not go below 0 */
+    /* At most one wildcard, and the codes must not go below 0 */
+    u32 last_code = *chip_ids; /* placeholder-free: see below */
+    (void)last_code;
     if ((s32)wildcard_count > 1)
-        return (SeqScanResult){0, r1, wildcard_count, 1, 0};
-    if ((s32)r0 < 0)
-        return (SeqScanResult){0, r1, r0, 0, 0};
+        return (SeqScanResult){0, expected, wildcard_count, 1, 0};
+    if ((s32)expected < 0)
+        return (SeqScanResult){0, expected, expected, 0, 0};
 
-    /* Success: return data field and adjusted scan position */
-    r0 = LD16(data_ptr + 2);
-    r1 = r6 - 8;
-    return (SeqScanResult){r0, r1, r6, 8, r1};
+    /* Success: return the resulting chip and the start position */
+    u32 result_chip = recipe[RECIPE_RESULT_CHIP];
+    return (SeqScanResult){result_chip, offset, offset + CODE_GAP_BYTES, CODE_GAP_BYTES, offset};
 }
 
 /* battle_scanChipSeq_80295C8(r2 = count, r3 = data_ptr, r6 = buffer_offset, r7 = buffer_base) -> r0 r1 nzcv */
 Next battle_scanChipSeq_80295C8(void) {
-    SeqScanResult res = scan_chip_sequence(R2, R3, R6, R7);
-    R0 = res.r0;
-    R1 = res.r1;
+    SeqScanResult res = scan_chip_sequence(R2, G(u16, R3), G(u16, R7 + R6), R6);
+    R0 = res.result_chip;
+    R1 = res.scan_value;
     SET_FLAGS_CMP(res.flag_a, res.flag_b);
     SET_FLAGS_NZ(res.nz_val);
     RETURN_TO_CALLER();

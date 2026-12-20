@@ -9,62 +9,78 @@
 #include "runtime.h"
 
 /* ── battle_getPrepStatus_80299B6 ── */
+/* Preparation status codes returned in R0. Names are provisional, chosen from the
+ * branches that produce them. */
+enum {
+    PREP_STATUS_NONE = 0,
+    PREP_STATUS_PENDING = 8,
+    PREP_STATUS_READY = 9,
+    PREP_STATUS_BLOCKED = 0xD
+};
+
+/* Prep state that enables the status lookup. Other prep states exit early. */
+#define PREP_STATE_LOOKUP 0xA
+
+/* Aux value left behind after each lookup path. */
+#define AUX_AFTER_MODE_1 0x48
+#define AUX_AFTER_MODE_2_PLUS 0x49
+
 /* Returns the navi-cust battle preparation status for the given battle object.
  * aux_out reports the final value of the auxiliary slot the original leaves behind:
  * unchanged (aux_in) on the early-exit paths, 0x48 after the mode-1 path,
  * 0x49 after the mode-2+ path. */
-typedef struct { u8 status; u32 aux_out; } PrepResult;
+typedef struct {
+    u8 status;
+    u32 aux_out;
+} PrepResult;
 
-/* Second slot byte of the battle object; no named field exists at this offset. */
-#define BATTLE_OBJ_SLOT1_OFFSET 0x49
-
-static PrepResult get_prep_status(u32 battle_obj_addr, u32 aux_in) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
-    PrepResult r;
+static PrepResult get_prep_status(BattleObject *battle_obj, u32 aux_in) {
+    PrepResult result;
 
     u8 prep_state = battle_obj->Param4;
-    if (prep_state != 0xA) {
+    if (prep_state != PREP_STATE_LOOKUP) {
         /* Early exit: only the prep state byte was examined; aux value untouched. */
-        r.status = 0;
-        r.aux_out = aux_in;
-        return r;
+        result.status = PREP_STATUS_NONE;
+        result.aux_out = aux_in;
+        return result;
     }
 
     u8 prep_mode = battle_obj->CurState;
     if (prep_mode == 0) {
-        r.status = 8;
-        r.aux_out = aux_in;
-        return r;
+        result.status = PREP_STATUS_PENDING;
+        result.aux_out = aux_in;
+        return result;
     }
 
     if (prep_mode == 1) {
-        /* Read the single slot byte. */
-        r.aux_out = 0x48;
-        u8 slot0 = LD8(battle_obj_addr + oBattleObject_ZVelocity);
-        r.status = (slot0 != 0) ? 8 : 0xD;
-        return r;
+        /* Mode 1: only the first slot byte (the low byte of ZVelocity) is read. */
+        result.aux_out = AUX_AFTER_MODE_1;
+        u8 slot0 = (u8)battle_obj->ZVelocity;
+        result.status = (slot0 != 0) ? PREP_STATUS_PENDING : PREP_STATUS_BLOCKED;
+        return result;
     }
 
-    /* Mode 2 or higher: read both slot bytes. */
-    r.aux_out = 0x49;
-    u8 slot0 = LD8(battle_obj_addr + oBattleObject_ZVelocity);
-    u8 slot1 = LD8(battle_obj_addr + BATTLE_OBJ_SLOT1_OFFSET);
+    /* Mode 2 or higher: read both slot bytes. Slot 1 is the byte at offset 0x49,
+     * which is the second byte of ZVelocity. */
+    result.aux_out = AUX_AFTER_MODE_2_PLUS;
+    u8 slot0 = (u8)battle_obj->ZVelocity;
+    u8 slot1 = (u8)(battle_obj->ZVelocity >> 8);
 
     if (slot0 == 0) {
-        /* (0, 1) -> 0, otherwise (0, not 1) -> 0xD */
-        r.status = (slot1 == 1) ? 0 : 0xD;
+        /* (0, 1) -> none, otherwise (0, not 1) -> blocked */
+        result.status = (slot1 == 1) ? PREP_STATUS_NONE : PREP_STATUS_BLOCKED;
     } else if (slot0 == 1 && slot1 == 0) {
-        r.status = 9;
+        result.status = PREP_STATUS_READY;
     } else {
-        r.status = 8;
+        result.status = PREP_STATUS_PENDING;
     }
-    return r;
+    return result;
 }
 
 /* battle_getPrepStatus_80299B6(battle object pointer in R5, aux value in R3) -> R0 = prep status,
  * R3 = aux value left behind by the lookup */
 Next battle_getPrepStatus_80299B6(void) {
-    PrepResult result = get_prep_status(R5, R3);
+    PrepResult result = get_prep_status(G(BattleObject, R5), R3);
     R0 = result.status;
     R3 = result.aux_out;
     SET_FLAGS_NZ(R0);
@@ -4687,33 +4703,33 @@ Next sprite_initSequentialIndices(void) {
 
 /* ── tilemap_writeTileBlock4x3_802B51C ── */
 enum {
-    TILE_BLOCK_OFFSET     = 0xA + 0x1A4, /* first entry of the block within the buffer */
-    TILE_BLOCK_ROWS       = 3,
-    TILE_BLOCK_COLUMNS    = 4,
-    TILE_BLOCK_ROW_STRIDE = 0x3C         /* bytes between rows */
+    TILE_BLOCK_FIRST_ENTRY = (0xA + 0x1A4) / 2, /* first entry of the block within the buffer */
+    TILE_BLOCK_ROWS        = 3,
+    TILE_BLOCK_COLUMNS     = 4,
+    TILEMAP_ROW_ENTRIES    = 0x3C / 2           /* entries between rows */
 };
 
 /* Draw a 4x3 block of consecutive tile entries into the tilemap buffer,
  * starting with `tile` and counting up left to right, top to bottom.
  * The bottom row sits one column to the left of the two above it. */
-static void write_tile_block(u32 buffer, u32 tile) {
-    u32 rowAddr = buffer + TILE_BLOCK_OFFSET;
+static void write_tile_block(u16 *tilemap, u32 tile) {
+    u16 *rowEntries = &tilemap[TILE_BLOCK_FIRST_ENTRY];
 
     for (s32 row = 0; row < TILE_BLOCK_ROWS; row++) {
         for (s32 column = 0; column < TILE_BLOCK_COLUMNS; column++) {
-            ST16(rowAddr + column * 2, tile);
+            rowEntries[column] = tile;
             tile++;
         }
 
-        rowAddr += TILE_BLOCK_ROW_STRIDE;
+        rowEntries += TILEMAP_ROW_ENTRIES;
         if (row == 1)
-            rowAddr -= 2; /* shift the bottom row left by one entry */
+            rowEntries--; /* shift the bottom row left by one entry */
     }
 }
 
 /* tilemap_writeTileBlock4x3_802B51C(r0 = tilemap buffer, r1 = first tile entry) */
 Next tilemap_writeTileBlock4x3_802B51C(void) {
-    write_tile_block(R0, R1);
+    write_tile_block(G(u16, R0), R1);
     RETURN_TO_CALLER();
 }
 

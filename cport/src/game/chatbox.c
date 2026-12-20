@@ -6188,60 +6188,76 @@ Next chatbox_F7_move(void) {
 }
 
 /* ── chatbox_setChoiceCursorGeometry ── */
-/* Choice cursor size table in ROM: one 8-byte entry per source index,
- * each entry is two words {width16, height16}. */
+/* Choice cursor size table in ROM: one entry of two words {width16, height16}
+ * per cursor source. The adapter supplies the table. */
+enum {
+    SIZE_ENTRY_WORDS = 2,
+    SIZE_ENTRY_WIDTH = 0,
+    SIZE_ENTRY_HEIGHT = 1,
+};
+
+/* Byte positions of the arguments in the script command, and its total length. */
+enum {
+    CURSOR_CMD_BLOCK_X = 2,
+    CURSOR_CMD_BLOCK_Y = 3,
+    CURSOR_CMD_SOURCE = 4,
+    CURSOR_CMD_LENGTH = 5,
+};
+
+/* The cursor sits this many tiles back from the far edge of the box. */
+enum { CURSOR_INSET_TILES = 2 };
 
 typedef struct {
-    u32 r0;   /* always 1 */
-    u32 r2;   /* height16 read from the table entry */
-    u32 r3;   /* table entry byte offset (source * 8) */
-    u32 r4;   /* choice record pointer advanced past 5 bytes */
-} ChoiceCursorRegs;
+    u32 continueScript;  /* always 1 */
+    u32 height;          /* height16 read from the table entry */
+    u32 entryOffset;     /* table entry byte offset (source * 8) */
+    u32 commandLength;   /* bytes to advance the script by */
+} ChoiceCursorResult;
 
-static ChoiceCursorRegs chatbox_set_choice_cursor_geometry(u32 choice, u32 chatbox_addr) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
-    ChoiceCursorRegs out;
+static ChoiceCursorResult chatbox_set_choice_cursor_geometry(const u8 *command, Chatbox *chatbox,
+                                                             const u32 *sizeTable) {
+    ChoiceCursorResult result;
 
-    u32 source = LD8(choice + 4);
+    u32 source = command[CURSOR_CMD_SOURCE];
     chatbox->ChoiceCursorSource = source;
 
     u32 entryOffset = source << 3;
-    u32 entry = A_off_80428A0 + entryOffset;
 
-    u32 blockX = LD8(choice + 2);
+    u32 blockX = command[CURSOR_CMD_BLOCK_X];
     chatbox->CurTileXBlockPos = blockX;
 
-    u32 width = LD32(entry);
+    u32 width = sizeTable[source * SIZE_ENTRY_WORDS + SIZE_ENTRY_WIDTH];
     chatbox->CurTileWidth16 = width;
 
     /* Cursor index is the tile position past the box, in 8px units. */
-    u32 cursorIdx = (blockX + width - 2) << 3;
+    u32 cursorIdx = (blockX + width - CURSOR_INSET_TILES) << 3;
     chatbox->CursorIdx = cursorIdx;
 
-    u32 blockY = LD8(choice + 3);
+    u32 blockY = command[CURSOR_CMD_BLOCK_Y];
     chatbox->CurTileYBlockPos = blockY;
 
-    u32 height = LD32(entry + 4);
+    u32 height = sizeTable[source * SIZE_ENTRY_WORDS + SIZE_ENTRY_HEIGHT];
     chatbox->CurTileHeight16 = height;
 
-    /* The original stores this pixel Y position into oChatbox_CursorX. */
-    u32 cursorY = (blockY + height - 2) << 3;
+    /* The original stores this pixel Y position into the cursor X field. */
+    u32 cursorY = (blockY + height - CURSOR_INSET_TILES) << 3;
     chatbox->CursorX = cursorY;
 
-    out.r0 = 1;
-    out.r2 = height;
-    out.r3 = entryOffset;
-    out.r4 = choice + 5;
-    return out;
+    result.continueScript = 1;
+    result.height = height;
+    result.entryOffset = entryOffset;
+    result.commandLength = CURSOR_CMD_LENGTH;
+    return result;
 }
 
 /* chatbox_setChoiceCursorGeometry: 0804286C-080428B8 THUMB */
 Next chatbox_setChoiceCursorGeometry(void) {
-    ChoiceCursorRegs regs = chatbox_set_choice_cursor_geometry(R4, R5);
-    R0 = regs.r0;
-    R2 = regs.r2;
-    R3 = regs.r3;
-    R4 = regs.r4;
+    ChoiceCursorResult result = chatbox_set_choice_cursor_geometry(
+        G(const u8, R4), G(Chatbox, R5), G(const u32, A_off_80428A0));
+    R0 = result.continueScript;
+    R2 = result.height;
+    R3 = result.entryOffset;
+    R4 += result.commandLength;
     RETURN_TO_CALLER();
 }
 

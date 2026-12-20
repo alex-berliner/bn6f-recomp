@@ -4362,51 +4362,63 @@ struct SoundChanResult {
     u32 add_b;
 };
 
-/* Write the envelope/length and trigger bytes for one APU sound channel.
- * channel is masked to its low byte; the mapping is:
- *   1 → NR12 (len/env) then NR14 (trigger = 0x80)
- *   2 → NR22 (len/env) then NR24 (trigger = 0x80)
- *   3 → NR30 = 0 (stop wave channel; no separate trigger write)
- *   0 or >3 → NR42 (len/env) then NR44 (trigger = 0x80)
- * Returns the final register address and the ADDS operands whose flags match the
- * original's last flag-setting instruction on each path. */
-static struct SoundChanResult configure_channel(u32 channel) {
-    channel &= 0xFF;
-    struct SoundChanResult result;
-    u32 addr;
+enum {
+    CHANNEL_PULSE_SWEEP = 1,
+    CHANNEL_PULSE = 2,
+    CHANNEL_WAVE = 3,
 
-    if (channel == 1) {
-        addr = A_Channel1Duty_Length_Envelope_NR11_NR12_ + 1;
-        ST8(addr, 8);          /* envelope / length on NR12 */
-        addr += 2;             /* adding 2 sets the flags */
-        ST8(addr, 0x80);       /* trigger on NR14 */
-        result.add_a = addr - 2;
-        result.add_b = 2;
-    } else if (channel == 2) {
-        addr = A_Channel2Duty_Length_Envelope_NR21_NR22_ + 1;
-        ST8(addr, 8);          /* envelope / length on NR22 */
-        addr += 4;             /* adding 4 sets the flags */
-        ST8(addr, 0x80);       /* trigger on NR24 */
-        result.add_a = addr - 4;
-        result.add_b = 4;
-    } else if (channel == 3) {
-        addr = A_Channel3Stop_WaveRAMselect_NR30_;
-        ST8(addr, 0);          /* stop wave channel */
-        /* Exit flags were set by comparing channel with 3 (channel == 3), which is
-         * equivalent to ADDS 0xFFFFFFFF,1 → N=0 Z=1 C=1 V=0. */
-        result.add_a = 0xFFFFFFFF;
+    CHANNEL_START_ENVELOPE = 8,  /* value written to the length/envelope byte */
+    CHANNEL_RESTART = 0x80,      /* trigger bit of the frequency/control byte */
+
+    /* distance in bytes from each envelope register to its trigger register */
+    NR12_TO_NR14 = 2,
+    NR22_TO_NR24 = 4,
+    NR42_TO_NR44 = 4,
+
+    /* guest addresses handed back to the caller */
+    NR14_ADDRESS = A_Channel1Duty_Length_Envelope_NR11_NR12_ + 1 + NR12_TO_NR14,
+    NR24_ADDRESS = A_Channel2Duty_Length_Envelope_NR21_NR22_ + 1 + NR22_TO_NR24,
+    NR30_ADDRESS = A_Channel3Stop_WaveRAMselect_NR30_,
+    NR44_ADDRESS = A_Channel4Length_Envelope_NR41_NR42_ + 1 + NR42_TO_NR44
+};
+
+/* Start one APU sound channel: set its length/envelope byte, then trigger it.
+ * Only the low byte of channel counts. Channel 3 (wave) is just switched off,
+ * and any number other than 1 to 3 starts channel 4 (noise).
+ * Returns the last register's address and the addition that yields the exit flags.
+ * The byte registers are reached through the 16-bit REG_SOUND* halves (index 1 = high byte). */
+static struct SoundChanResult configure_channel(u32 channel) {
+    struct SoundChanResult result;
+
+    channel &= 0xFF;
+
+    if (channel == CHANNEL_PULSE_SWEEP) {
+        ((volatile u8 *)&REG_SOUND1CNT_H)[1] = CHANNEL_START_ENVELOPE; /* NR12 */
+        ((volatile u8 *)&REG_SOUND1CNT_X)[1] = CHANNEL_RESTART;        /* NR14 */
+        result.trigger_addr = NR14_ADDRESS;
+        result.add_a = NR14_ADDRESS - NR12_TO_NR14;
+        result.add_b = NR12_TO_NR14;
+    } else if (channel == CHANNEL_PULSE) {
+        ((volatile u8 *)&REG_SOUND2CNT_L)[1] = CHANNEL_START_ENVELOPE; /* NR22 */
+        ((volatile u8 *)&REG_SOUND2CNT_H)[1] = CHANNEL_RESTART;        /* NR24 */
+        result.trigger_addr = NR24_ADDRESS;
+        result.add_a = NR24_ADDRESS - NR22_TO_NR24;
+        result.add_b = NR22_TO_NR24;
+    } else if (channel == CHANNEL_WAVE) {
+        *(volatile u8 *)&REG_SOUND3CNT_L = 0;                          /* NR30: wave channel off */
+        result.trigger_addr = NR30_ADDRESS;
+        /* Exit flags come from the equal comparison with the wave channel number
+         * (Z and C set, N and V clear), which adding 1 to -1 reproduces. */
+        result.add_a = -1;
         result.add_b = 1;
     } else {
-        /* channel 0 or > 3 → use channel 4 */
-        addr = A_Channel4Length_Envelope_NR41_NR42_ + 1;
-        ST8(addr, 8);          /* envelope / length on NR42 */
-        addr += 4;             /* adding 4 sets the flags */
-        ST8(addr, 0x80);       /* trigger on NR44 */
-        result.add_a = addr - 4;
-        result.add_b = 4;
+        ((volatile u8 *)&REG_SOUND4CNT_L)[1] = CHANNEL_START_ENVELOPE; /* NR42 */
+        ((volatile u8 *)&REG_SOUND4CNT_H)[1] = CHANNEL_RESTART;        /* NR44 */
+        result.trigger_addr = NR44_ADDRESS;
+        result.add_a = NR44_ADDRESS - NR42_TO_NR44;
+        result.add_b = NR42_TO_NR44;
     }
 
-    result.trigger_addr = addr;
     return result;
 }
 
