@@ -49145,8 +49145,7 @@ static inline call_object_setAttack0_result_object_setAttack0DAndClearScriptStat
 /* Switch the object's attack to 0x0D and reset its AI script ID to 0.
  * Returns the value stored as the script ID (the original leaves it in r1 and in N/Z).
  * r0, r2, C and V are left as object_setAttack0 produced them. */
-static u32 set_attack_0d_and_clear_script(u32 object, u32 ai_state_addr) {
-    AIState *ai_state = G(AIState, ai_state_addr);
+static u32 set_attack_0d_and_clear_script(u32 object, AIState *ai_state) {
     const u32 cleared_script_id = 0;
 
     call_object_setAttack0_object_setAttack0DAndClearScriptState(SET_ATTACK_0D, object);
@@ -49156,7 +49155,7 @@ static u32 set_attack_0d_and_clear_script(u32 object, u32 ai_state_addr) {
 
 /* object_setAttack0DAndClearScriptState(r5 = object, r6 = AI state) */
 Next object_setAttack0DAndClearScriptState(void) {
-    R1 = set_attack_0d_and_clear_script(R5, R6);
+    R1 = set_attack_0d_and_clear_script(R5, G(AIState, R6));
     SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
@@ -49176,21 +49175,20 @@ static inline call_object_updateCollisionData_result_object_savePanelPosAndRefre
 
 /* Remember which panel the object is on (as two words in its ExtraVars),
  * then refresh its collision data. */
-static void save_panel_pos_and_refresh_collision(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void save_panel_pos_and_refresh_collision(BattleObject *object) {
     u32 panel_x = object->PanelX;
     u32 panel_y = object->PanelY;
 
-    ST32(object_addr + oBattleObject_ExtraVars, panel_x);
-    ST32(object_addr + oBattleObject_ExtraVars + 4, panel_y);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, panel_x);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 4, panel_y);
 
     /* The registers and flags this function returns are the ones this call leaves. */
-    call_object_updateCollisionData_object_savePanelPosAndRefreshCollision(0x35, 2, 3, object_addr);
+    call_object_updateCollisionData_object_savePanelPosAndRefreshCollision(0x35, 2, 3, (u32)(uintptr_t)object);
 }
 
 /* object_savePanelPosAndRefreshCollision(r5 = battle object) */
 Next object_savePanelPosAndRefreshCollision(void) {
-    save_panel_pos_and_refresh_collision(R5);
+    save_panel_pos_and_refresh_collision(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -53719,12 +53717,11 @@ static inline call_object_updateCollisionData_result_object_setupSelfDamageColli
  * into the collision data.
  * Returns the collision data pointer (r2). The wrapper calls leave r3, r4, r6 and r7
  * as object_updateCollisionData set them. */
-static u32 setup_self_damage_collision(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_clearFlag_object_setupSelfDamageCollision(0x40, object_addr);
-    call_object_setFlag1_object_setupSelfDamageCollision(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object_addr);
-    call_object_clearFlag_object_setupSelfDamageCollision(1u << 0x16, object_addr);
-    call_object_updateCollisionData_object_setupSelfDamageCollision(0x35, 2, 3, object_addr);
+static u32 setup_self_damage_collision(BattleObject *object) {
+    call_object_clearFlag_object_setupSelfDamageCollision(0x40, (u32)(uintptr_t)object);
+    call_object_setFlag1_object_setupSelfDamageCollision(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, (u32)(uintptr_t)object);
+    call_object_clearFlag_object_setupSelfDamageCollision(1u << 0x16, (u32)(uintptr_t)object);
+    call_object_updateCollisionData_object_setupSelfDamageCollision(0x35, 2, 3, (u32)(uintptr_t)object);
 
     u32 counterDisabler = object->DamageAndStaminaDamageCounterDisabler;
     CollisionData *collisionData = G(CollisionData, object->CollisionDataPtr);
@@ -53737,7 +53734,7 @@ static u32 setup_self_damage_collision(u32 object_addr) {
 
 /* object_setupSelfDamageCollision(r5 = object) -> r2 = collision data pointer */
 Next object_setupSelfDamageCollision(void) {
-    R2 = setup_self_damage_collision(R5);
+    R2 = setup_self_damage_collision(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -56289,8 +56286,7 @@ static u32 swi6_pick_index(u32 random_value, u32 count) {
  * the last one tested, mirroring the original's leftover r1.
  * frame is the guest stack block that holds the lists and saved arguments. */
 static u32 pick_random_adjacent_panel(u32 descriptor, u32 check_p2, u32 check_p3,
-                                      u32 obj_addr, u32 frame, u32 *out_row) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+                                      BattleObject *obj, u32 frame, u32 *out_row) {
     ST32(frame + FRAME_TARGET_PTR, descriptor);
     ST32(frame + FRAME_CHECK_P2, check_p2);
     ST32(frame + FRAME_CHECK_P3, check_p3);
@@ -56348,7 +56344,7 @@ Next object_pickRandomAdjacentPanel(void) {
      * and its base passed to the typed routine. */
     u32 row;
     SP -= FRAME_SIZE;
-    u32 column = pick_random_adjacent_panel(R0, R2, R3, R5, SP, &row);
+    u32 column = pick_random_adjacent_panel(R0, R2, R3, G(BattleObject, R5), SP, &row);
     R0 = column;
     R1 = row;
     SP += FRAME_SIZE;

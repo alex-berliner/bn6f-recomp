@@ -5797,8 +5797,7 @@ static void queue_haze_gfx(u32 table) {
 }
 
 /* First frame: set up the side entries, load the haze graphics and start the timer. */
-static void start_haze_cover(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void start_haze_cover(BattleObject *obj) {
     u32 enemy_count_arg = obj->Param1 != 0 ? 0x40 : 0x10;
     u32 entry;
 
@@ -5825,8 +5824,7 @@ static void start_haze_cover(u32 obj_addr) {
 
 /* The HP gauge is hidden only when flag 0x40 and the effect bit are set
  * and battle_networkInvert is nonzero for the object's side. */
-static bool haze_hides_hp_gauge(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static bool haze_hides_hp_gauge(BattleObject *obj) {
     if (call_battle_testFlag0x40_800A8F8().r0 == 0)
         return false;
     if (!(call_GetBattleEffects() & HAZE_EFFECT_FLAG))
@@ -5835,14 +5833,13 @@ static bool haze_hides_hp_gauge(u32 obj_addr) {
 }
 
 /* Per-frame update of the haze cover object; moves to the next action once the timer runs out. */
-static void update_haze_cover(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void update_haze_cover(BattleObject *obj) {
     u32 timer;
 
     if (obj->PhaseInitialized == 0)
-        start_haze_cover(obj_addr);
+        start_haze_cover(obj);
 
-    if (!haze_hides_hp_gauge(obj_addr))
+    if (!haze_hides_hp_gauge(obj))
         call_sprite_queueHpGaugeEntry(0x78, 0xC);
 
     timer = obj->Timer;
@@ -5855,7 +5852,7 @@ static void update_haze_cover(u32 obj_addr) {
 
 /* object_setHazeCoverGfx(r5 = battle object) */
 Next object_setHazeCoverGfx(void) {
-    update_haze_cover(R5);
+    update_haze_cover(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -19305,8 +19302,7 @@ static inline call_sub_80CE6E6_result call_sub_80CE6E6(u32 r0, u32 r1, u32 r2, u
  *
  * Register-free: the callee's clobbers of the saved registers are restored
  * by the adapter, so this function only works on its object parameter. */
-static void scripted_effect_tick(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void scripted_effect_tick(BattleObject *obj) {
     bool destroyed = false;
 
     /* battle_isBattleOver reads the toolkit battle state: non-zero means over */
@@ -19318,8 +19314,8 @@ static void scripted_effect_tick(u32 obj_addr) {
             obj->CurAction = 1;
 
             /* Consume one extra-data byte and split it into fields. */
-            u32 extra = LD32(obj_addr + oBattleObject_ExtraVars);
-            ST32(obj_addr + oBattleObject_ExtraVars, extra + 1);
+            u32 extra = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
+            ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, extra + 1);
             u8 script = LD8(extra);
             u32 low3  = script & 0x07;
             u32 high4 = script >> 4;
@@ -19328,7 +19324,7 @@ static void scripted_effect_tick(u32 obj_addr) {
             u32 param1   = obj->Param1;
             u32 disabler = obj->DamageAndStaminaDamageCounterDisabler;
 
-            call_sub_80CE6E6(low3, high4, element, 0, param1, obj_addr, disabler);
+            call_sub_80CE6E6(low3, high4, element, 0, param1, (u32)(uintptr_t)obj, disabler);
 
             obj->Timer = BATTLE_OBJECT_TIMER_EIGHT_FRAME_STEP;
         }
@@ -19353,7 +19349,7 @@ static void scripted_effect_tick(u32 obj_addr) {
 Next object_scriptedEffectTick(void) {
     u32 entry_r4 = R4; /* register form: the callee clobbers r4 and r6; the original push {r4,r6} / pop restores them */
     u32 entry_r6 = R6; /* register form: saved entry r6 for the restore below */
-    scripted_effect_tick(R5);
+    scripted_effect_tick(G(BattleObject, R5));
     R4 = entry_r4; /* register form: restore r4 (original pop) */
     R6 = entry_r6; /* register form: restore r6 (original pop) */
     RETURN_TO_CALLER();
@@ -20579,17 +20575,15 @@ static inline call_object_getPanelParameters_result_object_slideXAndCheckPanel c
  * this object's side and, if it is set, switch the object to action 4. */
 
 /* Destroy: zero the counter and set the state to CUR_STATE_DESTROY. */
-static void destroy_after_slide(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 counter = LD32(obj_addr + (oBattleObject_ExtraVars + 0xC));
+static void destroy_after_slide(BattleObject *obj) {
+    u32 counter = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0xC));
     ST32(counter, 0);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 /* Player objects (alliance 0) react to bit 0x4000000 of the panel parameters,
  * all other objects to bit 0x8000000. A hit switches the object to action 4. */
-static void apply_panel_hit(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void apply_panel_hit(BattleObject *obj) {
     u8 panel_x = obj->PanelX;
     u8 panel_y = obj->PanelY;
     u32 panel_params = call_object_getPanelParameters_object_slideXAndCheckPanel(panel_x, panel_y).r0;
@@ -20604,27 +20598,26 @@ static void apply_panel_hit(u32 obj_addr) {
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-static void slide_x_and_check_panel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void slide_x_and_check_panel(BattleObject *obj) {
     /* X += XVelocity, then update the panel the object is standing on. */
-    u32 new_x = LD32(obj_addr + oBattleObject_X) + obj->XVelocity;
-    ST32(obj_addr + oBattleObject_X, new_x);
-    call_object_setPanelsFromCoordinates_object_slideXAndCheckPanel(obj_addr);
+    u32 new_x = LD32((u32)(uintptr_t)obj + oBattleObject_X) + obj->XVelocity;
+    ST32((u32)(uintptr_t)obj + oBattleObject_X, new_x);
+    call_object_setPanelsFromCoordinates_object_slideXAndCheckPanel((u32)(uintptr_t)obj);
 
     /* Destroy if there is no valid panel or the counter is already zero.
      * The counter is read only when the panel is valid, as the original does. */
-    bool panel_valid = call_object_isCurrentPanelValid_object_slideXAndCheckPanel(obj_addr).r0 != 0;
-    if (!panel_valid || LD32(LD32(obj_addr + (oBattleObject_ExtraVars + 0xC))) == 0) {
-        destroy_after_slide(obj_addr);
+    bool panel_valid = call_object_isCurrentPanelValid_object_slideXAndCheckPanel((u32)(uintptr_t)obj).r0 != 0;
+    if (!panel_valid || LD32(LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0xC))) == 0) {
+        destroy_after_slide(obj);
         return;
     }
 
-    apply_panel_hit(obj_addr);
+    apply_panel_hit(obj);
 }
 
 /* r5 = object; r5 is unchanged, so the adapter does not write it back. */
 Next object_slideXAndCheckPanel(void) {
-    slide_x_and_check_panel(R5);
+    slide_x_and_check_panel(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -37420,24 +37413,23 @@ static inline call_object_setPanelPosition_result call_object_setPanelPosition(u
 
 /* Re-apply the three panel entries saved in the object's extra variables
  * (word 1, then word 2, then word 0). Does nothing without an object. */
-static void restore_panel_positions(u32 object_addr, u32 r2, u32 r5) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void restore_panel_positions(BattleObject *object, u32 r2, u32 r5) {
     call_object_setPanelPosition_result result;
 
-    if (object_addr == 0)
+    if ((u32)(uintptr_t)object == 0)
         return;
 
     result = call_object_setPanelPosition(
-        LD32(object_addr + (oBattleObject_ExtraVars + 4)), RESTORE_PANEL_ARG, r2, r5);
+        LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4)), RESTORE_PANEL_ARG, r2, r5);
     result = call_object_setPanelPosition(
-        LD32(object_addr + (oBattleObject_ExtraVars + 8)), result.r1, result.r2, result.r5);
+        LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 8)), result.r1, result.r2, result.r5);
     call_object_setPanelPosition(
-        LD32(object_addr + oBattleObject_ExtraVars), result.r1, result.r2, result.r5);
+        LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars), result.r1, result.r2, result.r5);
 }
 
 /* object_restorePanelPositions(r0 = object or 0, r2, r5) -> r5 (as left by the last call) */
 Next object_restorePanelPositions(void) {
-    restore_panel_positions(R0, R2, R5);
+    restore_panel_positions(G(BattleObject, R0), R2, R5);
     RETURN_TO_CALLER();
 }
 
@@ -42462,8 +42454,7 @@ static void operands_for_cv(bool c, bool v, u32 *a, u32 *b) {
     }
 }
 
-static PhaseSignalOutcome object_phase_signal_and_wait(u32 object_addr, u32 arg2, u32 arg3, u32 arg4) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PhaseSignalOutcome object_phase_signal_and_wait(BattleObject *object, u32 arg2, u32 arg3, u32 arg4) {
     PhaseSignalOutcome out;
 
     if (object->PhaseInitialized == 0) {
@@ -42499,7 +42490,7 @@ static PhaseSignalOutcome object_phase_signal_and_wait(u32 object_addr, u32 arg2
 }
 
 Next object_phaseSignalRelatedAndWait(void) {
-    PhaseSignalOutcome out = object_phase_signal_and_wait(R5, R2, R3, R4);
+    PhaseSignalOutcome out = object_phase_signal_and_wait(G(BattleObject, R5), R2, R3, R4);
     R0 = out.r0;
     SET_FLAGS_CMP(out.cmp_a, out.cmp_b);  /* sets C and V (and N, Z for now) */
     SET_FLAGS_NZ(out.r0);                 /* then N and Z from r0 */

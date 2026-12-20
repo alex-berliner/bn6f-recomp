@@ -3137,8 +3137,7 @@ static u32 call_object_updateCollisionPanels_by_address(u32 collision_data) { /*
 }
 
 /* Returns the r0 that object_updateCollisionPanels leaves. */
-static u32 present_collision_data(u32 collision_flags, u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 present_collision_data(u32 collision_flags, BattleObject *battle_object) {
     CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
 
     /* The original ORs the old accumulator with FlagsFromCollision, but that
@@ -3168,7 +3167,7 @@ static u32 present_collision_data(u32 collision_flags, u32 battle_object_addr) {
 Next object_presentCollisionData(void) {
     u32 saved_r4 = R4;
     u32 saved_lr = LR;
-    R0 = present_collision_data(R1, R5);
+    R0 = present_collision_data(R1, G(BattleObject, R5));
     R4 = saved_r4;
     LR = saved_lr;
     RETURN_TO_CALLER();
@@ -3557,8 +3556,7 @@ Next battleObject_spawnHitEffectAtPanel_801A100(void) {
 /* Store the low byte of hit_effect into the collision data block that
  * battle_object points to. Returns that collision data pointer, which the
  * original leaves in r3. */
-static u32 set_collision_hit_effect(u32 battle_object_addr, u8 hit_effect) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect) {
     CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
     collision_data->HitEffect = hit_effect;
     return (u32)(uintptr_t)collision_data;
@@ -3566,7 +3564,7 @@ static u32 set_collision_hit_effect(u32 battle_object_addr, u8 hit_effect) {
 
 /* object_setCollisionHitEffect (0x0801A140): r0 = hit effect, r5 = battle object -> r3 = collision data */
 Next object_setCollisionHitEffect(void) {
-    R3 = set_collision_hit_effect(R5, (u8)R0);
+    R3 = set_collision_hit_effect(G(BattleObject, R5), (u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -3593,8 +3591,7 @@ typedef struct {
     u32 flags;
 } SetFlagResult;
 
-static SetFlagResult object_set_flag1(u32 flagBits, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object) {
     SetFlagResult res;
     res.collisionData = object->CollisionDataPtr;
     res.flags = LD32(res.collisionData + oCollisionData_ObjectFlags1) | flagBits;
@@ -3604,7 +3601,7 @@ static SetFlagResult object_set_flag1(u32 flagBits, u32 object_addr) {
 
 /* object_setFlag1(r0 = flag bits, r5 = object) -> r1 = collision data, r2 = new flags; sets N/Z from r2 */
 Next object_setFlag1(void) {
-    SetFlagResult res = object_set_flag1(R0, R5);
+    SetFlagResult res = object_set_flag1(R0, G(BattleObject, R5));
     R1 = res.collisionData;
     R2 = res.flags;
     SET_FLAGS_NZ(res.flags);
@@ -3659,8 +3656,7 @@ typedef struct {
     u32 flags2;
 } ObjectFlags2Update;
 
-static ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject) {
     ObjectFlags2Update result;
 
     /* Find this object's collision data and merge in the new flag bits */
@@ -3672,7 +3668,7 @@ static ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, u32 battleObjec
 
 /* object_setFlag2(r0 = flags to set, r5 = battle object) -> r1 = collision data, r2 = new flags */
 Next object_setFlag2(void) {
-    ObjectFlags2Update update = object_setFlag2_update(R0, R5);
+    ObjectFlags2Update update = object_setFlag2_update(R0, G(BattleObject, R5));
     R1 = update.collisionData;
     R2 = update.flags2;
     SET_FLAGS_NZ(R2);

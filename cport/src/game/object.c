@@ -6445,8 +6445,7 @@ typedef struct {
     u32 flag_rhs;
 } CounterResult;
 
-static CounterResult set_counter_time(u32 value, u32 battle_obj_addr, u32 entry_r3) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static CounterResult set_counter_time(u32 value, BattleObject *battle_obj, u32 entry_r3) {
     CounterResult out;
     AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
     u32 ai_type = ai_data->ActorType;
@@ -6480,7 +6479,7 @@ static CounterResult set_counter_time(u32 value, u32 battle_obj_addr, u32 entry_
 /* object_setCounterTime(r0 = value, r5 = battle object, r3 = entry r3) */
 Next object_setCounterTime(void) {
     u32 value = R0;
-    CounterResult res = set_counter_time(value, R5, R3);
+    CounterResult res = set_counter_time(value, G(BattleObject, R5), R3);
     R0 = value;                  /* r0 is preserved; the callee's return clobbered it */
     R1 = res.r1;
     R2 = res.r2;

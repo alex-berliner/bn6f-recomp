@@ -8879,8 +8879,7 @@ static void clear_power_attack_state(u32 attackVars) {
 }
 
 /* Start a type 3 attack and reset its phase and hit element. */
-static void set_attack3(u8 action, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void set_attack3(u8 action, BattleObject *object) {
     object->CurAction = action;
     object->CurPhaseAndPhaseInitialized = 0;
 
@@ -8892,7 +8891,7 @@ static void set_attack3(u8 action, u32 object_addr) {
 }
 
 Next object_setAttack3(void) {
-    set_attack3((u8)R0, R5);
+    set_attack3((u8)R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

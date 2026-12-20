@@ -12861,38 +12861,37 @@ static inline call_sub_8010DF6_result_object_setupSpriteAndEnterUpdate call_sub_
 
 /* Set up a battle object's sprite (position, graphics, animation, palette, facing),
  * then move it to its update state. Returns the state word written. */
-static u32 setup_sprite_and_enter_update(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 setup_sprite_and_enter_update(BattleObject *obj) {
     /* Place the object on its panel, at ground height. */
-    call_object_setCoordinatesFromPanels_object_setupSpriteAndEnterUpdate(obj_addr);
-    ST32(obj_addr + oBattleObject_Z, 0);
+    call_object_setCoordinatesFromPanels_object_setupSpriteAndEnterUpdate((u32)(uintptr_t)obj);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Z, 0);
 
     /* Load the sprite and give it a shadow. */
     call_sprite_decompressTemp_object_setupSpriteAndEnterUpdate(8, 0x10);
-    call_sprite_load_object_setupSpriteAndEnterUpdate(0x80, 8, 0x10, obj_addr);
-    call_sprite_loadAnimationData_object_setupSpriteAndEnterUpdate(obj_addr);
-    call_sprite_hasShadow_object_setupSpriteAndEnterUpdate(obj_addr);
+    call_sprite_load_object_setupSpriteAndEnterUpdate(0x80, 8, 0x10, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_object_setupSpriteAndEnterUpdate((u32)(uintptr_t)obj);
+    call_sprite_hasShadow_object_setupSpriteAndEnterUpdate((u32)(uintptr_t)obj);
 
     /* Start on animation 0 with palette 0. */
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
-    call_sprite_setAnimation_object_setupSpriteAndEnterUpdate(0, obj_addr);
-    call_sprite_loadAnimationData_object_setupSpriteAndEnterUpdate(obj_addr);
-    call_sprite_setPalette_object_setupSpriteAndEnterUpdate(0, obj_addr);
+    call_sprite_setAnimation_object_setupSpriteAndEnterUpdate(0, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_object_setupSpriteAndEnterUpdate((u32)(uintptr_t)obj);
+    call_sprite_setPalette_object_setupSpriteAndEnterUpdate(0, (u32)(uintptr_t)obj);
 
     /* Face the same way as the object. */
-    u32 flip = call_object_getFlip_object_setupSpriteAndEnterUpdate(obj_addr).r0;
-    call_sprite_setFlip_object_setupSpriteAndEnterUpdate(flip, obj_addr);
+    u32 flip = call_object_getFlip_object_setupSpriteAndEnterUpdate((u32)(uintptr_t)obj).r0;
+    call_sprite_setFlip_object_setupSpriteAndEnterUpdate(flip, (u32)(uintptr_t)obj);
 
     /* The state is stored through r5 as battle_dispatchSpawnHelperByKind_8010DF6 leaves it. */
-    u32 obj_after = call_sub_8010DF6_object_setupSpriteAndEnterUpdate(2, 0x10, 1, obj_addr).r5;
+    u32 obj_after = call_sub_8010DF6_object_setupSpriteAndEnterUpdate(2, 0x10, 1, (u32)(uintptr_t)obj).r5;
     G(BattleObject, obj_after)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
     return CUR_STATE_UPDATE;
 }
 
 /* object_setupSpriteAndEnterUpdate(r5 = battle object) */
 Next object_setupSpriteAndEnterUpdate(void) {
-    R0 = setup_sprite_and_enter_update(R5);
+    R0 = setup_sprite_and_enter_update(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -26615,13 +26614,12 @@ static inline call_battle_resetObjectPhaseCounter_80B8E58_result_object_phaseWai
  * timer runs out, switch the object to phase 4 (with its init flag cleared).
  * Returns the value left in r0 (the remaining time, or the new phase once done).
  * *timer_before receives the timer value before this frame's countdown. */
-static u32 wait_3_frames(u32 obj_addr, u32 *timer_before) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 wait_3_frames(BattleObject *obj, u32 *timer_before) {
     u32 result;
 
     if (obj->PhaseInitialized == 0) {
         obj->CurAnim = CUR_ANIM_DESPAWN;
-        call_battle_resetObjectPhaseCounter_80B8E58_object_phaseWait3Frames(LD32(obj_addr + (oBattleObject_ExtraVars + 8)));
+        call_battle_resetObjectPhaseCounter_80B8E58_object_phaseWait3Frames(LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8)));
         obj->Timer = BATTLE_OBJECT_TIMER_STEP_WAIT;
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
@@ -26640,7 +26638,7 @@ static u32 wait_3_frames(u32 obj_addr, u32 *timer_before) {
 /* object_phaseWait3Frames(r5 = battle object) -> r0, flags (r1 and lr are left by the callee call) */
 Next object_phaseWait3Frames(void) {
     u32 timer_before;
-    R0 = wait_3_frames(R5, &timer_before);
+    R0 = wait_3_frames(G(BattleObject, R5), &timer_before);
     SET_FLAGS_CMP(timer_before, 1);   /* C and V come from the countdown */
     SET_FLAGS_NZ(R0);                 /* N and Z match r0 on both paths */
     RETURN_TO_CALLER();
