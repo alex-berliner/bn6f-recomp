@@ -2906,7 +2906,7 @@ static inline u32 call_sub_81312EC_e_linkDispatchSubStateTick_8131C04(void) {
 
 /* Sub-state handlers for e_linkDispatch, indexed by the byte at +0xC of the
  * object returned by sub_81312EC:
- *   0 -> sub_8131C2C
+ *   0 -> e_linkShuffleRowPointerTable_8131C2C
  *   1 -> rng_pickRandomRecordSetA_8131CAC
  *   2 -> rng_pickRandomRecordSetB_8131D80
  * The handler addresses live in a word table at A_off_8131C20. */
@@ -2943,7 +2943,7 @@ Next e_linkDispatchSubStateTick_8131C04(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8131C2C ── */
+/* ── e_linkShuffleRowPointerTable_8131C2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r7; } call_GetRNGSecondary_result;
 /* register form: generated wrapper: GetRNGSecondary has no typed C interface yet */
@@ -2953,9 +2953,9 @@ static inline call_GetRNGSecondary_result call_GetRNGSecondary(void) {
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_8131E70_result;
-/* register form: generated wrapper: sub_8131E70 has no typed C interface yet */
+/* register form: generated wrapper: e_linkFillThreeRandomRows_8131E70 has no typed C interface yet */
 static inline call_sub_8131E70_result call_sub_8131E70(void) {
-    GUEST_CALL(sub_8131E70);
+    GUEST_CALL(e_linkFillThreeRandomRows_8131E70);
     return (call_sub_8131E70_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -2964,7 +2964,7 @@ static inline call_sub_8131E70_result call_sub_8131E70(void) {
 
 /* Copy the 16 ROM data pointers into RAM, lightly shuffle them by swapping
  * random neighbouring slots (the last slot wraps to the first), then run
- * sub_8131E70. Its r0-r3 and flags are what this function leaves behind. */
+ * e_linkFillThreeRandomRows_8131E70. Its r0-r3 and flags are what this function leaves behind. */
 static void build_shuffled_pointer_list(void) {
     for (u32 slot = 0; slot < SHUFFLE_SLOTS; slot++)
         ST32(A_dword_202522C + slot * 4, LD32(A_off_8131C6C + slot * 4));
@@ -2984,13 +2984,13 @@ static void build_shuffled_pointer_list(void) {
     call_sub_8131E70();
 }
 
-/* sub_8131C2C() */
-Next sub_8131C2C(void) {
+/* e_linkShuffleRowPointerTable_8131C2C() */
+Next e_linkShuffleRowPointerTable_8131C2C(void) {
     build_shuffled_pointer_list();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8131E70 ── */
+/* ── e_linkFillThreeRandomRows_8131E70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline void call_ZeroFillByWord_sub_8131E70(u32 r0, u32 r1) {
@@ -3056,9 +3056,9 @@ static FillRowsResult fill_random_rows(void) {
     return res;
 }
 
-/* sub_8131E70(): fills the buffer; returns r0..r3 as the loop left them.
+/* e_linkFillThreeRandomRows_8131E70(): fills the buffer; returns r0..r3 as the loop left them.
  * Flags come from the final cmp r6, #3 with r6 == 3 (Z set, C set). */
-Next sub_8131E70(void) {
+Next e_linkFillThreeRandomRows_8131E70(void) {
     FillRowsResult res = fill_random_rows();
     R0 = res.last_row_src;
     R1 = res.last_halfword;

@@ -1,24 +1,24 @@
-name: sub_8131C2C
+name: e_linkShuffleRowPointerTable_8131C2C
 address: '0x08131C2C'
 kind: function
 status: probable
 summary: 'Proposed name: e_linkShuffleRowPointerTable_8131C2C. Eight-pass secondary-RNG table shuffle
   into dword_202522C (0x0202522C); the UI that reads the result is not identified.'
 details: 'Copies a 16-word source table (off_8131C6C: byte_81318D4..byte_8131A00) into dword_202522C,
-  then runs 8 swap passes, one GetRNGSecondary each (swap two u32 entries 0-15), and ends with
-  sub_8131E70. What on-screen list the shuffled table drives is still open.'
+  then runs 8 swap passes, one GetRNGSecondary each (swap two u32 entries 0-15), and ends with sub_8131E70.
+  What on-screen list the shuffled table drives is still open.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
-  detail: 'The body copies the 16-word source table into dword_202522C, then loops r7 = 8..0: one
-    GetRNGSecondary per pass, & 0xF picks the first entry, the next (wrapping) entry is swapped in.'
+  detail: 'The body copies the 16-word source table into dword_202522C, then loops r7 = 8..0: one GetRNGSecondary
+    per pass, & 0xF picks the first entry, the next (wrapping) entry is swapped in.'
   refs:
   - bn6f/asm/asm36.s
   - docs/vidsync/BN6F_SYMBOLS.md
-  reproduce: awk 'index($0,"sub_8131C2C:")==1{f=1} f{print} f&&/thumb_func_end/{exit}'
-    bn6f/asm/asm36.s | grep -c 'GetRNGSecondary'
-  result: '1 GetRNGSecondary in the pass loop (asm36.s:3432), 8 passes (mov r7,#8 at 3430), destination
-    dword_202522C (3421), tail call to sub_8131E70 (3447).'
+  reproduce: awk 'index($0,"sub_8131C2C:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm36.s
+    | grep -c 'GetRNGSecondary'
+  result: 1 GetRNGSecondary in the pass loop (asm36.s:3432), 8 passes (mov r7,#8 at 3430), destination
+    dword_202522C (3421), tail call to sub_8131E70 (3447).
 - method: assembly-reading
   date: '2026-12-20'
   detail: The function copies 16 words from off_8131C6C into dword_202522C, then runs 9 passes. Each pass
@@ -47,3 +47,14 @@ open_questions:
 - Which UI consumes the shuffled table at 0x0202522C.
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-12-20'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 3d0f0e65
+  tool: tools/symdoc.py
+- date: '2026-12-20'
+  what: rename sub_8131C2C -> e_linkShuffleRowPointerTable_8131C2C
+  where: bn6f 7e2873d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8131C2C

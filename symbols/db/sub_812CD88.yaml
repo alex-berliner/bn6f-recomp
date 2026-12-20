@@ -2,8 +2,8 @@ name: sub_812CD88
 address: '0x0812CD88'
 kind: function
 status: hypothesis
-summary: 'Proposed name: dispatch_runActiveHandler_812CD88. Code label at the start of a routine; no meaning
-  recorded yet.'
+summary: 'Proposed name: dispatch_runActiveHandler_812CD88. Code label at the start of a routine; no meaning recorded
+  yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,18 +20,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: assembly-reading
   date: '2026-12-20'
-  detail: Reads the byte at struct+0xC as an index, loads the handler address from the four-entry table
-    off_812CD9C, and calls it, leaving the handler's r0 as the result.
+  detail: Reads the byte at struct+0xC as an index, loads the handler address from the four-entry table off_812CD9C,
+    and calls it, leaving the handler's r0 as the result.
   refs:
   - cport/src/game/dat33.c
 - method: caller-analysis
   date: '2026-12-20'
-  detail: 'Only data blocks refer to it: off_812C2EC lists it as a reference, and off_812CD9C holds the
-    four handler addresses. No code callers are listed.'
+  detail: 'Only data blocks refer to it: off_812C2EC lists it as a reference, and off_812CD9C holds the four handler
+    addresses. No code callers are listed.'
   refs:
   - cport/src/game/dat33.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CD88|dispatch_runActiveHandler_812CD88'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CD88|dispatch_runActiveHandler_812CD88' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 open_questions:
 - What sub_812CD88 does; its entry would settle this label.
@@ -41,4 +41,8 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-20'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 3d0f0e65
   tool: tools/symdoc.py

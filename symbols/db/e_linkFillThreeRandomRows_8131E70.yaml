@@ -1,4 +1,4 @@
-name: sub_8131E70
+name: e_linkFillThreeRandomRows_8131E70
 address: '0x08131E70'
 kind: function
 status: probable
@@ -6,20 +6,20 @@ summary: 'Proposed name: e_linkFillThreeRandomRows_8131E70. Gathers three 10-hal
   shuffled 0x0202522C table into unk_20251A0, starting at a secondary-RNG-picked word offset; one draw
   per call.'
 details: 'Companion of sub_8131C2C in asm36.s (which calls it last): zeroes unk_20251A0 (0x3C bytes),
-  draws one GetRNGSecondary, starts at word (r & 0xF) of dword_202522C (wrapping every 16 words) and
-  copies 3 rows x 10 halfwords from there into unk_20251A0.'
+  draws one GetRNGSecondary, starts at word (r & 0xF) of dword_202522C (wrapping every 16 words) and copies
+  3 rows x 10 halfwords from there into unk_20251A0.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
-  detail: 'The body zeroes unk_20251A0, draws once, and gathers 3 x 10 halfwords from dword_202522C at
-    the wrapped offset (r & 0xF).'
+  detail: The body zeroes unk_20251A0, draws once, and gathers 3 x 10 halfwords from dword_202522C at
+    the wrapped offset (r & 0xF).
   refs:
   - bn6f/asm/asm36.s
   - docs/vidsync/BN6F_SYMBOLS.md
-  reproduce: awk 'index($0,"sub_8131E70:")==1{f=1} f{print} f&&/thumb_func_end/{exit}'
-    bn6f/asm/asm36.s | grep -c 'GetRNGSecondary'
-  result: '1 GetRNGSecondary (asm36.s:3643), & 0xF start offset (3644-3646), 3 rows x 0x14 bytes copied
-    from dword_202522C into unk_20251A0 (3650-3669).'
+  reproduce: awk 'index($0,"sub_8131E70:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm36.s
+    | grep -c 'GetRNGSecondary'
+  result: 1 GetRNGSecondary (asm36.s:3643), & 0xF start offset (3644-3646), 3 rows x 0x14 bytes copied
+    from dword_202522C into unk_20251A0 (3650-3669).
 - method: assembly-reading
   date: '2026-12-20'
   detail: It calls ZeroFillByWord on unk_20251A0 with size 0x3C, then draws one GetRNGSecondary value
@@ -46,3 +46,14 @@ related:
 - eSecondaryRngSeed
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-12-20'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 3d0f0e65
+  tool: tools/symdoc.py
+- date: '2026-12-20'
+  what: rename sub_8131E70 -> e_linkFillThreeRandomRows_8131E70
+  where: bn6f 7e2873d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8131E70
