@@ -775,9 +775,8 @@ static u32 remove_first_entry(u32 list, u32 count, u32 value) {
 
 /* Picks one panel of the battle object's region at random. `list` is the scratch list
  * on the guest stack. */
-static PanelPickResult pick_random_region_panel(u32 battle_object_addr, u32 list,
+static PanelPickResult pick_random_region_panel(BattleObject *battle_object, u32 list,
                                                 u32 saved_r4, u32 saved_r6, u32 saved_r7) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     PanelPickResult res;
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRegionPanel params;
     call_object_getPanelRegion_result region;
@@ -792,7 +791,7 @@ static PanelPickResult pick_random_region_panel(u32 battle_object_addr, u32 list
     panel_y = battle_object->PanelY;
     alliance = battle_object->Alliance;
 
-    params = call_GetAllianceDependentPanelParamArgs_battle_pickRandomRegionPanel(A_byte_810DBF0, battle_object_addr);
+    params = call_GetAllianceDependentPanelParamArgs_battle_pickRandomRegionPanel(A_byte_810DBF0, (u32)(uintptr_t)battle_object);
     region = call_object_getPanelRegion(panel_x, panel_y, params.r2, params.r3,
                                         10, alliance, list);
     count = region.r0;
@@ -827,7 +826,7 @@ static PanelPickResult pick_random_region_panel(u32 battle_object_addr, u32 list
  * 0x18-byte frame, so it starts at SP - 0x28. SP stays lowered across the calls, as in the
  * original, so callee stack use cannot overwrite the list. */
 Next battle_pickRandomRegionPanel(void) {
-    PanelPickResult res = pick_random_region_panel(R5, (SP -= 0x28), R4, R6, R7);
+    PanelPickResult res = pick_random_region_panel(G(BattleObject, R5), (SP -= 0x28), R4, R6, R7);
     SP += 0x28;
     R0 = res.r0;
     R1 = res.r1;
@@ -2964,31 +2963,29 @@ static u32 regen_anim_level(u16 hp) {
  * Below 4 the timer just counts up. At 4 it is cleared, and an enemy with HP
  * below max gains 1 HP. Returns the r1 the original leaves behind: the max HP
  * on the healing path, otherwise r1 unchanged. */
-static u32 tick_regen_timer(u32 enemy_addr, u32 r1) {
-    BattleObject *enemy = G(BattleObject, enemy_addr);
-    u32 timer = LD32(enemy_addr + oBattleObject_ExtraVars + 0x10) + 1;
+static u32 tick_regen_timer(BattleObject *enemy, u32 r1) {
+    u32 timer = LD32((u32)(uintptr_t)enemy + oBattleObject_ExtraVars + 0x10) + 1;
     if ((s32)timer < 4) {
-        ST32(enemy_addr + oBattleObject_ExtraVars + 0x10, timer);
+        ST32((u32)(uintptr_t)enemy + oBattleObject_ExtraVars + 0x10, timer);
         return r1;
     }
 
     u16 hp = enemy->HP;
     if (hp == 0) {
-        ST32(enemy_addr + oBattleObject_ExtraVars + 0x10, 0);
+        ST32((u32)(uintptr_t)enemy + oBattleObject_ExtraVars + 0x10, 0);
         return r1;
     }
 
     u16 maxHp = enemy->MaxHP;
     if (hp < maxHp)
         enemy->HP = hp + 1;
-    ST32(enemy_addr + oBattleObject_ExtraVars + 0x10, 0);
+    ST32((u32)(uintptr_t)enemy + oBattleObject_ExtraVars + 0x10, 0);
     return maxHp;
 }
 
-static regen_enemy_result regen_enemy_update(u32 enemy_addr) {
-    BattleObject *enemy = G(BattleObject, enemy_addr);
+static regen_enemy_result regen_enemy_update(BattleObject *enemy) {
     u32 r1;
-    u32 r5 = enemy_addr;
+    u32 r5 = (u32)(uintptr_t)enemy;
 
     /* Skip the timer while paused or time-stopped. */
     call_battle_isPaused_result_battle_regenEnemyUpdate paused = call_battle_isPaused_battle_regenEnemyUpdate();
@@ -2997,11 +2994,11 @@ static regen_enemy_result regen_enemy_update(u32 enemy_addr) {
         call_battle_isTimeStop_result_battle_regenEnemyUpdate stopped = call_battle_isTimeStop_battle_regenEnemyUpdate();
         r1 = stopped.r1;
         if (stopped.z)
-            r1 = tick_regen_timer(enemy_addr, r1);
+            r1 = tick_regen_timer(enemy, r1);
     }
 
     /* Animation and effect only run while the regen gate is clear. */
-    if (LD32(enemy_addr + oBattleObject_ExtraVars + 0x1C) == 0) {
+    if (LD32((u32)(uintptr_t)enemy + oBattleObject_ExtraVars + 0x1C) == 0) {
         u16 hp = enemy->HP;
         u32 level = regen_anim_level(hp);
         r1 = level;
@@ -3021,16 +3018,16 @@ static regen_enemy_result regen_enemy_update(u32 enemy_addr) {
 
             if (effect == 0xFF) {
                 /* No effect: stop the attached effect object, if any. */
-                u32 effectObj = LD32(enemy_addr + oBattleObject_ExtraVars + 4);
+                u32 effectObj = LD32((u32)(uintptr_t)enemy + oBattleObject_ExtraVars + 4);
                 if (effectObj != 0) {
                     call_battle_ResetObjectTimerTo8_80C4072_result_battle_regenEnemyUpdate reset =
                         call_battle_ResetObjectTimerTo8_80C4072_battle_regenEnemyUpdate(effectObj);
                     r1 = reset.r1;
-                    ST32(enemy_addr + oBattleObject_ExtraVars + 4, 0);
+                    ST32((u32)(uintptr_t)enemy + oBattleObject_ExtraVars + 4, 0);
                 }
             } else {
                 /* Set the effect on the attached object, or spawn one. */
-                u32 effectObj = LD32(enemy_addr + oBattleObject_ExtraVars + 4);
+                u32 effectObj = LD32((u32)(uintptr_t)enemy + oBattleObject_ExtraVars + 4);
                 if (effectObj != 0) {
                     ST8(effectObj + 0x10, effect);
                 } else {
@@ -3049,7 +3046,7 @@ static regen_enemy_result regen_enemy_update(u32 enemy_addr) {
 
 /* battle_regenEnemyUpdate(r5 = enemy object) -> r1, r5 */
 Next battle_regenEnemyUpdate(void) {
-    regen_enemy_result result = regen_enemy_update(R5);
+    regen_enemy_result result = regen_enemy_update(G(BattleObject, R5));
     R1 = result.r1;
     R5 = result.r5;
     RETURN_TO_CALLER();
@@ -3649,13 +3646,12 @@ static inline call_battle_spawnOwnedObject54_result_battle_regenSpawnEffectObjec
 
 /* Spawn the "regen" effect object for a battle object, once: its handle is kept
  * in ExtraVars+4, and nothing happens while that slot is occupied. */
-static void spawn_regen_effect(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    if (LD32(object_addr + (oBattleObject_ExtraVars + 4)) != 0)
+static void spawn_regen_effect(BattleObject *object) {
+    if (LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4)) != 0)
         return;
 
     call_battle_spawnOwnedObject54_result_battle_regenSpawnEffectObject effect =
-        call_battle_spawnOwnedObject54_battle_regenSpawnEffectObject(0, 0, 7, 0, REGEN_EFFECT_PARAMS, object_addr);
+        call_battle_spawnOwnedObject54_battle_regenSpawnEffectObject(0, 0, 7, 0, REGEN_EFFECT_PARAMS, (u32)(uintptr_t)object);
 
     /* The original stores through r5 as the spawn routine leaves it. */
     ST32(effect.r5 + (oBattleObject_ExtraVars + 4), effect.r0);
@@ -3665,7 +3661,7 @@ static void spawn_regen_effect(u32 object_addr) {
 Next battle_regenSpawnEffectObject(void) {
     u32 saved_r4 = R4;
     u32 object = R5;
-    spawn_regen_effect(object);
+    spawn_regen_effect(G(BattleObject, object));
     R4 = saved_r4;      /* the original's pop restores r4 and r5 */
     R5 = object;
     RETURN_TO_CALLER();
@@ -7108,19 +7104,18 @@ static inline call_GetPositiveSignedRNG_result_battle_pickRandomPanelIgnoringCol
  * Early exits return r0 = 0 and the r1 that the last callee left behind. */
 typedef struct { u32 r0; u32 r1; } PanelPick_battle_pickRandomPanelIgnoringColumn;
 
-static PanelPick_battle_pickRandomPanelIgnoringColumn pick_random_panel_ignoring_column(u32 battle_object_addr, u32 panel_buf) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static PanelPick_battle_pickRandomPanelIgnoringColumn pick_random_panel_ignoring_column(BattleObject *battle_object, u32 panel_buf) {
     /* Find the closest battle object of the opposing alliance. */
     u32 enemy_alliance = battle_object->Alliance ^ 1;
     call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_pickRandomPanelIgnoringColumn enemy =
-        call_battleObject_findClosestEnemyBattleObject_80103F8_battle_pickRandomPanelIgnoringColumn(enemy_alliance, battle_object_addr);
+        call_battleObject_findClosestEnemyBattleObject_80103F8_battle_pickRandomPanelIgnoringColumn(enemy_alliance, (u32)(uintptr_t)battle_object);
     if (enemy.r0 == 0)
         return (PanelPick_battle_pickRandomPanelIgnoringColumn){0, enemy.r1};
 
     /* Fetch the panel-list parameters for that object and collect its panels into panel_buf. */
     u32 panel_mode = LD8(enemy.r0 + 0x13);
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelIgnoringColumn params =
-        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelIgnoringColumn(A_byte_81100A0, battle_object_addr);
+        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelIgnoringColumn(A_byte_81100A0, (u32)(uintptr_t)battle_object);
     call_object_getPanelsIgnoreColumnFiltered_result panels =
         call_object_getPanelsIgnoreColumnFiltered(panel_mode, params.r2, params.r3, panel_buf);
     u32 panel_count = panels.r0;
@@ -7145,7 +7140,7 @@ Next battle_pickRandomPanelIgnoringColumn(void) {
      * sits where the original puts it: below the 0x14 bytes it pushes and the 0x18 it reserves. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     SP -= 0x2C;
-    PanelPick_battle_pickRandomPanelIgnoringColumn pick = pick_random_panel_ignoring_column(saved_r5, SP);
+    PanelPick_battle_pickRandomPanelIgnoringColumn pick = pick_random_panel_ignoring_column(G(BattleObject, saved_r5), SP);
     SP += 0x2C;
     /* The callee wrappers clobber r4-r7; restore them as the original's pop does. */
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
@@ -14514,8 +14509,7 @@ static inline call_panelFlagCheck_8015D80_result call_panelFlagCheck_8015D80(u32
  * consumes that table plus the object and produces the two arguments (r2, r3)
  * that panelFlagCheck_8015D80 needs alongside the object's panel coordinates;
  * the flag check then does the actual pick and updates the battle state. */
-static void pick_random_panel_by_alliance(u32 flagCheckR4, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void pick_random_panel_by_alliance(u32 flagCheckR4, BattleObject *obj) {
     /* Snapshot the object's panel square up front: the original keeps these
      * bytes live in r0/r1 across the helper call, so the flag check must see
      * exactly this snapshot even if the helper rewrites the fields. */
@@ -14523,20 +14517,20 @@ static void pick_random_panel_by_alliance(u32 flagCheckR4, u32 obj_addr) {
     u32 panelY = obj->PanelY;
 
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAlliance window =
-        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelByAlliance(A_byte_81125E0, obj_addr);
+        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelByAlliance(A_byte_81125E0, (u32)(uintptr_t)obj);
 
     /* panelFlagCheck_8015D80's r0/r1/r5 (and r7) are the results callers of
      * this function see, so leave them exactly as the wrapper call leaves
      * them rather than copying them through return values. */
     call_panelFlagCheck_8015D80(panelX, panelY, window.r2, window.r3,
-                                flagCheckR4, obj_addr);
+                                flagCheckR4, (u32)(uintptr_t)obj);
 }
 
 /* battle_pickRandomPanelByAlliance(r4 = flag-check context, r5 = battle object)
  * -> r0 r1 r5: everything visible to callers is left behind by the
  * panelFlagCheck_8015D80 call, so the adapter has nothing to write back. */
 Next battle_pickRandomPanelByAlliance(void) {
-    pick_random_panel_by_alliance(R4, R5);
+    pick_random_panel_by_alliance(R4, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -26666,11 +26660,10 @@ static inline call_panelFlagCheck_8015D80_result_sub_811606A call_panelFlagCheck
 }
 
 /* Check panels around the closest enemy using the object's current search pattern. */
-static void check_panels_near_closest_enemy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void check_panels_near_closest_enemy(BattleObject *object) {
     u32 enemyAlliance = object->Alliance ^ 1u;
     call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_811606A target =
-        call_battleObject_findClosestEnemyBattleObject_80103F8_sub_811606A(enemyAlliance, object_addr);
+        call_battleObject_findClosestEnemyBattleObject_80103F8_sub_811606A(enemyAlliance, (u32)(uintptr_t)object);
 
     u32 patternIndex = LD8(target.r5 + 0x68);
     u32 pattern = off_81160E0[patternIndex];
@@ -26685,7 +26678,7 @@ static void check_panels_near_closest_enemy(u32 object_addr) {
 
 Next battle_pickFilteredPanelNearEnemy_811606A(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    check_panels_near_closest_enemy(R5);
+    check_panels_near_closest_enemy(G(BattleObject, R5));
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -27441,9 +27434,8 @@ static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
  * r7, which this routine passes through to its caller. */
 typedef struct { u32 value; u32 r7; } Sub_81167D2_Result;
 
-static Sub_81167D2_Result sub_81167D2_impl(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_battle_conditionalRngRoll_result roll = call_battle_conditionalRngRoll(object_addr);
+static Sub_81167D2_Result sub_81167D2_impl(BattleObject *object) {
+    call_battle_conditionalRngRoll_result roll = call_battle_conditionalRngRoll((u32)(uintptr_t)object);
     if (roll.r0 == 4)
         return (Sub_81167D2_Result){ roll.r0, roll.r7 };
 
@@ -27459,7 +27451,7 @@ static Sub_81167D2_Result sub_81167D2_impl(u32 object_addr) {
 
 /* battle_randTierFromParam1Table_81167D2(r5 = battle object) -> r0 = table value, r7 = passthrough */
 Next battle_randTierFromParam1Table_81167D2(void) {
-    Sub_81167D2_Result res = sub_81167D2_impl(R5);
+    Sub_81167D2_Result res = sub_81167D2_impl(G(BattleObject, R5));
     R0 = res.value;
     R7 = res.r7;
     RETURN_TO_CALLER();

@@ -2519,17 +2519,16 @@ static u32 opposite_alliance(u32 obj_addr) {
 }
 
 /* Panel-impact path: clear the impact slot for the source's panel, then run the impact effect. */
-static PlaceResult impact_panel(u32 r0, u32 r1, u32 source_addr, u32 r6) {
-    BattleObject *source = G(BattleObject, source_addr);
+static PlaceResult impact_panel(u32 r0, u32 r1, BattleObject *source, u32 r6) {
     u32 panelX = source->PanelX;
     u32 panelY = source->PanelY;
     call_sub_800ABC6_result panel = call_sub_800ABC6(panelX, panelY);
 
-    call_battle_clearImpactSlot(opposite_alliance(source_addr));
+    call_battle_clearImpactSlot(opposite_alliance((u32)(uintptr_t)source));
 
     u32 effectPos = call_sub_80E199A(r6) + IMPACT_POS_OFFSET;
     call_sub_80E37D2_result fx =
-        call_sub_80E37D2(r0, r1, 0, panel.r3, panel.r4, source_addr, effectPos, IMPACT_EFFECT_ID);
+        call_sub_80E37D2(r0, r1, 0, panel.r3, panel.r4, (u32)(uintptr_t)source, effectPos, IMPACT_EFFECT_ID);
 
     PlaceResult out = { fx.r0, fx.r3, fx.r4, fx.r5, fx.r6, panel.r10 };
     return out;
@@ -2538,12 +2537,11 @@ static PlaceResult impact_panel(u32 r0, u32 r1, u32 source_addr, u32 r6) {
 /* Spawn path: the new object takes the panel position, element and effect state
  * of the source object. A failed spawn (null object) sets up nothing. */
 static PlaceResult spawn_placed_object(u32 panelX, u32 panelY, u32 element,
-                                       u32 r3, u32 r4, u32 source_addr, u32 r10) {
-    BattleObject *source = G(BattleObject, source_addr);
+                                       u32 r3, u32 r4, BattleObject *source, u32 r10) {
     call_object_spawnType4_result_sub_80E192C spawned =
         call_object_spawnType4_sub_80E192C(PLACED_OBJECT_TYPE, panelY, element, r3, r4);
 
-    PlaceResult out = { spawned.r5, element, spawned.r4, source_addr, spawned.r6, r10 };
+    PlaceResult out = { spawned.r5, element, spawned.r4, (u32)(uintptr_t)source, spawned.r6, r10 };
 
     if (spawned.r5 != 0) {
         u32 obj = spawned.r5;
@@ -2551,7 +2549,7 @@ static PlaceResult spawn_placed_object(u32 panelX, u32 panelY, u32 element,
         G(BattleObject, obj)->PanelY = panelY;
         G(BattleObject, obj)->Element = element;
         G(BattleObject, obj)->WobbleOrEffectTimer = LD32(obj + oBattleObject_Z);
-        G(BattleObject, obj)->RelatedObject1Ptr = source_addr;
+        G(BattleObject, obj)->RelatedObject1Ptr = (u32)(uintptr_t)source;
         G(BattleObject, obj)->AllianceAndDirectionFlip = source->AllianceAndDirectionFlip;
         G(BattleObject, obj)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
         ST32(obj + oBattleObject_ChipID, spawned.r7);
@@ -2564,9 +2562,9 @@ static PlaceResult place_panel_object(u32 r0, u32 r1, u32 r2, u32 r3,
     if (r3 == 0) {
         u32 table = call_getTable2036720EntryFields_802CE78(opposite_alliance(r5)).r0;
         if (table == TABLE_SPECIAL_PANEL)
-            return impact_panel(r0, r1, r5, r6);
+            return impact_panel(r0, r1, G(BattleObject, r5), r6);
     }
-    return spawn_placed_object(r0, r1, r2, r3, r4, r5, r10);
+    return spawn_placed_object(r0, r1, r2, r3, r4, G(BattleObject, r5), r10);
 }
 
 /* battle_placeObjectOnSourcePanel_80E192C(r0..r3, r4, r5, r6, r10) -> r0 r3 r4 r5 r6 r10 */
@@ -46247,11 +46245,10 @@ static inline call_battle_spawnAttackObject_80DE960_result call_battle_spawnAtta
 /* Targeted attack setup: the attack object is aimed at a panel index. Param1 == 0
  * means the panel in front of the object, offset by its panel column; otherwise
  * it is the opposing column derived from the alliance. */
-static u32 targeted_attack_panel_index(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 targeted_attack_panel_index(BattleObject *obj) {
     u8 param1 = obj->Param1;
     if (param1 == 0) {
-        u32 facing = call_object_getFrontDirection_battle_phaseTargetedAttackSetup(obj_addr).r0;
+        u32 facing = call_object_getFrontDirection_battle_phaseTargetedAttackSetup((u32)(uintptr_t)obj).r0;
         u32 panelX = obj->PanelX;
         return facing * 2 + panelX;
     }
@@ -46261,20 +46258,18 @@ static u32 targeted_attack_panel_index(u32 obj_addr) {
 
 /* Spawn the attack object at the given panel. The spawn parameter is Param1 (16-bit)
  * shifted up a byte, plus 1. The callee leaves the object pointer unchanged. */
-static void targeted_attack_spawn(u32 obj_addr, u32 panelIndex) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void targeted_attack_spawn(BattleObject *obj, u32 panelIndex) {
     u32 element = obj->Element;
-    u32 param1 = LD16(obj_addr + oBattleObject_Param1);
+    u32 param1 = LD16((u32)(uintptr_t)obj + oBattleObject_Param1);
     u32 spawnParam = (param1 << 8) + 1;
     u32 disabler = obj->DamageAndStaminaDamageCounterDisabler;
-    call_battle_spawnAttackObject_80DE960(panelIndex, 0, element, 0, spawnParam, obj_addr, disabler);
+    call_battle_spawnAttackObject_80DE960(panelIndex, 0, element, 0, spawnParam, (u32)(uintptr_t)obj, disabler);
 }
 
-static void battle_phase_targeted_attack(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void battle_phase_targeted_attack(BattleObject *obj) {
     /* First frame of this phase: spawn the attack and start the 20-tick wind-up. */
     if (obj->PhaseInitialized == 0) {
-        targeted_attack_spawn(obj_addr, targeted_attack_panel_index(obj_addr));
+        targeted_attack_spawn(obj, targeted_attack_panel_index(obj));
         obj->Timer = BATTLE_OBJECT_TIMER_ATTACK_DELAY;
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
@@ -46293,7 +46288,7 @@ static void battle_phase_targeted_attack(u32 obj_addr) {
 Next battle_phaseTargetedAttackSetup(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    battle_phase_targeted_attack(R5);
+    battle_phase_targeted_attack(G(BattleObject, R5));
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();

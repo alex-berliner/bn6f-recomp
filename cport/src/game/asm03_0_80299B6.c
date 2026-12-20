@@ -6246,8 +6246,7 @@ static inline void call_battle_drawChipSelectRowTilemapBlock_802C810(u32 row) {
  * bit 3 of the current frame's flags. Returns the value r7 holds when the row drawer is
  * called. The original leaves r7 unchanged across that call, so the adapter writes this
  * value back to R7. */
-static u32 pick_object_anim_state(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 pick_object_anim_state(u32 object, Toolkit *toolkit) {
     u32 status_bits = LD16(A_dword_2036824) | LD16(A_dword_203682C);
     u32 r7_value;
 
@@ -6273,7 +6272,7 @@ static u32 pick_object_anim_state(u32 object, u32 toolkit_addr) {
 }
 
 Next battle_pickObjectAnimState_802BF0C(void) {
-    R7 = pick_object_anim_state(R5, R10);
+    R7 = pick_object_anim_state(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

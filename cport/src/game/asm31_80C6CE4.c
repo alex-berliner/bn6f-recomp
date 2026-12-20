@@ -189,8 +189,7 @@ static u32 front_panel_x(u32 obj_addr) {
  * The first time (Param2 == 0), try the object's own row, then the row above,
  * then the row below, and remember in Param2 which neighbouring row was taken.
  * Later calls reuse that remembered row. */
-static TargetPanel pick_front_target_panel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static TargetPanel pick_front_target_panel(BattleObject *obj) {
     TargetPanel target;
     u32 chosen_row = obj->Param2;
     u32 x, y, side, kind, check_r2;
@@ -198,7 +197,7 @@ static TargetPanel pick_front_target_panel(u32 obj_addr) {
     if (chosen_row != 0) {
         u32 row;
 
-        target.x = front_panel_x(obj_addr);
+        target.x = front_panel_x((u32)(uintptr_t)obj);
         target.y = obj->PanelY;
         /* dword_80C6DC8 holds the row offsets: -1 (above), +1 (below) */
         row = LDS8(A_dword_80C6DC8 + (chosen_row - 1)) + target.y;
@@ -209,14 +208,14 @@ static TargetPanel pick_front_target_panel(u32 obj_addr) {
     }
 
     /* own row first: the check kind depends on side and column */
-    x = front_panel_x(obj_addr);
+    x = front_panel_x((u32)(uintptr_t)obj);
     y = obj->PanelY;
     side = obj->Alliance ^ obj->DirectionFlip;
     kind = LD8(A_byte_80C6DB8 + side * 8 + (u32)obj->PanelX);
 
     if (check_panel(x, y, kind, &target.r2) == 0) {
         /* row above */
-        target.x = front_panel_x(obj_addr);
+        target.x = front_panel_x((u32)(uintptr_t)obj);
         target.y = (u32)obj->PanelY - 1;
         if (target.y != 0 &&
             check_panel(target.x, target.y, PANEL_CHECK_ROW_ABOVE, &check_r2) != 0) {
@@ -238,14 +237,14 @@ static TargetPanel pick_front_target_panel(u32 obj_addr) {
     }
 
     /* fall back to the panel straight ahead */
-    target.x = front_panel_x(obj_addr);
+    target.x = front_panel_x((u32)(uintptr_t)obj);
     target.y = obj->PanelY;
     return target;
 }
 
 /* battle_pickFrontTargetPanel(r5 = battle object) -> r0 = panel X, r1 = panel Y, r2 */
 Next battle_pickFrontTargetPanel(void) {
-    TargetPanel target = pick_front_target_panel(R5);
+    TargetPanel target = pick_front_target_panel(G(BattleObject, R5));
     R0 = target.x;
     R1 = target.y;
     R2 = target.r2;
@@ -15117,8 +15116,7 @@ static inline call_battle_queueObjectSprite_result call_battle_queueObjectSprite
 
 /* Queue the sprite of each of the 8 entries in the battle object list.
  * Returns the address just past the last list entry. */
-static u32 queue_party_object_sprites(u32 toolkit_addr, u32 sprite_arg, u32 r4, u32 r5, u32 r6) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 queue_party_object_sprites(Toolkit *toolkit, u32 sprite_arg, u32 r4, u32 r5, u32 r6) {
     u32 entry = toolkit->BattleStatePtr + oBattleState_BattleObjectList;
     u32 r7 = sprite_arg;
 
@@ -15139,7 +15137,7 @@ static u32 queue_party_object_sprites(u32 toolkit_addr, u32 sprite_arg, u32 r4, 
 /* battle_queuePartyObjectSprites(r2 = sprite argument, r4-r6 = passed through, r10 = toolkit) */
 Next battle_queuePartyObjectSprites(void) {
     u32 saved_r7 = R7;
-    R0 = queue_party_object_sprites(R10, R2, R4, R5, R6);
+    R0 = queue_party_object_sprites(G(Toolkit, R10), R2, R4, R5, R6);
     R3 = 0;                 /* the loop counter has run out */
     R7 = saved_r7;
     SET_FLAGS_CMP(1, 1);    /* flags of the final countdown step, 1 - 1 */
@@ -34626,8 +34624,7 @@ typedef struct {
 
 /* Pick a random panel (other than the object's current one) that passes the
  * panel filter for the object's alliance. Returns (0, 0) if none qualifies. */
-static PickedPanel pick_random_panel_filtered(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static PickedPanel pick_random_panel_filtered(BattleObject *obj) {
     PickedPanel picked = { 0, 0 };
 
     /* two words of panel filter flags per alliance */
@@ -34636,13 +34633,13 @@ static PickedPanel pick_random_panel_filtered(u32 obj_addr) {
     u32 forbidden = LD32(filter + 4);
 
     call_object_getPanelsExceptCurrentFiltered_result_battle_pickRandomPanelFiltered found =
-        call_object_getPanelsExceptCurrentFiltered_battle_pickRandomPanelFiltered(required, forbidden, obj_addr,
-                                                   obj_addr + PANEL_LIST_OFFSET_battle_pickRandomPanelFiltered);
+        call_object_getPanelsExceptCurrentFiltered_battle_pickRandomPanelFiltered(required, forbidden, (u32)(uintptr_t)obj,
+                                                   (u32)(uintptr_t)obj + PANEL_LIST_OFFSET_battle_pickRandomPanelFiltered);
     u32 count = found.r0;
     if (count == 0)
         return picked;
 
-    ST32(obj_addr + (oBattleObject_ExtraVars + 0x14), count);
+    ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0x14), count);
 
     /* shuffle the candidates, then take the first one */
     call_ShuffleByteList_PrimaryRNG_result shuffled =
@@ -34657,7 +34654,7 @@ static PickedPanel pick_random_panel_filtered(u32 obj_addr) {
 /* battle_pickRandomPanelFiltered(r5 = battle object) -> r0 = panel X, r1 = panel Y */
 Next battle_pickRandomPanelFiltered(void) {
     u32 saved_r4 = R4, saved_r7 = R7;   /* the calls overwrite these; the original restores them */
-    PickedPanel picked = pick_random_panel_filtered(R5);
+    PickedPanel picked = pick_random_panel_filtered(G(BattleObject, R5));
     R0 = picked.x;
     R1 = picked.y;
     R4 = saved_r4;
@@ -123683,18 +123680,16 @@ static u32 extra_var_word_addr(u32 object, u32 word_index) {
 }
 
 /* Switch the object to a new action, restarting its phase. */
-static void set_barrier_action(u32 object_addr, u32 action) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void set_barrier_action(BattleObject *object, u32 action) {
     object->CurAction = action;
     object->CurPhaseAndPhaseInitialized = 0;
 }
 
 /* After a hit, decide whether the barrier object stays up, breaks, or reacts to the hit.
  * The barrier's state lives in the collision data of the object it protects. */
-static void process_barrier_on_hit(u32 barrier_addr) {
-    BattleObject *barrier = G(BattleObject, barrier_addr);
+static void process_barrier_on_hit(BattleObject *barrier) {
     /* The barrier's extra variables hold a pointer to its flag word. */
-    u32 flag_ptr = LD32(extra_var_word_addr(barrier_addr, BARRIER_WORD_FLAG_PTR));
+    u32 flag_ptr = LD32(extra_var_word_addr((u32)(uintptr_t)barrier, BARRIER_WORD_FLAG_PTR));
 
     if (LD32(flag_ptr) != 0) {
         BattleObject *owner = G(BattleObject, barrier->RelatedObject1Ptr);
@@ -123703,9 +123698,9 @@ static void process_barrier_on_hit(u32 barrier_addr) {
 
         if (barrier_type == BARRIER_TYPE_HIT_REACTIVE) {
             /* Record the hit's modifier in the barrier's extra variables. */
-            ST32(extra_var_word_addr(barrier_addr, BARRIER_WORD_HIT_MODIFIER),
+            ST32(extra_var_word_addr((u32)(uintptr_t)barrier, BARRIER_WORD_HIT_MODIFIER),
                  collision->SavedHitModifier);
-            set_barrier_action(barrier_addr, BARRIER_ACTION_HIT_MODIFIER);
+            set_barrier_action(barrier, BARRIER_ACTION_HIT_MODIFIER);
             return;
         }
 
@@ -123714,12 +123709,12 @@ static void process_barrier_on_hit(u32 barrier_addr) {
             return;
     }
 
-    set_barrier_action(barrier_addr, BARRIER_ACTION_BREAK);
+    set_barrier_action(barrier, BARRIER_ACTION_BREAK);
 }
 
 /* battle_processBarrierOnHit(r5 = barrier object) */
 Next battle_processBarrierOnHit(void) {
-    process_barrier_on_hit(R5);
+    process_barrier_on_hit(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

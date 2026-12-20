@@ -3335,8 +3335,7 @@ static inline call_PlaySoundEffect_result_battle_playCounterHitSound_801C5F4 cal
  * object; a sound ID is selected from a u16 table only when the level
  * actually increased and the active-counter flag is set.
  */
-static void playCounterHitSound(u32 battleObj, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void playCounterHitSound(u32 battleObj, Toolkit *toolkit) {
     /* Bail out if the game isn't in the counter-hit phase. */
     u32 indexPtr = toolkit->MainJumptableIndexPtr;
     if (LD8(indexPtr) == JUMP_INDEX_COUNTER)
@@ -3376,7 +3375,7 @@ static void playCounterHitSound(u32 battleObj, u32 toolkit_addr) {
 
 /* battle_playCounterHitSound_801C5F4(r5 = battleObj, r10 = toolkit) */
 Next battle_playCounterHitSound_801C5F4(void) {
-    playCounterHitSound(R5, R10);
+    playCounterHitSound(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

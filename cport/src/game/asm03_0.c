@@ -389,8 +389,7 @@ typedef struct { u32 r0; u32 r1; } PanelProbe;
  * Y offset from `row` and is probed at X = probeX with byte_802673C.
  * Stop at the first nonzero probe result, or at the table's 0x7F terminator.
  */
-static PanelProbe probe_panel_chain(u32 object_addr, u32 probeX, u32 row) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PanelProbe probe_panel_chain(BattleObject *object, u32 probeX, u32 row) {
     u32 table = (object->PanelY == row)
                     ? A_byte_802673A : A_byte_802673C;
     u32 x = object->PanelX;
@@ -399,7 +398,7 @@ static PanelProbe probe_panel_chain(u32 object_addr, u32 probeX, u32 row) {
 
     for (;;) {
         call_sub_8026450_result hit =
-            call_sub_8026450(x, y, table, object_addr, probeX, row);
+            call_sub_8026450(x, y, table, (u32)(uintptr_t)object, probeX, row);
         if (hit.r0 != 0)
             return (PanelProbe){ hit.r0, hit.r1 };
 
@@ -417,7 +416,7 @@ static PanelProbe probe_panel_chain(u32 object_addr, u32 probeX, u32 row) {
 /* battle_probePanelChainRows_8026622(r5 = object, r6 = probeX, r7 = row) -> r0 r1 (r5 unchanged) */
 Next battle_probePanelChainRows_8026622(void) {
     u32 object = R5;
-    PanelProbe result = probe_panel_chain(object, R6, R7);
+    PanelProbe result = probe_panel_chain(G(BattleObject, object), R6, R7);
     R0 = result.r0;
     R1 = result.r1;
     R5 = object;

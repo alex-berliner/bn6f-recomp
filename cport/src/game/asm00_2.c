@@ -4056,8 +4056,7 @@ typedef struct {
 
 /* Palette index for a type-2 (navi) battle object. Stat indices (0x29, 0x2C,
  * 0x0E, 0x10) are the ones the original passes to the stats lookup. */
-static NaviPaletteChoice pick_palette_index_for_navi(u32 battle_obj_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static NaviPaletteChoice pick_palette_index_for_navi(BattleObject *battle_obj) {
     NaviPaletteChoice result = {0, 0};
     AIData *ai_data;
     u32 palette;
@@ -4068,15 +4067,15 @@ static NaviPaletteChoice pick_palette_index_for_navi(u32 battle_obj_addr) {
         return result;                          /* not a navi: palette 0 */
 
     /* Non-zero alliance byte means this is a beast-out object. */
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x29, battle_obj_addr).r0 != 0) {
-        result.palette = call_battle_aiActorKind_getBeastOutCostBase_800FD0A(battle_obj_addr).r0;
+    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x29, (u32)(uintptr_t)battle_obj).r0 != 0) {
+        result.palette = call_battle_aiActorKind_getBeastOutCostBase_800FD0A((u32)(uintptr_t)battle_obj).r0;
         return result;
     }
 
-    if (call_GetAIDataUnk0x48Flag_battle_pickPaletteIndexForNavi_801002C(battle_obj_addr).r0 & 0x200) {
+    if (call_GetAIDataUnk0x48Flag_battle_pickPaletteIndexForNavi_801002C((u32)(uintptr_t)battle_obj).r0 & 0x200) {
         palette = 1;
     } else {
-        stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C, battle_obj_addr).r0;
+        stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C, (u32)(uintptr_t)battle_obj).r0;
         if (stat != 0 && stat != 0xB && stat != 0xC) {
             /* Table lookup: the original leaves r1 pointing at the table. */
             result.palette = LD8(A_naviPaletteIndexTable_80203EA + stat);
@@ -4085,20 +4084,20 @@ static NaviPaletteChoice pick_palette_index_for_navi(u32 battle_obj_addr) {
         }
 
         /* Special cases: palette 4 unless stat 0x0E is 0xFF. */
-        stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x0E, battle_obj_addr).r0;
+        stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x0E, (u32)(uintptr_t)battle_obj).r0;
         if (stat == 0xFF)
             palette = 4;
         else
             palette = 0;
 
-        if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C, battle_obj_addr).r0 != 0) {
+        if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C, (u32)(uintptr_t)battle_obj).r0 != 0) {
             result.palette = palette;
             return result;
         }
     }
 
     /* Add a bonus derived from stat 0x10 (stat * 5 + 0x12 when non-zero). */
-    stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x10, battle_obj_addr).r0;
+    stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x10, (u32)(uintptr_t)battle_obj).r0;
     if (stat != 0)
         palette += stat * 5 + 0x12;
 
@@ -4108,7 +4107,7 @@ static NaviPaletteChoice pick_palette_index_for_navi(u32 battle_obj_addr) {
 
 /* battle_pickPaletteIndexForNavi_801002C: r5 = battle object -> r0 = palette index */
 Next battle_pickPaletteIndexForNavi_801002C(void) {
-    NaviPaletteChoice choice = pick_palette_index_for_navi(R5);
+    NaviPaletteChoice choice = pick_palette_index_for_navi(G(BattleObject, R5));
     R0 = choice.palette;
     /* Select without branching: on the table path r1 becomes the table address,
      * otherwise r1 keeps whatever the last callee left in it. */

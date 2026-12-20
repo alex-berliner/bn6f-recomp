@@ -79701,8 +79701,7 @@ static u32 random_index(u32 count) {
     return remainder;
 }
 
-static PanelPick_battle_pickAdjacentPanel_80FE4D0 pickAdjacentPanel(u32 ownerPtr, u32 battleObj_addr, u32 panelArg2, u32 panelArg3, u32 startPacked) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+static PanelPick_battle_pickAdjacentPanel_80FE4D0 pickAdjacentPanel(u32 ownerPtr, BattleObject *battleObj, u32 panelArg2, u32 panelArg3, u32 startPacked) {
     u32 startColumn = startPacked & 7;
     u32 startRow = startPacked >> 4;
     u8 offRowPicks[4];
@@ -79750,7 +79749,7 @@ static PanelPick_battle_pickAdjacentPanel_80FE4D0 pickAdjacentPanel(u32 ownerPtr
 
 /* sub_80FE4D0(r0 = owner, r2, r3, r5 = battle object, r6 = packed start panel) -> r0 = column, r1 = row */
 Next battle_pickAdjacentPanel_80FE4D0(void) {
-    PanelPick_battle_pickAdjacentPanel_80FE4D0 panel = pickAdjacentPanel(R0, R5, R2, R3, R6);
+    PanelPick_battle_pickAdjacentPanel_80FE4D0 panel = pickAdjacentPanel(R0, G(BattleObject, R5), R2, R3, R6);
     R0 = panel.r0;
     R1 = panel.r1;
     RETURN_TO_CALLER();

@@ -12660,8 +12660,7 @@ typedef struct {
  * satisfies the parameter filter is a candidate; the scan stops at the next owned
  * panel or at the edge of the field. One candidate is then picked at random. */
 static PickedPanel pick_random_panel_along_row(u32 startX, u32 y, u32 requiredFlags,
-                                               u32 forbiddenFlags, s32 ownedToSkip, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+                                               u32 forbiddenFlags, s32 ownedToSkip, BattleObject *obj) {
     u8 candidates[ROW_CANDIDATE_MAX]; /* packed as x | (y << 4) */
     u32 candidateCount = 0;
     s32 ownedCount = 0;
@@ -12712,7 +12711,7 @@ static PickedPanel pick_random_panel_along_row(u32 startX, u32 y, u32 requiredFl
  * r3 = forbidden panel flags, r4 = owned panels to skip, r5 = battle object)
  * -> r0 = X, r1 = Y */
 Next battle_pickRandomPanelAlongRow(void) {
-    PickedPanel picked = pick_random_panel_along_row(R0, R1, R2, R3, (s32)R4, R5);
+    PickedPanel picked = pick_random_panel_along_row(R0, R1, R2, R3, (s32)R4, G(BattleObject, R5));
     R0 = picked.x;
     R1 = picked.y;
     RETURN_TO_CALLER();
