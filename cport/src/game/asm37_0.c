@@ -355,9 +355,8 @@ Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
 /* Writes one request into the first free slot of the queue at toolkit->Unk2004190_Ptr.
  * Returns the slot index if queued. If the queue is full, returns the last halfword
  * read, which the original leaves in r0. */
-static u32 req_queueAddEntry_body(u32 toolkit_addr, u32 attr01, u32 attr2,
+static u32 req_queueAddEntry_body(Toolkit *toolkit, u32 attr01, u32 attr2,
                                   u32 layer, u32 position, u32 extra) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 entry = toolkit->Unk2004190_Ptr;
     u32 slot;
     u32 head = 0;
@@ -381,7 +380,7 @@ static u32 req_queueAddEntry_body(u32 toolkit_addr, u32 attr01, u32 attr2,
  * r4 = extra, r10 = toolkit pointer. Returns r0. r5 and r7 are restored by the
  * original's pop, so they are left unchanged. */
 Next req_queueAddEntry(void) {
-    R0 = req_queueAddEntry_body(R10, R0, R1, R2, R3, R4);
+    R0 = req_queueAddEntry_body(G(Toolkit, R10), R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 

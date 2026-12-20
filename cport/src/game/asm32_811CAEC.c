@@ -9535,9 +9535,8 @@ static void flags_as_cmp(bool z, bool n, bool c, bool v, u32 *a, u32 *b) {
 }
 
 /* Final step: if the map group allows it, set the navi's current HP to stage HP. */
-static ReloadNaviResult restore_hp_if_in_map(u32 toolkit_addr, u32 navi, u32 stage_hp,
+static ReloadNaviResult restore_hp_if_in_map(Toolkit *toolkit, u32 navi, u32 stage_hp,
                                              u32 r0, u32 r1, u32 r2) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *game_state = toolkit->GameStatePtr;
     u32 map_group = game_state->MapGroup;
     if ((s32)map_group >= MAP_GROUP_LIMIT)
@@ -9648,7 +9647,7 @@ static ReloadNaviResult reload_cur_navi_base_stats(u32 toolkit, u32 buf, u32 r5,
         toolkit = pr.r10;
 
         call_GetCurPETNaviStatsHword_result_reloadCurNaviBaseStats_8120df0 g = call_GetCurPETNaviStatsHword_reloadCurNaviBaseStats_8120df0(navi, STAT_MAX_HP);
-        return restore_hp_if_in_map(toolkit, navi, g.r0, g.r0, g.r1, pr.r2);
+        return restore_hp_if_in_map(G(Toolkit, toolkit), navi, g.r0, g.r0, g.r1, pr.r2);
     }
 
     /* Event 163 clear. */
@@ -9663,7 +9662,7 @@ static ReloadNaviResult reload_cur_navi_base_stats(u32 toolkit, u32 buf, u32 r5,
 
     call_SetCurPETNaviStatsHword_result s = call_SetCurPETNaviStatsHword(navi, STAT_MAX_HP, stage_hp);
     s = call_SetCurPETNaviStatsHword(navi, STAT_BASE_HP, stage_hp);
-    return restore_hp_if_in_map(toolkit, navi, stage_hp, s.r0, s.r1, s.r2);
+    return restore_hp_if_in_map(G(Toolkit, toolkit), navi, stage_hp, s.r0, s.r1, s.r2);
 }
 
 /* Stack frame helper. */

@@ -2403,11 +2403,10 @@ static inline call_sub_80E1332_result_sub_80E18F8 call_sub_80E1332_sub_80E18F8(u
 #define BATTLE_OBJ_PHASE_STARTED     4
 #define BATTLE_OBJ_ACTION_END        0x10
 
-static u32 end_object_phase(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 end_object_phase(BattleObject *obj) {
     obj->CurAction = BATTLE_OBJ_ACTION_END;
     obj->CurPhaseAndPhaseInitialized = 0;
-    return obj_addr;
+    return (u32)(uintptr_t)obj;
 }
 
 static u32 tick_battle_object_phase_sub_80E18F8(u32 obj, u32 r2, u32 r3, u32 r4) {
@@ -2415,7 +2414,7 @@ static u32 tick_battle_object_phase_sub_80E18F8(u32 obj, u32 r2, u32 r3, u32 r4)
     if (G(BattleObject, obj)->PhaseInitialized == 0) {
         u32 wobble = G(BattleObject, obj)->WobbleOrEffectTimer;
         if (wobble == 0 || wobble == 0x17)
-            return end_object_phase(obj);
+            return end_object_phase(G(BattleObject, obj));
 
         call_sub_80E1332_result_sub_80E18F8 res = call_sub_80E1332_sub_80E18F8(
             G(BattleObject, obj)->RelatedObject1Ptr, 0, r2, r3, r4);
@@ -2429,7 +2428,7 @@ static u32 tick_battle_object_phase_sub_80E18F8(u32 obj, u32 r2, u32 r3, u32 r4)
     G(BattleObject, obj)->Timer = remaining;
     if (remaining >= 0)
         return obj;
-    return end_object_phase(obj);
+    return end_object_phase(G(BattleObject, obj));
 }
 
 /* runBattleObjectPhaseTimer_80E18F8(r2, r3, r4, r5 = object) -> r5 */

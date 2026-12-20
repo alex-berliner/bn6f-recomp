@@ -8274,8 +8274,7 @@ typedef struct {
  * when either the 0x140-byte buffer is full (bge) or 0x14 cells have
  * been processed (ble). The output register values and the operands
  * of the final comparison (for flag setup) are returned. */
-static Sub803FC14Out apply_vram_offset(u32 toolkit_ptr_addr, u32 r1_in) {
-    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+static Sub803FC14Out apply_vram_offset(Toolkit *toolkit_ptr, u32 r1_in) {
     Sub803FC14Out out;
     RenderInfo *render_info_ptr = G(RenderInfo, toolkit_ptr->RenderInfoPtr);
     u32 decomp = A_eDecompBuffer2013A00;
@@ -8327,7 +8326,7 @@ static Sub803FC14Out apply_vram_offset(u32 toolkit_ptr_addr, u32 r1_in) {
 }
 
 Next renderInfo_applyScrollDelta_803FC14(void) {
-    Sub803FC14Out out = apply_vram_offset(R10, R1);
+    Sub803FC14Out out = apply_vram_offset(G(Toolkit, R10), R1);
 
     R0 = out.r0;
     R1 = out.r1;

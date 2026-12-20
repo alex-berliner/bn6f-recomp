@@ -58946,40 +58946,39 @@ static u32 bios_divide_riskyHoneyObject_init_80D30F4(u32 numerator, u32 denomina
 
 /* Set up a RiskyHoney attack object: sprite, collision, palette, speed and lifetime.
  * If the sprite/collision setup fails, spawn an effect above it and free the object. */
-static HoneyInitResult risky_honey_init(u32 object_addr, u32 r6, u32 r7, u32 r8) {
-    BattleObject *object = G(BattleObject, object_addr);
+static HoneyInitResult risky_honey_init(BattleObject *object, u32 r6, u32 r7, u32 r8) {
     HoneyInitResult result;
 
-    call_object_setCoordinatesFromPanels_riskyHoneyObject_init_80D30F4(object_addr);
+    call_object_setCoordinatesFromPanels_riskyHoneyObject_init_80D30F4((u32)(uintptr_t)object);
 
-    if (call_battleObject_initSpriteAndCollision_8011504_riskyHoneyObject_init_80D30F4(0x1001031, 0x4050100, object_addr, r6, r7).r0 == 0) {
-        u32 x = LD32(object_addr + oBattleObject_X);
-        u32 y = LD32(object_addr + oBattleObject_Y);
-        u32 z = LD32(object_addr + oBattleObject_Z);
+    if (call_battleObject_initSpriteAndCollision_8011504_riskyHoneyObject_init_80D30F4(0x1001031, 0x4050100, (u32)(uintptr_t)object, r6, r7).r0 == 0) {
+        u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X);
+        u32 y = LD32((u32)(uintptr_t)object + oBattleObject_Y);
+        u32 z = LD32((u32)(uintptr_t)object + oBattleObject_Z);
 
         call_spawn_t1_0x0_EffectObject_riskyHoneyObject_init_80D30F4(x, y, z + HONEY_EFFECT_Z_OFFSET, HONEY_EFFECT_ID);
 
-        call_object_freeMemory_result_riskyHoneyObject_init_80D30F4 freed = call_object_freeMemory_riskyHoneyObject_init_80D30F4(object_addr);
+        call_object_freeMemory_result_riskyHoneyObject_init_80D30F4 freed = call_object_freeMemory_riskyHoneyObject_init_80D30F4((u32)(uintptr_t)object);
         result.r0 = freed.r0;
         result.nzValue = freed.z ? 0 : (freed.n ? 0x80000000u : 1);
         return result;
     }
 
     object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
-    call_object_setCollisionHitEffect_riskyHoneyObject_init_80D30F4(HONEY_HIT_EFFECT, object_addr);
-    call_sprite_setPalette_riskyHoneyObject_init_80D30F4(object->Param1, object_addr);
+    call_object_setCollisionHitEffect_riskyHoneyObject_init_80D30F4(HONEY_HIT_EFFECT, (u32)(uintptr_t)object);
+    call_sprite_setPalette_riskyHoneyObject_init_80D30F4(object->Param1, (u32)(uintptr_t)object);
 
     /* Per-variant data: speed at table[variant], second value three words later */
     u32 tableOffset = object->Param1 * 4;
-    ST32(object_addr + oBattleObject_ExtraVars, LD32(A_byte_80D3164 + tableOffset));
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, LD32(A_byte_80D3164 + tableOffset));
     tableOffset += 0xC;
-    ST32(object_addr + oBattleObject_ExtraVars + 4, LD32(A_byte_80D3164 + tableOffset));
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 4, LD32(A_byte_80D3164 + tableOffset));
 
-    call_object_presentCollisionData_riskyHoneyObject_init_80D30F4(tableOffset, object_addr, r8);
+    call_object_presentCollisionData_riskyHoneyObject_init_80D30F4(tableOffset, (u32)(uintptr_t)object, r8);
 
     /* Fly forward; the timer is the number of frames needed to cover the distance */
-    u32 direction = call_object_getFrontDirection_riskyHoneyObject_init_80D30F4(object_addr).r0;
-    u32 velocity = direction * LD32(object_addr + oBattleObject_ExtraVars);
+    u32 direction = call_object_getFrontDirection_riskyHoneyObject_init_80D30F4((u32)(uintptr_t)object).r0;
+    u32 velocity = direction * LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
     object->XVelocity = velocity;
     object->Timer2 = bios_divide_riskyHoneyObject_init_80D30F4(HONEY_FLIGHT_DISTANCE, velocity);
 
@@ -58993,7 +58992,7 @@ static HoneyInitResult risky_honey_init(u32 object_addr, u32 r6, u32 r7, u32 r8)
 /* riskyHoneyObject_init_80D30F4(r5 = object, r6, r7, r8) */
 Next riskyHoneyObject_init_80D30F4(void) {
     u32 callerR4 = R4;  /* r4 is preserved, but the effect spawn takes it as an argument */
-    HoneyInitResult result = risky_honey_init(R5, R6, R7, R8);
+    HoneyInitResult result = risky_honey_init(G(BattleObject, R5), R6, R7, R8);
     R0 = result.r0;
     R4 = callerR4;
     SET_FLAGS_NZ(result.nzValue);
@@ -59083,11 +59082,10 @@ static u32 run_honey_action(u32 action, u32 handler, u32 collision) { /* registe
     return R1;
 }
 
-static HoneyUpdateResult destroy_honey(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static HoneyUpdateResult destroy_honey(BattleObject *obj) {
     HoneyUpdateResult result;
 
-    call_object_clearCollisionRegion_riskyHoneyObject_update_80D317C(obj_addr);
+    call_object_clearCollisionRegion_riskyHoneyObject_update_80D317C((u32)(uintptr_t)obj);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     result.r0 = CUR_STATE_DESTROY;
@@ -59097,24 +59095,23 @@ static HoneyUpdateResult destroy_honey(u32 obj_addr) {
 
 /* Per-frame update of the RiskyHoney object: handle hits, run the current
  * action (unless time is stopped), then present the collision data. */
-static HoneyUpdateResult update_risky_honey(u32 r4, u32 obj_addr, u32 r7, u32 r8) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    call_object_removeCollisionData_riskyHoneyObject_update_80D317C(r4, obj_addr, r7);
-    call_object_spawnCollisionEffect_riskyHoneyObject_update_80D317C(obj_addr);
+static HoneyUpdateResult update_risky_honey(u32 r4, BattleObject *obj, u32 r7, u32 r8) {
+    call_object_removeCollisionData_riskyHoneyObject_update_80D317C(r4, (u32)(uintptr_t)obj, r7);
+    call_object_spawnCollisionEffect_riskyHoneyObject_update_80D317C((u32)(uintptr_t)obj);
 
     if (call_battle_isBattleOver_riskyHoneyObject_update_80D317C().r0 != 0)
-        return destroy_honey(obj_addr);
-    if (call_object_isCurrentPanelValid_riskyHoneyObject_update_80D317C(obj_addr).r0 == 0)
-        return destroy_honey(obj_addr);
+        return destroy_honey(obj);
+    if (call_object_isCurrentPanelValid_riskyHoneyObject_update_80D317C((u32)(uintptr_t)obj).r0 == 0)
+        return destroy_honey(obj);
 
     CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
     u32 hitFlags = collision->FlagsFromCollision;
     if (hitFlags != 0) {
         if (hitFlags & HONEY_DESTROY_HIT_FLAGS)
-            return destroy_honey(obj_addr);
+            return destroy_honey(obj);
 
         if (hitFlags & HONEY_REACT_HIT_FLAGS) {
-            call_object_clearCollisionRegion_riskyHoneyObject_update_80D317C(obj_addr);
+            call_object_clearCollisionRegion_riskyHoneyObject_update_80D317C((u32)(uintptr_t)obj);
             if (obj->CurAction != HONEY_ACTION_HIT) {
                 obj->CurAction = HONEY_ACTION_HIT;
                 obj->CurPhaseAndPhaseInitialized = 0;
@@ -59131,7 +59128,7 @@ static HoneyUpdateResult update_risky_honey(u32 r4, u32 obj_addr, u32 r7, u32 r8
     }
 
     call_object_presentCollisionData_result_riskyHoneyObject_update_80D317C present =
-        call_object_presentCollisionData_riskyHoneyObject_update_80D317C(r1, obj_addr, r8);
+        call_object_presentCollisionData_riskyHoneyObject_update_80D317C(r1, (u32)(uintptr_t)obj, r8);
 
     HoneyUpdateResult result;
     result.r0 = present.r0;
@@ -59142,7 +59139,7 @@ static HoneyUpdateResult update_risky_honey(u32 r4, u32 obj_addr, u32 r7, u32 r8
 Next riskyHoneyObject_update_80D317C(void) {
     u32 savedR4 = R4;
     u32 savedR7 = R7;
-    HoneyUpdateResult result = update_risky_honey(savedR4, R5, savedR7, R8);
+    HoneyUpdateResult result = update_risky_honey(savedR4, G(BattleObject, R5), savedR7, R8);
     R0 = result.r0;
     R4 = savedR4;
     R7 = savedR7;
@@ -59320,24 +59317,23 @@ static inline call_riskyHoneyObject_update_0x4_0x4_80D3278_result call_riskyHone
 
 /* Look for an actor with collision on the object's panel and remember it, then
  * move on to the next phase and run its update in the same frame. */
-static void risky_honey_find_target(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void risky_honey_find_target(BattleObject *obj) {
     u32 panel_x = obj->PanelX;
     u32 panel_y = obj->PanelY;
     u32 alliance = obj->Alliance;
     u32 target = call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_riskyHoneyObject_update_0x4_0x0_80D325C(panel_x, panel_y, alliance).r0;
 
-    ST32(obj_addr + (oBattleObject_ExtraVars + 8), target);
+    ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8), target);
     obj->Timer2 = BATTLE_OBJ_TIMER2_CHECK_STEP;
     /* phase 4, with its "initialized" byte cleared */
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 
-    call_riskyHoneyObject_update_0x4_0x4_80D3278(obj_addr);
+    call_riskyHoneyObject_update_0x4_0x4_80D3278((u32)(uintptr_t)obj);
 }
 
 /* riskyHoneyObject_update_0x4_0x0_80D325C(r5 = battle object) */
 Next riskyHoneyObject_update_0x4_0x0_80D325C(void) {
-    risky_honey_find_target(R5);
+    risky_honey_find_target(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -59739,8 +59735,7 @@ static inline call_object_incParam3CycleCounter_result call_object_incParam3Cycl
 /* Once the honey has reached the target row in its direction of travel and the
  * cycle counter has run out, turn it toward the counter's column: sweep sideways
  * if the column differs from its own, or bounce back vertically if it matches. */
-static void honey_turn_at_target_row(s32 targetRow, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void honey_turn_at_target_row(s32 targetRow, BattleObject *obj) {
     s32 row = obj->PanelY;
 
     /* Moving up: negate both rows so "not yet there" is the same comparison. */
@@ -59751,7 +59746,7 @@ static void honey_turn_at_target_row(s32 targetRow, u32 obj_addr) {
     if (targetRow > row)
         return;
 
-    call_object_incParam3CycleCounter_result counter = call_object_incParam3CycleCounter(obj_addr);
+    call_object_incParam3CycleCounter_result counter = call_object_incParam3CycleCounter((u32)(uintptr_t)obj);
     if (counter.n == counter.v)    /* signed >= : keep going */
         return;
 
@@ -59762,14 +59757,14 @@ static void honey_turn_at_target_row(s32 targetRow, u32 obj_addr) {
         obj->YVelocity = 0 - obj->YVelocity;
     } else {
         u32 direction = column > panelX ? 1 : -1;
-        obj->XVelocity = LD32(obj_addr + oBattleObject_ExtraVars) * direction;
+        obj->XVelocity = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars) * direction;
         obj->YVelocity = 0;
     }
 }
 
 /* riskyHoneyObject_update_0x0_sub_80D3404(r1 = target row, r5 = battle object) */
 Next riskyHoneyObject_update_0x0_sub_80D3404(void) {
-    honey_turn_at_target_row((s32)R1, R5);
+    honey_turn_at_target_row((s32)R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

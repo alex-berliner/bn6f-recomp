@@ -3079,8 +3079,7 @@ static void call_copy_halfwords(u32 src, u32 dest, u32 count) {
 
 /* Copy display-registers data from the toolkit's cached tables into hardware I/O.
  * Returns the render_info pointer so the adapter can reproduce the ADDS flag. */
-static u32 render_display_registers(u32 tk_addr) {
-    Toolkit *tk = G(Toolkit, tk_addr);
+static u32 render_display_registers(Toolkit *tk) {
     /* RenderInfo holds the cached DISPCNT, BG0CTL, mosaic, etc. */
     RenderInfo *ri = G(RenderInfo, tk->RenderInfoPtr);
 
@@ -3107,7 +3106,7 @@ static u32 render_display_registers(u32 tk_addr) {
 
 /* render_flushDisplayRegisters_800172C(r10 = Toolkit) -> v from (render_info + 4) */
 Next render_flushDisplayRegisters_800172C(void) {
-    u32 ri = render_display_registers(R10);
+    u32 ri = render_display_registers(G(Toolkit, R10));
     SET_FLAGS_ADD(ri, 4);
     RETURN_TO_CALLER();
 }

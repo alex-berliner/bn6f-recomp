@@ -1411,8 +1411,7 @@ static void call_sub_8001172(u32 arg0) {
 /* Fully reset the PET Nav state: heal, reload boosts, clear all "active" flags,
  * reset stats/mood/Beast counter, zero toolkit S2001c04 sub-fields,
  * and adjust story flags depending on EVENT_224 and EVENT_1008. */
-static void reset_pet_navi_setup(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void reset_pet_navi_setup(Toolkit *toolkit) {
     /* Reload stat boosts, then mark PET Nav as no longer active */
     reload_navi_stat_boosts();
     clear_event_flag_sub_8033FDC(0x17, 0x1D); /* EVENT_PET_NAVI_ACTIVE */
@@ -1476,7 +1475,7 @@ static void reset_pet_navi_setup(u32 toolkit_addr) {
 
 /* resetPetNaviSetup_8033FDC(r10 = toolkit ptr) — resets PET Nav and clears related event flags */
 Next resetPetNaviSetup_8033FDC(void) {
-    reset_pet_navi_setup(R10);
+    reset_pet_navi_setup(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

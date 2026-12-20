@@ -9800,34 +9800,31 @@ typedef struct {
 
 /* First step of the attack: play the animation, spawn the honey projectile,
  * raise its flag, and mark the attack as started. */
-static void risky_honey_attack_begin(u32 r2, u32 r3, u32 r5_addr, u32 r7_addr) {
-    BattleObject *r5 = G(BattleObject, r5_addr);
-    AIAttackVars *r7 = G(AIAttackVars, r7_addr);
-    call_object_setAnimation_result_riskyHoneyAttack_init_80EDDA0 anim = call_object_setAnimation_riskyHoneyAttack_init_80EDDA0(0xA, r5_addr);
+static void risky_honey_attack_begin(u32 r2, u32 r3, BattleObject *r5, AIAttackVars *r7) {
+    call_object_setAnimation_result_riskyHoneyAttack_init_80EDDA0 anim = call_object_setAnimation_riskyHoneyAttack_init_80EDDA0(0xA, (u32)(uintptr_t)r5);
 
     /* The AI data pointer is read after the animation call, as in the original. */
     u32 tempAttackPtr = r5->AIDataPtr + oAIData_TempAttackObjectPtr;
-    call_spawn_t1_0x5_tempAttackObject_80B8E30_riskyHoneyAttack_init_80EDDA0(anim.r0, anim.r1, r2, r3, 0x28, r5_addr, tempAttackPtr);
+    call_spawn_t1_0x5_tempAttackObject_80B8E30_riskyHoneyAttack_init_80EDDA0(anim.r0, anim.r1, r2, r3, 0x28, (u32)(uintptr_t)r5, tempAttackPtr);
 
-    call_object_setFlag1_riskyHoneyAttack_init_80EDDA0(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, r5_addr);
-    call_SetAIDataUnk0x48Flag_riskyHoneyAttack_init_80EDDA0(0x200000, r5_addr);   /* literal-pool value 0x200000 */
+    call_object_setFlag1_riskyHoneyAttack_init_80EDDA0(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, (u32)(uintptr_t)r5);
+    call_SetAIDataUnk0x48Flag_riskyHoneyAttack_init_80EDDA0(0x200000, (u32)(uintptr_t)r5);   /* literal-pool value 0x200000 */
 
     r7->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     r7->StepTimer = 1;
 }
 
-static AttackInitResult risky_honey_attack_step(u32 r2, u32 r3, u32 r5, u32 r7_addr) {
-    AIAttackVars *r7 = G(AIAttackVars, r7_addr);
+static AttackInitResult risky_honey_attack_step(u32 r2, u32 r3, BattleObject *r5, AIAttackVars *r7) {
     AttackInitResult res;
 
     if (r7->AttackElement == 0)
-        risky_honey_attack_begin(r2, r3, r5, r7_addr);
+        risky_honey_attack_begin(r2, r3, r5, r7);
 
     /* Count the step timer down by one. */
     u32 timer = r7->StepTimer;
     r7->StepTimer = (u16)(timer - 1);
 
-    res.r7 = r7_addr;
+    res.r7 = (u32)(uintptr_t)r7;
     if (timer != 0) {
         /* Still running. The flags are those of timer - 1, which equal CMP(timer, 1). */
         res.r0 = timer - 1;
@@ -9839,7 +9836,7 @@ static AttackInitResult risky_honey_attack_step(u32 r2, u32 r3, u32 r5, u32 r7_a
     /* Timer ran out: arm the hit element and return 4. The flags the original
      * leaves are N=0 Z=0 C=0 V=0 (MOV #4 sets N and Z; the borrowing subtraction
      * left C and V clear), which CMP(0, 0x80000001) reproduces. */
-    ST16(r7_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
+    ST16((u32)(uintptr_t)r7 + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
     res.r0 = 4;
     res.flag_a = 0;
     res.flag_b = 0x80000001u;
@@ -9850,7 +9847,7 @@ Next riskyHoneyAttack_init_80EDDA0(void) {
     /* The step calls other functions, which leave r4 and r7 changed.
      * Save r4 on entry and restore it, as the original's push/pop does. */
     u32 entry_r4 = R4;
-    AttackInitResult res = risky_honey_attack_step(R2, R3, R5, R7);
+    AttackInitResult res = risky_honey_attack_step(R2, R3, G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = res.r0;
     R4 = entry_r4;
     R7 = res.r7;
@@ -10091,24 +10088,22 @@ static inline call_PlaySoundEffect_result_riskyHoneyAttack_update_sub_80EDE4A ca
 
 /* Spawns the hazard and starts its attack animation. Returns the r1 value the
  * original leaves behind: the reset value it stored before PlaySoundEffect. */
-static u32 riskyHoneyAttack_update(u32 object_addr, u32 attackVars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static u32 riskyHoneyAttack_update(BattleObject *object, AIAttackVars *attackVars) {
     /* Panel the attacker faces, offset by the attacker's own panel column. */
-    u32 frontOffset = call_object_getFrontDirection_riskyHoneyAttack_update_sub_80EDE4A(object_addr).r0;
+    u32 frontOffset = call_object_getFrontDirection_riskyHoneyAttack_update_sub_80EDE4A((u32)(uintptr_t)object).r0;
     u32 column = frontOffset + (u32)object->PanelX;
     u32 row = object->PanelY;
 
     /* Attack parameters for the spawned hazard. */
-    u32 attackBoost2 = LD32(attackVars_addr + oAIAttackVars_AttackBoost2);
-    u32 damage = LD32(attackVars_addr + oAIAttackVars_Damage)
+    u32 attackBoost2 = LD32((u32)(uintptr_t)attackVars + oAIAttackVars_AttackBoost2);
+    u32 damage = LD32((u32)(uintptr_t)attackVars + oAIAttackVars_Damage)
                + (u32)attackVars->AttackBoost;
     u32 initFlag = attackVars->InitFlag;
 
     call_spawnRiskyHoneyObject_80D32FE_result spawn =
         call_spawnRiskyHoneyObject_80D32FE(column, row, initFlag,
                                            RISKY_HONEY_SPAWN_FLAGS,
-                                           attackBoost2, object_addr, damage);
+                                           attackBoost2, (u32)(uintptr_t)object, damage);
 
     /* The spawned object's AI data holds the temp attack object to animate. */
     {
@@ -10130,7 +10125,7 @@ static u32 riskyHoneyAttack_update(u32 object_addr, u32 attackVars_addr) {
 Next riskyHoneyAttack_update_sub_80EDE4A(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    R1 = riskyHoneyAttack_update(R5, R7);
+    R1 = riskyHoneyAttack_update(G(BattleObject, R5), G(AIAttackVars, R7));
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
