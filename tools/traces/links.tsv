@@ -6,3 +6,6 @@ name	frames	save_a	save_b
 link_battle	18900	battles2.end.sav	menus3.end.sav
 link_trade	3700	battles2.end.sav	menus3.end.sav
 link_compare	5100	battles2.end.sav	menus3.end.sav
+link_battle_real	28629	battles2.end.sav	menus3.end.sav
+link_triple	48015	battles2.end.sav	menus3.end.sav
+link_random	28662	battles2.end.sav	menus3.end.sav
