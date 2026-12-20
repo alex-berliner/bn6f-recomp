@@ -15946,31 +15946,30 @@ static inline call_object_spawnEffect0AndFreeSelf_result call_object_spawnEffect
  * landed (Z == 0) it is handed to object_spawnEffect0AndFreeSelf.
  * Returns the object pointer as the original leaves r5: unchanged, or whatever the
  * spawn call left in r5. */
-static u32 fall_to_ground_and_free_self(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 fall_to_ground_and_free_self(BattleObject *object) {
     u32 vel_x = object->XVelocity;
     u32 vel_y = object->YVelocity;
     u32 vel_z = object->ZVelocity;
 
-    u32 pos_x = LD32(object_addr + 0x34) + vel_x;
-    u32 pos_y = LD32(object_addr + 0x38) + vel_y;
-    u32 pos_z = LD32(object_addr + 0x3C) + vel_z;
+    u32 pos_x = LD32((u32)(uintptr_t)object + 0x34) + vel_x;
+    u32 pos_y = LD32((u32)(uintptr_t)object + 0x38) + vel_y;
+    u32 pos_z = LD32((u32)(uintptr_t)object + 0x3C) + vel_z;
     if ((s32)pos_z < 0)             /* don't sink below the ground */
         pos_z = 0;
 
-    ST32(object_addr + 0x34, pos_x);
-    ST32(object_addr + 0x38, pos_y);
-    ST32(object_addr + 0x3C, pos_z);
+    ST32((u32)(uintptr_t)object + 0x34, pos_x);
+    ST32((u32)(uintptr_t)object + 0x38, pos_y);
+    ST32((u32)(uintptr_t)object + 0x3C, pos_z);
     object->ZVelocity = vel_z + FALL_GRAVITY_Z;
 
-    if (LD32(object_addr + oBattleObject_Z) != 0)   /* still in the air */
-        return object_addr;
+    if (LD32((u32)(uintptr_t)object + oBattleObject_Z) != 0)   /* still in the air */
+        return (u32)(uintptr_t)object;
 
-    return call_object_spawnEffect0AndFreeSelf(object_addr).r5;
+    return call_object_spawnEffect0AndFreeSelf((u32)(uintptr_t)object).r5;
 }
 
 Next object_fallToGroundAndFreeSelf(void) {
-    R5 = fall_to_ground_and_free_self(R5);
+    R5 = fall_to_ground_and_free_self(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -20151,8 +20150,7 @@ typedef struct {
               * the object through it */
 } RunEndResult;
 
-static RunEndResult find_matching_panel_run_end(u32 battle_object_addr, u32 search_arg) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static RunEndResult find_matching_panel_run_end(BattleObject *battle_object, u32 search_arg) {
     /* Two 8-byte rows of search keys, one per alliance. */
     u32 alliance = battle_object->Alliance;
     u32 dir_flip = battle_object->DirectionFlip;
@@ -20209,7 +20207,7 @@ static RunEndResult find_matching_panel_run_end(u32 battle_object_addr, u32 sear
 /* Thin adapter. r4 is restored to its entry value, as the original's pop does. */
 Next object_findMatchingPanelRunEnd(void) {
     u32 saved_r4 = R4;
-    RunEndResult res = find_matching_panel_run_end(R5, R1);
+    RunEndResult res = find_matching_panel_run_end(G(BattleObject, R5), R1);
     R0 = res.r0;
     R1 = res.r1;
     R3 = res.r3;
@@ -20683,11 +20681,10 @@ Next battle_introAnimPhaseHandler(void) {
 /* Destroy a battle object whose ExtraVars target pointer is null.
  * The target pointer is read from the ExtraVars+0xC slot, then the value it points to is checked.
  * If that value is 0, the object's state is set to CUR_STATE_DESTROY. */
-static void object_destroy_if_extra_var_target_null(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static void object_destroy_if_extra_var_target_null(BattleObject *battle_object) {
     /* Offset of the target pointer inside the ExtraVars block (no named field exists for it) */
     const u32 target_ptr_offset = 0xC;
-    u32 target_ptr = LD32(battle_object_addr + oBattleObject_ExtraVars + target_ptr_offset);
+    u32 target_ptr = LD32((u32)(uintptr_t)battle_object + oBattleObject_ExtraVars + target_ptr_offset);
     u32 target_value = LD32(target_ptr);
     if (target_value == 0)
         battle_object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
@@ -20695,7 +20692,7 @@ static void object_destroy_if_extra_var_target_null(u32 battle_object_addr) {
 
 /* object_destroyIfExtraVarTargetNull(r5 = battle object) -> nothing; returns via lr */
 Next object_destroyIfExtraVarTargetNull(void) {
-    object_destroy_if_extra_var_target_null(R5);
+    object_destroy_if_extra_var_target_null(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

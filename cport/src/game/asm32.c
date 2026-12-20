@@ -6552,21 +6552,20 @@ static inline call_battle_hoverBobObjectUpdate_result call_battle_hoverBobObject
 
 /* If the object collided with something that matches the mask above, clear its
  * collision region. Then run the usual hover-bob update in every case. */
-static void clear_region_if_collided(u32 object_addr, u32 r7, u32 r8) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void clear_region_if_collided(BattleObject *object, u32 r7, u32 r8) {
     CollisionData *collisionData = G(CollisionData, object->CollisionDataPtr);
     u32 hitFlags = collisionData->FlagsFromCollision;
 
     if (hitFlags & REGION_CLEARING_COLLISION_FLAGS)
-        call_object_clearCollisionRegion_object_clearRegionIfCollided(object_addr);
+        call_object_clearCollisionRegion_object_clearRegionIfCollided((u32)(uintptr_t)object);
 
     /* Its registers and flags are also what this function hands back. */
-    call_battle_hoverBobObjectUpdate(object_addr, r7, r8);
+    call_battle_hoverBobObjectUpdate((u32)(uintptr_t)object, r7, r8);
 }
 
 /* object_clearRegionIfCollided(r5 = battle object, r7, r8 passed to the hover-bob update) */
 Next object_clearRegionIfCollided(void) {
-    clear_region_if_collided(R5, R7, R8);
+    clear_region_if_collided(G(BattleObject, R5), R7, R8);
     RETURN_TO_CALLER();
 }
 

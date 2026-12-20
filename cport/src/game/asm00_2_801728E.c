@@ -2719,9 +2719,7 @@ typedef struct {
 
 /* Claim a free collision data slot, clear it, mark it active and attach it
  * to the battle object. */
-static CollisionAlloc create_collision_data(u32 object_addr, u32 toolkit_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit) {
     u32 data = toolkit->CollisionDataPtr;
     u32 active = eActiveCollisionDataBitfield;
     u32 slot_bit = COLLISION_FIRST_SLOT_BIT;
@@ -2753,7 +2751,7 @@ static CollisionAlloc create_collision_data(u32 object_addr, u32 toolkit_addr) {
 
 /* object_createCollisionData(r5 = battle object, r10 = toolkit) -> r0 = collision data or 0 */
 Next object_createCollisionData(void) {
-    CollisionAlloc result = create_collision_data(R5, R10);
+    CollisionAlloc result = create_collision_data(G(BattleObject, R5), G(Toolkit, R10));
     R0 = result.data;
     R1 = result.r1;
     R2 = result.active;
@@ -3621,8 +3619,7 @@ typedef struct {
     u32 flags;
 } ObjectFlagsResult;
 
-static ObjectFlagsResult clear_object_flags(u32 clear_mask, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object) {
     CollisionData *collision_data = G(CollisionData, object->CollisionDataPtr);
     u32 flags = collision_data->ObjectFlags1 & ~clear_mask;
     collision_data->ObjectFlags1 = flags;
@@ -3631,7 +3628,7 @@ static ObjectFlagsResult clear_object_flags(u32 clear_mask, u32 object_addr) {
 
 /* object_clearFlag(r0 = clear mask, r5 = object) -> r1 = collision data, r2 = new flags, N/Z from r2 */
 Next object_clearFlag(void) {
-    ObjectFlagsResult result = clear_object_flags(R0, R5);
+    ObjectFlagsResult result = clear_object_flags(R0, G(BattleObject, R5));
     R1 = result.collision_data;
     R2 = result.flags;
     SET_FLAGS_NZ(R2);
@@ -3690,8 +3687,7 @@ typedef struct {
     u32 flags;
 } FlagUpdate;
 
-static FlagUpdate clear_object_flags2(u32 clearMask, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object) {
     FlagUpdate result;
     /* Clear the bits in the object's collision-data flag word and write it back */
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
@@ -3704,7 +3700,7 @@ static FlagUpdate clear_object_flags2(u32 clearMask, u32 object_addr) {
 }
 
 Next object_clearFlag2(void) {
-    FlagUpdate update = clear_object_flags2(R0, R5);
+    FlagUpdate update = clear_object_flags2(R0, G(BattleObject, R5));
     R1 = update.collisionData;
     R2 = update.flags;
     SET_FLAGS_NZ(R2);

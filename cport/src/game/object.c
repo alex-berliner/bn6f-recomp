@@ -448,8 +448,7 @@ static u32 alliance_entry_ptr(u32 alliance) {
 /* First visit: set alliance to state 2, then if the opposing alliance is in state 0 or 3,
  * clear the chip-display flag, dispatch the event, look up chip damage, and write the
  * chip-name banner. Finally mark PhaseInitialized so this runs only once per battle object. */
-static void draw_chip_name(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void draw_chip_name(BattleObject *obj) {
     alliance_set_state(obj->Alliance, 2);
 
     u32 opp_state = alliance_phase_query(obj->Alliance ^ 1);
@@ -480,8 +479,7 @@ static void draw_chip_name(u32 obj_addr) {
 
 /* Already initialized: if cross-net not ready, check alliance readiness and
  * advance CurAction by 4 or 8 depending on whether the opposing slot is idle. */
-static void advance_chip_name_phase(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void advance_chip_name_phase(BattleObject *obj) {
     if (cross_net_ready() != 0)
         return;
 
@@ -508,18 +506,17 @@ static void advance_chip_name_phase(u32 obj_addr) {
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-static void chip_name_dispatch(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void chip_name_dispatch(BattleObject *obj) {
     if (obj->PhaseInitialized == 0)
-        draw_chip_name(obj_addr);
+        draw_chip_name(obj);
     else
-        advance_chip_name_phase(obj_addr);
+        advance_chip_name_phase(obj);
 }
 
 /* register form: the function has no meaningful return value; all register outputs
  * come from the GUEST_CALLs inside the helpers above. */
 Next object_drawChipName(void) {
-    chip_name_dispatch(R5);
+    chip_name_dispatch(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2421,8 +2418,7 @@ typedef struct {
 } CrackPanelResult;
 
 /* Store the panel's new flags and type, then play the cracking sound. */
-static CrackPanelResult set_damaged_panel(u32 panel_addr, u32 flags, u32 type) {
-    PanelData *panel = G(PanelData, panel_addr);
+static CrackPanelResult set_damaged_panel(PanelData *panel, u32 flags, u32 type) {
     panel->Flags = flags;
     panel->Type = type;
     panel->Animation = type;
@@ -2447,14 +2443,14 @@ static CrackPanelResult crack_panel(u32 x, u32 y) {
 
     if (!(flags & PANEL_FLAG_CRACKED)) {
         u32 cracked = ((flags | PANEL_FLAG_CRACKED) & ~PANEL_FLAGS_CRACK_CLEAR) + PANEL_TYPE_CRACKED;
-        return set_damaged_panel(panel, cracked, PANEL_TYPE_CRACKED);
+        return set_damaged_panel(G(PanelData, panel), cracked, PANEL_TYPE_CRACKED);
     }
 
     if (flags & PANEL_FLAGS_OCCUPIED)
         return (CrackPanelResult){ 0, flags, PANEL_FLAGS_OCCUPIED };
 
     u32 broken = (flags & ~PANEL_FLAGS_BREAK_CLEAR) + PANEL_TYPE_BROKEN;
-    return set_damaged_panel(panel, broken, PANEL_TYPE_BROKEN);
+    return set_damaged_panel(G(PanelData, panel), broken, PANEL_TYPE_BROKEN);
 }
 
 /* object_crackPanel(r0 = panel x, r1 = panel y) -> r0 = changed */
@@ -2504,8 +2500,7 @@ typedef struct {
 
 /* Store the panel's new flags and type, then play the cracking sound.
  * The new flags and type are what remain in r1 and r2 afterwards. */
-static CrackPanelResult_object_crackPanelDup1 change_panel(u32 panel_addr, u32 flags, u32 type) {
-    PanelData *panel = G(PanelData, panel_addr);
+static CrackPanelResult_object_crackPanelDup1 change_panel(PanelData *panel, u32 flags, u32 type) {
     panel->Flags = flags;
     panel->Type = type;
     panel->Animation = type;
@@ -2528,14 +2523,14 @@ static CrackPanelResult_object_crackPanelDup1 crack_panel_object_crackPanelDup1(
 
     if (!(flags & PANEL_FLAG_CRACKED_object_crackPanelDup1)) {
         u32 crackedFlags = ((flags | PANEL_FLAG_CRACKED_object_crackPanelDup1) & ~PANEL_CRACK_CLEAR_object_crackPanelDup1) + PANEL_TYPE_CRACKED_object_crackPanelDup1;
-        return change_panel(panel, crackedFlags, PANEL_TYPE_CRACKED_object_crackPanelDup1);
+        return change_panel(G(PanelData, panel), crackedFlags, PANEL_TYPE_CRACKED_object_crackPanelDup1);
     }
 
     if (flags & PANEL_FLAGS_OCCUPIED_object_crackPanelDup1)
         return (CrackPanelResult_object_crackPanelDup1){ 0, flags, PANEL_FLAGS_OCCUPIED_object_crackPanelDup1 };
 
     u32 brokenFlags = (flags & ~PANEL_BREAK_CLEAR_object_crackPanelDup1) + PANEL_TYPE_BROKEN_object_crackPanelDup1;
-    return change_panel(panel, brokenFlags, PANEL_TYPE_BROKEN_object_crackPanelDup1);
+    return change_panel(G(PanelData, panel), brokenFlags, PANEL_TYPE_BROKEN_object_crackPanelDup1);
 }
 
 /* object_crackPanelDup1(r0 = panel x, r1 = panel y) -> r0 = 1 if the panel changed, else 0 */

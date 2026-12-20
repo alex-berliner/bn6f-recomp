@@ -4728,8 +4728,7 @@ static void operands_for_carry_overflow_object_fallIfPanelBrokenPhase(bool carry
 /* Battle object phase for "the panel under me may be broken": on the first frame, play the
  * animation and sound and start a short timer. When it expires, check the panel and pick
  * the next action. r1 is returned unchanged while the timer is still running. */
-static FallPhaseResult fall_if_panel_broken_phase(u32 obj_addr, u32 r1, u32 r2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static FallPhaseResult fall_if_panel_broken_phase(BattleObject *obj, u32 r1, u32 r2) {
     FallPhaseResult result;
 
     if (obj->CurPhase == 0) {
@@ -4779,7 +4778,7 @@ static FallPhaseResult fall_if_panel_broken_phase(u32 obj_addr, u32 r1, u32 r2) 
 
 /* object_fallIfPanelBrokenPhase(r5 = battle object, r2 = passed to the sound call) */
 Next object_fallIfPanelBrokenPhase(void) {
-    FallPhaseResult result = fall_if_panel_broken_phase(R5, R1, R2);
+    FallPhaseResult result = fall_if_panel_broken_phase(G(BattleObject, R5), R1, R2);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
@@ -9045,17 +9044,16 @@ static inline call_object_freeMemory_result_object_clearExtraAndFree call_object
 
 /* Clear the first byte of the object's extra variables, then free the object.
  * The registers and flags left behind are those of object_freeMemory. */
-static void clear_extra_and_free_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 extra_vars = LD32(object_addr + oBattleObject_ExtraVars);
+static void clear_extra_and_free_object(BattleObject *object) {
+    u32 extra_vars = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
 
     ST8(extra_vars, 0);
-    call_object_freeMemory_object_clearExtraAndFree(object_addr);
+    call_object_freeMemory_object_clearExtraAndFree((u32)(uintptr_t)object);
 }
 
 /* object_clearExtraAndFree(r5 = battle object) */
 Next object_clearExtraAndFree(void) {
-    clear_extra_and_free_object(R5);
+    clear_extra_and_free_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12580,8 +12578,7 @@ typedef struct {
 
 /* Scan the four columns listed for the object's alliance (all three rows) and record
  * every panel that passes both checks in the object's list at OFFSET_LIST. */
-static OpenPanelList collect_open_panels(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static OpenPanelList collect_open_panels(BattleObject *object) {
     OpenPanelList list;
     list.count = 0;
 
@@ -12602,7 +12599,7 @@ static OpenPanelList collect_open_panels(u32 object_addr) {
                 continue;
 
             list.r1 = OFFSET_LIST + list.count;
-            ST8(object_addr + list.r1, x | (y << 4));
+            ST8((u32)(uintptr_t)object + list.r1, x | (y << 4));
             list.count++;
         }
     }
@@ -12611,7 +12608,7 @@ static OpenPanelList collect_open_panels(u32 object_addr) {
 
 /* object_collectOpenPanelOffsets(r5 = battle object) -> r0 = number of panels listed */
 Next object_collectOpenPanelOffsets(void) {
-    OpenPanelList list = collect_open_panels(R5);
+    OpenPanelList list = collect_open_panels(G(BattleObject, R5));
     R0 = list.count;
     R1 = list.r1;
     SET_FLAGS_ADD(list.count, 0); /* the closing `mov r0, r7` clears C and V */
@@ -34824,19 +34821,18 @@ static inline call_object_freeMemory_result_object_clearExtraFlagAndFree call_ob
 
 /* Despawn a battle object: if it has an extra-variables block, clear the flag
  * in its first byte, then release the object's memory slot. */
-static void clear_extra_flag_and_free(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 extra_vars = LD32(object_addr + oBattleObject_ExtraVars);
+static void clear_extra_flag_and_free(BattleObject *object) {
+    u32 extra_vars = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
 
     if (extra_vars != 0)
         ST8(extra_vars, 0);
 
-    call_object_freeMemory_object_clearExtraFlagAndFree(object_addr);
+    call_object_freeMemory_object_clearExtraFlagAndFree((u32)(uintptr_t)object);
 }
 
 /* object_clearExtraFlagAndFree(r5 = battle object) */
 Next object_clearExtraFlagAndFree(void) {
-    clear_extra_flag_and_free(R5);
+    clear_extra_flag_and_free(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -42076,15 +42072,14 @@ typedef struct {
  * by the list of candidates.
  * Returns panel (0, 0) if no candidate is in front. If the initial panel list is
  * empty, returns x = 0 and y = whatever the list function left in r1. */
-static FrontTargetPanel find_nearest_front_panel_target(u32 obj_addr, u32 frame) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static FrontTargetPanel find_nearest_front_panel_target(BattleObject *obj, u32 frame) {
     u32 panels = frame;
     u32 candidates = frame + FRONT_TARGET_CANDIDATES;
 
     /* Collect the panels matching this alliance's target flags. */
     u32 targetFlags = LD32(A_off_80C0D90 + (u32)obj->Alliance * 4);
     call_object_getPanelsExceptCurrentFiltered_result_object_findNearestFrontPanelTarget list =
-        call_object_getPanelsExceptCurrentFiltered_object_findNearestFrontPanelTarget(targetFlags, 0, obj_addr, panels);
+        call_object_getPanelsExceptCurrentFiltered_object_findNearestFrontPanelTarget(targetFlags, 0, (u32)(uintptr_t)obj, panels);
 
     FrontTargetPanel best = { 0, 0 };
     s32 panelCount = list.r0;
@@ -42108,7 +42103,7 @@ static FrontTargetPanel find_nearest_front_panel_target(u32 obj_addr, u32 frame)
 
         if (inFront) {
             /* Step one panel back from the target, towards the object. */
-            u32 standX = x - call_object_getFrontDirection_object_findNearestFrontPanelTarget(obj_addr).r0;
+            u32 standX = x - call_object_getFrontDirection_object_findNearestFrontPanelTarget((u32)(uintptr_t)obj).r0;
 
             BattleObject *related = G(BattleObject, obj->RelatedObject1Ptr);
             u32 relatedX = related->PanelX;
@@ -42162,7 +42157,7 @@ Next object_findNearestFrontPanelTarget(void) {
      * restores before returning */
     u32 savedR7 = R7;
     SP -= FRONT_TARGET_FRAME_SIZE;
-    FrontTargetPanel target = find_nearest_front_panel_target(R5, SP);
+    FrontTargetPanel target = find_nearest_front_panel_target(G(BattleObject, R5), SP);
     SP += FRONT_TARGET_FRAME_SIZE;
     R7 = savedR7;
     R0 = target.x;
@@ -45257,17 +45252,16 @@ static inline call_object_freeMemory_result_object_despawnFree call_object_freeM
 
 /* Despawn a battle object: clear the first byte of its ExtraVars block,
  * then release the object's slot. */
-static void despawn_and_free_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 extraVars = LD32(object_addr + oBattleObject_ExtraVars);
+static void despawn_and_free_object(BattleObject *object) {
+    u32 extraVars = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
 
     ST8(extraVars, 0);
-    call_object_freeMemory_object_despawnFree(object_addr);   /* its registers and flags are this function's results */
+    call_object_freeMemory_object_despawnFree((u32)(uintptr_t)object);   /* its registers and flags are this function's results */
 }
 
 /* object_despawnFree(r5 = battle object) */
 Next object_despawnFree(void) {
-    despawn_and_free_object(R5);
+    despawn_and_free_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
