@@ -1234,8 +1234,7 @@ typedef struct {
     u32 table_base; /* r1: base address of the alliance team table */
 } AllianceTeamLookup;
 
-static AllianceTeamLookup lookup_alliance_team(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static AllianceTeamLookup lookup_alliance_team(BattleObject *battle_object) {
     AllianceTeamLookup result;
     u8 alliance = battle_object->Alliance;
 
@@ -1246,7 +1245,7 @@ static AllianceTeamLookup lookup_alliance_team(u32 battle_object_addr) {
 }
 
 Next battle_getObjectAllianceTeam_800F49E(void) {
-    AllianceTeamLookup lookup = lookup_alliance_team(R5);
+    AllianceTeamLookup lookup = lookup_alliance_team(G(BattleObject, R5));
 
     R0 = lookup.team;
     R1 = lookup.table_base;
@@ -3577,8 +3576,7 @@ typedef struct {
 
 /* Maps the AI difficulty byte to a tier 0..2. Returns the version byte as the
  * tier when the AI data version is not 4 (the original does the same). */
-static AiTierResult get_ai_difficulty_tier(u32 battleObject_addr, u32 entryR2) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 entryR2) {
     AiTierResult res;
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     u32 version = aiData->Version_16;
@@ -3611,7 +3609,7 @@ static AiTierResult get_ai_difficulty_tier(u32 battleObject_addr, u32 entryR2) {
 
 /* battle_getAiDifficultyTier_800FE36(r5 = battle object, lr) -> r0, r1, r2, flags */
 Next battle_getAiDifficultyTier_800FE36(void) {
-    AiTierResult res = get_ai_difficulty_tier(R5, R2);
+    AiTierResult res = get_ai_difficulty_tier(G(BattleObject, R5), R2);
     R0 = res.tier;
     R1 = res.aiData;
     R2 = res.r2;
@@ -5167,8 +5165,7 @@ typedef struct {
     u32 flags_rhs;
 } FindPlayerResult;
 
-static FindPlayerResult find_player_actor(u32 alliance, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit) {
     FindPlayerResult res;
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 slot = (uintptr_t)battle_state + alliance * 0x10 + oBattleState_BattleActors;
@@ -5197,7 +5194,7 @@ static FindPlayerResult find_player_actor(u32 alliance, u32 toolkit_addr) {
 /* battle_findPlayer(r0 = alliance, r10 = toolkit) -> r0 = actor or NULL.
  * Sets C and V as the original does on each exit path. */
 Next battle_findPlayer(void) {
-    FindPlayerResult found = find_player_actor(R0, R10);
+    FindPlayerResult found = find_player_actor(R0, G(Toolkit, R10));
     R0 = found.actor;
     SET_FLAGS_CMP(found.flags_lhs, found.flags_rhs);
     RETURN_TO_CALLER();

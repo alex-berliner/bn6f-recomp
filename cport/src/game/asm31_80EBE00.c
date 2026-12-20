@@ -5477,15 +5477,14 @@ static u32 count_filtered_panels_in_column(u32 column, u32 filter_r2, u32 filter
 
 /* Walk the columns in front of a battle object, nearest first, and stop at the
  * first one holding a panel that passes the alliance-dependent filter. */
-static PanelColumnSearch find_filtered_panel_column_ahead(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 step = call_object_getFrontDirection_battle_findFilteredPanelCountAhead(object_addr).r0;
+static PanelColumnSearch find_filtered_panel_column_ahead(BattleObject *object) {
+    u32 step = call_object_getFrontDirection_battle_findFilteredPanelCountAhead((u32)(uintptr_t)object).r0;
     u32 column = object->PanelX + step;
     PanelColumnSearch result;
 
     while (column != 0 && (s32)column < FIELD_LAST_COLUMN + 1) {
         call_GetAllianceDependentPanelParamArgs_result_battle_findFilteredPanelCountAhead filter =
-            call_GetAllianceDependentPanelParamArgs_battle_findFilteredPanelCountAhead(A_byte_80ED080, object_addr);
+            call_GetAllianceDependentPanelParamArgs_battle_findFilteredPanelCountAhead(A_byte_80ED080, (u32)(uintptr_t)object);
 
         if (count_filtered_panels_in_column(column, filter.r2, filter.r3) != 0) {
             result.column = column;
@@ -5503,7 +5502,7 @@ static PanelColumnSearch find_filtered_panel_column_ahead(u32 object_addr) {
 
 /* battle_findFilteredPanelCountAhead(r5 = battle object) -> r0 = column, r1 = found */
 Next battle_findFilteredPanelCountAhead(void) {
-    PanelColumnSearch result = find_filtered_panel_column_ahead(R5);
+    PanelColumnSearch result = find_filtered_panel_column_ahead(G(BattleObject, R5));
     R0 = result.column;
     R1 = result.found;
     RETURN_TO_CALLER();
@@ -66448,8 +66447,7 @@ static void call_ai_routine_sub_80FADD0(u32 script_offset, u32 routine, u32 ai_s
 
 /* Run the AI routine selected by the battle object's script id.
  * The object itself stays in r5 for the routine. */
-static void run_enemy_ai(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static void run_enemy_ai(BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     AIState *ai_state = G(AIState, (u32)(uintptr_t)ai_data + AI_DATA_STATE_BLOCK);
     u32 ai_work = (u32)(uintptr_t)ai_data + AI_DATA_WORK_BLOCK;
@@ -66463,7 +66461,7 @@ static void run_enemy_ai(u32 battle_object_addr) {
 
 /* battle_dispatchEnemyAiThink_80FADD0(r5 = battle object); outputs are whatever the AI routine leaves behind */
 Next battle_dispatchEnemyAiThink_80FADD0(void) {
-    run_enemy_ai(R5);
+    run_enemy_ai(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -70039,12 +70037,11 @@ typedef struct {
 
 /* Wrap up a battle object's attack: reset its collision to the idle setup,
  * restore its facing, release the panel it had reserved and clear ExtraVars+4. */
-static finish_attack_result finish_attack_battle_finishAttack(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_clearFlag_battle_finishAttack(0x40, object_addr);
-    call_battle_statusListClaimSlot_801DC7C_battle_finishAttack(0, 0, object_addr);
-    call_object_updateCollisionData_battle_finishAttack(1, 2, 3, object_addr);
-    call_object_setCollisionRegion_battle_finishAttack(1, object_addr);
+static finish_attack_result finish_attack_battle_finishAttack(BattleObject *object) {
+    call_object_clearFlag_battle_finishAttack(0x40, (u32)(uintptr_t)object);
+    call_battle_statusListClaimSlot_801DC7C_battle_finishAttack(0, 0, (u32)(uintptr_t)object);
+    call_object_updateCollisionData_battle_finishAttack(1, 2, 3, (u32)(uintptr_t)object);
+    call_object_setCollisionRegion_battle_finishAttack(1, (u32)(uintptr_t)object);
 
     /* The low halfword of the damage word becomes the self damage, and its
      * low byte also goes into the counter disabler field. */
@@ -70053,20 +70050,20 @@ static finish_attack_result finish_attack_battle_finishAttack(u32 object_addr) {
     collision->SelfDamage = (u16)damage;
     collision->StaminaDamageCounterDisabler = (u8)damage;
 
-    u32 flip = call_object_getFlip_battle_finishAttack(object_addr).r0;
-    call_sprite_setFlip_battle_finishAttack(flip, object_addr);
+    u32 flip = call_object_getFlip_battle_finishAttack((u32)(uintptr_t)object).r0;
+    call_sprite_setFlip_battle_finishAttack(flip, (u32)(uintptr_t)object);
 
     AIAttackVars *attack_vars = G(AIAttackVars, object->AIDataPtr + AI_ATTACK_VARS_OFFSET_battle_finishAttack);
     u32 panel_x = attack_vars->TargetPanelX;
     u32 panel_y = attack_vars->TargetPanelY;
     call_object_removePanelReserve_result_battle_finishAttack released =
-        call_object_removePanelReserve_battle_finishAttack(panel_x, panel_y, object_addr);
+        call_object_removePanelReserve_battle_finishAttack(panel_x, panel_y, (u32)(uintptr_t)object);
 
     finish_attack_result result;
     result.r1 = released.r1;
-    result.extra_var = LD32(object_addr + (oBattleObject_ExtraVars + 4));
+    result.extra_var = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4));
     if (result.extra_var != 0) {
-        ST32(object_addr + (oBattleObject_ExtraVars + 4), 0);
+        ST32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4), 0);
         result.r1 = 0;
     }
     return result;
@@ -70074,7 +70071,7 @@ static finish_attack_result finish_attack_battle_finishAttack(u32 object_addr) {
 
 /* battle_finishAttack(r5 = battle object) */
 Next battle_finishAttack(void) {
-    finish_attack_result result = finish_attack_battle_finishAttack(R5);
+    finish_attack_result result = finish_attack_battle_finishAttack(G(BattleObject, R5));
     R0 = result.extra_var;
     R1 = result.r1;
     SET_FLAGS_NZ(0);   /* both paths end with a zero result (tst of 0, or mov #0) */
@@ -123598,15 +123595,13 @@ static inline call_battle_checkTargetAheadInRow_result call_battle_checkTargetAh
     return (call_battle_checkTargetAheadInRow_result){ R0, R1, R3 };
 }
 
-static void step_front_projectile(u32 attacker_addr, u32 attackVars_addr, u32 soundArg) {
-    BattleObject *attacker = G(BattleObject, attacker_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void step_front_projectile(BattleObject *attacker, AIAttackVars *attackVars, u32 soundArg) {
     if (attackVars->AttackElement == 0) {
         /* Start the attack animation and show the effect on the front panel. */
         attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
         attacker->CurAnim = 0xC;
         call_PlaySoundEffect_battle_attackStepSpawnFrontProjectile(0x1C5, soundArg);
-        call_battle_spawnEffectAtFrontPanel_battle_attackStepSpawnFrontProjectile(0, attacker_addr);
+        call_battle_spawnEffectAtFrontPanel_battle_attackStepSpawnFrontProjectile(0, (u32)(uintptr_t)attacker);
         attackVars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
         return;
     }
@@ -123616,17 +123611,17 @@ static void step_front_projectile(u32 attacker_addr, u32 attackVars_addr, u32 so
 
     if (timer == 17) {
         /* Create the hit region and remember whether a target is ahead. */
-        call_battle_spawnFrontPanelHitRegion_8108E98(attacker_addr, attackVars_addr);
-        u32 targetAhead = call_battle_checkTargetAheadInRow(attacker_addr, attackVars_addr).r0;
+        call_battle_spawnFrontPanelHitRegion_8108E98((u32)(uintptr_t)attacker, (u32)(uintptr_t)attackVars);
+        u32 targetAhead = call_battle_checkTargetAheadInRow((u32)(uintptr_t)attacker, (u32)(uintptr_t)attackVars).r0;
         attackVars->SubStepIndex = targetAhead;
     } else if (timer <= 0) {
         bool targetAhead = attackVars->SubStepIndex != 0;
-        ST16(attackVars_addr + oAIAttackVars_HitElement, targetAhead ? 20 : 40);
+        ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, targetAhead ? 20 : 40);
     }
 }
 
 Next battle_attackStepSpawnFrontProjectile(void) {
-    step_front_projectile(R5, R7, R2);
+    step_front_projectile(G(BattleObject, R5), G(AIAttackVars, R7), R2);
     RETURN_TO_CALLER();
 }
 
@@ -124656,10 +124651,8 @@ typedef struct {
 } TargetAheadResult_battle_checkTargetAheadInRow;
 
 /* Check whether the target is one or two panels ahead in the same row. */
-static TargetAheadResult_battle_checkTargetAheadInRow check_target_ahead_in_row(u32 attacker_addr, u32 attackVars_addr) {
-    BattleObject *attacker = G(BattleObject, attacker_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    u32 direction = call_object_getFrontDirection_battle_checkTargetAheadInRow(attacker_addr).r0;
+static TargetAheadResult_battle_checkTargetAheadInRow check_target_ahead_in_row(BattleObject *attacker, AIAttackVars *attackVars) {
+    u32 direction = call_object_getFrontDirection_battle_checkTargetAheadInRow((u32)(uintptr_t)attacker).r0;
     u32 target = attackVars->TargetObjectPtr;
     u32 targetX = LD8(target + 0x12);
     u32 targetY = LD8(target + 0x13);
@@ -124674,7 +124667,7 @@ static TargetAheadResult_battle_checkTargetAheadInRow check_target_ahead_in_row(
 }
 
 Next battle_checkTargetAheadInRow(void) {
-    TargetAheadResult_battle_checkTargetAheadInRow result = check_target_ahead_in_row(R5, R7);
+    TargetAheadResult_battle_checkTargetAheadInRow result = check_target_ahead_in_row(G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = result.inRange;
     R1 = result.targetY;
     R3 = result.attackerY;
@@ -127851,15 +127844,14 @@ typedef struct {
     u32 y;
 } ApproachPanel;
 
-static ApproachPanel find_approach_panel_toward_enemy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static ApproachPanel find_approach_panel_toward_enemy(BattleObject *object) {
     ApproachPanel result;
 
     /* Closest enemy belongs to the opposite alliance. The callee may change r5,
      * so later reads use the r5 it returns. */
     u32 enemy_alliance_flag = object->Alliance ^ 1;
     call_battleObject_findClosestEnemyBattleObject_80103F8_result enemy =
-        call_battleObject_findClosestEnemyBattleObject_80103F8(enemy_alliance_flag, object_addr);
+        call_battleObject_findClosestEnemyBattleObject_80103F8(enemy_alliance_flag, (u32)(uintptr_t)object);
     u32 enemy_row = LD8(enemy.r0 + 0x13);
     u32 obj = enemy.r5;
     u32 own_row = G(BattleObject, obj)->PanelY;
@@ -127901,7 +127893,7 @@ static ApproachPanel find_approach_panel_toward_enemy(u32 object_addr) {
 /* The original's push/pop of r4/r6/lr is not reproduced; those registers are left as the
  * callees leave them, matching the register contract. */
 Next battle_findApproachPanelTowardEnemy(void) {
-    ApproachPanel panel = find_approach_panel_toward_enemy(R5);
+    ApproachPanel panel = find_approach_panel_toward_enemy(G(BattleObject, R5));
     R0 = panel.x;
     R1 = panel.y;
     RETURN_TO_CALLER();

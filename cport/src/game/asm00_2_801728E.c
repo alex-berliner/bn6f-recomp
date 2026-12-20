@@ -4765,8 +4765,7 @@ Next battle_collisionSetPackedParam(void) {
  * Each accumulated collision flag, from bit 31 downwards, stands for one eCollisionData
  * entry in ascending order. Writes object pointers to dest while at least one more
  * 4-byte pointer fits in destSize, and returns how many were written. */
-static u32 get_colliding_objects(u32 dest, s32 destSize, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 get_colliding_objects(u32 dest, s32 destSize, BattleObject *object) {
     CollisionData *collisionData = G(CollisionData, object->CollisionDataPtr);
     u32 flags = collisionData->CollisionFlagsAccumulated;
     u32 entry = A_eCollisionData;
@@ -4791,7 +4790,7 @@ static u32 get_colliding_objects(u32 dest, s32 destSize, u32 object_addr) {
 /* battle_getCollidingObjects(r0 = dest buffer, r1 = buffer size in bytes,
  *                            r5 = battle object) -> r0 = object count */
 Next battle_getCollidingObjects(void) {
-    R0 = get_colliding_objects(R0, (s32)R1, R5);
+    R0 = get_colliding_objects(R0, (s32)R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

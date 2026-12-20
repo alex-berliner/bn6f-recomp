@@ -724,8 +724,7 @@ static inline call_object_syncField24ToMinOrReset_result call_object_syncField24
 /* Run object_syncField24ToMinOrReset over both sides' alive actors:
  * first the player's side, passing the current turn index, then the
  * opponent's side, passing the number of opponents still alive. */
-static void for_each_alive_actor(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void for_each_alive_actor(Toolkit *toolkit) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
 
     call_object_syncField24ToMinOrReset(
@@ -741,7 +740,7 @@ static void for_each_alive_actor(u32 toolkit_addr) {
 
 /* battle_forEachAliveActor(r10 = toolkit) */
 Next battle_forEachAliveActor(void) {
-    for_each_alive_actor(R10);
+    for_each_alive_actor(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3678,8 +3677,7 @@ typedef struct {
 
 /* Battle exit step: fade the screen out, then free the battle objects and
  * move the battle state machine on to state 8. */
-static BattleFadeOutResult update_battle_fade_out(u32 battleState_addr, u32 r2, u32 r4, u32 r6, u32 r7) {
-    BattleState *battleState = G(BattleState, battleState_addr);
+static BattleFadeOutResult update_battle_fade_out(BattleState *battleState, u32 r2, u32 r4, u32 r6, u32 r7) {
     BattleFadeOutResult result;
 
     /* First frame: start the fade */
@@ -3703,7 +3701,7 @@ static BattleFadeOutResult update_battle_fade_out(u32 battleState_addr, u32 r2, 
     call_FreeAllObjectsOfSpecifiedTypes_sub_800993A(0x1A, music.r4, music.r5, music.r6, music.r7);
 
     /* Hands over to battle_dispatchStateHandler_8007B80 via battle_main_8007800 */
-    ST32(battleState_addr + oBattleState_Index_00, 8);
+    ST32((u32)(uintptr_t)battleState + oBattleState_Index_00, 8);
     result.r0 = 8;
     result.flagsValue = 8;
     return result;
@@ -3711,7 +3709,7 @@ static BattleFadeOutResult update_battle_fade_out(u32 battleState_addr, u32 r2, 
 
 /* battle_fadeOutAndFreeObjectsStep_800993A(r5 = battle state; r2, r4, r6, r7 passed on to callees) -> r0, N/Z */
 Next battle_fadeOutAndFreeObjectsStep_800993A(void) {
-    BattleFadeOutResult result = update_battle_fade_out(R5, R2, R4, R6, R7);
+    BattleFadeOutResult result = update_battle_fade_out(G(BattleState, R5), R2, R4, R6, R7);
     R0 = result.r0;
     SET_FLAGS_NZ(result.flagsValue);
     RETURN_TO_CALLER();
@@ -4569,8 +4567,7 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_fadeOutPhase cal
 /* Battle fade-out phase: start the screen fade, wait for it to finish, then
  * free the battle objects and advance the battle state machine.
  * state is the BattleState; entry_r2 is only forwarded to the music call. */
-static void fade_out_phase(u32 state_addr, u32 entry_r2) {
-    BattleState *state = G(BattleState, state_addr);
+static void fade_out_phase(BattleState *state, u32 entry_r2) {
     if (state->SubPhaseInitFlag == 0) {
         /* first frame: start the fade */
         call_SetScreenFade_battle_fadeOutPhase(0xC, 0x10);
@@ -4593,7 +4590,7 @@ static void fade_out_phase(u32 state_addr, u32 entry_r2) {
 
 /* battle_fadeOutPhase(r5 = battle state, r2) */
 Next battle_fadeOutPhase(void) {
-    fade_out_phase(R5, R2);
+    fade_out_phase(G(BattleState, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -5161,8 +5158,7 @@ static u32 mode_for_side(u32 player_side, u32 on_player_side, u32 on_other_side)
 
 /* toolkit: the toolkit pointer (r10 on entry). entry_r2: r2 on entry, which the
  * time-stop path returns unchanged. */
-static PhaseModeResult get_phase_mode(u32 toolkit_addr, u32 entry_r2) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static PhaseModeResult get_phase_mode(Toolkit *toolkit, u32 entry_r2) {
     PhaseModeResult res;
     call_battle_isTimeStop_result_battle_getPhaseMode_800A152 stop = call_battle_isTimeStop_battle_getPhaseMode_800A152();
 
@@ -5203,7 +5199,7 @@ static PhaseModeResult get_phase_mode(u32 toolkit_addr, u32 entry_r2) {
 
 /* battle_getPhaseMode_800A152: r10 = toolkit, r2 = entry r2 -> r0 r1 r2 */
 Next battle_getPhaseMode_800A152(void) {
-    PhaseModeResult res = get_phase_mode(R10, R2);
+    PhaseModeResult res = get_phase_mode(G(Toolkit, R10), R2);
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;

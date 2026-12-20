@@ -6046,8 +6046,7 @@ Next sub_810FA4C(void) {
 #define FLOAT_PHASE_OFS      0x77   /* byte: phase accumulator */
 #define FLOAT_AMP_INDEX_OFS  0x74   /* byte: index (x4) into the scale table */
 
-static void float_object_y_sine(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void float_object_y_sine(BattleObject *obj) {
     u32 step = obj->SpriteData.FrameCounter;
 
     /* The table index uses the unwrapped sum (up to 510), as the original does;
@@ -6060,12 +6059,12 @@ static void float_object_y_sine(u32 obj_addr) {
     u32 scale = byte_810FA98[amp_index / sizeof(*byte_810FA98)];
 
     u32 offset = ((sine * 12) << 8) * scale;
-    u32 base_y = LD32(obj_addr + oBattleObject_ExtraVars + 0x18);
-    ST32(obj_addr + oBattleObject_Y, base_y + offset);
+    u32 base_y = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 0x18);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Y, base_y + offset);
 }
 
 Next battle_floatObjectYSine(void) {
-    float_object_y_sine(R5);
+    float_object_y_sine(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -5577,8 +5577,7 @@ typedef struct {
 } PanelSlide;
 
 /* How the panel under the battle object pushes it; all zero if it is not a slide panel. */
-static void get_panel_slide_delta(u32 object_addr, PanelSlide *slide) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void get_panel_slide_delta(BattleObject *object, PanelSlide *slide) {
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
     u32 panel = call_object_getPanelDataOffset_battle_getPanelSlideDelta(panelX, panelY).r0;
@@ -5603,7 +5602,7 @@ static void get_panel_slide_delta(u32 object_addr, PanelSlide *slide) {
 /* battle_getPanelSlideDelta(r5 = battle object) -> r0 = X delta, r1 = Y delta, r2 = slides */
 Next battle_getPanelSlideDelta(void) {
     PanelSlide slide;
-    get_panel_slide_delta(R5, &slide);
+    get_panel_slide_delta(G(BattleObject, R5), &slide);
     R0 = (u32)slide.deltaX;
     R1 = (u32)slide.deltaY;
     R2 = slide.slides;
@@ -5632,9 +5631,8 @@ typedef struct {
 } HitModifierResult;
 
 /* battle_getHitModifierOffsets_800E548: compute knockback from enemy direction and hit modifier. */
-static HitModifierResult compute_hit_offsets(u32 object_ptr_addr, u32 r4_in, u32 r6_in) {
-    BattleObject *object_ptr = G(BattleObject, object_ptr_addr);
-    u32 direction = get_enemy_direction(object_ptr_addr, r4_in, r6_in);
+static HitModifierResult compute_hit_offsets(BattleObject *object_ptr, u32 r4_in, u32 r6_in) {
+    u32 direction = get_enemy_direction((u32)(uintptr_t)object_ptr, r4_in, r6_in);
 
     CollisionData *collision_ptr = G(CollisionData, object_ptr->CollisionDataPtr);
     u8 modifier = collision_ptr->HitModifierFinal;
@@ -5673,7 +5671,7 @@ static HitModifierResult compute_hit_offsets(u32 object_ptr_addr, u32 r4_in, u32
 
 /* battle_getHitModifierOffsets_800E548(r5 = battle object) -> r0..r3, flags */
 Next battle_getHitModifierOffsets_800E548(void) {
-    HitModifierResult e = compute_hit_offsets(R5, R4, R6);
+    HitModifierResult e = compute_hit_offsets(G(BattleObject, R5), R4, R6);
     R0 = e.result;
     R1 = e.offset_x;
     R2 = e.offset_y;

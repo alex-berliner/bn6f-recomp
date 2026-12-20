@@ -19676,17 +19676,16 @@ static inline call_sub_80E527A_result call_sub_80E527A(u32 r5) {
  * inputs: r2 (passed through to PlaySoundEffect), r5 (battle object pointer), r10
  * outputs: r5 r8 r9 r10 r11 r12 (all from battle_condDispatchRelatedPhase_80E527A)
  */
-static call_sub_80E527A_result finish_state_phase(u32 obj_addr, u32 arg2)
+static call_sub_80E527A_result finish_state_phase(BattleObject *obj, u32 arg2)
 {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    ST32(obj_addr + oBattleObject_ExtraVars + 0xC, BATTLE_OBJ_EXTRA_TIMER_WAIT);
+    ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 0xC, BATTLE_OBJ_EXTRA_TIMER_WAIT);
     call_PlaySoundEffect(0xAD, arg2);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE_sub_80E5264;
-    return call_sub_80E527A(obj_addr);
+    return call_sub_80E527A((u32)(uintptr_t)obj);
 }
 
 Next battle_finishActionToStateUpdate_80E5264(void) {
-    call_sub_80E527A_result res = finish_state_phase(R5, R2);
+    call_sub_80E527A_result res = finish_state_phase(G(BattleObject, R5), R2);
     R5 = res.r5;
     R8 = res.r8;
     R9 = res.r9;
@@ -36349,12 +36348,11 @@ typedef struct {
 
 /* Find the living enemy actor nearest to `actor` (largest value at +0x24, ties go to the later slot).
  * If battle effects bit 3 is set, the opposing-player query is used instead; r3 is then unchanged. */
-static NearestEnemyResult nearest_enemy_actor_pos(u32 actor_addr, u32 r3In) {
-    BattleObject *actor = G(BattleObject, actor_addr);
+static NearestEnemyResult nearest_enemy_actor_pos(BattleObject *actor, u32 r3In) {
     NearestEnemyResult out;
 
     if (call_GetBattleEffects_battle_getNearestEnemyActorPos() & 8) {
-        call_battle_getOpposingPlayerPos_result opp = call_battle_getOpposingPlayerPos(actor_addr);
+        call_battle_getOpposingPlayerPos_result opp = call_battle_getOpposingPlayerPos((u32)(uintptr_t)actor);
         out.r0 = opp.r0;
         out.r1 = opp.r1;
         out.r3 = r3In;
@@ -36387,13 +36385,13 @@ static NearestEnemyResult nearest_enemy_actor_pos(u32 actor_addr, u32 r3In) {
         out.r1 = LD8(nearest + 0x13);
         out.r3 = nearest;
     }
-    out.r5 = actor_addr;
+    out.r5 = (u32)(uintptr_t)actor;
     return out;
 }
 
 /* battle_getNearestEnemyActorPos: r3, r5 -> r0, r1, r3, r5 (r7 is preserved) */
 Next battle_getNearestEnemyActorPos(void) {
-    NearestEnemyResult res = nearest_enemy_actor_pos(R5, R3);
+    NearestEnemyResult res = nearest_enemy_actor_pos(G(BattleObject, R5), R3);
     R0 = res.r0;
     R1 = res.r1;
     R3 = res.r3;
@@ -43220,8 +43218,7 @@ typedef struct {
  * for the nearest column with at least one panel that passes the alliance's panel check.
  * A CF object is spawned on every such panel of that column, and the object's PanelX
  * is moved to the column. Gives up with nothing spawned at the edge of the field. */
-static NearestColumnResult find_nearest_panel_column(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static NearestColumnResult find_nearest_panel_column(BattleObject *obj) {
     u32 spawned = 0;
 
     for (u32 distance = 1;; distance++) {
@@ -43229,7 +43226,7 @@ static NearestColumnResult find_nearest_panel_column(u32 obj_addr) {
         u32 left_in_r1 = 0;
 
         for (u32 row = PANEL_FIRST_ROW; row <= PANEL_LAST_ROW; row++) {
-            u32 backward = 0 - call_object_getEnemyDirection_battle_findNearestPanelColumn(obj_addr).r0;
+            u32 backward = 0 - call_object_getEnemyDirection_battle_findNearestPanelColumn((u32)(uintptr_t)obj).r0;
             column = backward * distance + (u32)obj->PanelX;
             if ((s32)column < PANEL_FIRST_COLUMN || (s32)column > PANEL_LAST_COLUMN)
                 return (NearestColumnResult){ spawned, row };
@@ -43244,7 +43241,7 @@ static NearestColumnResult find_nearest_panel_column(u32 obj_addr) {
                 /* r4 grows by 10 with each object spawned */
                 call_battle_spawnObjectCfAtPanel_result cf = call_battle_spawnObjectCfAtPanel(
                     column, row, obj->Element, panel.r3,
-                    10 * spawned, obj_addr,
+                    10 * spawned, (u32)(uintptr_t)obj,
                     obj->DamageAndStaminaDamageCounterDisabler);
                 left_in_r1 = cf.r1;
                 spawned++;
@@ -43261,7 +43258,7 @@ static NearestColumnResult find_nearest_panel_column(u32 obj_addr) {
 /* battle_findNearestPanelColumn(r5 = battle object) -> r0 = objects spawned */
 Next battle_findNearestPanelColumn(void) {
     u32 saved_r4 = R4, saved_r6 = R6; /* the spawn call takes arguments in r4 and r6 */
-    NearestColumnResult result = find_nearest_panel_column(R5);
+    NearestColumnResult result = find_nearest_panel_column(G(BattleObject, R5));
     R0 = result.spawned;
     R1 = result.left_in_r1;
     R4 = saved_r4;
@@ -44848,8 +44845,7 @@ static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAII
  * record {version, actor_type, ai_index}. actor_type selects one of three
  * class tables (32-bit pointers, 4 bytes apart), and ai_index selects the
  * class byte within that table. */
-static u32 enemy_ai_class(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static u32 enemy_ai_class(BattleObject *battleObject) {
     BattleObject *relatedObject = G(BattleObject, battleObject->RelatedObject1Ptr);
     u16 enemyNameId = relatedObject->NameID;
     u32 actorRecord = call_GetVerActorTyAndAIIdx_80182B4(enemyNameId).r0;
@@ -44862,7 +44858,7 @@ static u32 enemy_ai_class(u32 battleObject_addr) {
 
 /* battle_getEnemyAiClass(r5 = battle object) -> r0 */
 Next battle_getEnemyAiClass(void) {
-    R0 = enemy_ai_class(R5);
+    R0 = enemy_ai_class(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -51129,8 +51125,7 @@ static u32 navi_id_for_alliance(s32 alliance) {
  * Actor type 2 uses the AI index (0x13 maps to 0xE), except index 0,
  * which is resolved through the battle navi stats lookup. Any other
  * actor type gives no navi. */
-static NaviIdResult resolve_navi_id_from_actor(u32 battleObj_addr) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+static NaviIdResult resolve_navi_id_from_actor(BattleObject *battleObj) {
     NaviIdResult res;
     AIData *aiData = G(AIData, battleObj->AIDataPtr);
     u32 actorType = aiData->ActorType;
@@ -51151,7 +51146,7 @@ static NaviIdResult resolve_navi_id_from_actor(u32 battleObj_addr) {
     if (aiIndex == 0) {
         /* The lookup leaves its own r1 behind; that value is the exit r1. */
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_result stats =
-            call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, battleObj_addr);
+            call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, (u32)(uintptr_t)battleObj);
         res.r1 = stats.r1;
         res.naviId = navi_id_for_alliance(stats.r0);
         return res;
@@ -51167,7 +51162,7 @@ static NaviIdResult resolve_navi_id_from_actor(u32 battleObj_addr) {
 /* battle_getNaviIdFromActor: 080EBAE8-080EBB34 THUMB, bn6f asm31.s:117088
  * inputs: r5 (battle object); outputs: r0 (navi id), r1; r4 and r7 are restored by the original. */
 Next battle_getNaviIdFromActor(void) {
-    NaviIdResult res = resolve_navi_id_from_actor(R5);
+    NaviIdResult res = resolve_navi_id_from_actor(G(BattleObject, R5));
     R0 = res.naviId;
     R1 = res.r1;
     RETURN_TO_CALLER();

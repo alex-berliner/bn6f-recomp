@@ -5209,28 +5209,27 @@ enum {
  * The object's position is re-read for every panel.
  * Returns the final row count of the far column, which the caller's carry and
  * overflow flags come from. */
-static u32 for_each_cone_panel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 for_each_cone_panel(BattleObject *obj) {
     /* column step towards the opponent's side */
-    u32 front = call_object_getFrontDirection_battle_forEachConePanel(obj_addr).r0;
+    u32 front = call_object_getFrontDirection_battle_forEachConePanel((u32)(uintptr_t)obj).r0;
     u32 row;
 
     {
         u32 x = (u32)obj->PanelX + front;
         u32 y = obj->PanelY;
-        call_sub_80B9288(x, y, obj_addr);
+        call_sub_80B9288(x, y, (u32)(uintptr_t)obj);
     }
 
     for (row = 0; row < CONE_MIDDLE_PANELS; row++) {
         u32 x = (u32)obj->PanelX + 2 * front;
         u32 y = (u32)obj->PanelY - 1 + row;
-        call_sub_80B9288(x, y, obj_addr);
+        call_sub_80B9288(x, y, (u32)(uintptr_t)obj);
     }
 
     for (row = 0; row < CONE_FAR_PANELS; row++) {
         u32 x = (u32)obj->PanelX + 3 * front;
         u32 y = (u32)obj->PanelY - 2 + row;
-        call_sub_80B9288(x, y, obj_addr);
+        call_sub_80B9288(x, y, (u32)(uintptr_t)obj);
     }
 
     return row;
@@ -5239,7 +5238,7 @@ static u32 for_each_cone_panel(u32 obj_addr) {
 /* battle_forEachConePanel(r5 = battle object) -> flags c, v;
  * r1-r3 and r7 are left as the last battle_spawnEffectOnQualifyingPanel_80B9288 call set them */
 Next battle_forEachConePanel(void) {
-    u32 rows_done = for_each_cone_panel(R5);
+    u32 rows_done = for_each_cone_panel(G(BattleObject, R5));
     SET_FLAGS_CMP(rows_done, CONE_FAR_PANELS);
     RETURN_TO_CALLER();
 }
@@ -6807,9 +6806,8 @@ static inline call_object_getPanelsInColumnFiltered_result_battle_findFilteredCo
  * least one panel passing the alliance's filter, or the walk reaches column 1 or 6 (or
  * beyond). Returns the column where it stopped. panel_list is a guest buffer that
  * receives the matching panels. */
-static u32 find_filtered_column_ahead(u32 object_addr, u32 panel_list) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 direction = call_object_getFrontDirection_battle_findFilteredColumnAhead(object_addr).r0;
+static u32 find_filtered_column_ahead(BattleObject *object, u32 panel_list) {
+    u32 direction = call_object_getFrontDirection_battle_findFilteredColumnAhead((u32)(uintptr_t)object).r0;
     u32 step = 1;
 
     for (;;) {
@@ -6833,7 +6831,7 @@ static u32 find_filtered_column_ahead(u32 object_addr, u32 panel_list) {
 Next battle_findFilteredColumnAhead(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     SP -= 0x2C;
-    R0 = find_filtered_column_ahead(R5, SP + 4);
+    R0 = find_filtered_column_ahead(G(BattleObject, R5), SP + 4);
     SP += 0x2C;
     R4 = saved_r4;
     R6 = saved_r6;
@@ -16579,25 +16577,24 @@ static inline call_camera_initShakeEffect_80302a8_result_battle_fieldBreakAttack
 /* Field break attack: for every panel in the attack's offset list, spawn a hit region,
  * break the panel and show an effect on it. Then play the sound and shake the camera.
  * r2 is only handed on to PlaySoundEffect (it keeps the caller's value if the list is empty). */
-static void field_break_attack(u32 attacker_addr, u32 r2) {
-    BattleObject *attacker = G(BattleObject, attacker_addr);
-    call_object_getFrontDirection_battle_fieldBreakAttack(attacker_addr); /* result is not used */
+static void field_break_attack(BattleObject *attacker, u32 r2) {
+    call_object_getFrontDirection_battle_fieldBreakAttack((u32)(uintptr_t)attacker); /* result is not used */
 
     u32 pattern = BREAK_PATTERN_NORMAL;
-    if (LD32(attacker_addr + (oBattleObject_ExtraVars + 0x1C)) != 0)
+    if (LD32((u32)(uintptr_t)attacker + (oBattleObject_ExtraVars + 0x1C)) != 0)
         pattern = BREAK_PATTERN_ALT;
 
     /* list of signed (x, y) panel offsets */
     u32 offsets = LD32(A_PanelOffsetListsPointerTable + pattern * 4);
 
     for (; LDS8(offsets) != PANEL_LIST_END; offsets += 2) {
-        u32 panelX = LDS8(offsets) + LD32(attacker_addr + (oBattleObject_ExtraVars + 0x14));
-        u32 panelY = LDS8(offsets + 1) + LD32(attacker_addr + (oBattleObject_ExtraVars + 0x18));
+        u32 panelX = LDS8(offsets) + LD32((u32)(uintptr_t)attacker + (oBattleObject_ExtraVars + 0x14));
+        u32 panelY = LDS8(offsets + 1) + LD32((u32)(uintptr_t)attacker + (oBattleObject_ExtraVars + 0x18));
 
         u32 element = attacker->Element;
         u32 damage = attacker->DamageAndStaminaDamageCounterDisabler;
         call_object_spawnDimmingCollisionRegion_battle_fieldBreakAttack(panelX, panelY, element, 0,
-                                                0x0A050601, attacker_addr, damage, 3);
+                                                0x0A050601, (u32)(uintptr_t)attacker, damage, 3);
 
         call_object_breakPanel_dup2(panelX, panelY);
 
@@ -16615,7 +16612,7 @@ Next battle_fieldBreakAttack(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
     u32 savedR7 = R7;
-    field_break_attack(R5, R2);
+    field_break_attack(G(BattleObject, R5), R2);
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -26563,18 +26560,17 @@ typedef struct {
 
 /* Start of the attack: set the animation, spawn the temporary attack object and
  * the illusion objects, and start the timer. */
-static FrontPanelAttackResult front_panel_attack_start(u32 r1, u32 r2, u32 r3, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static FrontPanelAttackResult front_panel_attack_start(u32 r1, u32 r2, u32 r3, BattleObject *obj) {
     FrontPanelAttackResult result;
 
     obj->CurAnim = ANIM_FRONT_PANEL_ATTACK;
     obj->CurAnimCopy = ANIM_FRONT_PANEL_ATTACK + 1;
     call_spawn_t1_0x5_tempAttackObject_80B8E30_result_battle_frontPanelAttackPhase attack =
         call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_frontPanelAttackPhase(ANIM_FRONT_PANEL_ATTACK + 1, r1, r2, r3,
-                                                   0x10B11, obj_addr, obj_addr + 0x68);
+                                                   0x10B11, (u32)(uintptr_t)obj, (u32)(uintptr_t)obj + 0x68);
     call_PlaySoundEffect_battle_frontPanelAttackPhase(SFX_FRONT_PANEL_ATTACK, attack.r2);
     obj->Timer = ATTACK_DURATION;
-    call_battle_spawnIllusionObjects_result illusion = call_battle_spawnIllusionObjects(5, obj_addr);
+    call_battle_spawnIllusionObjects_result illusion = call_battle_spawnIllusionObjects(5, (u32)(uintptr_t)obj);
     obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
 
     result.r0 = 4;
@@ -26591,16 +26587,15 @@ static FrontPanelAttackResult front_panel_attack_start(u32 r1, u32 r2, u32 r3, u
 
 /* The hit: a collision region on the panel in front, a hit effect there,
  * a camera shake and an extra-vars object. */
-static void front_panel_attack_hit(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 frontX = call_object_getFrontDirection_battle_frontPanelAttackPhase(obj_addr).r0 + obj->PanelX;
+static void front_panel_attack_hit(BattleObject *obj) {
+    u32 frontX = call_object_getFrontDirection_battle_frontPanelAttackPhase((u32)(uintptr_t)obj).r0 + obj->PanelX;
     u32 panelY = obj->PanelY;
     u32 damage = obj->DamageAndStaminaDamageCounterDisabler;
 
     call_object_spawnDimmingCollisionRegion_battle_frontPanelAttackPhase(frontX, panelY, obj->Element,
-                                            0x100000, 0x405FF04, obj_addr, damage, 3);
+                                            0x100000, 0x405FF04, (u32)(uintptr_t)obj, damage, 3);
 
-    u32 effect = (call_object_getFlip_battle_frontPanelAttackPhase(obj_addr).r0 << 8) + 0x27;
+    u32 effect = (call_object_getFlip_battle_frontPanelAttackPhase((u32)(uintptr_t)obj).r0 << 8) + 0x27;
     call_object_getCoordinatesForPanels_result_battle_frontPanelAttackPhase coords =
         call_object_getCoordinatesForPanels_battle_frontPanelAttackPhase(frontX, panelY);
     call_spawn_t1_0x0_EffectObject_result_battle_frontPanelAttackPhase spawned =
@@ -26612,13 +26607,12 @@ static void front_panel_attack_hit(u32 obj_addr) {
 }
 
 /* Battle object phase: attack the panel directly in front. */
-static FrontPanelAttackResult front_panel_attack_phase(u32 r1, u32 r2, u32 r3, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static FrontPanelAttackResult front_panel_attack_phase(u32 r1, u32 r2, u32 r3, BattleObject *obj) {
     if (obj->PhaseInitialized == 0)
-        return front_panel_attack_start(r1, r2, r3, obj_addr);
+        return front_panel_attack_start(r1, r2, r3, obj);
 
     if (obj->Timer == ATTACK_HIT_TIMER)
-        front_panel_attack_hit(obj_addr);
+        front_panel_attack_hit(obj);
 
     /* count down, and leave the phase when the timer runs out */
     u32 timer = obj->Timer;
@@ -26634,7 +26628,7 @@ static FrontPanelAttackResult front_panel_attack_phase(u32 r1, u32 r2, u32 r3, u
 /* battle_frontPanelAttackPhase(r5 = battle object); r1-r3 are passed on to the attack object */
 Next battle_frontPanelAttackPhase(void) {
     u32 savedR4 = R4, savedR7 = R7;
-    FrontPanelAttackResult result = front_panel_attack_phase(R1, R2, R3, R5);
+    FrontPanelAttackResult result = front_panel_attack_phase(R1, R2, R3, G(BattleObject, R5));
     R0 = result.r0;
     SET_FLAGS_CMP(result.cmpA, result.cmpB);
     SET_FLAGS_NZ(result.r0);
@@ -27526,9 +27520,8 @@ typedef struct {
  * If the walk leaves the field first, return a fallback panel in the object's row:
  * a fixed column per alliance, or one panel further forward if the object is
  * already standing in that column. */
-static PanelPos find_matching_panel_forward(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 direction = call_object_getFrontDirection_battle_findMatchingPanelForward(obj_addr).r0;   /* X step, +1 or -1 */
+static PanelPos find_matching_panel_forward(BattleObject *obj) {
+    u32 direction = call_object_getFrontDirection_battle_findMatchingPanelForward((u32)(uintptr_t)obj).r0;   /* X step, +1 or -1 */
     u32 flag_mask = LD32(A_off_80BDA68 + (u32)obj->Alliance * 4);
     PanelPos pos;
 
@@ -27550,7 +27543,7 @@ static PanelPos find_matching_panel_forward(u32 obj_addr) {
 
 /* battle_findMatchingPanelForward(r5 = battle object) -> r0 = panel X, r1 = panel Y */
 Next battle_findMatchingPanelForward(void) {
-    PanelPos pos = find_matching_panel_forward(R5);
+    PanelPos pos = find_matching_panel_forward(G(BattleObject, R5));
     R0 = pos.x;
     R1 = pos.y;
     RETURN_TO_CALLER();
@@ -44404,8 +44397,7 @@ static u32 bios_div_battle_getScaledAbsYVelocity(u32 numerator, u32 denominator)
 
 /* Work out how long the object takes to cover its table distance at its
  * current vertical speed (either direction), and store it as a byte. */
-static void set_y_travel_frames(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void set_y_travel_frames(BattleObject *object) {
     u32 index = object->SpriteData.AnimationIndex;
     u32 distance = LD32(A_byte_80C1558 + index * 4);
     u32 speed = object->YVelocity;
@@ -44413,12 +44405,12 @@ static void set_y_travel_frames(u32 object_addr) {
     if ((s32)speed < 0)
         speed = 0 - speed;
 
-    ST8(object_addr + BATTLE_OBJECT_TRAVEL_FRAMES, bios_div_battle_getScaledAbsYVelocity(distance, speed));
+    ST8((u32)(uintptr_t)object + BATTLE_OBJECT_TRAVEL_FRAMES, bios_div_battle_getScaledAbsYVelocity(distance, speed));
 }
 
 /* battle_getScaledAbsYVelocity(r5 = battle object); r5 is left unchanged */
 Next battle_getScaledAbsYVelocity(void) {
-    set_y_travel_frames(R5);
+    set_y_travel_frames(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

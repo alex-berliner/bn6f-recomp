@@ -2073,8 +2073,7 @@ static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_battle_ge
  * and asks the emotion routine for the matching alliance. Alliance 0 uses
  * callPossiblyGetBattleEmotion, anything else uses the player priority thunk.
  * Both callees leave their results in r0..r6, so nothing is returned here. */
-static void battle_getActorEmotion(u32 toolkit_addr, u32 actor) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void battle_getActorEmotion(Toolkit *toolkit, u32 actor) {
     BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
     u8 playerSide = battleState->PlayerSide;
     u8 alliance = LD8(actor + 0x15);
@@ -2087,7 +2086,7 @@ static void battle_getActorEmotion(u32 toolkit_addr, u32 actor) {
 
 /* battle_getActorEmotion_802A564(r5 = actor, r10 = toolkit) -> r0..r6 (left by the callee) */
 Next battle_getActorEmotion_802A564(void) {
-    battle_getActorEmotion(R10, R5);
+    battle_getActorEmotion(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -13770,8 +13769,7 @@ static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_getAllianceEntr
 
 /* Returns the status code for a battle object's alliance entry:
  * 9 if flag A is set, 0xD if flag B is set, otherwise 1. */
-static u32 allianceEntryStatus(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static u32 allianceEntryStatus(BattleObject *battleObject) {
     u32 alliance = battleObject->Alliance;
     u32 entry = call_getEntryPtr_2036120_1D0_802E070_battle_getAllianceEntryStatus_802E4B8(alliance).r0;
 
@@ -13787,7 +13785,7 @@ static u32 allianceEntryStatus(u32 battleObject_addr) {
 Next battle_getAllianceEntryStatus_802E4B8(void) {
     u32 savedR7 = R7;
     u32 savedLR = LR;
-    R0 = allianceEntryStatus(R5);
+    R0 = allianceEntryStatus(G(BattleObject, R5));
     R7 = savedR7;
     LR = savedLR;
     RETURN_TO_CALLER();
