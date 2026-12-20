@@ -3234,8 +3234,7 @@ typedef struct {
     u32 r5;
 } anim_step_result;
 
-static anim_step_result battle_object_anim_step(u32 obj, u32 aiData_addr, u32 soundArg2) {
-    AIData *aiData = G(AIData, aiData_addr);
+static anim_step_result battle_object_anim_step(u32 obj, AIData *aiData, u32 soundArg2) {
     if (G(BattleObject, obj)->PhaseInitialized == 0) {
         /* First entry: mark initialized before the sound call, as the original does. */
         G(BattleObject, obj)->PhaseInitialized = 1;
@@ -3271,7 +3270,7 @@ static anim_step_result battle_object_anim_step(u32 obj, u32 aiData_addr, u32 so
 
 /* battleObject_tickSpawnAnimPhase_810E97A(r2 = sound arg, r4 = AI data, r5 = battle object) -> r1, r3, r5 */
 Next battleObject_tickSpawnAnimPhase_810E97A(void) {
-    anim_step_result res = battle_object_anim_step(R5, R4, R2);
+    anim_step_result res = battle_object_anim_step(R5, G(AIData, R4), R2);
     R1 = res.r1;
     R3 = res.r3;
     R5 = res.r5;
@@ -4447,8 +4446,7 @@ static void call_ai_script_handler_sub_810F0C0(u32 script_id, u32 handler) {
 /* Run this frame's handler for the AI state's current script.
  * The script id is a byte offset into the handler table, whose only entry is
  * the Beast Out tick (battle_aiBeastOutTick_810F0D8). */
-static void run_ai_script_sub_810F0C0(u32 ai_state_addr) {
-    AIState *ai_state = G(AIState, ai_state_addr);
+static void run_ai_script_sub_810F0C0(AIState *ai_state) {
     u32 script_id = ai_state->ScriptId;
     u32 handler = LD32(A_off_810F0D4 + script_id);
 
@@ -4457,7 +4455,7 @@ static void run_ai_script_sub_810F0C0(u32 ai_state_addr) {
 
 /* battle_aiBeastOutTickDispatch_810F0C0(r6 = AI state); the output registers are whatever the handler leaves */
 Next battle_aiBeastOutTickDispatch_810F0C0(void) {
-    run_ai_script_sub_810F0C0(R6);
+    run_ai_script_sub_810F0C0(G(AIState, R6));
     RETURN_TO_CALLER();
 }
 
@@ -26129,25 +26127,24 @@ static inline call_PlaySoundEffect_result_sub_8115E94 call_PlaySoundEffect_sub_8
 }
 
 /* Keep collision disabled until the 60-frame wait ends. */
-static u32 update_collision_wait(u32 object_addr, u32 soundArg) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_clearCollisionRegion_sub_8115E94(object_addr);
+static u32 update_collision_wait(BattleObject *object, u32 soundArg) {
+    call_object_clearCollisionRegion_sub_8115E94((u32)(uintptr_t)object);
 
-    u32 timer = LD8(object_addr + 0x6B) + 1;
-    ST8(object_addr + 0x6B, timer);
+    u32 timer = LD8((u32)(uintptr_t)object + 0x6B) + 1;
+    ST8((u32)(uintptr_t)object + 0x6B, timer);
     if (timer != 60)
         return timer;
 
     /* Reset the timer and switch to the next animation and state. */
-    ST8(object_addr + 0x6B, 0);
+    ST8((u32)(uintptr_t)object + 0x6B, 0);
     object->CurAnim = CUR_ANIM_ATTACK_START;
     call_PlaySoundEffect_result_sub_8115E94 sound = call_PlaySoundEffect_sub_8115E94(0x143, soundArg);
-    ST32(object_addr + oBattleObject_ExtraVars, 4);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, 4);
     return sound.r1;
 }
 
 Next battleObject_waitTimerThenStateFour_8115E94(void) {
-    R1 = update_collision_wait(R5, R2);
+    R1 = update_collision_wait(G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
 }
 

@@ -8956,24 +8956,23 @@ static u32 bios_divide_sub_80B9E40(u32 num, u32 den) { /* register form: a BIOS 
 
 /* First frame: place the object on its side's starting panel, give it its
  * velocity and lifetime, and play the sound. */
-static SlideResult_sub_80B9E40 start_slide_sub_80B9E40(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static SlideResult_sub_80B9E40 start_slide_sub_80B9E40(BattleObject *obj) {
     SlideResult_sub_80B9E40 result;
 
     obj->CurPhase = SLIDE_PHASE_MOVE;
     obj->CurAnim = SLIDE_ANIM;
     obj->Z16 = SLIDE_Z16;
-    call_sprite_hasShadow_sub_80B9E40(obj_addr);
+    call_sprite_hasShadow_sub_80B9E40((u32)(uintptr_t)obj);
 
     u32 start_panel = A_dword_80B9EF4 + (obj->Alliance << 1);
     u32 panel_x = LD8(start_panel);
     u32 panel_y = LD8(start_panel + 1);
     obj->PanelX = panel_x;
     obj->PanelY = panel_y;
-    call_object_setCoordinatesFromPanels_sub_80B9E40(obj_addr);
-    u32 sound_r2 = call_object_updateCollisionPanels_sub_80B9E40(obj_addr).r2;
+    call_object_setCoordinatesFromPanels_sub_80B9E40((u32)(uintptr_t)obj);
+    u32 sound_r2 = call_object_updateCollisionPanels_sub_80B9E40((u32)(uintptr_t)obj).r2;
 
-    u32 x_velocity = call_object_getFrontDirection_sub_80B9E40(obj_addr).r0 * SLIDE_PANEL_SPEED_X;
+    u32 x_velocity = call_object_getFrontDirection_sub_80B9E40((u32)(uintptr_t)obj).r0 * SLIDE_PANEL_SPEED_X;
     obj->XVelocity = x_velocity;
     obj->YVelocity = SLIDE_SPEED_Y;
     obj->Timer = bios_divide_sub_80B9E40(SLIDE_DISTANCE_X, SLIDE_PANEL_SPEED_X);
@@ -8996,20 +8995,19 @@ static SlideResult_sub_80B9E40 start_slide_sub_80B9E40(u32 obj_addr) {
 
 /* Later frames: move, update the collision, flash the panel and count down
  * until the object is destroyed. */
-static SlideResult_sub_80B9E40 move_slide(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static SlideResult_sub_80B9E40 move_slide(BattleObject *obj) {
     SlideResult_sub_80B9E40 result;
 
-    u32 x = LD32(obj_addr + oBattleObject_X) + obj->XVelocity;
-    ST32(obj_addr + oBattleObject_X, x);
-    u32 y = LD32(obj_addr + oBattleObject_Y) + obj->YVelocity;
-    ST32(obj_addr + oBattleObject_Y, y);
+    u32 x = LD32((u32)(uintptr_t)obj + oBattleObject_X) + obj->XVelocity;
+    ST32((u32)(uintptr_t)obj + oBattleObject_X, x);
+    u32 y = LD32((u32)(uintptr_t)obj + oBattleObject_Y) + obj->YVelocity;
+    ST32((u32)(uintptr_t)obj + oBattleObject_Y, y);
 
     u32 old_panel_x = obj->PanelX;
-    call_object_setPanelsFromCoordinates_sub_80B9E40(obj_addr);
-    call_object_updateCollisionPanels_sub_80B9E40(obj_addr);
+    call_object_setPanelsFromCoordinates_sub_80B9E40((u32)(uintptr_t)obj);
+    call_object_updateCollisionPanels_sub_80B9E40((u32)(uintptr_t)obj);
     if (obj->PanelX != old_panel_x)
-        call_object_setCollisionRegion_sub_80B9E40(SLIDE_COLLISION_REGION, obj_addr);
+        call_object_setCollisionRegion_sub_80B9E40(SLIDE_COLLISION_REGION, (u32)(uintptr_t)obj);
 
     /* Highlight the panel for 4 frames out of every 8. */
     u32 frames = obj->Timer2 + 1;
@@ -9030,7 +9028,7 @@ static SlideResult_sub_80B9E40 move_slide(u32 obj_addr) {
     result.flag_rhs = 1;
 
     if ((s32)time_left <= 0) {
-        call_object_clearCollisionRegion_sub_80B9E40(obj_addr);
+        call_object_clearCollisionRegion_sub_80B9E40((u32)(uintptr_t)obj);
         obj->CurState = CUR_STATE_DESTROY;
         result.r0 = CUR_STATE_DESTROY;
     }
@@ -9040,8 +9038,8 @@ static SlideResult_sub_80B9E40 move_slide(u32 obj_addr) {
 static SlideResult_sub_80B9E40 update_slide(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     if (obj->CurPhase == 0)
-        return start_slide_sub_80B9E40(obj_addr);
-    return move_slide(obj_addr);
+        return start_slide_sub_80B9E40(G(BattleObject, obj_addr));
+    return move_slide(G(BattleObject, obj_addr));
 }
 
 /* battleObject_flyForwardTick_80B9E40(r5 = battle object) */
@@ -18330,8 +18328,7 @@ typedef struct {
  * The spawner's x/y/z arguments are whatever the caller had in r1-r3, so its x is panelY
  * and its y is element; z and params go straight through. */
 static SpawnChildResult_sub_80BBAC6 spawn_child_object_sub_80BBAC6(u32 panelX, u32 panelY, u32 element, u32 z,
-                                           u32 params, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                           u32 params, BattleObject *parent) {
     SpawnChildResult_sub_80BBAC6 result;
     call_object_spawnType1_result_sub_80BBAC6 spawned =
         call_object_spawnType1_sub_80BBAC6(SPAWNED_OBJECT_INDEX_sub_80BBAC6, panelY, element, z, params);
@@ -18341,7 +18338,7 @@ static SpawnChildResult_sub_80BBAC6 spawn_child_object_sub_80BBAC6(u32 panelX, u
     result.r1 = panelX;
     result.panelY = panelY;
     result.element = element;
-    result.parent = parent_addr;
+    result.parent = (u32)(uintptr_t)parent;
 
     if (object != 0) {
         u32 damage = spawned.r6;
@@ -18350,7 +18347,7 @@ static SpawnChildResult_sub_80BBAC6 spawn_child_object_sub_80BBAC6(u32 panelX, u
         G(BattleObject, object)->PanelX = panelX;
         G(BattleObject, object)->PanelY = panelY;
         G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+        G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
         G(BattleObject, object)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
         G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = damage;
         G(BattleObject, object)->CollisionDataPtr = collisionData;
@@ -18363,7 +18360,7 @@ static SpawnChildResult_sub_80BBAC6 spawn_child_object_sub_80BBAC6(u32 panelX, u
 /* battleObject_spawnChildHitbox_80BBAC6(r0 = panel X, r1 = panel Y, r2 = element, r3 = z, r4 = params,
  *             r5 = parent object, r6 = damage, r7 = collision data) -> r0 = new object */
 Next battleObject_spawnChildHitbox_80BBAC6(void) {
-    SpawnChildResult_sub_80BBAC6 result = spawn_child_object_sub_80BBAC6(R0, R1, R2, R3, R4, R5);
+    SpawnChildResult_sub_80BBAC6 result = spawn_child_object_sub_80BBAC6(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = result.object;
     R1 = result.r1;
     R2 = result.panelY;

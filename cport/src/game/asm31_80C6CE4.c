@@ -66677,11 +66677,10 @@ static void call_destroy_phase_handler(u32 handler, u32 phase, u32 battleObject)
 }
 
 /* Look up and run the destroy-phase handler for this object's current phase. */
-static void battleObject_runDestroyPhase(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static void battleObject_runDestroyPhase(BattleObject *battleObject) {
     u32 phase = battleObject->CurPhase;
     u32 handler = LD32(A_JumpTable80D489C + phase);
-    call_destroy_phase_handler(handler, phase, battleObject_addr);
+    call_destroy_phase_handler(handler, phase, (u32)(uintptr_t)battleObject);
 }
 
 /* Entry point. Saves the return address, runs the handler, then returns to the caller.
@@ -66689,7 +66688,7 @@ static void battleObject_runDestroyPhase(u32 battleObject_addr) {
  * RETURN_TO_CALLER() needs LR to hold the return address, so this is the closest match. */
 Next battleObject_dispatchDestroyPhase_80D4888(void) {
     u32 return_addr = LR;
-    battleObject_runDestroyPhase(R5);
+    battleObject_runDestroyPhase(G(BattleObject, R5));
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -74262,8 +74261,7 @@ static void set_timer_decrement_flags(u32 timer) {
 
 /* Wait for the number of frames given in ExtraVars, then switch the object to its next action.
  * The first call only loads the timer. */
-static WaitResult_sub_80D6098 wait_then_change_action_sub_80D6098(u32 obj_addr, u32 r1) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static WaitResult_sub_80D6098 wait_then_change_action_sub_80D6098(BattleObject *obj, u32 r1) {
     WaitResult_sub_80D6098 result;
     result.r1 = r1;
 
@@ -74271,7 +74269,7 @@ static WaitResult_sub_80D6098 wait_then_change_action_sub_80D6098(u32 obj_addr, 
         u32 duration;
 
         obj->CurPhase = PHASE_COUNTDOWN;
-        duration = LD32(obj_addr + oBattleObject_ExtraVars);
+        duration = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
         obj->Timer = duration;
 
         result.r0 = duration;
@@ -74300,7 +74298,7 @@ static WaitResult_sub_80D6098 wait_then_change_action_sub_80D6098(u32 obj_addr, 
 
 /* battleObject_countdownDeathDelay_80D6098(r5 = battle object) -> r0, r1, flags */
 Next battleObject_countdownDeathDelay_80D6098(void) {
-    WaitResult_sub_80D6098 result = wait_then_change_action_sub_80D6098(R5, R1);
+    WaitResult_sub_80D6098 result = wait_then_change_action_sub_80D6098(G(BattleObject, R5), R1);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_NZ(result.nz_result);
@@ -91304,11 +91302,10 @@ static inline call_object_clearCollisionRegion_result_battleObject_thrownProject
 #define HIT_FLAGS_MASK 0xF800000u
 
 /* Clear the object's collision-region bit, then mark the object as destroyed. */
-static void destroy_thrown_projectile(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void destroy_thrown_projectile(BattleObject *object) {
     u32 flags = object->Flags;
     object->Flags = flags & ~2u;
-    call_object_clearCollisionRegion_battleObject_thrownProjectileHitHandler(object_addr);
+    call_object_clearCollisionRegion_battleObject_thrownProjectileHitHandler((u32)(uintptr_t)object);
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
@@ -91331,7 +91328,7 @@ static u32 thrown_projectile_hit(u32 object, u32 param4, u32 param7, u32 param8)
     u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
     u32 flagsFromCollision = LD32(collisionData + oCollisionData_FlagsFromCollision);
     if ((flagsFromCollision & HIT_FLAGS_MASK) != 0) {
-        destroy_thrown_projectile(object);
+        destroy_thrown_projectile(G(BattleObject, object));
         return object;
     }
 
@@ -91341,7 +91338,7 @@ static u32 thrown_projectile_hit(u32 object, u32 param4, u32 param7, u32 param8)
             call_object_applyDamage_battleObject_thrownProjectileHitHandler(0, HIT_FLAGS_MASK, object);
         object = damage.r5;
         if (damage.r0 + 1 == 0) {
-            destroy_thrown_projectile(object);
+            destroy_thrown_projectile(G(BattleObject, object));
             return object;
         }
     }
@@ -91350,7 +91347,7 @@ static u32 thrown_projectile_hit(u32 object, u32 param4, u32 param7, u32 param8)
     if (call_battle_isBattleOver_battleObject_thrownProjectileHitHandler().r0 != 0) {
         object = call_spawn_t1_0x0_EffectObject_battleObject_thrownProjectileHitHandler(
             LD32(object + 0x34), LD32(object + 0x38), LD32(object + 0x3C), 0x14).r5;
-        destroy_thrown_projectile(object);
+        destroy_thrown_projectile(G(BattleObject, object));
         return object;
     }
 
@@ -91921,8 +91918,7 @@ static inline call_object_spawnCollisionRegion_result_sub_80D9CE4 call_object_sp
  *             for every type except 0x10..0x15
  *   damage:   damage value for the region, replaced by 0x140000 when Param1 >= 3
  * r1 and r5 are left as object_spawnCollisionRegion returns them. */
-static void spawn_attack_collision_sub_80D9CE4(s32 hit_type, u32 damage, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void spawn_attack_collision_sub_80D9CE4(s32 hit_type, u32 damage, BattleObject *object) {
     u32 low_bit = (hit_type >= 0x10 && hit_type <= 0x15) ? 0 : 1;
     u32 hit_word = (hit_type << 8) | low_bit;
 
@@ -91938,14 +91934,14 @@ static void spawn_attack_collision_sub_80D9CE4(s32 hit_type, u32 damage, u32 obj
     u32 element = object->Element;
 
     call_object_spawnCollisionRegion_sub_80D9CE4(panel_x, panel_y, element, 0,
-                                     collision_setup, object_addr, damage, hit_word);
+                                     collision_setup, (u32)(uintptr_t)object, damage, hit_word);
 }
 
 /* battleObject_spawnCollisionRegionAtPanel_80D9CE4(r0 = hit type, r1 = damage, r5 = battle object) -> r1, r5 (from the spawn) */
 Next battleObject_spawnCollisionRegionAtPanel_80D9CE4(void) {
     /* The spawn call takes arguments in r4, r6 and r7, which our caller expects kept */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_attack_collision_sub_80D9CE4((s32)R0, R1, R5);
+    spawn_attack_collision_sub_80D9CE4((s32)R0, R1, G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -102233,24 +102229,23 @@ static void cmp_operands_for_cv_sub_80DBDBC(bool c, bool v, u32 *lhs, u32 *rhs) 
 /* One frame of a falling object: move it, apply gravity, and when it reaches the
  * ground switch to action 4, spawn a dust effect and the element region, maybe
  * crack the panel and maybe shake the camera. */
-static FallStepResult falling_object_step(u32 obj_addr, u32 saved_r4, u32 saved_r6) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static FallStepResult falling_object_step(BattleObject *obj, u32 saved_r4, u32 saved_r6) {
     FallStepResult res;
     res.r4 = saved_r4;
     res.r6 = saved_r6;
 
-    ST32(obj_addr + oBattleObject_X, LD32(obj_addr + oBattleObject_X) + obj->XVelocity);
+    ST32((u32)(uintptr_t)obj + oBattleObject_X, LD32((u32)(uintptr_t)obj + oBattleObject_X) + obj->XVelocity);
 
     u32 weight = obj->Param2;
     u32 z_velocity = obj->ZVelocity + LD32(FALL_GRAVITY_TABLE + weight);
     obj->ZVelocity = z_velocity;
 
-    u32 old_z = LD32(obj_addr + oBattleObject_Z);
+    u32 old_z = LD32((u32)(uintptr_t)obj + oBattleObject_Z);
     u32 z = old_z - z_velocity;
 
     if ((s32)z >= 0) {
         /* Still in the air. */
-        ST32(obj_addr + oBattleObject_Z, z);
+        ST32((u32)(uintptr_t)obj + oBattleObject_Z, z);
         res.r0 = z_velocity;
         res.new_z = z;
         res.r2 = weight;
@@ -102271,7 +102266,7 @@ static FallStepResult falling_object_step(u32 obj_addr, u32 saved_r4, u32 saved_
     call_spawn_t1_0x0_EffectObject_sub_80DBDBC(dust.r1, pos.r1, dust.r3, 5);
 
     call_battle_spawnObjectElementRegion(obj->PanelX,
-                                         obj->PanelY, obj_addr);
+                                         obj->PanelY, (u32)(uintptr_t)obj);
 
     call_object_getPanelParameters_result_sub_80DBDBC panel = call_object_getPanelParameters_sub_80DBDBC(
         obj->PanelX, obj->PanelY);
@@ -102303,7 +102298,7 @@ static FallStepResult falling_object_step(u32 obj_addr, u32 saved_r4, u32 saved_
     if (panel_params & PANEL_FLAG_SHAKE)
         r2 = call_camera_initShakeEffect_80302a8_sub_80DBDBC(1, 5).r2;
 
-    ST32(obj_addr + oBattleObject_Z, 0);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Z, 0);
     res.r0 = panel_params;
     res.new_z = 0;
     res.r2 = r2;
@@ -102313,7 +102308,7 @@ static FallStepResult falling_object_step(u32 obj_addr, u32 saved_r4, u32 saved_
 
 /* battleObject_stepFallAndLandArc_80DBDBC(r5 = battle object) -> r0, r1 = new Z, r2, flags; r4/r6 preserved */
 Next battleObject_stepFallAndLandArc_80DBDBC(void) {
-    FallStepResult res = falling_object_step(R5, R4, R6);
+    FallStepResult res = falling_object_step(G(BattleObject, R5), R4, R6);
     R0 = res.r0;
     R1 = res.new_z;
     R2 = res.r2;

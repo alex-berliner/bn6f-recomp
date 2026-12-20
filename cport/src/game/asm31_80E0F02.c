@@ -12800,9 +12800,8 @@ static inline call_battle_objectRunState_result call_battle_objectRunState(u32 r
  * Record: [0] sprite load arg1, [1] sprite load arg2, [2] animation, [3] palette base.
  * Then run the object's state update. r6, r8, r9, r11 and r12 pass through to the state update.
  * The state update gets the table pointer in r7; the caller's r7 is restored by the adapter. */
-static void setup_battle_object_sprite(u32 object_addr, u32 r6_entry, u32 r8_entry,
+static void setup_battle_object_sprite(BattleObject *object, u32 r6_entry, u32 r8_entry,
                                        u32 r9_entry, u32 r11_entry, u32 r12_entry) {
-    BattleObject *object = G(BattleObject, object_addr);
     u32 table;
     u32 anim;
     u32 palette;
@@ -12812,29 +12811,29 @@ static void setup_battle_object_sprite(u32 object_addr, u32 r6_entry, u32 r8_ent
 
     table = A_byte_80E3D44 + ((u32)object->Param1 << 2);
 
-    call_sprite_load_sub_80E3D90(0x80, LD8(table), LD8(table + 1), object_addr);
-    call_sprite_loadAnimationData_sub_80E3D90(object_addr);
-    call_sprite_noShadow_sub_80E3D90(object_addr);
+    call_sprite_load_sub_80E3D90(0x80, LD8(table), LD8(table + 1), (u32)(uintptr_t)object);
+    call_sprite_loadAnimationData_sub_80E3D90((u32)(uintptr_t)object);
+    call_sprite_noShadow_sub_80E3D90((u32)(uintptr_t)object);
 
     anim = LD8(table + 2);
     object->CurAnim = anim;
     object->CurAnimCopy = anim;
-    call_sprite_setAnimation_sub_80E3D90(anim, object_addr);
+    call_sprite_setAnimation_sub_80E3D90(anim, (u32)(uintptr_t)object);
 
-    anim_data = call_sprite_loadAnimationData_sub_80E3D90(object_addr);
+    anim_data = call_sprite_loadAnimationData_sub_80E3D90((u32)(uintptr_t)object);
 
     palette = LD8(table + 3) + (u32)object->Param3;
-    call_sprite_setPalette_sub_80E3D90(palette, object_addr);
+    call_sprite_setPalette_sub_80E3D90(palette, (u32)(uintptr_t)object);
 
     flip_value = object->Param2;
-    flip = call_sprite_setFlip_sub_80E3D90(flip_value, object_addr);
+    flip = call_sprite_setFlip_sub_80E3D90(flip_value, (u32)(uintptr_t)object);
 
     /* Mark the sprite as set up, clear HP, and enter the update state. */
     object->Flags = (object->Flags | OBJECT_FLAG_VISIBLE);
     object->HP = 0;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    call_battle_objectRunState(flip.r2, flip.r3, anim_data.r4, object_addr, r6_entry,
+    call_battle_objectRunState(flip.r2, flip.r3, anim_data.r4, (u32)(uintptr_t)object, r6_entry,
                                table, r8_entry, r9_entry, r11_entry, r12_entry);
 }
 
@@ -12842,7 +12841,7 @@ static void setup_battle_object_sprite(u32 object_addr, u32 r6_entry, u32 r8_ent
  * The original pops r7 back to its entry value, so restore it here. */
 Next battleObject_initSpriteAndUpdateState_80E3D90(void) {
     u32 entry_r7 = R7;
-    setup_battle_object_sprite(R5, R6, R8, R9, R11, R12);
+    setup_battle_object_sprite(G(BattleObject, R5), R6, R8, R9, R11, R12);
     R7 = entry_r7;
     RETURN_TO_CALLER();
 }
@@ -18533,24 +18532,23 @@ static void call_action_handler_battleObject_tickCurActionAndSprite_80E4E84(u32 
  * instead. Returns the object pointer (r5) after the update.
  * Assumes the action handler leaves r5 unchanged, as the original reuses
  * the same object for the sprite update. */
-static u32 battleObject_tickCurActionAndSprite(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 battleObject_tickCurActionAndSprite(BattleObject *obj) {
     if (call_battle_isBattleOver_battleObject_tickCurActionAndSprite_80E4E84().r0 != 0) {
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
     }
 
     u32 action = obj->CurAction;
     u32 handler = LD32(A_off_80E4EA8 + action);
-    call_action_handler_battleObject_tickCurActionAndSprite_80E4E84(handler, action, obj_addr);
+    call_action_handler_battleObject_tickCurActionAndSprite_80E4E84(handler, action, (u32)(uintptr_t)obj);
 
-    return call_UpdateBattleObjectSprite(obj_addr).r5;
+    return call_UpdateBattleObjectSprite((u32)(uintptr_t)obj).r5;
 }
 
 /* 080E4E84: battleObject_tickCurActionAndSprite (bn6f asm31.s:105474)
  * inputs: r5; outputs: r5 */
 Next battleObject_tickCurActionAndSprite_80E4E84(void) {
-    R5 = battleObject_tickCurActionAndSprite(R5);
+    R5 = battleObject_tickCurActionAndSprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -18875,18 +18873,17 @@ static inline call_battleObject_highlightFacingPanels_80E4FE8_result call_battle
 /* Count down the object's timer by one. When it reaches zero, switch the object to its
  * destroy state. Then refresh the highlight on the panels it faces.
  * Returns obj unchanged (the original leaves r5 alone). */
-static u32 tick_timer_and_highlight_panel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 tick_timer_and_highlight_panel(BattleObject *obj) {
     u32 timer = (u32)obj->Timer - 1;
     obj->Timer = timer;
     if (timer == 0)
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-    return call_battleObject_highlightFacingPanels_80E4FE8(obj_addr).r5;
+    return call_battleObject_highlightFacingPanels_80E4FE8((u32)(uintptr_t)obj).r5;
 }
 
 /* battleObject_tickTimerAndHighlightPanel_80E4FB6(r5 = obj) -> r5 */
 Next battleObject_tickTimerAndHighlightPanel_80E4FB6(void) {
-    R5 = tick_timer_and_highlight_panel(R5);
+    R5 = tick_timer_and_highlight_panel(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -27033,8 +27030,7 @@ enum { SPAWN_TYPE4_ID_53 = 0x53 };
  * It also takes the damage word and chip ID found in r6/r7 after the spawn.
  * Returns the new object, or 0 if none could be spawned. */
 static u32 spawn_object_53(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4,
-                           u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                           BattleObject *parent) {
     /* the spawner receives panel_y, element, r3 and r4 unchanged in r1-r4 */
     call_object_spawnType4_result_sub_80E6878 spawned =
         call_object_spawnType4_sub_80E6878(SPAWN_TYPE4_ID_53, panel_y, element, spawn_r3, spawn_r4);
@@ -27044,7 +27040,7 @@ static u32 spawn_object_53(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, 
         G(BattleObject, object)->PanelX = panel_x;
         G(BattleObject, object)->PanelY = panel_y;
         G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+        G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
         G(BattleObject, object)->Alliance = parent->Alliance;
         G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
         ST32(object + oBattleObject_ChipID, spawned.r7);
@@ -27056,7 +27052,7 @@ static u32 spawn_object_53(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, 
  * r7 = chip ID) -> r0 = new object or 0; r4 as left by the spawner, r5 unchanged */
 Next battleObject_spawnVanishPanelEffect_80E6878(void) {
     u32 parent = R5;
-    R0 = spawn_object_53(R0, R1, R2, R3, R4, parent);
+    R0 = spawn_object_53(R0, R1, R2, R3, R4, G(BattleObject, parent));
     R5 = parent;
     RETURN_TO_CALLER();
 }
@@ -29761,11 +29757,10 @@ typedef struct {
     u32 flagOperandB;
 } BattleObjectTickResult;
 
-static BattleObjectTickResult tick_battle_object_phase_sub_80E6FCC(u32 object_addr, u32 r4Value,
+static BattleObjectTickResult tick_battle_object_phase_sub_80E6FCC(BattleObject *object, u32 r4Value,
                                                        u32 r6Entry, u32 r7Entry) {
-    BattleObject *object = G(BattleObject, object_addr);
     BattleObjectTickResult res;
-    res.r5 = object_addr;
+    res.r5 = (u32)(uintptr_t)object;
     res.r6 = r6Entry;
     res.r7 = r7Entry;
 
@@ -29783,7 +29778,7 @@ static BattleObjectTickResult tick_battle_object_phase_sub_80E6FCC(u32 object_ad
         /* Results stay in r1..r3 for the caller; nothing to unpack here. */
         (void)call_battleObject_spawnChildAtPanel_80B8BA0(panelX, panelY, element, z16Save,
                                                           r4Value, (u32)(uintptr_t)relatedObject, damageSum,
-                                                          object_addr + 5);
+                                                          (u32)(uintptr_t)object + 5);
 
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
@@ -29813,7 +29808,7 @@ static BattleObjectTickResult tick_battle_object_phase_sub_80E6FCC(u32 object_ad
 
 /* battleObject_spawnTimedChild_80E6FCC(r4, r5 = battle object, r6, r7) -> r0, flags; r1..r3 come from the spawn call */
 Next battleObject_spawnTimedChild_80E6FCC(void) {
-    BattleObjectTickResult res = tick_battle_object_phase_sub_80E6FCC(R5, R4, R6, R7);
+    BattleObjectTickResult res = tick_battle_object_phase_sub_80E6FCC(G(BattleObject, R5), R4, R6, R7);
     R0 = res.r0;
     R5 = res.r5;
     R6 = res.r6;
@@ -30714,8 +30709,7 @@ typedef struct {
  * alliance and facing, and carries the given damage word and chip ID.
  * spawnR3 and spawnR4 are only forwarded to the spawner. */
 static SpawnResult spawn_child_object_5c(u32 panelX, u32 panelY, u32 element, u32 spawnR3,
-                                         u32 spawnR4, u32 parent_addr, u32 damage, u32 chipId) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                         u32 spawnR4, BattleObject *parent, u32 damage, u32 chipId) {
     SpawnResult result;
     u32 object = call_object_spawnType4_sub_80E7464(SPAWNED_OBJECT_INDEX_sub_80E7464, panelY, element, spawnR3, spawnR4).r5;
 
@@ -30723,7 +30717,7 @@ static SpawnResult spawn_child_object_5c(u32 panelX, u32 panelY, u32 element, u3
     result.r1 = panelX;
     result.r2 = panelY;
     result.r3 = element;
-    result.parent = parent_addr;
+    result.parent = (u32)(uintptr_t)parent;
 
     if (object != 0) {
         u16 allianceAndFlip;
@@ -30731,7 +30725,7 @@ static SpawnResult spawn_child_object_5c(u32 panelX, u32 panelY, u32 element, u3
         G(BattleObject, object)->PanelX = panelX;
         G(BattleObject, object)->PanelY = panelY;
         G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+        G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
 
         allianceAndFlip = parent->AllianceAndDirectionFlip;
         G(BattleObject, object)->AllianceAndDirectionFlip = allianceAndFlip;
@@ -30746,7 +30740,7 @@ static SpawnResult spawn_child_object_5c(u32 panelX, u32 panelY, u32 element, u3
 /* battleObject_spawnPanelLinkedEffect_80E7464(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
  *             r6 = damage word, r7 = chip ID) -> r0 = new object (Z set if none) */
 Next battleObject_spawnPanelLinkedEffect_80E7464(void) {
-    SpawnResult result = spawn_child_object_5c(R0, R1, R2, R3, R4, R5, R6, R7);
+    SpawnResult result = spawn_child_object_5c(R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7);
     R0 = result.object;
     R1 = result.r1;
     R2 = result.r2;
@@ -33536,12 +33530,11 @@ typedef struct {
 /* Spawn type-4 object 0x65 as a child of `parent` and set up its panel, element,
  * side, damage and chip ID. spawnArg3 and spawnArg4 are only passed to the spawner. */
 static SpawnChildResult_sub_80E7CA8 spawn_child_object_65(u32 panelX, u32 panelY, u32 element,
-                                              u32 spawnArg3, u32 spawnArg4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                              u32 spawnArg3, u32 spawnArg4, BattleObject *parent) {
     call_object_spawnType4_result_sub_80E7CA8 spawned =
         call_object_spawnType4_sub_80E7CA8(SPAWNED_OBJECT_ID_sub_80E7CA8, panelY, element, spawnArg3, spawnArg4);
     u32 object = spawned.r5;
-    SpawnChildResult_sub_80E7CA8 result = { object, panelX, panelY, element, parent_addr };
+    SpawnChildResult_sub_80E7CA8 result = { object, panelX, panelY, element, (u32)(uintptr_t)parent };
 
     if (object != 0) {
         u16 allianceAndFlip;
@@ -33549,7 +33542,7 @@ static SpawnChildResult_sub_80E7CA8 spawn_child_object_65(u32 panelX, u32 panelY
         G(BattleObject, object)->PanelX = panelX;
         G(BattleObject, object)->PanelY = panelY;
         G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+        G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
 
         allianceAndFlip = parent->AllianceAndDirectionFlip;
         G(BattleObject, object)->AllianceAndDirectionFlip = allianceAndFlip;
@@ -33564,7 +33557,7 @@ static SpawnChildResult_sub_80E7CA8 spawn_child_object_65(u32 panelX, u32 panelY
 /* battleObject_spawnPanelLinkedChild_80E7CA8(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
  *             r6 = damage, r7 = chip ID) -> r0 = new object or 0 (flags set on it) */
 Next battleObject_spawnPanelLinkedChild_80E7CA8(void) {
-    SpawnChildResult_sub_80E7CA8 result = spawn_child_object_65(R0, R1, R2, R3, R4, R5);
+    SpawnChildResult_sub_80E7CA8 result = spawn_child_object_65(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = result.object;
     R1 = result.r1;
     R2 = result.panelY;
