@@ -6480,20 +6480,19 @@ static inline call_battleObject_initAndRunAI_8016B02_result_sub_810FD70 call_bat
 /* Per-frame update of a battle object: if it was hit by something carrying one of
  * the flags above, remove its collision region, then run its AI as usual.
  * All output registers and flags are those left by the AI call. */
-static void clear_region_on_hit_and_run_ai(u32 r4, u32 object_addr, u32 r7, u32 r8) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void clear_region_on_hit_and_run_ai(u32 r4, BattleObject *object, u32 r7, u32 r8) {
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     u32 hitFlags = collision->FlagsFromCollision;
 
     if (hitFlags & COLLISION_FLAGS_CLEAR_REGION)
-        call_object_clearCollisionRegion_sub_810FD70(object_addr);
+        call_object_clearCollisionRegion_sub_810FD70((u32)(uintptr_t)object);
 
-    call_battleObject_initAndRunAI_8016B02_sub_810FD70(r4, object_addr, r7, r8);
+    call_battleObject_initAndRunAI_8016B02_sub_810FD70(r4, (u32)(uintptr_t)object, r7, r8);
 }
 
 /* ai_clearCollisionAndRunAi_810FD70(r5 = battle object; r4, r7, r8 passed on to the AI runner) */
 Next ai_clearCollisionAndRunAi_810FD70(void) {
-    clear_region_on_hit_and_run_ai(R4, R5, R7, R8);
+    clear_region_on_hit_and_run_ai(R4, G(BattleObject, R5), R7, R8);
     RETURN_TO_CALLER();
 }
 

@@ -735,21 +735,22 @@ typedef struct {
     u32 timer_before; /* value before the decrement, so the adapter can reproduce the SUBS flags */
 } NpcDecTimerResult;
 
-static NpcDecTimerResult npc_decrement_secondary_timer(u32 npc_addr) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static NpcDecTimerResult npc_decrement_secondary_timer(OverworldNPCObject *npc) {
     u32 timer_before = npc->Timer_22;
     u32 timer_after = timer_before - 1;
     npc->Timer_22 = timer_after;
-    NpcDecTimerResult result = { .timer_after = timer_after, .timer_before = timer_before };
+
+    /* Timer expired: flag the script for teardown; the timer reads back as 0. */
     if (timer_after == 0) {
         npc->TerminateScript_1f = 0;
-        result.timer_after = 0;
     }
+
+    NpcDecTimerResult result = { .timer_after = timer_after, .timer_before = timer_before };
     return result;
 }
 
 Next npc_decrementSecondaryTimer_809ec1c(void) {
-    NpcDecTimerResult res = npc_decrement_secondary_timer(R5);
+    NpcDecTimerResult res = npc_decrement_secondary_timer(G(OverworldNPCObject, R5));
     R0 = res.timer_after;
     /* SUBS sets N/Z/C/V from the pre-decrement value minus 1. */
     SET_FLAGS_CMP(res.timer_before, 1);
