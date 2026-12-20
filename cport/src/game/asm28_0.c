@@ -1599,8 +1599,7 @@ static inline call_decompAndCopyData_result_sub_809A8E4 call_decompAndCopyData_s
 /* Set up the screen: hand the two pending values from eS200AC80 to the chatbox
  * and the state object, pick the first step, reset effects and load graphics.
  * Always returns 0. */
-static u32 init_from_pending_request(u32 effect_arg, u32 state, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 init_from_pending_request(u32 effect_arg, u32 state, Toolkit *toolkit) {
     call_doPETEffect_8033fc0_sub_809A8E4(0, effect_arg);
 
     Chatbox *chatbox = toolkit->ChatboxPtr;
@@ -1636,7 +1635,7 @@ static u32 init_from_pending_request(u32 effect_arg, u32 state, u32 toolkit_addr
 
 /* scenario_initScreenFromPendingRequest_809A8E4(r2 = PET effect argument, r5 = state object, r10 = toolkit) */
 Next scenario_initScreenFromPendingRequest_809A8E4(void) {
-    R0 = init_from_pending_request(R2, R5, R10);
+    R0 = init_from_pending_request(R2, R5, G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

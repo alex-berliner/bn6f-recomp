@@ -2920,8 +2920,7 @@ static ShopFrameEnd shop_frame_end_with_flags(u32 r1, bool carry, bool overflow)
 
 /* One frame of the shop's buy menu: update the scene, refresh the item list if
  * needed, then draw the cursor and the scroll arrows. */
-static ShopFrameEnd shop_buy_menu_update_frame(u32 menu, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ShopFrameEnd shop_buy_menu_update_frame(u32 menu, Toolkit *toolkit) {
     call_call_sub_3005EBA(0, 0, 2, 0, 0x20, 0x14);
     call_entity_runAllUpdateHandlers_80465BC();
     call_battle_updateEStructSprites_80465F8();
@@ -2990,7 +2989,7 @@ static ShopFrameEnd shop_buy_menu_update_frame(u32 menu, u32 toolkit_addr) {
 /* shopBuyMenu_updateFrame_8047134(r5 = menu work area, r10 = toolkit) -> r1, c, v */
 Next shopBuyMenu_updateFrame_8047134(void) {
     u32 saved_r4 = R4, menu = R5, saved_r6 = R6, saved_r7 = R7;
-    ShopFrameEnd end = shop_buy_menu_update_frame(menu, R10);
+    ShopFrameEnd end = shop_buy_menu_update_frame(menu, G(Toolkit, R10));
     R1 = end.r1;
     SET_FLAGS_CMP(end.cmp_a, end.cmp_b);
     R4 = saved_r4, R5 = menu, R6 = saved_r6, R7 = saved_r7;   /* r4-r7 are preserved */
@@ -3044,9 +3043,8 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
  * (two tiles apart). The base tile cycles over a 32-frame animation.
  * If the arrow is hidden, nothing is queued and the nonzero hide byte is stored
  * in *hiddenOut (the original leaves it in r3). */
-static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, u32 toolkit_addr,
+static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, Toolkit *toolkit,
                                u32 *hiddenOut) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 hidden = LD8(menu + SHOP_MENU_HIDE_ARROW_OFFSET);
     if (hidden != 0) {
         *hiddenOut = hidden;
@@ -3063,7 +3061,7 @@ static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, u32 toolki
 
 /* shopBuyMenu_queueScrollArrowOam_804722C(r0 = x, r1 = attr0, r2 = arrow, r5 = menu state) */
 Next shopBuyMenu_queueScrollArrowOam_804722C(void) {
-    queue_scroll_arrow(R0, R1, R2, R5, R10, &R3);
+    queue_scroll_arrow(R0, R1, R2, R5, G(Toolkit, R10), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -4640,8 +4638,7 @@ typedef struct { u32 r0; u32 r2; u32 r3; } ShopCheckResult;
 #define SHOP_KIND_UNIQUE    1
 #define SHOP_PRICE_SENTINEL 0x70
 
-static ShopCheckResult check_shop_entry(u32 shop_index, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ShopCheckResult check_shop_entry(u32 shop_index, Toolkit *toolkit) {
     /* Locate the per-shop descriptor in the global table at dword_8046B98. */
     u32 table_base   = A_dword_8046B98;
     u32 descriptor   = table_base + shop_index * SHOP_TABLE_STRIDE;
@@ -4697,7 +4694,7 @@ static ShopCheckResult check_shop_entry(u32 shop_index, u32 toolkit_addr) {
 }
 
 Next shop_checkUniqueItemLocked_8048C24(void) {
-    ShopCheckResult res = check_shop_entry(R0, R10);
+    ShopCheckResult res = check_shop_entry(R0, G(Toolkit, R10));
     R0 = res.r0;
     R2 = res.r2;
     R3 = res.r3;
@@ -4728,8 +4725,7 @@ static inline void call_CopyBytes_shop_resetStockTable_8048C68(u32 r0, u32 r1, u
 
 /* Clear the shop's stock table, then copy each entry whose flag byte is set
  * from the ROM template. */
-static void shop_reset_stock_table(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void shop_reset_stock_table(Toolkit *toolkit) {
     u32 stock = toolkit->ShopDataPtr;
     call_ZeroFillByWord_shop_resetStockTable_8048C68(stock, SHOP_STOCK_TABLE_SIZE);
 
@@ -4749,7 +4745,7 @@ static void shop_reset_stock_table(u32 toolkit_addr) {
 
 /* shop_resetStockTable_8048C68(r10 = toolkit) -> - */
 Next shop_resetStockTable_8048C68(void) {
-    shop_reset_stock_table(R10);
+    shop_reset_stock_table(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4767,8 +4763,7 @@ static void copy_shop_item_entry(u32 src, u32 dst) {
 
 /* Walk all 0xE80 bytes of the item table in 8-byte entries (462 slots) and
  * copy each in-use entry into the toolkit's shop data buffer. */
-static void shop_copyItemTableToShopData(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void shop_copyItemTableToShopData(Toolkit *toolkit) {
     u32 src = A_byte_8047DA0;
     u32 dst = toolkit->ShopDataPtr;
 
@@ -4781,7 +4776,7 @@ static void shop_copyItemTableToShopData(u32 toolkit_addr) {
 
 /* shop_copyItemTableToShopData_8048C98: inputs r10 (toolkit), lr; no outputs */
 Next shop_copyItemTableToShopData_8048C98(void) {
-    shop_copyItemTableToShopData(R10);
+    shop_copyItemTableToShopData(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4817,8 +4812,7 @@ typedef struct {
 #define STOCK_QTY_MAX           255
 
 static StockAddResult addItemStockEntries(u32 tableIndex, u32 sourceList,
-                                          u32 toolkit_addr, u32 initR2) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                          Toolkit *toolkit, u32 initR2) {
     StockAddResult res;
     u32 r0, r1, r2, r3;
     u32 slotCount, stockBase, source, slot;
@@ -4922,7 +4916,7 @@ static StockAddResult addItemStockEntries(u32 tableIndex, u32 sourceList,
  * Uses toolkit from r10; preserves r4-r7, r8, r9, r12 via callee-saved.
  * Outputs r0-r3 and N/Z/C/V flags. */
 Next shop_addItemStockEntry(void) {
-    StockAddResult out = addItemStockEntries(R0, R1, R10, R2);
+    StockAddResult out = addItemStockEntries(R0, R1, G(Toolkit, R10), R2);
     R0 = out.r0;
     R1 = out.r1;
     R2 = out.r2;
@@ -10311,8 +10305,7 @@ typedef struct {
 
 /* Look up the chip trader reward lists for the current map.
  * Table entries are { (map group << 8) | map number, list pointer, list pointer }. */
-static ChipTraderRewardLists select_chip_trader_reward_lists(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ChipTraderRewardLists select_chip_trader_reward_lists(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_group = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
@@ -10338,7 +10331,7 @@ static ChipTraderRewardLists select_chip_trader_reward_lists(u32 toolkit_addr) {
 
 /* selectChipTraderRewardList_804BFF0(r10 = toolkit) -> r0, r1 = reward lists */
 Next selectChipTraderRewardList_804BFF0(void) {
-    ChipTraderRewardLists lists = select_chip_trader_reward_lists(R10);
+    ChipTraderRewardLists lists = select_chip_trader_reward_lists(G(Toolkit, R10));
     R0 = lists.first;
     R1 = lists.second;
     RETURN_TO_CALLER();

@@ -7033,8 +7033,7 @@ static u32 permuted_record(u32 navi) {
  *
  *   attr_base : start of the 12-byte-per-entry navi-attribute array (caller's r0)
  *   toolkit   : pointer to the game Toolkit struct (caller's r10) */
-static void setup_navi_display(u32 attr_base, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void setup_navi_display(u32 attr_base, Toolkit *toolkit) {
     /* Select the attribute entry: slot = battle state byte +0xD */
     BattleState *bstate = G(BattleState, toolkit->BattleStatePtr);
     u32 slot   = bstate->PlayerSide;
@@ -7085,7 +7084,7 @@ static void setup_navi_display(u32 attr_base, u32 toolkit_addr) {
 
 /* setupNaviDisplay_802C34E(r0 = navi-attribute base, r10 = toolkit) → (r4-r7 preserved) */
 Next setupNaviDisplay_802C34E(void) {
-    setup_navi_display(R0, R10);
+    setup_navi_display(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

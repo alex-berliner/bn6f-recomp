@@ -114181,16 +114181,15 @@ static inline call_PlaySoundEffect_result_snakearmRelated_action0x0_80DEB70 call
 
 /* Snake arm attack, action 0: spawn the arm object on the user's panel, play
  * its sound and advance to the next action. */
-static void snakearm_spawn_arm(u32 object_addr, u32 r4) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void snakearm_spawn_arm(BattleObject *object, u32 r4) {
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
     BattleObject *relatedObject = G(BattleObject, object->RelatedObject1Ptr);
 
     /* the spawner takes this object in r2 and its related object in r5 */
     call_spawnSnakearmRelatedObject_t1_0x1c_80BC998_result spawned =
-        call_spawnSnakearmRelatedObject_t1_0x1c_80BC998(panelX, panelY, object_addr, r4, (uintptr_t)relatedObject);
-    ST32(object_addr + oBattleObject_ExtraVars + 0x10, spawned.r0); /* remember the arm */
+        call_spawnSnakearmRelatedObject_t1_0x1c_80BC998(panelX, panelY, (u32)(uintptr_t)object, r4, (uintptr_t)relatedObject);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 0x10, spawned.r0); /* remember the arm */
 
     call_PlaySoundEffect_snakearmRelated_action0x0_80DEB70(SOUND_SNAKEARM, spawned.r2);
 
@@ -114202,7 +114201,7 @@ static void snakearm_spawn_arm(u32 object_addr, u32 r4) {
 Next snakearmRelated_action0x0_80DEB70(void) {
     u32 object = R5;
     u32 savedR7 = R7;
-    snakearm_spawn_arm(object, R4);
+    snakearm_spawn_arm(G(BattleObject, object), R4);
     R0 = 0;
     R5 = object;  /* the spawner call left the related object here */
     R7 = savedR7; /* and overwrote r7 */
@@ -114288,67 +114287,66 @@ static inline call_object_updateCollisionPanels_result_snakearmRelated_action0x4
 /* Action 4: the snake arm flies in an arc. When the flight time is up, it spawns its
  * landing object, plays a sound and moves to the next action.
  * spawn_r4 is not used here; it is handed on to the object spawner. */
-static void snakearm_update_flight(u32 self_addr, u32 spawn_r4) {
-    BattleObject *self = G(BattleObject, self_addr);
+static void snakearm_update_flight(BattleObject *self, u32 spawn_r4) {
     /* Count down, then let go of the linked object. */
-    s32 release_timer = (s32)LD16(self_addr + oSnakearm_ReleaseTimer) - 1;
-    ST16(self_addr + oSnakearm_ReleaseTimer, release_timer);
+    s32 release_timer = (s32)LD16((u32)(uintptr_t)self + oSnakearm_ReleaseTimer) - 1;
+    ST16((u32)(uintptr_t)self + oSnakearm_ReleaseTimer, release_timer);
     if (release_timer <= 0) {
-        ST16(self_addr + oSnakearm_ReleaseTimer, 0);
+        ST16((u32)(uintptr_t)self + oSnakearm_ReleaseTimer, 0);
         call_snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE(
-            LD32(self_addr + oSnakearm_LinkedObject));
-        ST32(self_addr + oSnakearm_LinkedObject, 0);
+            LD32((u32)(uintptr_t)self + oSnakearm_LinkedObject));
+        ST32((u32)(uintptr_t)self + oSnakearm_LinkedObject, 0);
     }
 
     /* Move along X; the height follows a sine arc. */
-    ST32(self_addr + oBattleObject_X,
-         LD32(self_addr + oBattleObject_X) + self->XVelocity);
+    ST32((u32)(uintptr_t)self + oBattleObject_X,
+         LD32((u32)(uintptr_t)self + oBattleObject_X) + self->XVelocity);
 
-    u32 angle_index = LD16(self_addr + oSnakearm_Angle) >> 8;
+    u32 angle_index = LD16((u32)(uintptr_t)self + oSnakearm_Angle) >> 8;
     u32 sine = LD16(A_math_sinTable + angle_index * 2);
-    ST32(self_addr + oBattleObject_Z, (sine * SNAKEARM_ARC_HEIGHT_snakearmRelated_action0x4_80DEB94) << 8);
+    ST32((u32)(uintptr_t)self + oBattleObject_Z, (sine * SNAKEARM_ARC_HEIGHT_snakearmRelated_action0x4_80DEB94) << 8);
 
     /* Pick the animation from the quarter of the flight we are in. */
     u32 anim = call_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52_snakearmRelated_action0x4_80DEB94(
-                   LD16(self_addr + oSnakearm_ElapsedFrames),
-                   LD16(self_addr + oSnakearm_FlightFrames)) + 1;
-    if (anim != LD8(self_addr + oSnakearm_AnimStep)) {
+                   LD16((u32)(uintptr_t)self + oSnakearm_ElapsedFrames),
+                   LD16((u32)(uintptr_t)self + oSnakearm_FlightFrames)) + 1;
+    if (anim != LD8((u32)(uintptr_t)self + oSnakearm_AnimStep)) {
         self->CurAnim = anim;
-        ST8(self_addr + oSnakearm_AnimStep, anim);
+        ST8((u32)(uintptr_t)self + oSnakearm_AnimStep, anim);
     }
 
-    u32 angle_speed = LD16(self_addr + oSnakearm_AngleSpeed);
-    ST16(self_addr + oSnakearm_Angle, angle_speed + LD16(self_addr + oSnakearm_Angle));
+    u32 angle_speed = LD16((u32)(uintptr_t)self + oSnakearm_AngleSpeed);
+    ST16((u32)(uintptr_t)self + oSnakearm_Angle, angle_speed + LD16((u32)(uintptr_t)self + oSnakearm_Angle));
 
-    u32 elapsed = LD16(self_addr + oSnakearm_ElapsedFrames) + 1;
-    ST16(self_addr + oSnakearm_ElapsedFrames, elapsed);
+    u32 elapsed = LD16((u32)(uintptr_t)self + oSnakearm_ElapsedFrames) + 1;
+    ST16((u32)(uintptr_t)self + oSnakearm_ElapsedFrames, elapsed);
 
-    if (elapsed == LD16(self_addr + oSnakearm_FlightFrames)) {
+    if (elapsed == LD16((u32)(uintptr_t)self + oSnakearm_FlightFrames)) {
         /* Landed: spawn the follow-up object on this panel. */
         u32 panel_x = self->PanelX;
         u32 panel_y = self->PanelY;
         call_spawnSnakearmRelatedObject_t1_0x1c_80BC998_result_snakearmRelated_action0x4_80DEB94 spawned =
             call_spawnSnakearmRelatedObject_t1_0x1c_80BC998_snakearmRelated_action0x4_80DEB94(
-                panel_x, panel_y, self_addr, spawn_r4,
+                panel_x, panel_y, (u32)(uintptr_t)self, spawn_r4,
                 self->RelatedObject1Ptr);
-        ST32(self_addr + oSnakearm_SpawnedObject, spawned.r0);
+        ST32((u32)(uintptr_t)self + oSnakearm_SpawnedObject, spawned.r0);
 
         self->CurAnim = 0;
         call_PlaySoundEffect_snakearmRelated_action0x4_80DEB94(SNAKEARM_LANDING_SOUND, spawned.r2);
-        ST32(self_addr + oBattleObject_Z, 0);
+        ST32((u32)(uintptr_t)self + oBattleObject_Z, 0);
         self->CurAction = SNAKEARM_LANDED_ACTION;
         self->CurPhase = 0;
     }
 
-    call_object_setPanelsFromCoordinates_snakearmRelated_action0x4_80DEB94(self_addr);
-    call_snakearmRelated_80DED58(self_addr);
-    call_object_updateCollisionPanels_snakearmRelated_action0x4_80DEB94(self_addr); /* leaves r0-r3 and the flags for the caller */
+    call_object_setPanelsFromCoordinates_snakearmRelated_action0x4_80DEB94((u32)(uintptr_t)self);
+    call_snakearmRelated_80DED58((u32)(uintptr_t)self);
+    call_object_updateCollisionPanels_snakearmRelated_action0x4_80DEB94((u32)(uintptr_t)self); /* leaves r0-r3 and the flags for the caller */
 }
 
 /* snakearmRelated_action0x4_80DEB94(r4, r5 = this object) */
 Next snakearmRelated_action0x4_80DEB94(void) {
     u32 saved_r6 = R6, saved_r7 = R7; /* the original saves and restores these */
-    snakearm_update_flight(R5, R4);
+    snakearm_update_flight(G(BattleObject, R5), R4);
     R6 = saved_r6;
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -114400,24 +114398,23 @@ static void snakearm_set_carry_overflow(SnakearmAction8Result *result, bool carr
 /* Snake arm shutdown: when the first timer expires, release the first linked
  * object. Hide the arm and remove its collision. When the destroy timer
  * expires, release the second linked object and destroy the arm. */
-static SnakearmAction8Result snakearm_action_shut_down(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static SnakearmAction8Result snakearm_action_shut_down(BattleObject *obj) {
     SnakearmAction8Result result;
 
-    u32 first_time_left = LD16(obj_addr + SNAKEARM_FIRST_TIMER) - 1;
-    ST16(obj_addr + SNAKEARM_FIRST_TIMER, first_time_left);
+    u32 first_time_left = LD16((u32)(uintptr_t)obj + SNAKEARM_FIRST_TIMER) - 1;
+    ST16((u32)(uintptr_t)obj + SNAKEARM_FIRST_TIMER, first_time_left);
     if ((s32)first_time_left <= 0) {
-        ST16(obj_addr + SNAKEARM_FIRST_TIMER, 0);
-        call_snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE_snakearmRelated_action0x8_80DEC3C(LD32(obj_addr + SNAKEARM_FIRST_LINK));
-        ST32(obj_addr + SNAKEARM_FIRST_LINK, 0);
+        ST16((u32)(uintptr_t)obj + SNAKEARM_FIRST_TIMER, 0);
+        call_snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE_snakearmRelated_action0x8_80DEC3C(LD32((u32)(uintptr_t)obj + SNAKEARM_FIRST_LINK));
+        ST32((u32)(uintptr_t)obj + SNAKEARM_FIRST_LINK, 0);
     }
 
-    call_object_clearCollisionRegion_snakearmRelated_action0x8_80DEC3C(obj_addr);
+    call_object_clearCollisionRegion_snakearmRelated_action0x8_80DEC3C((u32)(uintptr_t)obj);
     u32 flags = obj->Flags;
     obj->Flags = flags & ~OBJECT_HEADER_FLAG_VISIBLE;
 
-    u32 destroy_time_left = LD16(obj_addr + SNAKEARM_DESTROY_TIMER) - 1;
-    ST16(obj_addr + SNAKEARM_DESTROY_TIMER, destroy_time_left);
+    u32 destroy_time_left = LD16((u32)(uintptr_t)obj + SNAKEARM_DESTROY_TIMER) - 1;
+    ST16((u32)(uintptr_t)obj + SNAKEARM_DESTROY_TIMER, destroy_time_left);
     if ((s32)destroy_time_left > 0) {
         /* Still counting down: flags are those of comparing the timer with 0. */
         result.r0 = SNAKEARM_DESTROY_TIMER;
@@ -114427,10 +114424,10 @@ static SnakearmAction8Result snakearm_action_shut_down(u32 obj_addr) {
         return result;
     }
 
-    ST16(obj_addr + SNAKEARM_DESTROY_TIMER, 0);
+    ST16((u32)(uintptr_t)obj + SNAKEARM_DESTROY_TIMER, 0);
     call_snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE_result released =
-        call_snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE_snakearmRelated_action0x8_80DEC3C(LD32(obj_addr + SNAKEARM_SECOND_LINK));
-    ST32(obj_addr + SNAKEARM_SECOND_LINK, 0);
+        call_snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE_snakearmRelated_action0x8_80DEC3C(LD32((u32)(uintptr_t)obj + SNAKEARM_SECOND_LINK));
+    ST32((u32)(uintptr_t)obj + SNAKEARM_SECOND_LINK, 0);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     result.r0 = CUR_STATE_DESTROY;
@@ -114442,7 +114439,7 @@ static SnakearmAction8Result snakearm_action_shut_down(u32 obj_addr) {
 
 /* snakearmRelated_action0x8_80DEC3C(r5 = battle object) -> r0, r1, nz, c, v */
 Next snakearmRelated_action0x8_80DEC3C(void) {
-    SnakearmAction8Result result = snakearm_action_shut_down(R5);
+    SnakearmAction8Result result = snakearm_action_shut_down(G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
@@ -114573,46 +114570,45 @@ static inline void call_battle_spawnTypeCCObjectPattern(u32 r5) {
 /* Start SnakeArm's move to the panel in front of it: load the variant's parameters,
  * pick the target panel, and set the velocity that reaches it in the move duration.
  * callerR4 is handed back unchanged (the velocity calculation uses r4 for the duration). */
-static u32 snakearm_init_move_to_front_panel(u32 arm_addr, u32 callerR4) {
-    BattleObject *arm = G(BattleObject, arm_addr);
-    u32 params = A_byte_80DEA70 + LD8(arm_addr + oSnakeArm_Variant) * 4;
-    ST16(arm_addr + oSnakeArm_Param78, LD16(params));
+static u32 snakearm_init_move_to_front_panel(BattleObject *arm, u32 callerR4) {
+    u32 params = A_byte_80DEA70 + LD8((u32)(uintptr_t)arm + oSnakeArm_Variant) * 4;
+    ST16((u32)(uintptr_t)arm + oSnakeArm_Param78, LD16(params));
     arm->SpriteData.CurFrame = LD16(params + 2);
     arm->DirectionFlip = 1;
 
     /* target: one panel ahead, same row */
-    u32 frontDirection = call_object_getFrontDirection_snakearm_initMoveToFrontPanel(arm_addr).r0;
-    ST8(arm_addr + oSnakeArm_TargetPanelX, arm->PanelX + frontDirection);
-    ST8(arm_addr + oSnakeArm_TargetPanelY, arm->PanelY);
+    u32 frontDirection = call_object_getFrontDirection_snakearm_initMoveToFrontPanel((u32)(uintptr_t)arm).r0;
+    ST8((u32)(uintptr_t)arm + oSnakeArm_TargetPanelX, arm->PanelX + frontDirection);
+    ST8((u32)(uintptr_t)arm + oSnakeArm_TargetPanelY, arm->PanelY);
 
-    u32 duration = LD16(A_byte_80DEA50 + LD8(arm_addr + oSnakeArm_Variant) * 2);
-    ST16(arm_addr + oSnakeArm_MoveDuration, duration);
+    u32 duration = LD16(A_byte_80DEA50 + LD8((u32)(uintptr_t)arm + oSnakeArm_Variant) * 2);
+    ST16((u32)(uintptr_t)arm + oSnakeArm_MoveDuration, duration);
 
     call_object_getCoordinatesForPanels_result_snakearm_initMoveToFrontPanel target = call_object_getCoordinatesForPanels_snakearm_initMoveToFrontPanel(
-        LD8(arm_addr + oSnakeArm_TargetPanelX), LD8(arm_addr + oSnakeArm_TargetPanelY));
+        LD8((u32)(uintptr_t)arm + oSnakeArm_TargetPanelX), LD8((u32)(uintptr_t)arm + oSnakeArm_TargetPanelY));
 
     call_battleCoordCalc_8114F6A_result_snakearm_initMoveToFrontPanel velocity = call_battleCoordCalc_8114F6A_snakearm_initMoveToFrontPanel(
-        arm_addr + oBattleObject_X, target.r0, target.r1, 0, LD16(arm_addr + oSnakeArm_MoveDuration));
+        (u32)(uintptr_t)arm + oBattleObject_X, target.r0, target.r1, 0, LD16((u32)(uintptr_t)arm + oSnakeArm_MoveDuration));
     arm->XVelocity = velocity.r0;
     arm->YVelocity = velocity.r1;
     arm->ZVelocity = velocity.r2;
-    ST16(arm_addr + oSnakeArm_MoveResult68, velocity.r3);
+    ST16((u32)(uintptr_t)arm + oSnakeArm_MoveResult68, velocity.r3);
 
     /* reset the movement state */
-    ST32(arm_addr + oBattleObject_Z, 0);
-    ST16(arm_addr + oSnakeArm_Counter64, 0);
-    ST16(arm_addr + oSnakeArm_TimeLeft, LD16(arm_addr + oSnakeArm_MoveDuration));
+    ST32((u32)(uintptr_t)arm + oBattleObject_Z, 0);
+    ST16((u32)(uintptr_t)arm + oSnakeArm_Counter64, 0);
+    ST16((u32)(uintptr_t)arm + oSnakeArm_TimeLeft, LD16((u32)(uintptr_t)arm + oSnakeArm_MoveDuration));
     arm->SpriteData.ColorShader = 0;
     arm->CurAnim = 1;
-    ST8(arm_addr + oSnakeArm_State63, 1);
+    ST8((u32)(uintptr_t)arm + oSnakeArm_State63, 1);
 
-    call_battle_spawnTypeCCObjectPattern(arm_addr);
+    call_battle_spawnTypeCCObjectPattern((u32)(uintptr_t)arm);
     return callerR4;
 }
 
 /* snakearm_initMoveToFrontPanel(r5 = SnakeArm object) */
 Next snakearm_initMoveToFrontPanel(void) {
-    R4 = snakearm_init_move_to_front_panel(R5, R4);
+    R4 = snakearm_init_move_to_front_panel(G(BattleObject, R5), R4);
     RETURN_TO_CALLER();
 }
 
@@ -114631,24 +114627,23 @@ static inline void call_object_setCollisionRegion_snakearmRelated_80DED58(u32 r0
 
 /* When the object has moved to another panel since the last check,
  * remember the new panel and set its collision region again (region 1). */
-static void update_collision_on_panel_change(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void update_collision_on_panel_change(BattleObject *object) {
     u8 panel_x = object->PanelX;
     u8 panel_y = object->PanelY;
-    u8 last_x = LD8(object_addr + SNAKEARM_LAST_PANEL_X);
-    u8 last_y = LD8(object_addr + SNAKEARM_LAST_PANEL_Y);
+    u8 last_x = LD8((u32)(uintptr_t)object + SNAKEARM_LAST_PANEL_X);
+    u8 last_y = LD8((u32)(uintptr_t)object + SNAKEARM_LAST_PANEL_Y);
 
     if (panel_x == last_x && panel_y == last_y)
         return;
 
-    ST8(object_addr + SNAKEARM_LAST_PANEL_X, panel_x);
-    ST8(object_addr + SNAKEARM_LAST_PANEL_Y, panel_y);
-    call_object_setCollisionRegion_snakearmRelated_80DED58(1, object_addr);
+    ST8((u32)(uintptr_t)object + SNAKEARM_LAST_PANEL_X, panel_x);
+    ST8((u32)(uintptr_t)object + SNAKEARM_LAST_PANEL_Y, panel_y);
+    call_object_setCollisionRegion_snakearmRelated_80DED58(1, (u32)(uintptr_t)object);
 }
 
 /* snakearmRelated_80DED58(r5 = battle object); r5 is left unchanged */
 Next snakearmRelated_80DED58(void) {
-    update_collision_on_panel_change(R5);
+    update_collision_on_panel_change(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -114764,9 +114759,8 @@ typedef struct {
  * provided that panel passes the alliance-dependent panel check.
  * spawnArg2/3/4/6 are handed on unchanged to every spawned object. */
 static SandwormAttackResult spawn_sandworms_before_opponents(u32 spawnArg2, u32 spawnArg3,
-                                                             u32 spawnArg4, u32 self_addr,
+                                                             u32 spawnArg4, BattleObject *self,
                                                              u32 spawnArg6) {
-    BattleObject *self = G(BattleObject, self_addr);
     SandwormAttackResult result;
     BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
     u32 opposingAlliance = self->Alliance ^ 1;
@@ -114787,13 +114781,13 @@ static SandwormAttackResult spawn_sandworms_before_opponents(u32 spawnArg2, u32 
         }
 
         /* the panel one step ahead (in the attacker's direction) of the opponent */
-        u32 frontDirection = call_object_getFrontDirection_sandwormAttack_80DEDE0(self_addr).r0;
+        u32 frontDirection = call_object_getFrontDirection_sandwormAttack_80DEDE0((u32)(uintptr_t)self).r0;
         actor = G(BattleObject, LD32(actorSlot));
         u32 panelX = frontDirection + actor->PanelX;
         u32 panelY = actor->PanelY;
 
         call_GetAllianceDependentPanelParamArgs_result_sandwormAttack_80DEDE0 params =
-            call_GetAllianceDependentPanelParamArgs_sandwormAttack_80DEDE0(A_byte_80DEE44, self_addr);
+            call_GetAllianceDependentPanelParamArgs_sandwormAttack_80DEDE0(A_byte_80DEE44, (u32)(uintptr_t)self);
         call_object_checkPanelParameters_result_sandwormAttack_80DEDE0 check =
             call_object_checkPanelParameters_sandwormAttack_80DEDE0(panelX, panelY, params.r2, params.r3);
 
@@ -114805,7 +114799,7 @@ static SandwormAttackResult spawn_sandworms_before_opponents(u32 spawnArg2, u32 
         if (check.r0 != 0) {
             call_spawnSandwormObject_80DEC84_result spawned =
                 call_spawnSandwormObject_80DEC84(panelX, panelY, spawnArg2, spawnArg3,
-                                                 spawnArg4, self_addr, spawnArg6);
+                                                 spawnArg4, (u32)(uintptr_t)self, spawnArg6);
             result.r0 = spawned.r0;
             result.r1 = spawned.r1;
             result.r2 = spawned.r2;
@@ -114818,7 +114812,7 @@ static SandwormAttackResult spawn_sandworms_before_opponents(u32 spawnArg2, u32 
 
 /* sandwormAttack_80DEDE0(r2, r3, r4, r6 = spawn arguments, r5 = attacking object) -> r0-r3 */
 Next sandwormAttack_80DEDE0(void) {
-    SandwormAttackResult result = spawn_sandworms_before_opponents(R2, R3, R4, R5, R6);
+    SandwormAttackResult result = spawn_sandworms_before_opponents(R2, R3, R4, G(BattleObject, R5), R6);
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.r2;

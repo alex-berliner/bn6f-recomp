@@ -7631,8 +7631,7 @@ typedef struct {
     u32 r4;   /* unchanged */
 } ChecksumResult;
 
-static ChecksumResult s2001c04_checksum_ewram(u32 toolkit_base_addr, u32 r4_in) {
-    Toolkit *toolkit_base = G(Toolkit, toolkit_base_addr);
+static ChecksumResult s2001c04_checksum_ewram(Toolkit *toolkit_base, u32 r4_in) {
     ChecksumResult result;
     S2001c04 *toolkit = toolkit_base->S2001c04_Ptr;
     u32 sum = 0;
@@ -7657,7 +7656,7 @@ static ChecksumResult s2001c04_checksum_ewram(u32 toolkit_base_addr, u32 r4_in) 
 
 /* s2001c04_ComputeChecksumOfEwramRegion_803F894: r10 = toolkit base, returns r0 = checksum, r4 unchanged */
 Next s2001c04_ComputeChecksumOfEwramRegion_803F894(void) {
-    ChecksumResult res = s2001c04_checksum_ewram(R10, R4);
+    ChecksumResult res = s2001c04_checksum_ewram(G(Toolkit, R10), R4);
     R0 = res.r0;
     R4 = res.r4;
     RETURN_TO_CALLER();

@@ -4599,8 +4599,7 @@ static void pet_menu_exit_to_map(u32 r0v, u32 r1v, u32 r2v, u32 r3v) {
  * work: scene object whose +0xD bit 0 selects where the exit value is stored
  *       and which exit routine to use.
  * toolkit: toolkit pointer (oToolkit_GameStatePtr -> game state). */
-static void run_closing_scene(u32 work, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_closing_scene(u32 work, Toolkit *toolkit) {
     scene_step_81281E0();
     scene_step_8127F54();
     scene_step_8127FE4();
@@ -4643,7 +4642,7 @@ static void run_closing_scene(u32 work, u32 toolkit_addr) {
 /* scene_updateClosing_8127C64: run the closing scene; r0-r3 and the flags on exit are whatever
  * the last callee left behind, r5/r10 are untouched. */
 Next scene_updateClosing_8127C64(void) {
-    run_closing_scene(R5, R10);
+    run_closing_scene(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

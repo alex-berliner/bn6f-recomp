@@ -22321,8 +22321,7 @@ static void snakearm_run_action(u32 handler, u32 action) { /* register form: cal
 
 /* Per-frame update of the snake arm's related object: run the current action, then copy bit 0x02
  * of the parent object's header flags onto this object. */
-static void snakearm_related_object_update_snakearmRelatedObject_update_80BC8EC(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void snakearm_related_object_update_snakearmRelatedObject_update_80BC8EC(BattleObject *object) {
     enum { COPIED_FLAG = 0x02 };
 
     /* CurAction is a byte offset into the table: 0x0, 0x4 or 0x8 */
@@ -22337,7 +22336,7 @@ static void snakearm_related_object_update_snakearmRelatedObject_update_80BC8EC(
 
 /* snakearmRelatedObject_update_80BC8EC(r5 = battle object) */
 Next snakearmRelatedObject_update_80BC8EC(void) {
-    snakearm_related_object_update_snakearmRelatedObject_update_80BC8EC(R5);
+    snakearm_related_object_update_snakearmRelatedObject_update_80BC8EC(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -30684,10 +30683,9 @@ static void call_action_handler_snakearmRelatedObject_t1_0x22_update_80BE55C(u32
 /* Per-frame update of a snake-arm related object: mirror the parent object's
  * sprite appearance, run the current action unless time is stopped, then copy
  * the parent's visibility. */
-static void snake_arm_object_update(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void snake_arm_object_update(BattleObject *obj) {
     u32 shader = call_sprite_getColorShader_snakearmRelatedObject_t1_0x22_update_80BE55C(obj->RelatedObject1Ptr);
-    call_sprite_setColorShader_snakearmRelatedObject_t1_0x22_update_80BE55C(shader, obj_addr);
+    call_sprite_setColorShader_snakearmRelatedObject_t1_0x22_update_80BE55C(shader, (u32)(uintptr_t)obj);
 
     u32 palette = call_sprite_getFinalPalette_snakearmRelatedObject_t1_0x22_update_80BE55C(obj->RelatedObject1Ptr).r1;
     set_final_palette_snakearmRelatedObject_t1_0x22_update_80BE55C(palette);
@@ -30698,12 +30696,12 @@ static void snake_arm_object_update(u32 obj_addr) {
 
     BattleObject *parent = G(BattleObject, obj->RelatedObject1Ptr);
     obj->DirectionFlip = parent->DirectionFlip;
-    u32 flip = call_object_getFlip_snakearmRelatedObject_t1_0x22_update_80BE55C(obj_addr).r0;
-    call_sprite_setFlip_snakearmRelatedObject_t1_0x22_update_80BE55C(flip, obj_addr);
+    u32 flip = call_object_getFlip_snakearmRelatedObject_t1_0x22_update_80BE55C((u32)(uintptr_t)obj).r0;
+    call_sprite_setFlip_snakearmRelatedObject_t1_0x22_update_80BE55C(flip, (u32)(uintptr_t)obj);
 
     call_sprite_getMosaicScalingParameters_result_snakearmRelatedObject_t1_0x22_update_80BE55C mosaic =
         call_sprite_getMosaicScalingParameters_snakearmRelatedObject_t1_0x22_update_80BE55C(obj->RelatedObject1Ptr);
-    call_sprite_setAlpha_snakearmRelatedObject_t1_0x22_update_80BE55C(mosaic.r0, mosaic.r2, obj_addr);
+    call_sprite_setAlpha_snakearmRelatedObject_t1_0x22_update_80BE55C(mosaic.r0, mosaic.r2, (u32)(uintptr_t)obj);
 
     /* Z set: time is not stopped. */
     if (call_battle_isTimeStop_snakearmRelatedObject_t1_0x22_update_80BE55C().z) {
@@ -30717,7 +30715,7 @@ static void snake_arm_object_update(u32 obj_addr) {
 }
 
 Next snakearmRelatedObject_t1_0x22_update_80BE55C(void) {
-    snake_arm_object_update(R5);
+    snake_arm_object_update(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -31118,8 +31116,7 @@ static inline call_UpdateBattleObjectSprite_result_snakearmRelatedObject_t1_0x22
 /* Advance the sprite of a snake arm object while its related object is alive and
  * free to act, and the battle is neither paused nor in time stop.
  * Returns 1 if the sprite was updated, else 0. */
-static u32 update_snakearm_sprite(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 update_snakearm_sprite(BattleObject *object) {
     BattleObject *related;
     CollisionData *collision;
 
@@ -31137,13 +31134,13 @@ static u32 update_snakearm_sprite(u32 object_addr) {
     if (!call_battle_isTimeStop_snakearmRelatedObject_t1_0x22_sub_80BE73E().z)
         return 0;
 
-    call_UpdateBattleObjectSprite_snakearmRelatedObject_t1_0x22_sub_80BE73E(object_addr);
+    call_UpdateBattleObjectSprite_snakearmRelatedObject_t1_0x22_sub_80BE73E((u32)(uintptr_t)object);
     return 1;
 }
 
 /* snakearmRelatedObject_t1_0x22_sub_80BE73E(r5 = battle object) -> r0 = sprite updated */
 Next snakearmRelatedObject_t1_0x22_sub_80BE73E(void) {
-    R0 = update_snakearm_sprite(R5);
+    R0 = update_snakearm_sprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -31165,8 +31162,7 @@ static inline call_battle_spawnLinkedObject_80E1A6A_result_snakearmRelatedObject
 /* Once the related object's HP is gone, spawn a linked object, start a 0x20-frame
  * timer and switch to action 8. Returns the related object's HP if it is still
  * alive, else 0. */
-static u32 snakearm_spawn_when_parent_dies(u32 r1, u32 r2, u32 r3, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 snakearm_spawn_when_parent_dies(u32 r1, u32 r2, u32 r3, BattleObject *object) {
     BattleObject *relatedObject = G(BattleObject, object->RelatedObject1Ptr);
     u32 relatedHP = relatedObject->HP;
 
@@ -31175,7 +31171,7 @@ static u32 snakearm_spawn_when_parent_dies(u32 r1, u32 r2, u32 r3, u32 object_ad
 
     AIData *aiData = G(AIData, object->AIDataPtr);
     call_battle_spawnLinkedObject_80E1A6A_result_snakearmRelatedObject_t1_0x22_sub_80BE76A spawn =
-        call_battle_spawnLinkedObject_80E1A6A_snakearmRelatedObject_t1_0x22_sub_80BE76A(r1, r2, r3, 0x10000, object_addr, (uintptr_t)aiData + 0x74);
+        call_battle_spawnLinkedObject_80E1A6A_snakearmRelatedObject_t1_0x22_sub_80BE76A(r1, r2, r3, 0x10000, (u32)(uintptr_t)object, (uintptr_t)aiData + 0x74);
 
     /* the timer and action go to whatever object the spawn routine leaves in r5 */
     ST16(spawn.r5 + oBattleObject_Timer, BATTLE_OBJECT_TIMER_SPAWN_DELAY);
@@ -31185,7 +31181,7 @@ static u32 snakearm_spawn_when_parent_dies(u32 r1, u32 r2, u32 r3, u32 object_ad
 
 Next snakearmRelatedObject_t1_0x22_sub_80BE76A(void) {
     u32 object = R5, savedR4 = R4, savedR7 = R7;
-    R0 = snakearm_spawn_when_parent_dies(R1, R2, R3, object);
+    R0 = snakearm_spawn_when_parent_dies(R1, R2, R3, G(BattleObject, object));
     R4 = savedR4;
     R5 = object;
     R7 = savedR7;

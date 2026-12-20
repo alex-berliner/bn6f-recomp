@@ -5017,8 +5017,7 @@ static void call_shop_copy_item_table(u32 gs) {
 /* Reset game state for entering a new map location.
  * Clears the game-state struct, resets auxiliary tracking data and event flags,
  * allows player movement, and refreshes the shop item table. */
-static void reset_state_for_new_location(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void reset_state_for_new_location(Toolkit *toolkit) {
     GameState *gs = toolkit->GameStatePtr;
 
     /* EnterMap subsystem: clear index, set fade params, zero interaction fields */
@@ -5082,7 +5081,7 @@ static void reset_state_for_new_location(u32 toolkit_addr) {
 /* scenario_prepareEnterMap_8004D48(r10 = Toolkit) — preserves r4-r7; r2/r3 from callees are free */
 Next scenario_prepareEnterMap_8004D48(void) {
     u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7;
-    reset_state_for_new_location(R10);
+    reset_state_for_new_location(G(Toolkit, R10));
     R4 = s4; R5 = s5; R6 = s6; R7 = s7;
     RETURN_TO_CALLER();
 }
@@ -6490,8 +6489,7 @@ static void call_set_render_info(u32 value) {
  *
  * Returns the final r5 value: the original gamestate pointer on the
  * fade-active path, or toolkit->gameStatePtr on the reset path. */
-static u32 scene_update(u32 gamestate, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 scene_update(u32 gamestate, Toolkit *toolkit) {
     /* Per-frame updates: dispatch, NPC AI, sprites, events */
     call_dispatch();
     call_sub_80039AA_sub_80053E4();
@@ -6517,7 +6515,7 @@ static u32 scene_update(u32 gamestate, u32 toolkit_addr) {
     /* Set main jump table index to 8 (next scene) */
     ST8(toolkit->MainJumptableIndexPtr, 8);
 
-    call_reset_all_graphics(toolkit_addr);
+    call_reset_all_graphics((u32)(uintptr_t)toolkit);
     call_run_setup_step();
     call_sub_80027C4_sub_80053E4();
     call_zero_fill_80024A2();
@@ -6535,7 +6533,7 @@ static u32 scene_update(u32 gamestate, u32 toolkit_addr) {
 
 /* scene_nextOrUpdate_80053E4(r5 = gamestate, r10 = toolkit) -> r5 */
 Next scene_nextOrUpdate_80053E4(void) {
-    R5 = scene_update(R5, R10);
+    R5 = scene_update(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

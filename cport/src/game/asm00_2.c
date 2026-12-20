@@ -3419,8 +3419,7 @@ typedef struct {
 
 /* Set up the chips of every alive player actor whose AI data marks it as actor type 2.
  * The per-object call changes r4 and r5, so their incoming values are returned. */
-static SavedRegisters set_chips_for_player_objects(u32 toolkit_addr, SavedRegisters saved) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static SavedRegisters set_chips_for_player_objects(Toolkit *toolkit, SavedRegisters saved) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 actor_slot = (uintptr_t)battle_state + oBattleState_AlivePlayerActors;
 
@@ -3441,7 +3440,7 @@ static SavedRegisters set_chips_for_player_objects(u32 toolkit_addr, SavedRegist
 
 /* setChipsForPlayerObjects_800FDC0(r10 = toolkit); r4, r5, r6 are preserved */
 Next setChipsForPlayerObjects_800FDC0(void) {
-    SavedRegisters saved = set_chips_for_player_objects(R10, (SavedRegisters){ R4, R5 });
+    SavedRegisters saved = set_chips_for_player_objects(G(Toolkit, R10), (SavedRegisters){ R4, R5 });
     R4 = saved.r4;
     R5 = saved.r5;
     RETURN_TO_CALLER();

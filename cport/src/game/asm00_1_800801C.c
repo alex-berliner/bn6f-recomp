@@ -7500,8 +7500,7 @@ Next LoadVirusNameIDsForUpToFourSlots_800A998(void) {
 /* ── setBattleStateUnk11Flag_800A9CA ── */
 /* Set flag bits in the current battle state's StateFlags byte.
  * Returns the battle state pointer, which the original leaves in r3. */
-static u32 set_battle_state_flags(u32 toolkit_addr, u32 flags) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 set_battle_state_flags(Toolkit *toolkit, u32 flags) {
     BattleState *state = G(BattleState, toolkit->BattleStatePtr);
     state->StateFlags = state->StateFlags | flags;
     return (u32)(uintptr_t)state;
@@ -7509,7 +7508,7 @@ static u32 set_battle_state_flags(u32 toolkit_addr, u32 flags) {
 
 /* setBattleStateUnk11Flag_800A9CA(r0 = flags, r10 = toolkit) -> r3 = battle state */
 Next setBattleStateUnk11Flag_800A9CA(void) {
-    R3 = set_battle_state_flags(R10, R0);
+    R3 = set_battle_state_flags(G(Toolkit, R10), R0);
     RETURN_TO_CALLER();
 }
 
