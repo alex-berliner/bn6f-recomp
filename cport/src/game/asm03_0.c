@@ -5404,19 +5404,20 @@ typedef struct {
 } FolderScan;
 
 static FolderScan scan_folder_chips(void) {
-    u32 addr = A_eBattleFolder;
+    /* The scan can reach slots 28 and 29, past the 28-entry table, as the original does. */
+    u32 slot = 0;
     u32 slotsLeft = FOLDER_CHIP_SLOTS;
 
     while (slotsLeft != 0) {
-        if (LD16(addr) == FOLDER_END_MARKER)
+        if (eBattleFolder[slot] == FOLDER_END_MARKER)
             break;
-        addr += 2;
+        slot++;
         slotsLeft--;
     }
 
     FolderScan scan;
     scan.count = FOLDER_CHIP_SLOTS - slotsLeft;
-    scan.entryAddr = addr;
+    scan.entryAddr = A_eBattleFolder + slot * sizeof(eBattleFolder[0]);
     scan.slotsLeft = slotsLeft;
     return scan;
 }

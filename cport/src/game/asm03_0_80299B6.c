@@ -9380,13 +9380,12 @@ static inline call_battle_pickRandomRowObjectFields_810971A_result call_battle_p
 /* Try to pick a random object in this object's panel row.
  * Returns 2 (and resets the counter) if the counter has passed its limit or the
  * picker returned non-zero, otherwise 0. The limit check skips the picker. */
-static u32 ai_pick_random_row_object(u32 obj_addr, u32 ai_state) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 ai_pick_random_row_object(BattleObject *obj, u32 ai_state) {
     ST16(ai_state + AI_STATE_ACTION, 8);
 
     if (LD16(ai_state + AI_STATE_COUNTER) <= AI_COUNTER_LIMIT_battle_aiPickRandomRowObject) {
         u32 panel_y = obj->PanelY;
-        if (call_battle_pickRandomRowObjectFields_810971A(panel_y, obj_addr).r0 == 0)
+        if (call_battle_pickRandomRowObjectFields_810971A(panel_y, (u32)(uintptr_t)obj).r0 == 0)
             return 0;
     }
 
@@ -9396,7 +9395,7 @@ static u32 ai_pick_random_row_object(u32 obj_addr, u32 ai_state) {
 
 /* battle_aiPickRandomRowObject(r5 = battle object, r6 = AI state) -> r0, flags */
 Next battle_aiPickRandomRowObject(void) {
-    R0 = ai_pick_random_row_object(R5, R6);
+    R0 = ai_pick_random_row_object(G(BattleObject, R5), R6);
     SET_FLAGS_CMP(R0, 0);  /* N/Z from the result; C set and V clear on every path */
     RETURN_TO_CALLER();
 }

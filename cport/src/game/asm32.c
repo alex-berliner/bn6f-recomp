@@ -1897,10 +1897,8 @@ static inline call_sprite_getFrameParameters_result_battle_animEndSelectNextAnim
 /* If the sprite's current frame has bit 0x80 set, consume one queued animation request:
  * slot A takes priority over slot B. Both queue entries and the AI script id are cleared.
  * Returns the value the original leaves in r1: 0x80 when nothing was consumed, else 0x65. */
-static u32 battle_end_select_next_anim(u32 obj_addr, u32 aiState_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIState *aiState = G(AIState, aiState_addr);
-    if ((call_sprite_getFrameParameters_battle_animEndSelectNextAnim(obj_addr).r0 & 0x80) == 0)
+static u32 battle_end_select_next_anim(BattleObject *obj, AIState *aiState) {
+    if ((call_sprite_getFrameParameters_battle_animEndSelectNextAnim((u32)(uintptr_t)obj).r0 & 0x80) == 0)
         return 0x80;
 
     if (obj->SpriteData.AnimationIndex != 0) {
@@ -1921,7 +1919,7 @@ static u32 battle_end_select_next_anim(u32 obj_addr, u32 aiState_addr) {
 
 /* battle_animEndSelectNextAnim(r5 = object, r6 = AI state) -> r1 */
 Next battle_animEndSelectNextAnim(void) {
-    R1 = battle_end_select_next_anim(R5, R6);
+    R1 = battle_end_select_next_anim(G(BattleObject, R5), G(AIState, R6));
     RETURN_TO_CALLER();
 }
 
@@ -24797,23 +24795,22 @@ static inline call_object_setCollisionRegion_result_battle_animEvent call_object
  * final frame, switch to animation 4, enable collision region 1 and set the
  * first extra variable to 8.
  * Returns the value the original leaves in r1. */
-static u32 battle_anim_event(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_clearCollisionRegion_battle_animEvent(object_addr);
+static u32 battle_anim_event(BattleObject *object) {
+    call_object_clearCollisionRegion_battle_animEvent((u32)(uintptr_t)object);
 
-    u32 frameParams = call_sprite_getFrameParameters_battle_animEvent(object_addr).r0;
+    u32 frameParams = call_sprite_getFrameParameters_battle_animEvent((u32)(uintptr_t)object).r0;
     if (!(frameParams & FRAME_FLAG_ANIM_END))
         return FRAME_FLAG_ANIM_END;
 
     object->CurAnim = NEXT_ANIM;
-    u32 regionR1 = call_object_setCollisionRegion_battle_animEvent(1, object_addr).r1;
-    ST32(object_addr + oBattleObject_ExtraVars, NEXT_EXTRA_VALUE);
+    u32 regionR1 = call_object_setCollisionRegion_battle_animEvent(1, (u32)(uintptr_t)object).r1;
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, NEXT_EXTRA_VALUE);
     return regionR1;
 }
 
 /* battle_animEvent(r5 = battle object) -> r1 (r3 is left as the callees set it) */
 Next battle_animEvent(void) {
-    R1 = battle_anim_event(R5);
+    R1 = battle_anim_event(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

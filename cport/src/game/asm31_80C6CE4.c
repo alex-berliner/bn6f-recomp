@@ -2381,8 +2381,7 @@ static inline void close_candidate_frame(CandidateFrame frame) {
  * its panels several times, so it is more likely to be picked. The list depends on
  * alliance and on whether the related object is down to a quarter of its HP.
  * Returns 0 if no panel qualifies, else the result of battle_spawnPanelObjectFromSlot_80C761C. */
-static u32 ai_pick_weighted_panel_target(u32 requiredFlags, u32 forbiddenFlags, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 ai_pick_weighted_panel_target(u32 requiredFlags, u32 forbiddenFlags, BattleObject *object) {
     u32 listOffset = object->Alliance * AI_ALLIANCE_LISTS_SIZE;
     BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
     s32 lowHpThreshold = related->MaxHP >> 2;
@@ -2407,7 +2406,7 @@ static u32 ai_pick_weighted_panel_target(u32 requiredFlags, u32 forbiddenFlags, 
         u32 roll = call_GetPositiveSignedRNG().value;
         u32 panel = LD8(frame.candidates + roll % count);
         /* the quotient of the original's BIOS division is carried into the follow-up action */
-        result = call_sub_80C761C(panel & 7, panel >> 4, 0, roll / count, object_addr).result;
+        result = call_sub_80C761C(panel & 7, panel >> 4, 0, roll / count, (u32)(uintptr_t)object).result;
     }
 
     close_candidate_frame(frame);
@@ -2416,7 +2415,7 @@ static u32 ai_pick_weighted_panel_target(u32 requiredFlags, u32 forbiddenFlags, 
 
 /* battle_aiPickWeightedPanelTarget(r2 = required flags, r3 = forbidden flags, r5 = object) -> r0 */
 Next battle_aiPickWeightedPanelTarget(void) {
-    R0 = ai_pick_weighted_panel_target(R2, R3, R5);
+    R0 = ai_pick_weighted_panel_target(R2, R3, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3074,8 +3073,7 @@ typedef struct {
 
 /* If the related object was hit by the forcing element, switch this battle object
  * to the forced action and restart its phase. */
-static ForcedActionResult force_action_on_hit_element(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static ForcedActionResult force_action_on_hit_element(BattleObject *object) {
     ForcedActionResult result;
 
     result.related = object->RelatedObject1Ptr;
@@ -3094,7 +3092,7 @@ static ForcedActionResult force_action_on_hit_element(u32 object_addr) {
 /* Takes the battle object; returns the reported element, related object,
  * attack variables, and flags set from the hit element comparison. */
 Next battle_aiHookForcedActionOnHitElement(void) {
-    ForcedActionResult result = force_action_on_hit_element(R5);
+    ForcedActionResult result = force_action_on_hit_element(G(BattleObject, R5));
     R0 = result.reportedElement;
     R1 = result.related;
     R2 = result.attackVars;
@@ -16719,12 +16717,11 @@ static void get_filter(u32 alliance, u32 *f0, u32 *f1) {
  *   r0/r1 = (column, row) from the row-filtered set (0,0 if none),
  *   r2/r3 = (column, row) from the row+column filtered set (0,0 if none).
  * r4-r7 are preserved. */
-static Out5 sub_80CAC82_impl(u32 r4, u32 r5_addr, u32 r6, u32 r7) {
-    BattleObject *r5 = G(BattleObject, r5_addr);
+static Out5 sub_80CAC82_impl(u32 r4, BattleObject *r5, u32 r6, u32 r7) {
     (void)r4; (void)r6;
     Out5 res;
     u32 alliance = r5->Alliance;
-    u32 extra = LD8(LD32(r5_addr + oBattleObject_ExtraVars) + 0x13);
+    u32 extra = LD8(LD32((u32)(uintptr_t)r5 + oBattleObject_ExtraVars) + 0x13);
     u32 f0, f1;
 
     get_filter(alliance, &f0, &f1);
@@ -16741,7 +16738,7 @@ static Out5 sub_80CAC82_impl(u32 r4, u32 r5_addr, u32 r6, u32 r7) {
 }
 
 Next battle_aiPickMovePanels_80CAC82(void) {
-    Out5 o = sub_80CAC82_impl(R4, R5, R6, R7);
+    Out5 o = sub_80CAC82_impl(R4, G(BattleObject, R5), R6, R7);
     R0 = o.r0; R1 = o.r1; R2 = o.r2; R3 = o.r3; R7 = o.r7;
     RETURN_TO_CALLER();
 }
@@ -96921,9 +96918,8 @@ Next object_initSpriteEnterUpdate(void) {
 }
 
 /* ── battle_countdownObjectTimer ── */
-/* Countdown timer: the halfword at +0x64 is the object's frame countdown.
- * oChatbox_TextScriptTimer is the bn6f name for +0x64; the battle object
- * has no named field at that offset, so the name is borrowed for the offset. */
+/* Countdown timer: the halfword at +0x64 of the object is the frame countdown,
+ * the TextScriptTimer field of the Chatbox struct. */
 #define COUNTDOWN_FLAG_ON_EXPIRE 2     /* header flag bit set when the timer runs out */
 #define COUNTDOWN_NEXT_ACTION    4     /* action the object switches to on expiry */
 
@@ -96935,23 +96931,23 @@ typedef struct {
 
 /* Tick the object's countdown. When it reaches zero, set the header flag and
  * move the object to its next action, starting at phase 0. */
-static CountdownResult_battle_countdownObjectTimer countdown_object_timer(u32 object) {
+static CountdownResult_battle_countdownObjectTimer countdown_object_timer(
+        Chatbox *chatbox, ObjectHeader *header, BattleObject *battle_object) {
     CountdownResult_battle_countdownObjectTimer result;
-    u32 timer_left = G(Chatbox, object)->TextScriptTimer - 1;
+    u32 timer_left = chatbox->TextScriptTimer - 1;
 
-    G(Chatbox, object)->TextScriptTimer = timer_left;
+    chatbox->TextScriptTimer = timer_left;
     result.timer_left = timer_left;
 
     if (timer_left != 0) {
-        result.offset_or_zero = oChatbox_TextScriptTimer;
+        result.offset_or_zero = offsetof(Chatbox, TextScriptTimer);
         result.timer_or_expire_flag = timer_left;
         return result;
     }
 
-    u32 flags = G(ObjectHeader, object)->Flags;
-    G(ObjectHeader, object)->Flags = flags | COUNTDOWN_FLAG_ON_EXPIRE;
-    G(BattleObject, object)->CurAction = COUNTDOWN_NEXT_ACTION;
-    G(BattleObject, object)->CurPhase = 0;
+    header->Flags |= COUNTDOWN_FLAG_ON_EXPIRE;
+    battle_object->CurAction = COUNTDOWN_NEXT_ACTION;
+    battle_object->CurPhase = 0;
 
     result.offset_or_zero = 0;
     result.timer_or_expire_flag = COUNTDOWN_FLAG_ON_EXPIRE;
@@ -96961,7 +96957,8 @@ static CountdownResult_battle_countdownObjectTimer countdown_object_timer(u32 ob
 /* Entry point: takes the object pointer, returns the timer offset or 0,
  * the timer or expire flag, and sets the flags from the timer compare. */
 Next battle_countdownObjectTimer(void) {
-    CountdownResult_battle_countdownObjectTimer result = countdown_object_timer(R5);
+    CountdownResult_battle_countdownObjectTimer result = countdown_object_timer(
+        G(Chatbox, R5), G(ObjectHeader, R5), G(BattleObject, R5));
     R0 = result.offset_or_zero;
     R1 = result.timer_or_expire_flag;
     /* Flags follow the timer compare; on expiry the timer is zero, so N/Z match the zero result. */

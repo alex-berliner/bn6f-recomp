@@ -1631,15 +1631,14 @@ static inline call_battleObject_computeMoveTargetPanel_80E16CC_result call_battl
  * area), null-terminate it, then query the related object for move-target panels at
  * targets 0, 1, 2. Returns the first non-zero panel result, or zero if all three fail.
  * enemy_query_a and enemy_query_b are passed unchanged to object_getEnemyByNameRange. */
-static u32 find_enemy_targets(u32 battle_obj_addr, u32 enemy_query_a, u32 enemy_query_b, u32 list_buf) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static u32 find_enemy_targets(BattleObject *battle_obj, u32 enemy_query_a, u32 enemy_query_b, u32 list_buf) {
     /* Determine opposing alliance: flip the object's alliance bit */
     u32 opposing_alliance = battle_obj->Alliance ^ 1;
 
     /* Collect enemy names into the list buffer */
     call_object_getEnemyByNameRange_result_battle_ai_findEnemyTargets_80E1670 list =
         call_object_getEnemyByNameRange_battle_ai_findEnemyTargets_80E1670(list_buf, 0, ENEMY_LIST_MAX_ENTRIES,
-                                        opposing_alliance, list_buf, battle_obj_addr,
+                                        opposing_alliance, list_buf, (u32)(uintptr_t)battle_obj,
                                         enemy_query_a, enemy_query_b);
 
     u32 enemy_count = list.enemy_count;
@@ -1670,7 +1669,7 @@ static u32 find_enemy_targets(u32 battle_obj_addr, u32 enemy_query_a, u32 enemy_
 Next battle_ai_findEnemyTargets_80E1670(void) {
     u32 saved_preserved = R4;
     SP -= ENEMY_LIST_BUF_SIZE;
-    R0 = find_enemy_targets(R5, R6, R7, SP);
+    R0 = find_enemy_targets(G(BattleObject, R5), R6, R7, SP);
     SP += ENEMY_LIST_BUF_SIZE;
     R4 = saved_preserved;
     RETURN_TO_CALLER();

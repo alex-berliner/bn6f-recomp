@@ -1973,26 +1973,25 @@ Next ow_testCameraInMapRegions_80A5690(void) {
 }
 
 /* ── owMap_getHotspotBoundaryForMapGroup_80A5724 ── */
-/* Two hotspot boundary values for the current map. The game state's map number
- * picks an entry in two 4-entry tables: one gives the first boundary, the
- * other the second. */
+/* Two hotspot boundary values for the current map. The map number picks an
+ * entry in two 4-entry tables: one gives the first boundary, the other the
+ * second. */
 typedef struct {
     u32 first;
     u32 second;
 } HotspotBoundary;
 
-static HotspotBoundary get_hotspot_boundary_for_map_group(u32 game_state_addr) {
-    GameState *game_state = G(GameState, game_state_addr);
+static HotspotBoundary get_hotspot_boundary_for_map_group(GameState *game_state) {
     u32 map_number = game_state->MapNumber;
     HotspotBoundary boundary;
-    boundary.first = LD8(A_dword_80A573C + map_number);
-    boundary.second = LD8(A_dword_80A5740 + map_number);
+    boundary.first = dword_80A573C[map_number];
+    boundary.second = dword_80A5740[map_number];
     return boundary;
 }
 
-/* owMap_getHotspotBoundaryForMapGroup_80A5724(r6 = game state) -> r0, r1; r4 preserved */
+/* Game state pointer in, the two boundary values out (first, then second). */
 Next owMap_getHotspotBoundaryForMapGroup_80A5724(void) {
-    HotspotBoundary boundary = get_hotspot_boundary_for_map_group(R6);
+    HotspotBoundary boundary = get_hotspot_boundary_for_map_group(G(GameState, R6));
     R0 = boundary.first;
     R1 = boundary.second;
     RETURN_TO_CALLER();

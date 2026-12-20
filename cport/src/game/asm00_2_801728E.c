@@ -1956,8 +1956,7 @@ static u32 try_ai_chip_action(u32 context, u32 player, u32 arg8, u32 arg9,
     return player;
 }
 
-static void update_ai_chip_wobble(u32 player_addr) {
-    BattleObject *player = G(BattleObject, player_addr);
+static void update_ai_chip_wobble(BattleObject *player) {
     /* This action uses the chip ID field to save the original X position. */
     if (!player->PreventAnim) {
         player->ChipID = player->X16;
@@ -1976,14 +1975,14 @@ static void update_ai_chip_wobble(u32 player_addr) {
         player->WobbleOrEffectTimer = timer - 1;
 
         u32 x = (u32)player->ChipID << 16;
-        u32 y = LD32(player_addr + oBattleObject_Y);
+        u32 y = LD32((u32)(uintptr_t)player + oBattleObject_Y);
         u32 z = (u32)player->Z16Save << 16;
         call_AddRandomVarianceToTwoCoords_result_battle_aiPlayerUseChipAction_8017AB4 position =
             call_AddRandomVarianceToTwoCoords_battle_aiPlayerUseChipAction_8017AB4(3, x, z);
 
-        ST32(player_addr + 0x34, position.r1);
-        ST32(player_addr + 0x38, y);
-        ST32(player_addr + 0x3C, position.r3);
+        ST32((u32)(uintptr_t)player + 0x34, position.r1);
+        ST32((u32)(uintptr_t)player + 0x38, y);
+        ST32((u32)(uintptr_t)player + 0x3C, position.r3);
     } else {
         player->X16 = player->ChipID;
         player->Z16 = player->Z16Save;
@@ -2003,7 +2002,7 @@ static u32 ai_player_use_chip_action(u32 context, u32 player_addr,
         call_ClearAIData_Unk_44_Flag_battle_aiPlayerUseChipAction_8017AB4(0x80C, (u32)(uintptr_t)player);
     }
 
-    update_ai_chip_wobble((u32)(uintptr_t)player);
+    update_ai_chip_wobble(player);
     return (u32)(uintptr_t)player;
 }
 
@@ -2148,11 +2147,10 @@ static void queue_request_and_set_attack(u32 battleObj, u32 queueBit, u32 reques
     call_object_setAttack0(0x1C, battleObj);
 }
 
-static DispatchRegs battle_ai_dispatchQueuedAttacks(u32 battleObj_addr, u32 r2, u32 r4,
+static DispatchRegs battle_ai_dispatchQueuedAttacks(BattleObject *battleObj, u32 r2, u32 r4,
                                                     u32 r8, u32 r9, u32 r10, u32 r11, u32 r12) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
     /* Returned unchanged by paths where no callee changes these registers. */
-    DispatchRegs unchanged = {battleObj_addr, r8, r9, r10, r11, r12};
+    DispatchRegs unchanged = {(u32)(uintptr_t)battleObj, r8, r9, r10, r11, r12};
     AIData *aiData = G(AIData, battleObj->AIDataPtr);
     AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)aiData + AI_ATTACK_VARS_OFFSET);
     call_GetAIDataUnk0x48Flag_result req;
@@ -2160,67 +2158,67 @@ static DispatchRegs battle_ai_dispatchQueuedAttacks(u32 battleObj_addr, u32 r2, 
 
     /* Pending 0x48 requests, in priority order. r3 from the last GetAIDataUnk0x48Flag
      * call is an input to two of the callees below. */
-    req = call_GetAIDataUnk0x48Flag(battleObj_addr);
+    req = call_GetAIDataUnk0x48Flag((u32)(uintptr_t)battleObj);
     if (req.r0 & AI_REQ48_BEAST_TRANSFORM) {
         call_battle_runBeastTransformationAction_8014A38_result res =
-            call_battle_runBeastTransformationAction_8014A38(r2, r4, battleObj_addr, (uintptr_t)aiData, (uintptr_t)attackVars,
+            call_battle_runBeastTransformationAction_8014A38(r2, r4, (u32)(uintptr_t)battleObj, (uintptr_t)aiData, (uintptr_t)attackVars,
                                                              r8, r9, r11, r12);
         return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
     }
 
-    req = call_GetAIDataUnk0x48Flag(battleObj_addr);
+    req = call_GetAIDataUnk0x48Flag((u32)(uintptr_t)battleObj);
     if (req.r0 & AI_REQ48_HIT_DISPATCH) {
         call_ai_dispatchHitElementHandler_result res =
-            call_ai_dispatchHitElementHandler(battleObj_addr, (uintptr_t)aiData, (uintptr_t)attackVars);
+            call_ai_dispatchHitElementHandler((u32)(uintptr_t)battleObj, (uintptr_t)aiData, (uintptr_t)attackVars);
         return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
     }
 
-    req = call_GetAIDataUnk0x48Flag(battleObj_addr);
+    req = call_GetAIDataUnk0x48Flag((u32)(uintptr_t)battleObj);
     if (req.r0 & AI_REQ48_HIT_EFFECT) {
         call_battle_applyHitElementEffect_result res =
-            call_battle_applyHitElementEffect(r2, req.r3, r4, battleObj_addr, (uintptr_t)aiData, (uintptr_t)attackVars,
+            call_battle_applyHitElementEffect(r2, req.r3, r4, (u32)(uintptr_t)battleObj, (uintptr_t)aiData, (uintptr_t)attackVars,
                                               r8, r9, r11, r12);
         return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
     }
 
-    req = call_GetAIDataUnk0x48Flag(battleObj_addr);
+    req = call_GetAIDataUnk0x48Flag((u32)(uintptr_t)battleObj);
     if (req.r0 & AI_REQ48_ATTACK_RESET) {
         attackVars->AiDifficultyTier = 0;
         call_sub_802D926_result res =
-            call_sub_802D926(r2, req.r3, r4, battleObj_addr, (uintptr_t)aiData, (uintptr_t)attackVars, r8, r9, r11, r12);
+            call_sub_802D926(r2, req.r3, r4, (u32)(uintptr_t)battleObj, (uintptr_t)aiData, (uintptr_t)attackVars, r8, r9, r11, r12);
         return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
     }
 
     /* No pending request: look for a queued bit in word 0x44. */
-    queued = call_GetAIData_Unk_44_Flag(battleObj_addr);
+    queued = call_GetAIData_Unk_44_Flag((u32)(uintptr_t)battleObj);
     if (queued.r0 & AI_QUEUE44_BEAST_TRANSFORM) {
-        queue_request_and_set_attack(battleObj_addr, AI_QUEUE44_BEAST_TRANSFORM,
+        queue_request_and_set_attack((u32)(uintptr_t)battleObj, AI_QUEUE44_BEAST_TRANSFORM,
                                      AI_REQ48_BEAST_TRANSFORM);
         return unchanged;
     }
 
-    queued = call_GetAIData_Unk_44_Flag(battleObj_addr);
+    queued = call_GetAIData_Unk_44_Flag((u32)(uintptr_t)battleObj);
     if (queued.r0 & AI_QUEUE44_HIT_DISPATCH) {
-        call_ClearAIData_Unk_44_Flag_battle_ai_dispatchQueuedAttacks_8017BC0(AI_QUEUE44_HIT_DISPATCH, battleObj_addr);
-        call_SetAIDataUnk0x48Flag(AI_REQ48_HIT_DISPATCH, battleObj_addr);
+        call_ClearAIData_Unk_44_Flag_battle_ai_dispatchQueuedAttacks_8017BC0(AI_QUEUE44_HIT_DISPATCH, (u32)(uintptr_t)battleObj);
+        call_SetAIDataUnk0x48Flag(AI_REQ48_HIT_DISPATCH, (u32)(uintptr_t)battleObj);
         /* Clear the pending state action; if it reads back empty, take the current one. */
         battleObj->PendingStateAction = 0;
         if (battleObj->PendingStateAction == 0) {
             battleObj->PendingStateAction = battleObj->CurStateActionPhaseAndPhaseInitialized;
         }
-        call_object_setAttack0(0x1C, battleObj_addr);
+        call_object_setAttack0(0x1C, (u32)(uintptr_t)battleObj);
         return unchanged;
     }
 
-    queued = call_GetAIData_Unk_44_Flag(battleObj_addr);
+    queued = call_GetAIData_Unk_44_Flag((u32)(uintptr_t)battleObj);
     if (queued.r0 & AI_QUEUE44_HIT_EFFECT) {
-        queue_request_and_set_attack(battleObj_addr, AI_QUEUE44_HIT_EFFECT, AI_REQ48_HIT_EFFECT);
+        queue_request_and_set_attack((u32)(uintptr_t)battleObj, AI_QUEUE44_HIT_EFFECT, AI_REQ48_HIT_EFFECT);
         return unchanged;
     }
 
-    queued = call_GetAIData_Unk_44_Flag(battleObj_addr);
+    queued = call_GetAIData_Unk_44_Flag((u32)(uintptr_t)battleObj);
     if (queued.r0 & AI_QUEUE44_ATTACK_RESET) {
-        queue_request_and_set_attack(battleObj_addr, AI_QUEUE44_ATTACK_RESET, AI_REQ48_ATTACK_RESET);
+        queue_request_and_set_attack((u32)(uintptr_t)battleObj, AI_QUEUE44_ATTACK_RESET, AI_REQ48_ATTACK_RESET);
         return unchanged;
     }
 
@@ -2234,7 +2232,7 @@ Next battle_ai_dispatchQueuedAttacks_8017BC0(void) {
      * and the original restores the entry values of r6/r7 on every exit (push/pop), so the
      * entry values are kept here and written back after the call. */
     u32 entryR6 = R6, entryR7 = R7;
-    DispatchRegs regs = battle_ai_dispatchQueuedAttacks(R5, R2, R4, R8, R9, R10, R11, R12);
+    DispatchRegs regs = battle_ai_dispatchQueuedAttacks(G(BattleObject, R5), R2, R4, R8, R9, R10, R11, R12);
     /* Output registers r5 and r8-r12. */
     R5 = regs.r5, R8 = regs.r8, R9 = regs.r9, R10 = regs.r10, R11 = regs.r11, R12 = regs.r12;
     R6 = entryR6, R7 = entryR7;
@@ -4811,8 +4809,7 @@ static void set_ai_data_unk44_flag(u32 flag) {
  * halfword at 0x80, set the AI data's unk_44 flag to 0x80000000. Returns the collision
  * data pointer (R3) — the original always loads it before any branch, so callers see the
  * same value either way. */
-static u32 maybe_set_ai_unk44_flag(u32 battle_object_ptr_addr) {
-    BattleObject *battle_object_ptr = G(BattleObject, battle_object_ptr_addr);
+static u32 maybe_set_ai_unk44_flag(BattleObject *battle_object_ptr) {
     CollisionData *collision_data = G(CollisionData, battle_object_ptr->CollisionDataPtr);
     u8  byte_75 = collision_data->DamageMultiplier;
     if (byte_75 == 0) return (uintptr_t)collision_data;
@@ -4823,7 +4820,7 @@ static u32 maybe_set_ai_unk44_flag(u32 battle_object_ptr_addr) {
 }
 
 Next battle_ai_markWindBoxReady_801A506(void) {
-    R3 = maybe_set_ai_unk44_flag(R5);
+    R3 = maybe_set_ai_unk44_flag(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

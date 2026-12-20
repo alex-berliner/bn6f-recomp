@@ -2166,37 +2166,35 @@ Next sub_803C0F6(void) {
 }
 
 /* ── list_countEntriesToEndMarker_803C132 ── */
-/* Walk a table of 2-byte entries beginning at base + start. Count entries until one
- * holds the terminator 0xE5 or 0xE6. Returns the count and the address of the
- * terminating entry. */
-typedef struct {
-    u32 count;
-    u32 cursor;
-} ScanResult;
+enum {
+    LIST_ENTRY_BYTES = 2,     /* each table entry is two bytes wide */
+    LIST_END_MARKER = 0xE5,   /* either marker in an entry's first byte ends the list */
+    LIST_END_MARKER_ALT = 0xE6
+};
 
-static ScanResult scan_until_terminator(u32 base, u32 start) {
+/* Count the entries of a list that come before its end marker. */
+static u32 count_entries_to_end_marker(const u8 *entry) {
     u32 count = 0;
-    u32 cursor = base + start;
     for (;;) {
-        u8 value = LD8(cursor);
-        if (value == 0xE6 || value == 0xE5)
+        u8 value = *entry;
+        if (value == LIST_END_MARKER_ALT || value == LIST_END_MARKER)
             break;
         count++;
-        cursor += 2;
+        entry += LIST_ENTRY_BYTES;
     }
-    ScanResult result = { count, cursor };
-    return result;
+    return count;
 }
 
-/* list_countEntriesToEndMarker_803C132(r0 unused, r1 = start offset, r5 = table base) -> r0 = count, r3 = cursor.
+/* list_countEntriesToEndMarker_803C132(r0 unused, r1 = start offset, r5 = table base) -> r0 = count,
+ * r3 = address of the terminating entry.
  * r0 is not read: the original's only use of it is a load into r6, which the original
  * restores on return, so that load is omitted. The final flags come from
  * ADDS r0, r4, #0, which leaves C and V clear. */
 Next list_countEntriesToEndMarker_803C132(void) {
-    ScanResult scan = scan_until_terminator(R5, R1);
-    R0 = scan.count;
-    R3 = scan.cursor;
-    SET_FLAGS_ADD(scan.count, 0);
+    u32 count = count_entries_to_end_marker(G(u8, R5 + R1));
+    R0 = count;
+    R3 = R5 + R1 + count * LIST_ENTRY_BYTES;
+    SET_FLAGS_ADD(count, 0);
     RETURN_TO_CALLER();
 }
 

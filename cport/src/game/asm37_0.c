@@ -144,14 +144,17 @@ Next battleObject_copyBeastSpChipData_813B7EC(void) {
 }
 
 /* ── sub_813B7FC ── */
-/* Copies 49 bytes from src into dst in an interleaved pattern: rows 6 down to 0,
- * and within each row byte k goes to dst[row + 7k]. Memory accesses happen in
- * the same order as the original. */
-static void copy_interleaved_rows(u32 dst, u32 src) {
-    for (s32 row = 6; row >= 0; row--) {
-        for (u32 col = 0; col < 49; col += 7) {
-            ST8(dst + (u32)row + col, LD8(src));
-            src++;
+/* The battle mask is a square grid of bytes, stored one line after another. */
+enum {
+    MASK_SIZE = 7
+};
+
+/* Loads the 7x7 mask from a byte stream. The stream holds the mask column by
+ * column, starting with the last column and going top to bottom within each. */
+static void load_mask_column_major(u8 *mask, const u8 *stream) {
+    for (s32 x = MASK_SIZE - 1; x >= 0; x--) {
+        for (u32 y = 0; y < MASK_SIZE; y++) {
+            mask[y * MASK_SIZE + x] = *stream++;
         }
     }
 }
@@ -159,7 +162,7 @@ static void copy_interleaved_rows(u32 dst, u32 src) {
 /* sub_813B7FC(r4 = dst, r7 = src). r5 and r6 are restored by the original's pop,
  * so the adapter leaves them untouched. */
 Next sub_813B7FC(void) {
-    copy_interleaved_rows(R4, R7);
+    load_mask_column_major(G(u8, R4), G(u8, R7));
     RETURN_TO_CALLER();
 }
 
@@ -188,20 +191,18 @@ Next copy_reverse7x7Grid(void) {
 
 /* ── sub_813B830 ── */
 /* Rotate a 7x7 grid 90 degrees counterclockwise. */
-static void rotate_grid_counterclockwise(u32 dest, u32 src) {
+static void rotate_grid_counterclockwise(u8 *dest, const u8 *src) {
     enum { GRID_SIZE_sub_813B830 = 7 };
 
     for (u32 col = 0; col < GRID_SIZE_sub_813B830; col++) {
         for (s32 row = GRID_SIZE_sub_813B830 - 1; row >= 0; row--) {
-            u8 cell = LD8(src);
-            ST8(dest + row * GRID_SIZE_sub_813B830 + col, cell);
-            src++;
+            dest[row * GRID_SIZE_sub_813B830 + col] = *src++;
         }
     }
 }
 
 Next sub_813B830(void) {
-    rotate_grid_counterclockwise(R4, R7);
+    rotate_grid_counterclockwise(G(u8, R4), G(u8, R7));
     RETURN_TO_CALLER();
 }
 

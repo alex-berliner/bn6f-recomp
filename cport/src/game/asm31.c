@@ -1511,34 +1511,36 @@ static inline void call_battleObject_stepSprite_80B86C4(u32 obj) {
     battleObject_stepSprite_battleObject_stepSprite_80B86C4(obj, A_eToolkit);
 }
 
+/* Bit 1 of the battle state word: the action interrupt flag. */
+enum {
+    BATTLE_STATE_ACTION_INTERRUPT = 2
+};
+
 /* battleObject_stepSprite_80B86A4: advance a battle object's sprite one step.
  *
  * First syncs the object's coordinates with the related object it follows and
- * clamps its current animation. Then shifts the battle state word right by two
- * and branches on the bit shifted out, which is bit 1 of the state word. When
- * that bit is set, the object's action is interrupted: the action is forced to 4
- * with a fresh phase counter, and the inner sprite stepper runs to update it.
+ * clamps its current animation. Then, if the action interrupt flag is set in the
+ * battle state, the object's action is forced to WAIT with a fresh phase counter,
+ * and the sprite stepper runs to update it.
  * The object pointer itself is not changed, so nothing is returned. */
-static void battleObject_stepSprite_battleObject_stepSprite_80B86A4(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void battleObject_stepSprite_battleObject_stepSprite_80B86A4(BattleObject *obj, u32 obj_addr) {
     call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86A4(obj_addr);
     call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86A4(obj_addr);
 
-    u32 state = call_battle_getStateUnk5c_800139A();
+    u32 battle_state_flags = call_battle_getStateUnk5c_800139A();
 
-    /* bit 1 of the battle state word: action interrupt flag */
-    if (state & 2) {
+    if (battle_state_flags & BATTLE_STATE_ACTION_INTERRUPT) {
         obj->CurAction = CUR_ACTION_WAIT_ANIM;
         obj->CurPhaseAndPhaseInitialized = 0;
         call_battleObject_stepSprite_80B86C4(obj_addr);
     }
 }
 
-/* inputs: r5 (object; r10 is read internally by battle_getStateUnk5c's wrapper)
- * outputs: r5 (restored to the entry value, as the original pops it) */
+/* The adapter passes the object's address both as a number (for the wrappers)
+ * and as a typed pointer. The object is returned unchanged. */
 Next battleObject_stepSprite_80B86A4(void) {
     u32 object = R5;
-    battleObject_stepSprite_battleObject_stepSprite_80B86A4(object);
+    battleObject_stepSprite_battleObject_stepSprite_80B86A4(G(BattleObject, object), object);
     R5 = object;
     RETURN_TO_CALLER();
 }
@@ -31081,8 +31083,7 @@ typedef struct {
 } WaitResult_object_wait30ThenGoToPhaseC;
 
 /* Wait 30 frames in the current phase, then switch the object to phase 0xC. */
-static WaitResult_object_wait30ThenGoToPhaseC wait_30_then_go_to_phase_c(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static WaitResult_object_wait30ThenGoToPhaseC wait_30_then_go_to_phase_c(BattleObject *object) {
     WaitResult_object_wait30ThenGoToPhaseC result;
 
     /* First frame in this phase: start the countdown. */
@@ -31105,7 +31106,7 @@ static WaitResult_object_wait30ThenGoToPhaseC wait_30_then_go_to_phase_c(u32 obj
 
 /* object_wait30ThenGoToPhaseC(r5 = battle object) -> r0, flags */
 Next object_wait30ThenGoToPhaseC(void) {
-    WaitResult_object_wait30ThenGoToPhaseC result = wait_30_then_go_to_phase_c(R5);
+    WaitResult_object_wait30ThenGoToPhaseC result = wait_30_then_go_to_phase_c(G(BattleObject, R5));
     R0 = result.framesLeftOrNextPhase;
     SET_FLAGS_CMP(result.timerBefore, 1);  /* C and V from the timer decrement */
     SET_FLAGS_NZ(R0);                      /* N and Z from the final r0 */
@@ -34089,8 +34090,7 @@ typedef struct {
 } Wait60Result;
 
 /* Wait 60 frames, then switch the battle object to its destroy state. */
-static Wait60Result wait_60_then_destroy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static Wait60Result wait_60_then_destroy(BattleObject *object) {
     Wait60Result result;
 
     if (object->PhaseInitialized == 0) {
@@ -34112,7 +34112,7 @@ static Wait60Result wait_60_then_destroy(u32 object_addr) {
 
 /* object_wait60ThenDestroy(r5 = battle object) -> r0, flags */
 Next object_wait60ThenDestroy(void) {
-    Wait60Result result = wait_60_then_destroy(R5);
+    Wait60Result result = wait_60_then_destroy(G(BattleObject, R5));
     SET_FLAGS_CMP(result.timerBefore, 1);          /* C and V come from the timer decrement */
     SET_FLAGS_NZ(result.framesLeftOrState);        /* N and Z always match the final output value */
     R0 = result.framesLeftOrState;
@@ -34899,8 +34899,7 @@ typedef struct {
 
 /* Count down an object's lifetime, starting the timer on the first call,
  * and switch the object to its destroy state when the time runs out. */
-static SelfDestroyResult update_timed_self_destroy(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static SelfDestroyResult update_timed_self_destroy(BattleObject *battleObject) {
     SelfDestroyResult result;
     s32 framesLeft;
 
@@ -34924,7 +34923,7 @@ static SelfDestroyResult update_timed_self_destroy(u32 battleObject_addr) {
 
 /* object_updateTimedSelfDestroy(r5 = battle object) -> r0, flags */
 Next object_updateTimedSelfDestroy(void) {
-    SelfDestroyResult result = update_timed_self_destroy(R5);
+    SelfDestroyResult result = update_timed_self_destroy(G(BattleObject, R5));
     R0 = result.framesLeftOrState;
     SET_FLAGS_CMP(result.previousTimer, 1);   /* C and V come from the timer decrement */
     SET_FLAGS_NZ(result.framesLeftOrState);   /* N and Z come from the value left in r0 */
@@ -35618,8 +35617,7 @@ typedef struct {
 } WaitTickResult;
 
 /* Keep the object around for 30 frames, then move it to the destroy state. */
-static WaitTickResult wait_30_frames_then_destroy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static WaitTickResult wait_30_frames_then_destroy(BattleObject *object) {
     WaitTickResult result;
 
     /* First frame: start the countdown. */
@@ -35640,9 +35638,9 @@ static WaitTickResult wait_30_frames_then_destroy(u32 object_addr) {
     return result;
 }
 
-/* objectWait30FramesThenDestroy(r5 = battle object) -> r0, flags */
+/* objectWait30FramesThenDestroy(battle object) -> result, flags */
 Next objectWait30FramesThenDestroy(void) {
-    WaitTickResult tick = wait_30_frames_then_destroy(R5);
+    WaitTickResult tick = wait_30_frames_then_destroy(G(BattleObject, R5));
     R0 = tick.remaining_frames;
     SET_FLAGS_CMP(tick.timer_before, 1);              /* C and V from the timer decrement */
     SET_FLAGS_NZ(tick.remaining_frames);              /* N and Z from the value left in the result */
