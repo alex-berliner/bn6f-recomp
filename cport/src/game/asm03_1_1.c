@@ -473,15 +473,18 @@ Next battle_moduleInit_803A820(void) {
 }
 
 /* ── battlerFinishAction_803A84E ── */
-/* battlerFinishAction_803A84E(r5 = battle object ptr):
- *   Set the object's "action taken" flags: mark attack-flag (#0x1E) = 1,
- *   clear sub-action (#0x1C) = 0, and reset state byte (#2) = 0. */
+/* battlerFinishAction_803A84E: sets the finish flag (+0x1E) and clears the
+ * action fields at +0x1C and +0x02 of the battler struct in r5.
+ * Nothing is returned; the original clobbers only r0 and the flags. */
+void battler_finish_action(u32 battler) {
+    ST8(battler + 0x1E, 1);
+    ST8(battler + 0x1C, 0);
+    ST8(battler + 2, 0);
+}
+
+/* battlerFinishAction_803A84E(r5 = battler) */
 Next battlerFinishAction_803A84E(void) {
-    ST8(R5 + 0x1E, 1);
-    ST8(R5 + 0x1C, 0);
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
-    ST8(R5 + 2, R0);
+    battler_finish_action(R5);
     RETURN_TO_CALLER();
 }
 
@@ -499,6 +502,23 @@ u32 reset_battle_object(u32 battle_object_addr) {
 /* sub_803A85C(r5 = object) -> r0 */
 Next sub_803A85C(void) {
     R0 = reset_battle_object(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803A86A ── */
+/* Clear the object's three state bytes: +0x1F gets 1, +0x1D and +2 get 0.
+ * Returns 0, which is what the original leaves in r0. */
+static u32 reset_object_state(u32 object) {
+    ST8(object + 0x1F, 1);
+    ST8(object + 0x1D, 0);
+    ST8(object + 2, 0);
+    return 0;
+}
+
+/* sub_803A86A(r5 = object) -> r0 = 0, with flags from that MOVS (Z set) */
+Next sub_803A86A(void) {
+    R0 = reset_object_state(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -673,21 +693,48 @@ Next sub_803A8E2(void) {
 }
 
 /* ── handleExitSubmenu_803AA24 ── */
-/* handleExitSubmenu_803AA24: Exit-submenu handler.
- * - inputs:  r2, r5, lr
- * - outputs: r5, r10
- * If chatbox_stackPop(0x10, 0x30) returns non-zero (success), clears [r5+0x13],
- * plays the exit-submenu sound, then runs battlerFinishAction_803A84E. */
-Next handleExitSubmenu_803AA24(void) {
-    R0 = 0x10;
-    R1 = 0x30;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_chatbox_stackPop_result;
+/* register form: generated wrapper: chatbox_stackPop has no typed C interface yet */
+static inline call_chatbox_stackPop_result call_chatbox_stackPop(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(chatbox_stackPop);
-    if (!ZERO_FLAG()) {
-        ST8(R5 + 0x13, 0);
-        R0 = SOUND_EXIT_SUBMENU;
-        GUEST_CALL(PlaySoundEffect);
-        GUEST_CALL(battlerFinishAction_803A84E);
-    }
+    return (call_chatbox_stackPop_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_handleExitSubmenu_803AA24;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_handleExitSubmenu_803AA24 call_PlaySoundEffect_handleExitSubmenu_803AA24(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_handleExitSubmenu_803AA24){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+void battler_finish_action(u32 battler);
+/* generated wrapper: battlerFinishAction_803A84E calls its typed function battler_finish_action directly (C values, no guest registers) */
+static inline void call_battlerFinishAction_803A84E(u32 battler) {
+    battler_finish_action(battler);
+}
+
+/* Exit the submenu: pop the chatbox stack, and if that succeeded, clear the
+ * submenu-open byte in the battler object, play the exit sound, and finish
+ * the battler's action. Leaves r5 unchanged. */
+static void exit_submenu_after_stack_pop(u32 battler) {
+    call_chatbox_stackPop_result pop = call_chatbox_stackPop(0x10, 0x30, battler);
+    if (pop.z)
+        return;                              /* stack pop failed: nothing to exit */
+
+    ST8(battler + 0x13, 0);                  /* clear the submenu-open flag */
+    call_PlaySoundEffect_result_handleExitSubmenu_803AA24 sound = call_PlaySoundEffect_handleExitSubmenu_803AA24(SOUND_EXIT_SUBMENU, pop.r2);
+    call_battlerFinishAction_803A84E(sound.r5);
+}
+
+/* handleExitSubmenu_803AA24: r5 = battler; the original's push/pop restores r5 and r4-r7. */
+Next handleExitSubmenu_803AA24(void) {
+    exit_submenu_after_stack_pop(R5);
     RETURN_TO_CALLER();
 }
 
@@ -784,6 +831,119 @@ static void jack_in_pet_menu_select(u32 entry_r2, u32 menu) {
 /* jackInPetMenuSelectState_803AAA0: r2 and r5 in, r10 unchanged, no flag outputs. */
 Next jackInPetMenuSelectState_803AAA0(void) {
     jack_in_pet_menu_select(R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_advanceMoveStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5; } call_sub_803C040_result;
+/* register form: generated wrapper: sub_803C040 has no typed C interface yet */
+static inline call_sub_803C040_result call_sub_803C040(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sub_803C040);
+    return (call_sub_803C040_result){ R3, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r10; bool z, n, c, v; } call_PlaySoundEffect_result_battle_advanceMoveStep;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_advanceMoveStep call_PlaySoundEffect_battle_advanceMoveStep(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_advanceMoveStep){ R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r10; bool z, n, c, v; } call_markBattleObjCurDone_803ABDC_result_battle_advanceMoveStep;
+/* register form: generated wrapper: markBattleObjCurDone_803ABDC has no typed C interface yet */
+static inline call_markBattleObjCurDone_803ABDC_result_battle_advanceMoveStep call_markBattleObjCurDone_803ABDC_battle_advanceMoveStep(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(markBattleObjCurDone_803ABDC);
+    return (call_markBattleObjCurDone_803ABDC_result_battle_advanceMoveStep){ R0, R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Advance a battle object's move step (u8 at +0x10) while steps remain (u16 at +0x24).
+ * Then clear the flag at +0x13 and play the move sound. Past the last step, mark the
+ * current move done instead.
+ * battleObj: battle object pointer (r5). sfxArg: second argument to PlaySoundEffect (r2). */
+static void advance_move_step(u32 sfxArg, u32 battleObj) {
+    u32 step = LD8(battleObj + 0x10) + 1;
+    u32 stepCount = LD16(battleObj + 0x24);
+
+    if ((s32)step > (s32)stepCount) {
+        call_markBattleObjCurDone_803ABDC_battle_advanceMoveStep(sfxArg, battleObj);
+        return;
+    }
+
+    ST8(battleObj + 0x10, step);
+    call_sub_803C040(0x10, 0x30, battleObj);
+    ST8(battleObj + 0x13, 0);
+    call_PlaySoundEffect_battle_advanceMoveStep(SOUND_CUR_MOVE_80, sfxArg);
+}
+
+/* battle_advanceMoveStep: 0803AB6C-0803AB94 THUMB, bn6f asm03_1_1.s:4544
+ *   inputs:  r2 r5 lr
+ *   outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 r10 lr
+ *   preserved: r2 r4 r5 r6 r7 r10 */
+Next battle_advanceMoveStep(void) {
+    advance_move_step(R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803AB94 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r4, r5, r6; } call_chatbox_reclaimFreeListTail_803C0BE_result_sub_803AB94;
+/* register form: generated wrapper: chatbox_reclaimFreeListTail_803C0BE has no typed C interface yet */
+static inline call_chatbox_reclaimFreeListTail_803C0BE_result_sub_803AB94 call_chatbox_reclaimFreeListTail_803C0BE_sub_803AB94(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_reclaimFreeListTail_803C0BE);
+    return (call_chatbox_reclaimFreeListTail_803C0BE_result_sub_803AB94){ R1, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r10; bool z, n, c, v; } call_PlaySoundEffect_result_sub_803AB94;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_803AB94 call_PlaySoundEffect_sub_803AB94(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_803AB94){ R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox cursor delay, body of sub_803AB94. The byte at obj+0x10 counts down.
+ * If it is already zero, nothing else happens and r0 is -1, as the original's
+ * SUBS leaves it. Otherwise store the decremented count, reclaim the chatbox
+ * free-list tail (0x10, 0x30), clear the byte at +0x13 of the object the callee
+ * returns in r5, and play the cursor-move sound. Returns the value the original
+ * leaves in r0. */
+static u32 tick_chatbox_cursor(u32 obj, u32 r2_in) {
+    u8 delay = LD8(obj + 0x10);
+    if (delay == 0)
+        return 0xFFFFFFFFu;
+
+    ST8(obj + 0x10, (u8)(delay - 1));
+    obj = call_chatbox_reclaimFreeListTail_803C0BE_sub_803AB94(0x10, 0x30, obj).r5;
+    ST8(obj + 0x13, 0);
+    call_PlaySoundEffect_sub_803AB94(SOUND_CUR_MOVE_80, r2_in);
+    return SOUND_CUR_MOVE_80;
+}
+
+/* sub_803AB94: adapter.
+ * Flags depend on the path. When the byte is zero, the original's last
+ * flag-setting instruction is SUBS 0 - 1 (N=1, Z=0, C=0, V=0). The other path
+ * ends in PlaySoundEffect, whose flags are left by the call and overwrite
+ * anything set earlier. So the zero-path flags are set before the typed call:
+ * that path makes no calls and keeps them, and the other path replaces them
+ * with the callee's flags. The pop restores r4-r7 to their entry values, since
+ * the callees change them. r1, r2, r3 and r10 are left as the callee set them. */
+Next sub_803AB94(void) {
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    SET_FLAGS_CMP(0, 1);
+    R0 = tick_chatbox_cursor(entry_r5, R2);
+    R4 = entry_r4; R5 = entry_r5; R6 = entry_r6; R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -969,6 +1129,104 @@ Next battle_playCursorMoveSfxAndMarkSlot_803ABF4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_tryExit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_chatbox_stackPop_result_submenu_tryExit;
+/* register form: generated wrapper: chatbox_stackPop has no typed C interface yet */
+static inline call_chatbox_stackPop_result_submenu_tryExit call_chatbox_stackPop_submenu_tryExit(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_stackPop);
+    return (call_chatbox_stackPop_result_submenu_tryExit){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_submenu_tryExit;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_tryExit call_PlaySoundEffect_submenu_tryExit(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_tryExit){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; bool z, n; } call_sub_803A86A_result;
+/* register form: generated wrapper: sub_803A86A has no typed C interface yet */
+static inline call_sub_803A86A_result call_sub_803A86A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_803A86A);
+    return (call_sub_803A86A_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* submenu_tryExit: 0803AD04-0803AD20 THUMB, bn6f asm03_1_1.s:4811
+ *
+ * If chatbox_stackPop reports nothing to pop (Z set), the flags and r0 are
+ * left as that call left them. Otherwise the exit sound plays, the menu's
+ * flag byte at +0x13 is cleared, and sub_803A86A runs. Its r0 is the result.
+ *
+ * The flags come from a two-step set: a CMP whose operands give C and V, then
+ * an NZ set that fixes Z and N. Assumes SET_FLAGS_NZ leaves C and V unchanged,
+ * as MOVS does. */
+
+/* What submenu_tryExit leaves in r0 and in the flags. */
+typedef struct {
+    u32 r0;
+    u32 cmp_a, cmp_b;   /* SET_FLAGS_CMP operands that produce C and V */
+    u32 nz_value;       /* SET_FLAGS_NZ operand that produces Z and N */
+} SubmenuExitResult;
+
+/* Pick CMP operands whose result has the wanted C (no borrow) and V (signed
+ * overflow). The Z and N from this CMP are overwritten by the NZ set. */
+static void cmp_operands_for_cv(bool c, bool v, u32 *a, u32 *b) {
+    if (c && !v) {
+        *a = 5;  *b = 3;               /* 5 - 3: no borrow, no overflow */
+    } else if (c && v) {
+        *a = 0x80000000u; *b = 1;      /* -2^31 - 1: no borrow, overflow */
+    } else if (!c && v) {
+        *a = 0x7FFFFFFFu; *b = 0xFFFFFFFFu;  /* borrow, overflow */
+    } else {
+        *a = 0; *b = 0x80000001u;      /* borrow, no overflow */
+    }
+}
+
+static SubmenuExitResult pack_result(u32 r0, bool z, bool n, bool c, bool v) {
+    SubmenuExitResult res;
+    res.r0 = r0;
+    cmp_operands_for_cv(c, v, &res.cmp_a, &res.cmp_b);
+    /* Z set means N is clear for a flag-setting result. */
+    if (z)
+        res.nz_value = 0;
+    else if (n)
+        res.nz_value = 0x80000000u;
+    else
+        res.nz_value = 1;
+    return res;
+}
+
+static SubmenuExitResult submenu_tryExit_impl(u32 menu) {
+    /* Nothing to pop: return as chatbox_stackPop left it. */
+    call_chatbox_stackPop_result_submenu_tryExit pop = call_chatbox_stackPop_submenu_tryExit(0x11, 0x90, menu);
+    if (pop.z)
+        return pack_result(pop.r0, pop.z, pop.n, pop.c, pop.v);
+
+    /* Clear the menu's flag byte, play the exit sound, then run the cleanup. */
+    ST8(menu + 0x13, 0);
+    call_PlaySoundEffect_result_submenu_tryExit sound = call_PlaySoundEffect_submenu_tryExit(SOUND_EXIT_SUBMENU, pop.r2);
+    call_sub_803A86A_result menu_exit = call_sub_803A86A(menu);
+
+    /* Z and N come from sub_803A86A; C and V come from PlaySoundEffect. */
+    return pack_result(menu_exit.r0, menu_exit.z, menu_exit.n, sound.c, sound.v);
+}
+
+/* sub_803A86A's caller contract: r5 -> r0, flags */
+Next submenu_tryExit(void) {
+    SubmenuExitResult res = submenu_tryExit_impl(R5);
+    R0 = res.r0;
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    SET_FLAGS_NZ(res.nz_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── chipSelect_dispatchState_803AD20 ── */
 /* Battle-object state byte (obj+8) selects one of eight handlers in the
  * table at A_off_803AD60. These seven states map to slots 0..6 in order;
@@ -1065,6 +1323,213 @@ static void handle_menu_action_90(u32 sound_arg_r2, u32 menu_r5) {
  * The callees' returned registers (r10 included) are left by their wrappers. */
 Next handleMenuAction90_803AD80(void) {
     handle_menu_action_90(R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_showScriptAndSetPhase2C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_submenu_showScriptAndSetPhase2C;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_showScriptAndSetPhase2C call_PlaySoundEffect_submenu_showScriptAndSetPhase2C(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_showScriptAndSetPhase2C){ R1, R2, R3, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 read_status_byte(void);
+/* generated wrapper: submenu_readResultFlagByte_803C3E0 calls its typed function read_status_byte directly (C values, no guest registers) */
+static inline bool call_submenu_readResultFlagByte_803C3E0(void) {
+    u32 result = read_status_byte();
+    return result == 0;
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_chatbox_dispatchNetworkScript_803BB2C_result;
+/* register form: generated wrapper: chatbox_dispatchNetworkScript_803BB2C has no typed C interface yet */
+static inline call_chatbox_dispatchNetworkScript_803BB2C_result call_chatbox_dispatchNetworkScript_803BB2C(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
+    return (call_chatbox_dispatchNetworkScript_803BB2C_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Menu action: play the select sound, pick a network script from the result flag,
+ * dispatch it, then close the menu (clear the byte at +3 and set the phase byte at +1 to 0x2C).
+ * Returns 0x2C, which the adapter writes to r0. */
+static u32 show_script_and_set_phase_2C(u32 r2_in, u32 menu_r5) {
+    call_PlaySoundEffect_submenu_showScriptAndSetPhase2C(SOUND_MENU_SELECT, r2_in);
+
+    /* Default script is 0x1B; use 0x19 when the result flag is not zero. */
+    u32 script_id = 0x1B;
+    if (!call_submenu_readResultFlagByte_803C3E0())
+        script_id = 0x19;
+
+    /* The dispatch call clobbers r5, so the menu pointer is the one it returns. */
+    call_chatbox_dispatchNetworkScript_803BB2C_result dispatch =
+        call_chatbox_dispatchNetworkScript_803BB2C(script_id, script_id, menu_r5);
+    u32 menu = dispatch.r5;
+
+    ST8(menu + 3, 0);
+    ST8(menu + 1, 0x2C);
+    return 0x2C;
+}
+
+/* sub_803ADB8(r2, r5) -> r0; the original pops r4-r7 and lr back to their entry values.
+ * C and V come from the dispatch call's last flag-setting instruction and are left as they are. */
+Next submenu_showScriptAndSetPhase2C(void) {
+    u32 r4_in = R4, r5_in = R5, r6_in = R6, r7_in = R7, lr_in = LR;
+    R0 = show_script_and_set_phase_2C(R2, r5_in);
+    SET_FLAGS_NZ(R0);
+    R4 = r4_in, R5 = r5_in, R6 = r6_in, R7 = r7_in, LR = lr_in;   /* restore what the original pops */
+    RETURN_TO_CALLER();
+}
+
+/* ── menuSelectNextElement ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5; } call_sub_803C040_result_menuSelectNextElement;
+/* register form: generated wrapper: sub_803C040 has no typed C interface yet */
+static inline call_sub_803C040_result_menuSelectNextElement call_sub_803C040_menuSelectNextElement(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sub_803C040);
+    return (call_sub_803C040_result_menuSelectNextElement){ R3, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r10; bool z, n, c, v; } call_PlaySoundEffect_result_menuSelectNextElement;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_menuSelectNextElement call_PlaySoundEffect_menuSelectNextElement(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_menuSelectNextElement){ R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r10; bool z, n, c, v; } call_menuClearElementSelection_result_menuSelectNextElement;
+/* register form: generated wrapper: menuClearElementSelection has no typed C interface yet */
+static inline call_menuClearElementSelection_result_menuSelectNextElement call_menuClearElementSelection_menuSelectNextElement(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(menuClearElementSelection);
+    return (call_menuClearElementSelection_result_menuSelectNextElement){ R0, R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* menuSelectNextElement: move the menu cursor to the next element.
+ * If that would step past the last element, clear the selection instead.
+ * Returns SOUND_CUR_MOVE_80 on the advance path (the value r0 holds after
+ * PlaySoundEffect), or menuClearElementSelection's r0 on the other path. */
+static u32 menu_select_next_element(u32 r2, u32 element) {
+    u32 next_index = LD8(element + 0x11) + 1;
+    u32 last_index = LD16(element + 0x26);
+
+    if ((s32)next_index > (s32)last_index)
+        return call_menuClearElementSelection_menuSelectNextElement(r2, element).r0;
+
+    ST8(element + 0x11, next_index);
+
+    /* sub_803C040 hands back the element pointer in r5; use the returned value. */
+    u32 element_after_move = call_sub_803C040_menuSelectNextElement(0x11, 0x90, element).r5;
+    ST8(element_after_move + 0x13, 0);
+
+    call_PlaySoundEffect_menuSelectNextElement(SOUND_CUR_MOVE_80, r2);
+    return SOUND_CUR_MOVE_80;
+}
+
+/* Flags and r1-r3, r10 come from the last callee, which the wrapper call already left in place. */
+Next menuSelectNextElement(void) {
+    R0 = menu_select_next_element(R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_moveCursorBack ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r4, r5, r6; } call_chatbox_reclaimFreeListTail_803C0BE_result_submenu_moveCursorBack;
+/* register form: generated wrapper: chatbox_reclaimFreeListTail_803C0BE has no typed C interface yet */
+static inline call_chatbox_reclaimFreeListTail_803C0BE_result_submenu_moveCursorBack call_chatbox_reclaimFreeListTail_803C0BE_submenu_moveCursorBack(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_reclaimFreeListTail_803C0BE);
+    return (call_chatbox_reclaimFreeListTail_803C0BE_result_submenu_moveCursorBack){ R1, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r10; bool z, n, c, v; } call_PlaySoundEffect_result_submenu_moveCursorBack;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_moveCursorBack call_PlaySoundEffect_submenu_moveCursorBack(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_moveCursorBack){ R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Operands a, b of a CMP a, b that leave N, Z, C, V as given. Of the 16
+ * flag combinations, only the ones listed here can come out of a CMP. The
+ * n0 c0 v1 and n1 c1 v1 combinations cannot occur, so their fallback is
+ * never used. */
+typedef struct { u32 a; u32 b; } CmpOperands;
+
+static CmpOperands cmp_operands_for_flags(bool z, bool n, bool c, bool v) {
+    CmpOperands ops;
+    if (z) {
+        ops.a = 0; ops.b = 0;                  /* 0 - 0: Z=1 C=1 V=0 N=0 */
+    } else if (!n && !c && !v) {
+        ops.a = 0; ops.b = 0x80000001u;        /* result 0x7FFFFFFF */
+    } else if (!n && c && !v) {
+        ops.a = 5; ops.b = 3;                  /* result 2 */
+    } else if (!n && c && v) {
+        ops.a = 0x80000000u; ops.b = 1;        /* result 0x7FFFFFFF, overflow */
+    } else if (n && !c && !v) {
+        ops.a = 0; ops.b = 1;                  /* result -1 (also the SUBS 0 - 1 case) */
+    } else if (n && !c && v) {
+        ops.a = 0; ops.b = 0x80000000u;        /* result 0x80000000, overflow */
+    } else if (n && c && !v) {
+        ops.a = 0xFFFFFFFBu; ops.b = 3;        /* result -8 */
+    } else {
+        ops.a = 0; ops.b = 0x80000001u;        /* impossible combination */
+    }
+    return ops;
+}
+
+typedef struct { u32 r0; CmpOperands flags; } MoveCursorBackResult;
+
+/* Moves the submenu cursor up one row unless it is already on the top row.
+ * sound_r2 is the r2 value passed on to PlaySoundEffect. */
+static MoveCursorBackResult submenu_move_cursor_back(u32 menu, u32 sound_r2) {
+    MoveCursorBackResult res;
+    u32 cursor;
+    s32 new_cursor;
+    call_chatbox_reclaimFreeListTail_803C0BE_result_submenu_moveCursorBack chatbox;
+    call_PlaySoundEffect_result_submenu_moveCursorBack sound;
+
+    cursor = LD8(menu + 0x11);
+    new_cursor = (s32)cursor - 1;
+
+    if (new_cursor < 0) {
+        /* Already on the top row: r0 holds -1 and the flags are those of 0 - 1. */
+        res.r0 = (u32)new_cursor;
+        res.flags = cmp_operands_for_flags(false, true, false, false);
+        return res;
+    }
+
+    ST8(menu + 0x11, (u8)new_cursor);
+
+    chatbox = call_chatbox_reclaimFreeListTail_803C0BE_submenu_moveCursorBack(0x11, 0x90, menu);
+    ST8(chatbox.r5 + 0x13, 0);
+
+    /* PlaySoundEffect leaves r0 as it was passed in. Its flags are the
+     * ones the original leaves behind, so reproduce them. */
+    sound = call_PlaySoundEffect_submenu_moveCursorBack(SOUND_CUR_MOVE_80, sound_r2);
+    res.r0 = SOUND_CUR_MOVE_80;
+    res.flags = cmp_operands_for_flags(sound.z, sound.n, sound.c, sound.v);
+    return res;
+}
+
+/* submenu_moveCursorBack (0x0803AE78): r2 r5 lr -> r0 and the flags */
+Next submenu_moveCursorBack(void) {
+    MoveCursorBackResult res = submenu_move_cursor_back(R5, R2);
+    R0 = res.r0;
+    SET_FLAGS_CMP(res.flags.a, res.flags.b);
     RETURN_TO_CALLER();
 }
 
@@ -2068,48 +2533,163 @@ Next sub_803BF70(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── chatbox_reclaimFreeListTail_803C0BE ── */
-/* chatbox_reclaimFreeListTail_803C0BE(r0 = offset of entry-count byte, r1 = offset of entry list,
- *              r5 = record base):
- * Scan the 2-byte-per-entry list at r5+r1 forward to its first 0xE6
- * terminator. If that terminator lies at or past the entry count stored at
- * r5+r0 (count is kept in entries, hence the <<1 to get a byte count), walk
- * backwards from it and rewrite every free slot (a 0x00 or 0xE5 entry) as
- * the canonical empty pair 0xE5 0xE5, stopping at the first slot holding any
- * other value or once the count is reached.
- * Leaves r1 = address of the last slot rewritten (or its incoming value if
- * nothing was rewritten) and r3 = r5+r1_in; r4-r7 are restored. */
-Next chatbox_reclaimFreeListTail_803C0BE(void) {
-    u32 listOffset = R1;
-    u32 list = R5 + listOffset;
-    u32 limit = LD8(R5 + R0) << 1;  /* entry count -> byte count */
-    u32 i = 0;
-    u32 lastWrite = R1;             /* r1 is untouched until the first write */
+/* ── sub_803C040 ── */
+/* Walk a list of 2-byte entries whose count is a byte at base + countOffset.
+ * Stop at a 0xE6 terminator or when the count runs out. Each 0xE5 entry is
+ * rewritten to 00 E5. Returns the address where the walk stopped.
+ * (Original: sub_803C040 with r0 = countOffset, r1 = listOffset, r5 = base.) */
+static u32 scan_entry_list(u32 base, u32 countOffset, u32 listOffset) {
+    s32 limit = (s32)(LD8(base + countOffset) << 1);   /* two bytes per entry */
+    u32 entry = base + listOffset;
 
-    /* skip forward to the first 0xE6 terminator entry */
-    while (LD8(list + i) != 0xE6)
-        i += 2;
-
-    /* terminator is beyond the used range: reclaim the free slots behind it */
-    while ((s32)i >= (s32)limit) {
-        u32 entry = LD8(list + i);
-
-        if (entry == 0xE6) {
-            /* already a terminator, just step back over it */
-        } else if (entry == 0x00 || entry == 0xE5) {
-            /* free slot: fill it with the empty-entry pair */
-            lastWrite = list + i;
-            ST8(lastWrite, 0xE5);
-            ST8(lastWrite + 1, 0xE5);
-        } else {
-            /* occupied slot: stop here */
+    for (s32 done = 0; done < limit; done += 2, entry += 2) {
+        u8 kind = LD8(entry);
+        if (kind == 0xE6)                 /* terminator: stop without advancing */
             break;
+        if (kind == 0xE5) {               /* marked entry: clear it and tag it */
+            ST8(entry, 0);
+            ST8(entry + 1, 0xE5);
         }
-        i -= 2;
+    }
+    return entry;
+}
+
+/* sub_803C040(r0 = countOffset, r1 = listOffset, r5 = base) -> r3 = stop address.
+ * r5 is unchanged, and r0/flags are clobbered, so the adapter writes only r3. */
+Next sub_803C040(void) {
+    R3 = scan_entry_list(R5, R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_stackPop ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r4, r5, r6; } call_chatbox_reclaimFreeListTail_803C0BE_result_chatbox_stackPop;
+/* register form: generated wrapper: chatbox_reclaimFreeListTail_803C0BE has no typed C interface yet */
+static inline call_chatbox_reclaimFreeListTail_803C0BE_result_chatbox_stackPop call_chatbox_reclaimFreeListTail_803C0BE_chatbox_stackPop(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_reclaimFreeListTail_803C0BE);
+    return (call_chatbox_reclaimFreeListTail_803C0BE_result_chatbox_stackPop){ R1, R3, R4, R5, R6 };
+}
+
+/* Script bytes that can sit at the top of a chatbox stack entry. */
+enum {
+    CHATBOX_ENTRY_EMPTY = 0x00,
+    CHATBOX_ENTRY_END_E5 = 0xE5,
+    CHATBOX_ENTRY_END_E6 = 0xE6
+};
+
+typedef struct {
+    u32 popped; /* 0 if the stack had nothing to pop, else 1 */
+    u32 r1;     /* left over from reclaiming the free-list tail */
+    u32 r2;     /* END_E5 if the top entry was cut short, else unchanged */
+} ChatboxStackPopResult;
+
+/* Lower a stack's depth by one, stopping at 0. Returns false if it was already 0. */
+static bool chatbox_stack_drop(u32 depthAddr) {
+    s32 depth = (s32)LD8(depthAddr) - 1;
+    bool hadEntry = depth >= 0;
+
+    if (!hadEntry)
+        depth = 0;
+    ST8(depthAddr, depth);
+    return hadEntry;
+}
+
+/* Pop one of the chatbox's stacks.
+ * depthOffset: offset in the chatbox of the stack's depth byte.
+ * stackOffset: offset in the chatbox of the stack's 2-byte entries. */
+static ChatboxStackPopResult chatbox_stack_pop(u32 depthOffset, u32 stackOffset,
+                                               u32 chatbox, u32 r2) {
+    u32 depthAddr = chatbox + depthOffset;
+    u32 topEntry = chatbox + stackOffset + LD8(depthAddr) * 2;
+    u32 topByte = LD8(topEntry);
+    ChatboxStackPopResult result;
+
+    result.popped = 1;
+    result.r2 = r2;
+
+    if (topByte == CHATBOX_ENTRY_END_E5 || topByte == CHATBOX_ENTRY_EMPTY ||
+        topByte == CHATBOX_ENTRY_END_E6) {
+        /* The top entry is already finished: drop it, then reclaim. */
+        if (!chatbox_stack_drop(depthAddr))
+            result.popped = 0;
+        result.r1 = call_chatbox_reclaimFreeListTail_803C0BE_chatbox_stackPop(depthOffset, stackOffset, chatbox).r1;
+    } else {
+        /* Empty the top entry and end it, reclaim, then drop it. */
+        ST8(topEntry, CHATBOX_ENTRY_EMPTY);
+        ST8(topEntry + 1, CHATBOX_ENTRY_END_E5);
+        result.r2 = CHATBOX_ENTRY_END_E5;
+        result.r1 = call_chatbox_reclaimFreeListTail_803C0BE_chatbox_stackPop(depthOffset, stackOffset, chatbox).r1;
+        chatbox_stack_drop(depthAddr);
     }
 
-    R3 = list;
-    R1 = lastWrite;
+    return result;
+}
+
+/* chatbox_stackPop(r0 = depth offset, r1 = stack offset, r5 = chatbox) -> r0 = popped, nz c v */
+Next chatbox_stackPop(void) {
+    ChatboxStackPopResult result = chatbox_stack_pop(R0, R1, R5, R2);
+    R0 = result.popped;
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_ADD(result.popped, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_reclaimFreeListTail_803C0BE ── */
+#define CHATBOX_END_MARK  0xE6   /* ends the used part of the list */
+#define CHATBOX_FREE_MARK 0xE5   /* marks a reclaimed (free) cell */
+
+/* r1: the last reclaimed cell's address, or the input offset if none were reclaimed.
+ * buffer: the list base (r3 = base + offset). */
+typedef struct {
+    u32 r1;
+    u32 buffer;
+} ChatboxTailResult;
+
+static ChatboxTailResult reclaim_free_list_tail(u32 base, u32 index, u32 offset) {
+    ChatboxTailResult res;
+    u32 buffer = base + offset;
+    s32 limit = (s32)(LD8(base + index) << 1);
+    s32 pos = 0;
+    u32 last_cell = offset;
+
+    /* Find the end marker, stepping over two bytes per cell. */
+    while (LD8(buffer + pos) != CHATBOX_END_MARK)
+        pos += 2;
+
+    /* Walk back from the end marker toward the limit. Empty (0x00) and
+     * already-free cells are marked free; any other byte stops the walk. */
+    while (pos >= limit) {
+        u8 byte = LD8(buffer + pos);
+        if (byte == CHATBOX_END_MARK) {
+            pos -= 2;
+        } else if (byte == 0x00 || byte == CHATBOX_FREE_MARK) {
+            u32 cell = buffer + pos;
+            ST8(cell, CHATBOX_FREE_MARK);
+            ST8(cell + 1, CHATBOX_FREE_MARK);
+            last_cell = cell;
+            pos -= 2;
+        } else {
+            break;
+        }
+    }
+
+    res.r1 = last_cell;
+    res.buffer = buffer;
+    return res;
+}
+
+/* chatbox_reclaimFreeListTail_803C0BE: 0803C0BE-0803C0F6 THUMB
+ * Inputs: r0 = index, r1 = offset, r5 = base. Outputs: r1, r3.
+ * r4 and r6 are internal; the original's pop restores them on return,
+ * so the adapter leaves them untouched. */
+Next chatbox_reclaimFreeListTail_803C0BE(void) {
+    ChatboxTailResult res = reclaim_free_list_tail(R5, R0, R1);
+    R1 = res.r1;
+    R3 = res.buffer;
     RETURN_TO_CALLER();
 }
 
@@ -2274,7 +2854,7 @@ Next initStateBlock_803C352(void) {
 /* ── submenu_readResultFlagByte_803C3E0 ── */
 /* Read the flag byte at the end of the word at 0x2006770 (offset +2).
  * Callers test the returned value for zero. */
-static u32 read_status_byte(void) {
+u32 read_status_byte(void) {
     /* No header global or member covers byte_2006772 */
     return byte_2006772;
 }
@@ -4082,7 +4662,7 @@ Next sub_803DD60(void) {
 /* ── initLinkState ── */
 /* Reset the link state block: clear the state byte, set the two
  * camera-related bytes, and set the halfword at +0xC to 0x10. */
-static void init_link_state(void) {
+void init_link_state(void) {
     ST8(A_eLinkState + 0x0, 0x10);
     ST8(A_eLinkState + 0x1, 0x0C);
     ST16(A_eLinkState + 0xC, 0x10);
@@ -4428,27 +5008,37 @@ Next battle_updateLinkState_803DEB4(void) {
 }
 
 /* ── rfu_getLinkSlotMask ── */
+/* Link-slot bits of the slot mask: bit N of the mask is link slot N. */
+enum {
+    LINK_SLOT_0_MASK = 0x01,
+    LINK_SLOT_1_MASK = 0x02,
+    LINK_SLOT_2_MASK = 0x04,
+    LINK_SLOT_3_MASK = 0x08,
+    LINK_SLOT_4_MASK = 0x10,
+    LINK_SLOT_5_MASK = 0x20,
+    LINK_SLOT_6_MASK = 0x40,
+    LINK_SLOT_7_MASK = 0x80,
+};
+
 /* Map the link-slot bits of a flag word to the slot mask the link code expects.
- * Bits 8 and 16..21 of the input each set one slot bit in the result:
- *   bit 8  -> 0x80,  bit 22 -> 0x40,  bit 17 -> 0x02,  bit 16 -> 0x01,
- *   bit 18 -> 0x04,  bit 19 -> 0x08,  bit 20 -> 0x10,  bit 21 -> 0x20. */
+ * Bits 16..21 and 22 and bit 8 of the input each set one slot bit in the result. */
 u32 link_slot_mask_from_flags(u32 flags) {
     u32 mask = 0;
 
-    if (flags & (1u << 8))  mask |= 0x80;
-    if (flags & (1u << 22)) mask |= 0x40;
-    if (flags & (1u << 17)) mask |= 0x02;
-    if (flags & (1u << 16)) mask |= 0x01;
-    if (flags & (1u << 18)) mask |= 0x04;
-    if (flags & (1u << 19)) mask |= 0x08;
-    if (flags & (1u << 20)) mask |= 0x10;
-    if (flags & (1u << 21)) mask |= 0x20;
+    if (flags & (1u << 8))  mask |= LINK_SLOT_7_MASK;
+    if (flags & (1u << 22)) mask |= LINK_SLOT_6_MASK;
+    if (flags & (1u << 17)) mask |= LINK_SLOT_1_MASK;
+    if (flags & (1u << 16)) mask |= LINK_SLOT_0_MASK;
+    if (flags & (1u << 18)) mask |= LINK_SLOT_2_MASK;
+    if (flags & (1u << 19)) mask |= LINK_SLOT_3_MASK;
+    if (flags & (1u << 20)) mask |= LINK_SLOT_4_MASK;
+    if (flags & (1u << 21)) mask |= LINK_SLOT_5_MASK;
 
     return mask;
 }
 
 /* rfu_getLinkSlotMask(r0 = flags) -> r0 = slot mask.
- * r4..r7 are preserved by the original (its pop restores them), so only r0 is written. */
+ * The original preserves r4..r7 (its pop restores them), so only r0 is written. */
 Next rfu_getLinkSlotMask(void) {
     R0 = link_slot_mask_from_flags(R0);
     RETURN_TO_CALLER();
@@ -5011,31 +5601,38 @@ Next t3_debounceInputValue(void) {
 }
 
 /* ── link_setStateFromObjectCoords ── */
-/* Set the link state's target from the larger of two coordinates at object+0xE and object+0xF.
- * Does nothing if both coordinates are <= 5. The original's push/pop preserves r2, so the
- * adapter never writes it back. */
-static void set_link_state_from_coords(u32 obj, s32 entry_r2) {
-    s32 coord_a = LD8(obj + 0xE);
-    s32 coord_b = entry_r2;
+/* Coordinates at or below this value do not start a link state. */
+enum {
+    LINK_COORD_THRESHOLD = 5,
+    LINK_TARGET_OFFSET = 8,   /* added to the larger coordinate for the link target */
+    LINK_STATE_TARGET = 0xC,  /* link state id: target state */
+};
 
-    if (coord_a <= 5) {
-        coord_b = LD8(obj + 0xF);
-        if (coord_b <= 5)
+/* Set the link state's target from the larger of two coordinates: the object's
+ * Element and ContactState bytes, or the incoming coordinate when Element is small.
+ * Does nothing if both coordinates are at or below the threshold. */
+static void set_link_state_from_coords(BattleObject *obj, s32 incoming_coord) {
+    s32 first_coord = obj->Element;
+    s32 second_coord = incoming_coord;
+
+    if (first_coord <= LINK_COORD_THRESHOLD) {
+        second_coord = obj->ContactState;
+        if (second_coord <= LINK_COORD_THRESHOLD)
             return;
     }
 
-    /* Use the larger coordinate, offset by 8, as the link state's target. */
-    s32 larger = coord_a;
-    if (coord_a < coord_b)
-        larger = coord_b;
+    /* Use the larger coordinate, offset, as the link state's target. */
+    s32 larger = first_coord;
+    if (first_coord < second_coord)
+        larger = second_coord;
 
-    ST32(A_eLinkState + (A_dword_2009A24 - 0x20099D0), (u32)(larger + 8));
-    ST8(A_eLinkState, 0xC);
+    eLinkState.Unk_54 = (u32)(larger + LINK_TARGET_OFFSET);
+    eLinkState.Unk_00 = LINK_STATE_TARGET;
 }
 
-/* link_setStateFromObjectCoords(r2 = entry r2, r5 = object) */
+/* Entry: the incoming coordinate and the object come in through the registers. */
 Next link_setStateFromObjectCoords(void) {
-    set_link_state_from_coords(R5, (s32)R2);
+    set_link_state_from_coords(G(BattleObject, R5), (s32)R2);
     RETURN_TO_CALLER();
 }
 
@@ -5581,6 +6178,21 @@ u32 link_is_connected(void) {
 /* net_isLinkConnected_803EA2C(-> return value = 1 if link connected, else 0) */
 Next net_isLinkConnected_803EA2C(void) {
     R0 = link_is_connected();
+    RETURN_TO_CALLER();
+}
+
+/* ── e_setLinkResult ── */
+/* Stores the low byte of result at offset 2 of eStruct200BC30.
+ * Returns the struct's address, which the original leaves in r1. */
+static u32 store_link_result(u32 result) {
+    u32 struct_addr = A_eStruct200BC30;
+    ST8(struct_addr + 2, (u8)result);
+    return struct_addr;
+}
+
+/* e_setLinkResult(r0 = result) -> r1 = address of eStruct200BC30 */
+Next e_setLinkResult(void) {
+    R1 = store_link_result(R0);
     RETURN_TO_CALLER();
 }
 

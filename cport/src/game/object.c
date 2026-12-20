@@ -157,6 +157,62 @@ Next sub_800B8D8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_800B8EE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_sub_800B8EE;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result_sub_800B8EE call_object_getCoordinatesForPanels_sub_800B8EE(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result_sub_800B8EE){ R0, R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_sub_800B8EE;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_sub_800B8EE call_spawn_t1_0x0_EffectObject_sub_800B8EE(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_sub_800B8EE){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_800B8EE;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_800B8EE call_PlaySoundEffect_sub_800B8EE(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_800B8EE){ R2, R3, R5, R6, R7, R10 };
+}
+
+/* Maps the panel index to a panel code, looks up its screen coordinates,
+ * spawns the panel-hit effect object there, then plays the hit sound.
+ * The original pushes r4 on entry and pops it on return; the wrappers
+ * clobber r4 (used as the spawn's y argument), so the adapter restores it. */
+static void play_panel_hit_effect(u32 panel_index) {
+    u32 panel_code = ((panel_index ^ 1u) * 3u) + 2u;
+    call_object_getCoordinatesForPanels_result_sub_800B8EE coords =
+        call_object_getCoordinatesForPanels_sub_800B8EE(panel_code, 4u);
+
+    /* Effect position: x = 0x78 << 16 (fixed-point), y = 0x1E */
+    call_spawn_t1_0x0_EffectObject_result_sub_800B8EE effect =
+        call_spawn_t1_0x0_EffectObject_sub_800B8EE(coords.r0, coords.r1, 0x780000u, 0x1Eu);
+
+    /* The sound call takes the effect spawn's r2 as its second argument */
+    call_PlaySoundEffect_sub_800B8EE(0xA5u, effect.r2);
+}
+
+/* Entry point: r0 = panel index, returns nothing; r4 is restored to its entry value */
+Next sub_800B8EE(void) {
+    u32 entry_r4 = R4;
+    play_panel_hit_effect(R0);
+    R4 = entry_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_timefreezeBegin ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 flipped, aux1, aux2; } call_battle_networkInvert_result_object_timefreezeBegin;
@@ -1178,6 +1234,50 @@ static void battle_object_try_setup(BattleObject *object) {
 /* battleObject_tryStartAttackSetup_800BDD0: r5 = battle object. Result is in the object itself. */
 Next battleObject_tryStartAttackSetup_800BDD0(void) {
     battle_object_try_setup(G(BattleObject, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_checkAllianceSlotReady ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool c, v; } call_byte_203CF00_getEntryPtr_800BF5C_result_battle_checkAllianceSlotReady;
+/* register form: generated wrapper: byte_203CF00_getEntryPtr_800BF5C has no typed C interface yet */
+static inline call_byte_203CF00_getEntryPtr_800BF5C_result_battle_checkAllianceSlotReady call_byte_203CF00_getEntryPtr_800BF5C_battle_checkAllianceSlotReady(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
+    return (call_byte_203CF00_getEntryPtr_800BF5C_result_battle_checkAllianceSlotReady){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Returns 1 when the alliance's entry slot is free (or held by this object) and
+ * idle (state 0 or 3), and the opposing alliance's slot has no flag set and is
+ * in state 2. Otherwise returns 0. */
+static u32 alliance_slot_ready(u32 battle_obj) {
+    u32 alliance = LD8(battle_obj + oBattleObject_Alliance);
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battle_checkAllianceSlotReady(alliance).r0;
+
+    /* Slot must be unowned or owned by this object. */
+    u32 owner = LD32(entry + 0xC);
+    if (owner != 0 && owner != battle_obj)
+        return 0;
+
+    /* Slot state must be 0 or 3. */
+    u32 state = LD8(entry + 1);
+    if (state != 0 && state != 3)
+        return 0;
+
+    /* Check the opposing alliance's slot. */
+    u32 opposing_alliance = alliance ^ 1;
+    u32 opposing_entry = call_byte_203CF00_getEntryPtr_800BF5C_battle_checkAllianceSlotReady(opposing_alliance).r0;
+    if (LD8(opposing_entry + 2) != 0)
+        return 0;
+    if (LD8(opposing_entry + 1) != 2)
+        return 0;
+
+    return 1;
+}
+
+/* battle_checkAllianceSlotReady(r5 = battle object) -> r0 (1 if ready, else 0) */
+Next battle_checkAllianceSlotReady(void) {
+    R0 = alliance_slot_ready(R5);
     RETURN_TO_CALLER();
 }
 

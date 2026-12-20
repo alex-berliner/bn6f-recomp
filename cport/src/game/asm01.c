@@ -137,11 +137,10 @@ Next battle_getSubstateFinishedFlag_801FE5E(void) {
 }
 
 /* ── battle_clearSubstateFlag_801FE64 ── */
-/* Clear the battle substate flag byte. Returns its address, which the original leaves in r1. */
-static u32 clear_substate_flag(void) {
-    u32 flag_addr = A_eStruct203F7D8;
-    ST8(flag_addr, 0);
-    return flag_addr;
+/* Clear the battle substate flag byte. Returns the flag's address for the caller. */
+u32 clear_substate_flag(void) {
+    eStruct203F7D8.Unk_00 = 0;
+    return A_eStruct203F7D8;
 }
 
 /* battle_clearSubstateFlag_801FE64(lr) -> r1 (r0 clobbered) */

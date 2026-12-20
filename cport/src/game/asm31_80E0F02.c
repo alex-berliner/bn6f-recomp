@@ -24385,8 +24385,7 @@ static inline call_object_spawnType4_result_sub_80E61D2 call_object_spawnType4_s
  * as a child of `parent` and on the parent's side. `damage` and `chip_id` are
  * stored in the new object. Returns the new object, or 0 if none could be spawned. */
 static u32 spawn_object_4e(u32 panel_x, u32 panel_y, u32 element, u32 r3, u32 r4,
-                           u32 parent_addr, u32 damage, u32 chip_id) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                           BattleObject *parent, u32 damage, u32 chip_id) {
     call_object_spawnType4_result_sub_80E61D2 spawned =
         call_object_spawnType4_sub_80E61D2(SPAWN_TYPE4_OBJECT_ID_sub_80E61D2, panel_y, element, r3, r4);
     u32 object = spawned.r5;
@@ -24398,7 +24397,7 @@ static u32 spawn_object_4e(u32 panel_x, u32 panel_y, u32 element, u32 r3, u32 r4
         G(BattleObject, object)->PanelX = panel_x;
         G(BattleObject, object)->PanelY = panel_y;
         G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+        G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
         G(BattleObject, object)->Alliance = parent->Alliance;
         G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
         ST32(object + oBattleObject_ChipID, spawned.r7);
@@ -24410,7 +24409,7 @@ static u32 spawn_object_4e(u32 panel_x, u32 panel_y, u32 element, u32 r3, u32 r4
  *             r6 = damage, r7 = chip ID) -> r0 = new object or 0 */
 Next battle_spawnPanelLinkedChildObject_80E61D2(void) {
     u32 parent = R5;
-    R0 = spawn_object_4e(R0, R1, R2, R3, R4, parent, R6, R7);
+    R0 = spawn_object_4e(R0, R1, R2, R3, R4, G(BattleObject, parent), R6, R7);
     R5 = parent;    /* the spawn call leaves the new object in r5 */
     RETURN_TO_CALLER();
 }
@@ -26624,8 +26623,7 @@ typedef struct {
  * onto it, links it to the source object, and marks its header as flagged (0x10).
  * extra3 and extra4 are passed straight through to object_spawnType4. */
 static SpawnType51Result spawn_type51_object(u32 panelX, u32 panelY, u32 element,
-                                             u32 extra3, u32 extra4, u32 sourceObject_addr) {
-    BattleObject *sourceObject = G(BattleObject, sourceObject_addr);
+                                             u32 extra3, u32 extra4, BattleObject *sourceObject) {
     call_object_spawnType4_result_battle_spawnType51Object spawned =
         call_object_spawnType4_battle_spawnType51Object(0x51, panelY, element, extra3, extra4);
     u32 newObject = spawned.r5;
@@ -26633,7 +26631,7 @@ static SpawnType51Result spawn_type51_object(u32 panelX, u32 panelY, u32 element
     /* Spawn failed: nothing to initialize. The original's stack restore leaves the
      * arguments in r1-r3 and the source object in r5. */
     if (newObject == 0)
-        return (SpawnType51Result){ panelX, panelY, element, sourceObject_addr };
+        return (SpawnType51Result){ panelX, panelY, element, (u32)(uintptr_t)sourceObject };
 
     /* Copy the spawn parameters onto the new object. */
     G(BattleObject, newObject)->PanelX = panelX;
@@ -26656,14 +26654,14 @@ static SpawnType51Result spawn_type51_object(u32 panelX, u32 panelY, u32 element
     {
         u32 newFlags = G(ObjectHeader, newObject)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
         G(ObjectHeader, newObject)->Flags = newFlags;
-        return (SpawnType51Result){ newFlags, 0x10, element, sourceObject_addr };
+        return (SpawnType51Result){ newFlags, 0x10, element, (u32)(uintptr_t)sourceObject };
     }
 }
 
 /* battle_spawnType51Object (0x080E6720): r0 = panel X, r1 = panel Y, r2 = element,
  * r3/r4 = passed through to the spawn, r5 = source object. */
 Next battle_spawnType51Object(void) {
-    SpawnType51Result out = spawn_type51_object(R0, R1, R2, R3, R4, R5);
+    SpawnType51Result out = spawn_type51_object(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
@@ -29539,8 +29537,7 @@ static inline call_object_spawnType4_result_battle_spawnObjectWithCopiedProps ca
  * Returns what is left in r1: the copied alliance/flip halfword, or panel_x
  * if no object could be spawned. */
 static u32 spawn_object_with_copied_props(u32 panel_x, u32 panel_y, u32 element,
-                                          u32 spawn_r3, u32 spawn_r4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                          u32 spawn_r3, u32 spawn_r4, BattleObject *parent) {
     /* the spawn routine takes r1-r4 as the caller passed them */
     call_object_spawnType4_result_battle_spawnObjectWithCopiedProps spawned =
         call_object_spawnType4_battle_spawnObjectWithCopiedProps(SPAWNED_OBJECT_TYPE4_ID, panel_y, element, spawn_r3, spawn_r4);
@@ -29555,7 +29552,7 @@ static u32 spawn_object_with_copied_props(u32 panel_x, u32 panel_y, u32 element,
     G(BattleObject, object)->PanelX = panel_x;
     G(BattleObject, object)->PanelY = panel_y;
     G(BattleObject, object)->Element = element;
-    G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+    G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
     G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = damage;
     ST32(object + oBattleObject_ExtraVars, extra_vars);
 
@@ -29570,7 +29567,7 @@ static u32 spawn_object_with_copied_props(u32 panel_x, u32 panel_y, u32 element,
 Next battle_spawnObjectWithCopiedProps(void) {
     u32 element = R2;
     u32 parent = R5;
-    R1 = spawn_object_with_copied_props(R0, R1, element, R3, R4, parent);
+    R1 = spawn_object_with_copied_props(R0, R1, element, R3, R4, G(BattleObject, parent));
     R3 = element;
     R5 = parent;
     RETURN_TO_CALLER();
@@ -30342,19 +30339,18 @@ typedef struct {
     u32 related;  /* r5: unchanged input */
 } spawn_related_regs;
 
-static spawn_related_regs spawn_related_type4_object(u32 r1, u32 r2, u32 r3, u32 r4, u32 related_addr) {
-    BattleObject *related = G(BattleObject, related_addr);
+static spawn_related_regs spawn_related_type4_object(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *related) {
     spawn_related_regs out;
     call_object_spawnType4_result_battle_spawnRelatedType4Object spawned =
         call_object_spawnType4_battle_spawnRelatedType4Object(SPAWN_TYPE_RELATED_TYPE4, r1, r2, r3, r4);
 
     out.object = spawned.r5;
     out.r1 = spawned.r1;
-    out.related = related_addr;
+    out.related = (u32)(uintptr_t)related;
 
     /* Only link when the spawn actually produced an object. */
     if (spawned.r5 != 0) {
-        ST32(spawned.r5 + oBattleObject_RelatedObject1Ptr, related_addr);
+        ST32(spawned.r5 + oBattleObject_RelatedObject1Ptr, (u32)(uintptr_t)related);
         out.r1 = related->AllianceAndDirectionFlip;
         ST16(spawned.r5 + oBattleObject_AllianceAndDirectionFlip, out.r1);
     }
@@ -30363,7 +30359,7 @@ static spawn_related_regs spawn_related_type4_object(u32 r1, u32 r2, u32 r3, u32
 
 /* battle_spawnRelatedType4Object(r1 r2 r3 r4 r5) -> r0 r1 r5 */
 Next battle_spawnRelatedType4Object(void) {
-    spawn_related_regs res = spawn_related_type4_object(R1, R2, R3, R4, R5);
+    spawn_related_regs res = spawn_related_type4_object(R1, R2, R3, R4, G(BattleObject, R5));
     R0 = res.object;
     R1 = res.r1;
     R5 = res.related;
@@ -32321,8 +32317,7 @@ static inline call_object_spawnType4_result_sub_80E7942 call_object_spawnType4_s
  * Returns the value left in r3: the copied alliance/flip halfword, or the
  * spawner's r3 if no object could be spawned. */
 static u32 spawn_type4_object_on_panel(u32 panelX, u32 panelY, u32 spawnArg2,
-                                       u32 spawnArg3, u32 spawnArg4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                       u32 spawnArg3, u32 spawnArg4, BattleObject *parent) {
     /* the spawner takes the parent in r5 and returns the new object there */
     call_object_spawnType4_result_sub_80E7942 spawned =
         call_object_spawnType4_sub_80E7942(SUB_80E7942_OBJECT_ID, panelY, spawnArg2, spawnArg3, spawnArg4);
@@ -32345,7 +32340,7 @@ Next battle_spawnSweepPanelObject_80E7942(void) {
     u32 panelX = R0;
     u32 panelY = R1;
     u32 parent = R5;
-    R3 = spawn_type4_object_on_panel(panelX, panelY, R2, R3, R4, parent);
+    R3 = spawn_type4_object_on_panel(panelX, panelY, R2, R3, R4, G(BattleObject, parent));
     R1 = panelX;
     R2 = panelY;
     R5 = parent;
@@ -34831,18 +34826,17 @@ typedef struct {
  * to its parent, inheriting the parent's alliance and facing direction.
  * arg3 and arg4 are only passed through to object_spawnType4. */
 static Type4Spawn spawn_type4_for_parent(u32 panelX, u32 panelY, u32 element,
-                                         u32 arg3, u32 arg4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                         u32 arg3, u32 arg4, BattleObject *parent) {
     call_object_spawnType4_result_battle_spawnType4Init spawned =
         call_object_spawnType4_battle_spawnType4Init(TYPE4_BATTLE_OBJECT_ID, panelY, element, arg3, arg4);
     u32 object = spawned.r5;
-    Type4Spawn result = { object, panelX, panelY, element, parent_addr };
+    Type4Spawn result = { object, panelX, panelY, element, (u32)(uintptr_t)parent };
 
     if (object != 0) {
         G(BattleObject, object)->PanelX = panelX;
         G(BattleObject, object)->PanelY = panelY;
         G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+        G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
 
         result.r1 = parent->AllianceAndDirectionFlip;
         G(BattleObject, object)->AllianceAndDirectionFlip = result.r1;
@@ -34857,7 +34851,7 @@ static Type4Spawn spawn_type4_for_parent(u32 panelX, u32 panelY, u32 element,
 /* battle_spawnType4Init(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
  *                       r6 = damage word, r7 = chip ID) -> r0 = new object (Z set if none) */
 Next battle_spawnType4Init(void) {
-    Type4Spawn spawn = spawn_type4_for_parent(R0, R1, R2, R3, R4, R5);
+    Type4Spawn spawn = spawn_type4_for_parent(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = spawn.object;
     R1 = spawn.r1;
     R2 = spawn.panelY;

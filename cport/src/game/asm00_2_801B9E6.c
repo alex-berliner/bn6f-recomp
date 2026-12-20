@@ -4159,10 +4159,10 @@ Next object_countdownTimer_801CA0C(void) {
 /* Mask that wraps the counter back to 0 after 63: the original keeps the value in 6 bits. */
 #define COUNTER_WRAP_MASK 0x3F
 
-/* Increment the byte counter at addr, wrapping at 64. Returns the new value. */
-static u32 advance_wrapping_counter(u32 addr) {
-    u32 next = ((u32)LD8(addr) + 1) & COUNTER_WRAP_MASK;
-    ST8(addr, next);
+/* Advance a byte frame counter by one, wrapping at 64. Returns the new value. */
+static u32 advance_wrapping_counter(u8 *counter) {
+    u32 next = (*counter + 1) & COUNTER_WRAP_MASK;
+    *counter = next;
     return next;
 }
 
@@ -4172,7 +4172,7 @@ static u32 advance_wrapping_counter(u32 addr) {
  * which can never carry or overflow, so both are clear. SET_FLAGS_ADD(x, 0)
  * sets N and Z from x and clears C and V, matching that. */
 Next sub_801CA28(void) {
-    R0 = advance_wrapping_counter(R5);
+    R0 = advance_wrapping_counter(G(u8, R5));
     R1 = COUNTER_WRAP_MASK;
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();

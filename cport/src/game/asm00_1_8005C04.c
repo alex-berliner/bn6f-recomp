@@ -6231,11 +6231,10 @@ static inline call_battle_getSubstateFinishedFlag_801FE5E_result call_battle_get
     return (call_battle_getSubstateFinishedFlag_801FE5E_result){ R0, R3 };
 }
 
-typedef struct { u32 r7; } call_initLinkState_result;
-/* register form: generated wrapper: initLinkState has no typed C interface yet */
-static inline call_initLinkState_result call_initLinkState(void) {
-    GUEST_CALL(initLinkState);
-    return (call_initLinkState_result){ R7 };
+void init_link_state(void);
+/* generated wrapper: initLinkState calls its typed function init_link_state directly (C values, no guest registers) */
+static inline void call_initLinkState(void) {
+    init_link_state();
 }
 
 typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_rfu_isLinkBusy_result;
@@ -6252,11 +6251,10 @@ static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result call_lin
     return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; } call_sub_801FE64_result;
-/* register form: generated wrapper: battle_clearSubstateFlag_801FE64 has no typed C interface yet */
-static inline call_sub_801FE64_result call_sub_801FE64(void) {
-    GUEST_CALL(battle_clearSubstateFlag_801FE64);
-    return (call_sub_801FE64_result){ R1 };
+u32 clear_substate_flag(void);
+/* generated wrapper: battle_clearSubstateFlag_801FE64 calls its typed function clear_substate_flag directly (C values, no guest registers) */
+static inline void call_sub_801FE64(void) {
+    clear_substate_flag();
 }
 
 /* Set the battle state index to 4 and clear the phase/init halfword. */

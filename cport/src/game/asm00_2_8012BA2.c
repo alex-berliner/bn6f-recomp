@@ -2950,6 +2950,131 @@ Next GetBattleNaviStats2034A60Hword(void) {
     return DONE;
 }
 
+/* ── initNaviStats203CCE0_8013846 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetNaviStats203CCE0Addr_result_initNaviStats203CCE0_8013846;
+/* register form: generated wrapper: GetNaviStats203CCE0Addr has no typed C interface yet */
+static inline call_GetNaviStats203CCE0Addr_result_initNaviStats203CCE0_8013846 call_GetNaviStats203CCE0Addr_initNaviStats203CCE0_8013846(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetNaviStats203CCE0Addr);
+    return (call_GetNaviStats203CCE0Addr_result_initNaviStats203CCE0_8013846){ R0 };
+}
+
+void init_navi_stats(u32 stats);
+/* generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 calls its typed function init_navi_stats directly (C values, no guest registers) */
+static inline void call_initNaviStats_WithDefaultStatsMaybe_8013438_initNaviStats203CCE0_8013846(u32 stats) {
+    init_navi_stats(stats);
+}
+
+/* initNaviStats203CCE0_8013846 (08013846-08013854): look up the default NAVI stats
+ * block (index 0) and initialize it with the default stats. The second call
+ * leaves r3 as its own result, and the adapter does not touch it. */
+static void init_default_navi_stats(void) {
+    u32 stats_addr = call_GetNaviStats203CCE0Addr_initNaviStats203CCE0_8013846(0).r0;
+    call_initNaviStats_WithDefaultStatsMaybe_8013438_initNaviStats203CCE0_8013846(stats_addr);
+}
+
+Next initNaviStats203CCE0_8013846(void) {
+    init_default_navi_stats();
+    RETURN_TO_CALLER();
+}
+
+/* ── GetNaviStats203CCE0Addr ── */
+/* Address of the NaviStats entry for index r0: index * oNaviStats_Size + eNaviStats203CCE0.
+ * Returns both the product and the final address, because the original's last
+ * flag-setting instruction is the ADD, so the flags come from product + base. */
+typedef struct {
+    u32 product;
+    u32 addr;
+} NaviStatsAddrResult;
+
+static NaviStatsAddrResult navi_stats_addr_of(u32 index) {
+    NaviStatsAddrResult result;
+    result.product = index * oNaviStats_Size;
+    result.addr = result.product + A_eNaviStats203CCE0;
+    return result;
+}
+
+/* GetNaviStats203CCE0Addr(r0 = index) -> r0 = address, r1 = eNaviStats203CCE0, flags from the ADD */
+Next GetNaviStats203CCE0Addr(void) {
+    NaviStatsAddrResult result = navi_stats_addr_of(R0);
+    R0 = result.addr;
+    R1 = A_eNaviStats203CCE0;
+    SET_FLAGS_ADD(result.product, A_eNaviStats203CCE0);
+    RETURN_TO_CALLER();
+}
+
+/* ── SetNaviStats203CCE0Byte ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n, c, v; } call_GetNaviStats203CCE0Addr_result_SetNaviStats203CCE0Byte;
+/* register form: generated wrapper: GetNaviStats203CCE0Addr has no typed C interface yet */
+static inline call_GetNaviStats203CCE0Addr_result_SetNaviStats203CCE0Byte call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Byte(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetNaviStats203CCE0Addr);
+    return (call_GetNaviStats203CCE0Addr_result_SetNaviStats203CCE0Byte){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Store one byte at `offset` into the NAVI stats block. The block address
+ * comes from GetNaviStats203CCE0Addr(0). */
+static void store_navi_stats_byte_SetNaviStats203CCE0Byte(u32 offset, u8 value) {
+    u32 block = call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Byte(0).r0;
+    ST8(block + offset, value);
+}
+
+/* SetNaviStats203CCE0Byte(r1 = offset, r2 = value). The original restores r6/r7
+ * from the stack, and the lookup leaves r0, r1 and the flags as the original does,
+ * so the adapter only performs the store. */
+Next SetNaviStats203CCE0Byte(void) {
+    store_navi_stats_byte_SetNaviStats203CCE0Byte(R1, (u8)R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── SetNaviStats203CCE0Hword ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n, c, v; } call_GetNaviStats203CCE0Addr_result_SetNaviStats203CCE0Hword;
+/* register form: generated wrapper: GetNaviStats203CCE0Addr has no typed C interface yet */
+static inline call_GetNaviStats203CCE0Addr_result_SetNaviStats203CCE0Hword call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Hword(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetNaviStats203CCE0Addr);
+    return (call_GetNaviStats203CCE0Addr_result_SetNaviStats203CCE0Hword){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Store the low halfword of `value` at (NaviStats203CCE0 base + offset).
+ * The wrapper call leaves r0/r1 and the flags as the original does. */
+static void store_navi_stats_hword(u32 offset, u16 value) {
+    u32 base = call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Hword(0).r0;
+    ST16(base + offset, value);
+}
+
+/* SetNaviStats203CCE0Hword(r1 = offset, r2 = value); r6/r7 are restored by the original's pop. */
+Next SetNaviStats203CCE0Hword(void) {
+    store_navi_stats_hword(R1, (u16)R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── GetNaviStats203CCE0Byte ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_GetNaviStats203CCE0Addr_result;
+/* register form: generated wrapper: GetNaviStats203CCE0Addr has no typed C interface yet */
+static inline call_GetNaviStats203CCE0Addr_result call_GetNaviStats203CCE0Addr(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetNaviStats203CCE0Addr);
+    return (call_GetNaviStats203CCE0Addr_result){ R0, R1 };
+}
+
+/* Read one byte from the table at the address returned by GetNaviStats203CCE0Addr,
+ * at byte offset `index`. */
+static u32 navi_stats_203cce0_byte(u32 index) {
+    u32 table = call_GetNaviStats203CCE0Addr(0).r0;
+    return LD8(table + index);
+}
+
+/* GetNaviStats203CCE0Byte(r1 = index) -> r0 */
+Next GetNaviStats203CCE0Byte(void) {
+    R0 = navi_stats_203cce0_byte(R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_applyNaviStartupState_8013892 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_GetBattleNaviStatsAddr_result_sub_8013892;

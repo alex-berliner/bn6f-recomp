@@ -18039,6 +18039,31 @@ Next damage_jitter_80AAA98(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── rand_pickTable2bit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r7; } call_GetRNG_result_rand_pickTable2bit;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result_rand_pickTable2bit call_GetRNG_rand_pickTable2bit(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result_rand_pickTable2bit){ R0, R3, R7 };
+}
+
+/* Pick a 2-bit value from a 16-entry row of the table at byte_8020B9C.
+ * The row is selected by table_row; the column by the low nibble of a random number.
+ * Returns the stored byte shifted down to 2 bits. */
+static u32 pick_table_2bit(u32 table_row) {
+    u32 rng = call_GetRNG_rand_pickTable2bit().r0;
+    u32 column = rng & 0xF;
+    u32 entry = LD8(A_byte_8020B9C + (table_row << 4) + column);
+    return entry >> 2;
+}
+
+/* rand_pickTable2bit(r0 = row) -> r0 */
+Next rand_pickTable2bit(void) {
+    R0 = pick_table_2bit(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── util_nandByteArray40_80AAB88 ── */
 /* Bitwise NAND of two 40-byte arrays: dst[i] = ~(a[i] | b[i]) for i in [0, 40).
  * The original's push/pop restores r5-r7, so r6/r7 keep their entry values. */
@@ -18055,6 +18080,158 @@ void nand_byte_array40(u32 src_a, u32 src_b, u32 dst) {
 /* util_nandByteArray40_80AAB88(r0 = src_a, r1 = src_b, r2 = dst) */
 Next util_nandByteArray40_80AAB88(void) {
     nand_byte_array40(R0, R1, R2);   /* r6/r7 are left as the caller set them */
+    RETURN_TO_CALLER();
+}
+
+/* ── getRandomChipBonusOfKindFromTable ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_GetPositiveSignedRNG_result_getRandomChipBonusOfKindFromTable;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_getRandomChipBonusOfKindFromTable call_GetPositiveSignedRNG_getRandomChipBonusOfKindFromTable(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_getRandomChipBonusOfKindFromTable){ R0, R2, R3 };
+}
+
+/* getRandomChipBonusOfKindFromTable: 080AAD04-080AAD70 THUMB, bn6f asm29.s:12834
+ *
+ * Finds the (skip+1)-th chip whose kind byte (offset 5) equals bonusKind, then
+ * picks at random one of the nonzero bonus slots of that chip's 4-byte row and
+ * returns the chip id plus the chip data byte at that slot.
+ */
+
+#define CHIP_ID_LIMIT      0x140
+#define CHIP_KIND_OFFSET   5
+#define CHIP_ROW_STRIDE    0xC
+#define CHIP_ROW_SLOTS     4
+
+typedef struct {
+    u32 chipId;     /* r0 on return: the chip found, or CHIP_ID_LIMIT if none */
+    u32 bonus;      /* r1 on return: chip data byte at the picked slot */
+    u32 slot;       /* the slot index picked from the row; only used to set V */
+} ChipBonus;
+
+/* register form: SWI 6 (Div) takes numerator in r0 and denominator in r1,
+ * and returns the quotient in r0. */
+static u32 bios_div_quotient(u32 numerator, u32 denominator) {
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+static ChipBonus pick_random_chip_bonus(u32 bonusKind, s32 matchesToSkip) {
+    u32 chipId = 1;
+    u32 record = A_dword_203300C;   /* chip flag record for chipId */
+    u32 chipPtr = 0;                /* the value the original leaves in r0 */
+
+    /* Scan for the (matchesToSkip+1)-th chip of the requested kind. */
+    for (; chipId < CHIP_ID_LIMIT; chipId++, record += CHIP_ROW_STRIDE) {
+        chipPtr = LD32(record);
+        if (chipPtr == 0)
+            continue;
+        chipPtr = call_getChip8021DA8(chipId).r0;
+        if (LD8(chipPtr + CHIP_KIND_OFFSET) != bonusKind)
+            continue;
+        if (matchesToSkip < 1)
+            break;
+        matchesToSkip--;
+    }
+
+    /* Collect the indices of the nonzero bonus slots in this chip's row.
+     * The original keeps these in a stack scratch buffer; a local array holds
+     * the same values for the reads below. */
+    u32 row = A_dword_2033000 + CHIP_ROW_STRIDE * chipId;
+    u32 slots[CHIP_ROW_SLOTS];
+    u32 slotCount = 0;
+    for (u32 i = 0; i < CHIP_ROW_SLOTS; i++) {
+        if (LD8(row + i) != 0) {
+            slots[slotCount] = i;
+            slotCount++;
+        }
+    }
+
+    /* Random pick among the nonzero slots: roll % slotCount, where the
+     * remainder comes from the BIOS divide (truncating, sign of the numerator). */
+    u32 roll = call_GetPositiveSignedRNG_getRandomChipBonusOfKindFromTable().r0;
+    s32 quotient = (s32)bios_div_quotient(roll, slotCount);
+    s32 remainder = (s32)roll - quotient * (s32)slotCount;
+
+    u32 slot = slots[remainder];
+    u32 bonus = LD8(chipPtr + slot);
+
+    ChipBonus result;
+    result.chipId = chipId;
+    result.bonus = bonus;
+    result.slot = slot;
+    return result;
+}
+
+/* Thin adapter: r0 = bonus kind, r1 = matches to skip -> r0 = chip id, r1 = bonus.
+ * The original's last flag-setting op is ADDS 0 + slot, so V is set from that. */
+Next getRandomChipBonusOfKindFromTable(void) {
+    ChipBonus picked = pick_random_chip_bonus(R0, (s32)R1);
+    R0 = picked.chipId;
+    R1 = picked.bonus;
+    SET_FLAGS_ADD(0, picked.slot);
+    RETURN_TO_CALLER();
+}
+
+/* ── get_tallyOwnedChipsByAttr ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result_get_tallyOwnedChipsByAttr;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_get_tallyOwnedChipsByAttr call_getChip8021DA8_get_tallyOwnedChipsByAttr(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_get_tallyOwnedChipsByAttr){ R0 };
+}
+
+/* get_tallyOwnedChipsByAttr: 080AAD70-080AADA6 THUMB, bn6f asm29.s:12900
+ * Zeroes the three u32 counters at the output pointer, then for each owned
+ * chip slot (1..0x13F) adds 1 to the u16 counter for that chip's attribute.
+ * Slots with a zero flag word or an attribute of 0xFF are skipped. */
+
+#define OWNED_CHIP_SLOT_FIRST   1
+#define OWNED_CHIP_SLOT_END     0x140   /* exclusive upper bound on chip index */
+#define OWNED_CHIP_SLOT_STRIDE  0xC     /* bytes per entry in the slot table */
+#define CHIP_ATTR_OFFSET        5       /* attribute byte inside ChipData */
+#define CHIP_ATTR_NONE          0xFF
+
+static void tally_owned_chips_by_attr(u32 tally) {
+    /* Clear the three u32 counters. */
+    ST32(tally, 0);
+    ST32(tally + 4, 0);
+    ST32(tally + 8, 0);
+
+    u32 slot = A_dword_203300C;
+    for (u32 chip = OWNED_CHIP_SLOT_FIRST; chip < OWNED_CHIP_SLOT_END;
+         chip++, slot += OWNED_CHIP_SLOT_STRIDE) {
+        /* Skip slots that are not owned. */
+        if (LD32(slot) == 0)
+            continue;
+
+        u32 chip_data = call_getChip8021DA8_get_tallyOwnedChipsByAttr(chip).r0;
+        u8 attr = LD8(chip_data + CHIP_ATTR_OFFSET);
+        if (attr == CHIP_ATTR_NONE)
+            continue;
+
+        /* Each attribute counter is a u16 at tally + attr * 2. */
+        u32 counter = tally + (u32)attr * 2;
+        ST16(counter, (u16)(LD16(counter) + 1));
+    }
+}
+
+/* get_tallyOwnedChipsByAttr(r0 = tally pointer) */
+Next get_tallyOwnedChipsByAttr(void) {
+    tally_owned_chips_by_attr(R0);
     RETURN_TO_CALLER();
 }
 

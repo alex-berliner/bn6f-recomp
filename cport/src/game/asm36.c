@@ -8030,6 +8030,18 @@ Next registerBattleStartScript_81355EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_getUnk02 ── */
+/* Returns sSubmenu.unk_02 (the byte at sSubmenu + 0x02), zero-extended. */
+static u32 submenu_get_unk02(void) {
+    return LD8(A_sSubmenu + 0x02);
+}
+
+/* submenu_getUnk02(-> r0) */
+Next submenu_getUnk02(void) {
+    R0 = submenu_get_unk02();
+    RETURN_TO_CALLER();
+}
+
 /* ── beastsp_dispatchHandler_81356D4 ── */
 /* Handler addresses in the table are Thumb addresses (bit 0 set), as the original stores them.
  * Table entry = A_off_81356E8 + the battle object's dispatch index (used as a byte offset). */

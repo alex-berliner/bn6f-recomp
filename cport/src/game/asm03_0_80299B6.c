@@ -10262,7 +10262,7 @@ Next GetBattlePanelColumnPatternFromBattleSettings(void) {
 
 /* ── getBattleSettings_200AF60 ── */
 /* getBattleSettings_200AF60: returns the address of the battle settings table. */
-static u32 get_battle_settings_address(void) {
+u32 get_battle_settings_address(void) {
     return A_BattleSettings_200AF60;
 }
 
@@ -10288,7 +10288,7 @@ static inline call_CopyWords_result_copyBattleSettingsTo_200AF60 call_CopyWords_
  * Returns the r2 value left by CopyWords. */
 #define BATTLE_SETTINGS_SIZE 0x10
 
-static u32 copy_battle_settings(u32 src) {
+u32 copy_battle_settings(u32 src) {
     return call_CopyWords_copyBattleSettingsTo_200AF60(src, A_BattleSettings_200AF60, BATTLE_SETTINGS_SIZE).r2;
 }
 
@@ -10364,6 +10364,34 @@ Next battlteSettings_clearFlags_UnkSettings(void) {
     return DONE;
 }
 
+/* ── battleSettings_getUnkOptSettings ── */
+/* battleSettings_getUnkOptSettings: returns the UnknownOptionalSettings word of BattleSettings (at +0x8).
+ * Returns the value in r0; r1 is clobbered (not needed by callers). */
+u32 get_unknown_optional_settings(void) {
+    return LD32(A_BattleSettings_200AF60 + 8);   /* BattleSettings.UnknownOptionalSettings */
+}
+
+/* battleSettings_getUnkOptSettings(lr) -> r0 */
+Next battleSettings_getUnkOptSettings(void) {
+    R0 = get_unknown_optional_settings();
+    RETURN_TO_CALLER();
+}
+
+/* ── battleSettings_setUnkOptSettings ── */
+/* Stores the unknown optional settings word (r0) into BattleSettings_200AF60.
+ * Only r1 is used as scratch by the original, and it is listed as clobbered. */
+#define oBattleSettings_UnknownOptionalSettings 0x8
+
+void set_unknown_optional_settings(u32 value) {
+    ST32(A_BattleSettings_200AF60 + oBattleSettings_UnknownOptionalSettings, value);
+}
+
+/* battleSettings_setUnkOptSettings(r0 = value) -> nothing */
+Next battleSettings_setUnkOptSettings(void) {
+    set_unknown_optional_settings(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleSettings_setBackground ── */
 /* battleSettings_setBackground: store the background id (r0) into BattleSettings.background.
  * The original also loads the settings base into r1 (clobbered, so not reproduced). */
@@ -10374,6 +10402,72 @@ static void set_battle_background(u8 background) {
 /* battleSettings_setBackground(r0 = background) -> no outputs */
 Next battleSettings_setBackground(void) {
     set_battle_background((u8)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleSettings_802D2B2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 get_unknown_optional_settings(void);
+/* generated wrapper: battleSettings_getUnkOptSettings calls its typed function get_unknown_optional_settings directly (C values, no guest registers) */
+static inline u32 call_battleSettings_getUnkOptSettings(void) {
+    return get_unknown_optional_settings();
+}
+
+u32 get_battle_settings_from_list1(u32 battleSettingsIdx);
+/* generated wrapper: getBattleSettingsFromList1 calls its typed function get_battle_settings_from_list1 directly (C values, no guest registers) */
+static inline u32 call_getBattleSettingsFromList1(u32 battleSettingsIdx) {
+    return get_battle_settings_from_list1(battleSettingsIdx);
+}
+
+u32 copy_battle_settings(u32 src);
+/* generated wrapper: copyBattleSettingsTo_200AF60 calls its typed function copy_battle_settings directly (C values, no guest registers) */
+static inline void call_copyBattleSettingsTo_200AF60(u32 src) {
+    copy_battle_settings(src);
+}
+
+void set_unknown_optional_settings(u32 value);
+/* generated wrapper: battleSettings_setUnkOptSettings calls its typed function set_unknown_optional_settings directly (C values, no guest registers) */
+static inline void call_battleSettings_setUnkOptSettings(u32 value) {
+    set_unknown_optional_settings(value);
+}
+
+/* register form: generated wrapper: battleSettings_setBackground has no typed C interface yet */
+static inline void call_battleSettings_setBackground(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleSettings_setBackground);
+}
+
+u32 get_battle_settings_address(void);
+/* generated wrapper: getBattleSettings_200AF60 calls its typed function get_battle_settings_address directly (C values, no guest registers) */
+static inline u32 call_getBattleSettings_200AF60(void) {
+    return get_battle_settings_address();
+}
+
+/* Load the battle settings for the current event count. Applies the unk option,
+ * copies the settings selected by the event-count table, sets the background
+ * from the same table entry, and returns the BattleSettings pointer. */
+static u32 load_round_battle_settings(void) {
+    u32 unkOptSettings = call_battleSettings_getUnkOptSettings();
+
+    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u8 eventCount = LD8(battleState + oBattleState_State4EventCount);
+
+    /* Two bytes per entry, indexed by eventCount - 1. A count of 0 wraps the
+     * index the same way the original's 32-bit arithmetic does. */
+    u32 entry = A_byte_203CA50 + (u32)(eventCount - 1) * 2;
+
+    u8 settingsIndex = LD8(entry);
+    call_copyBattleSettingsTo_200AF60(call_getBattleSettingsFromList1(settingsIndex));
+
+    call_battleSettings_setUnkOptSettings(unkOptSettings);
+    call_battleSettings_setBackground(LD8(entry + 1));
+
+    return call_getBattleSettings_200AF60();
+}
+
+/* battleSettings_802D2B2: () -> r0 */
+Next battleSettings_802D2B2(void) {
+    R0 = load_round_battle_settings();
     RETURN_TO_CALLER();
 }
 

@@ -1774,6 +1774,74 @@ Next chatbox_advanceNextState_8040C9C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_8040D5C ── */
+/* One step of the chatbox decimal printer. Splits the leading digit off `value`
+ * (place value 10^(digit_index-1)) and picks the tile to show for it. Leading zeros
+ * stay blank until a non-zero digit or a forced flag (low nibble of started_flags)
+ * appears. Each shown digit bumps started_flags unless it is already forced. */
+typedef struct {
+    u32 tile;        /* digit tile (quotient + 1), or 0 for a blank */
+    u32 remainder;   /* value left for the following digits */
+    u32 started;     /* updated started-flag word */
+    u32 flag_a;      /* condition flags are those of ADDS(flag_a, flag_b) */
+    u32 flag_b;
+} ChatDigitStep;
+
+static ChatDigitStep chatbox_digit_step(u32 digit_index, u32 value, u32 started_flags) {
+    ChatDigitStep out;
+    u32 divisor;
+    u32 quotient = 0;
+    u32 remainder = value;
+    bool forced;
+
+    /* Digit index 1 always starts the number. */
+    if (digit_index == 1)
+        started_flags = 1;
+
+    /* Place value table: 10^0 .. 10^8, one word each. */
+    divisor = LD32(A_byte_8040D98 + ((digit_index - 1) << 2));
+
+    /* Repeated subtraction. The loop runs at least once; the last subtraction
+     * (the one that went negative) is then undone. */
+    do {
+        remainder -= divisor;
+        quotient++;
+    } while ((s32)remainder >= 0);
+    remainder += divisor;
+    quotient--;
+
+    out.remainder = remainder;
+    forced = (started_flags & 0xF) != 0;
+
+    if (!forced && quotient == 0) {
+        /* Leading blank. The original's last flag-setting step is the
+         * `mov r0, r3` (encoded as ADDS r0, r3, #0), which clears C, and the
+         * TST r0, r0 sets Z. ADDS(0, 0) gives N=0, Z=1, C=0, V=0. */
+        out.tile = 0;
+        out.started = started_flags;
+        out.flag_a = 0;
+        out.flag_b = 0;
+    } else {
+        out.tile = quotient + 1;
+        out.started = forced ? started_flags : started_flags + 1;
+        out.flag_a = quotient;
+        out.flag_b = 1;
+    }
+    return out;
+}
+
+/* chatbox_8040D5C: r0 = digit index, r1 = value, r7 = started flags.
+ * Outputs: r0 = digit tile, r1 = remainder, r7 = started flags, NZCV from the
+ * ADDS that the original ends with. r2 and r3 are preserved. */
+Next chatbox_8040D5C(void) {
+    ChatDigitStep step = chatbox_digit_step(R0, R1, R7);
+    R0 = step.tile;
+    R1 = step.remainder;
+    R7 = step.started;
+    SET_FLAGS_ADD(step.flag_a, step.flag_b);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_8040DBC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 leftover; } call_ZeroFillByWord_result_chatbox_8040DBC;
@@ -7260,6 +7328,44 @@ Next chatbox_setCutsceneStateByte_8042FF4(void) {
     R0 = res.r0;
     R2 = res.r2;
     R4 = res.r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_8043008 ── */
+/* Result of one chatbox record step: the byte written (left in r1) and the
+ * advanced record pointer (left in r4). */
+typedef struct {
+    u32 value;
+    u32 next_record;
+} ChatboxStep_chatbox_8043008;
+
+/* Reads a 4-byte record: byte +2 selects a pointer slot in the table at
+ * A_off_8043C64, byte +3 is written through that pointer. The record pointer
+ * advances by 4. */
+static ChatboxStep_chatbox_8043008 chatbox_step_chatbox_8043008(u32 record) {
+    u32 slot_index = LD8(record + 2);
+    u32 slot_addr = A_off_8043C64 + (slot_index << 2);
+    u32 target_addr = LD32(slot_addr);
+    u32 value = LD8(record + 3);
+
+    ST8(target_addr, (u8)value);
+
+    ChatboxStep_chatbox_8043008 step;
+    step.value = value;
+    step.next_record = record + 4;
+    return step;
+}
+
+/* chatbox_8043008(r4 = record) -> r0 = 1, r1 = value, r4 = record + 4
+ * Flags: C and V come from the ADDS of r4 + 4; N and Z come from MOV r0, #1. */
+Next chatbox_8043008(void) {
+    u32 record = R4;
+    ChatboxStep_chatbox_8043008 step = chatbox_step_chatbox_8043008(record);
+    R1 = step.value;
+    R4 = step.next_record;
+    SET_FLAGS_ADD(record, 4);
+    R0 = 1;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

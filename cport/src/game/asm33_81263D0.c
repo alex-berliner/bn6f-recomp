@@ -15672,3 +15672,101 @@ Next camera_initEndFromLinkState(void) {
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
+
+/* ── sub_812C140 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_803EF7C has no typed C interface yet */
+static inline u32 call_sub_803EF7C(void) {
+    GUEST_CALL(sub_803EF7C);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyWords_result_sub_812C140;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_sub_812C140 call_CopyWords_sub_812C140(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_sub_812C140){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+}
+
+/* Stores a 16-bit value (0x8888 plus a field of the entity) at +2 of the block returned by
+ * sub_803EF7C, then copies 8 words from unk_2034400 (offset by another entity field) to the
+ * block at +4. The field reads happen after the first call, as in the original.
+ * entity: the object pointer the caller passes in r5. */
+static void copy_entity_block(u32 entity) {
+    u32 block = call_sub_803EF7C();
+    ST16(block + 2, (u16)(0x8888 + LD16(entity + 0x2E)));
+    call_CopyWords_sub_812C140(A_unk_2034400 + LD32(entity + 0x40), block + 4, 8);
+}
+
+/* sub_812C140: r5 = entity. r0-r3, lr and the flags are left by the calls, as the original
+ * leaves them, so the adapter writes nothing else. */
+Next sub_812C140(void) {
+    copy_entity_block(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812C160 ── */
+/* Advance the timer at +0x2E. Advance the position at +0x40 by 8 units,
+ * stopping at a limit: 0x30 if the byte at +0x12 is set, else 0x48.
+ * Returns the limit. */
+static u32 advance_timer_and_position(u32 obj) {
+    u16 timer = LD16(obj + 0x2E);
+    ST16(obj + 0x2E, (u16)(timer + 1));
+
+    u32 limit = 0x48;
+    if (LD8(obj + 0x12) != 0)
+        limit = 0x30;
+
+    u32 position = LD32(obj + 0x40) + 8;
+    if ((s32)position < (s32)limit)
+        ST32(obj + 0x40, position);
+
+    return limit;
+}
+
+/* sub_812C160(r5 = object) -> r2 = limit */
+Next sub_812C160(void) {
+    R2 = advance_timer_and_position(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812C21C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyWords_result_sub_812C21C;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_sub_812C21C call_CopyWords_sub_812C21C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_sub_812C21C){ R2, R3 };
+}
+
+/* Offsets of the two result words written into the block. */
+#define BLOCK_CHECKSUM_OFF 0x2C
+#define BLOCK_READY_OFF    0x30
+#define TEMPLATE_BYTES     0x28
+
+/* Copy the 0x28-byte template into the block, then store the byte sum of the
+ * copied data and set the ready flag. */
+static void init_block_from_template(u32 block) {
+    call_CopyWords_sub_812C21C(A_unk_20018C0, block, TEMPLATE_BYTES);
+
+    u32 sum = 0;
+    for (u32 i = 0; i < TEMPLATE_BYTES; i++)
+        sum += LD8(block + i);
+
+    ST32(block + BLOCK_CHECKSUM_OFF, sum);
+    ST32(block + BLOCK_READY_OFF, 1);
+}
+
+/* sub_812C21C(r0 = block) -> flags only (the original's last flag-setting
+ * instruction is ADDS r1, #4 with r1 = 0x2C, which leaves C and V clear). */
+Next sub_812C21C(void) {
+    init_block_from_template(R0);
+    SET_FLAGS_ADD(0x2C, 4);
+    RETURN_TO_CALLER();
+}

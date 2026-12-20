@@ -5851,6 +5851,72 @@ Next chatbox_inputHandler_8049888(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_preInitSetupState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_preInitSetupState;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battle_preInitSetupState call_chatbox_mask_eFlags2009F38_battle_preInitSetupState(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battle_preInitSetupState){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6; } call_chatbox_reclaimFreeListTail_803C0BE_result;
+/* register form: generated wrapper: chatbox_reclaimFreeListTail_803C0BE has no typed C interface yet */
+static inline call_chatbox_reclaimFreeListTail_803C0BE_result call_chatbox_reclaimFreeListTail_803C0BE(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_reclaimFreeListTail_803C0BE);
+    return (call_chatbox_reclaimFreeListTail_803C0BE_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r5; } call_list_countEntriesToEndMarker_803C132_result;
+/* register form: generated wrapper: list_countEntriesToEndMarker_803C132 has no typed C interface yet */
+static inline call_list_countEntriesToEndMarker_803C132_result call_list_countEntriesToEndMarker_803C132(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(list_countEntriesToEndMarker_803C132);
+    return (call_list_countEntriesToEndMarker_803C132_result){ R0, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_battle_preInitSetupState;
+/* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
+static inline call_battle_moduleInit_803A820_result_battle_preInitSetupState call_battle_moduleInit_803A820_battle_preInitSetupState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_moduleInit_803A820);
+    return (call_battle_moduleInit_803A820_result_battle_preInitSetupState){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Pre-init battle state: when chatbox flag 0x80 is set, clear the state's
+ * byte at +0x13, reclaim the free-list tail, and store the count of entries
+ * in the list's end-marker chain at +0x10. Then always run battle module init.
+ * Flags and r0-r3/r8-r12 come from the last callee, as in the original. */
+static void battle_pre_init_setup(u32 state) {
+    if (call_chatbox_mask_eFlags2009F38_battle_preInitSetupState(0x80).z) {
+        ST8(state + 0x13, 0);
+
+        call_chatbox_reclaimFreeListTail_803C0BE_result reclaimed =
+            call_chatbox_reclaimFreeListTail_803C0BE(0x10, 0x30, state);
+        state = reclaimed.r5;
+
+        call_list_countEntriesToEndMarker_803C132_result counted =
+            call_list_countEntriesToEndMarker_803C132(0x10, 0x30, state);
+        state = counted.r5;
+        ST8(state + 0x10, counted.r0);
+        ST8(state + 1, 0xC);
+    }
+
+    call_battle_moduleInit_803A820_battle_preInitSetupState(state);
+}
+
+/* battle_preInitSetupState: 080498AA-080498D4 THUMB */
+Next battle_preInitSetupState(void) {
+    battle_pre_init_setup(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_workInit_80498D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result;
@@ -6014,6 +6080,69 @@ Next chipSelect_runStateStepOnce_80498F8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_setupStartTransition ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_setupStartTransition;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battle_setupStartTransition call_chatbox_mask_eFlags2009F38_battle_setupStartTransition(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battle_setupStartTransition){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_battle_setupStartTransition;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result_battle_setupStartTransition call_chatbox_GetState_8045F4C_battle_setupStartTransition(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result_battle_setupStartTransition){ R0 };
+}
+
+typedef struct { u32 r5; } call_SetScreenFade_result_battle_setupStartTransition;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_battle_setupStartTransition call_SetScreenFade_battle_setupStartTransition(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_battle_setupStartTransition){ R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_battle_setupStartTransition;
+/* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
+static inline call_battle_moduleInit_803A820_result_battle_setupStartTransition call_battle_moduleInit_803A820_battle_setupStartTransition(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_moduleInit_803A820);
+    return (call_battle_moduleInit_803A820_result_battle_setupStartTransition){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_setupStartTransition: when the chatbox mask flag 0x80 is set, pick the next
+ * transition state for the battle object at r5, starting the screen fade if needed.
+ * Then run battle_moduleInit_803A820 on the same object. The final callee's results
+ * stay in the output registers, so this function returns nothing. */
+static void battle_setupStartTransition_body(u32 battle_obj) {
+    /* bne skips the whole block when Z is clear */
+    if (call_chatbox_mask_eFlags2009F38_battle_setupStartTransition(0x80).z) {
+        u8 phase = LD8(battle_obj + 3);
+
+        if (phase == 1) {
+            ST8(battle_obj + 1, 0x0C);
+        } else if (call_chatbox_GetState_8045F4C_battle_setupStartTransition().r0 == 0) {
+            /* SetScreenFade returns the r5 it leaves behind, so use that value
+             * for the store, as the original does. */
+            u32 obj = call_SetScreenFade_battle_setupStartTransition(0x0C, 0x10).r5;
+            ST8(obj + 1, 0x30);
+        } else {
+            ST8(battle_obj + 1, 0x28);
+        }
+    }
+
+    call_battle_moduleInit_803A820_battle_setupStartTransition(battle_obj);
+}
+
+Next battle_setupStartTransition(void) {
+    battle_setupStartTransition_body(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_stepState_8049984 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py).
  * They stay for now: these callees have no typed C interface yet, and the flags
@@ -6079,6 +6208,52 @@ static u32 chatbox_step_state(Chatbox *chatbox, u32 chatbox_addr) {
 
 Next chatbox_stepState_8049984(void) {
     R5 = chatbox_step_state(G(Chatbox, R5), R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setupBegin ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_setupBegin;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battle_setupBegin call_chatbox_mask_eFlags2009F38_battle_setupBegin(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battle_setupBegin){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6; } call_chatbox_reclaimFreeListTail_803C0BE_result_battle_setupBegin;
+/* register form: generated wrapper: chatbox_reclaimFreeListTail_803C0BE has no typed C interface yet */
+static inline call_chatbox_reclaimFreeListTail_803C0BE_result_battle_setupBegin call_chatbox_reclaimFreeListTail_803C0BE_battle_setupBegin(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_reclaimFreeListTail_803C0BE);
+    return (call_chatbox_reclaimFreeListTail_803C0BE_result_battle_setupBegin){ R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_battle_setupBegin;
+/* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
+static inline call_battle_moduleInit_803A820_result_battle_setupBegin call_battle_moduleInit_803A820_battle_setupBegin(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_moduleInit_803A820);
+    return (call_battle_moduleInit_803A820_result_battle_setupBegin){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_setupBegin: 080499AE-080499CE THUMB, bn6f asm03_2.s:6318.
+ * If chatbox flag 0x80 is clear, clears the byte at +0x13, reclaims the chatbox
+ * free-list tail, and sets the byte at +1 to 0x28 (on the reclaimed object).
+ * Then always initialises the battle module. */
+static void battle_setupBegin_body(u32 r5) {
+    if (call_chatbox_mask_eFlags2009F38_battle_setupBegin(0x80).z) {
+        ST8(r5 + 0x13, 0);
+        r5 = call_chatbox_reclaimFreeListTail_803C0BE_battle_setupBegin(0x11, 0x90, r5).r5;
+        ST8(r5 + 1, 0x28);
+    }
+    call_battle_moduleInit_803A820_battle_setupBegin(r5);
+}
+
+Next battle_setupBegin(void) {
+    battle_setupBegin_body(R5);
     RETURN_TO_CALLER();
 }
 

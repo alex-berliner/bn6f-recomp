@@ -7156,6 +7156,54 @@ Next chatbox_expandStringById(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t3_renderIndexedText ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_text_encodeStringToTileIndexPairs_81202B4_result_t3_renderIndexedText;
+/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
+static inline call_text_encodeStringToTileIndexPairs_81202B4_result_t3_renderIndexedText call_text_encodeStringToTileIndexPairs_81202B4_t3_renderIndexedText(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
+    return (call_text_encodeStringToTileIndexPairs_81202B4_result_t3_renderIndexedText){ R0 };
+}
+
+/* t3_renderIndexedText (0x08120280): look up a text string by index and
+ * encode it into tile index pairs for a row of text, starting at column x.
+ * The encoder's argument r4 is the tile flags, which overwrites r4, so the
+ * adapter saves r4 and r5 on entry and writes them back before returning. */
+
+/* Typed core: returns the encoder's r0. */
+static u32 render_indexed_text(u32 column, u32 row, u32 string_index) {
+    /* Halfword offsets from A_TextScript873EA50 locate each string. */
+    u32 table_base = A_TextScript873EA50;
+    u32 string_ptr = table_base + (u32)LD16(table_base + (string_index << 1));
+
+    /* Row goes into bits 12 and up, with flag bit 0x200 set. */
+    u32 tile_flags = (row << 12) | 0x200;
+
+    /* The text is drawn 0x10 columns to the right of the start column. */
+    u32 end_column = column + 0x10;
+
+    /* The encoder takes a fixed value of 8 in r5. */
+    call_text_encodeStringToTileIndexPairs_81202B4_result_t3_renderIndexedText encoded =
+        call_text_encodeStringToTileIndexPairs_81202B4_t3_renderIndexedText(string_ptr, column, end_column,
+                                                       tile_flags, 8);
+    return encoded.r0;
+}
+
+/* t3_renderIndexedText(r2 = column, r3 = row, r4 = string index) -> r0; r4 and r5 preserved */
+Next t3_renderIndexedText(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    R0 = render_indexed_text(R2, R3, R4);
+    R4 = saved_r4;   /* the encoder call overwrote r4 and r5 */
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── text_encodeStringToTileIndexPairs_81202B4 ── */
 /* Byte codes used by the string encoder. */
 #define TEXT_END_MIN    0xE6  /* a byte >= this ends the string */
@@ -8169,6 +8217,43 @@ Next pack_installChipFolderFromChipList(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81207C4 ── */
+/* Each 0x20-byte row record at `rows_base` holds a packed word at +0x1C:
+ *   bits 7..15  9-bit value  (row is skipped when this is zero)
+ *   bits 0..6   7-bit value
+ * For every row (0x1E of them) a 16-bit entry is written to the output
+ * when the 9-bit value is non-zero: (7-bit value << 9) | 9-bit value.
+ * The output pointer advances by 2 for every row, written or not. */
+#define PACK_ROW_STRIDE      0x20
+#define PACK_ROW_COUNT       0x1E
+#define PACK_ROW_ATTR_OFFSET 0x1C
+
+static void pack_row_entries(u32 rows_base, u32 out_ptr) {
+    u32 row = rows_base;
+    u32 rows_end = rows_base + PACK_ROW_COUNT * PACK_ROW_STRIDE;
+    u32 out = out_ptr;
+
+    /* Rows are always processed at least once (bottom-tested loop). */
+    do {
+        u32 packed = LD32(row + PACK_ROW_ATTR_OFFSET);
+        u32 field_hi = (packed >> 7) & 0x1FF;   /* bits 7..15 */
+        u32 field_lo = packed & 0x7F;           /* bits 0..6  */
+
+        if (field_hi != 0)
+            ST16(out, (field_lo << 9) | field_hi);
+
+        out += 2;
+        row += PACK_ROW_STRIDE;
+    } while ((s32)row < (s32)rows_end);
+}
+
+/* sub_81207C4(r0 = rows base, r1 = output pointer) -> nothing.
+ * r4..r7 are restored by the original's pop, so the adapter leaves them alone. */
+Next sub_81207C4(void) {
+    pack_row_entries(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── countEventFlagChips_81207F8 ── */
 /* Register layout for the event-flag table (per iteration):
  *   [0] base flag 1, [2] base flag 2, [4] base flag 3, [6] entry count */
@@ -8793,6 +8878,57 @@ Next countNaviFolderChipsWithElement_8120AE8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_countChipsWithByte7 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_split9BitsFromBitfield_8021AE0_result_get_countChipsWithByte7;
+/* register form: generated wrapper: split9BitsFromBitfield_8021AE0 has no typed C interface yet */
+static inline call_split9BitsFromBitfield_8021AE0_result_get_countChipsWithByte7 call_split9BitsFromBitfield_8021AE0_get_countChipsWithByte7(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(split9BitsFromBitfield_8021AE0);
+    return (call_split9BitsFromBitfield_8021AE0_result_get_countChipsWithByte7){ R0 };
+}
+
+typedef struct { u32 r0, r2; } call_getChip8021DA8_result_get_countChipsWithByte7;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_get_countChipsWithByte7 call_getChip8021DA8_get_countChipsWithByte7(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_get_countChipsWithByte7){ R0, R2 };
+}
+
+/* Count how many of the chips in the 30-entry list at list_addr (16-bit entries)
+ * have byte 7 of their ChipData equal to wanted_byte.
+ * The original reloads wanted_byte from the stack for each compare and leaves it
+ * in r1, so it is returned alongside the count. */
+#define CHIP_LIST_BYTES 0x3C   /* 30 entries of 2 bytes each */
+#define CHIPDATA_BYTE7  7
+
+typedef struct {
+    u32 count;
+    u32 wanted_byte;
+} CountChipsResult;
+
+static CountChipsResult count_chips_with_byte7(u32 wanted_byte, u32 list_addr) {
+    u32 count = 0;
+    for (u32 offset = 0; offset < CHIP_LIST_BYTES; offset += 2) {
+        u32 bitfield = LD16(list_addr + offset);
+        u32 chip_id = call_split9BitsFromBitfield_8021AE0_get_countChipsWithByte7(bitfield).r0;
+        u32 chip_data = call_getChip8021DA8_get_countChipsWithByte7(chip_id).r0;
+        if (LD8(chip_data + CHIPDATA_BYTE7) == wanted_byte)
+            count++;
+    }
+    CountChipsResult result = { count, wanted_byte };
+    return result;
+}
+
+/* get_countChipsWithByte7(r0 = wanted byte, r1 = list address) -> r0 = match count, r1 = wanted byte */
+Next get_countChipsWithByte7(void) {
+    CountChipsResult result = count_chips_with_byte7(R0, R1);
+    R0 = result.count;
+    R1 = result.wanted_byte;
+    RETURN_TO_CALLER();
+}
+
 /* ── style_getChipOverrideCode_8120B54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result;
@@ -9199,6 +9335,75 @@ static u32 try_give_element_folder(u32 skip_check, u32 toolkit) {
 Next petNaviTryGiveElementFolder_8120D10(void) {
     R1 = try_give_element_folder(R0, R10);
     SET_FLAGS_ADD(R1, 0);  /* N/Z from the result, C and V clear */
+    RETURN_TO_CALLER();
+}
+
+/* ── petNaviCheckElementChipLimits ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_petNaviCheckElementChipLimits;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_petNaviCheckElementChipLimits call_GetCurPETNavi_petNaviCheckElementChipLimits(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_petNaviCheckElementChipLimits){ R0, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_petNaviCheckElementChipLimits;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_petNaviCheckElementChipLimits call_GetCurPETNaviStatsByte_petNaviCheckElementChipLimits(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_petNaviCheckElementChipLimits){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r6, r7; } call_get_countChipsWithByte7_result;
+/* register form: generated wrapper: get_countChipsWithByte7 has no typed C interface yet */
+static inline call_get_countChipsWithByte7_result call_get_countChipsWithByte7(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(get_countChipsWithByte7);
+    return (call_get_countChipsWithByte7_result){ R0, R1, R2, R4, R6, R7 };
+}
+
+/* Result of the chip-limit check. over_limit is 1 if a chip count exceeds its
+ * limit, else 0. count and limit are the operands of the last comparison the
+ * original made; that comparison sets the condition flags. */
+typedef struct {
+    u32 over_limit;
+    u32 count;
+    u32 limit;
+} ChipLimitCheck;
+
+/* Checks the element's chip count against the current PET NAVI's two limits:
+ * stat 0x0B for chip class 1, stat 0x0C for chip class 2. */
+static ChipLimitCheck check_element_chip_limits(u32 element) {
+    ChipLimitCheck check;
+    u32 navi = call_GetCurPETNavi_petNaviCheckElementChipLimits().r0;
+
+    /* Class 1: stat 0x0B against the class-1 chip count */
+    check.limit = call_GetCurPETNaviStatsByte_petNaviCheckElementChipLimits(navi, 0xB).r0;
+    check.count = call_get_countChipsWithByte7(1, element).r0;
+    check.over_limit = 1;
+    if ((s32)check.count > (s32)check.limit)
+        return check;
+
+    /* Class 2: stat 0x0C against the class-2 chip count */
+    check.limit = call_GetCurPETNaviStatsByte_petNaviCheckElementChipLimits(navi, 0xC).r0;
+    check.count = call_get_countChipsWithByte7(2, element).r0;
+    check.over_limit = 0;
+    if ((s32)check.count > (s32)check.limit)
+        check.over_limit = 1;
+    return check;
+}
+
+/* petNaviCheckElementChipLimits(r0 = element) -> r0 = 1 if over a limit, else 0.
+ * Flags come from the last compare the original made (NZCV), then N and Z
+ * are set from the result, as its final TST does. */
+Next petNaviCheckElementChipLimits(void) {
+    ChipLimitCheck check = check_element_chip_limits(R0);
+    R0 = check.over_limit;
+    SET_FLAGS_CMP(check.count, check.limit);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

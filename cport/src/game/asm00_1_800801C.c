@@ -6615,11 +6615,12 @@ Next getBattleSettingsFromList0(void) {
 }
 
 /* ── getBattleSettingsFromList1 ── */
-/* getBattleSettingsFromList1 (0800A728): returns the address of entry
- * battleSettingsIdx in BattleSettingsList1. Each entry is 0x10 bytes.
- * Clobbers r1 and the flags; only r0 is an output. */
+/* One BattleSettings record in BattleSettingsList1 is 0x10 bytes. */
+enum { BATTLE_SETTINGS_RECORD_SIZE = 0x10 };
+
+/* Returns the address of entry battleSettingsIdx in BattleSettingsList1. */
 u32 get_battle_settings_from_list1(u32 battleSettingsIdx) {
-    return A_BattleSettingsList1 + battleSettingsIdx * 0x10;
+    return A_BattleSettingsList1 + battleSettingsIdx * BATTLE_SETTINGS_RECORD_SIZE;
 }
 
 /* (int battleSettingsIdx = r0) -> BattleSettings* in r0 */
@@ -8692,6 +8693,67 @@ static void fill_cust_gauge(BattleObject *battle_object) {
 /* battle_fillCustGauge(battle object in R5) -> result left by the callee */
 Next battle_fillCustGauge(void) {
     fill_cust_gauge(G(BattleObject, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_comparePhaseToCustCharge ── */
+/* battle_comparePhaseToCustCharge (0800AF50): compares the current battle phase step
+ * with the customize-gauge charge level and returns 1, -1, 2 or 0.
+ * The original's final flag-setting compare differs per path, so the typed function
+ * returns its operands and the adapter sets C and V from them. */
+typedef struct {
+    u32 result;     /* r0: 1, -1, 2 or 0 */
+    u32 cust_charge;/* r1: CustGaugeChargeLevel as loaded */
+    u32 event_count;/* r2: State4EventCount as loaded */
+    u32 cmp_lhs;    /* operands of the compare that last set the flags */
+    u32 cmp_rhs;
+} CustChargeCompare;
+
+static CustChargeCompare compare_phase_to_cust_charge(void) {
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u32 phase_step   = LD8(battle_state + oBattleState_PhaseStepIndex);
+    u32 cust_charge  = LD8(battle_state + oBattleState_CustGaugeChargeLevel);
+    u32 event_count  = LD8(battle_state + oBattleState_State4EventCount);
+
+    /* Offset is 3 - event_count, computed modulo 2^32 as the original does. */
+    u32 offset = 3u - event_count;
+
+    CustChargeCompare res;
+    res.cust_charge = cust_charge;
+    res.event_count = event_count;
+
+    /* Phase step ahead of the upper bound: result 1. */
+    u32 upper = cust_charge + offset;
+    if ((s32)phase_step > (s32)upper) {
+        res.result = 1;
+        res.cmp_lhs = phase_step;
+        res.cmp_rhs = upper;
+        return res;
+    }
+
+    /* Charge level ahead of the lower bound: result -1 (the original's neg r0, r0). */
+    u32 lower = phase_step + offset;
+    if ((s32)cust_charge > (s32)lower) {
+        res.result = 0xFFFFFFFFu;
+        res.cmp_lhs = 0;
+        res.cmp_rhs = 1;   /* flags of 0 - 1, as the original's neg sets them */
+        return res;
+    }
+
+    /* Otherwise, event count >= 3 gives 2, else 0. Both paths end on cmp event_count, 3. */
+    res.cmp_lhs = event_count;
+    res.cmp_rhs = 3;
+    res.result = ((s32)event_count >= 3) ? 2u : 0u;
+    return res;
+}
+
+/* 0800AF50 battle_comparePhaseToCustCharge: r0 = result, r1/r2 = loaded charge and event count. */
+Next battle_comparePhaseToCustCharge(void) {
+    CustChargeCompare res = compare_phase_to_cust_charge();
+    R0 = res.result;
+    R1 = res.cust_charge;
+    R2 = res.event_count;
+    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 

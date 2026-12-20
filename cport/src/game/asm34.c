@@ -8,6 +8,766 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── battle_renderChipPackScreenTilemap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 submenu_work_address(void);
+/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getWork_battle_renderChipPackScreenTilemap(void) {
+    return submenu_work_address();
+}
+
+typedef struct { u32 r7; } call_sub_8120194_result;
+/* register form: generated wrapper: sub_8120194 has no typed C interface yet */
+static inline call_sub_8120194_result call_sub_8120194(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sub_8120194);
+    return (call_sub_8120194_result){ R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_CopyBackgroundTiles_result_battle_renderChipPackScreenTilemap;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_battle_renderChipPackScreenTilemap call_CopyBackgroundTiles_battle_renderChipPackScreenTilemap(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_battle_renderChipPackScreenTilemap){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r7; } call_battle_loadFolderChipGfx_8120390_result;
+/* register form: generated wrapper: battle_loadFolderChipGfx_8120390 has no typed C interface yet */
+static inline call_battle_loadFolderChipGfx_8120390_result call_battle_loadFolderChipGfx_8120390(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_loadFolderChipGfx_8120390);
+    return (call_battle_loadFolderChipGfx_8120390_result){ R7 };
+}
+
+void build_chip_slot_list(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 count);
+/* generated wrapper: battle_buildChipFolderOamPack_81203E4 calls its typed function build_chip_slot_list directly (C values, no guest registers) */
+static inline void call_battle_buildChipFolderOamPack_81203E4(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 unused_r4, u32 count) {
+    build_chip_slot_list(entry_index, entry_base, out_list, slot_base, count);
+}
+
+typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result;
+/* register form: generated wrapper: battle_loadChipIconSlots_8120458 has no typed C interface yet */
+static inline call_battle_loadChipIconSlots_8120458_result call_battle_loadChipIconSlots_8120458(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_loadChipIconSlots_8120458);
+    return (call_battle_loadChipIconSlots_8120458_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_fillChipPackEntries_81204C4_result;
+/* register form: generated wrapper: battle_fillChipPackEntries_81204C4 has no typed C interface yet */
+static inline call_battle_fillChipPackEntries_81204C4_result call_battle_fillChipPackEntries_81204C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_fillChipPackEntries_81204C4);
+    return (call_battle_fillChipPackEntries_81204C4_result){ R7 };
+}
+
+void decode_panels(u32 first, u32 table_base, u32 dst, u32 src_base, u32 count);
+/* generated wrapper: battle_decodePanelTiles_8120618 calls its typed function decode_panels directly (C values, no guest registers) */
+static inline void call_battle_decodePanelTiles_8120618(u32 first, u32 table_base, u32 dst, u32 src_base, u32 count) {
+    decode_panels(first, table_base, dst, src_base, count);
+}
+
+void place_chip_pack_sprite_triple(void);
+/* generated wrapper: battle_placeChipPackSpriteTriple_812D5EC calls its typed function place_chip_pack_sprite_triple directly (C values, no guest registers) */
+static inline void call_battle_placeChipPackSpriteTriple_812D5EC(void) {
+    place_chip_pack_sprite_triple();
+}
+
+/* Offset in the submenu work area of the chip pack list position (read before each column). */
+#define CHIP_PACK_WORK_LIST_POS 0x2E
+
+/* Number of list rows handed to every column builder. */
+#define CHIP_PACK_VISIBLE_ROWS 7
+
+/* All columns are copied to the same row, tile block and height. */
+#define CHIP_PACK_LIST_Y 4
+#define CHIP_PACK_LIST_BLOCK 2
+#define CHIP_PACK_LIST_HEIGHT 0xE
+
+typedef struct {
+    u32 r4, r5, r6, r7;
+} SavedRegs;
+
+/* Copy one finished column of the chip pack list onto the background. */
+static void copy_chip_pack_column(u32 x, u32 tiles, u32 width) {
+    call_CopyBackgroundTiles_battle_renderChipPackScreenTilemap(x, CHIP_PACK_LIST_Y, CHIP_PACK_LIST_BLOCK, tiles,
+                             width, CHIP_PACK_LIST_HEIGHT);
+}
+
+/* Build and draw the chip pack list, one column at a time, then place its sprites.
+ * The caller's r4-r7 are handed back unchanged. */
+static SavedRegs render_chip_pack_screen(SavedRegs saved) {
+    u32 work = call_submenu_getWork_battle_renderChipPackScreenTilemap();
+
+    /* column at x = 3, 8 tiles wide */
+    call_sub_8120194(LD16(work + CHIP_PACK_WORK_LIST_POS), A_word_2023FA0,
+                     A_unk_202DFA0, 0xA, CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(3, A_unk_202DFA0, 8);
+
+    /* folder chip graphics */
+    call_battle_loadFolderChipGfx_8120390(LD16(work + CHIP_PACK_WORK_LIST_POS), A_word_2023FA0,
+                                          A_unk_202E080, A_byte_812C288,
+                                          0x6007600, CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(1, A_unk_202E080, 2);
+
+    call_battle_buildChipFolderOamPack_81203E4(LD16(work + CHIP_PACK_WORK_LIST_POS), A_word_2023FA0,
+                                               A_unk_202E0B8, 0x935C,
+                                               0x6006B80, CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(0xB, A_unk_202E0B8, 2);
+
+    /* chip icons */
+    call_battle_loadChipIconSlots_8120458(LD16(work + CHIP_PACK_WORK_LIST_POS), A_word_2023FA0,
+                                          A_unk_202E0F0, 0xA216, CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(0xD, A_unk_202E0F0, 1);
+
+    /* pack entries */
+    call_battle_fillChipPackEntries_81204C4(LD16(work + CHIP_PACK_WORK_LIST_POS), A_word_2023FA0,
+                                            A_ePackEntriesTilemap, 0x834F, CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(0xE, A_ePackEntriesTilemap, 2);
+
+    /* rightmost column, built in the header tilemap buffer */
+    call_battle_decodePanelTiles_8120618(LD16(work + CHIP_PACK_WORK_LIST_POS), A_word_2023FA0,
+                                         A_eChipPackScreenHeaderTilemap, 0xA200,
+                                         CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(0x10, A_eChipPackScreenHeaderTilemap, 2);
+
+    call_battle_placeChipPackSpriteTriple_812D5EC();
+    return saved;
+}
+
+/* battle_renderChipPackScreenTilemap() -> r4-r7 unchanged */
+Next battle_renderChipPackScreenTilemap(void) {
+    SavedRegs saved = { R4, R5, R6, R7 };
+    saved = render_chip_pack_screen(saved);
+    R4 = saved.r4;
+    R5 = saved.r5;
+    R6 = saved.r6;
+    R7 = saved.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_drawScreenElement ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: submenu_getWork has no typed C interface yet */
+static inline u32 call_submenu_getWork_submenu_drawScreenElement(void) {
+    GUEST_CALL(submenu_getWork);
+    return R0;
+}
+
+/* register form: generated wrapper: battleObject_queueOamFrameAndAdvanceAnim has no typed C interface yet */
+static inline void call_battleObject_queueOamFrameAndAdvanceAnim(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battleObject_queueOamFrameAndAdvanceAnim);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_submenu_submitCursorOam_result;
+/* register form: generated wrapper: submenu_submitCursorOam has no typed C interface yet */
+static inline call_submenu_submitCursorOam_result call_submenu_submitCursorOam(void) {
+    GUEST_CALL(submenu_submitCursorOam);
+    return (call_submenu_submitCursorOam_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Entry values of r4..r7, returned so the adapter can restore them. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} saved_regs;
+
+/* Draws the submenu's screen element, then the cursor. The cursor call leaves
+ * r0..r3 and the flags for the caller. Callers expect r4..r7 unchanged, so the
+ * entry values are handed back for the adapter to restore. */
+static saved_regs draw_submenu_screen_element(u32 r4_entry, u32 r5_entry, u32 r6_entry, u32 r7_entry) {
+    u32 work = call_submenu_getWork_submenu_drawScreenElement();
+    call_battleObject_queueOamFrameAndAdvanceAnim(
+        2, 0x20, 0x2A, 0x13,             /* layer and position arguments */
+        A_byte_8129178, work, 0x40000000, 0x20002);
+    call_submenu_submitCursorOam();
+
+    saved_regs keep = { r4_entry, r5_entry, r6_entry, r7_entry };
+    return keep;
+}
+
+Next submenu_drawScreenElement(void) {
+    saved_regs keep = draw_submenu_screen_element(R4, R5, R6, R7);
+    R4 = keep.r4;
+    R5 = keep.r5;
+    R6 = keep.r6;
+    R7 = keep.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812D528 ── */
+/* UNVERIFIED: the body at loc_812D532 and the definition of GUEST_CALL were not
+ * provided, so this has not been checked against the original.
+ *
+ * sub_812D528 is only an alternate entry into the routine continuing at
+ * loc_812D532: it saves r4-r7 and lr, sets r2 = 0xC6 and branches there.
+ * The shared body pops that frame itself.
+ *
+ * Assumption to check: GUEST_CALL(loc_812D532) must get control back when the
+ * body returns by popping the saved lr into pc. If GUEST_CALL only recognises a
+ * return address that it puts in LR itself, this conversion will not work, and
+ * sub_812D528 should be converted together with loc_812D532. */
+
+#define SHARED_BODY_R2 0xC6  /* the value this entry point passes to the shared body */
+
+/* register form: the callee pops the 20-byte frame that this entry pushes */
+static u32 enter_shared_body(u32 r4, u32 r5, u32 r6, u32 r7, u32 lr) {
+    SP -= 20;
+    ST32(SP, r4);
+    ST32(SP + 4, r5);
+    ST32(SP + 8, r6);
+    ST32(SP + 12, r7);
+    ST32(SP + 16, lr);
+
+    R2 = SHARED_BODY_R2;
+    GUEST_CALL(loc_812D532);
+
+    LR = lr;  /* keep our own return address for RETURN_TO_CALLER */
+    return R5;
+}
+
+Next sub_812D528(void) {
+    R5 = enter_shared_body(R4, R5, R6, R7, LR);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnEStructGroupSlot3_812D54C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_getStructFrom2008450_result_battle_spawnEStructGroupSlot3_812D54C;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_battle_spawnEStructGroupSlot3_812D54C call_getStructFrom2008450_battle_spawnEStructGroupSlot3_812D54C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_battle_spawnEStructGroupSlot3_812D54C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: battle_spawnEStructGroup has no typed C interface yet */
+static inline void call_battle_spawnEStructGroup(u32 r0, u32 r1, u32 r2, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    GUEST_CALL(battle_spawnEStructGroup);
+}
+
+/* battle_spawnEStructGroupSlot3_812D54C (0812D54C-0812D56C, bn6f asm34.s:268)
+ * Spawns the slot-3 EStruct group unless getStructFrom2008450(3) reports nonzero.
+ * r7 is passed through unchanged to battle_spawnEStructGroup. */
+static void spawn_estruct_group_slot3(u32 caller_r7) {
+    if (!call_getStructFrom2008450_battle_spawnEStructGroupSlot3_812D54C(3).z)
+        return;
+    call_battle_spawnEStructGroup(A_byte_812C268, 3, 0xC0, caller_r7);
+}
+
+/* inputs: r7 lr; outputs: none; clobbers: nz c v r0 r1 r2 r3 lr; preserved: r4 r5 r6 r7 */
+Next battle_spawnEStructGroupSlot3_812D54C(void) {
+    spawn_estruct_group_slot3(R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnEStructGroup ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; } call_sprite_setCoordinates_result;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result call_sprite_setCoordinates(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result){ R3 };
+}
+
+#define ESTRUCT_GROUP_EXTRA    2     /* indices firstIndex .. firstIndex+2 are visited */
+#define ESTRUCT_SPRITE_Y       0x58  /* second coordinate shared by every member */
+#define ESTRUCT_LEADER_OFFSET  0x14  /* struct field: link to the group's first struct */
+
+/* Spawn the EStruct records from a table, then place each existing struct of the
+ * 3-slot group at (x, 0x58) and link it to the leader.
+ * The leader is the struct in slot 0. It is only picked up when the group starts
+ * at index 0; otherwise the caller's r7 value (`leader`) is stored as the link. */
+static void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 leader) {
+    s32 lastIndex = firstIndex + ESTRUCT_GROUP_EXTRA;
+    s32 index = firstIndex;
+
+    call_battle_spawnEStructRecordsFromTable_80465A0(recordTable);
+
+    do {
+        call_getStructFrom2008450_result slot = call_getStructFrom2008450(index);
+
+        if (!slot.z) {                       /* this slot has a struct */
+            u32 estruct = slot.r1;
+
+            if (index == 0)
+                leader = estruct;
+
+            call_sprite_setCoordinates(x, ESTRUCT_SPRITE_Y, estruct);
+            ST32(estruct + ESTRUCT_LEADER_OFFSET, leader);
+        }
+        index++;
+    } while (index <= lastIndex);
+}
+
+/* battle_spawnEStructGroup(r0 = record table, r1 = first index, r2 = x, r7 = leader) */
+Next battle_spawnEStructGroup(void) {
+    u32 savedR5 = R5;   /* sprite_setCoordinates takes its struct in r5 */
+    spawn_estruct_group(R0, (s32)R1, R2, R7);
+    R5 = savedR5;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_clearSelectedFieldElements ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: submenu_getWork has no typed C interface yet */
+static inline u32 call_submenu_getWork_submenu_clearSelectedFieldElements(void) {
+    GUEST_CALL(submenu_getWork);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_setFieldsInThreeTableEntries_811980C_result_submenu_clearSelectedFieldElements;
+/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
+static inline call_setFieldsInThreeTableEntries_811980C_result_submenu_clearSelectedFieldElements call_setFieldsInThreeTableEntries_811980C_submenu_clearSelectedFieldElements(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
+    return (call_setFieldsInThreeTableEntries_811980C_result_submenu_clearSelectedFieldElements){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clears the field elements of the submenu's selected cell. The cell is found by
+ * summing two 16-bit cursor values from the submenu work struct and indexing a table
+ * of 0x20-byte entries at word_2023FA0. The cell's word at +0x1C is split into a
+ * 9-bit field (bits 7-15) and a 7-bit field (bits 0-6). The callee's result and
+ * flags are left in place by the wrapper call. */
+static void clear_selected_field_elements(void) {
+    u32 submenu_work = call_submenu_getWork_submenu_clearSelectedFieldElements();
+    u32 cursor_row = LD16(submenu_work + 0x2A);
+    u32 cursor_col = LD16(submenu_work + 0x2E);
+    u32 cell_index = cursor_row + cursor_col;
+
+    u32 cell_addr = A_word_2023FA0 + 0x20 * cell_index;
+    u32 cell_word = LD32(cell_addr + 0x1C);
+
+    u32 high_field = (cell_word << 16) >> 23;
+    u32 low_field = cell_word & 0x7F;
+
+    call_setFieldsInThreeTableEntries_811980C_submenu_clearSelectedFieldElements(high_field, low_field, 0, cell_index);
+}
+
+Next submenu_clearSelectedFieldElements(void) {
+    clear_selected_field_elements();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812D5D0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r4; } call_setFieldsInThreeTableEntries_811980C_result;
+/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
+static inline call_setFieldsInThreeTableEntries_811980C_result call_setFieldsInThreeTableEntries_811980C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
+    return (call_setFieldsInThreeTableEntries_811980C_result){ R1, R2, R4 };
+}
+
+/* Unpacks a 9-bit field (bits 0-8) and a 6-bit field (bits 9-14) from packed_word,
+ * passes them with word_b and word_c to setFieldsInThreeTableEntries_811980C, and
+ * returns the 9-bit field. The original keeps that field in r4 across the call
+ * (the callee preserves r4) and copies it back into r0. The callee's r1, r2 and r3
+ * results stay in the guest registers. */
+static u32 set_fields_from_packed_word(u32 packed_word, u32 word_b, u32 word_c) {
+    u32 field_low9 = packed_word & 0x1FF;          /* bits 0-8 */
+    u32 field_mid6 = (packed_word >> 9) & 0x3F;    /* bits 9-14 */
+    call_setFieldsInThreeTableEntries_811980C(field_low9, field_mid6, word_b, word_c);
+    return field_low9;
+}
+
+/* sub_812D5D0(r0 = packed_word, r1 = word_b, r2 = word_c) -> r0 */
+Next sub_812D5D0(void) {
+    R0 = set_fields_from_packed_word(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_placeChipPackSpriteTriple_812D5EC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 submenu_work_address(void);
+/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getWork(void) {
+    return submenu_work_address();
+}
+
+typedef struct { u32 r2, r3; } call_sprite_setPositionForIdRange3_8119854_result;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result call_sprite_setPositionForIdRange3_8119854(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result){ R2, R3 };
+}
+
+/* Place the chip-pack sprite triple: look up the submenu work area (its result is
+ * not needed), then move sprite group 0xC6 to (0x58, 0) via the position helper. */
+void place_chip_pack_sprite_triple(void) {
+    (void)call_submenu_getWork();
+    (void)call_sprite_setPositionForIdRange3_8119854(0xC6, 0x58, 0);
+}
+
+/* battle_placeChipPackSpriteTriple_812D5EC: no register results; returns to caller. */
+Next battle_placeChipPackSpriteTriple_812D5EC(void) {
+    place_chip_pack_sprite_triple();
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_queueOamFrameAndAdvanceAnim ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result){ R0, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ R0, R1 };
+}
+
+/* battleObject_queueOamFrameAndAdvanceAnim: 0812D600-0812D668 THUMB, bn6f asm34.s:388
+ *
+ * Queues one OAM entry for the battle object, then steps its animation when the
+ * animation state (high nibble of the anim byte) is 1. The state is written back
+ * with the low nibble preserved.
+ *
+ * Parameters (registers on entry):
+ *   attr01       r0  attribute word 0/1, shifted into the high half
+ *   pos          r1  base position, offset by the halfword at frame_index
+ *   frame_index  r2  offset of a halfword in the object (0 = no halfword)
+ *   anim_offset  r3  offset of the anim byte in the object
+ *   arg4         r4  forwarded to the OAM queue helper
+ *   obj          r5  battle object base address
+ *   arg6         r6  forwarded to the OAM queue helper
+ *   arg7         r7  forwarded to the OAM queue helper
+ */
+static void queue_oam_frame_and_advance_anim(u32 attr01, u32 pos, u32 frame_index,
+                                             u32 anim_offset, u32 arg4, u32 obj,
+                                             u32 arg6, u32 arg7) {
+    /* Optional halfword offset; zero when frame_index is 0. */
+    u32 frame_slot = 0;
+    if (frame_index != 0)
+        frame_slot = LD16(obj + frame_index);
+
+    /* Read the anim byte before queueing, as the original does. */
+    u32 anim_byte = LD8(obj + anim_offset);
+
+    call_battleObject_queueOamFromTableRow_811FAF4_result q =
+        call_battleObject_queueOamFromTableRow_811FAF4(
+            (attr01 << 16) | (pos + frame_slot * 0x10),  /* r0 */
+            arg7,                                        /* r1 */
+            anim_byte & 0xF,                             /* r2: low nibble = layer */
+            arg4,                                        /* r3 */
+            arg6);                                       /* r4 */
+
+    /* The original continues with the r5 the callee leaves behind. */
+    u32 base = q.r5;
+    u32 anim_state = anim_byte >> 4;
+    u32 new_state;
+
+    if (anim_state == 1) {
+        /* Step the animation table; it returns a new anim byte and a new state. */
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result adv =
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8(q.r0, A_dword_8129180);
+        ST8(base + anim_offset, (u8)adv.r0);
+        new_state = adv.r1;
+    } else {
+        new_state = anim_state - 1;
+    }
+
+    /* Keep the low nibble of the stored byte, replace the high nibble with the state. */
+    {
+        u32 low_nibble = LD8(base + anim_offset) & 0xF;
+        ST8(base + anim_offset, (u8)(low_nibble | (new_state << 4)));
+    }
+}
+
+/* battleObject_queueOamFrameAndAdvanceAnim(r0..r7 as above) -> no results, no flags.
+ * The helper calls overwrite r4..r7, so save them on entry and restore them on return,
+ * as the original's push/pop does. */
+Next battleObject_queueOamFrameAndAdvanceAnim(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    queue_oam_frame_and_advance_anim(R0, R1, R2, R3, R4, R5, R6, R7);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_processConfirmCancelInput ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 submenu_work_address(void);
+/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getWork_submenu_processConfirmCancelInput(void) {
+    return submenu_work_address();
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; bool z, n; } call_submenu_toggle_result;
+/* register form: generated wrapper: submenu_toggle has no typed C interface yet */
+static inline call_submenu_toggle_result call_submenu_toggle(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(submenu_toggle);
+    return (call_submenu_toggle_result){ R2, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r8, r9, r10, r12; bool c, v; } call_menu_adjustCursorOrValue_811F7F8_result;
+/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
+static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
+    return (call_menu_adjustCursorOrValue_811F7F8_result){ R2, R3, R4, R6, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool z, n; } call_IsButtonPressed_result;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result call_IsButtonPressed(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R2, R3, R10 };
+}
+
+/* Row and work-struct fields used by the confirm/cancel handler. */
+#define WORK_ACTIVE_OFF        0x28  /* halfword in the submenu work: nonzero = active */
+#define ROW_CONFIRM_ROUTE_OFF  0x11  /* byte in the row: nonzero sends A to the cancel path */
+#define ROW_FLAGS_OFF          0x1B  /* byte in the row: bit 0 is set on cancel */
+#define ROW_STATE_OFF          0x26  /* halfword in the row: 4 = confirmed, 8 = cancelled */
+
+#define ROW_STATE_CONFIRMED    4
+#define ROW_STATE_CANCELLED    8
+
+#define SOUND_CONFIRM          0x81
+#define SOUND_CANCEL           0x83
+
+/* Set bit 0 of the row's flag byte. */
+static void set_row_cancel_flag(u32 row) {
+    ST8(row + ROW_FLAGS_OFF, LD8(row + ROW_FLAGS_OFF) | 1);
+}
+
+/* Handle confirm (A) and cancel (B) for one submenu row.
+ * row:    the row being processed
+ * r2_in:  the caller's r2, passed to the toggle and used for the sound
+ * The wrappers clobber R4-R7; the adapter restores them. */
+static void submenu_confirmOrCancel(u32 row, u32 r2_in) {
+    u32 work = call_submenu_getWork_submenu_processConfirmCancelInput();
+    u32 sound_r2 = r2_in;
+    u32 new_state;
+
+    if (LD16(work + WORK_ACTIVE_OFF) != 0) {
+        u32 state = LD16(row + ROW_STATE_OFF);
+        if (state == ROW_STATE_CONFIRMED || state == ROW_STATE_CANCELLED)
+            return;
+
+        /* Toggle returns nonzero (Z clear) when the row should not be handled here. */
+        if (!call_submenu_toggle(r2_in, row).z)
+            return;
+
+        /* Adjust the cursor or value with the held low-sensitivity buttons. */
+        {
+            u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+            u32 held = LD16(joypad + oJoypad_LowSensitivityHeld);
+            sound_r2 = call_menu_adjustCursorOrValue_811F7F8(held, 7, 0, 10, work).r2;
+        }
+    }
+
+    /* B always cancels. A confirms unless the row routes it to cancel. */
+    if (!call_IsButtonPressed(JOYPAD_B).z) {
+        set_row_cancel_flag(row);
+        new_state = ROW_STATE_CANCELLED;
+    } else {
+        if (call_IsButtonPressed(JOYPAD_A).z)
+            return;   /* neither button pressed */
+
+        if (LD8(row + ROW_CONFIRM_ROUTE_OFF) != 0) {
+            set_row_cancel_flag(row);
+            new_state = ROW_STATE_CANCELLED;
+        } else {
+            new_state = ROW_STATE_CONFIRMED;
+        }
+    }
+
+    ST16(row + ROW_STATE_OFF, new_state);
+
+    if (new_state == ROW_STATE_CONFIRMED)
+        call_PlaySoundEffect(SOUND_CONFIRM, sound_r2);
+    else
+        call_PlaySoundEffect(SOUND_CANCEL, sound_r2);
+}
+
+/* submenu_processConfirmCancelInput: 0812D690-0812D6F8 THUMB
+ * The original pushes and pops r4-r7, so they are restored on return. */
+Next submenu_processConfirmCancelInput(void) {
+    u32 saved[4] = {R4, R5, R6, R7};
+    submenu_confirmOrCancel(saved[1], R2);
+    R4 = saved[0];
+    R5 = saved[1];
+    R6 = saved[2];
+    R7 = saved[3];
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_getWork ── */
+/* Returns the address of the submenu work area (unk_2037780).
+ * The original loads this constant from a literal pool and returns it in r0. */
+u32 submenu_work_address(void) {
+    return A_unk_2037780;
+}
+
+/* submenu_getWork(lr) -> r0 */
+Next submenu_getWork(void) {
+    R0 = submenu_work_address();
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_toggle ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 submenu_work_address(void);
+/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getWork_submenu_toggle(void) {
+    return submenu_work_address();
+}
+
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_submenu_toggle;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_submenu_toggle call_IsButtonPressed_submenu_toggle(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_submenu_toggle){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r10; bool z, n; } call_PlaySoundEffect_result_submenu_toggle;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_toggle call_PlaySoundEffect_submenu_toggle(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_toggle){ R2, R3, R4, R5, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Flag source for SET_FLAGS_NZ: a zero result sets Z, a set sign bit sets N,
+ * anything else sets neither. */
+static u32 nz_source(bool z, bool n) {
+    if (z)
+        return 0;
+    return n ? 0x80000000u : 1u;
+}
+
+/* Start (or B while in submenu mode) enters or leaves the submenu.
+ *   aux  = r2 on entry, passed on to PlaySoundEffect
+ *   menu = r5 on entry, menu state pointer; mode byte at +2
+ * Returns the flag source for the final NZ flags. */
+static u32 submenu_toggle_nz(u32 aux, u32 menu) {
+    u32 work = call_submenu_getWork_submenu_toggle();
+    bool start_pressed = !call_IsButtonPressed_submenu_toggle(JOYPAD_START).z;
+
+    if (!start_pressed) {
+        if (LD8(menu + 2) != 0x20)
+            return 0;                       /* not in submenu mode: result is 0 (Z set) */
+        call_IsButtonPressed_result_submenu_toggle b = call_IsButtonPressed_submenu_toggle(JOYPAD_B);
+        if (b.z)                            /* B not pressed: leave with the B test's flags */
+            return nz_source(b.z, b.n);
+    }
+
+    if (LD8(menu + 2) == 0x20) {
+        /* Leave submenu: restore the mode saved in the work block */
+        ST8(menu + 2, LD8(work + 0xD));
+        call_PlaySoundEffect_result_submenu_toggle exit_sfx = call_PlaySoundEffect_submenu_toggle(SOUND_EXIT_SUBMENU, aux);
+        return nz_source(exit_sfx.z, exit_sfx.n);
+    }
+
+    /* Enter submenu: save the current mode, switch to submenu mode, reset the timer */
+    ST8(work + 0xD, LD8(menu + 2));
+    ST8(menu + 2, 0x20);
+    ST16(work + 0x34, 0);
+    call_PlaySoundEffect_result_submenu_toggle enter_sfx = call_PlaySoundEffect_submenu_toggle(SOUND_MENU_SELECT, aux);
+    return nz_source(enter_sfx.z, enter_sfx.n);
+}
+
+Next submenu_toggle(void) {
+    u32 nz_src = submenu_toggle_nz(R2, R5);
+    SET_FLAGS_NZ(nz_src);
+    RETURN_TO_CALLER();
+}
+
 /* ── submenu_tickChatboxHideTimer_812D814 ── */
 /*
  * submenu_tickChatboxHideTimer_812D814: Proposed name: submenu_tickChatboxHideTimer_812D814. Counts down the
@@ -188,4 +948,246 @@ static void npc_runScript41OncePerCooldown_typed(u32 a4, u32 object_npc_work) {
 Next npc_runScript41OncePerCooldown(void) {
     npc_runScript41OncePerCooldown_typed(R4, R5);
     return DONE;
+}
+
+/* ── sub_812D854 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 submenu_work_address(void);
+/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getWork_sub_812D854(void) {
+    return submenu_work_address();
+}
+
+/* Reads the 16-bit cell value at entry (sum of two halfwords of the submenu
+ * object) * 32 in the table at word_2023FA0 and repacks it: the low 7 bits
+ * move up to bits 9..15, the upper bits move down to bits 0..8, and bit 15
+ * is forced on. Original: sub_812D854. */
+static u32 pack_cell_entry(void) {
+    u32 submenu = call_submenu_getWork_sub_812D854();
+    u32 index = (u32)LD16(submenu + 0x2E) + (u32)LD16(submenu + 0x2A);
+    u32 entry = A_word_2023FA0 + (index << 5);
+    u32 value = LD16(entry + 0x1C);
+
+    u32 high_bits = value >> 7;
+    u32 low_bits = (value & 0x7F) << 9;
+    return low_bits | high_bits | 0x8000;
+}
+
+/* sub_812D854(-> r0) */
+Next sub_812D854(void) {
+    R0 = pack_cell_entry();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812D934 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r7; } call_chatbox_expandStringById_result;
+/* register form: generated wrapper: chatbox_expandStringById has no typed C interface yet */
+static inline call_chatbox_expandStringById_result call_chatbox_expandStringById(u32 r2, u32 r3, u32 r4) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(chatbox_expandStringById);
+    return (call_chatbox_expandStringById_result){ R0, R5, R7 };
+}
+
+/* Table of string-pointer entries at A_off_812D94C, indexed by word.
+ * Entry i points at a chatbox string. */
+
+/* Result of expanding a string: r0 and r5/r7 from the callee, plus r4,
+ * which the original restores from its entry value. */
+typedef struct {
+    u32 r0;
+    u32 r4;
+    u32 r5;
+    u32 r7;
+} ExpandStringResult;
+
+/* Look up the string pointer for table_index, then expand it with
+ * print parameter 0xA. string_arg is passed to the callee as r4.
+ * saved_r4 is the caller's r4 on entry, which the original restores. */
+static ExpandStringResult expand_table_string(u32 string_arg, u32 table_index, u32 saved_r4) {
+    u32 string_ptr = LD32(A_off_812D94C + (table_index << 2));
+    call_chatbox_expandStringById_result res =
+        call_chatbox_expandStringById(string_ptr, 0xA, string_arg);
+
+    ExpandStringResult out;
+    out.r0 = res.r0;
+    out.r4 = saved_r4;
+    out.r5 = res.r5;
+    out.r7 = res.r7;
+    return out;
+}
+
+/* sub_812D934(r0 = string_arg, r1 = table_index) -> r0 r4 r5 r7 */
+Next sub_812D934(void) {
+    ExpandStringResult res = expand_table_string(R0, R1, R4);
+    R0 = res.r0;
+    R4 = res.r4;
+    R5 = res.r5;
+    R7 = res.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812D954 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7; } call_call_sub_3005EBA_result;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result){ R6, R7 };
+}
+
+typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_sub_812D954;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_sub_812D954 call_CopyBackgroundTiles_sub_812D954(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_sub_812D954){ R2, R3 };
+}
+
+enum {
+    STRIP_TILE_BLOCK = 2,   /* which 32x32 tile block the strip lives in */
+    STRIP_WIDTH      = 8,   /* in tiles */
+    STRIP_HEIGHT     = 2,
+    STRIP_SLIDE_BASE = 8    /* a shifted strip is drawn at home + 8 - slide */
+};
+
+/* Redraw one of the 8x2 background tile strips: clear its home rectangle,
+ * then copy its tile map. Strips other than the first are copied shifted
+ * horizontally by the slide value at state + 0x30. */
+static void draw_tile_strip(u32 strip, u32 state) {
+    u32 offset = strip * 4;
+    u32 tile_ids = LD32(A_off_812D9D4 + offset);
+    u32 home_x = LD32(A_byte_812D9E0 + offset);
+    u32 draw_x = home_x;
+    u32 y;
+
+    if (offset != 0)
+        draw_x = home_x + (STRIP_SLIDE_BASE - LD16(state + 0x30));
+
+    y = LD32(A_byte_812D9E0 + offset + 8);
+
+    /* fill the home rectangle with tile 0 */
+    call_call_sub_3005EBA(home_x, y, STRIP_TILE_BLOCK, 0,
+                          STRIP_WIDTH, STRIP_HEIGHT);
+
+    /* copy the strip's tiles at the (possibly slid) position */
+    call_CopyBackgroundTiles_sub_812D954(draw_x, y, STRIP_TILE_BLOCK, tile_ids,
+                             STRIP_WIDTH, STRIP_HEIGHT);
+}
+
+/* sub_812D954(r0 = strip index, r5 = state); r3 is left as CopyBackgroundTiles leaves it */
+Next sub_812D954(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    draw_tile_strip(R0, saved_r5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_submitCursorOam ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: submenu_getWork has no typed C interface yet */
+static inline u32 call_submenu_getWork_submenu_submitCursorOam(void) {
+    GUEST_CALL(submenu_getWork);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_submitOamFromStruct_result;
+/* register form: generated wrapper: object_submitOamFromStruct has no typed C interface yet */
+static inline call_object_submitOamFromStruct_result call_object_submitOamFromStruct(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(object_submitOamFromStruct);
+    return (call_object_submitOamFromStruct_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* submenu_submitCursorOam: 0812D9F0-0812DA08 THUMB
+ * Submits the submenu cursor's OAM entry. The struct submission takes the
+ * value returned by submenu_getWork as its r5 argument. The original pushes
+ * and pops r5, so the adapter restores the caller's r5 before returning. */
+#define CURSOR_OAM_ARG0 0x92
+#define CURSOR_OAM_ARG1 0x1C
+#define CURSOR_OAM_ARG2 0x28
+#define CURSOR_OAM_ARG3 0x2E
+
+static void submit_cursor_oam(void) {
+    u32 work = call_submenu_getWork_submenu_submitCursorOam();
+    call_object_submitOamFromStruct(CURSOR_OAM_ARG0, CURSOR_OAM_ARG1,
+                                    CURSOR_OAM_ARG2, CURSOR_OAM_ARG3, work);
+}
+
+Next submenu_submitCursorOam(void) {
+    u32 caller_r5 = R5;
+    submit_cursor_oam();
+    R5 = caller_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_submitOamFromStruct ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_computeAndQueueOamEntry_811FA98_result;
+/* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
+static inline call_object_computeAndQueueOamEntry_811FA98_result call_object_computeAndQueueOamEntry_811FA98(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_computeAndQueueOamEntry_811FA98);
+    return (call_object_computeAndQueueOamEntry_811FA98_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* object_submitOamFromStruct: 0812DA08-0812DA3C THUMB.
+ * Packs the OAM attribute word from r0 (high half) and r1 (low half), reads two
+ * halfword attributes from the struct at r5 + r2 and r5 + r3, then queues the entry
+ * through object_computeAndQueueOamEntry_811FA98. The original pushes and pops
+ * r4, r6 and r7, so the adapter restores them after the call. */
+
+typedef struct {
+    u32 attr01;   /* packed attr0/attr1 word, first argument of the compute call */
+    u32 attr2;    /* halfword at [struct_base + offset2] */
+    u32 attr3;    /* halfword at [struct_base + offset3] */
+} oam_submit_args;
+
+/* Reads the struct fields and builds the call arguments. */
+static oam_submit_args read_oam_submit_args(u32 hi_bits, u32 lo_bits, u32 offset2,
+                                            u32 offset3, u32 struct_base) {
+    oam_submit_args args;
+    args.attr01 = (hi_bits << 16) | lo_bits;
+    args.attr2 = LD16(struct_base + offset2);
+    args.attr3 = LD16(struct_base + offset3);
+    return args;
+}
+
+/* sub_812DA08(r0 = hi_bits, r1 = lo_bits, r2 = offset2, r3 = offset3, r5 = struct_base).
+ * The compute call is the last flag-setting instruction, so its flags and r0-r3 are
+ * left in place for the caller. r4, r6 and r7 are restored to their entry values. */
+Next object_submitOamFromStruct(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    oam_submit_args args = read_oam_submit_args(R0, R1, R2, R3, R5);
+    call_object_computeAndQueueOamEntry_811FA98(args.attr01, 0x20002, args.attr2, args.attr3,
+                                                7, 0xC24C, 0x64);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
 }

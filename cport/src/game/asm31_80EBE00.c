@@ -124695,27 +124695,25 @@ static inline call_object_spawnLinkedType3_result_battle_spawnRandomLinkedFrontO
 }
 
 /* Spawn a linked object one panel ahead at a randomly chosen height. */
-static void spawn_random_linked_front_object(u32 object_addr, u32 attackVars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void spawn_random_linked_front_object(BattleObject *object, AIAttackVars *attackVars) {
     u32 index = call_GetPositiveSignedRNG_battle_spawnRandomLinkedFrontObject_8108EE6().r0 & 3;
     u32 height = (u32)LD8(A_dword_8108F24 + index) << 16;
 
-    u32 direction = call_object_getFrontDirection_battle_spawnRandomLinkedFrontObject_8108EE6(object_addr).r0;
+    u32 direction = call_object_getFrontDirection_battle_spawnRandomLinkedFrontObject_8108EE6((u32)(uintptr_t)object).r0;
     u32 panelX = (u32)object->PanelX + direction;
     u32 panelY = object->PanelY;
     call_object_getCoordinatesForPanels_result_battle_spawnRandomLinkedFrontObject_8108EE6 position =
         call_object_getCoordinatesForPanels_battle_spawnRandomLinkedFrontObject_8108EE6(panelX, panelY);
 
-    u32 scratch = LD32(attackVars_addr + oAIAttackVars_ScratchVar);
+    u32 scratch = LD32((u32)(uintptr_t)attackVars + oAIAttackVars_ScratchVar);
     call_object_spawnLinkedType3_battle_spawnRandomLinkedFrontObject_8108EE6(position.r0, position.r1, height, 4,
-                                 object_addr, scratch, attackVars_addr);
+                                 (u32)(uintptr_t)object, scratch, (u32)(uintptr_t)attackVars);
 }
 
 Next battle_spawnRandomLinkedFrontObject_8108EE6(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    spawn_random_linked_front_object(R5, R7);
+    spawn_random_linked_front_object(G(BattleObject, R5), G(AIAttackVars, R7));
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
