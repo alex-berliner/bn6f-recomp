@@ -18,6 +18,7 @@ function that becomes typed adds about 0.0024%.
 | 2026-12-19 | Haiku naming pass (`promote-functions`) on the 277 new entries | 0f9809f5e | 30 of 277 promoted | +0.019 | 0.48M (0.04 per M) | kept |
 | 2026-12-19 | Same pass on the 818 hypothesis functions whose C is now typed (120 pilot, then 698) | loop names commit, latest commit | 34 of 120 and 196 of 698 promoted | +0.15 | 3.3M (0.045 per M) | kept |
 | 2026-12-19 | Loop `--new` 40 -> 100 on the reopened pool (batch 294) | 8a9beeaf3 | 209 of 247 passed, 187 installed, suite cc-294-783: 0 failed | +0.26 (C +0.53) | 4.31M (0.06 per M) | kept |
+| 2026-12-20 | Dead code reaches level 3 by its interface (user rule, 05879cf7c); `tools/dead_interface.py` types 1,150 of 1,158 dead lifted-only units over their kept lifted body | f552053a0 | suite dead-0-804: 123 of 123; 8 skipped (6 multi-entry, 2 stack arguments) | +4.21 (C +8.42) | 0 model tokens; one Claude subagent (0.26M) | kept |
 
 ## Next levers, ranked by expected gain per token
 
