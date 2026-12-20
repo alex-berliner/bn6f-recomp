@@ -92,6 +92,27 @@ def load_maps(directory: str) -> dict[str, set[int]]:
                   "segments, left out", file=sys.stderr)
             continue
         maps[route] = {int(pc) & ~1 for pc in data["first"]}
+    maps.update(load_link_maps(directory))
+    return maps
+
+
+def load_link_maps(directory: str) -> dict[str, set[int]]:
+    """{NAME.a / NAME.b: executed PCs} for the two machines of every link session in tools/traces/links.tsv
+    (tools/verify/link_session.py map writes the maps)."""
+    maps = {}
+    links = os.path.join(os.path.dirname(ROUTES_TSV), "links.tsv")
+    if not os.path.exists(links):
+        return maps
+    for line in open(links):
+        if not line.strip() or line.startswith("#") or line.startswith("name\t"):
+            continue
+        for side in ("a", "b"):
+            key = f"{line.split(chr(9))[0]}.{side}"
+            path = os.path.join(directory, f"{key}.json")
+            if not os.path.exists(path):
+                print(f"coverage: no map for link session {key}", file=sys.stderr)
+                continue
+            maps[key] = {int(pc) & ~1 for pc in json.load(open(path))["first"]}
     return maps
 
 

@@ -1,0 +1,8 @@
+# Two-GBA link sessions (tools/verify/link_session.py, mgba_run --link): the original game on two machines joined
+# by a Game Link cable. Tab separated: name, frames (game frames of machine a to replay), the saves of machines a
+# and b (files in tools/traces, tracked route saves). The inputs are tools/traces/link/NAME.a.trace and NAME.b.trace;
+# machine a is the cable's parent. Not in routes.tsv: the route suite replays one machine.
+name	frames	save_a	save_b
+link_battle	18900	battles2.end.sav	menus3.end.sav
+link_trade	3700	battles2.end.sav	menus3.end.sav
+link_compare	5100	battles2.end.sav	menus3.end.sav

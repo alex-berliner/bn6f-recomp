@@ -7,6 +7,11 @@
  * TRACE uses gbarecomp's keyinput format: "frame,0xKEYINPUT" (active low).
  * Screenshots are binary PPMs (DIR/frame_NNNNNN.ppm).
  *
+ * Two machines on a link cable: --link-id 0|1 --link-save FILE --link-input TRACE
+ * [--link-state FILE --link-resume G] [--link-save-state FILE] [--link-dump-save FILE] [--link-log FILE]
+ * (see the --link block above main; tools/verify/link_session.py runs the sessions). LINK_DEBUG=1 in the
+ * environment logs the SIO registers at every change and the parent's transfer requests.
+ *
  * Build: make -C tools mgba_run (needs libmgba-dev).
  */
 #include <mgba/core/core.h>
@@ -16,6 +21,9 @@
 #include <mgba/core/timing.h>
 #include <mgba/gba/interface.h>
 #include <mgba/internal/arm/arm.h>
+#include <mgba/internal/gba/gba.h>
+#include <mgba/internal/gba/io.h>
+#include <mgba/internal/gba/sio.h>
 #include <mgba-util/vfs.h>
 
 #include <dirent.h>
@@ -585,8 +593,226 @@ static void do_handoff(struct mCore *core, const char *dir) {
     fprintf(stderr, "handoff: %lu bytes changed across all regions\n", n_skew);
 }
 
+/* ── --link: two GBAs on one Game Link cable (SIO multi-player mode, two players) ──
+ *
+ * The main core is the one main() runs (every other option applies to it); the peer is a second
+ * core on the same ROM with its own save, state and input trace (--link-save, --link-state,
+ * --link-resume, --link-input). --link-id says which SIO id the main core has: 0 the parent
+ * (master), 1 the child; the peer has the other.
+ *
+ * Both cores keep one timeline of slices of LINK_SLICE cycles, counted from the moment they are
+ * linked. At each slice boundary of the main core, the peer is run up to the same boundary, and
+ * the cable is updated there from what both machines show at that boundary: a transfer the parent
+ * started (SIOCNT bit 7) since the last boundary begins, latching both SIOMLT_SEND values, and
+ * ends GBASIOCyclesPerTransfer later (rounded up to a boundary), when both get SIOMULTI0-3, their
+ * id in SIOCNT, busy cleared and the serial IRQ. The keys of both cores also change only at
+ * boundaries (at the first boundary of a hardware frame, by that core's game frame counter), so
+ * nothing either core sees depends on which one is the main core: swapping the two (the other
+ * --link-id, saves, states and traces) runs the same session, which is how the peer's side is
+ * profiled or captured. One thread, no locks: the same inputs give the same session every run.
+ * (mGBA's own GBASIOLockstep needs a thread per core and a frontend's wait/signal callbacks.) */
+enum { LINK_SLICE = 1024 };
+struct LinkNode {
+    struct GBASIODriver d;        /* first member: the SIO callbacks get this pointer */
+    struct mTimingEvent ev;
+    struct mCore *core;
+    struct GBA *gba;
+    int id;                       /* SIO id: 0 parent, 1 child */
+    int is_main;
+    unsigned long slice;          /* boundaries passed */
+    int start;                    /* the parent asked for a transfer since the last boundary */
+    uint32_t hw;                  /* hardware frame of the last key update */
+    Ev *evs; size_t nev, evi; unsigned keys;
+    unsigned gc_base, gc_last;    /* this core's unwrapped game frame counter (as game_counter) */
+};
+static struct {
+    struct LinkNode n[2];         /* [0] main core, [1] peer */
+    int on, active;
+    unsigned long done_at, transfers;
+    uint16_t data[2];
+    unsigned long frame_addr;
+    FILE *log;                    /* --link-log FILE: one line per transfer */
+} g_link;
+
+static struct LinkNode *link_by_id(int id) { return g_link.n[0].id == id ? &g_link.n[0] : &g_link.n[1]; }
+static int link_both_multi(void) {
+    return g_link.n[0].gba->sio.mode == SIO_MULTI && g_link.n[1].gba->sio.mode == SIO_MULTI;
+}
+static unsigned link_counter(struct LinkNode *n) {
+    if (!g_link.frame_addr) return n->core->frameCounter(n->core);
+    unsigned c = n->core->busRead16(n->core, n->core->busRead32(n->core, g_link.frame_addr));
+    if (c < n->gc_last) n->gc_base += n->gc_last + 1 - c;
+    n->gc_last = c;
+    return n->gc_base + c;
+}
+static bool link_init(struct GBASIODriver *d) { (void)d; return true; }
+static void link_deinit(struct GBASIODriver *d) { (void)d; }
+static bool link_load(struct GBASIODriver *d) { (void)d; return true; }
+static bool link_unload(struct GBASIODriver *d) { (void)d; return true; }
+static uint16_t link_write(struct GBASIODriver *d, uint32_t address, uint16_t value) {
+    struct LinkNode *n = (struct LinkNode *)d;
+    if (address != REG_SIOCNT || n->gba->sio.mode != SIO_MULTI) return value;
+    uint16_t cur = n->gba->sio.siocnt;
+    if (getenv("LINK_DEBUG") && (value & 0x80))
+        fprintf(stderr, "link write id=%d slice=%lu siocnt %04x <- %04x multi=%d active=%d\n", n->id, n->slice, cur, value,
+                link_both_multi(), g_link.active);
+    value = (value & 0xFF83) | (cur & 0x7C);          /* SI, SD, id and error are the cable's */
+    if (n->id == 0 && (value & 0x80) && !(cur & 0x80)) {
+        if (link_both_multi() && !g_link.active) n->start = 1;
+        else value &= ~0x80;                          /* not ready: no transfer */
+    } else {
+        value = (value & ~0x80) | (cur & 0x80);       /* busy is read-only once set, and the child's always */
+    }
+    return value;
+}
+/* The cable at a boundary both cores have reached. */
+static void link_exchange(void) {
+    struct LinkNode *p = link_by_id(0), *c = link_by_id(1);
+    int multi = link_both_multi();
+    if (getenv("LINK_DEBUG")) {
+        static uint16_t last[2][3];
+        for (int i = 0; i < 2; i++) {
+            struct GBA *g = g_link.n[i].gba;
+            uint16_t now[3] = { g->sio.siocnt, g->sio.rcnt, (uint16_t)g->sio.mode };
+            if (memcmp(now, last[i], sizeof now)) {
+                fprintf(stderr, "link slice=%lu id=%d siocnt=%04x rcnt=%04x mode=%d send=%04x\n", p->slice, g_link.n[i].id,
+                        now[0], now[1], now[2], g->memory.io[REG_SIOMLT_SEND >> 1]);
+                memcpy(last[i], now, sizeof now);
+            }
+        }
+    }
+    for (int i = 0; i < 2; i++) {
+        struct GBASIO *s = &g_link.n[i].gba->sio;
+        if (s->mode != SIO_MULTI) continue;
+        s->siocnt = (s->siocnt & ~0x0C) | (g_link.n[i].id ? 0x04 : 0) | (multi ? 0x08 : 0);
+    }
+    if (!g_link.active && p->start) {
+        if (getenv("LINK_DEBUG")) fprintf(stderr, "link start slice=%lu p.siocnt=%04x c.siocnt=%04x multi=%d\n", p->slice, p->gba->sio.siocnt, c->gba->sio.siocnt, multi);
+        p->start = 0;
+        if (multi) {
+            g_link.active = 1;
+            g_link.data[0] = p->gba->memory.io[REG_SIOMLT_SEND >> 1];
+            g_link.data[1] = c->gba->memory.io[REG_SIOMLT_SEND >> 1];
+            int32_t cycles = GBASIOCyclesPerTransfer[p->gba->sio.siocnt & 3][1];
+            g_link.done_at = p->slice + (unsigned long)(cycles + LINK_SLICE - 1) / LINK_SLICE;
+            c->gba->sio.siocnt |= 0x80;
+        } else {
+            p->gba->sio.siocnt &= ~0x80;
+        }
+    }
+    if (g_link.active && p->slice >= g_link.done_at) {
+        g_link.active = 0;
+        g_link.transfers++;
+        if (g_link.log)
+            fprintf(g_link.log, "%lu slice=%lu send %04x %04x\n", g_link.transfers, p->slice, g_link.data[0], g_link.data[1]);
+        for (int i = 0; i < 2; i++) {
+            struct LinkNode *n = &g_link.n[i];
+            struct GBA *g = n->gba;
+            g->memory.io[REG_SIOMULTI0 >> 1] = g_link.data[0];
+            g->memory.io[(REG_SIOMULTI0 >> 1) + 1] = g_link.data[1];
+            g->memory.io[(REG_SIOMULTI0 >> 1) + 2] = 0xFFFF;
+            g->memory.io[(REG_SIOMULTI0 >> 1) + 3] = 0xFFFF;
+            g->sio.siocnt = (g->sio.siocnt & ~0xF0) | (n->id << 4);
+            if (g->sio.mode == SIO_MULTI && (g->sio.siocnt & 0x4000)) GBARaiseIRQ(g, GBA_IRQ_SIO, 0);
+        }
+    }
+}
+static void link_keys(struct LinkNode *n) {
+    uint32_t hw = n->core->frameCounter(n->core);
+    if (hw == n->hw) return;
+    n->hw = hw;
+    unsigned when = link_counter(n);
+    while (n->evi < n->nev && n->evs[n->evi].frame <= when) n->keys = n->evs[n->evi++].keyinput;
+    n->core->setKeys(n->core, ~n->keys & 0x3FF);
+}
+static void link_slice(struct mTiming *timing, void *ctx, uint32_t late) {
+    struct LinkNode *n = ctx;
+    n->slice++;
+    mTimingSchedule(timing, &n->ev, late < LINK_SLICE ? LINK_SLICE - late : 1);
+    link_keys(n);
+    if (!n->is_main) return;
+    struct LinkNode *peer = &g_link.n[1];
+    while (peer->slice < n->slice) peer->core->runLoop(peer->core);
+    link_exchange();
+}
+static void link_attach(struct LinkNode *n, struct mCore *core, int id, int is_main) {
+    n->core = core;
+    n->gba = core->board;
+    n->id = id;
+    n->is_main = is_main;
+    n->keys = 0x3FF;
+    n->hw = ~0u;
+    n->d.init = link_init; n->d.deinit = link_deinit; n->d.load = link_load; n->d.unload = link_unload;
+    n->d.writeRegister = link_write;
+    struct GBASIO *s = &n->gba->sio;
+    GBASIOSetDriver(s, &n->d, SIO_MULTI);
+    if (s->mode != SIO_MULTI && s->activeDriver == &n->d) s->activeDriver = NULL;   /* SetDriver activates it on a NULL match */
+    s->siocnt &= ~0x80;   /* a transfer in flight in a loaded state ended with the other machine's run */
+    n->ev.context = n;
+    n->ev.name = "mgba_run link slice";
+    n->ev.callback = link_slice;
+    n->ev.priority = 0x80;
+    mTimingSchedule(&n->gba->timing, &n->ev, LINK_SLICE);
+}
+static Ev *load_trace(const char *path, size_t *count) {
+    Ev *evs = NULL;
+    size_t nev = 0, cap = 0;
+    FILE *f = fopen(path, "r");
+    char line[128];
+    if (!f) { fprintf(stderr, "cannot read %s\n", path); exit(2); }
+    while (fgets(line, sizeof line, f)) {
+        unsigned fr, k;
+        if (line[0] == '#' || sscanf(line, "%u,0x%x", &fr, &k) != 2) continue;
+        if (nev == cap) evs = realloc(evs, (cap = cap ? cap * 2 : 256) * sizeof *evs);
+        evs[nev++] = (Ev){ fr, k };
+    }
+    fclose(f);
+    *count = nev;
+    return evs;
+}
+static void write_ppm(const char *path, const color_t *fb, unsigned w, unsigned h) {
+    FILE *o = fopen(path, "wb");
+    if (!o) { perror(path); return; }
+    fprintf(o, "P6 %u %u 255\n", w, h);
+    for (size_t i = 0; i < (size_t)w * h; i++) {
+        color_t c = fb[i];
+#ifdef COLOR_16_BIT
+        unsigned r = (c & 0x1F) << 3, g = ((c >> 5) & 0x3F) << 2, b = ((c >> 11) & 0x1F) << 3;
+#else
+        unsigned r = c & 0xFF, g = (c >> 8) & 0xFF, b = (c >> 16) & 0xFF;
+#endif
+        fputc(r, o); fputc(g, o); fputc(b, o);
+    }
+    fclose(o);
+}
+static int load_state_file(struct mCore *core, const char *path) {
+    size_t n = core->stateSize(core);
+    void *buf = malloc(n);
+    FILE *f = fopen(path, "rb");
+    int ok = f && fread(buf, 1, n, f) == n && core->loadState(core, buf);
+    if (f) fclose(f);
+    free(buf);
+    return ok;
+}
+static int save_state_file(struct mCore *core, const char *path) {
+    size_t n = core->stateSize(core);
+    void *buf = calloc(1, n);
+    FILE *f = fopen(path, "wb");
+    int ok = f && core->saveState(core, buf) && fwrite(buf, 1, n, f) == n;
+    if (f) fclose(f);
+    free(buf);
+    return ok;
+}
+
 int main(int argc, char **argv) {
     const char *rom = NULL, *input = NULL, *shots = NULL, *bios = NULL, *dump = NULL;
+    /* --link-*: see the block above main */
+    const char *link_save = NULL, *link_state = NULL, *link_input = NULL, *link_save_state = NULL, *link_dump_save = NULL;
+    unsigned long link_resume = 0;
+    int link_id = -1;
+    struct mCore *peer = NULL;
+    color_t *peer_fb = NULL;
+    void *peer_save_data = NULL;
     unsigned frames = 600, every = 0, bios_intro = 0;
     unsigned long marker = 0, guest = 0, game_frame_addr = 0, until_game_frame = 0;
     unsigned long stall_frames = 3600;   /* with --until-game-frame: stop after a minute without a game frame */
@@ -808,6 +1034,14 @@ int main(int argc, char **argv) {
             fclose(f);
             entry_ready = 1;
         }
+        else if (!strcmp(argv[i], "--link-id")) link_id = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--link-save")) link_save = argv[++i];
+        else if (!strcmp(argv[i], "--link-state")) link_state = argv[++i];
+        else if (!strcmp(argv[i], "--link-resume")) link_resume = strtoul(argv[++i], 0, 0);
+        else if (!strcmp(argv[i], "--link-input")) link_input = argv[++i];
+        else if (!strcmp(argv[i], "--link-save-state")) link_save_state = argv[++i];
+        else if (!strcmp(argv[i], "--link-dump-save")) link_dump_save = argv[++i];
+        else if (!strcmp(argv[i], "--link-log")) g_link.log = fopen(argv[++i], "w");
         else if (!strcmp(argv[i], "--load-state")) load_state = argv[++i];
         else if (!strcmp(argv[i], "--save")) save_file = argv[++i];
         else if (!strcmp(argv[i], "--call-snaps")) { call_dir = argv[++i]; call_steps = strtoul(argv[++i], 0, 0); }
@@ -1111,6 +1345,55 @@ int main(int argc, char **argv) {
         if (f) fclose(f);
     }
 
+    if (link_id >= 0) {   /* --link: the peer core, then the cable on both */
+        peer = mCoreFind(rom);
+        if (!peer || !peer->init(peer)) {
+            fprintf(stderr, "cannot create the link peer\n");
+            return 1;
+        }
+        mCoreInitConfig(peer, NULL);
+        mCoreConfigLoadDefaults(&peer->config, &opts);
+        mCoreLoadConfig(peer);
+        peer_fb = calloc((size_t)w * h, sizeof(color_t));
+        peer->setVideoBuffer(peer, peer_fb, w);
+        if (!mCoreLoadFile(peer, rom)) {
+            fprintf(stderr, "cannot load %s\n", rom);
+            return 1;
+        }
+        if (link_save) {
+            FILE *f = fopen(link_save, "rb");
+            if (!f) { fprintf(stderr, "cannot read %s\n", link_save); return 1; }
+            fseek(f, 0, SEEK_END);
+            size_t n = (size_t)ftell(f);
+            fseek(f, 0, SEEK_SET);
+            peer_save_data = malloc(n);
+            if (fread(peer_save_data, 1, n, f) != n) { fprintf(stderr, "cannot read %s\n", link_save); return 1; }
+            fclose(f);
+            peer->loadSave(peer, VFileMemChunk(peer_save_data, n));
+        }
+        if (bios) {
+            struct VFile *vf = VFileOpen(bios, O_RDONLY);
+            if (vf) peer->loadBIOS(peer, vf, 0);
+        }
+        peer->reset(peer);
+        if (link_state && !load_state_file(peer, link_state)) {
+            fprintf(stderr, "cannot load state %s\n", link_state);
+            return 1;
+        }
+        g_link.frame_addr = game_frame_addr;
+        link_attach(&g_link.n[0], core, link_id, 1);
+        link_attach(&g_link.n[1], peer, !link_id, 0);
+        g_link.n[0].evs = evs; g_link.n[0].nev = nev;
+        g_link.n[0].gc_base = gc_base; g_link.n[0].gc_last = gc_last;
+        if (link_input) g_link.n[1].evs = load_trace(link_input, &g_link.n[1].nev);
+        if (link_resume && game_frame_addr) {
+            struct LinkNode *pn = &g_link.n[1];
+            pn->gc_last = peer->busRead16(peer, peer->busRead32(peer, game_frame_addr));
+            pn->gc_base = (unsigned)link_resume - pn->gc_last;
+        }
+        g_link.on = 1;
+    }
+
     unsigned keyinput = 0x3FF;
     unsigned stall_game = ~0u, stall_since = 0;
     /* Mid-frame trigger for --dump-mem-at-when / --handoff: the frame in
@@ -1317,7 +1600,7 @@ int main(int argc, char **argv) {
             }
         }
         if (resumed) when--;    /* the rest of frame G-1: keys and pokes as in the cold run */
-        core->setKeys(core, ~keyinput & 0x3FF);
+        if (!g_link.on) core->setKeys(core, ~keyinput & 0x3FF);   /* linked: link_keys sets both cores' keys */
         if (prof_steps && fr == prof_from) {
             /* Cycle profile: attribute every instruction's cycles (wait
              * states included) to its PC; aggregated per halfword. */
@@ -1611,18 +1894,11 @@ int main(int argc, char **argv) {
         if (shots && ((every && (fr + 1) % every == 0) || fr + 1 == frames)) {
             char path[512];
             snprintf(path, sizeof path, "%s/frame_%06u.ppm", shots, fr + 1);
-            FILE *o = fopen(path, "wb");
-            fprintf(o, "P6 %u %u 255\n", w, h);
-            for (size_t i = 0; i < (size_t)w * h; i++) {
-                color_t c = fb[i];
-#ifdef COLOR_16_BIT
-                unsigned r = (c & 0x1F) << 3, g = ((c >> 5) & 0x3F) << 2, b = ((c >> 11) & 0x1F) << 3;
-#else
-                unsigned r = c & 0xFF, g = (c >> 8) & 0xFF, b = (c >> 16) & 0xFF;
-#endif
-                fputc(r, o); fputc(g, o); fputc(b, o);
+            write_ppm(path, fb, w, h);
+            if (peer) {
+                snprintf(path, sizeof path, "%s/frame_%06u.peer.ppm", shots, fr + 1);
+                write_ppm(path, peer_fb, w, h);
             }
-            fclose(o);
         }
     }
 done:
@@ -1694,6 +1970,23 @@ done:
         if (o) fclose(o);
     }
     free(save_data);
+    if (peer) {
+        if (link_save_state && !save_state_file(peer, link_save_state))
+            fprintf(stderr, "cannot save state %s\n", link_save_state);
+        if (link_dump_save) {
+            FILE *o = fopen(link_dump_save, "wb");
+            for (unsigned a = 0; o && a < 0x8000; a++)
+                fputc(peer->busRead8(peer, 0x0E000000 + a), o);
+            if (o) fclose(o);
+        }
+        if (final_digest)
+            print_digest(peer, "final-peer", game_frame_addr ? link_counter(&g_link.n[1]) : 0, frames);
+        printf("link: %lu transfers, %lu slices\n", g_link.transfers, g_link.n[0].slice);
+        if (g_link.log) fclose(g_link.log);
+        peer->deinit(peer);
+        free(peer_fb);
+        free(peer_save_data);
+    }
     if (g_illegal)
         fprintf(stderr, "%lu illegal opcodes executed in all\n", g_illegal);
     printf("ran %u frames\n", frames);
