@@ -1183,6 +1183,8 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
     s, w, ladder = (0, 0, a.models) if PLAN_ONLY else wait_quota(a)
     global LADDER
     a.ladder = LADDER = ladder
+    if getattr(a, "schedule", False):
+        schedule(a)
     p: dict[str, Any] = {"N": st["next_batch"], "quota_before": f"{s}% / {w}%", "ladder": ladder, "names": [], "retype_n": 0, "new_n": 0,
                          "convert_retype": [], "convert_new": [], "convert_idiomatic": [], "parts": []}
     if a.names or a.names_file:
@@ -1392,6 +1394,33 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
     p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS | PTRS and rfile(n).exists() and not res(n).get("retype"))
     p["desc"] = "; ".join(p["parts"]) or "nothing picked"
     return p
+
+
+def schedule(a: Any) -> None:
+    """--schedule (tools/scheduler.py): the model tokens that --new, --retype and --idiomatic would spend go to the
+    tasks with the most C levels per token instead of those fixed counts. The counts are set for this batch from the
+    plan (the flags stay the budget), the idiomatic parts are named (no part a hard blocker holds is sent to a model),
+    and an earlier failure the plan retries (its code changed since, nothing hard blocks it now) has its result set
+    aside as result.retry-<time>.json so the rewrite runs again."""
+    import scheduler
+    if not hasattr(a, "sched_base"):
+        a.sched_base = (a.new, a.retype, a.idiomatic)
+    new, retype, idiomatic = a.sched_base
+    sp = scheduler.batch_plan(new, retype, idiomatic, a.max_bytes, a.order)
+    for n in ([] if PLAN_ONLY else sp["retry"]):
+        f = OUT / "_idiomatic" / n / "result.json"
+        if f.exists():
+            f.rename(f.with_name(f"result.retry-{time.strftime('%Y%m%d-%H%M%S')}.json"))
+    names = scheduler.SCHED / "idiomatic.names"
+    names.write_text("".join(f"{n}\n" for n in sp["idiomatic"]))
+    # new conversions and retypes rank above every idiomatic rewrite (more C levels per token), so the plan gives them
+    # their whole pools: --new and --retype keep their counts (and --new still fills from retry_on_codex when the open
+    # pool is short); the plan decides which idiomatic parts get the rest and how many
+    a.idiomatic = len(sp["idiomatic"])
+    a.idiomatic_names = str(names) if sp["idiomatic"] else None
+    say(f"schedule: budget {sp['budget'] / 1e6:.2f}M tokens -> new {sp['new']} open, retype {sp['retype']}, idiomatic "
+        f"{len(sp['idiomatic'])} ({len(sp['retry'])} retries, kinds {sp['kinds']}); pools {sp['pools']}; idiomatic skipped {sp['skipped']}; "
+        f"predicted {sp['predicted_levels']:.0f} C levels")
 
 
 def retry_on_codex(a: Any, want: int, taken: set[str]) -> list[tuple[str, str]]:

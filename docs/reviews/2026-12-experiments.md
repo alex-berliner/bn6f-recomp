@@ -21,6 +21,26 @@ function that becomes typed adds about 0.0024%.
 | 2026-12-20 | Dead code reaches level 3 by its interface (user rule, 05879cf7c); `tools/dead_interface.py` types 1,150 of 1,158 dead lifted-only units over their kept lifted body | f552053a0 | suite dead-0-804: 123 of 123; 8 skipped (6 multi-entry, 2 stack arguments) | +4.21 (C +8.42) | 0 model tokens; one Claude subagent (0.26M) | kept |
 | 2026-12-20 | Two-GBA link sessions: `mgba_run --link` runs a second core in lockstep over SIO multiplayer mode; 9 sessions in tools/traces/links.tsv (NetBattle practice, counted, triple, random and two-sided fights, chip and folder trade, library and record compare), maps and captured calls through `tools/verify/link_session.py` | cd135838c, 58f7745e0, 39489bc55, 2f7ac577a, this commit | link functions entered 142 of 391 (wireless reclassed out); 318 functions only the sessions run, 273 with captured calls; `--new` pool 134 (`python3 tools/claude_convert.py pick --max-bytes 400 \| wc -l`); the sessions found 2 port bugs: sio_linkStateUpdate (2f7ac577a) and battle_exchangeLinkPackets_801FF18 r2 (`link_session.py check link_trade ROM`; difftest -G on the sessions' calls) | none until the loop converts the pool (about +0.0024 per function made typed) | 0 model tokens (agent context only) | kept |
 | 2026-12-20 | OpenCode Go rung for new conversions: the same 20 pool functions on opencode:kimi-k3.1-pro, glm-5.4 and deepseek-v4-pro (`build-claude-convert/_pilot-opencode`, stats.py) | 7c31170df | kimi 19/20 (15 in round 1, 125 s, $0.092 list per pass); deepseek 13/15 ($0.060); glm 15/17 ($0.107, slow through the pacer); 4 glm and deepseek calls hit the 5-hour limit. Codex astra:low over the last 3 days: 171/230 (74%), 15 s per function | none yet (the converted functions were a trial, not installed); capacity about 200 to 250 conversions a month | OpenCode Go: 5-hour 100%, weekly 44%, monthly 4% to 26% (list cost 4.29 USD recorded) | dropped (user, 2026-12-20: "disable opencode go"): the loop never ran it; `OPENCODE_ENABLED = False` in tools/models.py |
+| 2026-12-20 | Scheduler (`tools/scheduler.py`, `batch --schedule`): idiomatic parts whose base pointer a model cannot type are not sent; the rest go first by their measured install rate; failed parts are retried when their code changes | see git log | offline on the last 24 h of idiomatic rewrites: 230 of 369 attempts would be sent, 105 of the 111 installs kept, 7.24M of 13.37M tokens (14.5 levels per M against 8.3); `python3 tools/scheduler.py costs` | same levels, 6.1M fewer tokens a day (whole loop 35.8 -> 47.4 C levels per M, about 0.044 -> 0.058 north-star points per M) | 0 model tokens (offline) | live window below |
+
+## Why idiomatic rewrites fail (2026-12-20)
+
+`python3 tools/scheduler.py split --hours 36` sorts the 589 failed rewrites of the last 36 h by the worst
+LD/ST base in their current code. `python3 tools/scheduler.py costs` gives the install rate of each kind over
+48 h, judged on the code each prompt showed.
+
+| worst blocker | failed parts (36 h) | install rate (48 h) | who clears it |
+|---|---|---|---|
+| (a) unknown base type: `param` (a `u32` parameter) | 188 | 23% | tools/struct_sig.py, no model |
+| (a) unknown base type: `unknown` | 122 | 14% | symbol work |
+| (a) unknown base type: `table` (untyped data label) | 108 | 6% | tools/data_types.py |
+| (a) unknown base type: `slot` (generic `u32` slot) | 15 | 0% | type the slot |
+| (b) known type, no member at the offset: `nomember` | 30 | 11% | name the member |
+| (b) offset names a struct with no C type: `nostruct` | 11 | 8% | tools/abi/gen_structs.py |
+| (c) model-fixable: `ok` | 52 | 62% | the model |
+| (c) model-fixable: no LD/ST left (other criteria) | 63 | 74% | the model |
+
+So (a) is 433, (b) 41, (c) 115 of 589. Only (c) is worth a model call.
 
 ## Next levers, ranked by expected gain per token
 

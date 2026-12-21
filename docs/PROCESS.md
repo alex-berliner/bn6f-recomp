@@ -1172,6 +1172,35 @@ narrow (most of the "as the original" noise disappears), run cheap models for
 volume, escalate failures to stronger models, and keep Claude for subsystem
 design, hard cases and review.
 
+### The scheduler (tools/scheduler.py)
+
+The scheduler decides how a batch spends its model tokens. It makes no model calls.
+
+- Blockers: for every LD/ST in a typed part it asks what the base pointer is. The kinds are
+  `ok` (a typed pointer with a member at the offset; a model can fix it), `param` (a `u32` parameter;
+  tools/struct_sig.py can fix it), `ptrfield` (a `u32` pointer field; tools/ptr_pass.py), `table`
+  (an untyped data label), `slot` (a generic `u32` slot such as `AIAttackVars.ScratchVar`),
+  `nomember` (a known struct with no member at the offset), `nostruct` (an `o<Struct>_<Field>`
+  offset with no C struct) and `unknown`.
+- Rates: each kind's install rate is measured on the idiomatic rewrites of the last 48 h, judged on
+  the code the prompt showed. A kind below 20% is never sent to a model.
+- Plan: the tokens that `--new`, `--retype` and `--idiomatic` would spend go to the tasks with the
+  most C levels per token. New conversions and retypes rank first and keep their counts. The rest of
+  the budget goes to idiomatic parts, the highest-rate kinds first.
+- Retries: a failed rewrite records its blockers in `blockers.json` beside its result. It is tried
+  again once its code has changed and no blocked kind is left.
+
+Run it:
+
+```
+python3 tools/scheduler.py costs                 # tokens per attempt, install rate per blocker kind
+python3 tools/scheduler.py plan                  # what the next scheduled batch would take
+python3 tools/scheduler.py why NAME              # one part's blockers
+python3 tools/scheduler.py split --hours 36      # failed rewrites by worst blocker
+python3 tools/scheduler.py held                  # what holds lifted-only units and typed parts
+python3 tools/claude_convert.py batch --schedule ...   # the loop with the scheduler (opt-in)
+```
+
 ## 5. Readable code so far
 
 Counted, not listed: `tools/project_stats.py` prints readable functions split into thin adapters over

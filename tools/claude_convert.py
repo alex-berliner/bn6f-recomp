@@ -1410,6 +1410,10 @@ def main() -> None:
     p.add_argument("--idiomatic-names", help="FILE of part names (one per line, in order): the first --idiomatic N of them that are not "
                    "rewritten yet are rewritten instead of the picked ones (prompts get build-claude-convert/_idiomatic/hints.tsv)")
     p.add_argument("--new", type=int, default=0, help="convert this many executed lifted-only functions")
+    p.add_argument("--schedule", action="store_true", help="tools/scheduler.py: --new and --retype keep their counts; the "
+                   "idiomatic parts are chosen by the plan (no part whose LD/ST base is of a kind installing below 20%% is "
+                   "sent to a model; the rest go by their kind's measured rate; a failed rewrite whose code changed is "
+                   "tried again), as many as the token budget of the three counts leaves")
     p.add_argument("--unwrap", type=int, default=0, help="make this many parts call their typed callees directly (tools/unwrap.py; no model)")
     p.add_argument("--structs", type=int, default=0, help="rewrite this many typed parts from LD/ST and named offsets to struct access "
                    "(tools/struct_pass.py; no model; each part passes farm.py's test first)")
