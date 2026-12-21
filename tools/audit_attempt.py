@@ -80,7 +80,8 @@ def transcript(name: str, directory: Path, result: dict, current: str) -> str:
         out.append(f"| {i} | {a['model']} | {a['round']} | {a['input']} | {a['cache_write']} | {a['cache_read']} | {a['output']} | "
                    f"${a.get('cost_usd') or 0:.4f} | {a['seconds']} | {a['passed']} | {a['failure'] or '-'} |")
     out += ["", "## The part before the rewrite (as installed now)", "", fence(current, "c"), "",
-            "## System prompt (farm.SYSTEM, the same for every call)", "", fence(farm.SYSTEM), "",
+            "## System prompt (claude_convert.system_prompt(), the same for every call of this mode)", "",
+            fence(cc.system_prompt()), "",
             "## First prompt (sent as the user message of round 1)", "", fence(first), ""]
     for i, (a, call) in enumerate(zip(result["attempts"], CALLS), 1):
         m, n = a["model"], a["round"]

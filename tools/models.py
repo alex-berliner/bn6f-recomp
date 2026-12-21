@@ -97,21 +97,56 @@ def ladder(spec: str | tuple[str, ...] | list[str]) -> tuple[str, ...]:
     return tuple(str(parse(r)) for r in items if r.strip())
 
 
-def ask(rung: str, system: str, prompt: str, timeout: int = 900) -> Reply:
+def ask(rung: str, system: str, prompt: str | list[str], timeout: int = 900) -> Reply:
+    """PROMPT is one text, or a list of blocks sent in order (Claude: separate content blocks of one user message, so
+    a later call that repeats the first blocks reads them from the prompt cache; the others join them)."""
     r = parse(rung)
+    if r.backend != "claude" and not isinstance(prompt, str):
+        prompt = "\n\n".join(prompt)
     return {"codex": ask_codex, "opencode": ask_opencode}.get(r.backend, ask_claude)(r, system, prompt, timeout)
 
 
-def ask_claude(r: Rung, system: str, prompt: str, timeout: int) -> Reply:
+# Claude Code's effort level per Claude model (`claude -p --effort`); a model not listed runs at the CLI's default.
+# haiku medium (2026-12-21 pilot, docs/reviews/2026-12-experiments.md): the same passes on 12 conversions as the
+# default with about a quarter fewer tokens per pass (low lost 2 of 10). CLAUDE_EFFORT_<MODEL>=level overrides.
+CLAUDE_EFFORT: dict[str, str] = {"haiku": "medium"}
+CLAUDE_EFFORT.update({m: os.environ[f"CLAUDE_EFFORT_{m.upper()}"] for m in CLAUDE_MODELS
+                      if os.environ.get(f"CLAUDE_EFFORT_{m.upper()}")})
+
+
+def ask_claude(r: Rung, system: str, prompt: str | list[str], timeout: int) -> Reply:
+    """The system prompt is cached by the CLI (identical text across calls is read back at a tenth of the price);
+    a list PROMPT goes in as stream-json content blocks, so a repeated leading block is a cache read too."""
     cmd = [CLAUDE, "-p", "--model", r.model, "--tools", "", "--disable-slash-commands", "--no-session-persistence",
-           "--setting-sources", "", "--system-prompt", system, "--output-format", "json"]
+           "--setting-sources", "", "--system-prompt", system]
+    if r.model in CLAUDE_EFFORT:
+        cmd += ["--effort", CLAUDE_EFFORT[r.model]]
+    if isinstance(prompt, str):
+        cmd += ["--output-format", "json"]
+        stdin = prompt
+    else:
+        cmd += ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
+        stdin = json.dumps({"type": "user", "message": {"role": "user", "content": [
+            {"type": "text", "text": b} for b in prompt if b]}}) + "\n"
     started = time.monotonic()
     with tempfile.TemporaryDirectory() as cwd:   # outside the repo: no project instructions are read
-        run = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=timeout)
+        run = subprocess.run(cmd, input=stdin, capture_output=True, text=True, cwd=cwd, timeout=timeout)
     seconds = round(time.monotonic() - started, 1)
+    data = None
     try:
-        data = json.loads(run.stdout)
+        if isinstance(prompt, str):
+            data = json.loads(run.stdout)
+        else:
+            for line in run.stdout.splitlines():
+                try:
+                    e = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if e.get("type") == "result":
+                    data = e
     except json.JSONDecodeError:
+        pass
+    if data is None:
         raise RuntimeError(f"claude -p gave no JSON (exit {run.returncode}): {(run.stderr or run.stdout)[:300]}")
     if data.get("is_error"):
         raise RuntimeError(f"claude -p error: {str(data.get('result'))[:300]}")

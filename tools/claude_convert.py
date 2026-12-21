@@ -279,7 +279,7 @@ def idiomatic_candidates(source: str | None = None, prefix: str | None = None, m
 Reply = backends.Reply
 
 
-def ask(model: str, system: str, prompt: str) -> Reply:
+def ask(model: str, system: str, prompt: str | list[str]) -> Reply:
     """One text reply from the rung MODEL (tools/models.py: `claude -p` or `codex exec`, no tools, no settings, no
     session kept); the usage of the call (input, cache writes and reads, output tokens, cost) comes with it."""
     return backends.ask(model, system, prompt, CALL_TIMEOUT)
@@ -626,9 +626,11 @@ def idiomatic_prompt(name: str) -> str:
         offsets += ("An object's sprite block (struct ObjectSprite) is `object_sprite(header)` and its offset "
                     "`object_sprite_offset(header)` (cport/include/game.h; header is an ObjectHeader *): use these, "
                     "not `(ObjectSprite *)((u8 *)object + offset)` or `object + (TypeAndSpriteOffset & 0xF0)`.\n")
-    return farm.CONVENTIONS + IDIOMATIC_TASK.format(
-        name=name, addr=address, contract=contract, callees=farm.callees_section(name, lifted), part=body,
-        about=about, reasons="\n".join(f"- {r}" for r in reasons[:30]), offsets=offsets) + unwrap_hints(name)
+    fields = dict(name=name, addr=address, contract=contract, callees=farm.callees_section(name, lifted), part=body,
+                  about=about, reasons="\n".join(f"- {r}" for r in reasons[:30]), offsets=offsets)
+    if CACHED_LAYOUT:   # the conventions and the rules are in the system prompt (system_prompt())
+        return IDIOM_HEAD.format(**fields) + IDIOM_TAIL.format(**fields) + unwrap_hints(name)
+    return farm.CONVENTIONS + IDIOMATIC_TASK.format(**fields) + unwrap_hints(name)
 
 
 HINTS_FILE = OUT / "_idiomatic" / "hints.tsv"   # NAME<TAB>text, written by `tools/unwrap.py stats --list FILE`
@@ -672,12 +674,41 @@ def _first_prompt(name: str) -> str:
         raise LookupError(f"{name}: no lifted C or assembly")
     contract = farm.contract_of(lifted)
     text = "\n".join(f"  {k}: {' '.join(v) or '-'}" for k, v in contract.items())
-    return farm.TEMPLATE.format(conventions=farm.CONVENTIONS + TOOLKIT_NOTE, name=name, addr=address, contract=text, asm=asm,
-                                lifted=lifted, callees=farm.callees_section(name, lifted))
+    return farm.TEMPLATE.format(conventions="" if CACHED_LAYOUT else farm.CONVENTIONS + TOOLKIT_NOTE, name=name,
+                                addr=address, contract=text, asm=asm, lifted=lifted, callees=farm.callees_section(name, lifted))
 
 
 def repair_prompt(first: str, report: str, code: str) -> str:
-    return first + "\n\n" + farm.REPAIR.format(failure=report[:3000], code=code, whose="your last attempt", history="")
+    return first + "\n\n" + "".join(repair_blocks(first, report, code)[1:])
+
+
+def repair_blocks(first: str, report: str, code: str) -> list[str]:
+    """The repair round as prompt blocks: the first prompt unchanged (a cache read of round 1's prompt), then the
+    failure and the code."""
+    return [first, farm.REPAIR.format(failure=report[:3000], code=code, whose="your last attempt", history="")]
+
+
+# Prompt layout for the prompt cache (2026-12-21): every call of one kind sends the same system prompt (farm.SYSTEM,
+# the conventions and, for idiomatic rewrites, the rules), which `claude -p` caches; the function's own text follows
+# in the user message. Before, the conventions and rules were inside each user message, so nothing was shared
+# (haiku read 5% of its prompts from the cache). CC_PROMPT_LAYOUT=v1 restores the old layout.
+CACHED_LAYOUT = os.environ.get("CC_PROMPT_LAYOUT", "v2") != "v1"
+_RULES_AT = IDIOMATIC_TASK.index("\n\nRules:\n")
+_OFFSETS_AT = IDIOMATIC_TASK.index("{offsets}")
+IDIOM_HEAD = IDIOMATIC_TASK[:_RULES_AT] + "\n\nThe rules for this rewrite are the numbered rules in the system prompt.\n"
+IDIOM_RULES = (IDIOMATIC_TASK[_RULES_AT + 2:_OFFSETS_AT]
+               .replace("`Next {name}(void)`", "`Next NAME(void)` (NAME: the function being rewritten)")
+               .format())
+IDIOM_TAIL = IDIOMATIC_TASK[_OFFSETS_AT:]
+
+
+def system_prompt() -> str:
+    """The system prompt of every call of the current mode (byte-identical across calls, so the CLI caches it)."""
+    if not CACHED_LAYOUT:
+        return farm.SYSTEM
+    if IDIOMATIC:
+        return f"{farm.SYSTEM}\n\n{farm.CONVENTIONS}\n## Rules for an idiomatic rewrite\n{IDIOM_RULES}"
+    return f"{farm.SYSTEM}\n\n{farm.CONVENTIONS}{TOOLKIT_NOTE}"
 
 
 def check(name: str, code: str) -> tuple[bool, str]:
@@ -767,9 +798,9 @@ def convert(name: str, models: tuple[str, ...]) -> dict[str, Any]:
     for model in models:
         code, report = "", ""
         for number in (1, 2):
-            prompt = first if number == 1 else repair_prompt(first, report, code)
+            prompt = [first] if number == 1 else repair_blocks(first, report, code)
             try:
-                reply = ask(model, farm.SYSTEM, prompt)
+                reply = ask(model, system_prompt(), prompt if CACHED_LAYOUT else "\n\n".join(prompt))
             except backends.RungOut:
                 if model == models[-1]:
                     raise
