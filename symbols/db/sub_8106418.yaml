@@ -3,13 +3,28 @@ address: '0x08106418'
 kind: function
 previous_names: []
 status: probable
-summary: 'Falzar picker: GetPositiveSignedRNG % count (svc 6) over the candidates.'
+summary: 'Proposed name: ai_pickRandomFalzarTargetPanel_8106418. Falzar picker: GetPositiveSignedRNG %
+  count (svc 6) over the candidates.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_8106418:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG / svc 6 at body lines 25-27
+- method: caller-analysis
+  date: '2026-12-20'
+  detail: The Falzar attack launcher refers to this function to select random target panels.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106418|ai_pickRandomFalzarTargetPanel_8106418'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-20'
+  detail: It collects filtered panels from three alliance columns while ignoring the current row. It takes
+    the random value modulo the candidate count and unpacks the selected coordinates.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
