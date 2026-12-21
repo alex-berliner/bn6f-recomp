@@ -50893,9 +50893,8 @@ static u32 call_tiered_attack(u32 handler, u32 object, u32 boost,
     return R5;
 }
 
-static u32 tiered_attack_step(u32 object_addr, u32 attack_addr, u32 result) {
+static u32 tiered_attack_step(u32 object_addr, AIAttackVars *attack, u32 result) {
     BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attack = G(AIAttackVars, attack_addr);
     if (attack->AttackElement == 0) {
         /* Start the windup and create the temporary attack object. */
         call_object_setAnimation_ai_tieredAttackStep(6, (u32)(uintptr_t)object);
@@ -50937,8 +50936,8 @@ static u32 tiered_attack_step(u32 object_addr, u32 attack_addr, u32 result) {
         u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X) + (direction * 4u << 16);
         u32 y = LD32((u32)(uintptr_t)object + oBattleObject_Y);
         u32 z = LD32((u32)(uintptr_t)object + oBattleObject_Z) + (48u << 16);
-        u32 boost2 = LD32(attack_addr + oAIAttackVars_AttackBoost2);
-        u32 damage = LD32(attack_addr + oAIAttackVars_Damage);
+        u32 boost2 = LD32((u32)(uintptr_t)attack + oAIAttackVars_AttackBoost2);
+        u32 damage = LD32((u32)(uintptr_t)attack + oAIAttackVars_Damage);
         u32 boost = attack->AttackBoost;
 
         object = G(BattleObject, call_tiered_attack(handler, (u32)(uintptr_t)object, boost, x, y, z,
@@ -50953,14 +50952,14 @@ static u32 tiered_attack_step(u32 object_addr, u32 attack_addr, u32 result) {
     u32 timer = (u32)attack->StepTimer + 1;
     attack->StepTimer = timer;
     if (timer >= 21)
-        ST16(attack_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
+        ST16((u32)(uintptr_t)attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
 
     return result;
 }
 
 Next ai_tieredAttackStep(void) {
     u32 saved4 = R4, saved6 = R6, saved7 = R7, saved8 = R8;
-    R1 = tiered_attack_step(R5, R7, R1);
+    R1 = tiered_attack_step(R5, G(AIAttackVars, R7), R1);
     R4 = saved4;
     R6 = saved6;
     R7 = saved7;
