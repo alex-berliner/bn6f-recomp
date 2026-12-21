@@ -30794,7 +30794,7 @@ enum { STATE_STEP_FORWARD_DONE = 8 };
  * Once the returned X reaches STEP_FORWARD_END_X, mark the object finished.
  * Returns the object, which the call leaves unchanged. */
 static BattleObject *battle_stepForwardAnimWait(BattleObject *sprite) {
-    u32 newX = call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(STEP_FORWARD_POSE, 0, G(BattleObject, (u32)sprite));
+    u32 newX = call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(STEP_FORWARD_POSE, 0, G(BattleObject, sprite));
     if ((s32)newX < STEP_FORWARD_END_X)
         return sprite;
     sprite->CurState = STATE_STEP_FORWARD_DONE;

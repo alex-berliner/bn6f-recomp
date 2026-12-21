@@ -3771,7 +3771,7 @@ Next getSpawnTablePos(void) {
  * dirty (0xFF). Passing a null object pointer leaves the anim value
  * untouched -- the original falls straight through and returns r1 as-is. */
 u32 battle_set_object_anim(BattleObject *object, u32 anim) {
-    if ((u32)(uintptr_t)object == 0)
+    if (object == 0)
         return anim;
     object->CurAnim = anim;
     object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
@@ -32745,7 +32745,7 @@ static AnimPhaseResult set_anim_and_advance_phase(BattleObject *object, u32 r1) 
     AnimPhaseResult result;
 
     if (object->PhaseInitialized == 0) {
-        u32 anim = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4));
+        u32 anim = LD32((uintptr_t)object + (oBattleObject_ExtraVars + 4));
 
         r1 = call_battle_setObjectAnim(anim, 0);
         object->Timer = ANIM_PHASE_FRAMES;
