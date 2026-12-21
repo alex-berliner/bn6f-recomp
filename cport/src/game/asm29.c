@@ -3194,7 +3194,7 @@ u32 battle_ai_checkBeastOutTrigger(u32 obj) {
         return 0;
 
     u32 triggerValue = call_checkCoordinateTrigger_8031a7a_battle_ai_checkBeastOutTrigger_80A5C74(
-        (u32)(uintptr_t)&ai->AiDifficultyTier).triggerValue;
+        (uintptr_t)&ai->AiDifficultyTier).triggerValue;
     if (interaction != triggerValue)
         return 0;
 
@@ -5387,9 +5387,9 @@ static inline call_ow_setAnimFromDirTable_result call_ow_setAnimFromDirTable(u32
     return (call_ow_setAnimFromDirTable_result){ R5 };
 }
 
-u32 select_ai_ptr_from_table(u32 battle_obj);
+u32 select_ai_ptr_from_table(AIData *battle_obj);
 /* generated wrapper: battle_ai_selectAIPtrFromTable_80A7590 calls its typed function select_ai_ptr_from_table directly (C values, no guest registers) */
-static inline u32 call_battle_ai_selectAIPtrFromTable_80A7590(u32 battle_obj) {
+static inline u32 call_battle_ai_selectAIPtrFromTable_80A7590(AIData *battle_obj) {
     return select_ai_ptr_from_table(battle_obj);
 }
 
@@ -5469,7 +5469,7 @@ void beast_step_update(u32 obj) {
     if (call_battleObject_checkPanelMatch_80A743C(obj) == 1)
         beast_on_panel_match(obj);
 
-    s32 aiStep = call_battle_ai_selectAIPtrFromTable_80A7590(obj);
+    s32 aiStep = call_battle_ai_selectAIPtrFromTable_80A7590(G(AIData, obj));
     beast_advance_position(obj, aiStep);
 }
 
@@ -5789,18 +5789,17 @@ Next get_mapGroupTableEntry(void) {
 /* Look up the AI pointer for the battle object's AI index in the table at
  * byte_8140C60, store it in the object's AI pointer field, and return it.
  * The word at 0x080A75A0 is the table's base pointer (&byte_8140C60). */
-u32 select_ai_ptr_from_table(u32 battle_obj_addr) {
-    AIData *battle_obj = G(AIData, battle_obj_addr);
-    u32 table_index = LD32(battle_obj_addr + oAIData_TimeStopMirrorHeld); /* AI index */
+u32 select_ai_ptr_from_table(AIData *battle_obj) {
+    u32 table_index = LD32((u32)(uintptr_t)battle_obj + oAIData_TimeStopMirrorHeld); /* AI index */
     u32 table_base = LD32(0x080A75A0);
     u32 ai_ptr = LD32(table_base + (table_index << 2));
-    ST32(battle_obj_addr + oAIData_JoypadReleased, ai_ptr); /* AI pointer slot */
+    ST32((u32)(uintptr_t)battle_obj + oAIData_JoypadReleased, ai_ptr); /* AI pointer slot */
     return ai_ptr;
 }
 
 /* battle_ai_selectAIPtrFromTable_80A7590(r5 = battle object) -> r0 = AI pointer */
 Next battle_ai_selectAIPtrFromTable_80A7590(void) {
-    R0 = select_ai_ptr_from_table(R5);
+    R0 = select_ai_ptr_from_table(G(AIData, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9510,7 +9509,7 @@ static inline call_getDirScale_result call_getDirScale(u32 r5, u32 r6) {
 /* Take a full step only if it won't overshoot the target on this axis. */
 static bool npc_stepAxis(u32 posAddr, u32 targetAddr, u32 step) {
     u32 pos = LD32(posAddr);
-    u32 target = (u32)LD16(targetAddr) << 16;
+    u32 target = LD16(targetAddr) << 16;
 
     if (pos == target)
         return false;

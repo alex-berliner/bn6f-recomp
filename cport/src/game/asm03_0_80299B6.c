@@ -160,7 +160,7 @@ typedef struct { u32 message; u32 actorAddr; } TutorialEmotionCheck;
  * which case the lookup's value is returned. */
 static TutorialEmotionCheck tutorialCheckEmotionMsg(BattleObject *actor) {
     TutorialEmotionCheck check;
-    u32 actorAddr = (u32)(uintptr_t)actor;
+    u32 actorAddr = (uintptr_t)actor;
     call_battle_getActorEmotion_802A564_result lookup;
 
     check.message = 0;
@@ -1615,7 +1615,7 @@ enum {
  * jump offset to the post-fade step. Does nothing if the check fails.
  * The callees preserve the state pointer, so it is still valid afterwards. */
 static void fade_and_advance_state(S20364C0 *state) {
-    if (call_chipSelect_selectedSlotChipHasAttr20_802A394((u32)(uintptr_t)state).hasAttr20 == 0)
+    if (call_chipSelect_selectedSlotChipHasAttr20_802A394((uintptr_t)state).hasAttr20 == 0)
         return;
 
     call_SetScreenFade_fadeScreenAndAdvanceState_802A2E8(FADE_ID_FIRST, FADE_LENGTH_FRAMES);
@@ -6211,7 +6211,7 @@ Next custMenu_handleInputQueuePop_802BED4(void) {
  * Matches the original: the byte is stored as (old - 1), and the state is written only when the
  * new value is zero, which is the same as old == 1. */
 static void object_countdown_tick(u32 obj) {
-    u8 remaining = (u8)(LD8(obj + OBJ_COUNTDOWN_LEFT) - 1);
+    u8 remaining = LD8(obj + OBJ_COUNTDOWN_LEFT) - 1;
     ST8(obj + OBJ_COUNTDOWN_LEFT, remaining);
     if (remaining == 0)
         ST8(obj + OBJ_TIMEOUT_STATE, TIMEOUT_STATE_VALUE);
@@ -6243,7 +6243,7 @@ static u32 pick_object_anim_state(u32 object, Toolkit *toolkit) {
     if (status_bits & 1) {
         /* State 12 if the field at +0xC is above 1, otherwise 4. */
         u32 anim_state;
-        if ((s32)LD8(object + 0xC) > 1)
+        if (LD8(object + 0xC) > 1)
             anim_state = 0xC;
         else
             anim_state = 4;
@@ -8413,7 +8413,7 @@ u32 find_boss_on_opposing_side(u32 side, u32 toolkit_addr) {
         if (version != 2)
             continue;
 
-        return (u32)(ai_index - 1);
+        return ai_index - 1;
     }
     return 0xFF;
 }
@@ -10704,7 +10704,7 @@ static u32 ai_pick_random_row_object(BattleObject *obj, u32 ai_state) {
 
     if (LD16(ai_state + AI_STATE_COUNTER) <= AI_COUNTER_LIMIT_battle_aiPickRandomRowObject) {
         u32 panel_y = obj->PanelY;
-        if (call_battle_pickRandomRowObjectFields_810971A(panel_y, (u32)(uintptr_t)obj).r0 == 0)
+        if (call_battle_pickRandomRowObjectFields_810971A(panel_y, (uintptr_t)obj).r0 == 0)
             return 0;
     }
 

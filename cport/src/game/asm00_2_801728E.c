@@ -268,7 +268,7 @@ static void destroy_battle_object(u32 object_addr) {
         ai_data->SubordinateAIObjectPtr = 0;
 
     /* Param2 is 0: also run the battle-over check. */
-    if ((u32)object->Param2 < 1)
+    if (object->Param2 < 1)
         call_relatedToIsBattleOver_800A11C(object_addr);
 
     call_battle_dispatchDestroyEvents_802EF5C(object_addr);
@@ -2475,7 +2475,7 @@ static ArmPosition get_battle_arm_position(s32 id, u32 pose, u32 facing_a, u32 f
         return position;
     }
 
-    call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810 offset = look_up_arm_offset((u32)id, pose);
+    call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810 offset = look_up_arm_offset(id, pose);
 
     position.direction = call_object_getFlipDirection(facing_a, facing_b).flip_direction;
     position.x = offset.x * position.direction;
@@ -2892,7 +2892,7 @@ Next object_applySelfCollision_8019F44(void) {
 static void set_object_hit_modifier(u32 hit_modifier, u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
-    collision_data->HitModifierBase = (u8)hit_modifier;
+    collision_data->HitModifierBase = hit_modifier;
 }
 
 /* battle_SetObjectHitModifier_8019F86(r0 = hit modifier, r5 = battle object) -> nothing
@@ -3256,7 +3256,7 @@ static u32 clear_collision_region(u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
     collision_data->Region = 0;
-    return (u32)(uintptr_t)collision_data;
+    return (uintptr_t)collision_data;
 }
 
 /* object_clearCollisionRegion(r5 = battle object) -> r0 = collision data, r1 = 0, flags nz */
@@ -3620,7 +3620,7 @@ static ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object
     CollisionData *collision_data = G(CollisionData, object->CollisionDataPtr);
     u32 flags = collision_data->ObjectFlags1 & ~clear_mask;
     collision_data->ObjectFlags1 = flags;
-    return (ObjectFlagsResult){ (u32)(uintptr_t)collision_data, flags };
+    return (ObjectFlagsResult){ (uintptr_t)collision_data, flags };
 }
 
 /* object_clearFlag(r0 = clear mask, r5 = object) -> r1 = collision data, r2 = new flags, N/Z from r2 */
@@ -3690,7 +3690,7 @@ static FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object) {
     u32 flags = collision->ObjectFlags2;
     flags &= ~clearMask;
     collision->ObjectFlags2 = flags;
-    result.collisionData = (u32)(uintptr_t)collision;
+    result.collisionData = (uintptr_t)collision;
     result.flags = flags;
     return result;
 }
@@ -4038,7 +4038,7 @@ u32 clear_flags_and_reset_status_timer(u32 battleObject_addr) {
     /* Reload the pointer after the calls, as the original does. */
     CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
     collisionData->StatusEffectTimer1 = 0;
-    return (u32)(uintptr_t)collisionData;
+    return (uintptr_t)collisionData;
 }
 
 /* battle_object_clearFlagsAndCollisionCounter_801A284(r5 = battle object) -> r3 = collision data */
@@ -4107,10 +4107,9 @@ static inline call_object_clearFlag2_result_battleObject_resetCollisionState_801
 
 /* Clear the object's collision state: its hit-stun timer, and its Z position
  * restored from the saved value in its AI data. */
-void battleObject_resetCollisionState(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_clearFlag_battleObject_resetCollisionState_801A2B0(0x80000000, object_addr);
-    call_object_clearFlag2_battleObject_resetCollisionState_801A2B0(0x20000, object_addr);
+void battleObject_resetCollisionState(BattleObject *object) {
+    call_object_clearFlag_battleObject_resetCollisionState_801A2B0(0x80000000, (u32)(uintptr_t)object);
+    call_object_clearFlag2_battleObject_resetCollisionState_801A2B0(0x20000, (u32)(uintptr_t)object);
 
     CollisionData *collisionData = G(CollisionData, object->CollisionDataPtr);
     collisionData->HitStunTimer = 0;
@@ -4122,7 +4121,7 @@ void battleObject_resetCollisionState(u32 object_addr) {
 /* battleObject_resetCollisionState_801A2B0: r5 = object.
  * r2 is left by the object_clearFlag2 call, so this adapter writes no output itself. */
 Next battleObject_resetCollisionState_801A2B0(void) {
-    battleObject_resetCollisionState(R5);
+    battleObject_resetCollisionState(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4851,7 +4850,7 @@ void apply_status_effect(u32 object_addr) {
     /* The record says which halfword of the collision data to overwrite. */
     u32 patch_value = LD16(record + 4);
     u32 patch_offset = LD8(record + 6);
-    ST16((u32)(uintptr_t)collision + patch_offset, patch_value);
+    ST16((uintptr_t)collision + patch_offset, patch_value);
 
     call_object_setFlag2_battleObject_applyStatusEffect_801A554(LD32(record), object_addr);
 
@@ -5004,7 +5003,7 @@ static void clear_object_collision_result(u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
     collision_data->LastHitObjectPtr = 0;
-    ST32((u32)(uintptr_t)collision_data + 0x4C, 0);
+    ST32((uintptr_t)collision_data + 0x4C, 0);
 }
 
 /* battle_ClearObjectCollisionResult_801A5E2(r5 = battle object) -> no outputs */
@@ -5190,7 +5189,7 @@ static void set_object_invisible(BattleObject *object) {
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
 
     collision->FlashingInvisTimer = INVISIBLE_FRAMES;
-    call_object_setFlag1_battle_setObjectInvisible(OBJECT_FLAG_INVISIBLE, (u32)(uintptr_t)object);
+    call_object_setFlag1_battle_setObjectInvisible(OBJECT_FLAG_INVISIBLE, (uintptr_t)object);
 }
 
 /* battle_setObjectInvisible(r5 = battle object) */
@@ -5205,7 +5204,7 @@ Next battle_setObjectInvisible(void) {
 static u32 clear_flashing_invis_timer(BattleObject *battle_object) {
     CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
     collision_data->FlashingInvisTimer = 0;
-    return (u32)(uintptr_t)collision_data;
+    return (uintptr_t)collision_data;
 }
 
 /* battle_resetFlashingInvisTimer_801A67E(r5 = battle object) -> r3 = collision data */
@@ -8655,7 +8654,7 @@ static void battle_object_update(u32 aiAttackTable, u32 obj_addr) {
     }
 
     if (collide)
-        process_collision(obj_addr, (u32)(uintptr_t)coll);
+        process_collision(obj_addr, (uintptr_t)coll);
 
     /* Common visual tail */
     call_sprite_zeroColorShader(obj_addr);

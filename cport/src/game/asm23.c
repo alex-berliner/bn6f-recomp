@@ -1635,10 +1635,10 @@ static inline call_battle_tickChipLockout_8089CB4_result_sub_8089C78 call_battle
     return (call_battle_tickChipLockout_8089CB4_result_sub_8089C78){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 focus_camera_on_player_coords(u32 toolkit);
+u32 focus_camera_on_player_coords(Toolkit *toolkit);
 /* generated wrapper: cutsceneCamera_focusCameraOnPlayerMaybe_8036faa calls its typed function focus_camera_on_player_coords directly (C values, no guest registers) */
 static inline void call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_sub_8089C78(void) {
-    focus_camera_on_player_coords(A_eToolkit);
+    focus_camera_on_player_coords(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r0, r5; } call_GetSoulWeaponsMapIndex_result_sub_8089C78;

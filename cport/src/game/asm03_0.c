@@ -1954,7 +1954,7 @@ static CustMenuWaitRegs custMenuUpdateWaitSelection(u32 r2, u32 r5, u32 r6,
     Joypad *joypad = r10->JoypadPtr;
 
     call_custMenuSomeHandler_8028B74_result menu =
-        call_custMenuSomeHandler_8028B74(sw.r2, sw.r3, sw.r5, sw.r6, (u32)(uintptr_t)joypad);
+        call_custMenuSomeHandler_8028B74(sw.r2, sw.r3, sw.r5, sw.r6, (uintptr_t)joypad);
     call_battle_custMenuDispatchSelection_8028820_result dispatch =
         call_battle_custMenuDispatchSelection_8028820(menu.r5, menu.r6);
     call_battleObject_chipSelectAnimTick_8029C08_result_custMenuUpdateWaitSelectionState_8026CCC anim =
@@ -2336,7 +2336,7 @@ static void battle_updateObjectByKind(BattleObject *object) {
     u32 kind = object->Type;
     u32 handler_addr = off_8026EBC[kind / sizeof(*off_8026EBC)]; /* Handler table indexed by object type */
 
-    u32 object_addr = run_battle_handler(handler_addr, kind, menu_flag, (u32)(uintptr_t)object);
+    u32 object_addr = run_battle_handler(handler_addr, kind, menu_flag, (uintptr_t)object);
     call_battleObject_chipSelectAnimTick_8029C08_battle_updateObjectByKind_8026E98(object_addr);
 }
 
@@ -2470,7 +2470,7 @@ static void tick_player_chip_cursor(u32 switch_arg, u32 cursor, u32 *roll_mask) 
     } else if (call_chatbox_GetState_8045F4C().r0 != 1) {
         ST8(A_byte_20366C0, 0xFF);
 
-        s32 setting = (s32)call_GetBattleSettingsUnk01();
+        s32 setting = call_GetBattleSettingsUnk01();
         u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
         u32 player = LD8(battle + 0xD);
         u32 stat = call_GetBattleNaviStatsHword(player, 0x3E);
@@ -8464,7 +8464,7 @@ static inline call_chatbox_runScript_result_custMenuSomeHandler_8028B74 call_cha
 
 static void set_custom_menu_state(S20364C0 *menu, u8 state) {
     menu->JumpOffset01 = state;
-    ST16((u32)(uintptr_t)menu + oS20364C0_StateHandled, 0);
+    ST16((uintptr_t)menu + oS20364C0_StateHandled, 0);
 }
 
 static u32 call_custom_menu_action(u32 address, u32 entry, u32 menu,
@@ -8911,7 +8911,7 @@ static u32 try_jack_in_sub_8028DD6(u32 *entry, u32 *kind, S20364C0 *menu, u32 r2
     }
 
     menu->JumpOffset01 = CUST_JUMP_JACK_IN;
-    ST16((u32)(uintptr_t)menu + oS20364C0_StateHandled, 0);
+    ST16((uintptr_t)menu + oS20364C0_StateHandled, 0);
     call_PlaySoundEffect_sub_8028DD6(SOUND_JACK_IN, r2);
     return 0;
 }
@@ -9301,7 +9301,7 @@ static void update_chip_slot_b_state(u32 battle) {
         return;
 
     /* Low emotion levels (< 5) are checked against the emotion rules. */
-    if ((s32)LD8(battle + 8) < 5) {
+    if (LD8(battle + 8) < 5) {
         emotion = call_battle_checkEmotionAllowsAction_802A57E(battle);
         /* Use the battle object pointer as the callee left it. */
         if (emotion.r0 != 0 && LD8(emotion.r5 + 0x19) == 0)

@@ -122,7 +122,7 @@ static inline call_byte_203CF00_getEntryPtr_800BF5C_result_entryTable_isSlotIdMa
  * byte against the saved argument. */
 u32 entry_byte_matches(u32 value) {
     u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_entryTable_isSlotIdMatch_800B8C2(value).r0;
-    if ((u32)LD8(entry) == value)
+    if (LD8(entry) == value)
         return 1;
     return 0;
 }
@@ -5843,7 +5843,7 @@ static PanelCheckResult check_panel_by_alliance(u32 panel_x, u32 panel_y,
     u32 row_offset = 0;
     if (flags & 0x10)
         row_offset = 0x10;
-    row_offset += (u32)object->Alliance << 3;
+    row_offset += object->Alliance << 3;
 
     u32 entry = A_byte_800E660 + row_offset;
     u32 word0 = LD32(entry);

@@ -73,7 +73,7 @@ static ChipSelection select_chip_for_use(BattleObject *object, u32 entry_r4, u32
         u32 chip_addr = hand + 2 * LD8(hand) + 2;
         call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90 bonus =
             call_battle_chipElementWeaknessBonus_800EF34_battle_getSelectedChipForUse_800ED90(LD16(chip_addr), 0, entry_r4,
-                                                         (u32)(uintptr_t)object, entry_r6, chip_addr);
+                                                         (uintptr_t)object, entry_r6, chip_addr);
 
         /* Stats read through the chip entry the callee left in r7. */
         out.r0 = LD16(bonus.r7);
@@ -168,7 +168,7 @@ static BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 
     /* Element weakness bonus for the entry's chip. The callee returns updated
      * hand, slot and entry values, which the rest of the code uses. */
     call_battle_chipElementWeaknessBonus_800EF34_result bonus =
-        call_battle_chipElementWeaknessBonus_800EF34(LD16(entry), arg, hand, (u32)(uintptr_t)object, slot, entry);
+        call_battle_chipElementWeaknessBonus_800EF34(LD16(entry), arg, hand, (uintptr_t)object, slot, entry);
     hand = bonus.r4;
     slot = bonus.r6;
     entry = bonus.r7;
@@ -765,7 +765,7 @@ static void store_battle_object_in_ai_data(u32 battle_object_ptr, BattleObject *
     if (ai_data_ptr == 0)
         return;
 
-    ST32((u32)(uintptr_t)ai_data_ptr + oAIData_BattleObjectPtr, battle_object_ptr);
+    ST32((uintptr_t)ai_data_ptr + oAIData_BattleObjectPtr, battle_object_ptr);
 }
 
 /* battle_SetObjectAIDataField78_800F318(r0 = battle object ptr, r5 = battle object) */
@@ -810,7 +810,7 @@ static u32 get_battle_object_palette(BattleObject *obj) {
     if (actor_type == ACTOR_TYPE_VIRUS)
         return version * variant;
 
-    return (u32)byte_800F354[version] * variant;
+    return byte_800F354[version] * variant;
 }
 
 /* getBattleObjectPalette_800F334(r5 = obj) -> r0 */
@@ -1073,7 +1073,7 @@ static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F
     u32 aiIndexOffset = aiIndex << 2;
     u32 handler = LD32(indexTable + aiIndexOffset);
 
-    out.handlerResult = call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(handler, aiIndexOffset, indexTable, (u32)(uintptr_t)aiData);
+    out.handlerResult = call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(handler, aiIndexOffset, indexTable, (uintptr_t)aiData);
     out.aiIndexOffset = aiIndexOffset;
     return out;
 }
@@ -1236,7 +1236,7 @@ static AllianceTeamLookup lookup_alliance_team(BattleObject *battle_object) {
 
     result.table_base = A_dword_203CFA0;
     /* Each table entry is one 32-bit word, so scale the alliance index by 4. */
-    result.team = LD32(result.table_base + ((u32)alliance << 2));
+    result.team = LD32(result.table_base + (alliance << 2));
     return result;
 }
 
@@ -3573,7 +3573,7 @@ static AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 entry
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     u32 version = aiData->Version_16;
 
-    res.aiData = (u32)(uintptr_t)aiData;
+    res.aiData = (uintptr_t)aiData;
     res.r2 = entryR2;      /* unchanged on this path */
 
     if (version != AI_DATA_VERSION_REQUIRED) {
@@ -7136,7 +7136,7 @@ static u32 spawn_object56_as_related2(u32 r1, u32 kind, u32 r3, BattleObject *ow
     u32 type_bits = 0x0Du << 24;
     u32 spawn_params = (kind << 16) + type_bits;
 
-    u32 object = call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AsOwnerRelated2(r1, type_bits, r3, spawn_params, (u32)(uintptr_t)owner).r0;
+    u32 object = call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AsOwnerRelated2(r1, type_bits, r3, spawn_params, (uintptr_t)owner).r0;
     owner->RelatedObject2Ptr = object;
     return object;
 }

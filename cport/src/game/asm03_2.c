@@ -1060,7 +1060,7 @@ typedef struct {
 static StructEntryLookup lookup_struct_entry(u32 index) {
     StructEntryLookup entry;
     entry.offset = index * 0x58;
-    entry.address = (u32)A_eStructArr2008450 + entry.offset;
+    entry.address = A_eStructArr2008450 + entry.offset;
     entry.flagByte = LD8(entry.address);
     return entry;
 }

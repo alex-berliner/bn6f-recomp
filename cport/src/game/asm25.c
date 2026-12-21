@@ -1962,7 +1962,7 @@ Next spawnSevenOverworldMapObjects(void) {
 /* Tests whether the object's timer field (oBattleObject_Timer) is zero.
  * Returns true when it is zero, so the adapter sets Z clear in that case. */
 static bool field_is_zero(BattleObject *object_ptr) {
-    return LD32((u32)(uintptr_t)object_ptr + oBattleObject_Timer) == 0;
+    return LD32((uintptr_t)object_ptr + oBattleObject_Timer) == 0;
 }
 
 /* checkObjectField20Zero_808FF8C(object pointer in the R5 register) -> nz */

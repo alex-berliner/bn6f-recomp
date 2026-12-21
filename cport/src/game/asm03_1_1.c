@@ -2469,7 +2469,7 @@ void build_text_records(void) {
         u32 out = LD32(record);
         /* Script start = base + halfword offset from the offset table. */
         u32 scriptIndex = LD32(record + 4);
-        u32 cursor = A_TextScript87E36F8 + (u32)TextScript87E36F8[scriptIndex];
+        u32 cursor = A_TextScript87E36F8 + TextScript87E36F8[scriptIndex];
 
         for (;;) {
             u8 code = LD8(cursor);
@@ -2584,7 +2584,7 @@ typedef struct {
 
 /* Lower a stack's depth by one, stopping at 0. Returns false if it was already 0. */
 static bool chatbox_stack_drop(u32 depthAddr) {
-    s32 depth = (s32)LD8(depthAddr) - 1;
+    s32 depth = LD8(depthAddr) - 1;
     bool hadEntry = depth >= 0;
 
     if (!hadEntry)
@@ -2924,7 +2924,7 @@ static bool refresh_custom_chip_cursor(u32 x, u32 y) {
     call_sprite_queueOamEntryThunk_802FE28(position_word, CURSOR_OAM_TILE, 0, 0);
 
     /* Advance the frame counter; the animation index is bits 4-5 of it. */
-    u32 frame_counter = (u32)byte_200BC60 + 1;
+    u32 frame_counter = byte_200BC60 + 1;
     byte_200BC60 = frame_counter;
     u32 frame_index = (frame_counter >> 4) & 3;
 
@@ -5656,7 +5656,7 @@ static void set_link_state_from_coords(BattleObject *obj, s32 incoming_coord) {
     if (first_coord < second_coord)
         larger = second_coord;
 
-    eLinkState.Unk_54 = (u32)(larger + LINK_TARGET_OFFSET);
+    eLinkState.Unk_54 = larger + LINK_TARGET_OFFSET;
     eLinkState.Unk_00 = LINK_STATE_TARGET;
 }
 
@@ -6216,7 +6216,7 @@ Next net_isLinkConnected_803EA2C(void) {
  * Returns the struct's address, which the original leaves in r1. */
 static u32 store_link_result(u32 result) {
     u32 struct_addr = A_eStruct200BC30;
-    ST8(struct_addr + 2, (u8)result);
+    ST8(struct_addr + 2, result);
     return struct_addr;
 }
 
@@ -6860,7 +6860,7 @@ static LinkSyncResult link_sync_inputs(u32 callerR5) {
 
     u32 first = LD32(A_eLinkState + LINK_STATE_FIRST_BUFFER);
     u32 second = LD32(A_eLinkState + LINK_STATE_SECOND_BUFFER);
-    s32 remaining = (s32)LD32(A_eLinkState + LINK_STATE_STREAM_SIZE);
+    s32 remaining = LD32(A_eLinkState + LINK_STATE_STREAM_SIZE);
     u32 received = A_unk_2009480;
     u32 halfword;
     bool more;
@@ -7289,7 +7289,7 @@ Next battle_getLinkStateCode_803F560(void) {
 static void store_halfword_record(u32 value, u32 index, u32 stride_count) {
     u32 record_stride = 4 << 1;                       /* 8 bytes per stride unit */
     u32 offset = (index << 1) + stride_count * record_stride;
-    ST16(A_byte_2009940 + offset, (u16)value);
+    ST16(A_byte_2009940 + offset, value);
 }
 
 Next copy_storeHalfwordRecord(void) {

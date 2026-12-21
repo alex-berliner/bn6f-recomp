@@ -428,10 +428,10 @@ Next battle_checkObjectAction6Flag_801BABE(void) {
 
 /* ── battleObject_clearCollisionIfHitAction_801BADE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void battleObject_resetCollisionState(u32 object_addr);
+void battleObject_resetCollisionState(BattleObject *object_addr);
 /* generated wrapper: battleObject_resetCollisionState_801A2B0 calls its typed function battleObject_resetCollisionState directly (C values, no guest registers) */
 static inline void call_battleObject_resetCollisionState_801A2B0(u32 object_addr) {
-    battleObject_resetCollisionState(object_addr);
+    battleObject_resetCollisionState(G(BattleObject, object_addr));
 }
 
 /* Clears collision state for a battle object whose current action is 7 when its
@@ -3745,7 +3745,7 @@ static void tick_low_hp_warning(u32 hpDisplay) {
 
     if (call_GetBattleMode_battle_tickLowHpWarning_801C840() == 6) {
         BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
-        actor = LD32((u32)(uintptr_t)battleState + oBattleState_AlivePlayerActors);
+        actor = LD32((uintptr_t)battleState + oBattleState_AlivePlayerActors);
         if (!actor)
             return;
     }
@@ -9519,7 +9519,7 @@ static inline call_dispatch_801DA48_result_battle_setHudVariant call_dispatch_80
 static void set_hud_variant(u32 variant) {
     u32 gfx_list;
 
-    ST8(A_eStruct2035280 + HUD_VARIANT_BYTE_OFFSET, (u8)variant);
+    ST8(A_eStruct2035280 + HUD_VARIANT_BYTE_OFFSET, variant);
 
     /* Each variant indexes a 4-byte pointer in the table of GFX transfer lists. */
     gfx_list = LD32(A_off_801E4A0 + (variant << 2));

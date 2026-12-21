@@ -4050,7 +4050,7 @@ static void show_npc_story_text(u8 text_index, u32 npc) {
     /* Pass the text index to the chatbox, then start the script */
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = LD8(npc + 0x10);
-    call_chatbox_runScript201C100_812474C_npc_showTextByStoryFlag(script_id, (u32)(uintptr_t)chatbox, npc);
+    call_chatbox_runScript201C100_812474C_npc_showTextByStoryFlag(script_id, (uintptr_t)chatbox, npc);
 }
 
 /* npc_showTextByStoryFlag: r0 = text index, r5 = NPC object.
@@ -5306,7 +5306,7 @@ static void chipfolder_tick(u32 obj) {
     /* Advance the tick counter. At the limit, hold it and move to the done phase. */
     u32 tick = LD32(obj + CF_TICK) + 2;
     ST32(obj + CF_TICK, tick);
-    if ((s32)tick >= (s32)CF_TICK_LIMIT) {
+    if ((s32)tick >= CF_TICK_LIMIT) {
         ST32(obj + CF_TICK, CF_TICK_LIMIT);
         ST8(obj + CF_PHASE_BYTE, CF_PHASE_DONE);
     }

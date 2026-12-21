@@ -255,7 +255,7 @@ enum {
  * In every case it then hands off to the secondary script runner, which gets the
  * caller's argument on the first run, or a sprite frame parameter afterwards. */
 static void npc_wait_anim_frame(OverworldNPCObject *npc, u32 secondaryArg) {
-    u32 npcAddr = (u32)(uintptr_t)npc;
+    u32 npcAddr = (uintptr_t)npc;
 
     if (npc->MovementFlag_0a == 0) {
         npc->MovementFlag_0a = MOVEMENT_FLAG_AWAITING_FRAME;
@@ -2906,7 +2906,7 @@ call_sprite_loadAnimationData_npc_resetToStandardState_809F612(u32 object_addr) 
  * movement flag, restart its idle animation unless it is flagged to face the
  * player when interacted with, and clear the chat-triggered flag. */
 static void reset_npc_standard_state(OverworldNPCObject *npc) {
-    u32 object_addr = (u32)(uintptr_t)npc;
+    u32 object_addr = (uintptr_t)npc;
 
     npc->CurState = NPC_CUR_STATE_STANDARD;
     npc->CurAction = npc->CurActionBackup;

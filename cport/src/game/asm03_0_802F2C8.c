@@ -4461,7 +4461,7 @@ typedef struct {
 
 /* Fixed-point coordinate at addr, converted to whole units. */
 static u32 read_coord_units(u32 addr) {
-    return (u32)((s32)LD32(addr) >> 15);
+    return (s32)LD32(addr) >> 15;
 }
 
 static RelPosResult calc_rel_pos_to_target(u32 source, u32 target) {

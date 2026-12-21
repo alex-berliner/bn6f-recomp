@@ -2931,7 +2931,7 @@ static void run_sub_state_handler(u32 handler, u32 state_ptr, CallerRegs caller)
 /* Looks up the current sub-state of the link object and runs its tick handler. */
 static void tick_sub_state(CallerRegs caller) {
     u32 state_ptr = call_sub_81312EC_e_linkDispatchSubStateTick_8131C04();
-    u32 sub_state = (u32)LD8(state_ptr + 0xC);
+    u32 sub_state = LD8(state_ptr + 0xC);
     u32 handler = LD32(A_off_8131C20 + (sub_state << 2));
     run_sub_state_handler(handler, state_ptr, caller);
 }
@@ -3038,7 +3038,7 @@ static FillRowsResult fill_random_rows(void) {
 
     for (row = 0; row < ROW_COUNT; row++) {
         offset = row * 4 + start;
-        if ((s32)offset >= ROW_TABLE_SPAN)
+        if (offset >= ROW_TABLE_SPAN)
             offset -= ROW_TABLE_SPAN;
 
         src = LD32(table_base + offset);
@@ -5464,7 +5464,7 @@ enum {
  * Returns the chatbox address, which the caller keeps unchanged.
  */
 static u32 beastsp_handleInputAndScripts_impl(u32 sound_arg, u32 battle_state, Chatbox *chatbox) {
-    u32 chatbox_addr = (u32)(uintptr_t)chatbox;
+    u32 chatbox_addr = (uintptr_t)chatbox;
 
     /* --- Sub-menu open case: decide via the current highlight value --- */
     call_submenu_isOpen_81355D8_result_beastsp_handleInputAndScripts is_open = call_submenu_isOpen_81355D8_beastsp_handleInputAndScripts();
@@ -11261,7 +11261,7 @@ static void setup_pet_navis(u32 recordTable, u32 spawnTables, u32 attackArg1,
 
     for (u32 slot = 0; slot < PET_NAVI_SLOT_COUNT; slot++) {
         u32 kind = LD8(battleObj + 0xC);
-        u32 statIndex = (u32)byte_81353B4[kind] + slot;
+        u32 statIndex = byte_81353B4[kind] + slot;
 
         u32 navi = call_GetCurPETNavi_battle_setupPETNavis_8135314().r0;
         u32 entry = call_GetCurPETNaviStatsByte_battle_setupPETNavis_8135314(navi, statIndex).r0;
@@ -16317,7 +16317,7 @@ static inline void call_battle_beastOutApplyCrossChanges_813C06C(u32 item, u32 f
 
 static void reapply_cross_levels(u32 decrement, u32 beastOutState) {
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->BG2ScrollX = (u32)renderInfo->BG2ScrollX - decrement;
+    renderInfo->BG2ScrollX = renderInfo->BG2ScrollX - decrement;
 
     /* Alternate the cross effect every eight frames. */
     u32 frame = LD16(eToolkit.CurFramePtr);
@@ -18984,7 +18984,7 @@ static u32 update_joypad_state(u32 buttonMask, u32 inputBlock, u32 toolkit_addr)
     joypad->LowSensitivityHeld = LD16(inputBlock + 0xC) & buttonMask;
     joypad->Pressed = LD16(inputBlock + 0xA) & buttonMask;
 
-    return (u32)(uintptr_t)joypad;
+    return (uintptr_t)joypad;
 }
 
 /* battle_copyMaskedJoypadState_8137670(r0 = button mask, r5 = input block, r10 = toolkit) -> r2 = joypad block */
@@ -19506,7 +19506,7 @@ Next takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(void) {
  * at the given index, read from the player state table.
  * Result is zero-extended to 32 bits. */
 u32 battle_getPlayerCurState(u32 playerIndex) {
-    return (u32)unk_20018EC[playerIndex];
+    return unk_20018EC[playerIndex];
 }
 
 /* battle_getPlayerCurState_8137884(r0 = player index) -> r0 */

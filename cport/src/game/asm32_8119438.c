@@ -544,7 +544,7 @@ enum { NPC_CHAIN_STEP_ACTION = 0x10 };
 static u32 npc_stepChainSetState0x10(OverworldNPCObject *npc) {
     u32 npc_addr;
 
-    npc_addr = call_chipPanel_renderChipGfxAndText_8119438((u32)(uintptr_t)npc).obj;
+    npc_addr = call_chipPanel_renderChipGfxAndText_8119438((uintptr_t)npc).obj;
     npc->CurAction = NPC_CHAIN_STEP_ACTION;
     npc_addr = call_sprite_stepZoomShrinkOut_811976C(npc_addr).obj;
 
@@ -4965,7 +4965,7 @@ static void sync_flag_bit_from_event(u32 flagByte) {
     if (call_chatbox_mask_eFlags2009F38_gui_syncFlagBitFromEvent_811A8D0(EVENT_FLAG).z)
         flags |= FLAG_BIT;
     else
-        flags &= (u8)~FLAG_BIT;
+        flags &= ~FLAG_BIT;
 
     ST8(flagByte, flags);
     call_sprite_update_gui_syncFlagBitFromEvent_811A8D0(flagByte);
@@ -5355,7 +5355,7 @@ static void entity_initSpriteAtSpawnPoint(u32 entity, u32 ctx_r6, u32 ctx_r7, u3
     call_sprite_setSubRecordFieldA_8003060_entity_initSpriteAtSpawnPoint_811A998(4, entity);
 
     /* Spawn position: a table of (u16 x, u16 y) pairs, indexed by the spawn slot at +5. */
-    slot_offset = (u32)LD8(entity + 5) << 2;
+    slot_offset = LD8(entity + 5) << 2;
     x = LD16(A_byte_811A9F8 + slot_offset);
     y = LD16(A_byte_811A9F8 + slot_offset + 2);
     coords = call_sprite_setCoordinates_entity_initSpriteAtSpawnPoint_811A998(x, y, entity);
@@ -5960,7 +5960,7 @@ static inline call_getStructFrom2008450_result_e_setEntryValue0C call_getStructF
 static call_getStructFrom2008450_result_e_setEntryValue0C set_entry_value_0C(u32 value, u32 index) {
     call_getStructFrom2008450_result_e_setEntryValue0C found = call_getStructFrom2008450_e_setEntryValue0C(index);
     if (!found.z) {
-        ST16(found.r1 + 0xC, (u16)value);
+        ST16(found.r1 + 0xC, value);
         ST8(found.r1 + 9, 0);
     }
     return found;
@@ -7415,7 +7415,7 @@ static void load_queued_text_glyph(u32 glyphObj) {
 
     /* Reload after the stores above, which may alias these bytes. */
     pageIndex = LD8(glyphObj + 4);
-    u32 cell = ((u32)LD16(entry) - GLYPH_ID_BASE) >> 2;
+    u32 cell = (LD16(entry) - GLYPH_ID_BASE) >> 2;
     u32 scriptWord = LD32(A_off_811B784 + pageIndex * 4);
     u32 paletteWord = LD32(A_byte_811B7B0 + pageIndex * 4);
 

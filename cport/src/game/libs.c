@@ -761,7 +761,7 @@ typedef struct {
 static TimerEnableRead read_timer_enable_flag(u8 index) {
     TimerEnableRead result;
     result.table_address = A_eTimerEnable200F460 + TIMER_ENABLE_TABLE_OFFSET;
-    result.flag_value = (u32)LD8(result.table_address + index);
+    result.flag_value = LD8(result.table_address + index);
     return result;
 }
 

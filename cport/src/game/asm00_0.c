@@ -2011,7 +2011,7 @@ static void reset_battle_state_if_map_changed(Toolkit *toolkit) {
         game_state->MapNumber != game_state->LastMapNumber;
 
     if (event_flag_set_battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC || map_changed) {
-        ST32((u32)(uintptr_t)game_state + oGameState_CurBattleDataPtr, 0);
+        ST32((uintptr_t)game_state + oGameState_CurBattleDataPtr, 0);
 
         S2001c04 *battle_data = toolkit->S2001c04_Ptr;
         battle_data->Unk_1c = 0;

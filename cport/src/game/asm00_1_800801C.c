@@ -2188,7 +2188,7 @@ static void battle_sub_phase_step(BattleState *state, u32 r2, u32 r4, u32 r6, u3
 
         /* The custom screen init leaves new values in these registers, which the update reads next. */
         call_battle_initCustomScreen_8026840_result init =
-            call_battle_initCustomScreen_8026840(r4, (u32)(uintptr_t)state, r6, r7);
+            call_battle_initCustomScreen_8026840(r4, (uintptr_t)state, r6, r7);
         r2 = init.r2;
         r4 = init.r4;
         r6 = init.r6;
@@ -3610,7 +3610,7 @@ static WaitFinishResult battle_state_wait_finish_phase(u32 r2, u32 r3, u32 r4, B
 
     /* Otherwise the finish phase is over: advance to state 0xC and reset its phase. */
     call_clearBattleStateUnk11Flag_800A9D6(4);
-    call_sub_8009704_result cleanup = call_sub_8009704((u32)(uintptr_t)battleState);
+    call_sub_8009704_result cleanup = call_sub_8009704((uintptr_t)battleState);
     battleState->Index_01 = 0xC;
     battleState->StatePhaseAndInitFlag = 0;
     return wait_finish_result(0, 0, cleanup.c, cleanup.v);
@@ -5014,9 +5014,7 @@ Next getT3Entry(void) {
 /* Decrement the slot-4 alliance counter in the battle state, unless the
  * object's AI data disables counter decrement. Matches the original's
  * byte-wide store, so a count of 0 wraps to 0xFF. */
-void decrement_alliance_counter_slot4(u32 battle_object_addr, u32 toolkit_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void decrement_alliance_counter_slot4(BattleObject *battle_object, Toolkit *toolkit) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     if (ai_data->DisableCounterDecrement != 0)
         return;
@@ -5029,7 +5027,7 @@ void decrement_alliance_counter_slot4(u32 battle_object_addr, u32 toolkit_addr) 
 
 /* battle_DecrementAllianceCounterSlot4_800A104(r5 = battle object, r10 = toolkit) */
 Next battle_DecrementAllianceCounterSlot4_800A104(void) {
-    decrement_alliance_counter_slot4(R5, R10);
+    decrement_alliance_counter_slot4(G(BattleObject, R5), G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -7448,7 +7446,7 @@ static BattleEndingResult check_battle_ending(Toolkit *toolkit, u32 entry_r3) {
     BattleState *state = G(BattleState, toolkit->BattleStatePtr);
     u32 phase = state->BattlePhase;
     out.r1 = phase;
-    out.r3 = (u32)(uintptr_t)state;
+    out.r3 = (uintptr_t)state;
     if (phase < BATTLE_PHASE_ENDING) {
         out.r0 = 0;
     } else {
@@ -7519,7 +7517,7 @@ static u32 clear_battle_state_flags(u32 clear_mask, Toolkit *toolkit) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u8 flags = battle_state->StateFlags;
     battle_state->StateFlags = flags & ~clear_mask;
-    return (u32)(uintptr_t)battle_state;
+    return (uintptr_t)battle_state;
 }
 
 /* clearBattleStateUnk11Flag_800A9D6(r0 = clear mask, r10 = toolkit) -> r3 = battle state */
@@ -7835,7 +7833,7 @@ static u32 battle_state_goto_phase14(u32 toolkit_addr) {
     BattleState *state = G(BattleState, toolkit->BattleStatePtr);
     state->Index_01 = BATTLE_STATE_PHASE14;
     state->StatePhaseAndInitFlag = 0;
-    return (u32)(uintptr_t)state;
+    return (uintptr_t)state;
 }
 
 /* battle_stateGotoPhase14_800AABC(r10 = toolkit) -> r0 = battle state, r1 = 0, flags from r1 */
@@ -8734,7 +8732,7 @@ static CustChargeCompare compare_phase_to_cust_charge(void) {
     /* Otherwise, event count >= 3 gives 2, else 0. Both paths end on cmp event_count, 3. */
     res.cmp_lhs = event_count;
     res.cmp_rhs = 3;
-    res.result = ((s32)event_count >= 3) ? 2u : 0u;
+    res.result = (event_count >= 3) ? 2u : 0u;
     return res;
 }
 
@@ -9128,7 +9126,7 @@ static void encryption_applyPackList(void) {
         u16 pack_index = LD16(entry);
         if (pack_index == 0)
             break;
-        call_encryption_applyPack_8006e70((u32)pack_index);
+        call_encryption_applyPack_8006e70(pack_index);
         entry += 2;
     }
 }
@@ -10379,7 +10377,7 @@ Next eStruct200A008_getUnk02(void) {
  * field at eOWPlayerObjectEnd + 4 (word_200A00C). */
 static void eOWPlayerObject_setUnk04(u32 value) {
     u32 field_addr = A_eOWPlayerObjectEnd + (A_word_200A00C - 0x200A008);
-    ST16(field_addr, (u16)value);
+    ST16(field_addr, value);
 }
 
 /* eStruct200A008_setUnk04(r0 = value) -> no outputs; clobbers r1 */
@@ -10396,7 +10394,7 @@ Next eStruct200A008_setUnk04(void) {
 
 u32 read_player_object_end_unk04(void) {
     u32 object_end = A_eOWPlayerObjectEnd;
-    return (u32)LD16(object_end + OW_PLAYER_OBJECT_END_UNK04_OFFSET);
+    return LD16(object_end + OW_PLAYER_OBJECT_END_UNK04_OFFSET);
 }
 
 /* eStruct200A008_getUnk04() -> r0 */

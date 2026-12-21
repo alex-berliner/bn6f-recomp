@@ -5512,7 +5512,7 @@ static void game_state_update(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     u32 subsystem  = game_state->SubsystemIndex;
 
-    call_subsystem_handler(subsystem, (u32)(uintptr_t)game_state);
+    call_subsystem_handler(subsystem, (uintptr_t)game_state);
     call_GetRNG();
     call_GetRNGSecondary();
 }

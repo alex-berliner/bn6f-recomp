@@ -1492,7 +1492,7 @@ static void pet_navi_scene_init(u32 scene, Toolkit *toolkit) {
     ST8(scene + 2, 0);
 
     /* Setup callbacks (battle_resetEStructRecords_8046664 reads toolkit via R7) */
-    call_sub_8046664((u32)(uintptr_t)toolkit);
+    call_sub_8046664((uintptr_t)toolkit);
     call_sub_81270D0();
     call_sub_8127800();
 
@@ -3181,7 +3181,7 @@ enum {
  * the column, and copies an 11x6 tile block from the tile table into the background tile
  * block. The callee's results are never read. */
 static void copy_tile_block_from_struct(BattleState *battle_state) {
-    u32 column = (u32)((s8)battle_state->PlayerSide + BASE_TILE_INDEX);
+    u32 column = (s8)battle_state->PlayerSide + BASE_TILE_INDEX;
     call_CopyBackgroundTiles_bg_copyTileBlockFromStructOffset_8127618(column, DEST_TILE_BLOCK, DEST_ROW, A_byte_81269E0, BLOCK_WIDTH_TILES, BLOCK_HEIGHT_TILES);
 }
 
@@ -3538,7 +3538,7 @@ static inline call_CopyBackgroundTiles_result_bg_Draw8x8TileBlock3FromTable_8127
 static void draw_tile_block3_from_table(BattleObject *object) {
     /* the signed row index is stored in the object's MoveSubState byte */
     s32 row_index = (s8)object->MoveSubState;
-    u32 row = (u32)(row_index + ROW_BASE);
+    u32 row = row_index + ROW_BASE;
     call_CopyBackgroundTiles_bg_Draw8x8TileBlock3FromTable_81277E0(row, BLOCK_COLUMN, BLOCK_TILE_BLOCK,
                              A_byte_8126A90, BLOCK_TILE_SIZE, BLOCK_TILE_SIZE);
 }
@@ -5215,7 +5215,7 @@ typedef struct {
 
 /* Event flag id for entry `index` of an object: upper half-word of its record, plus 0x1D20. */
 static u32 npc_entry_event_flag(u32 object, u32 index) {
-    u32 slot = (u32)LD16(object + 0x24) + index;
+    u32 slot = LD16(object + 0x24) + index;
     u32 record = A_dword_2027590 + slot * 0x20;
     return (LD32(record + 0x18) >> 16) + 0x1D20;
 }
@@ -6084,7 +6084,7 @@ static void setup_overlay_screen(u32 state, u32 toolkit_addr) {
     render_info = toolkit->RenderInfoPtr;
     render_info->LCDControl = 0x1F40;
     for (off = 0x10; off <= 0x1A; off += 2)
-        ST16((u32)(uintptr_t)render_info + off, 0);
+        ST16((uintptr_t)render_info + off, 0);
 
     /* Screen mode and flags on the battle object. */
     ST8(state + 1, 4);
@@ -10333,7 +10333,7 @@ static DealChipsResult deal_chips_on_fade_in(u32 object) {
     if (result.step != DEAL_STEP_FINISHED) {
         /* flags of "cmp step, #3", expressed as an addition */
         result.flag_lhs = result.step;
-        result.flag_rhs = (u32)-DEAL_STEP_FINISHED;
+        result.flag_rhs = -DEAL_STEP_FINISHED;
         return result;
     }
 
@@ -10803,7 +10803,7 @@ static inline call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectI
 static void chip_select_init(BattleObject *obj) {
     call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90 anim =
         call_battleObject_advanceChipAnimFrames_812B318_chipSelectInit_8129B90(
-            CHIP_USE_STATE_SELECT_REQUEST, (u32)(uintptr_t)obj);
+            CHIP_USE_STATE_SELECT_REQUEST, (uintptr_t)obj);
 
     if (anim.animation_still_running != 0)
         return;
@@ -12652,7 +12652,7 @@ void build_and_load_init_refs(void) {
             dst += WORD_SIZE;
             src += WORD_SIZE;
         }
-    } while ((s32)src < INIT_REF_SOURCE_SIZE);
+    } while (src < INIT_REF_SOURCE_SIZE);
 
     unk_201D020[dst / sizeof(*unk_201D020)] = 0;  /* list terminator */
     call_decompAndCopyData_decomp_buildInitRefTable_812AF3C(A_unk_201D020);
@@ -13796,7 +13796,7 @@ static u32 beast_link_gate_frame(u32 arg3, u32 arg4, u32 arg6, u32 arg8,
     /* Run the link dispatcher and record its result byte in the gate state. */
     call_link_dispatchModeHandler_803EAE4_result_e_beastLinkGateFrameHandler link =
         call_link_dispatchModeHandler_803EAE4_e_beastLinkGateFrameHandler(arg3, arg4, arg6, arg8, arg9, arg11, arg12);
-    eStruct203F7D8.Unk_01 = (u8)link.r0;
+    eStruct203F7D8.Unk_01 = link.r0;
 
     /* Run the handler for the state byte at link.r5 + 2.
      * Caveat: the helper only returns r0, so r5 after the handler is not
@@ -14331,7 +14331,7 @@ static void start_battle(u32 battle_settings_idx, u32 background, u32 settings) 
     call_copyBattleSettingsTo_200AF60(loaded);
 
     /* Table row: (byte 0x12 * 2 + byte 0x13) * 4 bytes into the flag table. */
-    u32 row = ((u32)LD8(settings + 0x12) * 2 + LD8(settings + 0x13)) * 4;
+    u32 row = (LD8(settings + 0x12) * 2 + LD8(settings + 0x13)) * 4;
     u32 flag_mask = LD32(A_off_812B7AC + row);
     if (flag_mask != 0) {
         call_battleSettings_setFlags_unkSettings(flag_mask);

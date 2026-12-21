@@ -2519,7 +2519,7 @@ static ChatboxNewlineResult chatbox_advance_line(u32 extra_arg, u32 line_count_i
     ChatboxNewlineResult res;
     u32 line_state = chatbox->BoxGfxLoadState_0F + 1;
 
-    chatbox->BoxGfxLoadState_0F = (u8)line_state;
+    chatbox->BoxGfxLoadState_0F = line_state;
     chatbox->TileBufferOffset = 0;
     res.line_count = line_count_in + 1;
 
@@ -4599,7 +4599,7 @@ static wait_player_step_result chatbox_wait_player_frame_step(u32 script_ptr, u3
     /* Find the overworld player object and read its current frame parameters. */
     state = eToolkit.GameStatePtr;
     player_object = state->OverworldPlayerObjectPtr;
-    frame = call_sprite_getFrameParameters((u32)(uintptr_t)player_object);
+    frame = call_sprite_getFrameParameters((uintptr_t)player_object);
 
     res.preserved_arg = preserved_arg;
     if (frame.attr_byte & FRAME_STEP_DONE_BIT) {
@@ -4662,7 +4662,7 @@ static u32 sync_player_text_state(u32 chatbox, Toolkit *toolkit) {
         GameState *game_state = toolkit->GameStatePtr;
         OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
         player->FacingDirection = state;
-        keep_player_object_in_r7((u32)(uintptr_t)player);
+        keep_player_object_in_r7((uintptr_t)player);
     }
 
     /* the script position (r4) is read back after the request, then stepped */
@@ -5437,7 +5437,7 @@ static inline call_SetScreenFade_result_chatbox_804247C call_SetScreenFade_chatb
  * State 0 launches the battle and moves to state 1; any other state does nothing.
  * Always returns 0. */
 static u32 chatbox_start_battle_command(u32 r2, u32 script, Chatbox *chatbox) {
-    call_chatbox_setflags_3e_chatbox_804247C(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
+    call_chatbox_setflags_3e_chatbox_804247C(FLAGS_3E_UNK_0001, (uintptr_t)chatbox);
 
     if (chatbox->TextScriptState_04 == 0) {
         u32 settingsIndex = LD8(script + 2) | (LD8(script + 3) << 8);
@@ -5755,7 +5755,7 @@ static inline call_subsystem_launchReqBBS_result call_subsystem_launchReqBBS(u32
  * started, requests the BBS launch for the request byte at +2 and marks
  * the script as started. Returns 0 in r0. */
 static void chatbox_launch_once(u32 request, Chatbox *chatbox) {
-    call_chatbox_setflags_3e_chatbox_80425C0(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
+    call_chatbox_setflags_3e_chatbox_80425C0(FLAGS_3E_UNK_0001, (uintptr_t)chatbox);
 
     if (chatbox->TextScriptState_04 == 0) {
         /* The callee's r5 is what the original stores through. */
@@ -5824,7 +5824,7 @@ static inline call_subsystem_launchMail_result call_subsystem_launchMail(u32 r0)
 /* Mail menu option: on first use, set the chatbox mask and send the mail.
  * The option is marked done only on the send path, so later calls do nothing. */
 static void chatbox_launchMailOption(Chatbox *chatbox, u32 optionPtr) {
-    call_chatbox_setflags_3e(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
+    call_chatbox_setflags_3e(FLAGS_3E_UNK_0001, (uintptr_t)chatbox);
 
     if (chatbox->TextScriptState_04 != 0)
         return;
@@ -7273,7 +7273,7 @@ typedef struct {
 
 static ChatboxSetByteResult chatbox_set_cutscene_state_byte(Toolkit *toolkit, u32 script_ptr) {
     CutsceneState *cutscene = toolkit->CutsceneStatePtr;
-    u32 script_vars = (u32)(uintptr_t)cutscene + oCutsceneState_CutsceneScriptVars;
+    u32 script_vars = (uintptr_t)cutscene + oCutsceneState_CutsceneScriptVars;
     u8 index = LD8(script_ptr + 2);
     u8 value = LD8(script_ptr + 3);
 
@@ -7313,7 +7313,7 @@ static ChatboxStep_chatbox_8043008 chatbox_step_chatbox_8043008(u32 record) {
     u32 target_addr = LD32(slot_addr);
     u32 value = LD8(record + 3);
 
-    ST8(target_addr, (u8)value);
+    ST8(target_addr, value);
 
     ChatboxStep_chatbox_8043008 step;
     step.value = value;

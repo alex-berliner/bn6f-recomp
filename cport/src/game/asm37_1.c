@@ -189,7 +189,7 @@ static FlagSumResult sum_flag_counts_and_store(void) {
     u32 count2 = call_getSetFlagCount(2).r0;
 
     u32 total = count2 + count1 + count0;
-    ST8(A_eStruct2001010 + (A_dword_2001024 + 2 - 0x2001010), (u8)total);
+    ST8(A_eStruct2001010 + (A_dword_2001024 + 2 - 0x2001010), total);
 
     FlagSumResult result;
     result.count1 = count1;
@@ -3644,7 +3644,7 @@ static FlagCount count_set_event_flags_e_countSetEventFlags(void) {
         if (!call_TestEventFlag_e_countSetEventFlags(flag_id).z)    /* Z clear means the flag is set */
             set_count++;
         flag_id++;
-        remaining_before = (s32)remaining;
+        remaining_before = remaining;
         remaining--;
     } while (remaining_before > 1);
 
@@ -3767,7 +3767,7 @@ static inline call_GetRNG_result call_GetRNG(void) {
 static void set_random_timer(u32 crow_id) {
     u32 record = call_ow_cybercrowGetCrowRecord(crow_id);
     u32 rng = call_GetRNG().r0;
-    u16 timer = (u16)(0x1E + (rng & 0x3F));
+    u16 timer = 0x1E + (rng & 0x3F);
     ST16(record + CROW_RECORD_TIMER_OFFSET, timer);
 }
 
@@ -5812,7 +5812,7 @@ static FindActiveEntryResult find_active_entry(u32 target) {
         /* TestEventFlag: Z set means the flag is clear (not yet active). */
         bool flag_clear = call_TestEventFlag_groundmanMinigameFindActiveEntry(flag).z;
 
-        if (flag_clear && (u32)LD16(entry + 2) == target) {
+        if (flag_clear && LD16(entry + 2) == target) {
             FindActiveEntryResult found = { 1, index };
             return found;
         }
@@ -6084,7 +6084,7 @@ static BounceResult bounce_value(u32 entry_r2, u32 entry_r3) {
         out.flag_b = accel;
     } else {
         out_r3 = BOUNCE_TOP;   /* the original loads the top bound into r3 here */
-        if ((s32)next < (s32)BOUNCE_TOP) {
+        if ((s32)next < BOUNCE_TOP) {
             /* Inside the range: the last flag-setter is CMP next, TOP.
              * ADDS next, -TOP sets the same C and V. */
             new_pos = next;

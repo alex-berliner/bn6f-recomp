@@ -337,7 +337,7 @@ static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
 
     linkState = A_eStruct203F7D8;
     recvBase = A_unk_20399F0;
-    battleState = (uintptr_t)toolkit->BattleStatePtr;
+    battleState = toolkit->BattleStatePtr;
     transferBuf = A_battleLinkTransferBuffer;
 
     /* Packet from player 0 */

@@ -2704,8 +2704,7 @@ static inline call_camera_writeUnk03_14_80301b2_result_cutsceneCamera_focusCamer
 /* Points the camera at the overworld player's coordinates.
  * Takes the toolkit pointer (r10) and returns the coords pointer,
  * which the original leaves in r1 across the call to camera_writeUnk03_14_80301b2. */
-u32 focus_camera_on_player_coords(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 focus_camera_on_player_coords(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     u32 coords = (u32)(uintptr_t)player + oOWPlayerObject_Coords;
@@ -2716,7 +2715,7 @@ u32 focus_camera_on_player_coords(u32 toolkit_addr) {
 
 /* cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(r10 = toolkit) -> r1 (coords); r2 comes from the callee */
 Next cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
-    R1 = focus_camera_on_player_coords(R10);
+    R1 = focus_camera_on_player_coords(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

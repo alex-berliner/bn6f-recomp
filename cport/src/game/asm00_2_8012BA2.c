@@ -399,7 +399,7 @@ static void beast_power_attack_hit_enemies(u32 buffer, BattleObject *object, u32
     /* Gather enemies from two name ranges into one list. */
     call_object_getEnemyByNameRange_result first = call_object_getEnemyByNameRange(
         buffer, 0, 0xBA, object->Alliance ^ 1,
-        entry_r4, (u32)(uintptr_t)object, buffer, entry_r7);
+        entry_r4, (uintptr_t)object, buffer, entry_r7);
     call_object_getEnemyByNameRange_result second = call_object_getEnemyByNameRange(
         first.r6 + first.r0 * 4, 0x100, 0x1C3, LD8(first.r5 + oBattleObject_Alliance) ^ 1,
         first.r0, first.r5, first.r6, first.r7);
@@ -4372,7 +4372,7 @@ static void apply_blind_status(BattleObject *object) {
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
 
     collision->BlindTimer = BLIND_DURATION_FRAMES;
-    call_object_setFlag2_battle_applyBlindStatus(BLIND_STATUS_FLAG, (u32)(uintptr_t)object);
+    call_object_setFlag2_battle_applyBlindStatus(BLIND_STATUS_FLAG, (uintptr_t)object);
 }
 
 /* battle_applyBlindStatus(r5 = battle object) */
@@ -5552,7 +5552,7 @@ static void update_anger_tint(BattleObject *battle_object) {
     u16 anger = ai_data->Anger;
 
     if (anger != 0)
-        call_sprite_setColorShader_battle_updateAngerTint_80143E4(ANGER_TINT_SHADER, (u32)(uintptr_t)battle_object);
+        call_sprite_setColorShader_battle_updateAngerTint_80143E4(ANGER_TINT_SHADER, (uintptr_t)battle_object);
 }
 
 /* battle_updateAngerTint_80143E4: r5 = battle object. No results. */
@@ -13931,7 +13931,7 @@ static IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battl
             offsetX = INTRO_OFFSET_X;
             offsetY = INTRO_OFFSET_Y;
         }
-        call_sub_801DC7C_result offsetResult = call_sub_801DC7C(offsetX, offsetY, (u32)(uintptr_t)battleObj);
+        call_sub_801DC7C_result offsetResult = call_sub_801DC7C(offsetX, offsetY, (uintptr_t)battleObj);
         res.r1 = offsetResult.r1;
         res.r3 = offsetResult.r3;
     }
@@ -15839,10 +15839,10 @@ static inline void call_object_freeCollisionData(u32 r0) {
     GUEST_CALL(object_freeCollisionData);
 }
 
-void decrement_alliance_counter_slot4(u32 battle_object_addr, u32 toolkit_addr);
+void decrement_alliance_counter_slot4(BattleObject *battle_object_addr, Toolkit *toolkit_addr);
 /* generated wrapper: battle_DecrementAllianceCounterSlot4_800A104 calls its typed function decrement_alliance_counter_slot4 directly (C values, no guest registers) */
-static inline void call_battle_DecrementAllianceCounterSlot4_800A104(u32 battle_object_addr) {
-    decrement_alliance_counter_slot4(battle_object_addr, A_eToolkit);
+static inline void call_battle_DecrementAllianceCounterSlot4_800A104(BattleObject *battle_object_addr) {
+    decrement_alliance_counter_slot4(battle_object_addr, G(Toolkit, A_eToolkit));
 }
 
 /* register form: generated wrapper: battle_freeAIDataBits_800ED80 has no typed C interface yet */
@@ -15873,7 +15873,7 @@ static void destroy_battle_object(u32 obj_addr) {
 
     call_RemoveBattleObjectPanelReserves(obj_addr);
     call_object_freeCollisionData(obj->CollisionDataPtr);
-    call_battle_DecrementAllianceCounterSlot4_800A104(obj_addr);
+    call_battle_DecrementAllianceCounterSlot4_800A104(G(BattleObject, obj_addr));
 
     /* Clear the subordinate link if one is set. */
     if (ai_data->AISubordinateSlot != 0xFF)
@@ -16019,7 +16019,7 @@ static u32 apply_emotion_shader_if_counter_ready(u32 object_addr) {
 
     CollisionData *collisionData = G(CollisionData, object->CollisionDataPtr);
     if (!collisionData->CounterTimer)
-        return (u32)(uintptr_t)collisionData;
+        return (uintptr_t)collisionData;
 
     /* Alternate between the normal color and the counter highlight. */
     u32 shaderOffset = call_battle_getStateUnk40_800A704_battleObject_applyEmotionShaderIfCounterReady_8016CA4() & 2;
