@@ -20136,8 +20136,7 @@ static inline call_sprite_advanceAnimFrame_result call_sprite_advanceAnimFrame(u
  * unk200a220 block, then step the sprite animation by one frame.
  * r1 and r3 are only forwarded to sprite_advanceAnimFrame. The registers it
  * leaves behind are this function's results. */
-static void publish_params_and_animate(u32 r1, u32 r3, u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void publish_params_and_animate(u32 r1, u32 r3, u32 object, Toolkit *toolkit) {
     S200A220 *block = toolkit->Unk200a220_Ptr;
     u32 first = LD8(object + 0xA);
     u32 second;
@@ -20152,7 +20151,7 @@ static void publish_params_and_animate(u32 r1, u32 r3, u32 object, u32 toolkit_a
 
 /* sprite_loadFrameParamsAndAdvance_813853C(r1, r3, r5 = object, r10 = toolkit) */
 Next sprite_loadFrameParamsAndAdvance_813853C(void) {
-    publish_params_and_animate(R1, R3, R5, R10);
+    publish_params_and_animate(R1, R3, R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -20174,8 +20173,7 @@ static inline call_sprite_advanceAnimFrame_result_sub_8138550 call_sprite_advanc
  * then advance the object's sprite animation by one frame.
  * The published value and the block pointer are still in r0/r2 when the animation
  * routine is entered, so they are passed on to it. */
-static void publish_value_and_advance_anim(u32 toolkit_addr, u32 object, u32 r1, u32 r3) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void publish_value_and_advance_anim(Toolkit *toolkit, u32 object, u32 r1, u32 r3) {
     S200A220 *block = toolkit->Unk200a220_Ptr;
     u32 value = LD16(object + 0xE);
 
@@ -20186,7 +20184,7 @@ static void publish_value_and_advance_anim(u32 toolkit_addr, u32 object, u32 r1,
 /* sprite_copyHalfwordAndAdvanceAnim_8138550(r5 = object, r10 = toolkit; r1, r3 passed through to the animation routine)
  * Output registers are whatever sprite_advanceAnimFrame leaves in them. */
 Next sprite_copyHalfwordAndAdvanceAnim_8138550(void) {
-    publish_value_and_advance_anim(R10, R5, R1, R3);
+    publish_value_and_advance_anim(G(Toolkit, R10), R5, R1, R3);
     RETURN_TO_CALLER();
 }
 
@@ -20207,8 +20205,7 @@ static inline call_sprite_advanceAnimFrame_result_sub_8138560 call_sprite_advanc
 /* Publish the object's current animation halfword (object +0x10) to the
  * Unk200a220 work area (+8), then advance its sprite animation by one frame.
  * The callee's output registers are left as it returns them. */
-static void record_anim_and_advance_sprite(u32 toolkit_addr, u32 r1, u32 r3, u32 object) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void record_anim_and_advance_sprite(Toolkit *toolkit, u32 r1, u32 r3, u32 object) {
     S200A220 *work = toolkit->Unk200a220_Ptr;
     u32 anim = LD16(object + 0x10);
 
@@ -20218,7 +20215,7 @@ static void record_anim_and_advance_sprite(u32 toolkit_addr, u32 r1, u32 r3, u32
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138560(r5 = object, r10 = toolkit; r1, r3 passed on to sprite_advanceAnimFrame) */
 Next sprite_copyHalfwordAndAdvanceAnim_8138560(void) {
-    record_anim_and_advance_sprite(R10, R1, R3, R5);
+    record_anim_and_advance_sprite(G(Toolkit, R10), R1, R3, R5);
     RETURN_TO_CALLER();
 }
 
@@ -20239,8 +20236,7 @@ static inline call_sprite_advanceAnimFrame_result_sub_8138570 call_sprite_advanc
 /* Copy the object's halfword at +0x12 into word 8 of the toolkit's
  * Unk200a220 block, then advance the object's sprite animation by one frame.
  * The callee's results are left in the registers for the caller. */
-static void publish_and_advance_anim(u32 r1, u32 r3, u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void publish_and_advance_anim(u32 r1, u32 r3, u32 object, Toolkit *toolkit) {
     S200A220 *unk_block = toolkit->Unk200a220_Ptr;
     u32 value = LD16(object + 0x12);
 
@@ -20250,7 +20246,7 @@ static void publish_and_advance_anim(u32 r1, u32 r3, u32 object, u32 toolkit_add
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138570(r1, r3, r5 = object, r10 = toolkit) */
 Next sprite_copyHalfwordAndAdvanceAnim_8138570(void) {
-    publish_and_advance_anim(R1, R3, R5, R10);
+    publish_and_advance_anim(R1, R3, R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

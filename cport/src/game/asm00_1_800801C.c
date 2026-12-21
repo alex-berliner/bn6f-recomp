@@ -8532,8 +8532,7 @@ typedef struct {
 
 /* Queue the sprite for an HP gauge at screen position (x, y), unless it is off screen.
  * Also plays the gauge's sound once every 16 frames. */
-static HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y, Toolkit *toolkit) {
     HpGaugeLeftovers left;
     u32 frame = LD16(toolkit->CurFramePtr);
 
@@ -8565,7 +8564,7 @@ static HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y, u32 toolkit_addr) {
 Next sprite_queueHpGaugeEntry(void) {
     u32 x = R0;
     u32 y = R1;
-    HpGaugeLeftovers left = queue_hp_gauge(x, y, R10);
+    HpGaugeLeftovers left = queue_hp_gauge(x, y, G(Toolkit, R10));
     R0 = x;
     R1 = y;
     R2 = left.r2;
@@ -9065,8 +9064,7 @@ static u32 get_battle_navi_stats_byte(u32 naviId, u32 offset) {
 /* Inspect the hand slot the hand's leading byte points at; blank it with the
  * placeholder chip when it fails validation. */
 static CallerRegs validate_hand_chip(u32 r0In, u32 r1In, u32 r2In,
-                                     u32 savedR8, u32 savedR9, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                     u32 savedR8, u32 savedR9, Toolkit *toolkit) {
     if (test_battle_flag_0x40(savedR8, savedR9))
         return (CallerRegs){ r0In, r1In, r2In };     /* flag 0x40: hand untouched */
 
@@ -9106,7 +9104,7 @@ static CallerRegs validate_hand_chip(u32 r0In, u32 r1In, u32 r2In,
  * inputs: r0-r10, lr -- only r10 is read as data; r8/r9 feed TestBattleFlag_0x40
  * outputs: r0-r9 left exactly as they arrived (the original push/pops them) */
 Next someChipHandValidationHappensHere_800B090(void) {
-    CallerRegs keep = validate_hand_chip(R0, R1, R2, R8, R9, R10);
+    CallerRegs keep = validate_hand_chip(R0, R1, R2, R8, R9, G(Toolkit, R10));
     R0 = keep.r0;
     R1 = keep.r1;
     R2 = keep.r2;

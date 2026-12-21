@@ -88,8 +88,7 @@ typedef struct {
 /* Look up how many swarm objects this map needs, record that count in the
  * swarm state, then spawn the objects one by one (indices 0..count-1).
  * Like the original do/while loop, at least one object is always spawned. */
-static SwarmSpawnResult spawn_object_swarm(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static SwarmSpawnResult spawn_object_swarm(Toolkit *toolkit) {
     u32 swarm_state = LD32(A_areaStatePointer_8086D18);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
@@ -116,7 +115,7 @@ static SwarmSpawnResult spawn_object_swarm(u32 toolkit_addr) {
  * r4-r7 come back as on entry (the original pushes and pops them). */
 Next spawn_spawnObjectSwarm(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    SwarmSpawnResult result = spawn_object_swarm(R10);
+    SwarmSpawnResult result = spawn_object_swarm(G(Toolkit, R10));
     SET_FLAGS_CMP((u32)result.last_index, (u32)result.swarm_size);
     R4 = saved_r4;
     R5 = saved_r5;

@@ -338,11 +338,10 @@ typedef struct {
 } SpriteBlock;
 
 /* Store the X and Y coordinates into the sprite's selected sub-block. */
-static SpriteBlock set_sprite_coordinates(u32 x, u32 y, u32 sprite_addr) {
-    BattleObject *sprite = G(BattleObject, sprite_addr);
+static SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite) {
     u32 selector = sprite->SpriteOffset;
     u32 offset = (selector >> 4) << 4;   /* clear the low nibble */
-    u32 block = offset + sprite_addr;
+    u32 block = offset + (u32)(uintptr_t)sprite;
 
     ST16(block + SPRITE_X_OFFSET, (u16)x);
     ST16(block + SPRITE_Y_OFFSET, (u16)y);
@@ -353,7 +352,7 @@ static SpriteBlock set_sprite_coordinates(u32 x, u32 y, u32 sprite_addr) {
 
 /* sprite_setCoordinates(r0 = x, r1 = y, r5 = sprite) -> r3 */
 Next sprite_setCoordinates(void) {
-    SpriteBlock block = set_sprite_coordinates(R0, R1, R5);
+    SpriteBlock block = set_sprite_coordinates(R0, R1, G(BattleObject, R5));
     R3 = block.block;
     SET_FLAGS_ADD(block.offset, R5);
     RETURN_TO_CALLER();
@@ -397,12 +396,11 @@ typedef struct {
     s32 y;    /* r1 */
 } SpriteCoords;
 
-static SpriteCoords sprite_get_coordinates(u32 sprite_addr) {
-    BattleObject *sprite = G(BattleObject, sprite_addr);
+static SpriteCoords sprite_get_coordinates(BattleObject *sprite) {
     SpriteCoords c;
     u32 flags_byte = sprite->SpriteOffset;
 
-    c.base = sprite_addr + (flags_byte & 0xF0);  /* lsr #4 / lsl #4 clears the low nibble */
+    c.base = (u32)(uintptr_t)sprite + (flags_byte & 0xF0);  /* lsr #4 / lsl #4 clears the low nibble */
     c.x = LDS16(c.base + 0xC);         /* signed halfword at +0xC */
     c.y = LDS16(c.base + 0xE);         /* signed halfword at +0xE */
     return c;
@@ -410,7 +408,7 @@ static SpriteCoords sprite_get_coordinates(u32 sprite_addr) {
 
 /* sprite_getCoordinates(r5 = sprite) -> r0 = X, r1 = Y, r3 = base */
 Next sprite_getCoordinates(void) {
-    SpriteCoords c = sprite_get_coordinates(R5);
+    SpriteCoords c = sprite_get_coordinates(G(BattleObject, R5));
     R0 = (u32)c.x;
     R1 = (u32)c.y;
     R3 = c.base;

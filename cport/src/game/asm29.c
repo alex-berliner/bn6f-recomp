@@ -7890,6 +7890,38 @@ Next battleObject_beastSP_init_80A7DB8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_beastSP_battlerUpdate_80A7E14 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_battleObject_beastSP_battlerUpdate_80A7E14;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battleObject_beastSP_battlerUpdate_80A7E14 call_sprite_update_battleObject_beastSP_battlerUpdate_80A7E14(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battleObject_beastSP_battlerUpdate_80A7E14){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+static void call_beast_sp_phase(u32 handler, u32 phaseOffset, u32 battler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = phaseOffset;
+    R5 = battler;
+    R7 = state;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void update_beast_sp_battler(u32 battler, u32 state) {
+    /* The action phase is a byte offset into the handler table. */
+    u32 phaseOffset = LD8(state + 6);
+    u32 handler = LD32(A_off_80A7E2C + phaseOffset);
+
+    call_beast_sp_phase(handler, phaseOffset, battler, state);
+    call_sprite_update_battleObject_beastSP_battlerUpdate_80A7E14(battler);
+}
+
+Next battleObject_beastSP_battlerUpdate_80A7E14(void) {
+    update_beast_sp_battler(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_clearActionPhaseUnk09_80A7E44 ── */
 /* Byte offset of the unk09 field inside a battle object (unnamed in the disassembly). */
 #define BATTLE_OBJECT_ACTION_PHASE_UNK09 9
@@ -8137,6 +8169,34 @@ static void update_entry_state(u32 owner_addr, u32 entry_addr) {
  * scratch register and the flags change. */
 Next battle_aiEntry_updateStateFromLevel_80A7EBE(void) {
     update_entry_state(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_aiBeastOutStage_80A7EDA ── */
+/* register form: The stage handler is an indirect guest call that may
+ * clobber the object's saved registers. */
+static void call_beast_out_handler_battleObject_aiBeastOutStage_80A7EDA(u32 handler, u32 stage) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+
+    R0 = handler;
+    R1 = stage;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+}
+
+static void update_beast_out_stage(u32 object) {
+    /* The stage is a byte offset into the animation handler table. */
+    u32 stage = LD8(object + 9);
+    u32 handler = LD32(A_off_80A7EEC + stage);
+    call_beast_out_handler_battleObject_aiBeastOutStage_80A7EDA(handler, stage);
+}
+
+Next battleObject_aiBeastOutStage_80A7EDA(void) {
+    update_beast_out_stage(R5);
     RETURN_TO_CALLER();
 }
 
@@ -9339,7 +9399,7 @@ static inline void call_sprite_noShadow_sprite_setAnimFromArgs(u32 r5) {
 /* Turn the object's sprite toward the target point in `args`.
  * The direction is used as the animation number, and the animation is only
  * restarted (without a shadow) when the direction has changed. */
-static void set_anim_toward_target(u32 object, u32 args) {
+void set_anim_toward_target(u32 object, u32 args) {
     u32 target_x = LD16(args + ARGS_TARGET_X);
     u32 target_y = LD16(args + ARGS_TARGET_Y);
     u32 direction = call_battle_getDirTowardPoint(target_x, target_y, object);
@@ -9427,6 +9487,66 @@ static u32 get_dir_scale(u32 anchor, u32 mover) {
  * r4 is restored to its entry value by the original's pop, so it is not written here. */
 Next getDirScale(void) {
     R0 = get_dir_scale(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_stepTowardTargetPos ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void set_anim_toward_target(u32 object, u32 args);
+/* generated wrapper: sprite_setAnimFromArgs calls its typed function set_anim_toward_target directly (C values, no guest registers) */
+static inline void call_sprite_setAnimFromArgs_npc_stepTowardTargetPos(u32 object, u32 args) {
+    set_anim_toward_target(object, args);
+}
+
+typedef struct { u32 r0, r4; } call_getDirScale_result;
+/* register form: generated wrapper: getDirScale has no typed C interface yet */
+static inline call_getDirScale_result call_getDirScale(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(getDirScale);
+    return (call_getDirScale_result){ R0, R4 };
+}
+
+/* Take a full step only if it won't overshoot the target on this axis. */
+static bool npc_stepAxis(u32 posAddr, u32 targetAddr, u32 step) {
+    u32 pos = LD32(posAddr);
+    u32 target = (u32)LD16(targetAddr) << 16;
+
+    if (pos == target)
+        return false;
+
+    if ((s32)pos < (s32)target) {
+        if ((s32)(target - pos) < (s32)step)
+            return false;
+        pos += step;
+    } else {
+        if ((s32)(pos - target) < (s32)step)
+            return false;
+        pos -= step;
+    }
+
+    ST32(posAddr, pos);
+    return true;
+}
+
+static void npc_stepTowardTarget(u32 npc, u32 args) {
+    call_sprite_setAnimFromArgs_npc_stepTowardTargetPos(npc, args);
+    u32 step = call_getDirScale(npc, args).r0;
+
+    /* Both axes can advance during the same frame. */
+    bool movedX = npc_stepAxis(npc + 0x0C, args + 0x1A, step);
+    bool movedY = npc_stepAxis(npc + 0x10, args + 0x1C, step);
+    ST32(args + 0x0C, movedX || movedY);
+}
+
+Next npc_stepTowardTargetPos(void) {
+    u32 savedR4 = R4;
+    u32 npc = R5;
+    u32 args = R6;
+    npc_stepTowardTarget(npc, args);
+    R4 = savedR4;
+    R5 = npc;
+    R6 = args;
     RETURN_TO_CALLER();
 }
 

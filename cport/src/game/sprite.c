@@ -11,11 +11,10 @@
 /* ── sprite_loadAnimationData ── */
 /* Sprite data for an object sits at an offset from the object, given by the
  * high nibble of its type byte, in 16-byte units. */
-static u32 sprite_data_address(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static u32 sprite_data_address(ObjectHeader *object) {
     u32 typeAndSprite = object->TypeAndSpriteOffset;
     u32 spriteOffset = (typeAndSprite >> 4) << 4;
-    return object_addr + spriteOffset;
+    return (u32)(uintptr_t)object + spriteOffset;
 }
 
 /* register form: the loader at A__sprite_loadAnimationData+1 takes its object
@@ -32,7 +31,7 @@ static void call_animation_loader(u32 spriteData) {
 
 /* Load the animation data for an object, using the sprite data at its computed address. */
 static void load_sprite_animation_data(u32 object) {
-    call_animation_loader(sprite_data_address(object));
+    call_animation_loader(sprite_data_address(G(ObjectHeader, object)));
 }
 
 /* sprite_loadAnimationData(r5 = object) -> r0..r5, lr as left by the loader; r4 and r5 preserved */
@@ -896,14 +895,12 @@ typedef struct {
     u32 alphaMinus16;   /* alpha - 0x10: the operand the original's NEG set C and V from */
 } SpriteAlphaResult_sprite_setAlpha;
 
-static SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, u32 objectBase_addr, u32 toolkit_addr) {
-    ObjectHeader *objectBase = G(ObjectHeader, objectBase_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase, Toolkit *toolkit) {
     SpriteAlphaResult_sprite_setAlpha res;
     u32 spriteBase, flags, block, byte0, alphaMinus16;
 
     /* The sprite block starts at the object header with the low nibble of the type byte cleared. */
-    spriteBase = objectBase_addr + (objectBase->TypeAndSpriteOffset & 0xF0);
+    spriteBase = (u32)(uintptr_t)objectBase + (objectBase->TypeAndSpriteOffset & 0xF0);
     flags = G(ObjectSprite, spriteBase)->SpriteFlags;
     flags = (flags & ~0x0Cu) | spriteBits;
     G(ObjectSprite, spriteBase)->SpriteFlags = flags;
@@ -929,7 +926,7 @@ static SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteB
 
 /* sprite_setAlpha(r0 = alpha, r2 = sprite flag bits, r5 = object, r10 = toolkit) -> r0..r3, flags */
 Next sprite_setAlpha(void) {
-    SpriteAlphaResult_sprite_setAlpha res = sprite_set_alpha(R0, R2, R5, R10);
+    SpriteAlphaResult_sprite_setAlpha res = sprite_set_alpha(R0, R2, G(ObjectHeader, R5), G(Toolkit, R10));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -988,8 +985,7 @@ typedef struct {
 
 /* object: sprite object address. Reads the sprite flags first, then the global
  * scaling parameter from the toolkit. */
-static MosaicScalingResult get_mosaic_scaling_params(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static MosaicScalingResult get_mosaic_scaling_params(ObjectHeader *object) {
     MosaicScalingResult result;
 
     ObjectSprite *spriteData = object_sprite(object);
@@ -1008,7 +1004,7 @@ static MosaicScalingResult get_mosaic_scaling_params(u32 object_addr) {
 /* sprite_getMosaicScalingParameters: 08002CE0-08002CF6 THUMB
  * inputs: r0 r10 lr; outputs: r0 r2 */
 Next sprite_getMosaicScalingParameters(void) {
-    MosaicScalingResult result = get_mosaic_scaling_params(R0);
+    MosaicScalingResult result = get_mosaic_scaling_params(G(ObjectHeader, R0));
     R0 = result.scalingParam;
     R2 = result.spriteFlags;
     RETURN_TO_CALLER();

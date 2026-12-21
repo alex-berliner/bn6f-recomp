@@ -428,8 +428,7 @@ static inline call_sound_8000808_result call_sound_8000808(u32 r0, u32 r1, u32 r
 /* Play a BGM track on one MML channel slot.
  * Sets the in-game indicator byte, then drives the MML sound engine through
  * five setup calls (start, attach buffer, reset, commit song, set channel arg). */
-static void play_bgm(u32 song_id, u32 arg1, u32 ch_index, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void play_bgm(u32 song_id, u32 arg1, u32 ch_index, Toolkit *toolkit) {
     /* Only remember in-range song ids: signed cmp vs 0x25 -> skip when r0 > 0x25. */
     if ((s32)song_id <= 0x25) {
         GameState *game_state = G(GameState, toolkit->GameStatePtr);
@@ -452,7 +451,7 @@ static void play_bgm(u32 song_id, u32 arg1, u32 ch_index, u32 toolkit_addr) {
 
 /* sound_80006A2(r0 = song id, r1 = channel arg, r2 = channel index, r10 = toolkit) */
 Next sound_80006A2(void) {
-    play_bgm(R0, R1, R2, R10);
+    play_bgm(R0, R1, R2, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
