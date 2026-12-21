@@ -6510,6 +6510,87 @@ Next getKeyedTableEntry_811FB84(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811FDB8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_split9BitsFromBitfield_8021AE0_result_sub_811FDB8;
+/* register form: generated wrapper: split9BitsFromBitfield_8021AE0 has no typed C interface yet */
+static inline call_split9BitsFromBitfield_8021AE0_result_sub_811FDB8 call_split9BitsFromBitfield_8021AE0_sub_811FDB8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(split9BitsFromBitfield_8021AE0);
+    return (call_split9BitsFromBitfield_8021AE0_result_sub_811FDB8){ R0, R1 };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_sub_811FDB8;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_sub_811FDB8 call_getChip8021DA8_sub_811FDB8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_sub_811FDB8){ R0 };
+}
+
+typedef struct { u32 r2, r3, r4, r7; } call_TakeChips_result_sub_811FDB8;
+/* register form: generated wrapper: TakeChips has no typed C interface yet */
+static inline call_TakeChips_result_sub_811FDB8 call_TakeChips_sub_811FDB8(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(TakeChips);
+    return (call_TakeChips_result_sub_811FDB8){ R2, R3, R4, R7 };
+}
+
+/* Take one copy of each chip in every folder except the selected one.
+ * Stop at the first empty slot or invalid chip code. */
+static u32 take_chips_from_other_folders(u32 selectedFolder) {
+    enum { FOLDER_SIZE_sub_811FDB8 = 0x3C, CHIP_CODE_COUNT_sub_811FDB8 = 4 };
+
+    u32 state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    u32 folderCount = LD8(state + 5);
+    if (folderCount <= 1)
+        return 0;
+
+    u32 folders = LD32(A_eToolkit + oToolkit_S_Chip_2002178_Ptr);
+    for (u32 folder = 0; folder < folderCount; folder++) {
+        if (folder == selectedFolder)
+            continue;
+
+        u32 slot = folders + folder * FOLDER_SIZE_sub_811FDB8;
+        u32 end = slot + FOLDER_SIZE_sub_811FDB8;
+        do {
+            call_split9BitsFromBitfield_8021AE0_result_sub_811FDB8 chip =
+                call_split9BitsFromBitfield_8021AE0_sub_811FDB8(LD16(slot));
+            u32 chipId = chip.r0;
+            u32 code = chip.r1;
+            if (chipId == 0)
+                return 1;
+
+            /* The first four bytes of the chip data list its valid codes. */
+            u32 chipData = call_getChip8021DA8_sub_811FDB8(chipId).r0;
+            u32 i;
+            for (i = 0; i < CHIP_CODE_COUNT_sub_811FDB8; i++) {
+                if (LD8(chipData + i) == code)
+                    break;
+            }
+            if (i == CHIP_CODE_COUNT_sub_811FDB8)
+                return 1;
+
+            call_TakeChips_sub_811FDB8(chipId, code, 1);
+            slot += 2;
+        } while ((s32)slot < (s32)end);
+    }
+
+    return 0;
+}
+
+Next sub_811FDB8(void) {
+    u32 savedR4 = R4;
+    u32 savedR7 = R7;
+    R0 = take_chips_from_other_folders(R0);
+    R4 = savedR4;
+    R7 = savedR7;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_ClearBuffer_811FE34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool v; } call_ZeroFillByEightWords_result;
@@ -8211,6 +8292,92 @@ static void install_chip_folder(u32 chipList, u32 folderIndex, u32 params, Toolk
 /* pack_installChipFolderFromChipList(r0 = chip list, r1 = folder index, r5 = params, r10 = toolkit) */
 Next pack_installChipFolderFromChipList(void) {
     install_chip_folder(R0, R1, R5, G(Toolkit, R10));
+    RETURN_TO_CALLER();
+}
+
+/* ── pack_reAddChipsFromFolders ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_split9BitsFromBitfield_8021AE0_result_pack_reAddChipsFromFolders;
+/* register form: generated wrapper: split9BitsFromBitfield_8021AE0 has no typed C interface yet */
+static inline call_split9BitsFromBitfield_8021AE0_result_pack_reAddChipsFromFolders call_split9BitsFromBitfield_8021AE0_pack_reAddChipsFromFolders(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(split9BitsFromBitfield_8021AE0);
+    return (call_split9BitsFromBitfield_8021AE0_result_pack_reAddChipsFromFolders){ R0, R1 };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_pack_reAddChipsFromFolders;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_pack_reAddChipsFromFolders call_getChip8021DA8_pack_reAddChipsFromFolders(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_pack_reAddChipsFromFolders){ R0 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_reAddChipsFromFolders;
+/* register form: generated wrapper: pack_addChipByIdSetLibraryFlag_8021B2A has no typed C interface yet */
+static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_reAddChipsFromFolders call_pack_addChipByIdSetLibraryFlag_8021B2A_pack_reAddChipsFromFolders(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(pack_addChipByIdSetLibraryFlag_8021B2A);
+    return (call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_reAddChipsFromFolders){ R3, R4, R5, R6, R7 };
+}
+
+/* Return chips from every folder except the selected one to the pack.
+ * Stop at the first empty slot or invalid chip code. */
+static u32 re_add_folder_chips(u32 selectedFolder) {
+    enum { FOLDER_SIZE = 0x3C, CHIP_CODE_COUNT_pack_reAddChipsFromFolders = 4 };
+
+    u32 state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    u32 folderCount = LD8(state + 5);
+
+    if (folderCount <= 1)
+        return 0;
+
+    for (u32 folder = 0; folder < folderCount; folder++) {
+        u32 folders = LD32(A_eToolkit + oToolkit_S_Chip_2002178_Ptr);
+
+        if (folder == selectedFolder)
+            continue;
+
+        u32 entry = folders + folder * FOLDER_SIZE;
+        u32 end = entry + FOLDER_SIZE;
+
+        do {
+            call_split9BitsFromBitfield_8021AE0_result_pack_reAddChipsFromFolders chip =
+                call_split9BitsFromBitfield_8021AE0_pack_reAddChipsFromFolders(LD16(entry));
+            u32 chipId = chip.r0;
+            u32 chipCode = chip.r1;
+
+            if (chipId == 0)
+                return 1;
+
+            /* Check the code against the chip's four available codes. */
+            u32 chipData = call_getChip8021DA8_pack_reAddChipsFromFolders(chipId).r0;
+            u32 i;
+            for (i = 0; i < CHIP_CODE_COUNT_pack_reAddChipsFromFolders; i++) {
+                if (LD8(chipData + i) == chipCode)
+                    break;
+            }
+            if (i == CHIP_CODE_COUNT_pack_reAddChipsFromFolders)
+                return 1;
+
+            call_pack_addChipByIdSetLibraryFlag_8021B2A_pack_reAddChipsFromFolders(chipId, chipCode, 1);
+            entry += 2;
+        } while ((s32)entry < (s32)end);
+    }
+
+    return 0;
+}
+
+Next pack_reAddChipsFromFolders(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    R0 = re_add_folder_chips(R0);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

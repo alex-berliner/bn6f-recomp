@@ -6723,8 +6723,7 @@ static u32 move_list_cursor(u32 keys, u32 param, u32 menu) {
 
 /* Handle one frame of joypad input for the submenu:
  * Start/B leaves, Right/Left switch state, L/R or Up/Down move through the list. */
-static void handle_submenu_input(u32 param, u32 r2, u32 menu, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void handle_submenu_input(u32 param, u32 r2, u32 menu, Toolkit *toolkit) {
     Joypad *joypad = toolkit->JoypadPtr;
 
     if (joypad->Pressed & (JOYPAD_START | JOYPAD_B)) {
@@ -6773,7 +6772,7 @@ static void handle_submenu_input(u32 param, u32 r2, u32 menu, u32 toolkit_addr) 
  * r4-r7 are preserved: the cursor code may change them, so they are restored here. */
 Next sprite_stage2SubmenuHandleInput(void) {
     u32 param = R0, menu = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    handle_submenu_input(param, R2, menu, R10);
+    handle_submenu_input(param, R2, menu, G(Toolkit, R10));
     R8 = param;
     R4 = saved_r4;
     R5 = menu;
@@ -8422,6 +8421,83 @@ Next battle_drawChipSlotStripsTick_8126114(void) {
     R4 = saved_r4;
     R5 = saved_r5;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_drawChipSlotStripsAltTick_8126184 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_battle_drawBcdRowNumbers_81261FC_result_battle_drawChipSlotStripsAltTick_8126184;
+/* register form: generated wrapper: battle_drawBcdRowNumbers_81261FC has no typed C interface yet */
+static inline call_battle_drawBcdRowNumbers_81261FC_result_battle_drawChipSlotStripsAltTick_8126184 call_battle_drawBcdRowNumbers_81261FC_battle_drawChipSlotStripsAltTick_8126184(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_drawBcdRowNumbers_81261FC);
+    return (call_battle_drawBcdRowNumbers_81261FC_result_battle_drawChipSlotStripsAltTick_8126184){ R7 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsAltTick_8126184;
+/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
+static inline call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsAltTick_8126184 call_bg_drawTileStrip3Wide_battle_drawChipSlotStripsAltTick_8126184(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(bg_drawTileStrip3Wide);
+    return (call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsAltTick_8126184){ R7 };
+}
+
+typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsAltTick_8126184;
+/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
+static inline call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsAltTick_8126184 call_submenu_drawChipNameTiles_battle_drawChipSlotStripsAltTick_8126184(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(submenu_drawChipNameTiles);
+    return (call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsAltTick_8126184){ R7, R8, R9 };
+}
+
+typedef struct { u32 r3; } call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsAltTick_8126184;
+/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
+static inline call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsAltTick_8126184 call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsAltTick_8126184(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R7 = r7;
+    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
+    return (call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsAltTick_8126184){ R3 };
+}
+
+static void draw_chip_slot_strips_alt_tick(u32 slot) {
+    u32 tick = LD32(slot + 0x68);
+    if (tick == 0)
+        return;
+
+    /* On tick 29, draw the row number before the chip name. */
+    bool showNumber = tick == 0x1D;
+    if (showNumber) {
+        call_battle_drawBcdRowNumbers_81261FC_battle_drawChipSlotStripsAltTick_8126184(LD16(slot + 0x40), A_byte_2017A00);
+        call_bg_drawTileStrip3Wide_battle_drawChipSlotStripsAltTick_8126184(LD32(slot + 0x74) - 0x5E, 4,
+                                   A_byte_2017A00, 7);
+    }
+
+    call_submenu_drawChipNameTiles_battle_drawChipSlotStripsAltTick_8126184(LD16(slot + 0x40), A_dword_201FC20,
+                                   A_byte_2017A00, 0xA, 0xB, 0x71);
+
+    /* Leave room for the number when it is visible. */
+    u32 nameX = LD32(slot + 0x74) - (showNumber ? 0x59 : 0x5D);
+    call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsAltTick_8126184(nameX, 4, A_byte_2017A00, 0xE, slot);
+}
+
+Next battle_drawChipSlotStripsAltTick_8126184(void) {
+    u32 saved4 = R4, saved5 = R5, saved7 = R7;
+    draw_chip_slot_strips_alt_tick(R5);
+    R4 = saved4;
+    R5 = saved5;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 

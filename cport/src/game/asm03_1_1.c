@@ -1841,8 +1841,7 @@ static void call_loc_8045FE4(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32
 
 /* Stores the toolkit state fields, then calls one of the two callees with the fields of the
  * table entry selected by index. */
-static void run_script_entry(u32 toolkit_addr, u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_script_entry(Toolkit *toolkit, u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8) {
     S200A220 *state = toolkit->Unk200a220_Ptr;
     state->Unk_08 = arg1;
     state->Unk_0c = arg2;
@@ -1871,7 +1870,7 @@ Next sub_803B522(void) {
     /* The callees overwrite r4..r8 with their own values, so save the entry values and
      * restore them after the call, as the original's pops do. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
-    run_script_entry(R10, R0, R1, R2, R3, saved_r8);
+    run_script_entry(G(Toolkit, R10), R0, R1, R2, R3, saved_r8);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

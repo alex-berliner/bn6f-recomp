@@ -43,8 +43,7 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
 /* Clears the start screen's state block and resets the toolkit's main jump-table
  * index to 0, which makes the game run startscreen_render_802F544 next.
  * The wrapper call leaves r2/r3/c/v as ZeroFillByWord set them. */
-static void startScreen_clear_and_reset_index(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void startScreen_clear_and_reset_index(Toolkit *toolkit) {
     /* eStartScreen is 0x20 bytes, zero-filled by words */
     call_ZeroFillByWord(A_eStartScreen, ZERO_FILL_SMALL_BUFFER);
 
@@ -55,7 +54,7 @@ static void startScreen_clear_and_reset_index(u32 toolkit_addr) {
 
 /* startScreen_init_802F530(r10 = toolkit) -> nz = Z (result 0) */
 Next startScreen_init_802F530(void) {
-    startScreen_clear_and_reset_index(R10);
+    startScreen_clear_and_reset_index(G(Toolkit, R10));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

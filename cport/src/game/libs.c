@@ -2395,7 +2395,7 @@ Next SoundMainBTM(void) {
 #define OWNER_HEAD_OFF 0x20  /* container field holding the chain head */
 
 /* Unlink a node from its chain and mark it as not in any chain. */
-static void clear_chain_link(u32 node) {
+void clear_chain_link(u32 node) {
     u32 owner = LD32(node + NODE_OWNER_OFF);
     if (owner == 0)
         return;  /* not in a chain, nothing to do */
@@ -2419,6 +2419,43 @@ static void clear_chain_link(u32 node) {
 /* RealClearChain(r0 = node) */
 Next RealClearChain(void) {
     clear_chain_link(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ply_fine ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void clear_chain_link(u32 node);
+/* generated wrapper: RealClearChain calls its typed function clear_chain_link directly (C values, no guest registers) */
+static inline void call_RealClearChain(u32 node) {
+    clear_chain_link(node);
+}
+
+/* Release the track's active sound channels and stop playback. */
+static void finish_track(u32 track) {
+    u32 channel = LD32(track + 0x20);
+
+    while (channel != 0) {
+        u8 status = LD8(channel);
+        if (status & 0xC7) {
+            ST8(channel, status | 0x40);
+        }
+
+        call_RealClearChain(channel);
+
+        u32 next = LD32(channel + 0x34);
+        if (next == channel) {
+            /* Break a self-link at the end of the chain. */
+            ST32(channel + 0x34, 0);
+            break;
+        }
+        channel = next;
+    }
+
+    ST8(track, 0);
+}
+
+Next ply_fine(void) {
+    finish_track(R1);
     RETURN_TO_CALLER();
 }
 
@@ -4462,6 +4499,188 @@ Next mplay_initPlayer(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sound_814F104 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sound_stopAllChannelsInBank_814E4DC_result;
+/* register form: generated wrapper: sound_stopAllChannelsInBank_814E4DC has no typed C interface yet */
+static inline call_sound_stopAllChannelsInBank_814E4DC_result call_sound_stopAllChannelsInBank_814E4DC(u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sound_stopAllChannelsInBank_814E4DC);
+    return (call_sound_stopAllChannelsInBank_814E4DC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r5, r12; bool z, n, c, v; } call_sound_setM4AControl_814EE2C_result;
+/* register form: generated wrapper: sound_setM4AControl_814EE2C has no typed C interface yet */
+static inline call_sound_setM4AControl_814EE2C_result call_sound_setM4AControl_814EE2C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sound_setM4AControl_814EE2C);
+    return (call_sound_setM4AControl_814EE2C_result){ R1, R2, R5, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sound_814F104: 0814F104-0814F1E8 THUMB, bn6f libs.s:24790
+ * Sets up a sound channel from its rom descriptor and stops its slots.
+ *
+ * Known gap: when the rom gate byte has bit 7 set, the original's final N/Z/C/V
+ * come from sound_setM4AControl_814EE2C. This port sets flags to CMP(0, 0) on that
+ * path, so the flags there do not match the original. The adapter's SET_FLAGS_*
+ * macros cannot express arbitrary callee flags. Callers that branch on flags after
+ * this call must be checked for that path.
+ *
+ * Assumes the callees preserve r4-r6 and r8, as the original's own loop relies on. */
+
+#define SND_STATE_MAGIC        0x68736D53u  /* channel is initialised; bumped while working */
+#define SND_CH_ROM_PTR         0x00         /* word */
+#define SND_CH_HOLD            0x04         /* word; halfword at +4 is also tested */
+#define SND_CH_CHANNEL_COUNT   0x08         /* byte: number of slots to process */
+#define SND_CH_PRIORITY        0x09         /* byte */
+#define SND_CH_ACTIVE          0x0B         /* byte */
+#define SND_CH_SLOTS           0x2C         /* word: pointer to the slot array */
+#define SND_CH_TABLE           0x30         /* word */
+#define SND_CH_STATE           0x34         /* word: SND_STATE_MAGIC when initialised */
+#define SND_SLOT_STATUS        0x00         /* byte */
+#define SND_SLOT_ARG           0x20         /* word */
+#define SND_SLOT_DATA          0x40         /* word */
+#define SND_SLOT_SIZE          0x50
+#define SND_SLOT_STATUS_ACTIVE 0xC0
+
+typedef struct {
+    u32 r1, r2, r7, r8;   /* r8 is also returned in r3 (the original pops it back) */
+    u32 flag_a, flag_b;   /* flags are CMP(flag_a, flag_b) */
+} SoundSetupResult;
+
+typedef struct {
+    u32 r2, r9, r11, r12; /* registers the stop wrapper leaves for the next call */
+} StopRegs;
+
+/* Stops one slot. The wrapper's returned registers feed the next call. */
+static void stop_slot(u32 slot, u32 rom, StopRegs *regs) {
+    call_sound_stopAllChannelsInBank_814E4DC_result ret =
+        call_sound_stopAllChannelsInBank_814E4DC(slot, regs->r2, rom, 0,
+                                                 regs->r9, regs->r11, regs->r12);
+    regs->r2 = ret.r2;
+    regs->r9 = ret.r9;
+    regs->r11 = ret.r11;
+    regs->r12 = ret.r12;
+}
+
+/* True when the channel's slot flags or hold timer say it is still playing. */
+static bool channel_is_busy(u32 ch) {
+    if (LD32(ch + SND_CH_ROM_PTR) != 0 &&
+        (LD8(LD32(ch + SND_CH_SLOTS)) & 0x40) != 0)
+        return true;
+    return LD16(ch + SND_CH_HOLD) != 0 && (s32)LD32(ch + SND_CH_HOLD) >= 0;
+}
+
+static SoundSetupResult sound_814F104_body(u32 ch, u32 rom, u32 entry_r2, u32 entry_r7,
+                                           u32 entry_r8, u32 r9, u32 r11, u32 r12) {
+    SoundSetupResult out;
+    StopRegs regs;
+    u32 romLimit, pri, count, channels, slot, index, gate;
+
+    /* The original pops these back on every path. */
+    out.r7 = entry_r7;
+    out.r8 = entry_r8;
+
+    /* Channel not set up: leave it alone. Flags compare the state word with the magic. */
+    if (LD32(ch + SND_CH_STATE) != SND_STATE_MAGIC) {
+        out.r1 = LD32(ch + SND_CH_STATE);
+        out.r2 = entry_r2;
+        out.flag_a = out.r1;
+        out.flag_b = SND_STATE_MAGIC;
+        return out;
+    }
+
+    /* Bump the state while working; the magic is stored back at the end. */
+    ST32(ch + SND_CH_STATE, SND_STATE_MAGIC + 1);
+
+    romLimit = LD8(rom + oRomStructLike81B820C_Unk_02);
+    pri = LD8(ch + SND_CH_PRIORITY);
+
+    /* A busy channel keeps its current setup if its priority is above the rom limit. */
+    if (LD8(ch + SND_CH_ACTIVE) != 0 && channel_is_busy(ch) && pri > romLimit) {
+        ST32(ch + SND_CH_STATE, SND_STATE_MAGIC);
+        out.r1 = pri;
+        out.r2 = romLimit;
+        out.flag_a = pri;
+        out.flag_b = romLimit;
+        return out;
+    }
+
+    /* Reset the channel from the rom descriptor. */
+    ST32(ch + SND_CH_HOLD, 0);
+    ST32(ch + SND_CH_ROM_PTR, rom);
+    ST32(ch + SND_CH_TABLE, LD32(rom + oRomStructLike81B820C_UnkPtr_04));
+    ST8(ch + SND_CH_PRIORITY, romLimit);
+    ST32(ch + 0x0C, 0);
+    ST16(ch + 0x1C, 0x96);
+    ST16(ch + 0x20, 0x96);
+    ST16(ch + 0x1E, 0x96 + 0x6A);
+    ST16(ch + 0x22, 0);
+    ST16(ch + 0x24, 0);
+
+    /* Stop each slot. The first pass also points it at the rom's table entry. */
+    slot = LD32(ch + SND_CH_SLOTS);
+    count = LD8(rom + oRomStructLike81B820C_NumToProcess);
+    channels = LD8(ch + SND_CH_CHANNEL_COUNT);
+    regs.r2 = romLimit;
+    regs.r9 = r9;
+    regs.r11 = r11;
+    regs.r12 = r12;
+    index = 0;
+
+    while (index < count && index < channels) {
+        stop_slot(slot, rom, &regs);
+        ST8(slot + SND_SLOT_STATUS, SND_SLOT_STATUS_ACTIVE);
+        ST32(slot + SND_SLOT_ARG, 0);            /* r8 is 0 for this pass */
+        ST32(slot + SND_SLOT_DATA, LD32(rom + oRomStructLike81B820C_UnkPtrArr_08 + index * 4));
+        index++;
+        slot += SND_SLOT_SIZE;
+    }
+
+    /* Remaining slots: stop them and mark them idle. */
+    while (index < channels) {
+        stop_slot(slot, rom, &regs);
+        ST8(slot + SND_SLOT_STATUS, 0);
+        index++;
+        slot += SND_SLOT_SIZE;
+    }
+
+    /* Gate byte: bit 7 asks for the M4A control update. */
+    gate = LD8(rom + oRomStructLike81B820C_Unk_03);
+    if ((gate & 0x80) != 0) {
+        call_sound_setM4AControl_814EE2C_result m4 = call_sound_setM4AControl_814EE2C(gate);
+        out.r1 = m4.r1;
+        regs.r2 = m4.r2;
+        out.flag_a = 0;   /* placeholder: the callee's flags are not reproduced (see note) */
+        out.flag_b = 0;
+    } else {
+        out.r1 = gate;
+        out.flag_a = 0;   /* gate & 0x80 is 0 here: CMP(0, 0) */
+        out.flag_b = 0;
+    }
+
+    ST32(ch + SND_CH_STATE, SND_STATE_MAGIC);
+    out.r2 = regs.r2;
+    return out;
+}
+
+Next sound_814F104(void) {
+    SoundSetupResult res = sound_814F104_body(R0, R1, R2, R7, R8, R9, R11, R12);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r8;   /* the original pops its saved r8 into r3 */
+    R7 = res.r7;
+    R8 = res.r8;
+    SET_FLAGS_CMP(res.flag_a, res.flag_b);
+    RETURN_TO_CALLER();
+}
+
 /* ── sound_musicPlayerSetStopFlag_814F1E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8;
@@ -4523,6 +4742,158 @@ static u32 stop_music_player(u32 player, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11
 /* sound_musicPlayerSetStopFlag_814F1E8(r0 = music player) */
 Next sound_musicPlayerSetStopFlag_814F1E8(void) {
     R1 = stop_music_player(R0, R2, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── sound_main_tickFadesAndStopBank_814F228 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFadesAndStopBank_814F228;
+/* register form: generated wrapper: sound_stopAllChannelsInBank_814E4DC has no typed C interface yet */
+static inline call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFadesAndStopBank_814F228 call_sound_stopAllChannelsInBank_814E4DC_sound_main_tickFadesAndStopBank_814F228(u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sound_stopAllChannelsInBank_814E4DC);
+    return (call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFadesAndStopBank_814F228){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct {
+    u32 returnAddress;
+    u32 value;
+    u32 mask;
+    u32 counter;
+    u32 ticksLeft;
+    bool stopped;
+} SoundFadeResult;
+
+static SoundFadeResult tick_sound_fade(u32 player, u32 initialMask,
+                                       u32 initialCounter, u32 arg7,
+                                       u32 arg8, u32 arg9, u32 arg11,
+                                       u32 arg12, u32 returnAddress) {
+    enum {
+        FADE_KEEP_BANKS = 1,
+        FADE_IN = 2,
+        FADE_STEP = 0x10,
+        FADE_FULL = 0x100,
+        BANK_ACTIVE = 0x80,
+        BANK_UPDATE_VOLUME = 3,
+        BANK_SIZE = 0x50
+    };
+
+    u16 interval = LD16(player + 0x24);
+    SoundFadeResult result = {
+        returnAddress, interval, initialMask, initialCounter, 0, false
+    };
+
+    if (interval == 0)
+        return result;
+
+    u16 ticksLeft = LD16(player + 0x26) - 1;
+    ST16(player + 0x26, ticksLeft);
+    result.mask = 0xFFFF;
+    result.counter = ticksLeft;
+    result.ticksLeft = ticksLeft;
+    if (ticksLeft != 0)
+        return result;
+
+    ST16(player + 0x26, interval);
+    u16 fade = LD16(player + 0x28);
+    result.value = fade;
+
+    if (fade & FADE_IN) {
+        fade += FADE_STEP;
+        ST16(player + 0x28, fade);
+
+        /* End the fade-in at full volume. */
+        if (fade >= FADE_FULL) {
+            ST16(player + 0x28, FADE_FULL);
+            ST16(player + 0x24, 0);
+        }
+    } else {
+        fade -= FADE_STEP;
+        ST16(player + 0x28, fade);
+
+        if ((s16)fade <= 0) {
+            /* Stop every channel when the fade-out reaches silence. */
+            u32 count = LD8(player + 8);
+            u32 bank = LD32(player + 0x2C);
+
+            /* register form: The bank wrapper can overwrite r4-r7.
+             * Preserve their incoming guest values across all bank calls. */
+            u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+
+            for (; count != 0; --count, bank += BANK_SIZE) {
+                call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFadesAndStopBank_814F228 stopped =
+                    call_sound_stopAllChannelsInBank_814E4DC_sound_main_tickFadesAndStopBank_814F228(
+                        bank, result.mask, arg7, arg8, arg9, arg11, arg12);
+
+                result.mask = stopped.r2;
+                result.counter = stopped.r3;
+                arg7 = stopped.r7;
+                arg8 = stopped.r8;
+                arg9 = stopped.r9;
+                arg11 = stopped.r11;
+                arg12 = stopped.r12;
+
+                if (!(LD16(player + 0x28) & FADE_KEEP_BANKS))
+                    ST8(bank, 0);
+            }
+
+            R4 = saved4;
+            R5 = saved5;
+            R6 = saved6;
+            R7 = saved7;
+
+            /* A temporary fade preserves the player's active bank bits. */
+            fade = LD16(player + 0x28);
+            if (fade & FADE_KEEP_BANKS) {
+                result.value = 0x80000000u;
+                ST32(player + 4, LD32(player + 4) | 0x80000000u);
+            } else {
+                result.value = fade;
+                ST32(player + 4, 0x80000000u);
+            }
+
+            ST16(player + 0x24, 0);
+            result.stopped = true;
+            return result;
+        }
+    }
+
+    /* Apply the new volume to each active bank. */
+    u32 count = LD8(player + 8);
+    u32 bank = LD32(player + 0x2C);
+
+    if (count != 0) {
+        result.mask = BANK_UPDATE_VOLUME;
+        result.counter = BANK_ACTIVE;
+
+        for (; count != 0; --count, bank += BANK_SIZE) {
+            u8 status = LD8(bank);
+            result.value = status;
+
+            if (status & BANK_ACTIVE) {
+                ST8(bank + 0x13, LD16(player + 0x28) >> 2);
+                ST8(bank, status | BANK_UPDATE_VOLUME);
+            }
+        }
+    }
+
+    return result;
+}
+
+Next sound_main_tickFadesAndStopBank_814F228(void) {
+    SoundFadeResult result = tick_sound_fade(R0, R2, R3, R7, R8, R9, R11, R12, LR);
+    R0 = result.returnAddress;
+    R1 = result.value;
+    R2 = result.mask;
+    R3 = result.counter;
+    SET_FLAGS_CMP(result.ticksLeft, result.stopped);
+    SET_FLAGS_NZ(result.ticksLeft);
     RETURN_TO_CALLER();
 }
 

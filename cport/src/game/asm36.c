@@ -4731,8 +4731,7 @@ Next sub_8132FB8(void) {
 /* ── storeTableEntryIntoUnk200a220Field8_8132FC4 ── */
 /* Copy the table entry at table_base + offset into the field at +8 of the
  * Unk200a220 block that the toolkit points to. */
-static void store_table_entry_into_unk200a220(u32 table_base, u32 offset, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void store_table_entry_into_unk200a220(u32 table_base, u32 offset, Toolkit *toolkit) {
     S200A220 *unk200a220 = toolkit->Unk200a220_Ptr;
     u32 entry = LD32(table_base + offset);
     unk200a220->Unk_08 = entry;
@@ -4740,7 +4739,7 @@ static void store_table_entry_into_unk200a220(u32 table_base, u32 offset, u32 to
 
 /* storeTableEntryIntoUnk200a220Field8_8132FC4(r0 = offset, r1 = table base, r10 = toolkit) */
 Next storeTableEntryIntoUnk200a220Field8_8132FC4(void) {
-    store_table_entry_into_unk200a220(R1, R0, R10);
+    store_table_entry_into_unk200a220(R1, R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -11119,6 +11118,91 @@ void copy_then_zero_fill(u32 src, u32 dst, u32 count) {
  * r4-r7 preserved via push/pop, r0/r1/lr/nz/c/v clobbered. */
 Next battle_copyStateSlotsAndZeroNext_813527C(void) {
     copy_then_zero_fill(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_handleMoveAlignment_81352A0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_battleObject_handleMoveAlignment_81352A0;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_battleObject_handleMoveAlignment_81352A0 call_GetCurPETNavi_battleObject_handleMoveAlignment_81352A0(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_battleObject_handleMoveAlignment_81352A0){ R0, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_battleObject_handleMoveAlignment_81352A0;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_battleObject_handleMoveAlignment_81352A0 call_GetCurPETNaviStatsByte_battleObject_handleMoveAlignment_81352A0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_battleObject_handleMoveAlignment_81352A0){ R0, R3 };
+}
+
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline void call_SetCurPETNaviStatsByte_battleObject_handleMoveAlignment_81352A0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+}
+
+typedef struct { u32 r5, r6, r7; bool c, v; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battleObject_handleMoveAlignment_81352A0;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battleObject_handleMoveAlignment_81352A0 call_battle_spawnEStructRecordsFromTable_80465A0_battleObject_handleMoveAlignment_81352A0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battleObject_handleMoveAlignment_81352A0){ R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5; } call_battle_alignRowCheck_81348DC_result_battleObject_handleMoveAlignment_81352A0;
+/* register form: generated wrapper: battle_alignRowCheck_81348DC has no typed C interface yet */
+static inline call_battle_alignRowCheck_81348DC_result_battleObject_handleMoveAlignment_81352A0 call_battle_alignRowCheck_81348DC_battleObject_handleMoveAlignment_81352A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_alignRowCheck_81348DC);
+    return (call_battle_alignRowCheck_81348DC_result_battleObject_handleMoveAlignment_81352A0){ R5 };
+}
+
+static void handle_move_alignment(u32 moveTable, u32 spawnTable,
+                                  u32 alignArg1, u32 alignArg2, u32 alignArg3,
+                                  u32 object, u32 statToClear) {
+    u32 moveStat = LD8(A_dword_8135310 + LD8(object + 0x0C));
+    u32 navi = call_GetCurPETNavi_battleObject_handleMoveAlignment_81352A0().r0;
+    u32 moveIndex = call_GetCurPETNaviStatsByte_battleObject_handleMoveAlignment_81352A0(navi, moveStat).r0;
+
+    if (moveIndex == 0xFF)
+        return;
+
+    /* Clear the selected move if the Navi falls short of its requirement. */
+    u32 move = moveTable + moveIndex * 0x20;
+    u32 requirement = LD32(move + 0x18) >> 16;
+    navi = call_GetCurPETNavi_battleObject_handleMoveAlignment_81352A0().r0;
+    u32 naviStat = call_GetCurPETNaviStatsByte_battleObject_handleMoveAlignment_81352A0(navi, 9).r0;
+    if ((s32)requirement > (s32)naviStat) {
+        call_SetCurPETNaviStatsByte_battleObject_handleMoveAlignment_81352A0(LD8(object + 0x14), statToClear, 0xFF);
+        return;
+    }
+
+    /* Spawn the move records and activate row alignment. */
+    call_battle_spawnEStructRecordsFromTable_80465A0_battleObject_handleMoveAlignment_81352A0(spawnTable);
+    ST16(object + 0x1C, moveIndex);
+    call_battle_alignRowCheck_81348DC_battleObject_handleMoveAlignment_81352A0(0x24, alignArg1, alignArg2, alignArg3,
+                                      6, object);
+    ST32(object + 0x4C, LD32(object + 0x4C) | 1u);
+}
+
+Next battleObject_handleMoveAlignment_81352A0(void) {
+    u32 savedR4 = R4, object = R5, savedR6 = R6, savedR7 = R7;
+    handle_move_alignment(R0, R1, R2, R3, savedR4, object, savedR7);
+    R4 = savedR4;
+    R5 = object;
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

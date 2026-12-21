@@ -4183,8 +4183,7 @@ static inline call_resetPetNaviSetup_8033FDC_result call_resetPetNaviSetup_8033F
 
 /* Reset game progress and set up the PET navi from the new-game parameter block.
  * Parameter block fields: +0x14 navi id, +0x16 flag to test, +0x18 flag to clear. */
-static void reset_progress_and_pet_navi(u32 params_owner, u32 toolkit_addr, u32 r8, u32 r9, u32 r11, u32 r12) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void reset_progress_and_pet_navi(u32 params_owner, Toolkit *toolkit, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 owner = params_owner;
     u32 params = LD32(owner + 0x34);
     u32 test_flag = LD16(params + 0x16);
@@ -4218,7 +4217,7 @@ static void reset_progress_and_pet_navi(u32 params_owner, u32 toolkit_addr, u32 
 
 /* start_resetProgressAndPetNavi(r5 = owner struct, r10 = toolkit, r8, r9, r11, r12) -> returns 0 (Z set) */
 Next start_resetProgressAndPetNavi(void) {
-    reset_progress_and_pet_navi(R5, R10, R8, R9, R11, R12);
+    reset_progress_and_pet_navi(R5, G(Toolkit, R10), R8, R9, R11, R12);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

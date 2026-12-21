@@ -50575,47 +50575,48 @@ static inline call_aiAttack_initVarsAndStart_80116AE_result call_aiAttack_initVa
 }
 
 static void handle_move_direction_timer_and_start_new_attack(
-    u32 object, u32 attack, u32 attackVars) {
+    u32 object_addr, u32 attack, u32 attackVars_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     /* Start the movement window on the first frame. */
-    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
-        ST16(attackVars + oAIAttackVars_StepTimer,
-             LD16(attackVars + oAIAttackVars_ChargeCycles));
-        ST8(attackVars + oAIAttackVars_AttackElement, 4);
+    if (attackVars->AttackElement == 0) {
+        attackVars->StepTimer = attackVars->ChargeCycles;
+        attackVars->AttackElement = 4;
     }
 
-    s32 timer = (s32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
-    ST16(attackVars + oAIAttackVars_StepTimer, timer);
+    s32 timer = (s32)attackVars->StepTimer - 1;
+    attackVars->StepTimer = timer;
 
     if (timer >= 0) {
         /* Wait for a direction with an available destination panel. */
-        if (call_object_canMove_aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502(object).z)
+        if (call_object_canMove_aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502(object_addr).z)
             return;
 
-        u32 direction = call_playerObject_checkDirectionButtons_800FA54_aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502(object).r0;
+        u32 direction = call_playerObject_checkDirectionButtons_800FA54_aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502(object_addr).r0;
         if (direction == 0)
             return;
 
         if (!call_battleObject_tryGetNextPanelInFacingDirection_800F964_aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502(
-                direction, object).r0)
+                direction, object_addr).r0)
             return;
 
         attack = direction;
     }
 
     /* Release the current attack on timeout or a successful move. */
-    ST32(object + oBattleObject_RelatedObject1Ptr, 0);
-    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
-    ST32(aiData + oAIData_TempAttackObjectPtr, 0);
+    object->RelatedObject1Ptr = 0;
+    AIData *aiData = G(AIData, object->AIDataPtr);
+    aiData->TempAttackObjectPtr = 0;
     call_object_exitAttackState_result_aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502 exitState =
-        call_object_exitAttackState_aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502(object, attack, attackVars);
+        call_object_exitAttackState_aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502(object_addr, attack, attackVars_addr);
 
     if (timer < 0)
         return;
 
-    u32 crossNavi = call_battle_getCrossNaviTableByte_8010332(object).r0;
-    u32 faction = call_battle_GetAllianceFactionFromBattleObject_80103A8(object).r0;
+    u32 crossNavi = call_battle_getCrossNaviTableByte_8010332(object_addr).r0;
+    u32 faction = call_battle_GetAllianceFactionFromBattleObject_80103A8(object_addr).r0;
     call_aiAttack_initVarsAndStart_80116AE(
-        exitState.r6, crossNavi, faction, object, exitState.r6);
+        exitState.r6, crossNavi, faction, object_addr, exitState.r6);
 }
 
 Next aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502(void) {
@@ -50703,10 +50704,11 @@ typedef struct {
 } TempAttackResult;
 
 static TempAttackResult spawn_temp_attack_from_actor_state(
-    u32 attackSource, u32 attackParam, u32 actor, u32 extraArg1, u32 extraArg2)
+    u32 attackSource, u32 attackParam, u32 actor_addr, u32 extraArg1, u32 extraArg2)
 {
-    u32 ai = LD32(actor + oBattleObject_AIDataPtr);
-    u32 actorType = LD8(ai + oAIData_ActorType);
+    BattleObject *actor = G(BattleObject, actor_addr);
+    AIData *ai = G(AIData, actor->AIDataPtr);
+    u32 actorType = ai->ActorType;
     u32 attackType = 6;
     u32 variant = 0;
     u32 modifier = 0;
@@ -50714,21 +50716,21 @@ static TempAttackResult spawn_temp_attack_from_actor_state(
 
     if (actorType == 1) {
         attackType = 0x2B;
-        variant = LD8(ai + oAIData_AIIndex) - 1u;
+        variant = (u32)ai->AIIndex - 1u;
         modifier = 0xD;
     } else if (actorType != 0) {
         /* Only the primary actor gets a temporary attack object. */
-        if (LD8(ai + oAIData_AIIndex) != 0) {
-            ST32(ai + oAIData_TempAttackObjectPtr, 0);
+        if (ai->AIIndex != 0) {
+            ai->TempAttackObjectPtr = 0;
             return (TempAttackResult){ actorType, false };
         }
 
         variant = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_spawnTempAttackFromActorState(
-            0x2C, actor).r0;
+            0x2C, actor_addr).r0;
 
         if (variant == 0) {
             call_GetAIDataUnk0x48Flag_result flags =
-                call_GetAIDataUnk0x48Flag(actor);
+                call_GetAIDataUnk0x48Flag(actor_addr);
             extraArg2 = flags.r3;
             attackArg = 0x200;
 
@@ -50737,7 +50739,7 @@ static TempAttackResult spawn_temp_attack_from_actor_state(
             } else {
                 call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_spawnTempAttackFromActorState stat =
                     call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_spawnTempAttackFromActorState(
-                        0x10, actor);
+                        0x10, actor_addr);
                 attackArg = stat.r1;
                 if (stat.r0 != 0)
                     modifier = 0x14 + stat.r0;
@@ -50749,7 +50751,7 @@ static TempAttackResult spawn_temp_attack_from_actor_state(
                 /* These variants gain a modifier in emotion state 2. */
                 call_callPossiblyGetBattleEmotion_8015B54_result emotion =
                     call_callPossiblyGetBattleEmotion_8015B54(
-                        LD8(actor + oBattleObject_Alliance));
+                        actor->Alliance);
                 extraArg1 = emotion.r2;
                 extraArg2 = emotion.r3;
 
@@ -50771,7 +50773,7 @@ static TempAttackResult spawn_temp_attack_from_actor_state(
     call_spawn_t1_0x5_tempAttackObject_80B8E30_result_battle_spawnTempAttackFromActorState spawn =
         call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_spawnTempAttackFromActorState(
             packedParam, attackArg, extraArg1, extraArg2,
-            attackData, actor, attackSource);
+            attackData, actor_addr, attackSource);
 
     return (TempAttackResult){ spawn.r1, spawn.v };
 }
@@ -50889,14 +50891,16 @@ static u32 call_tiered_attack(u32 handler, u32 object, u32 boost,
     return R5;
 }
 
-static u32 tiered_attack_step(u32 object, u32 attack, u32 result) {
-    if (LD8(attack + oAIAttackVars_AttackElement) == 0) {
+static u32 tiered_attack_step(u32 object_addr, u32 attack_addr, u32 result) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIAttackVars *attack = G(AIAttackVars, attack_addr);
+    if (attack->AttackElement == 0) {
         /* Start the windup and create the temporary attack object. */
-        call_object_setAnimation_ai_tieredAttackStep(6, object);
+        call_object_setAnimation_ai_tieredAttackStep(6, (u32)(uintptr_t)object);
         call_object_setDefaultCounterTime_result_ai_tieredAttackStep counter =
-            call_object_setDefaultCounterTime_ai_tieredAttackStep(object);
+            call_object_setDefaultCounterTime_ai_tieredAttackStep((u32)(uintptr_t)object);
 
-        u32 tier = LD8(attack + oAIAttackVars_AiDifficultyTier);
+        u32 tier = attack->AiDifficultyTier;
         u32 offset = tier * 2;
         u32 attackType = LD16(A_byte_80EB738 + offset);
         u32 modifier = 0;
@@ -50905,7 +50909,7 @@ static u32 tiered_attack_step(u32 object, u32 attack, u32 result) {
         if (tier == 15) {
             modifier = 3;
         } else if (tier == 14) {
-            modifier = 3u * LD8(attack + oAIAttackVars_AttackBoost2);
+            modifier = 3u * (u32)attack->AttackBoost2;
             spawnArg = 3;
         }
         modifier <<= 24;
@@ -50913,41 +50917,41 @@ static u32 tiered_attack_step(u32 object, u32 attack, u32 result) {
         call_spawn_t1_0x5_tempAttackObject_80B8E30_result_ai_tieredAttackStep temp =
             call_spawn_t1_0x5_tempAttackObject_80B8E30_ai_tieredAttackStep(
                 offset, modifier, spawnArg, counter.r3,
-                attackType | modifier, object, object + 0x4C);
+                attackType | modifier, (u32)(uintptr_t)object, (u32)(uintptr_t)object + 0x4C);
 
         call_PlaySoundEffect_ai_tieredAttackStep(0xB2, temp.r2);
         result = call_object_setFlag1_ai_tieredAttackStep(
-            1u << OBJECT_FLAGS_UNK_BIT_22_BIT, object).r1;
+            1u << OBJECT_FLAGS_UNK_BIT_22_BIT, (u32)(uintptr_t)object).r1;
 
-        ST16(attack + oAIAttackVars_StepTimer, 0);
-        ST8(attack + oAIAttackVars_AttackElement, 4);
+        attack->StepTimer = 0;
+        attack->AttackElement = 4;
     }
 
-    if (LD16(attack + oAIAttackVars_StepTimer) == 9) {
+    if (attack->StepTimer == 9) {
         /* Release the attack four units forward and 48 units above the user. */
-        u32 tier = LD8(attack + oAIAttackVars_AiDifficultyTier);
+        u32 tier = attack->AiDifficultyTier;
         u32 handler = LD32(A_off_80EB6F8 + tier * 4);
-        u32 direction = call_object_getFrontDirection_ai_tieredAttackStep(object).r0;
-        u32 x = LD32(object + oBattleObject_X) + (direction * 4u << 16);
-        u32 y = LD32(object + oBattleObject_Y);
-        u32 z = LD32(object + oBattleObject_Z) + (48u << 16);
-        u32 boost2 = LD32(attack + oAIAttackVars_AttackBoost2);
-        u32 damage = LD32(attack + oAIAttackVars_Damage);
-        u32 boost = LD16(attack + oAIAttackVars_AttackBoost);
+        u32 direction = call_object_getFrontDirection_ai_tieredAttackStep((u32)(uintptr_t)object).r0;
+        u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X) + (direction * 4u << 16);
+        u32 y = LD32((u32)(uintptr_t)object + oBattleObject_Y);
+        u32 z = LD32((u32)(uintptr_t)object + oBattleObject_Z) + (48u << 16);
+        u32 boost2 = LD32(attack_addr + oAIAttackVars_AttackBoost2);
+        u32 damage = LD32(attack_addr + oAIAttackVars_Damage);
+        u32 boost = attack->AttackBoost;
 
-        object = call_tiered_attack(handler, object, boost, x, y, z,
-                                    boost2, damage);
+        object = G(BattleObject, call_tiered_attack(handler, (u32)(uintptr_t)object, boost, x, y, z,
+                                    boost2, damage));
 
         /* Detach the temporary attack object. */
-        ST32(object + oBattleObject_RelatedObject1Ptr, 0);
-        result = LD32(object + oBattleObject_AIDataPtr);
-        ST32(result + oAIData_TempAttackObjectPtr, 0);
+        object->RelatedObject1Ptr = 0;
+        result = object->AIDataPtr;
+        G(AIData, result)->TempAttackObjectPtr = 0;
     }
 
-    u32 timer = LD16(attack + oAIAttackVars_StepTimer) + 1;
-    ST16(attack + oAIAttackVars_StepTimer, timer);
+    u32 timer = (u32)attack->StepTimer + 1;
+    attack->StepTimer = timer;
     if (timer >= 21)
-        ST16(attack + oAIAttackVars_HitElement, 4);
+        ST16(attack_addr + oAIAttackVars_HitElement, 4);
 
     return result;
 }
@@ -51142,62 +51146,64 @@ static inline call_object_setAnimation_result_aiAttackVars_updateIllusionSpawnSt
 }
 
 /* Leave an illusion at the current position and move two panels ahead. */
-static void update_illusion_spawn_state(u32 object, u32 attackVars) {
-    ST16(attackVars + oAIAttackVars_HitElement, 4);
-    if (!LD8(attackVars + oAIAttackVars_AttackBoost2))
+static void update_illusion_spawn_state(u32 object_addr, u32 attackVars_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    ST16(attackVars_addr + oAIAttackVars_HitElement, 4);
+    if (!attackVars->AttackBoost2)
         return;
 
-    if (!LD8(attackVars + oAIAttackVars_IsInvincible)) {
+    if (!attackVars->IsInvincible) {
         s32 naviStat = (s32)call_GetBattleNaviStatsByte_AllianceFromBattleObject_aiAttackVars_updateIllusionSpawnState_80EB79C(
-            0x2C, object).r0;
+            0x2C, object_addr).r0;
 
         if (naviStat < 0x0B || naviStat > 0x18) {
-            if (!call_object_isFlagMask1040Clear(object).r0)
+            if (!call_object_isFlagMask1040Clear(object_addr).r0)
                 return;
 
             /* Prevent sliding and reserve the current panel. */
-            call_object_setFlag1_aiAttackVars_updateIllusionSpawnState_80EB79C(OBJECT_FLAGS_CANNOT_SLIDE, object);
-            u8 panelX = LD8(object + oBattleObject_PanelX);
-            ST8(object + oBattleObject_FuturePanelX, panelX);
-            u8 panelY = LD8(object + oBattleObject_PanelY);
-            ST8(object + oBattleObject_FuturePanelY, panelY);
-            call_object_reservePanel_aiAttackVars_updateIllusionSpawnState_80EB79C(panelX, panelY, object);
+            call_object_setFlag1_aiAttackVars_updateIllusionSpawnState_80EB79C(OBJECT_FLAGS_CANNOT_SLIDE, object_addr);
+            u8 panelX = object->PanelX;
+            object->FuturePanelX = panelX;
+            u8 panelY = object->PanelY;
+            object->FuturePanelY = panelY;
+            call_object_reservePanel_aiAttackVars_updateIllusionSpawnState_80EB79C(panelX, panelY, object_addr);
         }
     }
 
-    ST32(attackVars + oAIAttackVars_AiAttackParam, 0);
+    ST32(attackVars_addr + oAIAttackVars_AiAttackParam, 0);
     call_battleObject_findPanelTwoAhead_8015B00_result destination =
-        call_battleObject_findPanelTwoAhead_8015B00(object);
+        call_battleObject_findPanelTwoAhead_8015B00(object_addr);
 
     if (!destination.r0) {
         /* No destination available. Switch to the fallback animation. */
-        ST32(attackVars + oAIAttackVars_AiAttackParam, 0);
-        call_object_setAnimation_aiAttackVars_updateIllusionSpawnState_80EB79C(4, object);
-        ST16(attackVars + oAIAttackVars_HitElement, 0x0C);
+        ST32(attackVars_addr + oAIAttackVars_AiAttackParam, 0);
+        call_object_setAnimation_aiAttackVars_updateIllusionSpawnState_80EB79C(4, object_addr);
+        ST16(attackVars_addr + oAIAttackVars_HitElement, 0x0C);
         return;
     }
 
     /* Spawn the illusion before moving the battle object. */
-    u32 flip = call_object_getFlip_aiAttackVars_updateIllusionSpawnState_80EB79C(object).r0;
-    call_battleObject_runEmptyNameHook_800F2AA(object);
+    u32 flip = call_object_getFlip_aiAttackVars_updateIllusionSpawnState_80EB79C(object_addr).r0;
+    call_battleObject_runEmptyNameHook_800F2AA(object_addr);
     u32 illusionParams = (flip << 24) | 0xFF;
-    u32 x = LD32(object + 0x34);
-    u32 y = LD32(object + 0x38);
-    u32 z = LD32(object + 0x3C);
+    u32 x = LD32(object_addr + 0x34);
+    u32 y = LD32(object_addr + 0x38);
+    u32 z = LD32(object_addr + 0x3C);
     call_spawnIllusionObject_80E33FA_aiAttackVars_updateIllusionSpawnState_80EB79C(
-        x, y, z, illusionParams, object, 0xFFE0, 0x01010014);
+        x, y, z, illusionParams, object_addr, 0xFFE0, 0x01010014);
 
-    ST8(object + oBattleObject_PanelX, destination.r0);
-    ST8(object + oBattleObject_PanelY, destination.r1);
-    call_object_setCoordinatesFromPanels_aiAttackVars_updateIllusionSpawnState_80EB79C(object);
-    call_object_updateCollisionPanels_aiAttackVars_updateIllusionSpawnState_80EB79C(object);
+    object->PanelX = destination.r0;
+    object->PanelY = destination.r1;
+    call_object_setCoordinatesFromPanels_aiAttackVars_updateIllusionSpawnState_80EB79C(object_addr);
+    call_object_updateCollisionPanels_aiAttackVars_updateIllusionSpawnState_80EB79C(object_addr);
 
     /* Turn around if the move requested a direction change. */
-    if (LD32(attackVars + oAIAttackVars_AiAttackParam) == 1) {
-        u8 direction = LD8(object + oBattleObject_DirectionFlip);
-        ST8(object + oBattleObject_DirectionFlip, direction ^ 1);
-        call_battleObject_refreshSpriteAndArm_800F2C6_aiAttackVars_updateIllusionSpawnState_80EB79C(object);
-        call_battleRefreshTrackedObjectArmPos_801DBD4_aiAttackVars_updateIllusionSpawnState_80EB79C(object);
+    if (LD32(attackVars_addr + oAIAttackVars_AiAttackParam) == 1) {
+        u8 direction = object->DirectionFlip;
+        object->DirectionFlip = direction ^ 1;
+        call_battleObject_refreshSpriteAndArm_800F2C6_aiAttackVars_updateIllusionSpawnState_80EB79C(object_addr);
+        call_battleRefreshTrackedObjectArmPos_801DBD4_aiAttackVars_updateIllusionSpawnState_80EB79C(object_addr);
     }
 }
 

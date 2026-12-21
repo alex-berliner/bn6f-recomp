@@ -9646,14 +9646,12 @@ static inline call_hideSummonsWhenBlind_80181F6_result_sub_801B750 call_hideSumm
 
 /* Hit check (801B778..801B794): true when flags2 should get bit 0 set.
  * Zeroes HP when the collision flags report a hit. */
-static bool object_damage_check(u32 obj_addr, u32 coll_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    CollisionData *coll = G(CollisionData, coll_addr);
+static bool object_damage_check(BattleObject *obj, CollisionData *coll) {
     if ((coll->FlagsFromCollision & 0xC800002u) != 0) {
         obj->HP = 0;
         return true;
     }
-    if ((call_object_getFlag2_sub_801B750(obj_addr) & 0x8000u) != 0)
+    if ((call_object_getFlag2_sub_801B750((u32)(uintptr_t)obj) & 0x8000u) != 0)
         return true;
     return obj->HP == 0;
 }
@@ -9698,9 +9696,9 @@ static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4
 
         call_object_subtractHP_result_sub_801B750 sub = call_object_subtractHP_sub_801B750(damage, obj);
         r4 = sub.r4;
-        set_flag2 = (sub.r1 == 0) || object_damage_check(obj, coll);
+        set_flag2 = (sub.r1 == 0) || object_damage_check(G(BattleObject, obj), G(CollisionData, coll));
     } else {
-        set_flag2 = object_damage_check(obj, coll);
+        set_flag2 = object_damage_check(G(BattleObject, obj), G(CollisionData, coll));
     }
 
     if (set_flag2)

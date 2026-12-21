@@ -629,6 +629,66 @@ Next npc_dispatchStateHandler_811979C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_updateChipPalette_81197B4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_submenu_isStateChanged_81198B0_result;
+/* register form: generated wrapper: submenu_isStateChanged_81198B0 has no typed C interface yet */
+static inline call_submenu_isStateChanged_81198B0_result call_submenu_isStateChanged_81198B0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_isStateChanged_81198B0);
+    return (call_submenu_isStateChanged_81198B0_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_submenu_updateChipPalette_81197B4;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_submenu_updateChipPalette_81197B4 call_getChip8021DA8_submenu_updateChipPalette_81197B4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_submenu_updateChipPalette_81197B4){ R0 };
+}
+
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setPalette_result_submenu_updateChipPalette_81197B4;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_submenu_updateChipPalette_81197B4 call_sprite_setPalette_submenu_updateChipPalette_81197B4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_submenu_updateChipPalette_81197B4){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+static u32 update_chip_palette(u32 sprite) {
+    if (call_submenu_isStateChanged_81198B0(sprite).z &&
+        (LD8(LD32(sprite + 0x14)) & 0x02))
+        return sprite;
+
+    u16 chipId = LD16(sprite + 0x0E);
+    u8 state = LD8(sprite + 0x0C);
+    u8 palette = LD8(sprite + 0x13);
+
+    /* Use the palette override when set, otherwise derive it from the chip. */
+    if (palette == 0) {
+        u32 chip = call_getChip8021DA8_submenu_updateChipPalette_81197B4(chipId).r0;
+        if (LD8(chip + 9) & 0x20)
+            palette = 3;
+        else
+            palette = LD8(A_byte_81197F8 + LD8(chip + 7));
+    }
+
+    call_sprite_setPalette_submenu_updateChipPalette_81197B4(palette, sprite);
+
+    /* Remember the chip and state used for this palette. */
+    ST16(sprite + 0x10, chipId);
+    ST8(sprite + 0x0D, state);
+    return sprite;
+}
+
+Next submenu_updateChipPalette_81197B4(void) {
+    u32 savedR6 = R6;
+    R5 = update_chip_palette(R5);
+    R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
 /* ── nullStub_8119800 ── */
 /* nullStub_8119800 (0x08119800): does nothing. The original pushes LR and pops it
  * straight into PC, which is just a return to the caller with the stack balanced. */
@@ -975,6 +1035,42 @@ static void init_beast_sp_charge(u32 obj, u32 src) {
 /* battleObject_initBeastSpChargeFromRecord_81199A0: r5 = battle object, r6 = source record. Outputs are left by the tick call. */
 Next battleObject_initBeastSpChargeFromRecord_81199A0(void) {
     init_beast_sp_charge(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_beastSpChargeTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r10, r11; } call_renderTextPair_result;
+/* register form: generated wrapper: renderTextPair has no typed C interface yet */
+static inline call_renderTextPair_result call_renderTextPair(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(renderTextPair);
+    return (call_renderTextPair_result){ R5, R6, R10, R11 };
+}
+
+typedef struct { u32 r2, r3, r5, r10; } call_battleObject_beastSpAdvanceAndDrawTiles_8119A48_result;
+/* register form: generated wrapper: battleObject_beastSpAdvanceAndDrawTiles_8119A48 has no typed C interface yet */
+static inline call_battleObject_beastSpAdvanceAndDrawTiles_8119A48_result call_battleObject_beastSpAdvanceAndDrawTiles_8119A48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_beastSpAdvanceAndDrawTiles_8119A48);
+    return (call_battleObject_beastSpAdvanceAndDrawTiles_8119A48_result){ R2, R3, R5, R10 };
+}
+
+static void beast_sp_charge_tick(u32 battleObject, u32 chargeState) {
+    /* Refresh the text pair unless the charge display is already clear. */
+    if (LD8(chargeState + 0x13) != 0 || LD16(chargeState + 0x1C) != 0xFF) {
+        call_renderTextPair_result rendered = call_renderTextPair(battleObject, chargeState);
+        battleObject = rendered.r5;
+        chargeState = rendered.r6;
+    }
+
+    ST16(chargeState + 0x1C, 0xFF);
+    call_battleObject_beastSpAdvanceAndDrawTiles_8119A48(battleObject);
+}
+
+Next battleObject_beastSpChargeTick(void) {
+    beast_sp_charge_tick(R5, R6);
     RETURN_TO_CALLER();
 }
 

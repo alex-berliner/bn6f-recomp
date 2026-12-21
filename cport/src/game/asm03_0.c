@@ -5021,15 +5021,14 @@ Next battleObject_tickPhaseDispatch_8027A58(void) {
 /* ── sub_8027A84 ── */
 /* Reset the battle object's timer (oBattleObject_XVelocity offset, used as a counter here)
  * to 0 and its Type field (+2) to 4, the phase marker. */
-static void reset_actor_fields(u32 actor_addr) {
-    BattleObject *actor = G(BattleObject, actor_addr);
+static void reset_actor_fields(BattleObject *actor) {
     actor->XVelocity = 0;
-    ST16(actor_addr + oBattleObject_Type, 4);
+    ST16((u32)(uintptr_t)actor + oBattleObject_Type, 4);
 }
 
 /* sub_8027A84(r5 = actor) -> nothing */
 Next sub_8027A84(void) {
-    reset_actor_fields(R5);
+    reset_actor_fields(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

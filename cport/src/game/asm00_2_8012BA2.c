@@ -13489,8 +13489,7 @@ typedef struct {
 /* Write the packed panel position (x | y << 4) of every object present in one of
  * the battle state's 4-slot object lists to `out`, with no gaps.
  * `list` selects the list through the offset table at byte_801636C. */
-static PanelList collect_object_panels(u32 list, u32 out, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static PanelList collect_object_panels(u32 list, u32 out, Toolkit *toolkit) {
     BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
     u32 objectList = (uintptr_t)battleState + LD32(A_byte_801636C + list * 4);
     PanelList result;
@@ -13519,7 +13518,7 @@ static PanelList collect_object_panels(u32 list, u32 out, u32 toolkit_addr) {
 
 /* sub_801632C(r0 = list index, r7 = output buffer, r10 = toolkit) -> r0 = count */
 Next sub_801632C(void) {
-    PanelList panels = collect_object_panels(R0, R7, R10);
+    PanelList panels = collect_object_panels(R0, R7, G(Toolkit, R10));
     R0 = panels.count;
     R1 = panels.slotsSeen;
     R2 = panels.lastPanelY;
@@ -15773,9 +15772,8 @@ static void apply_random_variance(u32 amplitude, u32 x16, u32 y, u32 z16,
  * Register output mapping:
  *   wobble path: r1/r2/r3 = call results, r4 = preserved from entry.
  *   no-wobble:   r1 = LD16(collision-data+0x80), r2/r3/r4 = preserved from entry. */
-static u32 step_battle_object_wobble(u32 obj_addr, u32 r1_in, u32 r2_in, u32 r3_in, u32 r4_in,
+static u32 step_battle_object_wobble(BattleObject *obj, u32 r1_in, u32 r2_in, u32 r3_in, u32 r4_in,
                                      u32 *out_r1, u32 *out_r2, u32 *out_r3, u32 *out_r4) {
-    BattleObject *obj = G(BattleObject, obj_addr);
     if (!obj->PreventAnim) {
         obj->ChipID = obj->X16;
         obj->Z16Save = obj->Z16;
@@ -15791,11 +15789,11 @@ static u32 step_battle_object_wobble(u32 obj_addr, u32 r1_in, u32 r2_in, u32 r3_
     if (wobble) {
         obj->WobbleOrEffectTimer = wobble - 1;
         u32 x16 = obj->ChipID << 16;
-        u32 y   = LD32(obj_addr + oBattleObject_Y);
+        u32 y   = LD32((u32)(uintptr_t)obj + oBattleObject_Y);
         u32 z16 = obj->Z16Save << 16;
         u32 vx = 0, vy = 0, vz = 0;
         apply_random_variance(3, x16, y, z16, &vx, &vy, &vz);
-        u32 dst = obj_addr + 0x34;
+        u32 dst = (u32)(uintptr_t)obj + 0x34;
         ST32(dst,     vx);
         ST32(dst + 4, vy);
         ST32(dst + 8, vz);
@@ -15815,7 +15813,7 @@ static u32 step_battle_object_wobble(u32 obj_addr, u32 r1_in, u32 r2_in, u32 r3_
 
 Next stepBattleObjectWobble_8016BFC(void) {
     u32 out_r1, out_r2, out_r3, out_r4;
-    u32 nz_src = step_battle_object_wobble(R5, R1, R2, R3, R4,
+    u32 nz_src = step_battle_object_wobble(G(BattleObject, R5), R1, R2, R3, R4,
                                            &out_r1, &out_r2, &out_r3, &out_r4);
     SET_FLAGS_NZ(nz_src);
     R1 = out_r1;

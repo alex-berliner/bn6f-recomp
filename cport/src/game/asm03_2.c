@@ -11836,8 +11836,7 @@ Next toolkit_setUnk2009740StateBytes_804CC6E(void) {
 
 /* ── sub_804CC7E ── */
 /* Store 8 and 0x10 into bytes +2 and +3 of the toolkit's 2009740 object. */
-static void set_mode_bytes(u32 toolkit_base_addr, u32 *out) {
-    Toolkit *toolkit_base = G(Toolkit, toolkit_base_addr);
+static void set_mode_bytes(Toolkit *toolkit_base, u32 *out) {
     u32 obj = toolkit_base->Unk2009740_Ptr;
 
     ST8(obj + 2, 8);
@@ -11847,7 +11846,7 @@ static void set_mode_bytes(u32 toolkit_base_addr, u32 *out) {
 
 /* sub_804CC7E(r10 = toolkit, lr = return address) -> r5 unchanged */
 Next sub_804CC7E(void) {
-    set_mode_bytes(R10, &R5);
+    set_mode_bytes(G(Toolkit, R10), &R5);
     RETURN_TO_CALLER();
 }
 
@@ -11976,8 +11975,7 @@ Next t4_loadScreenBackgroundTiles(void) {
 /* Turn BG3 off in the pending display settings, set up its background control
  * value (presumably BG3's), and put the Unk2009740 block into state 8.
  * Returns the BG3 enable mask, which the original leaves in r2. */
-static u32 hide_bg3_and_set_state(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 hide_bg3_and_set_state(Toolkit *toolkit) {
     RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
     u32 display_control = render_info->LCDControl;
 
@@ -11991,7 +11989,7 @@ static u32 hide_bg3_and_set_state(u32 toolkit_addr) {
 
 /* sub_804CD3C(r10 = toolkit) -> r2 */
 Next sub_804CD3C(void) {
-    R2 = hide_bg3_and_set_state(R10);
+    R2 = hide_bg3_and_set_state(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

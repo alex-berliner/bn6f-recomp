@@ -14614,6 +14614,450 @@ Next battle_runCustomScreenFrame(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_812B8DC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812B8DC;
+/* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812B8DC call_link_dispatchModeHandler_803EAE4_sub_812B8DC(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(link_dispatchModeHandler_803EAE4);
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812B8DC){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r8, r9, r10, r11, r12; bool c, v; } call_camera_dispatchEndStateStep_812C0CC_result_sub_812B8DC;
+/* register form: generated wrapper: camera_dispatchEndStateStep_812C0CC has no typed C interface yet */
+static inline call_camera_dispatchEndStateStep_812C0CC_result_sub_812B8DC call_camera_dispatchEndStateStep_812C0CC_sub_812B8DC(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(camera_dispatchEndStateStep_812C0CC);
+    return (call_camera_dispatchEndStateStep_812C0CC_result_sub_812B8DC){ R0, R2, R3, R4, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: link_getELinkStateAddress_803E8F8 has no typed C interface yet */
+static inline u32 call_link_getELinkStateAddress_803E8F8(void) {
+    GUEST_CALL(link_getELinkStateAddress_803E8F8);
+    return R0;
+}
+
+/* register form: generated wrapper: get_eLinkStateUnk38 has no typed C interface yet */
+static inline u32 call_get_eLinkStateUnk38_sub_812B8DC(void) {
+    GUEST_CALL(get_eLinkStateUnk38);
+    return R0;
+}
+
+typedef struct { u32 r0, r2, r3, r6; } call_sub_81323B0_result_sub_812B8DC;
+/* register form: generated wrapper: sub_81323B0 has no typed C interface yet */
+static inline call_sub_81323B0_result_sub_812B8DC call_sub_81323B0_sub_812B8DC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_81323B0);
+    return (call_sub_81323B0_result_sub_812B8DC){ R0, R2, R3, R6 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B8DC;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B8DC call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B8DC(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B8DC){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByEightWords_result;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; bool z, n; } call_link_setStateFields_result_sub_812B8DC;
+/* register form: generated wrapper: link_setStateFields has no typed C interface yet */
+static inline call_link_setStateFields_result_sub_812B8DC call_link_setStateFields_sub_812B8DC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(link_setStateFields);
+    return (call_link_setStateFields_result_sub_812B8DC){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct {
+    u32 saved4, saved5, saved6, saved7;
+    u32 compareLeft, compareRight, testValue;
+} LinkEndStepResult;
+
+/* Wait for both link records to match before advancing the dialogue. */
+static LinkEndStepResult update_link_end_step(
+    u32 dispatchArg, u32 saved4, u32 state, u32 saved6, u32 saved7,
+    u32 arg8, u32 arg9, u32 arg11, u32 arg12,
+    u32 *out1, u32 *out2, u32 *out3,
+    u32 *working4, u32 *working6, u32 *working7)
+{
+    LinkEndStepResult result = {
+        saved4, state, saved6, saved7, 0, 0, 0
+    };
+
+    ST8(state + 0x10, 6);
+    call_link_dispatchModeHandler_803EAE4_result_sub_812B8DC mode =
+        call_link_dispatchModeHandler_803EAE4_sub_812B8DC(
+            dispatchArg, saved4, saved6, arg8, arg9, arg11, arg12);
+
+    if (mode.r0 == 4) {
+        call_link_setStateFields_result_sub_812B8DC fields =
+            call_link_setStateFields_sub_812B8DC(state);
+        result.testValue = fields.z ? 0 : (fields.n ? 0x80000000u : 1);
+        return result;
+    }
+
+    if (mode.r0 == 1)
+        return result;
+
+    u32 status = mode.r0;
+    result.compareRight = 1;
+    *working4 = status;
+    *out1 = 0x10;
+
+    if (!(status & 0x10)) {
+        call_camera_dispatchEndStateStep_812C0CC_result_sub_812B8DC camera =
+            call_camera_dispatchEndStateStep_812C0CC_sub_812B8DC(
+                mode.r2, mode.r3, status, state, saved6, saved7,
+                mode.r8, mode.r9, mode.r11, mode.r12);
+
+        status = camera.r4;
+        state = camera.r5;
+
+        /* The status test retains the camera step's carry and overflow. */
+        result.compareLeft = camera.c ? (camera.v ? 0x80000000u : 1) : 0;
+        result.compareRight = camera.v ? (camera.c ? 1 : 0x80000000u) : 1;
+    }
+
+    *out1 = 8;
+    if (status & 8) {
+        result.testValue = 8;
+        return result;
+    }
+
+    u32 linkState = call_link_getELinkStateAddress_803E8F8();
+    *working6 = linkState;
+    u32 linkValue = call_get_eLinkStateUnk38_sub_812B8DC();
+    *working4 = status;
+    *working6 = linkState;
+    call_sub_81323B0_result_sub_812B8DC records = call_sub_81323B0_sub_812B8DC(linkValue, state);
+
+    u32 record = records.r0;
+    *out1 = 0xFFFFFFFFu;
+    if (record == 0xFFFFFFFFu) {
+        result.compareLeft = record;
+        result.compareRight = 0xFFFFFFFFu;
+        return result;
+    }
+
+    u32 lastRecord = record + 0x10;
+    u32 pending = 8;
+
+    do {
+        /* Check the two identifiers against the current link session. */
+        u32 received = LD32(record + 4);
+        u32 expected = LD32(linkState + 0x1C);
+        *out1 = received;
+        *out2 = expected;
+        *out3 = pending;
+
+        if (received != expected) {
+            result.compareLeft = received;
+            result.compareRight = expected;
+            result.testValue = received - expected;
+            return result;
+        }
+
+        pending >>= 1;
+        received = LD16(record + 2);
+        expected = LD16(linkState + 0x0A);
+        *out1 = received;
+        *out2 = expected;
+        *out3 = pending;
+
+        if (received != expected) {
+            result.compareLeft = received;
+            result.compareRight = expected;
+            result.testValue = received - expected;
+            return result;
+        }
+
+        /* Save each ready record's value as soon as it arrives. */
+        u32 marker = LD16(record + 0x0A);
+        *out1 = marker;
+        *out2 = 0x4321;
+
+        if (marker == 0x4321) {
+            u32 value = LD16(record + 8);
+            *out1 = value;
+            ST32(state + 0x34, value);
+            pending >>= 1;
+            *out3 = pending;
+        }
+
+        record += 0x10;
+    } while ((s32)record <= (s32)lastRecord);
+
+    if (pending != 0) {
+        result.compareLeft = record;
+        result.compareRight = lastRecord;
+        result.testValue = pending;
+        return result;
+    }
+
+    /* Both records are ready. Reset the counters and start the dialogue. */
+    ST8(state + 3, 8);
+    ST8(state + 2, 4);
+    ST32(state + 0x38, 0);
+    ST32(state + 0x3C, 0);
+    ST16(state + 0x26, 0);
+
+    u32 modeId = LD8(state + 1);
+    u32 script = modeId == 0x20 ? 0x32 : 0x35;
+    *out1 = modeId;
+    *working7 = lastRecord;
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B8DC(
+        script, record, state);
+
+    call_ZeroFillByEightWords_result fill =
+        call_ZeroFillByEightWords(A_unk_2033C00, 0x800);
+
+    result.compareLeft = fill.c ? (fill.v ? 0x80000000u : 1) : 0;
+    result.compareRight = fill.v ? (fill.c ? 1 : 0x80000000u) : 1;
+    result.testValue = fill.z ? 0 : (fill.n ? 0x80000000u : 1);
+    return result;
+}
+
+Next sub_812B8DC(void) {
+    LinkEndStepResult result = update_link_end_step(
+        R3, R4, R5, R6, R7, R8, R9, R11, R12,
+        &R1, &R2, &R3, &R4, &R6, &R7);
+    R4 = result.saved4;
+    R5 = result.saved5;
+    R6 = result.saved6;
+    R7 = result.saved7;
+    SET_FLAGS_CMP(result.compareLeft, result.compareRight);
+    SET_FLAGS_NZ(result.testValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_recvQueueEntries ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_e_recvQueueEntries;
+/* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
+static inline call_link_dispatchModeHandler_803EAE4_result_e_recvQueueEntries call_link_dispatchModeHandler_803EAE4_e_recvQueueEntries(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(link_dispatchModeHandler_803EAE4);
+    return (call_link_dispatchModeHandler_803EAE4_result_e_recvQueueEntries){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r8, r9, r10, r11, r12; bool c, v; } call_camera_dispatchEndStateStep_812C0CC_result;
+/* register form: generated wrapper: camera_dispatchEndStateStep_812C0CC has no typed C interface yet */
+static inline call_camera_dispatchEndStateStep_812C0CC_result call_camera_dispatchEndStateStep_812C0CC(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(camera_dispatchEndStateStep_812C0CC);
+    return (call_camera_dispatchEndStateStep_812C0CC_result){ R0, R2, R3, R4, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 get_link_state_unk38(void);
+/* generated wrapper: get_eLinkStateUnk38 calls its typed function get_link_state_unk38 directly (C values, no guest registers) */
+static inline u32 call_get_eLinkStateUnk38(void) {
+    return get_link_state_unk38();
+}
+
+typedef struct { u32 r0, r2, r3, r6, r7; } call_sub_81323B0_result;
+/* register form: generated wrapper: sub_81323B0 has no typed C interface yet */
+static inline call_sub_81323B0_result call_sub_81323B0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_81323B0);
+    return (call_sub_81323B0_result){ R0, R2, R3, R6, R7 };
+}
+
+typedef struct { u32 r0, r7; } call_sub_803DD60_result;
+/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
+static inline call_sub_803DD60_result call_sub_803DD60(void) {
+    GUEST_CALL(sub_803DD60);
+    return (call_sub_803DD60_result){ R0, R7 };
+}
+
+typedef struct { u32 r3; } call_CopyWords_result_e_recvQueueEntries;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_e_recvQueueEntries call_CopyWords_e_recvQueueEntries(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_e_recvQueueEntries){ R3 };
+}
+
+u32 advance_timer_and_position(u32 obj);
+/* generated wrapper: sub_812C160 calls its typed function advance_timer_and_position directly (C values, no guest registers) */
+static inline u32 call_sub_812C160(u32 obj) {
+    return advance_timer_and_position(obj);
+}
+
+typedef struct { u32 r0; bool z, n; } call_link_setStateFields_result;
+/* register form: generated wrapper: link_setStateFields has no typed C interface yet */
+static inline call_link_setStateFields_result call_link_setStateFields(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(link_setStateFields);
+    return (call_link_setStateFields_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 saved4, saved5, saved6, saved7;
+    u32 compareLeft, compareRight, testResult;
+} RecvQueueResult;
+
+static RecvQueueResult recv_queue_entries(u32 arg3, u32 arg4, u32 state,
+                                          u32 arg6, u32 arg7, u32 arg8,
+                                          u32 arg9, u32 arg11, u32 arg12) {
+    enum {
+        ENTRY_SIZE_e_recvQueueEntries = 8,
+        PLAYER_STRIDE = 0x10,
+        ENTRY_TAG = 0x8888,
+        RECEIVE_COMPLETE = 8
+    };
+
+    call_link_dispatchModeHandler_803EAE4_result_e_recvQueueEntries mode =
+        call_link_dispatchModeHandler_803EAE4_e_recvQueueEntries(arg3, arg4, arg6, arg8,
+                                               arg9, arg11, arg12);
+    RecvQueueResult result = {
+        .r0 = mode.r0, .r1 = mode.r1, .r2 = mode.r2, .r3 = mode.r3,
+        .saved4 = arg4, .saved5 = state, .saved6 = arg6, .saved7 = arg7,
+        .compareLeft = 1, .compareRight = 1, .testResult = 0
+    };
+
+    if (mode.r0 == 4) {
+        call_link_setStateFields_result fields = call_link_setStateFields(state);
+        result.r0 = fields.r0;
+        result.testResult = fields.z ? 0 : (fields.n ? 0x80000000u : 1);
+        return result;
+    }
+
+    if (mode.r0 == 1)
+        return result;
+
+    ST8(state + 0x10, 6);
+    call_camera_dispatchEndStateStep_812C0CC_result step =
+        call_camera_dispatchEndStateStep_812C0CC(
+            mode.r2, mode.r3, 6, state, arg6, arg7,
+            mode.r8, mode.r9, mode.r11, mode.r12);
+
+    if (step.r4 & 8) {
+        result.r0 = step.r0;
+        result.r1 = 8;
+        result.r2 = step.r2;
+        result.r3 = step.r3;
+
+        /* The bit test preserves carry and overflow from the state step. */
+        result.compareLeft = step.c ? 0x80000000u : 0;
+        result.compareRight = step.v ? (step.c ? 1 : 0x80000000u)
+                                     : (step.c ? 0x80000000u : 1);
+        result.testResult = 8;
+        return result;
+    }
+
+    state = step.r5;
+    call_sub_81323B0_result queue =
+        call_sub_81323B0(call_get_eLinkStateUnk38(), state);
+
+    if (queue.r0 == 0xFFFFFFFFu) {
+        result.r0 = queue.r0;
+        result.r1 = 0xFFFFFFFFu;
+        result.r2 = queue.r2;
+        result.r3 = queue.r3;
+        return result;
+    }
+
+    /* Select the other player's entry and check its sequence tag. */
+    u32 entry = queue.r0;
+    if (call_sub_803DD60().r0 == 0)
+        entry += PLAYER_STRIDE;
+
+    u32 tag = LD16(entry + 2);
+    u32 sequence = LD16(state + 0x2E);
+    u32 expectedTag = ENTRY_TAG + sequence;
+    result.r3 = sequence;
+
+    if (tag != expectedTag) {
+        result.r0 = entry;
+        result.r1 = tag;
+        result.r2 = expectedTag;
+        result.compareLeft = tag;
+        result.compareRight = expectedTag;
+        result.testResult = tag - expectedTag;
+        return result;
+    }
+
+    /* Append the payload and retain the original sequence number. */
+    u32 offset = LD32(state + 0x3C);
+    ST32(state + 0x3C, offset + ENTRY_SIZE_e_recvQueueEntries);
+    call_CopyWords_e_recvQueueEntries(entry + 4, A_unk_2033C00 + offset, ENTRY_SIZE_e_recvQueueEntries);
+    u32 advance = call_sub_812C160(state);
+
+    u32 total = LD32(state + 0x34);
+    u32 received = LD32(state + 0x3C);
+    result.r0 = total;
+    result.r1 = received;
+    result.r2 = advance;
+    result.compareLeft = total;
+    result.compareRight = received;
+    result.testResult = total - received;
+
+    if (total == received) {
+        ST8(state + 2, RECEIVE_COMPLETE);
+        result.r0 = RECEIVE_COMPLETE;
+        result.testResult = RECEIVE_COMPLETE;
+    }
+
+    return result;
+}
+
+Next e_recvQueueEntries(void) {
+    RecvQueueResult result = recv_queue_entries(R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    R0 = result.r0, R1 = result.r1;
+    R2 = result.r2, R3 = result.r3;
+    R4 = result.saved4, R5 = result.saved5;
+    R6 = result.saved6, R7 = result.saved7;
+    SET_FLAGS_CMP(result.compareLeft, result.compareRight);
+    SET_FLAGS_NZ(result.testResult);
+    RETURN_TO_CALLER();
+}
+
 /* ── link_dispatchSubStateHandler_812BC14 ── */
 /* Call the guest handler at handler_addr (thumb bit included), as `mov lr, pc; bx r0` does.
  * The original leaves r0 = handler_addr and r1 = the sub-state byte at the call, and the
@@ -15702,7 +16146,7 @@ Next sub_812C140(void) {
 /* Advance the timer at +0x2E. Advance the position at +0x40 by 8 units,
  * stopping at a limit: 0x30 if the byte at +0x12 is set, else 0x48.
  * Returns the limit. */
-static u32 advance_timer_and_position(u32 obj) {
+u32 advance_timer_and_position(u32 obj) {
     u16 timer = LD16(obj + 0x2E);
     ST16(obj + 0x2E, (u16)(timer + 1));
 

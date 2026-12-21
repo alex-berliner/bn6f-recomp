@@ -53,6 +53,28 @@ Next battleObject_getByIndex_813B780(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_dispatchFromGlobalByte ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_battleObject_runAIDispatchTable_813B7A0_result_ai_dispatchFromGlobalByte;
+/* register form: generated wrapper: battleObject_runAIDispatchTable_813B7A0 has no typed C interface yet */
+static inline call_battleObject_runAIDispatchTable_813B7A0_result_ai_dispatchFromGlobalByte call_battleObject_runAIDispatchTable_813B7A0_ai_dispatchFromGlobalByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_runAIDispatchTable_813B7A0);
+    return (call_battleObject_runAIDispatchTable_813B7A0_result_ai_dispatchFromGlobalByte){ R0, R8, R9, R10, R11, R12 };
+}
+
+/* Run the battle object's AI using the global dispatch index. */
+static void dispatch_ai_from_global_byte(u32 battleObject) {
+    u8 dispatchIndex = LD8(A_byte_20096D8);
+    call_battleObject_runAIDispatchTable_813B7A0_ai_dispatchFromGlobalByte(battleObject, dispatchIndex);
+}
+
+Next ai_dispatchFromGlobalByte(void) {
+    dispatch_ai_from_global_byte(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_runAIDispatchTable_813B7A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_battleObject_getByIndex_813B780_result_battleObject_runAIDispatchTable_813B7A0;
@@ -206,6 +228,61 @@ Next sub_813B830(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_getGridMargins ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_ai_dispatchFromGlobalByte_result_ai_getGridMargins;
+/* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
+static inline call_ai_dispatchFromGlobalByte_result_ai_getGridMargins call_ai_dispatchFromGlobalByte_ai_getGridMargins(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ai_dispatchFromGlobalByte);
+    return (call_ai_dispatchFromGlobalByte_result_ai_getGridMargins){ R0, R8, R9, R10, R11, R12 };
+}
+
+typedef struct {
+    u32 left;
+    u32 right;
+    u32 top;
+    u32 bottom;
+} AiGridMargins;
+
+/* Count the empty rows and columns bordering the occupied cells.
+ * An entirely empty 7x7 grid has a margin of 7 on every side. */
+static AiGridMargins get_grid_margins(u32 selector) {
+    enum { GRID_SIZE_ai_getGridMargins = 7 };
+    u32 grid = call_ai_dispatchFromGlobalByte_ai_getGridMargins(selector).r0;
+    AiGridMargins margins = { GRID_SIZE_ai_getGridMargins, GRID_SIZE_ai_getGridMargins, GRID_SIZE_ai_getGridMargins, GRID_SIZE_ai_getGridMargins };
+
+    for (u32 y = 0; y < GRID_SIZE_ai_getGridMargins; ++y) {
+        for (u32 x = 0; x < GRID_SIZE_ai_getGridMargins; ++x) {
+            if (LD8(grid + y * GRID_SIZE_ai_getGridMargins + x) == 0)
+                continue;
+
+            u32 right = GRID_SIZE_ai_getGridMargins - 1 - x;
+            u32 bottom = GRID_SIZE_ai_getGridMargins - 1 - y;
+
+            if (x < margins.left)
+                margins.left = x;
+            if (right < margins.right)
+                margins.right = right;
+            if (y < margins.top)
+                margins.top = y;
+            if (bottom < margins.bottom)
+                margins.bottom = bottom;
+        }
+    }
+
+    return margins;
+}
+
+Next ai_getGridMargins(void) {
+    AiGridMargins margins = get_grid_margins(R0);
+    R0 = margins.left;
+    R1 = margins.right;
+    R2 = margins.top;
+    R3 = margins.bottom;
+    RETURN_TO_CALLER();
+}
+
 /* ── storeWorkByte_813B920 ── */
 /* Store a byte into the work buffer at 0x20096D8.
  * The adapter leaves the buffer address in the scratch register, as the original does. */
@@ -262,6 +339,46 @@ static void zero_fill_toolkit_buffers(void) {
 /* zeroFill_813B934: no inputs, no outputs. */
 Next zeroFill_813B934(void) {
     zero_fill_toolkit_buffers();
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_stampAreaPattern ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern;
+/* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
+static inline call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern call_ai_dispatchFromGlobalByte_ai_stampAreaPattern(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ai_dispatchFromGlobalByte);
+    return (call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern){ R0, R8, R9, R10, R11, R12 };
+}
+
+/* Stamp the nonzero cells of a centered 7x7 pattern onto the AI area grid. */
+static void stamp_area_pattern(u32 area_id, u32 pattern_id, u32 center_x, u32 center_y) {
+    enum { GRID_SIZE_ai_stampAreaPattern = 7, RADIUS = 3 };
+
+    u8 marker = (u8)(area_id + 1);
+    u32 pattern = call_ai_dispatchFromGlobalByte_ai_stampAreaPattern(pattern_id).r0;
+    u32 grid = LD32(A_eToolkit + oToolkit_Unk200414c_Ptr);
+
+    for (u32 row = 0; row < GRID_SIZE_ai_stampAreaPattern; ++row) {
+        u32 y = center_y - RADIUS + row;
+        if (y >= GRID_SIZE_ai_stampAreaPattern)
+            continue;
+
+        for (u32 col = 0; col < GRID_SIZE_ai_stampAreaPattern; ++col) {
+            u32 x = center_x - RADIUS + col;
+            if (x >= GRID_SIZE_ai_stampAreaPattern)
+                continue;
+
+            if (LD8(pattern + row * GRID_SIZE_ai_stampAreaPattern + col) != 0) {
+                ST8(grid + y * GRID_SIZE_ai_stampAreaPattern + x, marker);
+            }
+        }
+    }
+}
+
+Next ai_stampAreaPattern(void) {
+    stamp_area_pattern(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -1041,6 +1158,88 @@ Next getWorkAreaPtr_2006CC0_813BD14(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateTargetPanelsAllRows_813BD24 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline void call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByByte);
+}
+
+typedef struct { u32 r0, r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_updateTargetPanelsAllRows_813BD24;
+/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
+static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_updateTargetPanelsAllRows_813BD24 call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_updateTargetPanelsAllRows_813BD24(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_updateTargetPanelsAllRows_813BD24){ R0, R2 };
+}
+
+typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_battleObject_collectTargetsInRegion_813BD90_result;
+/* register form: generated wrapper: battleObject_collectTargetsInRegion_813BD90 has no typed C interface yet */
+static inline call_battleObject_collectTargetsInRegion_813BD90_result call_battleObject_collectTargetsInRegion_813BD90(u32 r0, u32 r1, u32 r2, u32 r3, u32 r6, u32 r8) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R6 = r6;
+    R8 = r8;
+    GUEST_CALL(battleObject_collectTargetsInRegion_813BD90);
+    return (call_battleObject_collectTargetsInRegion_813BD90_result){ R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r6; } call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38_result;
+/* register form: generated wrapper: battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38 has no typed C interface yet */
+static inline call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38_result call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(u32 r0, u32 r6) {
+    R0 = r0;
+    R6 = r6;
+    GUEST_CALL(battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38);
+    return (call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38_result){ R6 };
+}
+
+static void update_target_panels_all_rows(void) {
+    enum { ENTRY_COUNT = 0x31 };
+    static const s8 offsets[4][2] = {
+        { -1,  0 },
+        {  1,  0 },
+        {  0, -1 },
+        {  0,  1 }
+    };
+
+    for (u32 index = 0; index < ENTRY_COUNT; ++index) {
+        u32 targets = A_byte_2006C50;
+        call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(targets, ENTRY_COUNT);
+
+        u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_updateTargetPanelsAllRows_813BD24(index).r0;
+        u32 objectId = LD16(entry);
+        if (objectId == 0)
+            continue;
+
+        /* Collect targets to the left, right, above and below the panel. */
+        for (u32 i = 0; i < 4; ++i) {
+            u32 x = (u32)LD8(entry + 3) + offsets[i][0];
+            u32 y = (u32)LD8(entry + 4) + offsets[i][1];
+            u32 region = LD8(entry + 5);
+
+            targets = call_battleObject_collectTargetsInRegion_813BD90(
+                objectId, x, y, region, index, targets).r8;
+            objectId = LD16(entry);
+        }
+
+        call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(
+            objectId, index);
+    }
+}
+
+Next battle_updateTargetPanelsAllRows_813BD24(void) {
+    u32 savedR6 = R6, savedR7 = R7, savedR8 = R8;
+    update_target_panels_all_rows();
+    R6 = savedR6;
+    R7 = savedR7;
+    R8 = savedR8;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_collectTargetsInRegion_813BD90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r9, r10, r11, r12; } call_battleObject_runAIDispatchTable_813B7A0_result;
@@ -1482,6 +1681,98 @@ static void zero_stat_slot_buffer(void) {
 /* pet_zeroStatSlotBuffer() */
 Next pet_zeroStatSlotBuffer(void) {
     zero_stat_slot_buffer();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastOutApplyCrossChanges_813C06C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_battle_checkItemFlagFor_813B9B4_result;
+/* register form: generated wrapper: battle_checkItemFlagFor_813B9B4 has no typed C interface yet */
+static inline call_battle_checkItemFlagFor_813B9B4_result call_battle_checkItemFlagFor_813B9B4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_checkItemFlagFor_813B9B4);
+    return (call_battle_checkItemFlagFor_813B9B4_result){ R0, R2 };
+}
+
+typedef struct { u32 r0; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_beastOutApplyCrossChanges_813C06C;
+/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
+static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_beastOutApplyCrossChanges_813C06C call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_beastOutApplyCrossChanges_813C06C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_beastOutApplyCrossChanges_813C06C){ R0 };
+}
+
+typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result_battle_beastOutApplyCrossChanges_813C06C;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result_battle_beastOutApplyCrossChanges_813C06C call_battleObject_getByIndex_813B780_battle_beastOutApplyCrossChanges_813C06C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result_battle_beastOutApplyCrossChanges_813C06C){ R0, R2 };
+}
+
+typedef struct { u32 r1, r4, r5, r6, r7; } call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result;
+/* register form: generated wrapper: battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 has no typed C interface yet */
+static inline call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C(void) {
+    GUEST_CALL(battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8);
+    return (call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result){ R1, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r4, r5, r6, r7; } call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result;
+/* register form: generated wrapper: submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 has no typed C interface yet */
+static inline call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C(void) {
+    GUEST_CALL(submenu_getBeastOutGateAnimScriptTablePtr_813C4C8);
+    return (call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result){ R1, R4, R5, R6, R7 };
+}
+
+static void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
+    u32 primaryColors = A_byte_813C188 + variant * 14;
+    u32 secondaryColors = A_byte_813C1A4 + variant * 14;
+    u32 targetId = call_battle_checkItemFlagFor_813B9B4(item, flag).r0;
+    u32 slotIds = LD32(A_eToolkit + oToolkit_Unk200414c_Ptr);
+
+    for (u32 slot = 0; slot < 0x31; ++slot) {
+        u32 id = LD8(slotIds + slot);
+        if (id != targetId || id == 0)
+            continue;
+
+        u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_beastOutApplyCrossChanges_813C06C(id - 1).r0;
+        u32 object = call_battleObject_getByIndex_813B780_battle_beastOutApplyCrossChanges_813C06C(LD16(entry)).r0;
+        u32 colorOffset = LD8(object + 3) * 2;
+
+        u32 handlers = call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C().r1;
+        bool singleColor = LD8(handlers + slot) != 0;
+        u16 color = LD16(primaryColors + colorOffset);
+
+        /* Some slots use a single replacement color. */
+        if (singleColor) {
+            if (color == 0x4142 || color == 0x51E4)
+                color = variant ? 0x6F15 : 0x5A91;
+            else
+                color = variant ? 0x522E : 0x35C3;
+        }
+
+        u32 gateTable = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C().r1;
+        u32 colorIndex = LD8(gateTable + slot);
+        if (colorIndex == 0)
+            continue;
+
+        u32 dest = A_unk_30019E0 + colorIndex * 2;
+        ST16(dest, color);
+
+        if (!singleColor) {
+            /* Initialize both colors before applying the secondary shade. */
+            ST16(dest + 2, color);
+            if (LD8(object + 1) != 0) {
+                u16 secondary = LD16(secondaryColors + colorOffset);
+                ST16(dest + 2, secondary);
+            }
+        }
+    }
+}
+
+Next battle_beastOutApplyCrossChanges_813C06C(void) {
+    apply_beast_out_cross_changes(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
