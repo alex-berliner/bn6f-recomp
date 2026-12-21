@@ -2646,10 +2646,10 @@ static inline call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirm
     return (call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirmPurchase){ R1 };
 }
 
-u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, u32 toolkit);
+u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, Toolkit *toolkit);
 /* generated wrapper: shop_consumeMatchingEntry_8048DAE calls its typed function find_matching_entry directly (C values, no guest registers) */
 static inline void call_shop_consumeMatchingEntry_8048DAE(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub) {
-    find_matching_entry(record_index, want_tag, want_key, want_sub, A_eToolkit);
+    find_matching_entry(record_index, want_tag, want_key, want_sub, G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r0, r5; } call_shop_buildFilteredList_8047B88_result;
@@ -4999,8 +4999,7 @@ static bool entry_matches_and_consume(u32 entry, u32 want_tag, u32 want_key, u32
 /* Scans the entries of one record and consumes the first match. Returns 1 if
  * a match was found, else 0. The original checks the first entry before it
  * tests the count, so one entry is always examined. */
-u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, Toolkit *toolkit) {
     u32 record = A_dword_8046B98 + record_index * 0x10;
     s32 entry_count = LD32(record + 0xC);
     u32 entry = toolkit->ShopDataPtr + LD32(record + 8);
@@ -5017,7 +5016,7 @@ u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_s
 /* shop_consumeMatchingEntry_8048DAE(r0 = record index, r1 = tag, r2 = key, r3 = sub-key, r10 = toolkit) -> r0 */
 Next shop_consumeMatchingEntry_8048DAE(void) {
     /* r5 is restored by the original's pop, so it is left untouched. */
-    R0 = find_matching_entry(R0, R1, R2, R3, R10);
+    R0 = find_matching_entry(R0, R1, R2, R3, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -8944,10 +8943,10 @@ static inline call_stampRecordCounts_result call_stampRecordCounts(u32 r0) {
     return (call_stampRecordCounts_result){ R0, R2, R5, R7 };
 }
 
-void reset_s2001c04_slots(u32 toolkit_addr);
+void reset_s2001c04_slots(Toolkit *toolkit_addr);
 /* generated wrapper: submenu_resetS2001c04Slots_804ADD0 calls its typed function reset_s2001c04_slots directly (C values, no guest registers) */
 static inline void call_sub_804ADD0(void) {
-    reset_s2001c04_slots(A_eToolkit);
+    reset_s2001c04_slots(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r0, r1, r2; } call_stepTwoPhaseCountdown_result;
@@ -9278,8 +9277,7 @@ Next submenu_clampListScrollWindow_804ADB0(void) {
 /* ── submenu_resetS2001c04Slots_804ADD0 ── */
 /* Reset bytes 0 and 2 of the toolkit's S2001c04 struct to 0xFF
  * (presumably the "empty / none" value). */
-void reset_s2001c04_slots(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void reset_s2001c04_slots(Toolkit *toolkit) {
     S2001c04 *state = toolkit->S2001c04_Ptr;
 
     ST8(state + 0, 0xFF);
@@ -9288,7 +9286,7 @@ void reset_s2001c04_slots(u32 toolkit_addr) {
 
 /* submenu_resetS2001c04Slots_804ADD0(r10 = toolkit) */
 Next submenu_resetS2001c04Slots_804ADD0(void) {
-    reset_s2001c04_slots(R10);
+    reset_s2001c04_slots(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

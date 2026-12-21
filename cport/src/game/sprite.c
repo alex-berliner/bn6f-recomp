@@ -624,11 +624,11 @@ Next sprite_decompress(void) {
 /* ── sprite_decompressTemp ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; } call_sprite_clearSlot_8002BCC_result;
-void sprite_clear_slot(u32 slot_base);
+void sprite_clear_slot(BattleObject *slot_base);
 /* register form: generated wrapper: sprite_clearSlot_8002BCC runs its typed function sprite_clear_slot directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_clearSlot_8002BCC_result call_sprite_clearSlot_8002BCC(u32 r5) {
     R5 = r5;
-    sprite_clear_slot(R5);
+    sprite_clear_slot(G(BattleObject, R5));
     return (call_sprite_clearSlot_8002BCC_result){ R0, R5 };
 }
 
@@ -757,17 +757,16 @@ Next sprite_decompressTemp(void) {
  * attribute for that slot is set to 0x7FFF (hidden), and its 32-bit link field
  * is set to 0xFFFFFFFF (free). The struct is not confirmed by the part, so the
  * oBattleObject_* names are the closest bn6f fields at these offsets. */
-void sprite_clear_slot(u32 slot_base_addr) {
-    BattleObject *slot_base = G(BattleObject, slot_base_addr);
+void sprite_clear_slot(BattleObject *slot_base) {
     u32 slot_index = slot_base->Flags;
-    ST16(slot_base_addr + oBattleObject_Param1 + (slot_index << 1), BATTLE_OBJECT_PARAM1_CLEARED);
-    ST32(slot_base_addr + oBattleObject_ContactPanelOffsetX + (slot_index << 2), 0xFFFFFFFF);
+    ST16((u32)(uintptr_t)slot_base + oBattleObject_Param1 + (slot_index << 1), BATTLE_OBJECT_PARAM1_CLEARED);
+    ST32((u32)(uintptr_t)slot_base + oBattleObject_ContactPanelOffsetX + (slot_index << 2), 0xFFFFFFFF);
 }
 
 /* Adapter: the slot base is passed in as the function's input. The original
  * preserves the input and output registers, so nothing is written back. */
 Next sprite_clearSlot_8002BCC(void) {
-    sprite_clear_slot(R5);
+    sprite_clear_slot(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

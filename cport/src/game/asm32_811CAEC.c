@@ -283,11 +283,11 @@ Next battle_matchTrackedSpriteAndShrink_811CBD0(void) {
 /* ── object_setStateHandlerAndReturnOne_811CC02 ── */
 /* Typed function the game's state-handler installer is built on. The callee is
  * the typed object_set_state_handler, called directly (no register wrapper). */
-u32 object_set_state_handler(u32 object);
+u32 object_set_state_handler(BattleObject *object);
 
 /* Installs the object's state handler (object_SetStateHandler_811CC4E), then
  * returns 1. The object is passed in and not modified by this path. */
-static u32 set_state_handler_and_return_one(u32 object) {
+static u32 set_state_handler_and_return_one(BattleObject *object) {
     object_set_state_handler(object);
     return 1;
 }
@@ -295,7 +295,7 @@ static u32 set_state_handler_and_return_one(u32 object) {
 /* object_setStateHandlerAndReturnOne_811CC02(object) -> 1, flags from that result.
  * The object value is left as it was on entry, so the adapter writes no R5. */
 Next object_setStateHandlerAndReturnOne_811CC02(void) {
-    R0 = set_state_handler_and_return_one(R5);
+    R0 = set_state_handler_and_return_one(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -417,17 +417,16 @@ Next sub_811CC3A(void) {
  * The state byte at oBattleObject_Param1 indexes the handler table; the handler
  * pointer is stored at the object's +0xC field (oBattleObject_DirectionAngle in bn6f).
  * Returns the handler pointer. */
-u32 object_set_state_handler(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+u32 object_set_state_handler(BattleObject *object) {
     u32 state_index = object->Param1;
     u32 handler_ptr = LD32(A_off_811C9C0 + (state_index << 2));
-    ST32(object_addr + oBattleObject_DirectionAngle, handler_ptr);
+    ST32((u32)(uintptr_t)object + oBattleObject_DirectionAngle, handler_ptr);
     return handler_ptr;
 }
 
 /* object_SetStateHandler_811CC4E(r5 = object) -> r0 = handler pointer */
 Next object_SetStateHandler_811CC4E(void) {
-    R0 = object_set_state_handler(R5);
+    R0 = object_set_state_handler(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -95,10 +95,10 @@ static inline call_sub_808FA8C_result call_sub_808FA8C(u32 r4, u32 r5, u32 r6, u
     return (call_sub_808FA8C_result){ R4, R5, R6, R7 };
 }
 
-void request_map_params(u32 toolkit_addr);
+void request_map_params(Toolkit *toolkit_addr);
 /* generated wrapper: weather_requestMapParams_808FD64 calls its typed function request_map_params directly (C values, no guest registers) */
 static inline void call_weather_requestMapParams_808FD64(void) {
-    request_map_params(A_eToolkit);
+    request_map_params(G(Toolkit, A_eToolkit));
 }
 
 /* Weather-component state block, reached through the pointer stored at A_owPlayerStatePtr_808F5D4. */
@@ -291,10 +291,10 @@ static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectl
     return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_spawnPlayerAfterReset_808F8AC){ R7 };
 }
 
-u32 clear_player_interaction_locked(u32 toolkit);
+u32 clear_player_interaction_locked(Toolkit *toolkit);
 /* generated wrapper: owPlayer_clearInteractionLocked_809e23c calls its typed function clear_player_interaction_locked directly (C values, no guest registers) */
 static inline void call_owPlayer_clearInteractionLocked_809e23c(void) {
-    clear_player_interaction_locked(A_eToolkit);
+    clear_player_interaction_locked(G(Toolkit, A_eToolkit));
 }
 
 /* loc_809E306 is an alternate entry with no generated wrapper; it takes its value in r0. */
@@ -305,8 +305,7 @@ static void set_ow_player_param_809E306(u32 value) { /* register form: calls loc
 
 /* Set the overworld player back up after a reset: reload its sprite, restore the
  * navi palette, re-apply its position and unlock interaction. */
-static void spawn_player_after_reset(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void spawn_player_after_reset(Toolkit *toolkit) {
     call_owPlayer_setS2000AA0Param0x4_809e314(3);
 
     GameState *game_state = toolkit->GameStatePtr;
@@ -335,7 +334,7 @@ static void spawn_player_after_reset(u32 toolkit_addr) {
  * The sprite calls take the player object in r5, so the caller's r5 is restored afterwards. */
 Next weatherComp_spawnPlayerAfterReset_808F8AC(void) {
     u32 caller_r5 = R5;
-    spawn_player_after_reset(R10);
+    spawn_player_after_reset(G(Toolkit, R10));
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -556,10 +555,10 @@ Next busStation_runBusMoveSequence_controller_808F900(void) {
 
 /* ── ow_seatPlayerForBusRide ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 owPlayer_lockInteraction(u32 toolkit);
+u32 owPlayer_lockInteraction(Toolkit *toolkit);
 /* generated wrapper: owPlayer_setInteractionLocked_809e230 calls its typed function owPlayer_lockInteraction directly (C values, no guest registers) */
 static inline void call_owPlayer_setInteractionLocked_809e230(void) {
-    owPlayer_lockInteraction(A_eToolkit);
+    owPlayer_lockInteraction(G(Toolkit, A_eToolkit));
 }
 
 /* register form: generated wrapper: sub_809E304 has no typed C interface yet */
@@ -651,8 +650,7 @@ typedef struct {
     cmp_operands flags;
 } seat_bus_result;
 
-static seat_bus_result seat_player_for_bus_ride(u32 toolkit_addr, u32 entry_r5) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static seat_bus_result seat_player_for_bus_ride(Toolkit *toolkit, u32 entry_r5) {
     seat_bus_result out;
     OWPlayerObject *player;
     call_sprite_load_result loaded;
@@ -690,7 +688,7 @@ static seat_bus_result seat_player_for_bus_ride(u32 toolkit_addr, u32 entry_r5) 
 }
 
 Next ow_seatPlayerForBusRide(void) {
-    seat_bus_result res = seat_player_for_bus_ride(R10, R5);
+    seat_bus_result res = seat_player_for_bus_ride(G(Toolkit, R10), R5);
     R1 = res.r1;
     R2 = res.r2;
     R3 = res.r3;
@@ -1306,9 +1304,8 @@ static inline void call_req_setFourParams(u32 r0, u32 r1, u32 r2, u32 r3) {
 /* Load the four halfwords for the current map and hand them to req_setFourParams.
  * r2/r3 afterwards are whatever req_setFourParams leaves there (they are this
  * function's outputs, produced by the callee itself). */
-void request_map_params(u32 toolkit_addr)
+void request_map_params(Toolkit *toolkit)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
 
     u32 index;
@@ -1326,7 +1323,7 @@ void request_map_params(u32 toolkit_addr)
 
 /* weather_requestMapParams_808FD64(r10 = toolkit) -> r2 r3 left by req_setFourParams */
 Next weather_requestMapParams_808FD64(void) {
-    request_map_params(R10);
+    request_map_params(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

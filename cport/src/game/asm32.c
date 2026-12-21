@@ -25171,15 +25171,14 @@ Next snakearmAI_setMovingThenCall_sub_80165B8_8114FAA(void) {
 
 /* ── snakearmAI_8114FB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 params, u32 parent_addr, u32 extraWord);
+u32 spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 params, BattleObject *parent_addr, u32 extraWord);
 /* generated wrapper: spawnSnakearmRelatedObject_t1_0x22_80BE6D8 calls its typed function spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8 directly (C values, no guest registers) */
-static inline void call_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 params, u32 parent_addr, u32 extraWord) {
+static inline void call_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 params, BattleObject *parent_addr, u32 extraWord) {
     spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(arg0, arg1, arg2, arg3, params, parent_addr, extraWord);
 }
 
 /* Spawn the active objects in SnakeArm's seven-slot attack pattern. */
-static void spawn_snakearm_pattern(u32 spawnArg, u32 pattern, u32 aiData_addr, u32 owner) {
-    AIData *aiData = G(AIData, aiData_addr);
+static void spawn_snakearm_pattern(u32 spawnArg, u32 pattern, AIData *aiData, u32 owner) {
     enum { SLOT_COUNT = 7 };
     u8 version = aiData->Version_16;
     u32 slotTypes = off_8115010[pattern];
@@ -25195,13 +25194,13 @@ static void spawn_snakearm_pattern(u32 spawnArg, u32 pattern, u32 aiData_addr, u
         u8 y = LD8(owner + 0x63);
 
         call_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(
-            x, y, version, parameter, type, owner, spawnArg);
+            x, y, version, parameter, type, G(BattleObject, owner), spawnArg);
     }
 }
 
 Next snakearmAI_8114FB8(void) {
     u32 pattern = R1, aiData = R4, owner = R5, saved6 = R6, saved7 = R7;
-    spawn_snakearm_pattern(R0, pattern, aiData, owner);
+    spawn_snakearm_pattern(R0, pattern, G(AIData, aiData), owner);
     R1 = pattern;
     R4 = aiData;
     R5 = owner;

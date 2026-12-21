@@ -32837,9 +32837,9 @@ static inline call_battle_getAiDifficultyTier_800FE36_result_ai_initAttackSelect
     return (call_battle_getAiDifficultyTier_800FE36_result_ai_initAttackSelection){ R0 };
 }
 
-u32 get_hp_sprite_variant(u32 variant, u32 object_addr);
+u32 get_hp_sprite_variant(u32 variant, BattleObject *object_addr);
 /* generated wrapper: battle_getHpSpriteVariant calls its typed function get_hp_sprite_variant directly (C values, no guest registers) */
-static inline u32 call_battle_getHpSpriteVariant(u32 variant, u32 object_addr) {
+static inline u32 call_battle_getHpSpriteVariant(u32 variant, BattleObject *object_addr) {
     return get_hp_sprite_variant(variant, object_addr);
 }
 
@@ -32883,9 +32883,9 @@ static inline call_object_setAttack0_result_ai_initAttackSelection call_object_s
     return (call_object_setAttack0_result_ai_initAttackSelection){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 lookup_value_by_hp(u32 index, u32 object_addr);
+u32 lookup_value_by_hp(u32 index, BattleObject *object_addr);
 /* generated wrapper: sub_80F2D88 calls its typed function lookup_value_by_hp directly (C values, no guest registers) */
-static inline u32 call_sub_80F2D88(u32 index, u32 object_addr) {
+static inline u32 call_sub_80F2D88(u32 index, BattleObject *object_addr) {
     return lookup_value_by_hp(index, object_addr);
 }
 
@@ -32905,8 +32905,7 @@ static inline u32 call_sub_80F2D2C(u32 r5) {
 
 /* Finds the opponent for an AI object: the battle object on the other alliance.
  * The original passes (alliance ^ 1) to battle_findPlayer and keeps r0, r5 and r6 from its return. */
-static call_battle_findPlayer_result_ai_initAttackSelection find_opponent(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static call_battle_findPlayer_result_ai_initAttackSelection find_opponent(BattleObject *battle_object) {
     u32 alliance = battle_object->Alliance;
     return call_battle_findPlayer_ai_initAttackSelection(alliance ^ 1);
 }
@@ -32923,27 +32922,27 @@ static void init_attack_selection_typed(u32 battle_object) {
     if (roll < 6) {
         u32 tier = call_battle_getAiDifficultyTier_800FE36_ai_initAttackSelection(battle_object).r0;
         G(AIAttackVars, attack_vars)->AiDifficultyTier = tier;
-        G(AIAttackVars, attack_vars)->AttackBoost2 = call_battle_getHpSpriteVariant(tier, battle_object);
+        G(AIAttackVars, attack_vars)->AttackBoost2 = call_battle_getHpSpriteVariant(tier, G(BattleObject, battle_object));
         G(AIAttackVars, attack_vars)->TimerOrCycles = call_ai_readAltDifficultyTierByte_80F2D50(battle_object);
         G(AIAttackVars, attack_vars)->InitFlag = 1;
         call_sub_80F2DDC(1, battle_object);
         G(AIAttackVars, attack_vars)->AttackDuration = call_ai_getDifficultyValueWithBonus_80F2D08(battle_object);
 
-        opponent = find_opponent(battle_object);
+        opponent = find_opponent(G(BattleObject, battle_object));
         G(AIAttackVars, attack_vars)->TargetObjectPtr = opponent.r0;
         /* The original passes the r5 that findPlayer returned. */
         call_object_setAttack0_ai_initAttackSelection(0xB, opponent.r5);
     } else {
         u32 tier = call_battle_getAiDifficultyTier_800FE36_ai_initAttackSelection(battle_object).r0;
         G(AIAttackVars, attack_vars)->AiDifficultyTier = tier;
-        G(AIAttackVars, attack_vars)->AttackBoost2 = call_sub_80F2D88(tier, battle_object);
+        G(AIAttackVars, attack_vars)->AttackBoost2 = call_sub_80F2D88(tier, G(BattleObject, battle_object));
         G(AIAttackVars, attack_vars)->TimerOrCycles = call_sub_80F2DAC(battle_object);
         G(AIAttackVars, attack_vars)->InitFlag = 1;
         call_sub_80F2DDC(2, battle_object);
         G(AIAttackVars, attack_vars)->AttackDuration = call_sub_80F2D2C(battle_object);
         G(AIAttackVars, attack_vars)->PanelChooseCallback = A_object_pickFilteredPanel + 1;
 
-        opponent = find_opponent(battle_object);
+        opponent = find_opponent(G(BattleObject, battle_object));
         G(AIAttackVars, attack_vars)->TargetObjectPtr = opponent.r0;
         /* Scratch slot is the opponent's r5 plus 0x6C, as the original computes it. */
         ST32(attack_vars + oAIAttackVars_ScratchVar, 0x6C + opponent.r5);
@@ -33215,8 +33214,7 @@ Next ai_readAltDifficultyTierByte_80F2D50(void) {
 /* Look up the HP display sprite variant for a battle object.
  * The table has two rows of four: the second row is used when the
  * object's HP is below half of its max HP. */
-u32 get_hp_sprite_variant(u32 variant, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+u32 get_hp_sprite_variant(u32 variant, BattleObject *object) {
     u32 half_max_hp = object->MaxHP >> 1;
     u32 hp = object->HP;
 
@@ -33228,7 +33226,7 @@ u32 get_hp_sprite_variant(u32 variant, u32 object_addr) {
 
 /* battle_getHpSpriteVariant(r0 = variant index, r5 = battle object) -> r0 */
 Next battle_getHpSpriteVariant(void) {
-    R0 = get_hp_sprite_variant(R0, R5);
+    R0 = get_hp_sprite_variant(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -33238,8 +33236,7 @@ Next battle_getHpSpriteVariant(void) {
 
 /* Look up the value for `index`, using the second table row when the battle
  * object's HP has dropped below half of its max HP. */
-u32 lookup_value_by_hp(u32 index, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+u32 lookup_value_by_hp(u32 index, BattleObject *object) {
     u32 half_max_hp = object->MaxHP >> 1;
     u32 hp = object->HP;
 
@@ -33251,7 +33248,7 @@ u32 lookup_value_by_hp(u32 index, u32 object_addr) {
 
 /* sub_80F2D88(r0 = table index, r5 = battle object) -> r0 */
 Next sub_80F2D88(void) {
-    R0 = lookup_value_by_hp(R0, R5);
+    R0 = lookup_value_by_hp(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

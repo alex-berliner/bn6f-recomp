@@ -2992,8 +2992,7 @@ Next returnZero_809E228(void) {
 /* Locks interaction with the overworld player object by setting its
  * InteractionLocked byte to TRUE. toolkit is the toolkit pointer (r10).
  * Returns the player object pointer (r3). */
-u32 owPlayer_lockInteraction(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 owPlayer_lockInteraction(Toolkit *toolkit) {
     GameState *gameState = toolkit->GameStatePtr;
     OWPlayerObject *playerObject = gameState->OverworldPlayerObjectPtr;
     playerObject->InteractionLocked = TRUE;
@@ -3003,15 +3002,14 @@ u32 owPlayer_lockInteraction(u32 toolkit_addr) {
 /* owPlayer_setInteractionLocked_809e230(r10 = toolkit) -> r3 = player object.
  * r0 and the flags are clobbered by the original, so nothing else is written. */
 Next owPlayer_setInteractionLocked_809e230(void) {
-    R3 = owPlayer_lockInteraction(R10);
+    R3 = owPlayer_lockInteraction(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_clearInteractionLocked_809e23c ── */
 /* Clear the interaction-lock flag on the overworld player object.
  * Takes the toolkit pointer (r10) and returns the player object pointer (r3). */
-u32 clear_player_interaction_locked(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 clear_player_interaction_locked(Toolkit *toolkit) {
     GameState *gameState = toolkit->GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     player->InteractionLocked = FALSE;
@@ -3020,7 +3018,7 @@ u32 clear_player_interaction_locked(u32 toolkit_addr) {
 
 /* owPlayer_clearInteractionLocked_809e23c(r10 = toolkit) -> r3 = player object */
 Next owPlayer_clearInteractionLocked_809e23c(void) {
-    R3 = clear_player_interaction_locked(R10);
+    R3 = clear_player_interaction_locked(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

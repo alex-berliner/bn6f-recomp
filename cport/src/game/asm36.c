@@ -4616,10 +4616,10 @@ Next saveMenu_8132EF4(void) {
 
 /* ── saveMenuTextGfx_8132F4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void refresh_bcd_counters(u32 toolkit);
+void refresh_bcd_counters(Toolkit *toolkit);
 /* generated wrapper: sub_8132F78 calls its typed function refresh_bcd_counters directly (C values, no guest registers) */
 static inline void call_sub_8132F78(void) {
-    refresh_bcd_counters(A_eToolkit);
+    refresh_bcd_counters(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result_saveMenuTextGfx_8132F4C;
@@ -4694,8 +4694,7 @@ static u32 bcd_byte_to_decimal(u32 bcd_byte) {
  * in the block at toolkit->Unk200a220:
  *   +0x0C = decimal of bits 16-23 of the BCD value
  *   +0x08 = decimal of bits 24-31 of the BCD value */
-void refresh_bcd_counters(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void refresh_bcd_counters(Toolkit *toolkit) {
     S2001c04 *state = toolkit->S2001c04_Ptr;
     S200A220 *counters = toolkit->Unk200a220_Ptr;
 
@@ -4707,7 +4706,7 @@ void refresh_bcd_counters(u32 toolkit_addr) {
 
 /* sub_8132F78(r10 = toolkit) -> no results, no flags */
 Next sub_8132F78(void) {
-    refresh_bcd_counters(R10);
+    refresh_bcd_counters(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -19189,10 +19188,10 @@ static inline call_sub_8137790_result call_sub_8137790(u32 r4, u32 r7) {
     return (call_sub_8137790_result){ R0, R2, R4, R6, R7 };
 }
 
-void load_record_into_slot(u32 src, u32 slot_index, u32 toolkit);
+void load_record_into_slot(u32 src, u32 slot_index, Toolkit *toolkit);
 /* generated wrapper: sChip_loadRecordIntoSlot_8021AB4 calls its typed function load_record_into_slot directly (C values, no guest registers) */
 static inline void call_sChip_loadRecordIntoSlot_8021AB4(u32 src, u32 slot_index) {
-    load_record_into_slot(src, slot_index, A_eToolkit);
+    load_record_into_slot(src, slot_index, G(Toolkit, A_eToolkit));
 }
 
 void fill_folder_name_window(u32 folderName);
@@ -19283,10 +19282,10 @@ static inline void call_CopyWords_sub_8137790(u32 r0, u32 r1, u32 r2) {
     GUEST_CALL(CopyWords);
 }
 
-void load_record_into_slot(u32 src, u32 slot_index, u32 toolkit_addr);
+void load_record_into_slot(u32 src, u32 slot_index, Toolkit *toolkit_addr);
 /* generated wrapper: sChip_loadRecordIntoSlot_8021AB4 calls its typed function load_record_into_slot directly (C values, no guest registers) */
 static inline void call_sChip_loadRecordIntoSlot_8021AB4_sub_8137790(u32 src, u32 slot_index) {
-    load_record_into_slot(src, slot_index, A_eToolkit);
+    load_record_into_slot(src, slot_index, G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_sub_8137790;
@@ -19323,8 +19322,7 @@ typedef struct {
     u32 r7;
 } ChipCycleResult;
 
-static ChipCycleResult cycle_chip_record(u32 r4, u32 r6, u32 r7, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ChipCycleResult cycle_chip_record(u32 r4, u32 r6, u32 r7, Toolkit *toolkit) {
     /* The original restores r4..r7 on exit, so they come back unchanged. */
     ChipCycleResult out = { 0, r4, r6, r7 };
 
@@ -19355,7 +19353,7 @@ static ChipCycleResult cycle_chip_record(u32 r4, u32 r6, u32 r7, u32 toolkit_add
 
 /* Thin adapter: r0 = flag, r4/r6/r7 restored to their entry values. */
 Next chipCycle_rotateSChipSlotsAndReapply_8137790(void) {
-    ChipCycleResult res = cycle_chip_record(R4, R6, R7, R10);
+    ChipCycleResult res = cycle_chip_record(R4, R6, R7, G(Toolkit, R10));
     R0 = res.result;
     R4 = res.r4;
     R6 = res.r6;

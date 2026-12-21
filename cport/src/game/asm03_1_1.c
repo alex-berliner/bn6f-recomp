@@ -490,9 +490,8 @@ Next battlerFinishAction_803A84E(void) {
 /* ── sub_803A85C ── */
 /* Reset a battle object: enable it, clear its pending state byte, and set its anim step to 4.
  * Returns 4, which is also the value the original leaves in r0 (nonzero, so nz is set from it). */
-u32 reset_battle_object(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    ST8(battle_object_addr + oBattleObject_Unk_1e_Unk_1f, 1);     /* enable flag */
+u32 reset_battle_object(BattleObject *battle_object) {
+    ST8((u32)(uintptr_t)battle_object + oBattleObject_Unk_1e_Unk_1f, 1);     /* enable flag */
     battle_object->ContactPanelOffsetX = 0; /* pending state byte: cleared */
     battle_object->Type = 4;              /* anim step 4 */
     return 4;
@@ -500,7 +499,7 @@ u32 reset_battle_object(u32 battle_object_addr) {
 
 /* sub_803A85C(r5 = object) -> r0 */
 Next sub_803A85C(void) {
-    R0 = reset_battle_object(R5);
+    R0 = reset_battle_object(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -972,9 +971,9 @@ static inline call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4 call_sub_803BF
     return (call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4){ R5 };
 }
 
-u32 reset_battle_object(u32 battle_object_addr);
+u32 reset_battle_object(BattleObject *battle_object_addr);
 /* generated wrapper: sub_803A85C calls its typed function reset_battle_object directly (C values, no guest registers) */
-static inline void call_sub_803A85C(u32 battle_object_addr) {
+static inline void call_sub_803A85C(BattleObject *battle_object_addr) {
     reset_battle_object(battle_object_addr);
 }
 
@@ -1000,7 +999,7 @@ static BattleObject *shop_buy_menu_confirm(u32 menu_arg, BattleObject *obj) {
         call_PlaySoundEffect_shopBuyMenu_confirm_803ABB4(SOUND_MENU_SELECT, menu_arg);
         obj->PanelY = 0;
         u32 obj_addr = call_sub_803BF70_shopBuyMenu_confirm_803ABB4(SHOP_CONFIRM_SCRIPT_ROW, SHOP_CONFIRM_SCRIPT_COL, (uintptr_t)obj).battle_object;
-        call_sub_803A85C(obj_addr);
+        call_sub_803A85C(G(BattleObject, obj_addr));
     } else {
         call_markBattleObjCurDone_803ABDC(menu_arg, (uintptr_t)obj);
     }
@@ -3315,8 +3314,7 @@ static inline call_GetCurPETNavi_result_pet_syncNaviActiveNaviMaxHP_803CE44 call
 /* Skipped unless the map group is below 0x80. Recomputes the max HP of PET navi 0 from the
  * HP bonus stat plus the base HP read through the toolkit. While the PET navi is active, copies
  * the active navi's max HP and current HP. */
-void sync_active_navi_max_hp(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void sync_active_navi_max_hp(Toolkit *toolkit) {
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u8 mapGroup = gameState->MapGroup;
     if (mapGroup >= MAP_GROUP_REAL_WORLD_START)
@@ -3350,7 +3348,7 @@ void sync_active_navi_max_hp(u32 toolkit_addr) {
 
 /* pet_syncNaviActiveNaviMaxHP_803CE44 (0x0803CE44): no register results; r10 is the toolkit. */
 Next pet_syncNaviActiveNaviMaxHP_803CE44(void) {
-    sync_active_navi_max_hp(R10);
+    sync_active_navi_max_hp(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3428,8 +3426,7 @@ static inline call_SetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusC
 
 /* Reads the current navi's stat 0x3E, adds it to the 16-bit counter that the
  * toolkit points to, and stores the sum in stat 0x42 of the same navi. */
-void set_stat42_to_stat3e_plus_counter(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void set_stat42_to_stat3e_plus_counter(Toolkit *toolkit) {
     u32 navi = call_GetCurPETNavi_petnavi_setStat42ToStat3EPlusCounter_803CED4().r0;
     u32 stat3e = call_GetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x3E).r0;
     u32 counter_ptr = toolkit->Unk2004334_Ptr;
@@ -3440,7 +3437,7 @@ void set_stat42_to_stat3e_plus_counter(u32 toolkit_addr) {
 /* petnavi_setStat42ToStat3EPlusCounter_803CED4: takes r10 (toolkit) as input.
  * r2 is left as the SetCurPETNaviStatsHword call returned it. */
 Next petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
-    set_stat42_to_stat3e_plus_counter(R10);
+    set_stat42_to_stat3e_plus_counter(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

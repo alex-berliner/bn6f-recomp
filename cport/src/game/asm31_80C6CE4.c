@@ -11376,9 +11376,9 @@ Next battleObject_movingObjectHitStep_80C9074(void) {
 
 /* ── battleObject_followPartnerArmStep_80C90DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_order_matches(u32 object_addr);
+u32 battle_order_matches(BattleObject *object_addr);
 /* generated wrapper: checkBattleOrderMatch_802CE30 calls its typed function battle_order_matches directly (C values, no guest registers) */
-static inline bool call_checkBattleOrderMatch_802CE30(u32 object_addr) {
+static inline bool call_checkBattleOrderMatch_802CE30(BattleObject *object_addr) {
     u32 result = battle_order_matches(object_addr);
     return result == 0;
 }
@@ -11409,9 +11409,9 @@ static inline call_object_getFrontDirection_result_sub_80C90DC call_object_getFr
     return (call_object_getFrontDirection_result_sub_80C90DC){ R0 };
 }
 
-void detach_from_alliance_slot(u32 battle_object_addr);
+void detach_from_alliance_slot(BattleObject *battle_object_addr);
 /* generated wrapper: battleObject_DetachFromAllianceSlot_802CDE6 calls its typed function detach_from_alliance_slot directly (C values, no guest registers) */
-static inline void call_battleObject_DetachFromAllianceSlot_802CDE6(u32 battle_object_addr) {
+static inline void call_battleObject_DetachFromAllianceSlot_802CDE6(BattleObject *battle_object_addr) {
     detach_from_alliance_slot(battle_object_addr);
 }
 
@@ -11447,7 +11447,7 @@ static ArmOffset lookup_arm_offset(u32 owner) {
 /* Remove the object from its alliance slot, hide it and move it to its final state.
  * Returns the object's address. */
 static u32 finish_attached_object(u32 object) {
-    call_battleObject_DetachFromAllianceSlot_802CDE6(object);
+    call_battleObject_DetachFromAllianceSlot_802CDE6(G(BattleObject, object));
     G(ObjectHeader, object)->Flags &= ~OBJECT_FLAG_VISIBLE;
     G(BattleObject, object)->CurStateActionPhaseAndPhaseInitialized = STATE_FINISHED;
     return object;
@@ -11463,7 +11463,7 @@ static u32 follow_owner_arm(u32 object) {
     u32 own_flags = G(ObjectHeader, object)->Flags & ~OBJECT_FLAG_VISIBLE;
     G(ObjectHeader, object)->Flags = own_flags | owner_visible;
 
-    if (call_checkBattleOrderMatch_802CE30(object))
+    if (call_checkBattleOrderMatch_802CE30(G(BattleObject, object)))
         return finish_attached_object(object);
 
     ArmOffset arm = lookup_arm_offset(owner);
@@ -59664,9 +59664,9 @@ static inline void call_riskyHoneyObject_update_0x0_sub_80D3404(u32 r0, u32 r1, 
     GUEST_CALL(riskyHoneyObject_update_0x0_sub_80D3404);
 }
 
-void risky_honey_turn_at_column(u32 obj_addr, u32 turnPanelX);
+void risky_honey_turn_at_column(BattleObject *obj_addr, u32 turnPanelX);
 /* generated wrapper: riskyHoneyObject_update_0x0_sub_80D343C calls its typed function risky_honey_turn_at_column directly (C values, no guest registers) */
-static inline void call_riskyHoneyObject_update_0x0_sub_80D343C(u32 turnPanelX, u32 unused_r1, u32 obj_addr) {
+static inline void call_riskyHoneyObject_update_0x0_sub_80D343C(u32 turnPanelX, u32 unused_r1, BattleObject *obj_addr) {
     risky_honey_turn_at_column(obj_addr, turnPanelX);
 }
 
@@ -59688,7 +59688,7 @@ static u32 risky_honey_update_state0(BattleObject *obj, u32 object_addr) {
     if (obj->XVelocity == 0)
         call_riskyHoneyObject_update_0x0_sub_80D3404(setup.column, setup.row, setup.object);
     else
-        call_riskyHoneyObject_update_0x0_sub_80D343C(setup.column, setup.row, setup.object);
+        call_riskyHoneyObject_update_0x0_sub_80D343C(setup.column, setup.row, G(BattleObject, setup.object));
 
     call_riskyHoneyObject_update_0x0_sub_80D3474_result facing =
         call_riskyHoneyObject_update_0x0_sub_80D3474(setup.object);
@@ -59933,8 +59933,7 @@ static inline call_object_incParam3CycleCounter_result_riskyHoneyObject_update_0
  * direction of travel. On the target row it bounces back horizontally.
  * Otherwise it stops moving sideways and heads up or down towards that row.
  * The target row is in r1, which is read back after the cycle counter call. */
-void risky_honey_turn_at_column(u32 obj_addr, u32 turnPanelX) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+void risky_honey_turn_at_column(BattleObject *obj, u32 turnPanelX) {
     u32 panelX = obj->PanelX;
 
     /* Mirror both columns when moving left, so one comparison covers both directions. */
@@ -59945,7 +59944,7 @@ void risky_honey_turn_at_column(u32 obj_addr, u32 turnPanelX) {
     if ((s32)turnPanelX > (s32)panelX)
         return; /* not there yet */
 
-    call_object_incParam3CycleCounter_result_riskyHoneyObject_update_0x0_sub_80D343C counter = call_object_incParam3CycleCounter_riskyHoneyObject_update_0x0_sub_80D343C(obj_addr);
+    call_object_incParam3CycleCounter_result_riskyHoneyObject_update_0x0_sub_80D343C counter = call_object_incParam3CycleCounter_riskyHoneyObject_update_0x0_sub_80D343C((u32)(uintptr_t)obj);
     if (counter.n == counter.v)
         return; /* signed >= : no turn this time */
 
@@ -59956,7 +59955,7 @@ void risky_honey_turn_at_column(u32 obj_addr, u32 turnPanelX) {
         obj->XVelocity = 0 - obj->XVelocity;
     } else {
         u32 direction = targetPanelY > panelY ? 1 : -1;
-        u32 speed = LD32(obj_addr + (oBattleObject_ExtraVars + 4));
+        u32 speed = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4));
 
         obj->YVelocity = speed * direction;
         obj->XVelocity = 0;
@@ -59965,7 +59964,7 @@ void risky_honey_turn_at_column(u32 obj_addr, u32 turnPanelX) {
 
 /* riskyHoneyObject_update_0x0_sub_80D343C(r0 = turning column, r1 = target row, r5 = object) */
 Next riskyHoneyObject_update_0x0_sub_80D343C(void) {
-    risky_honey_turn_at_column(R5, R0);
+    risky_honey_turn_at_column(G(BattleObject, R5), R0);
     RETURN_TO_CALLER();
 }
 
@@ -108852,9 +108851,9 @@ static inline call_object_stepSpawnAfterimage_result call_object_stepSpawnAfteri
     return (call_object_stepSpawnAfterimage_result){ R5, R7 };
 }
 
-void step_accel_x_while_timer(u32 obj_addr);
+void step_accel_x_while_timer(BattleObject *obj_addr);
 /* generated wrapper: object_stepAccelXWhileTimer calls its typed function step_accel_x_while_timer directly (C values, no guest registers) */
-static inline void call_object_stepAccelXWhileTimer(u32 obj_addr) {
+static inline void call_object_stepAccelXWhileTimer(BattleObject *obj_addr) {
     step_accel_x_while_timer(obj_addr);
 }
 
@@ -108981,7 +108980,7 @@ static StepMoveXResult step_move_x(BattleObject *object, u32 object_addr) {
 
     u32 velocity = object->XVelocity;
     *positionX += velocity;
-    call_object_stepAccelXWhileTimer(object_addr);
+    call_object_stepAccelXWhileTimer(G(BattleObject, object_addr));
     call_object_setPanelsFromCoordinates_result_object_stepMoveX panels =
         call_object_setPanelsFromCoordinates_object_stepMoveX(object_addr);
     call_object_updateCollisionPanels_object_stepMoveX(object_addr);
@@ -109544,14 +109543,13 @@ static inline call_object_getFrontDirection_result_object_stepAccelXWhileTimer c
 
 /* Each frame while Timer2 is running, count it down and add one step of
  * forward acceleration to the object's X velocity. */
-void step_accel_x_while_timer(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+void step_accel_x_while_timer(BattleObject *obj) {
     u32 timer = obj->Timer2;
     if (timer == 0)
         return;
     obj->Timer2 = timer - 1;
 
-    u32 direction = call_object_getFrontDirection_object_stepAccelXWhileTimer(obj_addr).r0;
+    u32 direction = call_object_getFrontDirection_object_stepAccelXWhileTimer((u32)(uintptr_t)obj).r0;
 
     /* 0x4000 per frame, doubled when Param1 is 3 */
     u32 accel = 0x40 << 8;
@@ -109564,7 +109562,7 @@ void step_accel_x_while_timer(u32 obj_addr) {
 
 /* object_stepAccelXWhileTimer(r5 = battle object) */
 Next object_stepAccelXWhileTimer(void) {
-    step_accel_x_while_timer(R5);
+    step_accel_x_while_timer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

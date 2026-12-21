@@ -8667,19 +8667,18 @@ Next battle_ClearAllianceTargetSlotIfSelf_802CDD0(void) {
 /* Detach a battle object from its alliance slot. Alliance 0 uses the slot at +0x0C
  * of the table, other alliances use the table base. The slot is cleared only if it
  * still holds this object. */
-void detach_from_alliance_slot(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+void detach_from_alliance_slot(BattleObject *battle_object) {
     u32 slot = A_dword_203CFB0;
     if (battle_object->Alliance == 0)
         slot += 0xC;
-    if (LD32(slot + 4) != battle_object_addr)
+    if (LD32(slot + 4) != (u32)(uintptr_t)battle_object)
         return;
     ST32(slot + 4, 0);
     ST32(slot + 8, 0);
 }
 
 Next battleObject_DetachFromAllianceSlot_802CDE6(void) {
-    detach_from_alliance_slot(R5);
+    detach_from_alliance_slot(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8749,12 +8748,11 @@ Next battleObject_accumulateFinalDamageUpperBound_802CE10(void) {
 /* Returns 1 if the battle-order slot for this object's side names this object
  * and has a non-zero follow-up field, else 0. Alliance 0 uses the second slot
  * (+0xC). */
-u32 battle_order_matches(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+u32 battle_order_matches(BattleObject *object) {
     u32 slot = A_dword_203CFB0;
     if (object->Alliance == 0)
         slot += 0xC;
-    if (LD32(slot + 4) != object_addr)
+    if (LD32(slot + 4) != (u32)(uintptr_t)object)
         return 0;
     if (LD32(slot + 8) == 0)
         return 0;
@@ -8763,7 +8761,7 @@ u32 battle_order_matches(u32 object_addr) {
 
 /* checkBattleOrderMatch_802CE30(r5 = object) -> r0 = 1 or 0, flags from r0 */
 Next checkBattleOrderMatch_802CE30(void) {
-    R0 = battle_order_matches(R5);
+    R0 = battle_order_matches(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

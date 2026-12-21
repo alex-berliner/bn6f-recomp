@@ -22364,7 +22364,7 @@ static inline call_GetRelatedObject1HP_result call_GetRelatedObject1HP(u32 r5) {
     return (call_GetRelatedObject1HP_result){ R0, R5 };
 }
 
-u32 update_sprite_if_status_permits(u32 object_addr);
+u32 update_sprite_if_status_permits(BattleObject *object_addr);
 
 typedef struct { u32 frame_flags, extra_param_a, extra_param_b; bool c, v; } call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x0_80BC920;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
@@ -22403,7 +22403,7 @@ static u32 snakearm_related_object_action0(BattleObject *obj, u32 object_addr) {
         return object_addr;
     }
 
-    u32 sprite_updated = update_sprite_if_status_permits(object_addr);
+    u32 sprite_updated = update_sprite_if_status_permits(G(BattleObject, object_addr));
     if (sprite_updated == 0)
         return object_addr;                 /* sprite was not updated */
 
@@ -22428,10 +22428,10 @@ static inline call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80
     return (call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80BC958){ R0, R5 };
 }
 
-u32 update_sprite_if_status_permits(u32 object);
+u32 update_sprite_if_status_permits(BattleObject *object);
 /* generated wrapper: UpdateBattleObjectSpriteIfStatusPermits calls its typed function update_sprite_if_status_permits directly (C values, no guest registers) */
 static inline void call_UpdateBattleObjectSpriteIfStatusPermits_snakearmRelatedObject_action0x4_80BC958(u32 object) {
-    update_sprite_if_status_permits(object);
+    update_sprite_if_status_permits(G(BattleObject, object));
 }
 
 /* Battle object state values written when the related object has no HP left. */
@@ -22656,8 +22656,7 @@ static inline call_UpdateBattleObjectSprite_result call_UpdateBattleObjectSprite
 /* Advance the object's sprite, unless the battle is paused, the related object
  * is held by a status effect, or time is stopped.
  * Returns 1 if the sprite was updated, 0 otherwise. */
-u32 update_sprite_if_status_permits(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+u32 update_sprite_if_status_permits(BattleObject *object) {
     if (!call_battle_isPaused_UpdateBattleObjectSpriteIfStatusPermits().z)
         return 0;
 
@@ -22669,13 +22668,13 @@ u32 update_sprite_if_status_permits(u32 object_addr) {
     if (!call_battle_isTimeStop_UpdateBattleObjectSpriteIfStatusPermits().z)
         return 0;
 
-    call_UpdateBattleObjectSprite(object_addr);
+    call_UpdateBattleObjectSprite((u32)(uintptr_t)object);
     return 1;
 }
 
 /* UpdateBattleObjectSpriteIfStatusPermits(r5 = battle object) -> r0 = updated; r5 unchanged */
 Next UpdateBattleObjectSpriteIfStatusPermits(void) {
-    R0 = update_sprite_if_status_permits(R5);
+    R0 = update_sprite_if_status_permits(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -31012,19 +31011,18 @@ static inline call_object_spawnType1_result_spawnSnakearmRelatedObject_t1_0x22_8
  * its setup values. Does nothing more if no object slot is free.
  * Returns the parent, which the caller gets back in r5. */
 u32 spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
-                                 u32 params, u32 parent_addr, u32 extraWord) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                 u32 params, BattleObject *parent, u32 extraWord) {
     u32 child = call_object_spawnType1_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(0x22, arg0, arg1, 0, params).r5;
 
     if (child == 0)
-        return parent_addr;
+        return (u32)(uintptr_t)parent;
 
-    G(BattleObject, child)->RelatedObject1Ptr = parent_addr;
+    G(BattleObject, child)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
 
     /* Start at the parent's position, with Y one unit lower in value. */
-    ST32(child + oBattleObject_X, LD32(parent_addr + oBattleObject_X));
-    ST32(child + oBattleObject_Y, LD32(parent_addr + oBattleObject_Y) - 1);
-    ST32(child + oBattleObject_Z, LD32(parent_addr + oBattleObject_Z));
+    ST32(child + oBattleObject_X, LD32((u32)(uintptr_t)parent + oBattleObject_X));
+    ST32(child + oBattleObject_Y, LD32((u32)(uintptr_t)parent + oBattleObject_Y) - 1);
+    ST32(child + oBattleObject_Z, LD32((u32)(uintptr_t)parent + oBattleObject_Z));
 
     /* Same side and facing as the parent (both bytes copied together). */
     G(BattleObject, child)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
@@ -31038,13 +31036,13 @@ u32 spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(u32 arg0, u
     ST8(child + 0x69, arg1);
     ST32(child + (oBattleObject_ExtraVars + 0x10), extraWord);
 
-    return parent_addr;
+    return (u32)(uintptr_t)parent;
 }
 
 /* spawnSnakearmRelatedObject_t1_0x22_80BE6D8(r0, r1, r2, r3, r4 = params, r5 = parent, r6)
  * -> r5 = parent (unchanged), r6 unchanged, r7 as left by object_spawnType1 */
 Next spawnSnakearmRelatedObject_t1_0x22_80BE6D8(void) {
-    R5 = spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(R0, R1, R2, R3, R4, R5, R6);
+    R5 = spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(R0, R1, R2, R3, R4, G(BattleObject, R5), R6);
     RETURN_TO_CALLER();
 }
 

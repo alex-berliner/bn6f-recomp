@@ -4703,10 +4703,10 @@ static inline call_SetEventFlagFromImmediate_result_ow_groundmanStartCutscene ca
     return (call_SetEventFlagFromImmediate_result_ow_groundmanStartCutscene){ R1, R3 };
 }
 
-u32 coord_interaction_allowed(u32 toolkit_addr);
+u32 coord_interaction_allowed(Toolkit *toolkit_addr);
 /* generated wrapper: ow_checkCoordInteractionAllowed_80357AE calls its typed function coord_interaction_allowed directly (C values, no guest registers) */
 static inline bool call_ow_checkCoordInteractionAllowed_80357AE_ow_groundmanStartCutscene(void) {
-    u32 result = coord_interaction_allowed(A_eToolkit);
+    u32 result = coord_interaction_allowed(G(Toolkit, A_eToolkit));
     return result == 0;
 }
 

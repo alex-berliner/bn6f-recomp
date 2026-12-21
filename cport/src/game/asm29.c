@@ -10868,9 +10868,9 @@ static inline call_sprite_load_result_sub_80A8AF4 call_sprite_load_sub_80A8AF4(u
     return (call_sprite_load_result_sub_80A8AF4){ R4, R5 };
 }
 
-u32 dir_to_anim_index(u32 object_addr);
+u32 dir_to_anim_index(BattleObject *object_addr);
 /* generated wrapper: sprite_dirToAnimIndex calls its typed function dir_to_anim_index directly (C values, no guest registers) */
-static inline u32 call_sprite_dirToAnimIndex_sub_80A8AF4(u32 object_addr) {
+static inline u32 call_sprite_dirToAnimIndex_sub_80A8AF4(BattleObject *object_addr) {
     return dir_to_anim_index(object_addr);
 }
 
@@ -10937,7 +10937,7 @@ static void init_cybercrow(u32 r4, u32 crow, u32 r6, u32 r7) {
 
     call_sprite_load_sub_80A8AF4(CROW_SPRITE_LOAD_MODE, CROW_SPRITE_CATEGORY, CROW_SPRITE_INDEX, crow);
 
-    u32 anim_index = call_sprite_dirToAnimIndex_sub_80A8AF4(r7);
+    u32 anim_index = call_sprite_dirToAnimIndex_sub_80A8AF4(G(BattleObject, r7));
     ST8(crow + CROW_ANIM_INDEX, anim_index);
     call_sprite_setAnimation_sub_80A8AF4(anim_index, crow);
 
@@ -11272,10 +11272,9 @@ Next ow_cybercrowOrbitAndHoverStep_80A8C08(void) {
  * The halfword at +4 of the object is its angle (high byte: 256 steps per turn).
  * The angle is rounded to the nearest quarter turn, and the ROM table maps
  * that quadrant to an animation index (2, 3, 0, 1). */
-u32 dir_to_anim_index(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+u32 dir_to_anim_index(BattleObject *object) {
     /* The angle halfword sits at oBattleObject_Params (+4) of the object. */
-    u32 angle = LD16(object_addr + oBattleObject_Params) >> 8;
+    u32 angle = LD16((u32)(uintptr_t)object + oBattleObject_Params) >> 8;
     u32 quadrant = ((angle + 0x20) >> 6) & 3;   /* + 0x20: round to nearest */
 
     return LD8(A_dword_80A8C94 + quadrant);
@@ -11283,7 +11282,7 @@ u32 dir_to_anim_index(u32 object_addr) {
 
 /* sprite_dirToAnimIndex(r7 = object) -> r0 = animation index */
 Next sprite_dirToAnimIndex(void) {
-    R0 = dir_to_anim_index(R7);
+    R0 = dir_to_anim_index(G(BattleObject, R7));
     RETURN_TO_CALLER();
 }
 

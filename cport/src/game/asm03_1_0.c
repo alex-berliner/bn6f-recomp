@@ -4811,8 +4811,7 @@ static bool value_in_blocked_list(u8 value) {
 
 /* Returns 1 if the current coordinate interaction may proceed, else 0.
  * Values 0x30..0x33 also need sub_809CA40 to match and key item 0x2C to be held. */
-u32 coord_interaction_allowed(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 coord_interaction_allowed(Toolkit *toolkit) {
     u8 value = G(GameState, toolkit->GameStatePtr)->CoordInteractionValue;
 
     if (value == 0)
@@ -4830,7 +4829,7 @@ u32 coord_interaction_allowed(u32 toolkit_addr) {
 
 /* ow_checkCoordInteractionAllowed_80357AE(r10 = toolkit) -> r0 0 or 1, flags set from r0 */
 Next ow_checkCoordInteractionAllowed_80357AE(void) {
-    R0 = coord_interaction_allowed(R10);
+    R0 = coord_interaction_allowed(G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

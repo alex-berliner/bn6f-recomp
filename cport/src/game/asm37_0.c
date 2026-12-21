@@ -2137,10 +2137,10 @@ static inline call_SetCurPETNavi_result call_SetCurPETNavi(u32 r0) {
     return (call_SetCurPETNavi_result){ R3 };
 }
 
-void clear_toolkit_unk2004334_halfword(u32 toolkit);
+void clear_toolkit_unk2004334_halfword(Toolkit *toolkit);
 /* generated wrapper: battle_naviStatsClearHalfword_813C678 calls its typed function clear_toolkit_unk2004334_halfword directly (C values, no guest registers) */
 static inline void call_battle_naviStatsClearHalfword_813C678(void) {
-    clear_toolkit_unk2004334_halfword(A_eToolkit);
+    clear_toolkit_unk2004334_halfword(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 status; } call_ClearEventFlagFromImmediate_result;
@@ -2168,10 +2168,10 @@ static inline call_pet_processPETNaviStatSlots_813CBCC_result call_pet_processPE
     return (call_pet_processPETNaviStatSlots_813CBCC_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-void sync_active_navi_max_hp(u32 toolkit_addr);
+void sync_active_navi_max_hp(Toolkit *toolkit_addr);
 /* generated wrapper: pet_syncNaviActiveNaviMaxHP_803CE44 calls its typed function sync_active_navi_max_hp directly (C values, no guest registers) */
 static inline void call_pet_syncNaviActiveNaviMaxHP_803CE44(void) {
-    sync_active_navi_max_hp(A_eToolkit);
+    sync_active_navi_max_hp(G(Toolkit, A_eToolkit));
 }
 
 /* Re-apply the Navi stats for the current battle. The Navi index read at the start
@@ -2433,15 +2433,14 @@ Next beastAi_getAttackTypeAffinity_813C624(void) {
 /* ── battle_naviStatsClearHalfword_813C678 ── */
 /* Clears the halfword that the toolkit's Unk2004334 pointer refers to.
  * The pointer is loaded from the toolkit struct at `toolkit`; nothing is returned. */
-void clear_toolkit_unk2004334_halfword(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void clear_toolkit_unk2004334_halfword(Toolkit *toolkit) {
     u32 target = toolkit->Unk2004334_Ptr;
     ST16(target, 0);
 }
 
 /* battle_naviStatsClearHalfword_813C678(r10 = toolkit) -> no outputs */
 Next battle_naviStatsClearHalfword_813C678(void) {
-    clear_toolkit_unk2004334_halfword(R10);
+    clear_toolkit_unk2004334_halfword(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -2490,16 +2489,16 @@ static inline u32 call_getWorkAreaPtr_2006CC0_813BD14(void) {
     return work_area_address();
 }
 
-void set_stat42_to_stat3e_plus_counter(u32 toolkit);
+void set_stat42_to_stat3e_plus_counter(Toolkit *toolkit);
 /* generated wrapper: petnavi_setStat42ToStat3EPlusCounter_803CED4 calls its typed function set_stat42_to_stat3e_plus_counter directly (C values, no guest registers) */
 static inline void call_petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
-    set_stat42_to_stat3e_plus_counter(A_eToolkit);
+    set_stat42_to_stat3e_plus_counter(G(Toolkit, A_eToolkit));
 }
 
-void check_chip_vs_navi_stat(u32 toolkit);
+void check_chip_vs_navi_stat(Toolkit *toolkit);
 /* generated wrapper: battle_clearIncompatibleChipSlot_813CEA0 calls its typed function check_chip_vs_navi_stat directly (C values, no guest registers) */
 static inline void call_battle_clearIncompatibleChipSlot_813CEA0(void) {
-    check_chip_vs_navi_stat(A_eToolkit);
+    check_chip_vs_navi_stat(G(Toolkit, A_eToolkit));
 }
 
 /* applyNavicustPrograms_813C684: 0813C684-0813C808 THUMB, bn6f asm37_0.s:2203
@@ -5665,8 +5664,7 @@ static u32 decode_chip_from_bitfield(u32 bitfield) {
  * exceeds the Navi's own stat byte 9, the slot is marked as consumed (0xFF).
  * `toolkit` is the Toolkit struct pointer (R10 at entry).
  */
-void check_chip_vs_navi_stat(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void check_chip_vs_navi_stat(Toolkit *toolkit) {
     /* stat 9: the Navi's threshold */
     u32 navi_stat = get_pet_navi_stat_sub_813CEA0(0, 9);
 
@@ -5700,7 +5698,7 @@ void check_chip_vs_navi_stat(u32 toolkit_addr) {
 
 /* battle_clearIncompatibleChipSlot_813CEA0(r4, r5, r6, r7, r10, lr) -> r2 */
 Next battle_clearIncompatibleChipSlot_813CEA0(void) {
-    check_chip_vs_navi_stat(R10);
+    check_chip_vs_navi_stat(G(Toolkit, R10));
     /* R2 is set by decode_chip_from_bitfield's GUEST_CALL; left alone on early exits */
     RETURN_TO_CALLER();
 }

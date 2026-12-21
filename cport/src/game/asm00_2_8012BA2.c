@@ -5676,8 +5676,7 @@ Next battle_incrementAIDataUnk4c_8014432(void) {
  * then writes 0xFFFF to its CounterHitChainFlag field.
  *
  * ai_clear_counter_hit_chain_flag(r5 = battle object) -> r3 = AIData pointer */
-u32 ai_clear_counter_hit_chain_flag(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+u32 ai_clear_counter_hit_chain_flag(BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     ai_data->CounterHitChainFlag = 0xFFFF;
     return (uintptr_t)ai_data;
@@ -5685,7 +5684,7 @@ u32 ai_clear_counter_hit_chain_flag(u32 battle_object_addr) {
 
 /* ai_clearCounterHitChainFlag(r5 = battle object) -> r3 = AIData pointer */
 Next ai_clearCounterHitChainFlag(void) {
-    R3 = ai_clear_counter_hit_chain_flag(R5);
+    R3 = ai_clear_counter_hit_chain_flag(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5804,8 +5803,7 @@ static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_setPoi
 
 /* Set the object's poison damage per tick, then clear field 0x0E of the
  * navi stats for the object's side. */
-void set_poison_damage_per_tick(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+void set_poison_damage_per_tick(BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
 
     ai_data->PoisonDamagePerTick = POISON_DAMAGE_PER_TICK;
@@ -5817,7 +5815,7 @@ void set_poison_damage_per_tick(u32 battle_object_addr) {
 
 /* battle_setPoisonDamagePerTick(r5 = battle object) */
 Next battle_setPoisonDamagePerTick(void) {
-    set_poison_damage_per_tick(R5);
+    set_poison_damage_per_tick(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11340,15 +11338,15 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_att
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_attackEmergeSetNaviStatsFlag){ R0, R1, R6 };
 }
 
-u32 ai_clear_counter_hit_chain_flag(u32 battle_object_addr);
+u32 ai_clear_counter_hit_chain_flag(BattleObject *battle_object_addr);
 /* generated wrapper: ai_clearCounterHitChainFlag calls its typed function ai_clear_counter_hit_chain_flag directly (C values, no guest registers) */
-static inline void call_ai_clearCounterHitChainFlag_ai_attackEmergeSetNaviStatsFlag(u32 battle_object_addr) {
+static inline void call_ai_clearCounterHitChainFlag_ai_attackEmergeSetNaviStatsFlag(BattleObject *battle_object_addr) {
     ai_clear_counter_hit_chain_flag(battle_object_addr);
 }
 
-void set_poison_damage_per_tick(u32 battle_object);
+void set_poison_damage_per_tick(BattleObject *battle_object);
 /* generated wrapper: battle_setPoisonDamagePerTick calls its typed function set_poison_damage_per_tick directly (C values, no guest registers) */
-static inline void call_battle_setPoisonDamagePerTick(u32 battle_object) {
+static inline void call_battle_setPoisonDamagePerTick(BattleObject *battle_object) {
     set_poison_damage_per_tick(battle_object);
 }
 
@@ -11368,9 +11366,9 @@ void attack_emerge_set_navi_stats_flag(u32 object) {
         return;
 
     if (stat <= 0x16)
-        call_ai_clearCounterHitChainFlag_ai_attackEmergeSetNaviStatsFlag(object);      /* values 0x0B..0x16 */
+        call_ai_clearCounterHitChainFlag_ai_attackEmergeSetNaviStatsFlag(G(BattleObject, object));      /* values 0x0B..0x16 */
     else
-        call_battle_setPoisonDamagePerTick(object);    /* values above 0x16 */
+        call_battle_setPoisonDamagePerTick(G(BattleObject, object));    /* values above 0x16 */
 }
 
 /* ai_attackEmergeSetNaviStatsFlag(r5 = battle object); r4-r6 are left as on entry */

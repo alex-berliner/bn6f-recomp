@@ -79,8 +79,7 @@ static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result call_pack_addCh
 #define CHIP_RECORD_SIZE 0x3C
 #define CHIP_SET_LIBRARY_FLAG 1
 
-void load_record_into_slot(u32 src, u32 slot_index, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void load_record_into_slot(u32 src, u32 slot_index, Toolkit *toolkit) {
     /* Each slot is one record; the table base lives in the toolkit struct. */
     u32 slot_addr = slot_index * CHIP_RECORD_SIZE
                   + toolkit->S_Chip_2002178_Ptr;
@@ -100,7 +99,7 @@ void load_record_into_slot(u32 src, u32 slot_index, u32 toolkit_addr) {
  * Outputs (r2, r4, r6, r7) are left as the last callee wrapper set them, so the
  * adapter writes no results. */
 Next sChip_loadRecordIntoSlot_8021AB4(void) {
-    load_record_into_slot(R0, R1, R10);
+    load_record_into_slot(R0, R1, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
