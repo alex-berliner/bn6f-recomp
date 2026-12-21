@@ -1924,10 +1924,10 @@ static inline call_battle_initSceneStart_801E5F8_result call_battle_initSceneSta
     return (call_battle_initSceneStart_801E5F8_result){ R5, R8, R9, R10, R11, R12 };
 }
 
-void battle_setupSceneFrame(u32 toolkit);
+void battle_setupSceneFrame(Toolkit *toolkit);
 /* generated wrapper: battle_sceneFrameSetup_801DA24 calls its typed function battle_setupSceneFrame directly (C values, no guest registers) */
 static inline void call_battle_sceneFrameSetup_801DA24_task484_RunFrame_800927C(void) {
-    battle_setupSceneFrame(A_eToolkit);
+    battle_setupSceneFrame(G(Toolkit, A_eToolkit));
 }
 
 void post_battle_event(u32 event_kind, u32 event_arg);
@@ -3175,10 +3175,10 @@ static inline call_dispatch_801DA48_result_battle_stateBattleStart call_dispatch
     return (call_dispatch_801DA48_result_battle_stateBattleStart){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-void battle_setupSceneFrame(u32 toolkit);
+void battle_setupSceneFrame(Toolkit *toolkit);
 /* generated wrapper: battle_sceneFrameSetup_801DA24 calls its typed function battle_setupSceneFrame directly (C values, no guest registers) */
 static inline void call_battle_sceneFrameSetup_801DA24_battle_stateBattleStart(void) {
-    battle_setupSceneFrame(A_eToolkit);
+    battle_setupSceneFrame(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_customGaugeResetForNewTurn_result;
@@ -3940,10 +3940,10 @@ static inline call_dispatch_801DA48_result_battle_pauseIntroResumeStateStep call
     return (call_dispatch_801DA48_result_battle_pauseIntroResumeStateStep){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-void battle_setupSceneFrame(u32 toolkit);
+void battle_setupSceneFrame(Toolkit *toolkit);
 /* generated wrapper: battle_sceneFrameSetup_801DA24 calls its typed function battle_setupSceneFrame directly (C values, no guest registers) */
 static inline void call_battle_sceneFrameSetup_801DA24(void) {
-    battle_setupSceneFrame(A_eToolkit);
+    battle_setupSceneFrame(G(Toolkit, A_eToolkit));
 }
 
 typedef struct {
@@ -4338,10 +4338,10 @@ static inline call_dispatch_801DA48_result_battle_transitionFrameStep call_dispa
     return (call_dispatch_801DA48_result_battle_transitionFrameStep){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-void battle_setupSceneFrame(u32 toolkit);
+void battle_setupSceneFrame(Toolkit *toolkit);
 /* generated wrapper: battle_sceneFrameSetup_801DA24 calls its typed function battle_setupSceneFrame directly (C values, no guest registers) */
 static inline void call_battle_sceneFrameSetup_801DA24_battle_transitionFrameStep(void) {
-    battle_setupSceneFrame(A_eToolkit);
+    battle_setupSceneFrame(G(Toolkit, A_eToolkit));
 }
 
 void post_battle_event(u32 event_kind, u32 event_arg);

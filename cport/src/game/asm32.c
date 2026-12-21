@@ -30165,7 +30165,7 @@ Next sprite_dispatchVariantUpdate_8116B9C(void) {
 
 /* ── sprite_fallingObjectStepDown_8116BC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj_addr);
+u32 sprite_add_coordinates(u32 dx, u32 dy, BattleObject *obj_addr);
 
 /* Position read back from sprite_getCoordinates. The wrapper below is register
  * form because sprite_getCoordinates has no typed C interface yet. */
@@ -30198,7 +30198,7 @@ static inline call_sprite_setCoordinates_result_sprite_fallingObjectStepDown_811
 static u32 sprite_fallingObjectStepDown(BattleObject *obj) {
     u32 obj_addr = (u32)obj;
 
-    sprite_add_coordinates(0, FALL_STEP_UNITS, obj_addr);
+    sprite_add_coordinates(0, FALL_STEP_UNITS, G(BattleObject, obj_addr));
 
     call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0 pos =
         call_sprite_getCoordinates_sprite_fallingObjectStepDown_8116BC0(obj_addr);
@@ -30274,9 +30274,9 @@ Next battleObject_sprOutWindTick_8116BFC(void) {
 
 /* ── sprite_scrollStepAndCullOffscreen_8116C14 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj);
+u32 sprite_add_coordinates(u32 dx, u32 dy, BattleObject *obj);
 /* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
-static inline void call_sprite_addCoordinates_sprite_scrollStepAndCullOffscreen_8116C14(u32 dx, u32 dy, u32 obj) {
+static inline void call_sprite_addCoordinates_sprite_scrollStepAndCullOffscreen_8116C14(u32 dx, u32 dy, BattleObject *obj) {
     sprite_add_coordinates(dx, dy, obj);
 }
 
@@ -30306,7 +30306,7 @@ static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_spri
 static u32 sprite_scrollStepAndCullOffscreen(u32 spriteRecord, u32 sprite) {
     s32 stepX = LDS16(spriteRecord + SPRITE_STEP_X_OFFSET) * 8;
 
-    call_sprite_addCoordinates_sprite_scrollStepAndCullOffscreen_8116C14(stepX, 0, sprite);
+    call_sprite_addCoordinates_sprite_scrollStepAndCullOffscreen_8116C14(stepX, 0, G(BattleObject, sprite));
 
     call_sprite_getCoordinates_result_sprite_scrollStepAndCullOffscreen_8116C14 pos = call_sprite_getCoordinates_sprite_scrollStepAndCullOffscreen_8116C14(sprite);
     if ((s32)pos.r0 >= 0)
@@ -30775,9 +30775,9 @@ Next petMenu_updateSpriteVisibility_8116DB4(void) {
 
 /* ── battle_stepForwardAnimWait_8116DEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj);
+u32 sprite_add_coordinates(u32 dx, u32 dy, BattleObject *obj);
 /* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
-static inline u32 call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(u32 dx, u32 dy, u32 obj) {
+static inline u32 call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(u32 dx, u32 dy, BattleObject *obj) {
     return sprite_add_coordinates(dx, dy, obj);
 }
 
@@ -30794,7 +30794,7 @@ enum { STATE_STEP_FORWARD_DONE = 8 };
  * Once the returned X reaches STEP_FORWARD_END_X, mark the object finished.
  * Returns the object, which the call leaves unchanged. */
 static BattleObject *battle_stepForwardAnimWait(BattleObject *sprite) {
-    u32 newX = call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(STEP_FORWARD_POSE, 0, (u32)sprite);
+    u32 newX = call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(STEP_FORWARD_POSE, 0, G(BattleObject, (u32)sprite));
     if ((s32)newX < STEP_FORWARD_END_X)
         return sprite;
     sprite->CurState = STATE_STEP_FORWARD_DONE;

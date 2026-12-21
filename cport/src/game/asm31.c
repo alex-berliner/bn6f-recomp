@@ -3770,9 +3770,8 @@ Next getSpawnTablePos(void) {
 /* Set the current animation on a battle object and mark its shadow copy
  * dirty (0xFF). Passing a null object pointer leaves the anim value
  * untouched -- the original falls straight through and returns r1 as-is. */
-u32 battle_set_object_anim(u32 object_addr, u32 anim) {
-    BattleObject *object = G(BattleObject, object_addr);
-    if (object_addr == 0)
+u32 battle_set_object_anim(BattleObject *object, u32 anim) {
+    if ((u32)(uintptr_t)object == 0)
         return anim;
     object->CurAnim = anim;
     object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
@@ -3781,7 +3780,7 @@ u32 battle_set_object_anim(u32 object_addr, u32 anim) {
 
 /* battle_setObjectAnim(r0 = object, r1 = anim) -> r1 */
 Next battle_setObjectAnim(void) {
-    R1 = battle_set_object_anim(R0, R1);
+    R1 = battle_set_object_anim(G(BattleObject, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -32721,10 +32720,10 @@ Next battleObject_beginAttackPhaseAndWait_80BEEA2(void) {
 
 /* ── battle_setAnimAndAdvancePhase ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_set_object_anim(u32 object_addr, u32 anim);
+u32 battle_set_object_anim(BattleObject *object_addr, u32 anim);
 /* generated wrapper: battle_setObjectAnim calls its typed function battle_set_object_anim directly (C values, no guest registers) */
 static inline u32 call_battle_setObjectAnim(u32 object_addr, u32 anim) {
-    return battle_set_object_anim(object_addr, anim);
+    return battle_set_object_anim(G(BattleObject, object_addr), anim);
 }
 
 /* Frames to wait on the new animation before moving to the next action. */
@@ -32742,12 +32741,11 @@ typedef struct {
 
 /* Start the object's animation on the first frame of the phase, then count the
  * timer down and switch to the next action when it runs out. */
-static AnimPhaseResult set_anim_and_advance_phase(u32 object_addr, u32 r1) {
-    BattleObject *object = G(BattleObject, object_addr);
+static AnimPhaseResult set_anim_and_advance_phase(BattleObject *object, u32 r1) {
     AnimPhaseResult result;
 
     if (object->PhaseInitialized == 0) {
-        u32 anim = LD32(object_addr + (oBattleObject_ExtraVars + 4));
+        u32 anim = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4));
 
         r1 = call_battle_setObjectAnim(anim, 0);
         object->Timer = ANIM_PHASE_FRAMES;
@@ -32769,7 +32767,7 @@ static AnimPhaseResult set_anim_and_advance_phase(u32 object_addr, u32 r1) {
 
 /* battle_setAnimAndAdvancePhase(r5 = battle object) -> r0, r1, flags */
 Next battle_setAnimAndAdvancePhase(void) {
-    AnimPhaseResult result = set_anim_and_advance_phase(R5, R1);
+    AnimPhaseResult result = set_anim_and_advance_phase(G(BattleObject, R5), R1);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.oldTimer, 1); /* C and V come from the timer decrement */
@@ -35426,9 +35424,9 @@ Next battle_spawnTempAttackDelayPhase(void) {
 
 /* ── battle_objectGroundShakeUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_set_object_anim(u32 object, u32 anim);
+u32 battle_set_object_anim(BattleObject *object, u32 anim);
 /* generated wrapper: battle_setObjectAnim calls its typed function battle_set_object_anim directly (C values, no guest registers) */
-static inline void call_battle_setObjectAnim_battle_objectGroundShakeUpdate(u32 object, u32 anim) {
+static inline void call_battle_setObjectAnim_battle_objectGroundShakeUpdate(BattleObject *object, u32 anim) {
     battle_set_object_anim(object, anim);
 }
 
@@ -35481,14 +35479,13 @@ typedef struct {
 /* One frame of the ground-shake object: shake the camera, replay the rumble
  * every 16 frames, call ai_spawnPanelPatternAttack_80BFD02 on frames 0, 8 and 16, and move to the
  * next phase once the duration has passed. */
-static GroundShakeResult update_ground_shake(u32 obj_addr, u32 r2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static GroundShakeResult update_ground_shake(BattleObject *obj, u32 r2) {
     GroundShakeResult result;
 
     if (obj->PhaseInitialized == 0) {
         obj->Timer = 0;
         obj->Timer2 = 0;
-        call_battle_setObjectAnim_battle_objectGroundShakeUpdate(LD32(obj_addr + oBattleObject_ExtraVars), SHAKE_ANIM_battle_objectGroundShakeUpdate);
+        call_battle_setObjectAnim_battle_objectGroundShakeUpdate(G(BattleObject, LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars)), SHAKE_ANIM_battle_objectGroundShakeUpdate);
         r2 = call_camera_initShakeEffect_80302a8_battle_objectGroundShakeUpdate(SHAKE_CAMERA_MODE, SHAKE_CAMERA_ARG).r2;
         obj->PhaseInitialized = SHAKE_PHASE_RUNNING;
     }
@@ -35506,7 +35503,7 @@ static GroundShakeResult update_ground_shake(u32 obj_addr, u32 r2) {
     result.r2 = frame;
     if (frame == 0 || frame == BATTLE_OBJECT_TIMER_EIGHT_FRAME_STEP || frame == BATTLE_OBJECT_TIMER_SIXTEEN_FRAME_WAIT) {
         u32 step = frame / 8;   /* 0, 1 or 2 */
-        result.r2 = call_sub_80BFD02(step, SHAKE_SPAWN_ARG, obj_addr).r2;
+        result.r2 = call_sub_80BFD02(step, SHAKE_SPAWN_ARG, (u32)(uintptr_t)obj).r2;
     }
 
     result.frames = (u32)obj->Timer + 1;
@@ -35522,7 +35519,7 @@ static GroundShakeResult update_ground_shake(u32 obj_addr, u32 r2) {
 
 /* battle_objectGroundShakeUpdate(r5 = battle object, r2) -> r0, r1, r2, flags */
 Next battle_objectGroundShakeUpdate(void) {
-    GroundShakeResult result = update_ground_shake(R5, R2);
+    GroundShakeResult result = update_ground_shake(G(BattleObject, R5), R2);
     R0 = result.r0;
     R1 = SHAKE_LAST_FRAME;
     R2 = result.r2;
@@ -55950,7 +55947,7 @@ Next battle_spawnObject56LinkedToOwner_80C44A8(void) {
  * Returns 8 when the object was updated, else the incoming value unchanged
  * (the original leaves r1 alone when the object pointer is null). */
 u32 set_object_action_phase8(BattleObject *battle_object, u32 incoming_r1) {
-    if ((u32)(uintptr_t)battle_object == 0)
+    if (battle_object == 0)
         return incoming_r1;
     battle_object->CurStateActionPhaseAndPhaseInitialized = 8;
     return 8;

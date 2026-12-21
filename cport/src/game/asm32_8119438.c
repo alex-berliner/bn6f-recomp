@@ -3808,10 +3808,10 @@ Next sprite_queueOamRow_811A51C(void) {
 
 /* ── sprite_updatePositionAndClamp_811A57C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj);
+u32 sprite_add_coordinates(u32 dx, u32 dy, BattleObject *obj);
 /* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
 static inline void call_sprite_addCoordinates(u32 dx, u32 dy, u32 obj) {
-    sprite_add_coordinates(dx, dy, obj);
+    sprite_add_coordinates(dx, dy, G(BattleObject, obj));
 }
 
 typedef struct { u32 r0; } call_sprite_getCoordinates_result;
@@ -4341,9 +4341,9 @@ Next sub_811A718(void) {
 
 /* ── sub_811A768 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj);
+u32 sprite_add_coordinates(u32 dx, u32 dy, BattleObject *obj);
 /* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
-static inline void call_sprite_addCoordinates_sub_811A768(u32 dx, u32 dy, u32 obj) {
+static inline void call_sprite_addCoordinates_sub_811A768(u32 dx, u32 dy, BattleObject *obj) {
     sprite_add_coordinates(dx, dy, obj);
 }
 
@@ -4377,7 +4377,7 @@ static offscreen_result step_sprite_and_check_offscreen(u32 sprite, u32 object,
     offscreen_result res;
     u32 still_on_screen = 1;
 
-    call_sprite_addCoordinates_sub_811A768(sprite, 0, object);
+    call_sprite_addCoordinates_sub_811A768(sprite, 0, G(BattleObject, object));
 
     u32 coord = call_sprite_getCoordinates_sub_811A768(object).r0;
     if ((s32)coord < OFFSCREEN_LIMIT) {

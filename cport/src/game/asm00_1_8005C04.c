@@ -3914,7 +3914,7 @@ void spawn_enemy_objects(BattleState *battle_state, u32 r4_in, u32 r7_in) {
     u32 battle_settings = battle_state->BattleSettings;
     u32 enemy_setup_arr = LD32(battle_settings + oBattleSettings_EnemySetupArrPtr);
 
-    call_SpawnBattleObjectUsingBattleEntityConfig_8007368(enemy_setup_arr, r4_in, (u32)(uintptr_t)battle_state, r7_in);
+    call_SpawnBattleObjectUsingBattleEntityConfig_8007368(enemy_setup_arr, r4_in, (uintptr_t)battle_state, r7_in);
     call_battle_rollRandomItemDrops_80AA88C();
 }
 

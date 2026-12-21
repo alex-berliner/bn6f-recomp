@@ -136,8 +136,8 @@ void init_sprite_fields(u32 resource_base, ObjectSprite *sprite) {
     sprite->SpriteExtraBytes = 0;
     sprite->ColorShader = 0;
     sprite->ScriptParam = 0;
-    ST16((u32)(uintptr_t)sprite + oObjectSprite_ScratchHalfword, 0);
-    ST16((u32)(uintptr_t)sprite + oObjectSprite_FrameCounter, 0);
+    ST16((uintptr_t)sprite + oObjectSprite_ScratchHalfword, 0);
+    ST16((uintptr_t)sprite + oObjectSprite_FrameCounter, 0);
     sprite->InitFlag = 0;
     sprite->PaletteRowIndex = 0;
     sprite->SpriteFlags4Ptr = 0;

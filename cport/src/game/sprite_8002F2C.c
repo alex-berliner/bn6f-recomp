@@ -367,9 +367,8 @@ Next sprite_setCoordinates(void) {
 /* Adds (dx, dy) to the X/Y position of the sprite block that obj selects.
  * The block is found by taking the high nibble of the byte at obj+2 and
  * adding it (as a multiple of 16) to obj. Returns the new X position. */
-u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 block = obj_addr + (obj->SpriteOffset & 0xF0);
+u32 sprite_add_coordinates(u32 dx, u32 dy, BattleObject *obj) {
+    u32 block = (u32)(uintptr_t)obj + (obj->SpriteOffset & 0xF0);
 
     u32 new_x = dx + LDS16(block + SPRITE_X_OFS);
     ST16(block + SPRITE_X_OFS, new_x);
@@ -382,7 +381,7 @@ u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj_addr) {
 
 /* sprite_addCoordinates(r0 = dx, r1 = dy, r5 = sprite object) -> r0 = new X */
 Next sprite_addCoordinates(void) {
-    R0 = sprite_add_coordinates(R0, R1, R5);
+    R0 = sprite_add_coordinates(R0, R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

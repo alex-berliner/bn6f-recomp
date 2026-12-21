@@ -17500,9 +17500,9 @@ Next ai_windupAndFireAttack(void) {
 
 /* ── sub_80EF14A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_set_object_anim(u32 object_addr, u32 anim);
+u32 battle_set_object_anim(BattleObject *object_addr, u32 anim);
 /* generated wrapper: battle_setObjectAnim calls its typed function battle_set_object_anim directly (C values, no guest registers) */
-static inline u32 call_battle_setObjectAnim_sub_80EF14A(u32 object_addr, u32 anim) {
+static inline u32 call_battle_setObjectAnim_sub_80EF14A(BattleObject *object_addr, u32 anim) {
     return battle_set_object_anim(object_addr, anim);
 }
 
@@ -17546,16 +17546,14 @@ typedef struct {
  * moves to its reset X position.
  * r1_in and r3_in are the caller's r1 and r3, returned unchanged where the original
  * leaves them alone. */
-static AttackStepRegs_sub_80EF14A ai_attack_step_sub_80EF14A(u32 object_addr, u32 vars_addr, u32 r1_in, u32 r3_in) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *vars = G(AIAttackVars, vars_addr);
-    AttackStepRegs_sub_80EF14A out = { r1_in, r3_in, object_addr };
+static AttackStepRegs_sub_80EF14A ai_attack_step_sub_80EF14A(BattleObject *object, AIAttackVars *vars, u32 r1_in, u32 r3_in) {
+    AttackStepRegs_sub_80EF14A out = { r1_in, r3_in, (u32)(uintptr_t)object };
     u32 r1 = r1_in;
 
     if (vars->AttackElement == 0) {
         u32 ai_data = object->AIDataPtr;
         u32 temp_attack = G(AIData, ai_data)->TempAttackObjectPtr;
-        r1 = call_battle_setObjectAnim_sub_80EF14A(temp_attack, 0);
+        r1 = call_battle_setObjectAnim_sub_80EF14A(G(BattleObject, temp_attack), 0);
         vars->StepTimer = AI_ATTACK_STEP_TIMER_INTRO_WAIT;
         vars->AttackElement = 8;
     }
@@ -17569,9 +17567,9 @@ static AttackStepRegs_sub_80EF14A ai_attack_step_sub_80EF14A(u32 object_addr, u3
     }
 
     /* Effect at the object's stored offset block (+0x34..+0x3C); 0x100000 is 0x10 << 16. */
-    u32 offset_x = LD32(object_addr + 0x34);
-    u32 offset_y = LD32(object_addr + 0x38);
-    u32 offset_z = LD32(object_addr + 0x3C);
+    u32 offset_x = LD32((u32)(uintptr_t)object + 0x34);
+    u32 offset_y = LD32((u32)(uintptr_t)object + 0x38);
+    u32 offset_z = LD32((u32)(uintptr_t)object + 0x3C);
     call_spawn_t1_0x0_EffectObject_sub_80EF14A(offset_x, offset_y, offset_z + 0x100000, 0x12);
 
     /* Effect at the object's target panel. */
@@ -17581,12 +17579,12 @@ static AttackStepRegs_sub_80EF14A ai_attack_step_sub_80EF14A(u32 object_addr, u3
     call_spawn_t1_0x0_EffectObject_result_sub_80EF14A hit_fx =
         call_spawn_t1_0x0_EffectObject_sub_80EF14A(panel.r0, panel.r1, 0x100000, 0x13);
 
-    ST16(vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
+    ST16((u32)(uintptr_t)vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
     vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
-    call_object_clearCollisionRegion_sub_80EF14A(object_addr);
+    call_object_clearCollisionRegion_sub_80EF14A((u32)(uintptr_t)object);
 
     /* Reset X, drop the related object, and clear the temp attack object pointer. */
-    ST32(object_addr + oBattleObject_X, 0xB40000);
+    ST32((u32)(uintptr_t)object + oBattleObject_X, 0xB40000);
     object->RelatedObject1Ptr = 0;
     u32 ai_data = object->AIDataPtr;
     G(AIData, ai_data)->TempAttackObjectPtr = 0;
@@ -17601,7 +17599,7 @@ static AttackStepRegs_sub_80EF14A ai_attack_step_sub_80EF14A(u32 object_addr, u3
  * so r4 is saved at entry and restored on the way out. */
 Next sub_80EF14A(void) {
     u32 saved_r4 = R4;
-    AttackStepRegs_sub_80EF14A out = ai_attack_step_sub_80EF14A(R5, R7, R1, R3);
+    AttackStepRegs_sub_80EF14A out = ai_attack_step_sub_80EF14A(G(BattleObject, R5), G(AIAttackVars, R7), R1, R3);
     R1 = out.r1_out;
     R3 = out.r3_out;
     R5 = out.r5_out;
@@ -96430,9 +96428,9 @@ Next ai_stepQuakeAttack(void) {
 
 /* ── sub_8102A6E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_set_object_anim(u32 object_addr, u32 anim);
+u32 battle_set_object_anim(BattleObject *object_addr, u32 anim);
 /* generated wrapper: battle_setObjectAnim calls its typed function battle_set_object_anim directly (C values, no guest registers) */
-static inline void call_battle_setObjectAnim_sub_8102A6E(u32 object_addr, u32 anim) {
+static inline void call_battle_setObjectAnim_sub_8102A6E(BattleObject *object_addr, u32 anim) {
     battle_set_object_anim(object_addr, anim);
 }
 
@@ -96515,7 +96513,7 @@ static PanelAttackTickResult panel_attack_tick(u32 r3In, u32 battleObj, u32 atta
         tempAttackObj = G(AIData, G(BattleObject, battleObj)->AIDataPtr)->TempAttackObjectPtr;
         if (G(AIAttackVars, attackVars)->AiDifficultyTier != 0)
             animId = 0x2D;
-        call_battle_setObjectAnim_sub_8102A6E(tempAttackObj, animId);
+        call_battle_setObjectAnim_sub_8102A6E(G(BattleObject, tempAttackObj), animId);
 
         spawn = call_ai_spawnFrontPanelAttack(r3In, battleObj, attackVars);
         battleObj = spawn.r5;

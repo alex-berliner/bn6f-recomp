@@ -6643,8 +6643,7 @@ static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_scen
 
 /* Set the battle scene's display control bits, queue its GFX transfers, and
  * store the player object pointer in the battle struct for later frames. */
-void battle_setupSceneFrame(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void battle_setupSceneFrame(Toolkit *toolkit) {
     RenderInfo *renderInfo = toolkit->RenderInfoPtr;
     renderInfo->DisplayControlBits = 0x1F09;
 
@@ -6656,7 +6655,7 @@ void battle_setupSceneFrame(u32 toolkit_addr) {
 
 /* battle_sceneFrameSetup_801DA24: inputs r10; outputs r3 r5 (left by the GFX queue call) */
 Next battle_sceneFrameSetup_801DA24(void) {
-    battle_setupSceneFrame(R10);
+    battle_setupSceneFrame(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
