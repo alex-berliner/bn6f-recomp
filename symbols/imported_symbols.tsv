@@ -10195,7 +10195,7 @@
 0x08106380	thumb	aiAttackVars_resetToElement4
 0x081063A4	thumb	ai_attackMoveInStep
 0x081063F4	thumb	ai_attackStepDefaultInit
-0x08106418	thumb	sub_8106418
+0x08106418	thumb	ai_pickRandomFalzarTargetPanel_8106418
 0x08106460	thumb	battle_scanOwnRowForPanel
 0x0810649E	thumb	sub_810649E
 0x081064C4	thumb	sub_81064C4
@@ -10509,7 +10509,7 @@
 0x0810B3CC	thumb	ai_waitThenResetScript
 0x0810B3E4	thumb	sub_810B3E4
 0x0810B436	thumb	ai_swordyTryStartAttack
-0x0810B49C	thumb	sub_810B49C
+0x0810B49C	thumb	aiSwordy_selectTurnAction_810B49C
 0x0810B54C	thumb	battle_tryUseSelectedChip
 0x0810B584	thumb	sub_810B584
 0x0810B58A	thumb	ai_scanActorsWithParam64
