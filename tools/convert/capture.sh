@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # capture.sh OUTDIR TRACE G0 G1 N FUNC...: run the original ROM over game
 # frames G0..G1 of TRACE and save the entry and exit machine state of the
-# first N calls of each FUNC (ROM functions), as OUTDIR/FUNC/snap_*.bin
+# first N calls of each FUNC (ROM or IWRAM functions), as OUTDIR/FUNC/snap_*.bin
 # (+ .exit.bin): the inputs for checking candidate conversions.
 # KEEP_INTERRUPTED=1: also keep the entry of calls an interrupt arrived in
 # (no .exit.bin); long functions are nearly always interrupted, and difftest
@@ -22,6 +22,8 @@ declare -A NAME
 arm-none-eabi-nm "$ORIG_ELF" > "$RAW/syms.txt"
 for f in "$@"; do
   a=$(awk -v n="$f" '$3==n{print $1}' "$RAW/syms.txt" | head -n 1)
+  # a lifter-made unit with no ELF symbol (SoundMainRAM_iwram_0300570C: code copied to IWRAM) is named by its address
+  if [ -z "$a" ] && [[ $f =~ _(0[23][0-9A-Fa-f]{6})$ ]]; then a=${BASH_REMATCH[1]}; fi
   [ -n "$a" ] || { echo "no symbol $f" >&2; continue; }
   echo "$a" >> "$RAW/funcs.txt"
   NAME[$(printf '%08x' $((16#$a & ~1)))]=$f

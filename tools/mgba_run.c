@@ -295,6 +295,27 @@ static void save_snapshot_named(struct mCore *core, const char *dir, const char 
 
 static uint8_t snapf_bits[0x02000000 / 16];
 static uint16_t snapf_count[0x400000];   /* calls captured per halfword address */
+/* IWRAM code (asm38.s, copied from ROM at boot and linked at 0x03000000): its lifted units are named and
+ * addressed by the IWRAM address, so --snap-funcs takes those addresses too (2026-12-21) */
+#define IW_LO 0x03000000u
+#define IW_HI 0x03008000u
+static uint8_t snapf_iw_bits[(IW_HI - IW_LO) / 16];
+static uint16_t snapf_iw_count[(IW_HI - IW_LO) / 2];
+
+static void snapf_mark(uint32_t a) {
+    if (a >= 0x08000000u && a < 0x0A000000u) snapf_bits[(a - 0x08000000u) >> 4] |= 1u << ((a >> 1) & 7);
+    else if (a >= IW_LO && a < IW_HI) snapf_iw_bits[(a - IW_LO) >> 4] |= 1u << ((a >> 1) & 7);
+}
+static int snapf_wanted(uint32_t u) {
+    if (u >= 0x08000000u && u < 0x0A000000u) return snapf_bits[(u - 0x08000000u) >> 4] >> ((u >> 1) & 7) & 1;
+    if (u >= IW_LO && u < IW_HI) return snapf_iw_bits[(u - IW_LO) >> 4] >> ((u >> 1) & 7) & 1;
+    return 0;
+}
+/* the per-function call counter of a wanted address (ROM or IWRAM) */
+static uint16_t *snapf_counter(uint32_t u) {
+    if (u >= IW_LO && u < IW_HI) return &snapf_iw_count[(u - IW_LO) >> 1];
+    return &snapf_count[(u - 0x08000000u) >> 1 & 0x3FFFFF];
+}
 
 #define NHIT 4096
 static struct { uint32_t r0, lr, n; } hits[NHIT];
@@ -963,7 +984,7 @@ int main(int argc, char **argv) {
     const char *ce_out = NULL;
     int ce_pending = 0;
     uint32_t ce_site = 0, ce_lr = 0, ce_mode = 0, ce_next = 0;
-    struct { uint32_t lr, sp, func; unsigned long step; int irq; char name[32]; } pend[256];
+    struct { uint32_t lr, sp, func; unsigned long step; int irq, in_irq; char name[32]; } pend[256];
     unsigned long steps_total = 0;
     int npend = 0;
     uint32_t pending_lr = 0, pending_sp = 0;
@@ -1097,7 +1118,7 @@ int main(int argc, char **argv) {
             char line[64];
             while (f && fgets(line, sizeof line, f)) {
                 uint32_t a = strtoul(line, 0, 16) & ~1u;
-                if (a >= 0x08000000u && a < 0x0A000000u) snapf_bits[(a - 0x08000000u) >> 4] |= 1u << ((a >> 1) & 7);
+                snapf_mark(a);
             }
             if (f) fclose(f);
         }
@@ -1793,9 +1814,12 @@ int main(int argc, char **argv) {
                      * calls that unwound without returning */
                     /* an interrupt during a captured call would show up as
                      * differences: such captures are discarded */
+                    /* (a call that itself runs in IRQ mode, such as an interrupt handler in IWRAM, is not
+                     * interrupted by being in IRQ mode: only calls made outside it are marked) */
                     if ((cpsr & 0x1F) == 0x12)
                         for (int k = 0; k < npend; k++)
-                            pend[k].irq = 1;
+                            if (!pend[k].in_irq)
+                                pend[k].irq = 1;
                     for (int k = npend - 1; k >= 0; k--)
                         if (u == pend[k].lr) {
                             int32_t sp = 0;
@@ -1809,7 +1833,7 @@ int main(int argc, char **argv) {
                                     char path[600];
                                     snprintf(path, sizeof path, "%s/snap_%s.bin", snapf_dir, pend[k].name);
                                     remove(path);
-                                    snapf_count[(pend[k].func - 0x08000000u) >> 1 & 0x3FFFFF]--;
+                                    (*snapf_counter(pend[k].func))--;
                                 }   /* else: the entry stays, without an exit (difftest -S and the
                                      * oracle need only the entry; -G skips calls without an exit) */
                                 npend = k;
@@ -1820,10 +1844,8 @@ int main(int argc, char **argv) {
                      * counting would wrap after 256 calls and capture again,
                      * overwriting earlier entries (and pairing them with
                      * older exits) */
-                    if (u >= 0x08000000u && u < 0x0A000000u &&
-                        (snapf_bits[(u - 0x08000000u) >> 4] >> ((u >> 1) & 7) & 1) &&
-                        snapf_count[(u - 0x08000000u) >> 1 & 0x3FFFFF] < snapf_max && npend < 256) {
-                        snapf_count[(u - 0x08000000u) >> 1 & 0x3FFFFF]++;
+                    if (snapf_wanted(u) && *snapf_counter(u) < snapf_max && npend < 256) {
+                        (*snapf_counter(u))++;
                         int32_t lr = 0, sp = 0;
                         core->readRegister(core, "lr", &lr);
                         core->readRegister(core, "sp", &sp);
@@ -1832,8 +1854,9 @@ int main(int argc, char **argv) {
                         pend[npend].step = steps_total;
                         pend[npend].func = u;
                         pend[npend].irq = 0;
+                        pend[npend].in_irq = (cpsr & 0x1F) == 0x12;
                         snprintf(pend[npend].name, sizeof pend[npend].name, "%08x_%u", u,
-                                 (unsigned)snapf_count[(u - 0x08000000u) >> 1 & 0x3FFFFF] - 1);
+                                 (unsigned)*snapf_counter(u) - 1);
                         save_snapshot_named(core, snapf_dir, pend[npend].name, u, (uint32_t)cpsr);
                         npend++;
                     }
