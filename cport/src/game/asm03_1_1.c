@@ -5346,8 +5346,7 @@ Next sub_803E1AC(void) {
 /* ── sub_803E1D0 ── */
 /* Copies a 16-bit field from src+0xA to dst+2 and a 32-bit field from src+0x1C to dst+4,
  * then writes the tag 0x62 to dst+8. Returns 0x62, which the original leaves in r0. */
-static u32 copy_entry_fields(u32 dst, u32 src_addr) {
-    LinkState *src = G(LinkState, src_addr);
+static u32 copy_entry_fields(u32 dst, LinkState *src) {
     ST16(dst + 2, src->Unk_0a);
     ST32(dst + 4, src->Unk_1c);
     ST16(dst + 8, 0x62);
@@ -5356,7 +5355,7 @@ static u32 copy_entry_fields(u32 dst, u32 src_addr) {
 
 /* sub_803E1D0(r5 = dst, r7 = src) -> r0 = 0x62, with flags set from r0 */
 Next sub_803E1D0(void) {
-    R0 = copy_entry_fields(R5, R7);
+    R0 = copy_entry_fields(R5, G(LinkState, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

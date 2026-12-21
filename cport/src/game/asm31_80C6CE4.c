@@ -36176,9 +36176,8 @@ static inline call_PlaySoundEffect_result_battle_objDestroyWithPanelEffect call_
     return (call_PlaySoundEffect_result_battle_objDestroyWithPanelEffect){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-static u32 destroy_object_with_panel_effect_battle_objDestroyWithPanelEffect(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_clearCollisionRegion_battle_objDestroyWithPanelEffect(object_addr);
+static u32 destroy_object_with_panel_effect_battle_objDestroyWithPanelEffect(BattleObject *object) {
+    call_object_clearCollisionRegion_battle_objDestroyWithPanelEffect((u32)(uintptr_t)object);
 
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     u32 collisionFlags = collision->FlagsFromCollision;
@@ -36212,7 +36211,7 @@ static u32 destroy_object_with_panel_effect_battle_objDestroyWithPanelEffect(u32
 Next battle_objDestroyWithPanelEffect(void) {
     u32 savedR4 = R4;
     u32 savedR7 = R7;
-    R1 = destroy_object_with_panel_effect_battle_objDestroyWithPanelEffect(R5);
+    R1 = destroy_object_with_panel_effect_battle_objDestroyWithPanelEffect(G(BattleObject, R5));
     R4 = savedR4;
     R7 = savedR7;
     RETURN_TO_CALLER();
@@ -109935,23 +109934,22 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80DD848 call_spawn_t1_0x
 }
 
 /* Move the object to its target point, spawn an effect there, and advance to action 4. */
-static void arrive_and_spawn_effect(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void arrive_and_spawn_effect(BattleObject *object) {
     object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
     object->Timer = 0;
 
     /* Final position from the movement parameters kept in ExtraVars (step 0 of 15). */
-    u32 lerp_a = LD32(object_addr + oBattleObject_ExtraVars);
-    u32 lerp_b = LD32(object_addr + oBattleObject_ExtraVars + 8);
-    u32 lerp_c = LD32(object_addr + oBattleObject_ExtraVars + 0xC);
+    u32 lerp_a = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
+    u32 lerp_b = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 8);
+    u32 lerp_c = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 0xC);
     call_object_lerpPos_result_sub_80DD848 position = call_object_lerpPos_sub_80DD848(lerp_a, lerp_b, lerp_c, 0, 0, 0xF);
-    ST32(object_addr + oBattleObject_X, position.r0);
-    ST32(object_addr + oBattleObject_Z, position.r1);
+    ST32((u32)(uintptr_t)object + oBattleObject_X, position.r0);
+    ST32((u32)(uintptr_t)object + oBattleObject_Z, position.r1);
 
     /* Spawn effect object type 2 at the object's X/Y/Z. */
-    u32 x = LD32(object_addr + oBattleObject_X);
-    u32 y = LD32(object_addr + oBattleObject_X + 4);
-    u32 z = LD32(object_addr + oBattleObject_X + 8);
+    u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X);
+    u32 y = LD32((u32)(uintptr_t)object + oBattleObject_X + 4);
+    u32 z = LD32((u32)(uintptr_t)object + oBattleObject_X + 8);
     call_spawn_t1_0x0_EffectObject_sub_80DD848(x, y, z, 2);
 
     object->CurAction = CUR_ACTION_WAIT_ANIM;
@@ -109960,7 +109958,7 @@ static void arrive_and_spawn_effect(u32 object_addr) {
 /* sub_80DD848(r5 = battle object) */
 Next sub_80DD848(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    arrive_and_spawn_effect(R5);
+    arrive_and_spawn_effect(G(BattleObject, R5));
     R0 = 4;               /* the new action is left in r0 and sets N/Z; C/V come from the spawn */
     R4 = saved_r4;
     R6 = saved_r6;
@@ -110637,9 +110635,8 @@ static void keep_cv(struct timed_attack_result *result, bool c, bool v) {
 }
 
 /* Remove the attack's collision and put the object into the destroy state. */
-static void destroy_attack(u32 obj_addr, struct timed_attack_result *result) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    result->r1 = call_object_clearCollisionRegion_sub_80DDA08(obj_addr).r1;
+static void destroy_attack(BattleObject *obj, struct timed_attack_result *result) {
+    result->r1 = call_object_clearCollisionRegion_sub_80DDA08((u32)(uintptr_t)obj).r1;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     result->r0 = CUR_STATE_DESTROY;
     result->nzValue = CUR_STATE_DESTROY;
@@ -110658,7 +110655,7 @@ static struct timed_attack_result update_timed_attack(u32 r4, u32 obj_addr, u32 
     call_battle_isBattleOver_result_sub_80DDA08 battle = call_battle_isBattleOver_sub_80DDA08();
     if (battle.r0 != 0) {
         keep_cv(&result, effect.c, effect.v);
-        destroy_attack(obj_addr, &result);
+        destroy_attack(G(BattleObject, obj_addr), &result);
         return result;
     }
 
@@ -110673,7 +110670,7 @@ static struct timed_attack_result update_timed_attack(u32 r4, u32 obj_addr, u32 
         if (ownerAction != CUR_ACTION_STEP_TOWARD) {
             result.cmpA = ownerAction;
             result.cmpB = 0xA;
-            destroy_attack(obj_addr, &result);
+            destroy_attack(G(BattleObject, obj_addr), &result);
             return result;
         }
         r1 = 0xA;
@@ -110698,7 +110695,7 @@ static struct timed_attack_result update_timed_attack(u32 r4, u32 obj_addr, u32 
     if ((s32)(timer - 1) <= 0) {
         result.cmpA = timer;
         result.cmpB = 1;
-        destroy_attack(obj_addr, &result);
+        destroy_attack(G(BattleObject, obj_addr), &result);
         return result;
     }
 
@@ -112739,19 +112736,18 @@ static void encode_carry_overflow_sub_80DE544(VerticalMoveResult *result, bool c
 
 /* Move the object vertically and update its panels. When it reaches its end row,
  * a downward mover goes to action 4 and an upward mover goes to action 8. */
-static VerticalMoveResult move_object_vertically(u32 object_addr, u32 r7, u32 saved_r4) {
-    BattleObject *object = G(BattleObject, object_addr);
+static VerticalMoveResult move_object_vertically(BattleObject *object, u32 r7, u32 saved_r4) {
     VerticalMoveResult result;
     result.r4 = saved_r4;
 
-    u32 y = LD32(object_addr + oBattleObject_Y) + object->YVelocity;
-    ST32(object_addr + oBattleObject_Y, y);
+    u32 y = LD32((u32)(uintptr_t)object + oBattleObject_Y) + object->YVelocity;
+    ST32((u32)(uintptr_t)object + oBattleObject_Y, y);
 
-    call_object_setPanelsFromCoordinates_sub_80DE544(object_addr);
-    call_object_updateCollisionPanels_sub_80DE544(object_addr);
-    call_object_updateOccupiedPanel_sub_80DE544(object_addr, r7);
+    call_object_setPanelsFromCoordinates_sub_80DE544((u32)(uintptr_t)object);
+    call_object_updateCollisionPanels_sub_80DE544((u32)(uintptr_t)object);
+    call_object_updateOccupiedPanel_sub_80DE544((u32)(uintptr_t)object, r7);
 
-    u32 end_row = (LD8(object_addr + VERTICAL_MOVER_GOING_UP) ^ 1) * LAST_PANEL_ROW_STEP;
+    u32 end_row = (LD8((u32)(uintptr_t)object + VERTICAL_MOVER_GOING_UP) ^ 1) * LAST_PANEL_ROW_STEP;
     u32 panel_y = object->PanelY;
     if (end_row != panel_y) {
         /* still travelling */
@@ -112762,11 +112758,11 @@ static VerticalMoveResult move_object_vertically(u32 object_addr, u32 r7, u32 sa
         return result;
     }
 
-    u32 going_up = LD8(object_addr + VERTICAL_MOVER_GOING_UP);
+    u32 going_up = LD8((u32)(uintptr_t)object + VERTICAL_MOVER_GOING_UP);
     if (going_up != 1) {
         /* reached the bottom row: remember this Y and start action 4 */
-        ST8(object_addr + VERTICAL_MOVER_TIMER, 0);
-        ST32(object_addr + (oBattleObject_ExtraVars + 8), LD32(object_addr + oBattleObject_Y));
+        ST8((u32)(uintptr_t)object + VERTICAL_MOVER_TIMER, 0);
+        ST32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 8), LD32((u32)(uintptr_t)object + oBattleObject_Y));
         object->CurAction = CUR_ACTION_WAIT_ANIM;
         result.r0 = 4;
         result.r1 = 0;
@@ -112776,7 +112772,7 @@ static VerticalMoveResult move_object_vertically(u32 object_addr, u32 r7, u32 sa
     }
 
     /* left the top of the field: start action 8 */
-    call_battle_calcConstDivSpeedTimer_result timer = call_battle_calcConstDivSpeedTimer(object_addr);
+    call_battle_calcConstDivSpeedTimer_result timer = call_battle_calcConstDivSpeedTimer((u32)(uintptr_t)object);
     object->CurAction = CUR_ACTION_DELAY_WAIT;
     object->CurPhase = 0;
     result.r0 = 0;
@@ -112788,7 +112784,7 @@ static VerticalMoveResult move_object_vertically(u32 object_addr, u32 r7, u32 sa
 
 /* sub_80DE544(r5 = battle object, r7) -> r0, r1, flags */
 Next sub_80DE544(void) {
-    VerticalMoveResult result = move_object_vertically(R5, R7, R4);
+    VerticalMoveResult result = move_object_vertically(G(BattleObject, R5), R7, R4);
     R0 = result.r0;
     R1 = result.r1;
     R4 = result.r4;
@@ -112858,10 +112854,9 @@ static inline call_object_updateCollisionPanels_result_sub_80DE594 call_object_u
  * the leg is running; at its end, turn around, snap to the panel and go back to
  * action 0. Either way, refresh the collision panels (which leaves the output
  * registers and flags). */
-static void update_travel_leg(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 timer = LD8(obj_addr + OBJ_TRAVEL_TIMER) + 1;
-    ST8(obj_addr + OBJ_TRAVEL_TIMER, timer);
+static void update_travel_leg(BattleObject *obj) {
+    u32 timer = LD8((u32)(uintptr_t)obj + OBJ_TRAVEL_TIMER) + 1;
+    ST8((u32)(uintptr_t)obj + OBJ_TRAVEL_TIMER, timer);
     u32 duration = obj->SpriteData.AnimFrameDuration;
 
     if (timer != duration) {
@@ -112874,11 +112869,11 @@ static void update_travel_leg(u32 obj_addr) {
         obj->CurAnim = step * anim_sign + base_anim;
 
         u32 x_velocity = obj->XVelocity;
-        ST32(obj_addr + oBattleObject_X, LD32(obj_addr + oBattleObject_X) + x_velocity);
+        ST32((u32)(uintptr_t)obj + oBattleObject_X, LD32((u32)(uintptr_t)obj + oBattleObject_X) + x_velocity);
 
-        call_object_sineWaveYMotion_result motion = call_object_sineWaveYMotion(obj_addr);
-        call_object_setPanelsFromCoordinates_sub_80DE594(obj_addr);
-        call_object_updateOccupiedPanel_sub_80DE594(obj_addr, motion.r7);
+        call_object_sineWaveYMotion_result motion = call_object_sineWaveYMotion((u32)(uintptr_t)obj);
+        call_object_setPanelsFromCoordinates_sub_80DE594((u32)(uintptr_t)obj);
+        call_object_updateOccupiedPanel_sub_80DE594((u32)(uintptr_t)obj, motion.r7);
     } else {
         /* Turn around for the next leg. */
         obj->SpriteData.AnimationIndex = obj->SpriteData.AnimationIndex ^ 1;
@@ -112886,19 +112881,19 @@ static void update_travel_leg(u32 obj_addr) {
 
         u32 panel_x = obj->PanelX;
         u32 panel_y = obj->PanelY;
-        ST32(obj_addr + oBattleObject_X,
+        ST32((u32)(uintptr_t)obj + oBattleObject_X,
              call_object_getCoordinatesForPanels_sub_80DE594(panel_x, panel_y).r0);
 
-        ST8(obj_addr + OBJ_TRAVEL_TIMER, 0);
+        ST8((u32)(uintptr_t)obj + OBJ_TRAVEL_TIMER, 0);
         obj->CurAction = 0;
     }
 
-    call_object_updateCollisionPanels_sub_80DE594(obj_addr);
+    call_object_updateCollisionPanels_sub_80DE594((u32)(uintptr_t)obj);
 }
 
 /* sub_80DE594(r5 = battle object) */
 Next sub_80DE594(void) {
-    update_travel_leg(R5);
+    update_travel_leg(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -15236,9 +15236,8 @@ typedef struct {
     u32 object;
 } HighestHpPanelResult;
 
-static HighestHpPanelResult get_highest_hp_panels(u32 savedR4, u32 object_addr,
+static HighestHpPanelResult get_highest_hp_panels(u32 savedR4, BattleObject *object,
                                                  u32 savedR6, u32 buffer) {
-    BattleObject *object = G(BattleObject, object_addr);
     enum {
         PANEL_COORDS = 0x10,
         HIGHEST_HP = 0x1C,
@@ -15248,15 +15247,15 @@ static HighestHpPanelResult get_highest_hp_panels(u32 savedR4, u32 object_addr,
     u8 alliance = object->Alliance;
     call_object_getEnemyByNameRange_result_battle_getHighestHpPanelCoordsOnParamPanel enemies =
         call_object_getEnemyByNameRange_battle_getHighestHpPanelCoordsOnParamPanel(buffer, 1, 0xAE, alliance,
-                                        savedR4, object_addr, savedR6, buffer);
+                                        savedR4, (u32)(uintptr_t)object, savedR6, buffer);
 
     HighestHpPanelResult result = {
-        0, 1, 0xAE, enemies.r3, savedR4, object_addr
+        0, 1, 0xAE, enemies.r3, savedR4, (u32)(uintptr_t)object
     };
     if (enemies.r0 == 0)
         return result;
 
-    u32 direction = call_object_getFrontDirection_battle_getHighestHpPanelCoordsOnParamPanel(object_addr).r0;
+    u32 direction = call_object_getFrontDirection_battle_getHighestHpPanelCoordsOnParamPanel((u32)(uintptr_t)object).r0;
     ST32(buffer + PANEL_COUNT, 0);
     ST32(buffer + HIGHEST_HP, 0);
 
@@ -15265,7 +15264,7 @@ static HighestHpPanelResult get_highest_hp_panels(u32 savedR4, u32 object_addr,
         BattleObject *candidate = G(BattleObject, LD32(result.listEnd));
         result.listEnd += 4;
         result.lastCandidateOrY = (u32)(uintptr_t)candidate;
-        if ((u32)(uintptr_t)candidate == object_addr)
+        if ((u32)(uintptr_t)candidate == (u32)(uintptr_t)object)
             continue;
 
         /* Check the panel one step behind the candidate. */
@@ -15274,7 +15273,7 @@ static HighestHpPanelResult get_highest_hp_panels(u32 savedR4, u32 object_addr,
         result.lastCandidateOrY = y;
 
         call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHpPanelCoordsOnParamPanel params =
-            call_GetAllianceDependentPanelParamArgs_battle_getHighestHpPanelCoordsOnParamPanel(A_byte_81125E0, object_addr);
+            call_GetAllianceDependentPanelParamArgs_battle_getHighestHpPanelCoordsOnParamPanel(A_byte_81125E0, (u32)(uintptr_t)object);
         call_object_checkPanelParameters_result_battle_getHighestHpPanelCoordsOnParamPanel check =
             call_object_checkPanelParameters_battle_getHighestHpPanelCoordsOnParamPanel(x, y, params.r2, params.r3);
         result.lastCheckOrCount = check.r2;
@@ -15306,7 +15305,7 @@ static HighestHpPanelResult get_highest_hp_panels(u32 savedR4, u32 object_addr,
 }
 
 Next battle_getHighestHpPanelCoordsOnParamPanel(void) {
-    HighestHpPanelResult result = get_highest_hp_panels(R4, R5, R6, R7);
+    HighestHpPanelResult result = get_highest_hp_panels(R4, G(BattleObject, R5), R6, R7);
     R0 = result.count;
     R1 = result.lastCandidateOrY;
     R2 = result.lastCheckOrCount;
