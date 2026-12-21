@@ -4258,10 +4258,10 @@ static M4AControlResult sound_setM4AControl_core(u32 control, u32 r2_in) {
         out_r2 = pwm;
     }
 
-    /* Bits 16-19: frequency setup. The callee's own r4 is the address the block is restored to. */
+    /* Bits 16-19: frequency setup. */
     if (control & 0xF0000) {
         call_SampleFreqSet_814EDC0_result s = call_SampleFreqSet_814EDC0(control & 0xF0000);
-        ST32(s.r4, SOUND_STATE_MAGIC);
+        ST32(state, SOUND_STATE_MAGIC);
 
         res.r1 = s.r1;
         res.r2 = s.r2;
