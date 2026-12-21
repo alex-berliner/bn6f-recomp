@@ -451,7 +451,7 @@ static u32 battleObject_clearCollisionIfHitAction(BattleObject *battleObject, co
     if (collision->FinalDamage == 0)
         return 0;
 
-    *objectAddr = (u32)(uintptr_t)battleObject;
+    *objectAddr = (uintptr_t)battleObject;
     call_battleObject_resetCollisionState_801A2B0(*objectAddr);
     return 1;
 }

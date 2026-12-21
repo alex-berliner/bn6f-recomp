@@ -5787,10 +5787,10 @@ Next get_mapGroupTableEntry(void) {
  * byte_8140C60, store it in the object's AI pointer field, and return it.
  * The word at 0x080A75A0 is the table's base pointer (&byte_8140C60). */
 u32 select_ai_ptr_from_table(AIData *battle_obj) {
-    u32 table_index = LD32((u32)(uintptr_t)battle_obj + oAIData_TimeStopMirrorHeld); /* AI index */
+    u32 table_index = LD32((uintptr_t)battle_obj + oAIData_TimeStopMirrorHeld); /* AI index */
     u32 table_base = LD32(0x080A75A0);
     u32 ai_ptr = LD32(table_base + (table_index << 2));
-    ST32((u32)(uintptr_t)battle_obj + oAIData_JoypadReleased, ai_ptr); /* AI pointer slot */
+    ST32((uintptr_t)battle_obj + oAIData_JoypadReleased, ai_ptr); /* AI pointer slot */
     return ai_ptr;
 }
 
@@ -13382,9 +13382,9 @@ static inline void call_sprite_setPriority_8002E14_owMapObject_mrWeatherInit_80A
     GUEST_CALL(sprite_setPriority_8002E14);
 }
 
-u32 map_table_address(u32 objPtr);
+u32 map_table_address(BattleObject *objPtr);
 /* generated wrapper: map_getPerMapTableRowPtr_80A9570 calls its typed function map_table_address directly (C values, no guest registers) */
-static inline u32 call_map_getPerMapTableRowPtr_80A9570(u32 objPtr) {
+static inline u32 call_map_getPerMapTableRowPtr_80A9570(BattleObject *objPtr) {
     return map_table_address(objPtr);
 }
 
@@ -13469,7 +13469,7 @@ static void init_mrWeather_object(u32 object, u32 step_arg) {
 
     /* Copy this object's row from the per-map table. The 16-bit fields
      * are stored in the top half of each 32-bit word. */
-    row = call_map_getPerMapTableRowPtr_80A9570(object);
+    row = call_map_getPerMapTableRowPtr_80A9570(G(BattleObject, object));
     ST32(object + 0x0C, LD16(row) << 16);
     ST32(object + 0x10, LD16(row + 2) << 16);
     ST32(object + 0x14, LD16(row + 4) << 16);
@@ -13708,8 +13708,7 @@ Next owMapObject_freeThunk(void) {
  *   index = (mapGroup == 0x85) ? 3 : mapNumber  ->  pick one of four tables
  *   result = table_base + 8 * row_index
  */
-u32 map_table_address(u32 objPtr_addr) {
-    BattleObject *objPtr = G(BattleObject, objPtr_addr);
+u32 map_table_address(BattleObject *objPtr) {
     GameState *gameState = G(GameState, eToolkit.GameStatePtr);
     u32 tableIndex = (gameState->MapGroup == MAP_GROUP_OVERWORLD)
                        ? 3
@@ -13720,7 +13719,7 @@ u32 map_table_address(u32 objPtr_addr) {
 }
 
 Next map_getPerMapTableRowPtr_80A9570(void) {
-    R0 = map_table_address(R5);
+    R0 = map_table_address(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

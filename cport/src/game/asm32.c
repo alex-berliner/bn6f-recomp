@@ -9093,7 +9093,7 @@ static void start_dash_attack(BattleObject *object, u32 aiState, AIAttackVars *a
     object->FuturePanelY = targetY;
     call_object_reservePanel_ai_attackDashStart(targetX, targetY, (uintptr_t)object);
 
-    ST16(attack + oAIAttackVars_HitElement, 4);
+    ST16(attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
     call_ai_attackAimAtTargetPanel_8110840((uintptr_t)object, (uintptr_t)attack);
     call_ai_attackDashMoveStep((uintptr_t)object, (uintptr_t)attack);
 }
@@ -12786,7 +12786,7 @@ typedef struct {
 static AiCommitResult abandon_move_attack(u32 obj, u32 aux, AIAttackVars *atk) {
     AiCommitResult out;
     atk->HasMoved = 0;
-    out.r1 = call_object_exitAttackState_ai_commitMoveAttack(obj, aux, (u32)(uintptr_t)atk).r1;
+    out.r1 = call_object_exitAttackState_ai_commitMoveAttack(obj, aux, (uintptr_t)atk).r1;
     out.r5 = obj;
     return out;
 }
@@ -12794,33 +12794,33 @@ static AiCommitResult abandon_move_attack(u32 obj, u32 aux, AIAttackVars *atk) {
 /* Commit the AI object's planned move and start its attack. */
 static AiCommitResult commit_move_attack(BattleObject *obj, u32 aux, AIAttackVars *atk) {
     /* The object must be able to move at all. */
-    if (call_object_canMove_ai_commitMoveAttack((u32)(uintptr_t)obj).z)
-        return abandon_move_attack((u32)(uintptr_t)obj, aux, atk);
+    if (call_object_canMove_ai_commitMoveAttack((uintptr_t)obj).z)
+        return abandon_move_attack((uintptr_t)obj, aux, atk);
 
     u32 targetX    = atk->TargetPanelX;
     u32 targetY    = atk->TargetPanelY;
-    u32 attackParm = LD32((u32)(uintptr_t)atk + oAIAttackVars_AiAttackParam);
+    u32 attackParm = LD32((uintptr_t)atk + oAIAttackVars_AiAttackParam);
     u32 panelFlags = atk->PanelParamFlags2;
 
     /* The target panel must still accept the move. */
     if (call_object_checkPanelParameters_ai_commitMoveAttack(targetX, targetY, attackParm, panelFlags).r0 == 0)
-        return abandon_move_attack((u32)(uintptr_t)obj, aux, atk);
+        return abandon_move_attack((uintptr_t)obj, aux, atk);
 
     /* Commit the move: stage the object onto the target panel and reserve it,
      * locking it in place (cannot slide) for the attack. */
     obj->FuturePanelX = targetX;
     obj->FuturePanelY = targetY;
-    call_object_reservePanel_ai_commitMoveAttack(targetX, targetY, (u32)(uintptr_t)obj);
-    call_object_setFlag1_ai_commitMoveAttack(OBJECT_FLAGS_CANNOT_SLIDE, (u32)(uintptr_t)obj);
+    call_object_reservePanel_ai_commitMoveAttack(targetX, targetY, (uintptr_t)obj);
+    call_object_setFlag1_ai_commitMoveAttack(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)obj);
 
     /* Play the attack animation and record the element of the incoming hit. */
     obj->CurAnim = 1;
     atk->AttackBoost2 = 0x10;
-    ST16((u32)(uintptr_t)atk + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
+    ST16(atk + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
 
     /* Fire the attack; battle_attackUpdateOnHitFrame_8111A72 may hand back a different object pointer. */
     call_sub_8111B06(obj, atk);
-    call_sub_8111A72_result after = call_sub_8111A72((u32)(uintptr_t)obj, (u32)(uintptr_t)atk);
+    call_sub_8111A72_result after = call_sub_8111A72((uintptr_t)obj, (uintptr_t)atk);
 
     AiCommitResult out;
     out.r1 = after.r1;
@@ -19377,9 +19377,9 @@ Next battle_spawnAndStoreLinkedObj3_8113626(void) {
 
 /* ── battle_objectTickExtraVarsThenDispatch_811363C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void reset_battle_object_phase_sub_80B8A0A(u32 object);
+void reset_battle_object_phase_sub_80B8A0A(BattleObject *object);
 /* generated wrapper: battle_setObjectPhase8_80B8A0A calls its typed function reset_battle_object_phase_sub_80B8A0A directly (C values, no guest registers) */
-static inline void call_sub_80B8A0A(u32 object) {
+static inline void call_sub_80B8A0A(BattleObject *object) {
     reset_battle_object_phase_sub_80B8A0A(object);
 }
 
@@ -19426,7 +19426,7 @@ static object_tick_result object_phase_tick(u32 object_addr, u32 r2, u32 r3, u32
     if (object->CurPhase == 0) {
         u32 extra = LD32(object_addr + oBattleObject_ExtraVars);
         if (extra != 0) {
-            call_sub_80B8A0A(extra);
+            call_sub_80B8A0A(G(BattleObject, extra));
             call_battle_ResetObjectTimerTo8_80C4072_sub_811363C(
                 LD32(object_addr + oBattleObject_ExtraVars + 8));
         }
@@ -25515,11 +25515,11 @@ static void charge_attack_init_and_step(BattleObject *object, u32 context, AIAtt
     /* Select the attack parameter and start the windup. */
     u8 boost = attack->AttackBoost2;
     ST32((uintptr_t)attack + oAIAttackVars_AiAttackParam, LD8(A_off_8115234 + boost));
-    object->CurAnim = 2;
-    attack->StepTimer = 12;
+    object->CurAnim = CUR_ANIM_SETTLE;
+    attack->StepTimer = AI_ATTACK_STEP_TIMER_SNAKE_ARM_PART_START;
     attack->TimerOrCycles = 1;
     attack->SubStepIndex = 1;
-    ST16(attack + oAIAttackVars_HitElement, 4);
+    ST16(attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
 
     call_ai_attackStepHighlightFrontPanel_8115492((uintptr_t)object, (uintptr_t)attack);
 }

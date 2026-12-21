@@ -131,7 +131,7 @@ Next cutscene_storeTableEntry2Ptr_80822B8(void) {
 
 /* ── cutscene_saveRealWorldPosFixed_80824C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 toolkit);
+void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, Toolkit *toolkit);
 
 /* Fixed values the original passes to the save. */
 enum {
@@ -160,7 +160,7 @@ static FixedCallResult run_fixed_save_real_world_pos(u32 value_to_restore) {
     u32 z = 0;
     u32 facing = FIXED_FACING;
 
-    save_real_world_position(0, y, z, facing, FIXED_MAP_ID, A_eToolkit);
+    save_real_world_position(0, y, z, facing, FIXED_MAP_ID, G(Toolkit, A_eToolkit));
 
     result.y_after_call = y;
     result.z_after_call = z;

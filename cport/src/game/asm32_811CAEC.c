@@ -3768,8 +3768,7 @@ static inline void call_battle_resetEStructRecords_8046664(void) {
  * raises the menu-data flag, sets up the menu's animation table and resets
  * the E-structure records. Input: toolkit (r10). No outputs of its own; r5 is
  * left as battle_resetEStructRecords_8046664 leaves it. */
-void init_pet_menu_pet_initMenu_811EC10(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void init_pet_menu_pet_initMenu_811EC10(Toolkit *toolkit) {
     u32 menu = A_ePETMenuData;
 
     call_ZeroFillByWord_pet_initMenu_811EC10((uintptr_t)toolkit->SubmenuPtr, 0x80);
@@ -3788,7 +3787,7 @@ void init_pet_menu_pet_initMenu_811EC10(u32 toolkit_addr) {
 
 /* pet_initMenu_811EC10 (r10 = toolkit) */
 Next pet_initMenu_811EC10(void) {
-    init_pet_menu_pet_initMenu_811EC10(R10);
+    init_pet_menu_pet_initMenu_811EC10(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -5576,8 +5575,7 @@ static inline call_ZeroFillByWord_result_sub_811F6E0 call_ZeroFillByWord_sub_811
  * toolkit: the battle toolkit pointer (r10).
  * The original saves r4/r5 on entry and restores them before returning, so they are
  * left unchanged; the adapter therefore does not write R4 or R5. */
-void init_pet_menu(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void init_pet_menu(Toolkit *toolkit) {
     SubMenu *submenu = G(SubMenu, toolkit->SubmenuPtr);
     call_ZeroFillByWord_sub_811F6E0((uintptr_t)submenu, 0x80);
 
@@ -5590,7 +5588,7 @@ void init_pet_menu(u32 toolkit_addr) {
 
 /* petMenu_openSubmenuAndSaveMapGroup_811F6E0(r10 = toolkit) -> nothing; r4 and r5 are restored to their entry values */
 Next petMenu_openSubmenuAndSaveMapGroup_811F6E0(void) {
-    init_pet_menu(R10);
+    init_pet_menu(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

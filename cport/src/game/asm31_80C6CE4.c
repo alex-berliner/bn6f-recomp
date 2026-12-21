@@ -23706,7 +23706,7 @@ u32 decide_enemy_y_target_direction(BattleObject *battleObj) {
     if (targetPanelX != panelX)
         return panelX;
 
-    u32 enemy = call_battleObject_findClosestEnemyBattleObject_80103F8(enemyAlliance, (u32)(uintptr_t)battleObj).r0;
+    u32 enemy = call_battleObject_findClosestEnemyBattleObject_80103F8(enemyAlliance, (uintptr_t)battleObj).r0;
 
     u32 panelY = battleObj->PanelY;
     u32 direction = 1;
@@ -23721,7 +23721,7 @@ u32 decide_enemy_y_target_direction(BattleObject *battleObj) {
             direction = 0xFFFFFFFFu;        /* -1 in two's complement */
     }
 
-    ST32((u32)(uintptr_t)battleObj + (oBattleObject_ExtraVars + 4), direction);
+    ST32((uintptr_t)battleObj + (oBattleObject_ExtraVars + 4), direction);
     return panelY;
 }
 
@@ -45348,8 +45348,8 @@ Next object_spawnElemWithParent(void) {
  * ExtraVars points at a slot whose first word is the owner: if it still
  * points back to this object, blank the slot so it is no longer owned. */
 void battle_clearExtraVarsOwnerRef_typed(BattleObject *object) {
-    u32 slot = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
-    if (LD32(slot) == (u32)(uintptr_t)object)
+    u32 slot = LD32((uintptr_t)object + oBattleObject_ExtraVars);
+    if (LD32(slot) == object)
         ST32(slot, 0);
 }
 
@@ -46788,9 +46788,9 @@ static inline call_object_presentCollisionData_result_battle_updateTimerObject c
     return (call_object_presentCollisionData_result_battle_updateTimerObject){ R2, R3, R4, R5, R6, R7, R8 };
 }
 
-void wait_for_related_action(u32 obj_addr);
+void wait_for_related_action(BattleObject *obj_addr);
 /* generated wrapper: battle_waitForRelatedAction calls its typed function wait_for_related_action directly (C values, no guest registers) */
-static inline void call_battle_waitForRelatedAction(u32 obj_addr) {
+static inline void call_battle_waitForRelatedAction(BattleObject *obj_addr) {
     wait_for_related_action(obj_addr);
 }
 
@@ -46848,7 +46848,7 @@ static TimerObjectUpdate update_timer_object(u32 r4, u32 object, u32 r7, u32 r8)
     if ((s32)(timer - 1) > 0) {
         /* still alive */
         call_object_presentCollisionData_battle_updateTimerObject(leftoverR1, self, r8);
-        call_battle_waitForRelatedAction(self);
+        call_battle_waitForRelatedAction(G(BattleObject, self));
 
         u32 panelX = G(BattleObject, self)->PanelX;
         u32 panelY = G(BattleObject, self)->PanelY;
@@ -46880,8 +46880,7 @@ Next battle_updateTimerObject(void) {
  * selects from byte_80D0794. While this object's CurAction is 0, a related object
  * in any other action reloads the timer with Param3 and stores Param3 as the new
  * CurAction. When the timer equals Param3, switch to animation 1. */
-void wait_for_related_action(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+void wait_for_related_action(BattleObject *obj) {
     if (obj->CurAction == 0) {
         u32 wantedAction = LD8(A_byte_80D0794 + obj->Param1);
         BattleObject *related = G(BattleObject, obj->RelatedObject1Ptr);
@@ -46900,7 +46899,7 @@ void wait_for_related_action(u32 obj_addr) {
 
 /* battle_waitForRelatedAction(r5 = battle object) */
 Next battle_waitForRelatedAction(void) {
-    wait_for_related_action(R5);
+    wait_for_related_action(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -87076,7 +87075,7 @@ Next object_updateSlideMovement(void) {
 
 /* ── battle_phaseWaitThenAdvance ── */
 /* Set the object's extra-variable counter (callee; takes the object address). */
-void set_object_extra_count(u32 object);
+void set_object_extra_count(BattleObject *object);
 
 /* Frames to wait before advancing; written to the timer on first entry. */
 #define PHASE_WAIT_FRAMES        0xF
@@ -87101,7 +87100,7 @@ static u32 phase_wait_then_advance(BattleObject *obj, u32 obj_addr) {
     if (remaining > 0)
         return obj_addr;
 
-    set_object_extra_count(obj_addr);
+    set_object_extra_count(G(BattleObject, obj_addr));
     obj->CurAction = ACTION_AFTER_WAIT;
     obj->CurPhaseAndPhaseInitialized = 0;
     return obj_addr;
@@ -87491,14 +87490,13 @@ Next battle_spawnPanelElementEffect(void) {
 /* ── battle_setObjectExtraVar1To10_80D8C06 ── */
 /* Store the "extra vars" word of the battle object in r5, setting its second
  * halfword slot to 10. */
-void set_object_extra_count(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    ST32(object_addr + (oBattleObject_ExtraVars + 4), 0xA);
+void set_object_extra_count(BattleObject *object) {
+    ST32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4), 0xA);
 }
 
 /* battle_setObjectExtraVar1To10_80D8C06(r5 = battle object) -> r5 field updated */
 Next battle_setObjectExtraVar1To10_80D8C06(void) {
-    set_object_extra_count(R5);
+    set_object_extra_count(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -122324,7 +122322,7 @@ Next sub_80E0602(void) {
 /* Mark a spawned battle object and link it back to the object that owns it
  * (r5 in the original): sets the first ExtraVars word to 1. */
 void link_to_parent_object(BattleObject *object, u32 parent) {
-    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, 1);
+    ST32((uintptr_t)object + oBattleObject_ExtraVars, 1);
     object->RelatedObject1Ptr = parent;
 }
 

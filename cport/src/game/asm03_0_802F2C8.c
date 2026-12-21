@@ -571,9 +571,9 @@ static inline call_camera_dispatchUpdate_8030054_result call_camera_dispatchUpda
     return (call_camera_dispatchUpdate_8030054_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 camera_save_position_camera_SavePosition_803011A(u32 camera);
+u32 camera_save_position_camera_SavePosition_803011A(Camera *camera);
 /* generated wrapper: camera_SavePosition_803011A calls its typed function camera_save_position_camera_SavePosition_803011A directly (C values, no guest registers) */
-static inline void call_camera_SavePosition_803011A(u32 camera) {
+static inline void call_camera_SavePosition_803011A(Camera *camera) {
     camera_save_position_camera_SavePosition_803011A(camera);
 }
 
@@ -616,7 +616,7 @@ static void camera_update(void) {
     /* Camera mode handler table */
     camera_addr = call_camera_handler(camera_addr, off_8030040[mode / sizeof(*off_8030040)], mode);
 
-    call_camera_SavePosition_803011A(camera_addr);
+    call_camera_SavePosition_803011A(G(Camera, camera_addr));
 }
 
 /* Entry point: the callee calls above clobber r4-r9 and r12, so the values from entry
@@ -706,8 +706,7 @@ Next camera_updateDerivedOffsets_803007C(void) {
 /* ── camera_SavePosition_803011A ── */
 /* Copy the camera's current scroll position into its saved slots.
  * Returns the saved Y value, which the original leaves in r1. */
-u32 camera_save_position_camera_SavePosition_803011A(u32 camera_addr) {
-    Camera *camera = G(Camera, camera_addr);
+u32 camera_save_position_camera_SavePosition_803011A(Camera *camera) {
     u16 scroll_x = camera->ScrollX;
     camera->SavedScrollX = scroll_x;
 
@@ -718,7 +717,7 @@ u32 camera_save_position_camera_SavePosition_803011A(u32 camera_addr) {
 
 /* camera_SavePosition_803011A(r5 = camera) -> r1 */
 Next camera_SavePosition_803011A(void) {
-    R1 = camera_save_position_camera_SavePosition_803011A(R5);
+    R1 = camera_save_position_camera_SavePosition_803011A(G(Camera, R5));
     RETURN_TO_CALLER();
 }
 

@@ -1649,10 +1649,10 @@ static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32
 }
 
 typedef struct { u32 r0, r4; } call_sub_8123360_result;
-bool pet_navi_active(u32 toolkit);
+bool pet_navi_active(Toolkit *toolkit);
 /* register form: generated wrapper: isPetNaviPresent_8123360 runs its typed function pet_navi_active directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8123360_result call_sub_8123360(void) {
-    R0 = pet_navi_active(R10);
+    R0 = pet_navi_active(G(Toolkit, R10));
     return (call_sub_8123360_result){ R0, R4 };
 }
 

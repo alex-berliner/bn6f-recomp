@@ -2053,8 +2053,7 @@ Next updatePlayerGameState_800107A(void) {
 /* ── saveRealWorldPos_8001092 ── */
 /* Store the real-world position, facing and map id into the game state.
  * The game state pointer is reached through the toolkit at r10. */
-void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     game_state->SavedRealWorldX = x;
     game_state->SavedRealWorldY = y;
@@ -2065,7 +2064,7 @@ void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 t
 
 /* saveRealWorldPos_8001092(r0 = x, r1 = y, r2 = z, r3 = facing, r4 = map id, r10 = toolkit) */
 Next saveRealWorldPos_8001092(void) {
-    save_real_world_position(R0, R1, R2, R3, R4, R10);
+    save_real_world_position(R0, R1, R2, R3, R4, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

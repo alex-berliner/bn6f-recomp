@@ -19539,8 +19539,7 @@ enum {
 
 /* Clear the 0x24-byte block returned by scene_getStateBlockPtr_8138750, then move the main
  * jumptable on to entry 0x38. */
-void clear_state_and_advance(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void clear_state_and_advance(Toolkit *toolkit) {
     u32 block = call_sub_8138750_sub_8138294();
     call_ZeroFillByWord_sub_8138294(block, CLEARED_STATE_SIZE);
 
@@ -19550,7 +19549,7 @@ void clear_state_and_advance(u32 toolkit_addr) {
 
 /* game_clearSceneStructAndSetMode_8138294(r10 = toolkit) -> r2 as left by ZeroFillByWord */
 Next game_clearSceneStructAndSetMode_8138294(void) {
-    clear_state_and_advance(R10);
+    clear_state_and_advance(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

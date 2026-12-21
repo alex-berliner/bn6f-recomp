@@ -222,8 +222,7 @@ static inline call_SetScreenFade_result_subsystem_launchBBS call_SetScreenFade_s
 
 /* Open a bulletin board: request the BBS, remember the current map group,
  * start the screen fade and switch the game state to the BBS subsystem. */
-void launch_bbs(u32 bbs, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void launch_bbs(u32 bbs, Toolkit *toolkit) {
     call_reqBBS_813E07C(bbs);
 
     GameState *gameState = toolkit->GameStatePtr;
@@ -237,7 +236,7 @@ void launch_bbs(u32 bbs, u32 toolkit_addr) {
 
 /* subsystem_launchBBS(r0 = BBS request argument, r10 = toolkit) */
 Next subsystem_launchBBS(void) {
-    launch_bbs(R0, R10);
+    launch_bbs(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -327,8 +326,7 @@ static inline call_SetScreenFade_result_subsystem_launchShop call_SetScreenFade_
 
 /* Switch to the shop subsystem. Remember the map group being left, fade the
  * screen out, and set the subsystem index so the scenario loop picks up the shop. */
-void launch_shop(u32 request_arg, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void launch_shop(u32 request_arg, Toolkit *toolkit) {
     call_reqBBS_initRequestWorkArea_8046CC8(request_arg);
 
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
@@ -344,7 +342,7 @@ void launch_shop(u32 request_arg, u32 toolkit_addr) {
 
 /* subsystem_launchShop: r0 = request argument, r10 = toolkit pointer. No results. */
 Next subsystem_launchShop(void) {
-    launch_shop(R0, R10);
+    launch_shop(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -519,7 +517,7 @@ void init_battle_fade_gfx_state(void);
 void zero_fill_struct200a6a0(void);
 void init_effect_state(void);
 void init_struct_2001010(void);
-void clear_state_and_advance(u32 toolkit);
+void clear_state_and_advance(Toolkit *toolkit);
 
 /* generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet.
  * Its outputs are the work values the object walk leaves; only the last three are read. */
@@ -582,7 +580,7 @@ static void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 ca
     zero_fill_struct200a6a0();
     init_effect_state();
     call_zeroFill_8003AB2_result work = call_zeroFill_8003AB2();
-    clear_state_and_advance(A_eToolkit);
+    clear_state_and_advance(G(Toolkit, A_eToolkit));
 
     /* The last fill's values and the object walk's leftover values are the inputs of the navi reload. */
     call_reloadCurNaviStatBoosts_813c3ac(work.fill_4, work.fill_5, work.fill_6, work.fill_7,

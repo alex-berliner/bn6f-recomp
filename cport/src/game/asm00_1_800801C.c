@@ -5880,10 +5880,10 @@ static inline void call_encryption_decryptPackTable30_800a7ea(u32 table) {
     decrypt_pack_table30(table);
 }
 
-void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit);
+void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, Toolkit *toolkit);
 /* generated wrapper: shuffleFolder_800A570 calls its typed function shuffle_folder directly (C values, no guest registers) */
 static inline void call_shuffleFolder_800A570(u32 folder_ptr, u32 reg_flag, u32 tag_flag) {
-    shuffle_folder(folder_ptr, reg_flag, tag_flag, A_eToolkit);
+    shuffle_folder(folder_ptr, reg_flag, tag_flag, G(Toolkit, A_eToolkit));
 }
 
 /* Battle folder fill. Card ids are 2 bytes each; the folder holds 30 cards (0x3C bytes).
@@ -5892,8 +5892,7 @@ static inline void call_shuffleFolder_800A570(u32 folder_ptr, u32 reg_flag, u32 
 #define FOLDER_BYTES   0x3C
 #define NAVI_STAT_ARG  0x2D
 
-static void populate_battle_folder(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void populate_battle_folder(Toolkit *toolkit) {
     /* The effect word and the source pointer survive every call below unchanged, so they
      * stay as locals. The callees' returned r4/r6 are not used. */
     u32 effects = call_GetBattleEffects_battle_populateBattleFolder_800A3E4();
@@ -5979,7 +5978,7 @@ static void populate_battle_folder(u32 toolkit_addr) {
 /* battle_populateBattleFolder_800A3E4: the toolkit is in r10. The original's pop restores
  * r4-r7 to their entry values, so no output registers are written here. */
 Next battle_populateBattleFolder_800A3E4(void) {
-    populate_battle_folder(R10);
+    populate_battle_folder(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -6253,8 +6252,7 @@ static void shuffle_hword_list(u32 list_ptr, u32 count) {
     call_ShuffleHwordList_SecondaryRNG(count);
 }
 
-void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, Toolkit *toolkit) {
     u32 non_giga_count = 0;
     u32 giga_count = 0;
 
@@ -6349,7 +6347,7 @@ void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit_addr
 /* shuffleFolder_800A570: r0=folder_ptr, r1=reg, r2=tag, r10=toolkit
  * Preserved: r4-r7. Clobbers: r0-r3, lr, flags. No output registers. */
 Next shuffleFolder_800A570(void) {
-    shuffle_folder(R0, R1, R2, R10);
+    shuffle_folder(R0, R1, R2, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

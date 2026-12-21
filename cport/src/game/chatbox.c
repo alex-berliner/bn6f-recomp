@@ -5474,10 +5474,10 @@ static inline call_chatbox_setflags_3e_result_chatbox_textScriptAction_openShop_
     return (call_chatbox_setflags_3e_result_chatbox_textScriptAction_openShop_80424BC){ R1 };
 }
 
-void launch_shop(u32 request_arg, u32 toolkit_addr);
+void launch_shop(u32 request_arg, Toolkit *toolkit_addr);
 /* generated wrapper: subsystem_launchShop calls its typed function launch_shop directly (C values, no guest registers) */
 static inline void call_subsystem_launchShop(u32 request_arg) {
-    launch_shop(request_arg, A_eToolkit);
+    launch_shop(request_arg, G(Toolkit, A_eToolkit));
 }
 
 /* chatbox_textScriptAction_openShop_80424BC: open the shop once per text script.
@@ -5488,11 +5488,10 @@ typedef struct {
     u32 r5;
 } OpenShopResult;
 
-static OpenShopResult chatbox_open_shop_once(u32 script_ctx, u32 chatbox_addr) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+static OpenShopResult chatbox_open_shop_once(u32 script_ctx, Chatbox *chatbox) {
     OpenShopResult result;
 
-    call_chatbox_setflags_3e_chatbox_textScriptAction_openShop_80424BC(FLAGS_3E_UNK_0001, chatbox_addr);
+    call_chatbox_setflags_3e_chatbox_textScriptAction_openShop_80424BC(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
 
     /* Only open the shop the first time this text script action runs. */
     if (chatbox->TextScriptState_04 == 0) {
@@ -5503,12 +5502,12 @@ static OpenShopResult chatbox_open_shop_once(u32 script_ctx, u32 chatbox_addr) {
 
     result.r0 = 0;
     result.r4 = script_ctx;
-    result.r5 = chatbox_addr;
+    result.r5 = (u32)(uintptr_t)chatbox;
     return result;
 }
 
 Next chatbox_textScriptAction_openShop_80424BC(void) {
-    OpenShopResult result = chatbox_open_shop_once(R4, R5);
+    OpenShopResult result = chatbox_open_shop_once(R4, G(Chatbox, R5));
     R0 = result.r0;
     R4 = result.r4;
     R5 = result.r5;
@@ -5701,19 +5700,18 @@ static inline call_chatbox_setflags_3e_result_chatbox_8042580 call_chatbox_setfl
     return (call_chatbox_setflags_3e_result_chatbox_8042580){ R1 };
 }
 
-void launch_bbs(u32 bbs, u32 toolkit);
+void launch_bbs(u32 bbs, Toolkit *toolkit);
 /* generated wrapper: subsystem_launchBBS calls its typed function launch_bbs directly (C values, no guest registers) */
 static inline void call_subsystem_launchBBS(u32 bbs) {
-    launch_bbs(bbs, A_eToolkit);
+    launch_bbs(bbs, G(Toolkit, A_eToolkit));
 }
 
 /* Text script command: open a bulletin board (BBS).
  * Raises the chatbox flag every time, but launches the BBS only on the first pass
  * (script state 0). The BBS number is the command's third byte.
  * Always returns 0. */
-static u32 chatbox_launch_bbs_command(u32 command, u32 chatbox_addr) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
-    call_chatbox_setflags_3e_chatbox_8042580(FLAGS_3E_UNK_0001, chatbox_addr);
+static u32 chatbox_launch_bbs_command(u32 command, Chatbox *chatbox) {
+    call_chatbox_setflags_3e_chatbox_8042580(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
 
     if (chatbox->TextScriptState_04 == 0) {
         u8 bbs_id = LD8(command + 2);
@@ -5727,7 +5725,7 @@ static u32 chatbox_launch_bbs_command(u32 command, u32 chatbox_addr) {
 
 /* chatbox_8042580(r4 = script command, r5 = chatbox) -> r0 */
 Next chatbox_8042580(void) {
-    R0 = chatbox_launch_bbs_command(R4, R5);
+    R0 = chatbox_launch_bbs_command(R4, G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 

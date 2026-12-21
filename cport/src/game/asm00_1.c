@@ -7985,10 +7985,10 @@ static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
 }
 
 typedef struct { u32 r4, r5; } call_sub_811F6E0_result;
-void init_pet_menu(u32 toolkit);
+void init_pet_menu(Toolkit *toolkit);
 /* register form: generated wrapper: petMenu_openSubmenuAndSaveMapGroup_811F6E0 runs its typed function init_pet_menu directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_811F6E0_result call_sub_811F6E0(void) {
-    init_pet_menu(R10);
+    init_pet_menu(G(Toolkit, R10));
     return (call_sub_811F6E0_result){ R4, R5 };
 }
 
@@ -8833,10 +8833,10 @@ static inline void call_updatePlayerGameState_800107A_gamestate_openPetMenuOnSta
     copy_overworld_player_to_game_state();
 }
 
-void init_pet_menu_pet_initMenu_811EC10(u32 toolkit);
+void init_pet_menu_pet_initMenu_811EC10(Toolkit *toolkit);
 /* generated wrapper: pet_initMenu_811EC10 calls its typed function init_pet_menu_pet_initMenu_811EC10 directly (C values, no guest registers) */
 static inline void call_pet_initMenu_811EC10(void) {
-    init_pet_menu_pet_initMenu_811EC10(A_eToolkit);
+    init_pet_menu_pet_initMenu_811EC10(G(Toolkit, A_eToolkit));
 }
 
 void init_effect_state(void);
@@ -8864,8 +8864,7 @@ static bool pet_menu_flag_is_set(u32 flag) {
 /* Opens the PET menu when Start is pressed on the overworld (subsystem 4) and nothing
  * blocks it. If the PET menu data flag is already set, only the subsystem index changes.
  * Returns nothing; r10 is preserved. */
-static void open_pet_menu_on_start(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void open_pet_menu_on_start(Toolkit *toolkit) {
     GameState *gamestate = toolkit->GameStatePtr;
 
     if (gamestate->SubsystemIndex != 4)    /* not on the overworld */
@@ -8912,7 +8911,7 @@ static void open_pet_menu_on_start(u32 toolkit_addr) {
 
 /* gamestate_openPetMenuOnStartPress_8005AF4(r10 = toolkit) */
 Next gamestate_openPetMenuOnStartPress_8005AF4(void) {
-    open_pet_menu_on_start(R10);
+    open_pet_menu_on_start(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

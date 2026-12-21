@@ -2707,7 +2707,7 @@ static inline call_camera_writeUnk03_14_80301b2_result_cutsceneCamera_focusCamer
 u32 focus_camera_on_player_coords(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
-    u32 coords = (u32)(uintptr_t)player + oOWPlayerObject_Coords;
+    u32 coords = (uintptr_t)player + oOWPlayerObject_Coords;
 
     call_camera_writeUnk03_14_80301b2_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(1, coords);   /* 1 is the original's first argument */
     return coords;

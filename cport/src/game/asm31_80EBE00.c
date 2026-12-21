@@ -4358,9 +4358,9 @@ static FrontStrikeResult front_strike_step(BattleObject *attacker, AIAttackVars 
 
     if (vars->AttackElement == 0) {
         /* Setup phase: configure animation, counter, and temp attack object */
-        call_object_setAnimation_ai_attackFrontStrikeStep(ANIM_FRONT_STRIKE, (u32)(uintptr_t)attacker);
+        call_object_setAnimation_ai_attackFrontStrikeStep(ANIM_FRONT_STRIKE, (uintptr_t)attacker);
         call_object_setDefaultCounterTime_result_ai_attackFrontStrikeStep counter =
-            call_object_setDefaultCounterTime_ai_attackFrontStrikeStep((u32)(uintptr_t)attacker);
+            call_object_setDefaultCounterTime_ai_attackFrontStrikeStep((uintptr_t)attacker);
 
         u32 attack_param = call_sub_80ECC86(attacker) << 8;
         attack_param += G(u8, A_dword_80ECC54)[vars->AiDifficultyTier];
@@ -4372,10 +4372,10 @@ static FrontStrikeResult front_strike_step(BattleObject *attacker, AIAttackVars 
         call_spawn_t1_0x5_tempAttackObject_80B8E30(
             attack_param, A_dword_80ECC54,
             counter.leftover_a, counter.leftover_b,
-            attack_param, (u32)(uintptr_t)attacker, temp_object_slot);
+            attack_param, (uintptr_t)attacker, temp_object_slot);
 
         carried_value = call_object_setFlag1_ai_attackFrontStrikeStep(
-            1u << OBJECT_FLAGS_UNK_BIT_22_BIT_ai_attackFrontStrikeStep, (u32)(uintptr_t)attacker).leftover_a;
+            1u << OBJECT_FLAGS_UNK_BIT_22_BIT_ai_attackFrontStrikeStep, (uintptr_t)attacker).leftover_a;
 
         vars->AttackElement = ELEMENT_FRONT;
         vars->StepTimer = 0;
@@ -4387,7 +4387,7 @@ static FrontStrikeResult front_strike_step(BattleObject *attacker, AIAttackVars 
 
     if ((s32)timer <= 1) {
         /* one-frame hold after setup, or timer wraparound */
-        return (FrontStrikeResult){ .carried_value = carried_value, .battle_obj = (u32)(uintptr_t)attacker };
+        return (FrontStrikeResult){ .carried_value = carried_value, .battle_obj = (uintptr_t)attacker };
     }
 
     /* Attack frame: the temp attack object counts hits in its animation byte */
@@ -4395,7 +4395,7 @@ static FrontStrikeResult front_strike_step(BattleObject *attacker, AIAttackVars 
 
     call_PlaySoundEffect_ai_attackFrontStrikeStep(SOUND_FRONT_STRIKE, sound_arg);
 
-    u32 direction = call_object_getFrontDirection_ai_attackFrontStrikeStep((u32)(uintptr_t)attacker).direction;
+    u32 direction = call_object_getFrontDirection_ai_attackFrontStrikeStep((uintptr_t)attacker).direction;
     u32 target_x = direction + attacker->PanelX;
 
     u32 speed = G(u8, A_dword_80ECC5C)[vars->AiDifficultyTier] << 16;
@@ -4408,12 +4408,12 @@ static FrontStrikeResult front_strike_step(BattleObject *attacker, AIAttackVars 
 
     u32 spawn_value = call_spawn_t3_0x12_80C6ADA(
         target_x, panel_y, init_flag, speed,
-        boost2, (u32)(uintptr_t)attacker, damage).leftover_a;
+        boost2, (uintptr_t)attacker, damage).leftover_a;
 
     /* one halfword store: sets the hit element and clears the attack element */
     *(u16 *)&vars->HitElement = ELEMENT_FRONT;
 
-    return (FrontStrikeResult){ .carried_value = spawn_value, .battle_obj = (u32)(uintptr_t)attacker };
+    return (FrontStrikeResult){ .carried_value = spawn_value, .battle_obj = (uintptr_t)attacker };
 }
 
 /* ai_attackFrontStrikeStep(r2, r3, r5=battleObj, r7=aiVars, r10, lr) -> r1, r5 */
@@ -7981,7 +7981,7 @@ static void walk_forward_then_attack(BattleObject *object, u32 attack, AIAttackV
         u32 steps = call_scanFrontPanels_800FAF6(x, y, range, (uintptr_t)object).r0;
 
         vars->StepTimer = steps;
-        vars->AttackElement = 4;
+        vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     }
 
     s32 remaining = vars->StepTimer - 1;
@@ -56775,9 +56775,9 @@ static u32 try_claim_target_panel(BattleObject *object, AIAttackVars *attack) {
             call_object_reservePanel_ai_attackTryClaimTargetPanel(currentX, currentY, (uintptr_t)object);
 
             result = call_object_setFlag1_ai_attackTryClaimTargetPanel(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)object).r1;
-            attack->StepTimer = 2;
+            attack->StepTimer = AI_ATTACK_STEP_TIMER_START_STEP;
             attack->HasMoved = 1;
-            ST16(attack + oAIAttackVars_HitElement, 8);
+            ST16(attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
             return result;
         }
     }
@@ -56785,7 +56785,7 @@ static u32 try_claim_target_panel(BattleObject *object, AIAttackVars *attack) {
     /* Fall back to the stationary attack when movement fails. */
     attack->AttackDuration = 30;
     attack->StepTimer = 1;
-    ST16(attack + oAIAttackVars_HitElement, 0x1C);
+    ST16(attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_PANEL_MOVE);
     return result;
 }
 
@@ -86166,7 +86166,7 @@ Next sub_80FFAD8(void) {
 /* Does the battle object carry any extra-variables bits?
  * (reads oBattleObject_ExtraVars; yields 1 when nonzero, else 0) */
 u32 battle_object_has_extra_vars(BattleObject *object) {
-    return LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars) != 0;
+    return LD32((uintptr_t)object + oBattleObject_ExtraVars) != 0;
 }
 
 /* battle_objectHasExtraVars(r5 = object) -> r0 */
@@ -134019,9 +134019,9 @@ static inline call_spawn_t1_0x47_probablyGeneric_80C468C_result call_spawn_t1_0x
     return (call_spawn_t1_0x47_probablyGeneric_80C468C_result){ R0, R4, R5, R6, R7 };
 }
 
-void set_object_extra_flag(u32 object);
+void set_object_extra_flag(BattleObject *object);
 /* generated wrapper: battle_setObjectExtraFlagC_80C46C6 calls its typed function set_object_extra_flag directly (C values, no guest registers) */
-static inline void call_sub_80C46C6(u32 object) {
+static inline void call_sub_80C46C6(BattleObject *object) {
     set_object_extra_flag(object);
 }
 
@@ -134035,23 +134035,22 @@ static inline call_GetPositiveSignedRNG_result_sub_810B30C call_GetPositiveSigne
 /* Spawn a generic type-1 ally for a battle object, pick a random movement
  * direction (−1 or +1 from RNG bit 0), and clear a status halfword at 0x6C.
  * Returns the operand fed to the final SUBS so the adapter can set flags. */
-static u32 init_battle_obj(u32 caller_arg, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 init_battle_obj(u32 caller_arg, BattleObject *obj) {
     /* Spawn with descriptor 0x7000404, extra args (0, 0xFF). */
     call_spawn_t1_0x47_probablyGeneric_80C468C_result spawn =
-        call_spawn_t1_0x47_probablyGeneric_80C468C(caller_arg, 0, 0xFF, 0x7000404, obj_addr);
-    ST32(obj_addr + oBattleObject_ExtraVars, spawn.r0);
+        call_spawn_t1_0x47_probablyGeneric_80C468C(caller_arg, 0, 0xFF, 0x7000404, (u32)(uintptr_t)obj);
+    ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, spawn.r0);
 
     /* Post-spawn hook. */
-    call_sub_80C46C6(spawn.r0);
+    call_sub_80C46C6(G(BattleObject, spawn.r0));
 
     /* Direction: bit 0 of positive RNG → (0 or 2) - 1 = −1 or +1. */
     call_GetPositiveSignedRNG_result_sub_810B30C rng = call_GetPositiveSignedRNG_sub_810B30C();
     u32 subs_operand = (rng.r0 & 1u) << 1;
-    ST32(obj_addr + (oBattleObject_ExtraVars + 8), subs_operand - 1);
+    ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8), subs_operand - 1);
 
     /* Clear the status halfword. */
-    ST16(obj_addr + 0x6C, 0);
+    ST16((u32)(uintptr_t)obj + 0x6C, 0);
 
     return subs_operand;
 }
@@ -134060,7 +134059,7 @@ static u32 init_battle_obj(u32 caller_arg, u32 obj_addr) {
  * r2/r3/r4 are already in the guest registers from the wrapper calls;
  * r5/r6/r7 preserved. */
 Next spawn_allyWithRandomDir_810B30C(void) {
-    u32 subs_operand = init_battle_obj(R1, R5);
+    u32 subs_operand = init_battle_obj(R1, G(BattleObject, R5));
     R0 = 0x6C;
     R1 = 0;
     SET_FLAGS_CMP(subs_operand, 1);   /* C and V from the SUBS r0, #1 */

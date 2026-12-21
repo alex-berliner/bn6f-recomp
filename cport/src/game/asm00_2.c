@@ -5386,7 +5386,7 @@ void start_object_invisible(u32 timer, BattleObject *object) {
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     collision->FlashingInvisTimer = timer;
 
-    call_object_setFlag1_result_battle_startObjectInvisible flag = call_object_setFlag1_battle_startObjectInvisible(OBJECT_FLAGS_INVIS, (u32)(uintptr_t)object);
+    call_object_setFlag1_result_battle_startObjectInvisible flag = call_object_setFlag1_battle_startObjectInvisible(OBJECT_FLAGS_INVIS, (uintptr_t)object);
 
     /* PlaySoundEffect also takes r2, as object_setFlag1 left it */
     call_PlaySoundEffect_battle_startObjectInvisible(SOUND_BATTLE_INVISIBLE, flag.r2);
@@ -7460,11 +7460,11 @@ Next battleObject_releaseRelatedObject2_80111CA(void) {
 /* ── battle_releaseRelatedObject2_80111DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 setPhaseResult; } call_sub_80C4204_result;
-u32 set_action_phase_8(u32 battle_object, u32 passed_value);
+u32 set_action_phase_8(BattleObject *battle_object, u32 passed_value);
 /* register form: generated wrapper: battle_setActionPhase8 runs its typed function set_action_phase_8 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_80C4204_result call_sub_80C4204(u32 r0) {
     R0 = r0;
-    R1 = set_action_phase_8(R0, R1);
+    R1 = set_action_phase_8(G(BattleObject, R0), R1);
     return (call_sub_80C4204_result){ R1 };
 }
 

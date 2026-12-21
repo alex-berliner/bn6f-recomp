@@ -455,10 +455,16 @@ Next sub_3005F56(void) {
 }
 
 /* ── color_lerpTowardWhite ── */
+/* BGR555 colours hold three 5-bit channels: red in bits 0-4, green in 5-9, blue in 10-14. */
+enum {
+    BGR555_CHANNEL_MAX = 31,     /* largest value of one 5-bit channel */
+    BGR555_CHANNEL_MASK = 0x1F,  /* isolates one 5-bit channel */
+};
+
 /* One colour channel of the fade: (31 - c) * factor / 16, computed in 32 bits
  * as the original does (channel shifted up by 12, then multiplied, then >> 16). */
 static u32 fade_channel_toward_white(u32 channel5, u32 factor) {
-    u32 inverted = 31 - channel5;
+    u32 inverted = BGR555_CHANNEL_MAX - channel5;
     return ((inverted << 12) * factor) >> 16;
 }
 
@@ -466,9 +472,9 @@ static u32 fade_channel_toward_white(u32 channel5, u32 factor) {
  * factor, the scaled channels are repacked into BGR555 positions, and the
  * original colour value is added to the result. */
 static u32 color_lerp_toward_white(u32 color, u32 factorR, u32 factorG, u32 factorB) {
-    u32 red   = color & 0x1F;
-    u32 green = (color >> 5) & 0x1F;
-    u32 blue  = (color >> 10) & 0x1F;
+    u32 red   = color & BGR555_CHANNEL_MASK;
+    u32 green = (color >> 5) & BGR555_CHANNEL_MASK;
+    u32 blue  = (color >> 10) & BGR555_CHANNEL_MASK;
 
     u32 red_out   = fade_channel_toward_white(red, factorR);
     u32 green_out = fade_channel_toward_white(green, factorG);
@@ -488,17 +494,24 @@ Next color_lerpTowardWhite(void) {
 }
 
 /* ── sub_3005FFA ── */
+/* One 5-bit colour channel: red at bit 0, green at bit 5, blue at bit 10 of a BGR555 colour. */
+enum {
+    CHANNEL_MASK = 0x1F,
+    GREEN_SHIFT  = 5,
+    BLUE_SHIFT   = 10,
+};
+
 /* Subtract a colour-scaled copy of a 15-bit BGR colour from the colour itself.
  * Each 5-bit channel (red bits 0-4, green 5-9, blue 10-14) is multiplied by its
  * 16.16 fixed-point scale factor and shifted back into place. */
 static u32 subtract_scaled_color(u32 color, u32 red_scale, u32 green_scale, u32 blue_scale) {
-    u32 red   = color & 0x1F;
-    u32 green = (color >> 5) & 0x1F;
-    u32 blue  = (color >> 10) & 0x1F;
+    u32 red   = color & CHANNEL_MASK;
+    u32 green = (color >> GREEN_SHIFT) & CHANNEL_MASK;
+    u32 blue  = (color >> BLUE_SHIFT) & CHANNEL_MASK;
 
     u32 scaled_red   = ((red << 12) * red_scale) >> 16;
-    u32 scaled_green = (((green << 12) * green_scale) >> 16) << 5;
-    u32 scaled_blue  = (((blue << 12) * blue_scale) >> 16) << 10;
+    u32 scaled_green = (((green << 12) * green_scale) >> 16) << GREEN_SHIFT;
+    u32 scaled_blue  = (((blue << 12) * blue_scale) >> 16) << BLUE_SHIFT;
 
     u32 scaled = scaled_red | scaled_green | scaled_blue;
     return color - scaled;
@@ -562,8 +575,7 @@ typedef struct {
 } PaletteScan;
 
 /* Source palette for this object: ((obj+0x1C)->+4 + 4) + obj+0x18 + 32*(obj+4 + obj+5). */
-static u32 object_palette_source(u32 object_addr) {
-    ObjectSprite *object = G(ObjectSprite, object_addr);
+static u32 object_palette_source(ObjectSprite *object) {
     u32 base = LD32(object->AnimationSubFramePtr + 4) + 4;
     u32 row  = (object->PaletteIndex + object->PaletteRowIndex) * PALETTE_SLOT_BYTES;
     return base + object->AnimationResourcePtr + row;
@@ -606,11 +618,10 @@ static PaletteScan scan_saved_palettes(u32 src, s32 count, s32 r6_in) {
     return scan;
 }
 
-static PaletteSlotResult acquire_obj_palette_slot(u32 object_addr, u32 r3_in, u32 r6_in) {
-    ObjectSprite *object = G(ObjectSprite, object_addr);
+static PaletteSlotResult acquire_obj_palette_slot(ObjectSprite *object, u32 r3_in, u32 r6_in) {
     PaletteSlotResult res;
-    u32 src = object_palette_source(object_addr);
-    u32 obj = object_addr;
+    u32 src = object_palette_source(object);
+    u32 obj = (u32)(uintptr_t)object;
     u32 r3 = r3_in;
     u32 r6 = r6_in;
     s32 count = dword_200F340;
@@ -671,7 +682,7 @@ static PaletteSlotResult acquire_obj_palette_slot(u32 object_addr, u32 r3_in, u3
 }
 
 Next sprite_acquireObjPaletteSlot(void) {
-    PaletteSlotResult res = acquire_obj_palette_slot(R5, R3, R6);
+    PaletteSlotResult res = acquire_obj_palette_slot(G(ObjectSprite, R5), R3, R6);
     R0 = res.slot;
     R4 = res.count;
     R5 = R8 = res.object;
@@ -912,8 +923,9 @@ Next sprite_projectFromCamera(void) {
 
 /* ── sprite_checkTileIndexInRange ── */
 /* Sprite tile-index range check. The table base 0x30 is subtracted from the
- * sprite's 16-bit tile index, then the offset in r4 is added. The result is
- * compared, as a signed value, against the halfword at byte_20098A8+2 (the limit). */
+ * sprite's 16-bit tile index, then the caller's tile offset is added. The result
+ * is compared, as a signed value, against the limit kept in the sprite settings
+ * block. */
 #define SPRITE_TILE_INDEX_BASE 0x30
 
 typedef struct {
@@ -922,9 +934,9 @@ typedef struct {
     u32 result;   /* 1 if index >= limit (signed), else 0 */
 } TileRangeResult;
 
-static TileRangeResult check_tile_index_in_range(u32 spriteAddr, u32 offset) {
+static TileRangeResult check_tile_index_in_range(const u16 *spriteTileIndex, u32 tileOffset) {
     TileRangeResult res;
-    u32 tileIndex = LD16(spriteAddr) - SPRITE_TILE_INDEX_BASE + offset;
+    u32 tileIndex = *spriteTileIndex - SPRITE_TILE_INDEX_BASE + tileOffset;
     u32 limit = byte_20098A8.unk_02;
 
     res.cmpLhs = tileIndex;
@@ -935,7 +947,7 @@ static TileRangeResult check_tile_index_in_range(u32 spriteAddr, u32 offset) {
 
 /* sprite_checkTileIndexInRange(r0 = sprite pointer, r4 = offset) -> r3 */
 Next sprite_checkTileIndexInRange(void) {
-    TileRangeResult res = check_tile_index_in_range(R0, R4);
+    TileRangeResult res = check_tile_index_in_range(G(u16, R0), R4);
     SET_FLAGS_CMP(res.cmpLhs, res.cmpRhs);  /* C and V come from the CMP */
     SET_FLAGS_NZ(res.result);               /* the final MOV sets only N and Z */
     R3 = res.result;
@@ -987,8 +999,7 @@ typedef struct {
 /* Loads the sub-frame and frame pointers for a sprite, stores the frame duration
  * and attribute flags, and sets the palette row index. Sprites with flag 0x80 in
  * SpriteFlags2 use the alternate sub-frame layout. */
-static AnimLoadResult load_animation_frame(u32 sprite_addr) {
-    ObjectSprite *sprite = G(ObjectSprite, sprite_addr);
+static AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
     AnimLoadResult res;
     u32 resource = sprite->AnimationResourcePtr;
     u32 anim_offset = sprite->AnimationIndex << 2;
@@ -1063,7 +1074,7 @@ static AnimLoadResult load_animation_frame(u32 sprite_addr) {
  * The final flags come from SET_FLAGS_ADD(flag_a, flag_b): N and Z from the
  * palette row, C from bit 3 of the palette byte, V from the palette table add. */
 Next _sprite_loadAnimationData(void) {
-    AnimLoadResult res = load_animation_frame(R5);
+    AnimLoadResult res = load_animation_frame(G(ObjectSprite, R5));
     R0 = res.palette_offset;
     R1 = res.palette_row;
     R2 = res.sum;
@@ -1382,19 +1393,20 @@ Next textGfx_renderScriptToBuffer_3006B94(void) {
 }
 
 /* ── chatbox_addOffsetToRow ── */
+enum { CHATBOX_ROW_WORDS = 16 };
+
 /* Fill one 64-byte chatbox row: copy each of the 16 words of the source row,
  * add the chatbox offset from the toolkit, and store the result in the
- * destination row. Returns the last computed word, which the original
- * leaves in r7. */
-static u32 chatbox_add_offset_to_row(u32 srcRow, u32 dstRow) {
-    /* Toolkit -> chatbox state -> offset word (toolkit + 0x38, then + 0x38) */
+ * destination row. Words are processed from last to first. Returns the last
+ * computed word, which the original leaves behind for its caller. */
+static u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow) {
+    /* Toolkit -> chatbox state -> offset word */
     u32 offset = eToolkit.Unk200a220_Ptr->Unk_38;
     u32 sum = 0;
 
-    /* Walk word offsets 0x3C down to 0x00 (16 words), as the original loop does */
-    for (s32 byteOffset = 0x3C; byteOffset >= 0; byteOffset -= 4) {
-        sum = LD32(srcRow + byteOffset) + offset;
-        ST32(dstRow + byteOffset, sum);
+    for (s32 word = CHATBOX_ROW_WORDS - 1; word >= 0; word--) {
+        sum = srcRow[word] + offset;
+        dstRow[word] = sum;
     }
     return sum;
 }
@@ -1404,7 +1416,7 @@ static u32 chatbox_add_offset_to_row(u32 srcRow, u32 dstRow) {
  * r0 and r6 are preserved, and r1 is clobbered. */
 Next chatbox_addOffsetToRow(void) {
     u32 srcRow = R6 + (R1 << 6);
-    R7 = chatbox_add_offset_to_row(srcRow, R2);
+    R7 = chatbox_add_offset_to_row(G(u32, srcRow), G(u32, R2));
     R2 += 0x40;
     R4 += 1;
     R5 += 1;
@@ -1545,58 +1557,51 @@ Next chatbox_skipRows(void) {
 }
 
 /* ── sub_3006CA8 ── */
-/* Battle-state fields that the routine below updates. */
-#define oBattleState_Counter1C 0x1C    /* gains 4 per step */
-#define oBattleState_Counter3C 0x3C    /* gains 1 per step */
+/* A tile grid command entry is a 3-byte record; these index its bytes. */
+enum {
+    ENTRY_TYPE = 1,          /* 1 = the entry advances the counters */
+    ENTRY_STEP_COUNT = 2,    /* how far the counters move */
+    ENTRY_SIZE = 3
+};
 
-/* Result of consuming one 3-byte script entry. */
+/* Result of consuming one command entry. */
 typedef struct {
-    u32 next_entry;    /* address of the entry after this one */
-    u32 r3_out;        /* value left in r3 */
+    const u8 *next_entry;    /* the entry after this one */
+    u32 old_counter;         /* counter 1C before the update, else the incoming value */
 } EntryAdvance;
 
-/* Pointer to the battle state, read from the toolkit at +0x38 (the assembly's
- * "ldr r2, [r10, #0x38]"). The offset is written literally so it matches the
- * original exactly. */
-static u32 battle_state_ptr(void) {
-    return (uintptr_t)eToolkit.Unk200a220_Ptr;
-}
-
-/* Entries whose type byte is 1 add their step count (byte +2) to the battle
- * counters. Every entry is 3 bytes, so the cursor always moves past it.
- * Counter 3C gains the step count; counter 1C gains four times the step count.
- * r3 is left holding the counter 1C value read before the update. */
-static EntryAdvance advance_entry(u32 entry, u32 r3_in) {
+/* Entries whose type byte is 1 add their step count to two counters in the
+ * toolkit's 200A220 block: counter 3C gains the step count and counter 1C gains
+ * four times the step count. The cursor moves past the entry either way. */
+static EntryAdvance advance_entry(const u8 *entry, u32 old_counter) {
     EntryAdvance result;
     S200A220 *state;
     u32 steps;
-    u32 old_counter1c;
+    u32 counter_before;
 
-    result.next_entry = entry + 3;
-    result.r3_out = r3_in;      /* r3 is left alone unless a counter is read */
+    result.next_entry = &entry[ENTRY_SIZE];
+    result.old_counter = old_counter;    /* passed through unless a counter is read */
 
-    if (LD8(entry + 1) != 1)
+    if (entry[ENTRY_TYPE] != 1)
         return result;
 
-    steps = LD8(entry + 2);
-    state = G(S200A220, battle_state_ptr());
+    steps = entry[ENTRY_STEP_COUNT];
+    state = eToolkit.Unk200a220_Ptr;
 
-    /* Counter 3C += steps */
-    state->Unk_3c = state->Unk_3c + steps;
+    state->Unk_3c += steps;
 
-    /* Counter 1C += steps * 4; the old value stays in r3 */
-    old_counter1c = state->Unk_1c;
-    state->Unk_1c = old_counter1c + (steps << 2);
-    result.r3_out = old_counter1c;
+    counter_before = state->Unk_1c;
+    state->Unk_1c = counter_before + (steps << 2);
+    result.old_counter = counter_before;
 
     return result;
 }
 
 /* sub_3006CA8(r0 = entry pointer, r3 = in/out) -> r0 = next entry, r3, r4 = 1 */
 Next sub_3006CA8(void) {
-    EntryAdvance result = advance_entry(R0, R3);
-    R0 = result.next_entry;
-    R3 = result.r3_out;
+    EntryAdvance result = advance_entry(G(u8, R0), R3);
+    R0 = (uintptr_t)result.next_entry;
+    R3 = result.old_counter;
     R4 = 1;
     RETURN_TO_CALLER();
 }
@@ -1815,9 +1820,12 @@ Next sub_3006DC8(void) {
 }
 
 /* ── sprite_skipDescriptorHeader_3006F20 ── */
-/* Skip the 4-byte descriptor header: returns the pointer to the data that follows it. */
+/* Size of the header that precedes a sprite descriptor's data, in bytes. */
+enum { DESCRIPTOR_HEADER_SIZE = 4 };
+
+/* Skip the descriptor header: returns the pointer to the data that follows it. */
 static u32 skip_descriptor_header(u32 descriptor) {
-    return descriptor + 4;
+    return descriptor + DESCRIPTOR_HEADER_SIZE;
 }
 
 /* sprite_skipDescriptorHeader_3006F20(r0 = descriptor) -> r0 = descriptor + 4 */
@@ -1827,10 +1835,13 @@ Next sprite_skipDescriptorHeader_3006F20(void) {
 }
 
 /* ── sprite_skipTileDescriptor2_3006F42 ── */
+/* Size of one 16-bit tile descriptor, in bytes. */
+enum { TILE_DESCRIPTOR_BYTES = 2 };
+
 /* sprite_skipTileDescriptor2_3006F42: step a tile-descriptor pointer past one
  * 16-bit descriptor (2 bytes) and return the advanced pointer. */
 static u32 skip_tile_descriptor2(u32 descriptor) {
-    return descriptor + 2;
+    return descriptor + TILE_DESCRIPTOR_BYTES;
 }
 
 Next sprite_skipTileDescriptor2_3006F42(void) {
@@ -2063,8 +2074,7 @@ static inline call__object_setPanelType_result_sub_3007460 call__object_setPanel
 /* Turns a panel into type 2 when a primary-element-2 collision hits an object
  * standing on a type-7 panel, provided no blocking flags are set. On success,
  * writes 0x50 to the object's +0x11 field. */
-static void convert_panel_on_collision(u32 collision_addr, u32 object) {
-    CollisionData *collision = G(CollisionData, collision_addr);
+static void convert_panel_on_collision(CollisionData *collision, u32 object) {
     if (collision->PrimaryElement != 2)
         return;
     if ((LD32(object + 0x30) & 0xC000000) == 0)
@@ -2089,7 +2099,7 @@ static void convert_panel_on_collision(u32 collision_addr, u32 object) {
 
 /* sub_3007460(r6 = collision, r7 = object) */
 Next sub_3007460(void) {
-    convert_panel_on_collision(R6, R7);
+    convert_panel_on_collision(G(CollisionData, R6), R7);
     RETURN_TO_CALLER();
 }
 
@@ -2099,11 +2109,12 @@ Next sub_3007460(void) {
  * Returns 1 when the object's ObjectFlags1 has bit 31 set and its primary element
  * is Elec, otherwise 0. The original restores r4 from the stack on return, so this
  * port leaves r4 untouched. */
-static u32 elecOnBubbleMultiplier(u32 objData_addr, u32 attackData_addr) {
-    CollisionData *objData = G(CollisionData, objData_addr);
-    CollisionData *attackData = G(CollisionData, attackData_addr);
-    u32 flags = objData->ObjectFlags1;
-    if ((flags & 0x80000000u) == 0)
+
+/* Bit 31 of ObjectFlags1: the target carries the flag that the Elec multiplier applies to. */
+static const u32 ELEC_MULTIPLIER_TARGET_FLAG = 0x80000000u;
+
+static u32 elecOnBubbleMultiplier(CollisionData *objData, CollisionData *attackData) {
+    if ((objData->ObjectFlags1 & ELEC_MULTIPLIER_TARGET_FLAG) == 0)
         return 0;
     if (attackData->PrimaryElement != ELEM_ELEC)
         return 0;
@@ -2112,7 +2123,7 @@ static u32 elecOnBubbleMultiplier(u32 objData_addr, u32 attackData_addr) {
 
 /* applyElecOnBubbleMultipler_30074a2(r6 = object data, r7 = attack data) -> r0 */
 Next applyElecOnBubbleMultipler_30074a2(void) {
-    R0 = elecOnBubbleMultiplier(R6, R7);
+    R0 = elecOnBubbleMultiplier(G(CollisionData, R6), G(CollisionData, R7));
     RETURN_TO_CALLER();
 }
 
@@ -2133,8 +2144,7 @@ static void call_clearHitFlags_801A29A(u32 parent) { /* register form: calls thr
 /* End the hit state of collision object `obj` against `other`. If the hit state is active
  * and either the collision registered a hit or the other object is in its hit state,
  * clear the hit flags on the parent object. Returns 1 if the hit state was ended, else 0. */
-static u32 end_hit_state_and_clear_parent(u32 obj_addr, u32 other) {
-    CollisionData *obj = G(CollisionData, obj_addr);
+static u32 end_hit_state_and_clear_parent(CollisionData *obj, u32 other) {
     if ((obj->ObjectFlags1 & COLLISION_FLAG_HIT_STATE) == 0)
         return 0;
 
@@ -2154,33 +2164,38 @@ static u32 end_hit_state_and_clear_parent(u32 obj_addr, u32 other) {
 Next battleObject_endHitStateAndClearParent(void) {
     u32 savedR4 = R4;
     u32 savedR5 = R5;
-    R0 = end_hit_state_and_clear_parent(R6, R7);
+    R0 = end_hit_state_and_clear_parent(G(CollisionData, R6), R7);
     R4 = savedR4;
     R5 = savedR5;
     RETURN_TO_CALLER();
 }
 
 /* ── getSecondaryElementWeaknessMultipler_30074e2 ── */
+/* Element bit that gives the secondary-element weakness special handling. */
+#define SECONDARY_WEAKNESS_ELEMENT 0x80
+
+/* Collision type flag that marks a self-collision object. */
+#define SELF_COLLISION_TYPE_FLAG 0x2000
+
 /* Secondary-element weakness multiplier. Returns 1 when the secondary-element
  * weakness applies, else 0.
  *   element | mask != 0 path: any shared element bit means the weakness applies.
- *   otherwise: only a 0x80 element counts, and only when the collision object
- *   has the 0x2000 self-collision type flag set. */
-static u32 secondary_element_weakness_multiplier(u32 element, u32 mask, u32 collision_data_addr) {
-    CollisionData *collision_data = G(CollisionData, collision_data_addr);
+ *   otherwise: only the secondary-weakness element counts, and only when the
+ *   collision object has the self-collision type flag set. */
+static u32 secondary_element_weakness_multiplier(u32 element, u32 mask, CollisionData *collision_data) {
     if ((element & mask) != 0)
         return 1;
 
-    if (element != 0x80)
+    if (element != SECONDARY_WEAKNESS_ELEMENT)
         return 0;
 
     u32 collision_type_flags = collision_data->SelfCollisionTypeFlags;
-    return (collision_type_flags & 0x2000) != 0;
+    return (collision_type_flags & SELF_COLLISION_TYPE_FLAG) != 0;
 }
 
 /* getSecondaryElementWeaknessMultipler_30074e2(r0 = element, r1 = mask, r7 = collision data) -> r0 */
 Next getSecondaryElementWeaknessMultipler_30074e2(void) {
-    R0 = secondary_element_weakness_multiplier(R0, R1, R7);
+    R0 = secondary_element_weakness_multiplier(R0, R1, G(CollisionData, R7));
     RETURN_TO_CALLER();
 }
 
@@ -2371,22 +2386,20 @@ static inline call_sub_3007692_result call_sub_3007692(u32 r0, u32 r1) {
  * process the hit and then link the two collision structs as a pair.
  * Returns the value the original leaves in r3: the other object's self-type flags
  * when they don't collide, else what the pair-linking routine leaves there. */
-static u32 check_collision_and_link_pair(u32 collision_addr, u32 otherCollision_addr) {
-    CollisionData *collision = G(CollisionData, collision_addr);
-    CollisionData *otherCollision = G(CollisionData, otherCollision_addr);
+static u32 check_collision_and_link_pair(CollisionData *collision, CollisionData *otherCollision) {
     u32 targetFlags = collision->TargetCollisionTypeFlags;
     u32 otherSelfFlags = otherCollision->SelfCollisionTypeFlags;
 
     if ((targetFlags & otherSelfFlags) == 0)
         return otherSelfFlags;
 
-    call_battle_processCollisionHit(collision_addr, otherCollision_addr);
-    return call_sub_3007692(collision_addr, otherCollision_addr).r3;
+    call_battle_processCollisionHit((u32)(uintptr_t)collision, (u32)(uintptr_t)otherCollision);
+    return call_sub_3007692((u32)(uintptr_t)collision, (u32)(uintptr_t)otherCollision).r3;
 }
 
 /* object_checkCollisionFlagsAndLinkPair(r0 = collision data, r1 = other collision data) -> r3 */
 Next object_checkCollisionFlagsAndLinkPair(void) {
-    R3 = check_collision_and_link_pair(R0, R1);
+    R3 = check_collision_and_link_pair(G(CollisionData, R0), G(CollisionData, R1));
     RETURN_TO_CALLER();
 }
 
@@ -2404,9 +2417,7 @@ static inline call__object_getPanelDataOffset_result_applyHeatOnGrassDamage_3007
 /* Heat hitting grass deals its self-damage to the attacker; any other hit deals none.
  * collision: the object's collision data (panel X/Y), attack: the attack's collision data
  * (primary element, self-damage). */
-static u32 heat_on_grass_self_damage(u32 collision_addr, u32 attack_addr) {
-    CollisionData *collision = G(CollisionData, collision_addr);
-    CollisionData *attack = G(CollisionData, attack_addr);
+static u32 heat_on_grass_self_damage(CollisionData *collision, CollisionData *attack) {
     u32 panel_x = collision->PanelX;
     u32 panel_y = collision->PanelY;
     u32 panel_data = call__object_getPanelDataOffset_applyHeatOnGrassDamage_300766c(panel_x, panel_y).r0;
@@ -2423,7 +2434,7 @@ static u32 heat_on_grass_self_damage(u32 collision_addr, u32 attack_addr) {
 /* applyHeatOnGrassDamage_300766c(r0 = collision, r1 = attack) -> r0
  * r3 is left as the panel lookup call leaves it. */
 Next applyHeatOnGrassDamage_300766c(void) {
-    R0 = heat_on_grass_self_damage(R0, R1);
+    R0 = heat_on_grass_self_damage(G(CollisionData, R0), G(CollisionData, R1));
     RETURN_TO_CALLER();
 }
 
@@ -2454,9 +2465,7 @@ static TimeStopProbe call_battle_isTimeStop_probe(void) { /* register form: call
 /* Heat-on-grass collision between two collision records (self = r0, other = r1).
  * Collisions are skipped while time is stopped unless the bit masks below allow them.
  * Returns r3 as the original leaves it. */
-static u32 collide_heat_on_grass(u32 self_addr, u32 other_addr) {
-    CollisionData *self = G(CollisionData, self_addr);
-    CollisionData *other = G(CollisionData, other_addr);
+static u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
     TimeStopProbe timeStop = call_battle_isTimeStop_probe();
     u32 selfObjectFlags = self->ObjectFlags1;
 
@@ -2488,19 +2497,19 @@ static u32 collide_heat_on_grass(u32 self_addr, u32 other_addr) {
     /* Add the self-damage into the slot picked by other's primary element (2 bytes per entry). */
     u32 elementSlot = (u32)other->PrimaryElement * 2
                     + oCollisionData_PrimaryElementDamages;
-    ST16(self_addr + elementSlot,
-         LD16(self_addr + elementSlot) + other->SelfDamage);
+    ST16((u32)(uintptr_t)self + elementSlot,
+         LD16((u32)(uintptr_t)self + elementSlot) + other->SelfDamage);
 
     /* Apply the grass heat damage and add it to the primary-element damage slot. */
     call_applyHeatOnGrassDamage_300766c_result heat =
-        call_applyHeatOnGrassDamage_300766c(self_addr, other_addr);
+        call_applyHeatOnGrassDamage_300766c((u32)(uintptr_t)self, (u32)(uintptr_t)other);
     self->PrimaryElementDamages = self->PrimaryElementDamages + heat.r0;
     return heat.r3;
 }
 
 /* sub_3007692(r0 = self, r1 = other) -> r3 */
 Next sub_3007692(void) {
-    R3 = collide_heat_on_grass(R0, R1);
+    R3 = collide_heat_on_grass(G(CollisionData, R0), G(CollisionData, R1));
     RETURN_TO_CALLER();
 }
 
@@ -2546,14 +2555,13 @@ static PanelRuleRegs convert_panel_to_type2(u32 x, u32 y) {
 /* Applies the element rules to the panel under (x, y) for the given collision data.
  * Nothing happens while the battle is paused, when there is no panel, or when the
  * collision already has the 0xC000000 type flags set. */
-static PanelRuleRegs object_applyElementPanelRules(u32 x, u32 y, u32 collision_addr) {
-    CollisionData *collision = G(CollisionData, collision_addr);
+static PanelRuleRegs object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision) {
     if (call_battle_isPaused_addr())
-        return (PanelRuleRegs){ x, y, collision_addr };
+        return (PanelRuleRegs){ x, y, (u32)(uintptr_t)collision };
 
     call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708 panel = call__object_getPanelDataOffset_object_applyElementPanelRules_3007708(x, y);
     if (panel.r0 == 0)
-        return (PanelRuleRegs){ 0, panel.r1, collision_addr };
+        return (PanelRuleRegs){ 0, panel.r1, (u32)(uintptr_t)collision };
 
     u32 flags = collision->SelfCollisionTypeFlags;
     if (flags & 0xC000000)
@@ -2592,7 +2600,7 @@ static PanelRuleRegs object_applyElementPanelRules(u32 x, u32 y, u32 collision_a
 Next object_applyElementPanelRules_3007708(void) {
     /* The original pops r7 on every return, so save its entry value and restore it. */
     u32 savedR7 = R7;
-    PanelRuleRegs out = object_applyElementPanelRules(R0, R1, R2);
+    PanelRuleRegs out = object_applyElementPanelRules(R0, R1, G(CollisionData, R2));
     R0 = out.r0;
     R1 = out.r1;
     R2 = out.r2;
@@ -2683,12 +2691,11 @@ static void guest_setBlockTableRegs(u32 table_word0, u32 table_word1) {
 
 /* Region bit 7 clear: walk this region's panel offset list. Each entry is a signed
  * (dx, dy) byte pair, ended by 0x7F. dx is scaled by the flip direction. */
-static CompareOperands update_offset_list_panels(u32 object_addr, u32 entry_r8) {
-    CollisionData *object = G(CollisionData, object_addr);
+static CompareOperands update_offset_list_panels(CollisionData *object, u32 entry_r8) {
     CompareOperands last;
     u32 region = object->Region;
     u32 list = PanelOffsetListsPointerTable[region];
-    u32 data = object_addr;
+    u32 data = (u32)(uintptr_t)object;
     u32 flip = guest_getFlipDirection(G(CollisionData, data)->Alliance,
                                       G(CollisionData, data)->Flip,
                                       entry_r8);
@@ -2764,7 +2771,7 @@ static CollisionUpdateExit update_collision_panels(u32 object_addr, u32 entry_r4
     if (region & 0x80)
         last = update_fixed_block_panels(object_addr, entry_r4, entry_r8);
     else
-        last = update_offset_list_panels(object_addr, entry_r8);
+        last = update_offset_list_panels(G(CollisionData, object_addr), entry_r8);
 
     out.object = object_addr;
     out.r4 = entry_r4;
@@ -2788,8 +2795,7 @@ Next object_updateCollisionPanels_300777C(void) {
 /* Set the collision bit of one panel in the panel collision table.
  * The table has one u32 per cell, indexed by panelIndex + column * 8.
  * Returns the collision index bit that was ORed in (the original leaves it in r2). */
-static u32 set_panel_collision_bit(u32 panelIndex, u32 column, u32 collisionData_addr) {
-    CollisionData *collisionData = G(CollisionData, collisionData_addr);
+static u32 set_panel_collision_bit(u32 panelIndex, u32 column, CollisionData *collisionData) {
     u32 cellIndex = panelIndex + (column << 3);
     u32 cellAddr = A_unk_2034F60 + (cellIndex << 2);
     u32 cellBits = LD32(cellAddr);
@@ -2800,7 +2806,7 @@ static u32 set_panel_collision_bit(u32 panelIndex, u32 column, u32 collisionData
 
 /* object_setPanelCollisionBit(r0 = panel index, r1 = column, r2 = collision data) -> r2 */
 Next object_setPanelCollisionBit(void) {
-    R2 = set_panel_collision_bit(R0, R1, R2);
+    R2 = set_panel_collision_bit(R0, R1, G(CollisionData, R2));
     RETURN_TO_CALLER();
 }
 
@@ -2817,8 +2823,7 @@ typedef struct {
 
 /* Clear the collision index bit for the given table cell and report the old state.
  * The flags come from (oldWord & bitMask), i.e. whether the bit was set before. */
-static CollisionBitClear test_and_clear_collision_index_bit(u32 column, u32 row, u32 collisionData_addr) {
-    CollisionData *collisionData = G(CollisionData, collisionData_addr);
+static CollisionBitClear test_and_clear_collision_index_bit(u32 column, u32 row, CollisionData *collisionData) {
     CollisionBitClear result;
     u32 wordAddr = A_unk_2034F60 + ((column + (row << 3)) << 2);
     u32 oldWord = LD32(wordAddr);
@@ -2836,7 +2841,7 @@ static CollisionBitClear test_and_clear_collision_index_bit(u32 column, u32 row,
 
 /* object_testAndClearCollisionIndexBit(r0 = column, r1 = row, r2 = collision data) -> r0..r3, nz */
 Next object_testAndClearCollisionIndexBit(void) {
-    CollisionBitClear r = test_and_clear_collision_index_bit(R0, R1, R2);
+    CollisionBitClear r = test_and_clear_collision_index_bit(R0, R1, G(CollisionData, R2));
     R0 = r.oldWord;
     R1 = r.newWord;
     R2 = r.bitMask;
@@ -2895,60 +2900,66 @@ Next object_updateAllPanelParameters(void) {
  * can set them with SET_FLAGS_ADD. On the in-range path the last flag-setting
  * instruction is the final ADDS, which is the same operation.
  */
+enum {
+    PANEL_GRID_COLUMNS = 6,   /* valid panelX is 1..6 */
+    PANEL_GRID_ROWS = 3       /* valid panelY is 1..3 */
+};
+
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r3;
-    u32 flagLhs;   /* operands of the flag-setting ADDS */
+    u32 panelData;       /* panel data address, or 0 when off the grid */
+    u32 auxValue;        /* panelY when off the grid, ePanelData base when on it */
+    u32 checkedIndex;    /* the zero-based index that was last range-checked */
+    u32 flagLhs;         /* operands of the flag-setting ADDS */
     u32 flagRhs;
 } PanelDataLookup;
 
 static PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
     PanelDataLookup out;
-    u32 xIndex = panelX - 1;   /* r3 after sub r3, r0, #1 */
-    u32 yIndex = panelY - 1;   /* r3 after sub r3, r1, #1 */
+    u32 columnIndex = panelX - 1;
+    u32 rowIndex = panelY - 1;
 
-    /* Panel x must be in [1,6]: xIndex < 6 */
-    if (xIndex >= 6) {
-        out.r0 = 0;
-        out.r1 = panelY;       /* unchanged */
-        out.r3 = xIndex;
-        out.flagLhs = xIndex;  /* cmp xIndex, #6 */
-        out.flagRhs = 0u - 6u;
+    /* Panel x must be in [1,6]: columnIndex < PANEL_GRID_COLUMNS */
+    if (columnIndex >= PANEL_GRID_COLUMNS) {
+        out.panelData = 0;
+        out.auxValue = panelY;               /* unchanged */
+        out.checkedIndex = columnIndex;
+        out.flagLhs = columnIndex;           /* compare against the column limit */
+        out.flagRhs = 0u - PANEL_GRID_COLUMNS;
         return out;
     }
 
-    /* Panel y must be in [1,3]: yIndex < 3 */
-    if (yIndex >= 3) {
-        out.r0 = 0;
-        out.r1 = panelY;       /* unchanged */
-        out.r3 = yIndex;
-        out.flagLhs = yIndex;  /* cmp yIndex, #3 */
-        out.flagRhs = 0u - 3u;
+    /* Panel y must be in [1,3]: rowIndex < PANEL_GRID_ROWS */
+    if (rowIndex >= PANEL_GRID_ROWS) {
+        out.panelData = 0;
+        out.auxValue = panelY;               /* unchanged */
+        out.checkedIndex = rowIndex;
+        out.flagLhs = rowIndex;              /* compare against the row limit */
+        out.flagRhs = 0u - PANEL_GRID_ROWS;
         return out;
     }
 
     /* (panelY * 8 + panelX) * 32, then add the ePanelData base */
     u32 offset = ((panelY << 3) + panelX) << 5;
 
-    out.r0 = offset + A_ePanelData;
-    out.r1 = A_ePanelData;     /* the original reloads r1 with the base */
-    out.r3 = yIndex;
-    out.flagLhs = offset;      /* add r0, r0, r1 */
+    out.panelData = offset + A_ePanelData;
+    out.auxValue = A_ePanelData;             /* the base is reloaded here */
+    out.checkedIndex = rowIndex;
+    out.flagLhs = offset;                    /* the final add */
     out.flagRhs = A_ePanelData;
     return out;
 }
 
-/* _object_getPanelDataOffset(r0 = panelX, r1 = panelY) -> r0 = panel data address or 0,
- * r1 and r3 as the original leaves them; sets N, Z, C, V. */
+/* _object_getPanelDataOffset(panelX, panelY) -> panel data address or 0;
+ * the second result and the checked index are left as the original leaves them;
+ * sets N, Z, C, V. */
 Next _object_getPanelDataOffset(void) {
     PanelDataLookup lookup = lookup_panel_data(R0, R1);
-    R0 = lookup.r0;
-    R1 = lookup.r1;
-    R3 = lookup.r3;
+    R0 = lookup.panelData;
+    R1 = lookup.auxValue;
+    R3 = lookup.checkedIndex;
     SET_FLAGS_ADD(lookup.flagLhs, lookup.flagRhs);
-    /* Z and N come from the result (the MOVS of 0 on the failure paths, the
-     * final ADDS on success). SET_FLAGS_NZ leaves C and V as set above. */
+    /* Z and N come from the result (zero on the failure paths, the final add on
+     * success). SET_FLAGS_NZ leaves C and V as set above. */
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

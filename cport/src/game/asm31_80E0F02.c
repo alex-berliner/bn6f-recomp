@@ -3073,9 +3073,9 @@ Next battle_spawnPanelObjectAndLink_80E1B1E(void) {
 /* Move the battle object to state 8, doing nothing if there is no object.
  * The word store starting at the current-state field also sets the three bytes after it to 0. */
 void set_object_field8_if_valid(BattleObject *object) {
-    if ((u32)(uintptr_t)object == 0)
+    if (object == 0)
         return;
-    ST32((u32)(uintptr_t)object + oBattleObject_CurState, CUR_STATE_DESTROY);
+    ST32((uintptr_t)object + oBattleObject_CurState, CUR_STATE_DESTROY);
 }
 
 /* battleObject_setStateIfNonNull_80E1B3C(r0 = object) -> (none); clobbers nz and r1 */
@@ -10394,7 +10394,7 @@ Next spawnIllusionObject_80E33FA(void) {
  * (used by the AI as a general-purpose memory cell). Slot 3 sits at offset 0xC,
  * which is the field oAIState_Unk_0c in the AI state layout. */
 void battle_object_set_extra_var_c(BattleObject *object, u32 value) {
-    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars + oAIState_Unk_0c, value);
+    ST32((uintptr_t)object + oBattleObject_ExtraVars + oAIState_Unk_0c, value);
 }
 
 /* battle_objectSetExtraVar3_80E341E(r0 = object, r1 = value) -> void */
@@ -50537,7 +50537,7 @@ static void handle_move_direction_timer_and_start_new_attack(
     /* Start the movement window on the first frame. */
     if (attackVars->AttackElement == 0) {
         attackVars->StepTimer = attackVars->ChargeCycles;
-        attackVars->AttackElement = 4;
+        attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     }
 
     s32 timer = attackVars->StepTimer - 1;
@@ -51101,7 +51101,7 @@ static inline call_object_setAnimation_result_aiAttackVars_updateIllusionSpawnSt
 
 /* Leave an illusion at the current position and move two panels ahead. */
 static void update_illusion_spawn_state(BattleObject *object, AIAttackVars *attackVars) {
-    ST16(attackVars + oAIAttackVars_HitElement, 4);
+    ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
     if (!attackVars->AttackBoost2)
         return;
 
@@ -51131,7 +51131,7 @@ static void update_illusion_spawn_state(BattleObject *object, AIAttackVars *atta
         /* No destination available. Switch to the fallback animation. */
         ST32((uintptr_t)attackVars + oAIAttackVars_AiAttackParam, 0);
         call_object_setAnimation_aiAttackVars_updateIllusionSpawnState_80EB79C(4, (uintptr_t)object);
-        ST16(attackVars + oAIAttackVars_HitElement, 0x0C);
+        ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
         return;
     }
 

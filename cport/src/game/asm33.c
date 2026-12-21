@@ -153,8 +153,7 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
  * EVENT_172A set (with no current PET navi) suppresses it.
  * Map groups 0x80 and up always count as active.
  * Otherwise it depends on EVENT_PET_NAVI_ACTIVE. */
-bool pet_navi_active(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+bool pet_navi_active(Toolkit *toolkit) {
     if (call_GetCurPETNavi_sub_8123360().r0 == 0) {
         if (!call_TestEventFlagFromImmediate(EVENT_172A_GROUP, EVENT_172A_INDEX).z)
             return false;
@@ -171,7 +170,7 @@ bool pet_navi_active(u32 toolkit_addr) {
 /* isPetNaviPresent_8123360(r10 = toolkit) -> r0 (bool).
  * r4 is saved and restored by the original's push/pop, so it is not written here. */
 Next isPetNaviPresent_8123360(void) {
-    R0 = pet_navi_active(R10);
+    R0 = pet_navi_active(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

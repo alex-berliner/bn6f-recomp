@@ -2634,15 +2634,14 @@ Next battle_spawnLinkedType1Obj3(void) {
 /* ── battle_setObjectPhase8_80B8A0A ── */
 /* Reset a battle object's state-action phase to 8 (marks the phase initialized),
  * unless the object pointer is null. */
-void reset_battle_object_phase_sub_80B8A0A(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    if (object_addr != 0)
+void reset_battle_object_phase_sub_80B8A0A(BattleObject *object) {
+    if ((u32)(uintptr_t)object != 0)
         object->CurStateActionPhaseAndPhaseInitialized = 8;
 }
 
 /* battle_setObjectPhase8_80B8A0A(r0 = battle object pointer) -> nothing */
 Next battle_setObjectPhase8_80B8A0A(void) {
-    reset_battle_object_phase_sub_80B8A0A(R0);
+    reset_battle_object_phase_sub_80B8A0A(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 
@@ -17537,7 +17536,7 @@ static u32 extra_var_word_addr(u32 obj, u32 word_index) {
 void select_next_sweep_phase(BattleObject *obj) {
     u32 row = (u32)obj->PanelY - 1;  /* PanelY is 1-based */
     u32 phase_list = A_byte_80BB88C + row * SWEEP_ROW_LENGTH;
-    u32 step = LD32(extra_var_word_addr((u32)(uintptr_t)obj, 0)) + 1;
+    u32 step = LD32(extra_var_word_addr((uintptr_t)obj, 0)) + 1;
     u32 phase = LD8(phase_list + step);
 
     if (phase == SWEEP_LIST_END) {
@@ -17545,8 +17544,8 @@ void select_next_sweep_phase(BattleObject *obj) {
         phase = LD8(phase_list);
     }
 
-    ST32(extra_var_word_addr((u32)(uintptr_t)obj, 1), phase);
-    ST32(extra_var_word_addr((u32)(uintptr_t)obj, 0), step);
+    ST32(extra_var_word_addr((uintptr_t)obj, 1), phase);
+    ST32(extra_var_word_addr((uintptr_t)obj, 0), step);
 }
 
 /* battle_selectNextSweepPhase(battle object in R5) */
@@ -41235,7 +41234,7 @@ static u32 battle_object_update_sub_80C0840(BattleObject *object) {
     u32 entry = LD32(A_off_80C0858 + action);
 
     /* Dispatch the handler for the current action. */
-    u32 obj = run_action_handler(action, entry, (u32)(uintptr_t)object);
+    u32 obj = run_action_handler(action, entry, (uintptr_t)object);
 
     /* Refresh the object's sprite; object_updateSprite hands back the
      * (possibly advanced) current object in r5. */
@@ -42389,7 +42388,7 @@ static inline call_sprite_setColorShader_result_sub_80C0DB0 call_sprite_setColor
 void set_wobble_color_shader(BattleObject *object) {
     u32 timer = object->WobbleOrEffectTimer;
     u32 shader_index = timer * 1057u;
-    call_sprite_setColorShader_sub_80C0DB0(shader_index, (u32)(uintptr_t)object);
+    call_sprite_setColorShader_sub_80C0DB0(shader_index, (uintptr_t)object);
 }
 
 /* No outputs: r0, r1, r3 and the flags are clobbers. */
@@ -55015,9 +55014,9 @@ Next sub_80C407C(void) {
 /* Mark a battle object's ExtraVars+0x14 flag as set.
  * A null object pointer is ignored. */
 void set_object_extra_flag14(BattleObject *object) {
-    if ((u32)(uintptr_t)object == 0)
+    if (object == 0)
         return;
-    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 0x14, 1);
+    ST32((uintptr_t)object + oBattleObject_ExtraVars + 0x14, 1);
 }
 
 /* battle_SetObjectExtraFlag14_80C4086(r0 = object) */
@@ -55474,9 +55473,8 @@ Next object_spawnType55Linked(void) {
 /* ── battle_setActionPhase8 ── */
 /* Sets the battle object's action phase to 8 (phase not yet initialized) when the pointer is non-null.
  * Returns 8 if the phase was set, else the passed-in value unchanged. */
-u32 set_action_phase_8(u32 battle_object_addr, u32 passed_value) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    if (battle_object_addr == 0)
+u32 set_action_phase_8(BattleObject *battle_object, u32 passed_value) {
+    if ((u32)(uintptr_t)battle_object == 0)
         return passed_value;
     battle_object->CurStateActionPhaseAndPhaseInitialized = 8;
     return 8;
@@ -55485,7 +55483,7 @@ u32 set_action_phase_8(u32 battle_object_addr, u32 passed_value) {
 /* battle_setActionPhase8: 080C4204-080C420C, bn6f asm31.s:28169
  * inputs: r0 lr; outputs: r1; clobbers: nz; preserved: - */
 Next battle_setActionPhase8(void) {
-    R1 = set_action_phase_8(R0, R1);
+    R1 = set_action_phase_8(G(BattleObject, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -56227,7 +56225,7 @@ Next sub_80C451A(void) {
 /* Store the extra-vars word of a battle object.
  * r0 = battle object address, r1 = value to write into ExtraVars. */
 void battle_setExtraVars_impl(BattleObject *object, u32 extraVars) {
-    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, extraVars);
+    ST32((uintptr_t)object + oBattleObject_ExtraVars, extraVars);
 }
 
 Next battle_setExtraVars(void) {
@@ -56834,14 +56832,13 @@ Next object_setFlag(void) {
 
 /* ── battle_setObjectExtraFlagC_80C46C6 ── */
 /* Mark a battle object's 13th extra var as 1 (likely a "has acted"/reset flag). */
-void set_object_extra_flag(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    ST32(object_addr + oBattleObject_ExtraVars + 0xC, 1);
+void set_object_extra_flag(BattleObject *object) {
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 0xC, 1);
 }
 
 /* battle_setObjectExtraFlagC_80C46C6(r0 = battle object) */
 Next battle_setObjectExtraFlagC_80C46C6(void) {
-    set_object_extra_flag(R0);
+    set_object_extra_flag(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 

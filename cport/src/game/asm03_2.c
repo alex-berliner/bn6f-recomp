@@ -11846,7 +11846,7 @@ Next sub_804CC7E(void) {
 /* ── beastSp_spawnIndexDispatcher_804CC8E ── */
 /* the handlers of off_804CCA4 (typed functions, called directly) */
 void battle_dispatchBeastOutUpdateOrAnim(void);
-void set_cycle_frame_index(u32 toolkit_addr);
+void set_cycle_frame_index(Toolkit *toolkit_addr);
 /* Selectors of off_804CCA4 (an index; the ROM words, in order: 0x0804ccbd, 0x0804ccbd, 0x0804ccbd, 0x0804ccbd, 0x0804ccc1, 0x0804ccc1). */
 enum {
     RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC = 0,
@@ -11870,7 +11870,7 @@ static void beast_spawn_dispatch(AIState *beast) {
         break;
     case RUN_T4_SET_CYCLE_FRAME_INDEX:
     case RUN_T4_SET_CYCLE_FRAME_INDEX_AT_5:
-        set_cycle_frame_index(A_eToolkit);
+        set_cycle_frame_index(G(Toolkit, A_eToolkit));
         break;
     default:   /* out of domain: index 6 or more would jump through the code that follows the table (ROM word 0xbdf0b5f0) */
         break;
@@ -11903,8 +11903,7 @@ Next battle_dispatchBeastOutUpdateOrAnim_804CCBC(void) {
 /* Set the cycling animation state for the current battle effect:
  * look up a frame index from the low 4 bits of the global frame counter
  * and write it, plus the fixed sub-counter 0x10, into the state struct. */
-void set_cycle_frame_index(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void set_cycle_frame_index(Toolkit *toolkit) {
     u32 frame_counter = LD16(toolkit->CurFramePtr);
     u32 state = toolkit->Unk2009740_Ptr;
 
@@ -11915,7 +11914,7 @@ void set_cycle_frame_index(u32 toolkit_addr) {
 
 /* t4_setCycleFrameIndex(r10 = toolkit) -> no outputs */
 Next t4_setCycleFrameIndex(void) {
-    set_cycle_frame_index(R10);
+    set_cycle_frame_index(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
