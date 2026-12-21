@@ -7729,11 +7729,11 @@ Next verifyEwramWorkAreaChecksum_803F8C4(void) {
 /* Returns 1 as soon as a byte differs, or 0 if every byte matches. */
 u32 info_text_timestamp_mismatch(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 block = (u32)(uintptr_t)toolkit->S2001c04_Ptr + INFO_TEXT_TIMESTAMP_OFFSET;
+    u32 block = (uintptr_t)toolkit->S2001c04_Ptr + INFO_TEXT_TIMESTAMP_OFFSET;
     u32 expected = A_EXE6_InfoText_timestamp;
 
     for (s32 i = INFO_TEXT_TIMESTAMP_LAST_INDEX; i >= 0; i--) {
-        if (LD8(block + (u32)i) != LD8(expected + (u32)i))
+        if (LD8(block + i) != LD8(expected + i))
             return 1;
     }
     return 0;

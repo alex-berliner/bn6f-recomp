@@ -420,11 +420,11 @@ static inline call_object_spawnLinkedType41Helper_result call_object_spawnLinked
  * extra vars, then switch the AI to script 4 at sub-state 0. */
 static void init_type41_state(u32 helperArg, AIData *aiData, BattleObject *object, AIState *aiState) {
     u32 variant = aiData->Version_16 & 1;
-    u32 linkedHelper = call_object_spawnLinkedType41Helper(helperArg, variant, (u32)(uintptr_t)object).r0;
+    u32 linkedHelper = call_object_spawnLinkedType41Helper(helperArg, variant, (uintptr_t)object).r0;
 
-    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, linkedHelper);
+    ST32((uintptr_t)object + oBattleObject_ExtraVars, linkedHelper);
     aiState->ScriptId = AI_SCRIPT_WAIT;
-    ST16((u32)(uintptr_t)aiState + oAIState_SubState, 0);
+    ST16((uintptr_t)aiState + oAIState_SubState, 0);
 }
 
 /* object_initType41State(r3 = helper arg, r4 = AI data, r5 = battle object, r6 = AI state)

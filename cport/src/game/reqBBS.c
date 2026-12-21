@@ -273,10 +273,10 @@ static inline void call_reqBBS_813EDE4(u32 r5) {
 static void step_toolkit_fade_counter(void) {
     S2009740 *state = G(S2009740, eToolkit.Unk2009740_Ptr);
     u8 counter = state->Unk_06;
-    if (counter > 0) {
-        u32 next = (u32)counter - 8;
-        state->Unk_06 = (u8)next;
-        state->Unk_04 = (u8)(next >> 4);
+    if (counter != 0) {
+        u32 next = counter - 8;
+        state->Unk_06 = next;
+        state->Unk_04 = next >> 4;
     }
 }
 
@@ -825,18 +825,18 @@ static void reqBBS_draw_frame_reqBBS_draw_813E450(u32 request) {
 
     /* First counter: add 8, then store a copy of the sum shifted down by 4. */
     S2009740 *counterPtr = G(S2009740, eToolkit.Unk2009740_Ptr);
-    u32 advanced = (u32)counterPtr->Unk_06 + 8;
+    u32 advanced = counterPtr->Unk_06 + 8;
     counterPtr->Unk_06 = advanced;
     counterPtr->Unk_04 = advanced >> 4;
 
     /* Second block: subtract 8 from byte +7 and add 8 to byte +6. */
     S200F3A0 *blockPtr = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
-    blockPtr->Unk_07 = (u32)blockPtr->Unk_07 - 8;
-    blockPtr->Unk_06 = (u32)blockPtr->Unk_06 + 8;
+    blockPtr->Unk_07 = blockPtr->Unk_07 - 8;
+    blockPtr->Unk_06 = blockPtr->Unk_06 + 8;
 
     /* Request timer: count down; the script runs only when it reaches zero or below. */
     s32 timeLeft = (s32)LD8(request + 8) - 1;
-    ST8(request + 8, (u8)timeLeft);
+    ST8(request + 8, timeLeft);
     if (timeLeft <= 0) {
         /* Script index is 1 when the halfword at +0x1E is zero, else 0. */
         u32 scriptIdx = (LD16(request + 0x1E) == 0) ? 1 : 0;
@@ -1324,7 +1324,7 @@ static u32 reqBBS_rebuild_request_entries(u32 gui) {
     call_ByteFill_reqBBS_813E834(A_reqBBS_eRequestEntriesIDs, 0x30, 0x2F);
 
     textPtrs = LD32(gui + 0x28);                /* reqBBS_textualPointers */
-    idx = (s32)LD32(LD32(textPtrs + 0x10));     /* number of new requests */
+    idx = LD32(LD32(textPtrs + 0x10));     /* number of new requests */
     ST16(gui + 0x1E, idx);                      /* totalNewRequests */
     idList = LD32(textPtrs + 0x18);
     entry = A_reqBBS_eRequestEntriesIDs;
@@ -1335,7 +1335,7 @@ static u32 reqBBS_rebuild_request_entries(u32 gui) {
         idx--;
         if (idx < 0)
             break;
-        id = LD8(idList + (u32)idx);
+        id = LD8(idList + idx);
         ST8(entry, id);
         if (LD8(gui) == 0)
             call_reqBBS_813ED60(id, gui, entry);
@@ -1346,7 +1346,7 @@ static u32 reqBBS_rebuild_request_entries(u32 gui) {
     flagBase = LD32(LD32(gui + 0x28) + 0xC);
     flagCount = 0;
     if (LD16(gui + 0x1E) != 0) {
-        for (i = 0; (s32)i < 0x30; i++) {
+        for (i = 0; i < 0x30; i++) {
             if (!call_TestEventFlag_reqBBS_813E834(i + flagBase).z)
                 flagCount++;
         }
@@ -1973,15 +1973,15 @@ struct bbs_entry_regs {
 static struct bbs_entry_regs reqbbs_stream_and_queue(u32 entry_r0, u32 entry_r1,
                                                      u32 entry_r2, u32 entry_r3, u32 obj_addr) {
     ReqBBSGui *obj = G(ReqBBSGui, obj_addr);
-    u32 step = (u32)obj->AnimationTimer1;
-    u32 bank = (u32)LD8(SEQ_BANK_TABLE + step);
+    u32 step = obj->AnimationTimer1;
+    u32 bank = LD8(SEQ_BANK_TABLE + step);
     call_QueueEightWordAlignedGFXTransfer_reqBBS_813EDE4(A_unk_201AA04 + (bank << 7), SEQ_VRAM_DEST, SEQ_BANK_SIZE);
 
     /* Re-read after the transfer, as the original does. */
-    u32 tile = (u32)obj->CursorPos * SEQ_OAM_TILE_SCALE + SEQ_OAM_TILE_OFFSET;
+    u32 tile = obj->CursorPos * SEQ_OAM_TILE_SCALE + SEQ_OAM_TILE_OFFSET;
     u32 attr0 = SEQ_OAM_SHAPE | tile;
 
-    u32 next_step = (u32)obj->AnimationTimer1 + 1;
+    u32 next_step = obj->AnimationTimer1 + 1;
     if (LD8(SEQ_BANK_TABLE + next_step) == SEQ_TABLE_END)
         next_step = 1;
     obj->AnimationTimer1 = next_step;
@@ -3607,14 +3607,14 @@ static void reqbbs_813FAB0_body(u32 req) {
 
     /* Byte +6 goes up by 8; byte +4 gets the new +6 value divided by 16. */
     S2009740 *unk2009740 = G(S2009740, eToolkit.Unk2009740_Ptr);
-    u32 new_value6 = (u32)unk2009740->Unk_06 + 8;
+    u32 new_value6 = unk2009740->Unk_06 + 8;
     unk2009740->Unk_06 = new_value6;
     unk2009740->Unk_04 = new_value6 >> 4;
 
     /* Byte +7 goes down by 8 and byte +6 goes up by 8. */
     S200F3A0 *unk200f3a0 = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
-    unk200f3a0->Unk_07 = (u32)unk200f3a0->Unk_07 - 8;
-    unk200f3a0->Unk_06 = (u32)unk200f3a0->Unk_06 + 8;
+    unk200f3a0->Unk_07 = unk200f3a0->Unk_07 - 8;
+    unk200f3a0->Unk_06 = unk200f3a0->Unk_06 + 8;
 
     /* Count down the request's timer at +8. When it reaches zero or
      * goes below, open the chatbox and set the state byte to 0x34. */
@@ -3948,15 +3948,15 @@ static void request_bbs_step(u32 request) {
     /* Drop the toolkit's counter by 8 and store its high nibble alongside it.
      * The counter stays 32-bit so the shift sees the same bits as the original. */
     S2009740 *toolkit_state = G(S2009740, eToolkit.Unk2009740_Ptr);
-    u32 counter = (u32)toolkit_state->Unk_06 - 8;
+    u32 counter = toolkit_state->Unk_06 - 8;
     toolkit_state->Unk_06 = counter;
     toolkit_state->Unk_04 = counter >> 4;
 
     /* Set the sprite's animation frame and nudge its position by 8 units. */
     S200F3A0 *sprite = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
     sprite->Unk_09 = 0x1B;
-    sprite->Unk_07 = (u32)sprite->Unk_07 + 8;
-    sprite->Unk_06 = (u32)sprite->Unk_06 - 8;
+    sprite->Unk_07 = sprite->Unk_07 + 8;
+    sprite->Unk_06 = sprite->Unk_06 - 8;
 
     /* Count the request timer down; keep waiting while it is still positive. */
     s32 timer = (s32)LD8(request + 8) - 1;
@@ -4607,12 +4607,12 @@ static u32 render_request_status(ReqBBSGui *gui) {
         u32 entry = pagePos + row;
         u32 tileY = row * 2 + 3;
 
-        if (request_status_flag_set((u32)(uintptr_t)gui, entry, oReqBBSPointers_FirstStatusFlags))
+        if (request_status_flag_set((uintptr_t)gui, entry, oReqBBSPointers_FirstStatusFlags))
             call_CopyBackgroundTiles_reqBBS_renderRequestStatus(2, tileY, 2, A_byte_8140238, 2, 2);
-        else if (request_status_flag_set((u32)(uintptr_t)gui, entry, oReqBBSPointers_SecondStatusFlags))
+        else if (request_status_flag_set((uintptr_t)gui, entry, oReqBBSPointers_SecondStatusFlags))
             call_CopyBackgroundTiles_reqBBS_renderRequestStatus(2, tileY, 2, A_byte_8140244, 2, 2);
     }
-    return (u32)(uintptr_t)gui;
+    return (uintptr_t)gui;
 }
 
 /* reqBBS_renderRequestStatus(r5 = request board GUI) -> r5 unchanged */

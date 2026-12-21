@@ -14634,14 +14634,14 @@ static inline call_ai_getGridMargins_result_navicust_clampPlacementCursorToGrid_
  * 3 - lowMargin and the high bound is (cellCount - 1) - (3 - highMargin).
  * The low bound is applied first, then the high bound (same order as the original). */
 static u32 clamp_cursor_coord(u32 pos, u32 lowMargin, u32 highMargin, u32 cellCount) {
-    s32 low = (s32)(3u - lowMargin);
-    s32 high = (s32)((cellCount - 1u) - (3u - highMargin));
-    s32 value = (s32)pos;
+    s32 low = 3u - lowMargin;
+    s32 high = (cellCount - 1u) - (3u - highMargin);
+    s32 value = pos;
     if (value < low)
         value = low;
     if (value > high)
         value = high;
-    return (u32)value;
+    return value;
 }
 
 /* Keep the placement cursor (at cursor + 0x28 and cursor + 0x2C) inside the

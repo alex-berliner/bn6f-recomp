@@ -676,8 +676,8 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
  * The tile-ID table is selected by the 0x1D2 index byte and the open state. */
 static void copy_chatbox_background_tiles(Chatbox *chatbox) {
     /* 0x1D2 selects a row of 32 bytes, the open state selects a 4-byte entry */
-    u32 table_offset = ((u32)LD8((u32)(uintptr_t)chatbox + 0x1D2) << 5)
-                     + ((u32)chatbox->OpenState_10 << 2);
+    u32 table_offset = (LD8((uintptr_t)chatbox + 0x1D2) << 5)
+                     + (chatbox->OpenState_10 << 2);
     u32 tile_ids = spritePtrArr8045CEC[table_offset / sizeof(*spritePtrArr8045CEC)];
 
     /* Block rectangle: cursor position and size in 16-pixel units */
@@ -3930,11 +3930,11 @@ static ChatboxJumpRegs chatbox_F0_jump_body(u32 script, Chatbox *chat, Toolkit *
         u32 script_id = chat->Unk_9c;
         if (script_id == CHAT_NO_SCRIPT)
             return (ChatboxJumpRegs){CHAT_PENDING_SCRIPT, r3_in, script + 2, r6_in, r7_in};
-        return run_config(script_id, (u32)(uintptr_t)chat, r6_in, r7_in);
+        return run_config(script_id, (uintptr_t)chat, r6_in, r7_in);
     }
 
     if (type == 0)
-        return dispatch_script_id(script, (u32)(uintptr_t)chat, LD8(script + 2), r2_in, r3_in, r6_in, r7_in);
+        return dispatch_script_id(script, (uintptr_t)chat, LD8(script + 2), r2_in, r3_in, r6_in, r7_in);
 
     /* Other types: choose one of the following entries by a weighted random roll. */
 
@@ -3983,7 +3983,7 @@ static ChatboxJumpRegs chatbox_F0_jump_body(u32 script, Chatbox *chat, Toolkit *
     u32 skip = (type & 0x3F) + 1;   /* bytes after the type byte */
     u32 list = script + skip;
     u32 script_id = LD8(list + entry);
-    return dispatch_script_id(list + skip - 1, (u32)(uintptr_t)chat, script_id, skip, running, slot, entry);
+    return dispatch_script_id(list + skip - 1, (uintptr_t)chat, script_id, skip, running, slot, entry);
 }
 
 /* chatbox_F0_jump: inputs r4 r5 r10, outputs r0 r2 r3 r4 r6 r7 */
@@ -4021,13 +4021,13 @@ static u32 chatbox_apply_text_speed(u32 script, Chatbox *chatbox) {
     u8 text_speed = LD8(script + 2);
     chatbox->TextScriptPrintSpeed = text_speed;
 
-    ST8((u32)(uintptr_t)chatbox + oChatbox_TextSpeedCounter, text_speed + 1);
+    ST8((uintptr_t)chatbox + oChatbox_TextSpeedCounter, text_speed + 1);
     if (text_speed == 0) {
         /* Speed 0 is the instant setting: the counter is forced to 1 */
-        ST8((u32)(uintptr_t)chatbox + oChatbox_TextSpeedCounter, 1);
-        call_chatbox_setflags_3e_chatbox_F1_textspeed(FLAGS_3E_UNK_0040, (u32)(uintptr_t)chatbox);
+        ST8((uintptr_t)chatbox + oChatbox_TextSpeedCounter, 1);
+        call_chatbox_setflags_3e_chatbox_F1_textspeed(FLAGS_3E_UNK_0040, (uintptr_t)chatbox);
     } else {
-        call_chatbox_setflags_3e_chatbox_F1_textspeed(FLAGS_3E_UNK_0800, (u32)(uintptr_t)chatbox);
+        call_chatbox_setflags_3e_chatbox_F1_textspeed(FLAGS_3E_UNK_0800, (uintptr_t)chatbox);
     }
     return script + 3;
 }

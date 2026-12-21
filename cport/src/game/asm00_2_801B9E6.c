@@ -724,8 +724,8 @@ static void remove_battle_object_panel_reserves(ObjectHeader *object) {
         for (u32 x = LAST_PANEL_X; x != 0; x--) {
             u32 panel = call_object_getPanelDataOffset(x, y).r0;
 
-            if (panel != 0 && (u32)(uintptr_t)G(PanelData, panel)->ReserverObjectPtr == (u32)(uintptr_t)object)
-                call_object_removePanelReserve(x, y, (u32)(uintptr_t)object);
+            if (panel != 0 && (uintptr_t)G(PanelData, panel)->ReserverObjectPtr == (uintptr_t)object)
+                call_object_removePanelReserve(x, y, (uintptr_t)object);
         }
     }
 }
@@ -7309,7 +7309,7 @@ static AddStatusResult status_list_add(u32 param0, u32 param1, BattleObject *obj
 
     while (LD8(slot + oStatus_Kind) != STATUS_KIND_FREE) {
         owner = LD32(slot + oStatus_Object);
-        if (owner == (u32)(uintptr_t)object) {       /* the object already has a slot */
+        if (owner == object) {       /* the object already has a slot */
             duplicate = true;
             break;
         }
@@ -7339,7 +7339,7 @@ static AddStatusResult status_list_add(u32 param0, u32 param1, BattleObject *obj
     ST8(slot + oStatus_Param1, param1);
     ST16(slot + oStatus_HP, object->HP);
     ST32(slot + oStatus_Unk10, 0x0B0B0B0B);
-    ST32(slot + oStatus_Object, (u32)(uintptr_t)object);
+    ST32(slot + oStatus_Object, object);
     ST8(slot + oStatus_Unk08, 0);
     ST8(slot + oStatus_Unk09, 0);
 

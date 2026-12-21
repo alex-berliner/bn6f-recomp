@@ -6036,9 +6036,9 @@ static GridCursorMove move_grid_cursor(u32 keys, u32 arg1, u32 wrap_enabled,
                                        u32 base, u32 offset) {
     GridCursorMove out;
     u32 visible_last = (arg1 & ~0x80u) - 1;
-    u32 item_last = (u32)LD16(base + 0x1E + offset) - 1;
-    u32 cursor = (u32)LD16(base + 0x20 + offset);
-    u32 scroll = (u32)LD16(base + 0x24 + offset);
+    u32 item_last = LD16(base + 0x1E + offset) - 1;
+    u32 cursor = LD16(base + 0x20 + offset);
+    u32 scroll = LD16(base + 0x24 + offset);
     u32 old_cursor = cursor;
     u32 old_scroll = scroll;
     u32 store_base = base;
@@ -6051,7 +6051,7 @@ static GridCursorMove move_grid_cursor(u32 keys, u32 arg1, u32 wrap_enabled,
     if (paging && (keys & MENU_KEY_L_submenu_moveGridCursor)) {
         /* L: page up */
         scroll = scroll_back(scroll, MENU_PAGE_STEP);
-    } else if ((keys & MENU_KEY_UP_submenu_moveGridCursor) && (s32)cursor < 1) {
+    } else if ((keys & MENU_KEY_UP_submenu_moveGridCursor) && cursor < 1) {
         /* Up at the top of the window: scroll up by 1, or wrap to the bottom */
         cursor = 0;
         if (wrap_enabled != 0 && scroll == 0) {

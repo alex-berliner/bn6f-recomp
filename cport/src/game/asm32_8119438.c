@@ -7567,14 +7567,14 @@ static SpriteSetupResult sprite_setup_result(u32 r0, u32 r1, bool n, bool z, boo
  * Does nothing if the entry position falls outside the list. */
 static SpriteSetupResult setup_object_sprite_from_entry(u32 sprite) {
     u32 slot = LD8(sprite + 4);
-    s32 position = (s32)(LD16(A_word_20377A4) + slot) - 2;
+    s32 position = (LD16(A_word_20377A4) + slot) - 2;
     if (position < 0)
-        return sprite_setup_result((u32)position, slot, true, false, false, false);
+        return sprite_setup_result(position, slot, true, false, false, false);
 
     u32 entry_count = LD16(A_word_203779E);
     if (position >= (s32)entry_count)
-        return sprite_setup_result((u32)position, entry_count,
-                                   false, (u32)position == entry_count, true, false);
+        return sprite_setup_result(position, entry_count,
+                                   false, position == entry_count, true, false);
 
     u32 entry_id = LD16(A_word_2023FA0 + (u32)position * 4);
     u32 object_index = entry_id - FIRST_OBJECT_ENTRY_ID;
@@ -8317,12 +8317,12 @@ static inline call_sprite_setPalette_result_sprite_setPaletteFromObject call_spr
  * then sets the sprite palette to that object's palette index minus one.
  * sprite_arg is passed through unchanged in r5. */
 static void sprite_set_palette_from_object(u32 battle_obj, u32 sprite_arg) {
-    u32 table_offset = ((u32)LD16(battle_obj + 0x3E) + (u32)LD16(battle_obj + 0x3C)) << 2;
+    u32 table_offset = (LD16(battle_obj + 0x3E) + LD16(battle_obj + 0x3C)) << 2;
     u32 entry_addr = A_word_2023FA0 + table_offset;
-    u32 object_index = (u32)LD16(entry_addr) - 0x90;
+    u32 object_index = LD16(entry_addr) - 0x90;
 
     u32 object = call_battleObject_getByIndex_813B780_sprite_setPaletteFromObject(object_index).r0;
-    u32 palette = (u32)LD8(object + 3) - 1;
+    u32 palette = LD8(object + 3) - 1;
     call_sprite_setPalette_sprite_setPaletteFromObject(palette, sprite_arg);
 }
 

@@ -654,15 +654,15 @@ static u32 begin_flinch(u32 aiContext, u32 object, u32 actor, u32 actorData) {
 static u32 update_flinch(u32 aiContext, u32 object_addr, u32 actor, u32 actorData) {
     BattleObject *object = G(BattleObject, object_addr);
     if (!object->PhaseInitialized)
-        object = G(BattleObject, begin_flinch(aiContext, (u32)(uintptr_t)object, actor, actorData));
+        object = G(BattleObject, begin_flinch(aiContext, (uintptr_t)object, actor, actorData));
 
     /* Count the initialization frame and finish when the timer underflows. */
     u32 timer = object->Timer;
     object->Timer = timer - 1;
 
     if (timer == 0) {
-        call_object_clearFlag_battleObject_actionFlinch_80174FE(FLINCH_FLAGS, (u32)(uintptr_t)object);
-        call_ClearAIData_Unk_44_Flag_battleObject_actionFlinch_80174FE(0x1000043F, (u32)(uintptr_t)object);
+        call_object_clearFlag_battleObject_actionFlinch_80174FE(FLINCH_FLAGS, (uintptr_t)object);
+        call_ClearAIData_Unk_44_Flag_battleObject_actionFlinch_80174FE(0x1000043F, (uintptr_t)object);
         object->CurAnim = 0;
         object->CurAction = CUR_ACTION_DELAY_WAIT;
         object->CurPhaseAndPhaseInitialized = 0;
@@ -2521,8 +2521,8 @@ static IndexedBytePair get_indexed_signed_byte_pair(u32 r0, u32 r1, u32 index, u
     u32 addr = index + index + lookup.r0;
 
     IndexedBytePair out;
-    out.r0 = (u32)(s32)LDS8(addr);
-    out.r1 = (u32)(s32)LDS8(addr + 1);
+    out.r0 = LDS8(addr);
+    out.r1 = LDS8(addr + 1);
     out.r3 = lookup.r3;
     out.r4 = saved_r4;
     return out;
@@ -3987,8 +3987,8 @@ static inline call_object_clearFlag2_result_battle_clearObjectStatusFlagsAndTime
  * (the original leaves it in r3). */
 static u32 clear_object_status_and_timers(BattleObject *object) {
     /* Clear the status-effect flag bitfields. */
-    call_object_clearFlag_battle_clearObjectStatusFlagsAndTimers_801A264(0x8001E800, (u32)(uintptr_t)object);
-    call_object_clearFlag2_battle_clearObjectStatusFlagsAndTimers_801A264(0x300E8, (u32)(uintptr_t)object);
+    call_object_clearFlag_battle_clearObjectStatusFlagsAndTimers_801A264(0x8001E800, (uintptr_t)object);
+    call_object_clearFlag2_battle_clearObjectStatusFlagsAndTimers_801A264(0x300E8, (uintptr_t)object);
 
     /* Zero every status and hit timer in the object's collision data. */
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
@@ -3999,7 +3999,7 @@ static u32 clear_object_status_and_timers(BattleObject *object) {
     collision->HitInvulTimer = 0;
     collision->HitStunTimer = 0;
 
-    return (u32)(uintptr_t)collision;
+    return (uintptr_t)collision;
 }
 
 /* battle_clearObjectStatusFlagsAndTimers_801A264(r5 = object) -> r0 = 0, r3 = collision data ptr, flags from r0 = 0 */
@@ -4071,11 +4071,11 @@ static inline call_object_clearFlag2_result_battleObject_clearHitFlags_801A29A c
 /* Clears the object's hit flags and zeroes its hit invulnerability timer.
  * Returns the collision data pointer, which the original leaves in r3. */
 static u32 clear_hit_flags(BattleObject *object) {
-    call_object_clearFlag_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, (u32)(uintptr_t)object);
-    call_object_clearFlag2_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, (u32)(uintptr_t)object);
+    call_object_clearFlag_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, (uintptr_t)object);
+    call_object_clearFlag2_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, (uintptr_t)object);
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     collision->HitInvulTimer = 0;
-    return (u32)(uintptr_t)collision;
+    return (uintptr_t)collision;
 }
 
 /* battleObject_clearHitFlags_801A29A: inputs r5 (object), outputs r0 = 0, r3 = collision data ptr.
@@ -5334,7 +5334,7 @@ typedef struct {
 static AllianceStatHitResult increment_alliance_stat_on_collision_hit(BattleObject *battleObject, u32 entryR6) {
     CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
     call_battle_checkHPDigit4State_801A6E8_result check =
-        call_battle_checkHPDigit4State_801A6E8((u32)(uintptr_t)collisionData, (u32)(uintptr_t)battleObject);
+        call_battle_checkHPDigit4State_801A6E8((uintptr_t)collisionData, (uintptr_t)battleObject);
 
     /* Early exit: r6 is unchanged, r7 comes from the collision check. */
     AllianceStatHitResult result = { entryR6, check.r7 };
@@ -5342,14 +5342,14 @@ static AllianceStatHitResult increment_alliance_stat_on_collision_hit(BattleObje
         return result;
 
     u32 currentStat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(
-        NAVI_STAT_ALLIANCE_INDEX, (u32)(uintptr_t)battleObject).r0;
+        NAVI_STAT_ALLIANCE_INDEX, (uintptr_t)battleObject).r0;
     u32 newStat = currentStat + 1u;
     if ((s32)newStat > NAVI_STAT_ALLIANCE_MAX)
         newStat = NAVI_STAT_ALLIANCE_MAX;
 
     call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4 set =
         call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(
-            NAVI_STAT_ALLIANCE_INDEX, newStat, (u32)(uintptr_t)battleObject);
+            NAVI_STAT_ALLIANCE_INDEX, newStat, (uintptr_t)battleObject);
     result.r6 = set.r6;
     result.r7 = set.r7;
     return result;
@@ -5502,17 +5502,17 @@ static inline void call_battle_applyPanelEventF6Status_battle_buffTwoStatsPlus2O
 
 /* Raise one navi stat by BUFF_AMOUNT, capped at NAVI_STAT_MAX. */
 static void raise_navi_stat_capped(u32 statIndex, u32 battleObject) {
-    s32 raised = (s32)(call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_buffTwoStatsPlus2OnEventF6_801A720(statIndex, battleObject).r0 + BUFF_AMOUNT);
+    s32 raised = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_buffTwoStatsPlus2OnEventF6_801A720(statIndex, battleObject).r0 + BUFF_AMOUNT;
     if (raised > NAVI_STAT_MAX)
         raised = NAVI_STAT_MAX;
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject(statIndex, (u32)raised, battleObject);
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject(statIndex, raised, battleObject);
 }
 
 /* If the object's panel event is F6, raise both navi stats and apply the F6 panel status. */
 void battle_buffTwoStatsPlus2OnEventF6(u32 battleObject_addr) {
     BattleObject *battleObject = G(BattleObject, battleObject_addr);
     CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
-    if (LD8((u32)(uintptr_t)collisionData + COLLISION_EVENT_TYPE_OFFSET) != PANEL_EVENT_F6)
+    if (LD8((uintptr_t)collisionData + COLLISION_EVENT_TYPE_OFFSET) != PANEL_EVENT_F6)
         return;
     raise_navi_stat_capped(NAVI_STAT_A, battleObject_addr);
     raise_navi_stat_capped(NAVI_STAT_B, battleObject_addr);
@@ -5543,15 +5543,15 @@ static inline void call_battle_applyPanelEventF6Status(u32 r5) {
 void aim_two_columns_ahead_on_special_panel(u32 battle_object_addr, u32 front_column) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     CollisionData *collision = G(CollisionData, battle_object->CollisionDataPtr);
-    u8 panel_type = LD8((u32)(uintptr_t)collision + COLLISION_PANEL_TYPE_OFFSET);
+    u8 panel_type = LD8((uintptr_t)collision + COLLISION_PANEL_TYPE_OFFSET);
     if (panel_type != PANEL_TYPE_F6)
         return;
 
     AIData *ai = G(AIData, battle_object->AIDataPtr);
-    s32 chain = (s32)(front_column + 2);
+    s32 chain = front_column + 2;
     if (chain > COUNTER_HIT_CHAIN_MAX)
         chain = COUNTER_HIT_CHAIN_MAX;
-    ai->CounterHitChain = (u8)chain;
+    ai->CounterHitChain = chain;
 
     call_battle_applyPanelEventF6Status(battle_object_addr);
 }

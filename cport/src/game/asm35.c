@@ -567,16 +567,16 @@ static ScrollStepResult scroll_step_for(u32 r1, u32 r2_in) {
     s32 delta = (s32)cur - (s32)dst;
     u32 abs_delta;
     if (delta < 0)
-        abs_delta = (u32)(-delta);
+        abs_delta = -delta;
     else
-        abs_delta = (u32)delta;
+        abs_delta = delta;
     res.abs_delta = abs_delta;
 
     if (abs_delta == SCROLL_DELTA_MAX) {
         res.step = SCROLL_STEP_MAX;
     } else if (cur == dst) {
         res.step = SCROLL_STEP_NONE;
-    } else if ((s32)cur > (s32)dst) {
+    } else if (cur > dst) {
         res.step = SCROLL_STEP_ABOVE;
     } else {
         res.step = SCROLL_STEP_BELOW;

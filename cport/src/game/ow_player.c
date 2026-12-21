@@ -199,7 +199,7 @@ static void apply_navi_scaling(u32 playerAddr, u32 *spritePtr, u32 *scratchValue
 
 /* A navi color shader (internet maps only) takes priority over the map's tint trigger. */
 static void apply_player_color_shader(OWPlayerObject *player, bool onInternet, u32 *spritePtr, u32 *scratchValue) {
-    u32 playerAddr = (u32)(uintptr_t)player;
+    u32 playerAddr = (uintptr_t)player;
     u32 shader = 0;
     call_checkCoordinateTrigger_8031a7a_result trigger;
 
@@ -212,7 +212,7 @@ static void apply_player_color_shader(OWPlayerObject *player, bool onInternet, u
     }
 
     call_sprite_zeroColorShader(playerAddr);
-    trigger = call_checkCoordinateTrigger_8031a7a((u32)(uintptr_t)&player->Coords);
+    trigger = call_checkCoordinateTrigger_8031a7a((uintptr_t)&player->Coords);
     *spritePtr = trigger.triggerObject;
     *scratchValue = trigger.triggerScratch;
     if (trigger.triggerValue == OW_TINT_TRIGGER)
@@ -223,7 +223,7 @@ static void apply_player_color_shader(OWPlayerObject *player, bool onInternet, u
  * Returns the game state pointer, which the original leaves behind for its caller.
  * spritePtr and scratchValue return the values the callees leave in their registers. */
 static GameState *update_ow_player(OWPlayerObject *player, u32 *spritePtr, u32 *scratchValue) {
-    u32 playerAddr = (u32)(uintptr_t)player;
+    u32 playerAddr = (uintptr_t)player;
     u32 stateOffset, animation;
     GameState *state;
     bool onInternet;
@@ -1510,11 +1510,11 @@ Next owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4(void) {
  * then loads that state's entry: a facing/animation byte at +0 and two words at +4 and +8. */
 static void ow_player_set_facing_and_state(OWPlayerObject *player) {
     /* Offsets 0x64, 0x66 and 0x5C have no named field in bn6f, so each address is bound to a local. */
-    u32 direction_counter_addr = (u32)(uintptr_t)player + 0x64;
+    u32 direction_counter_addr = (uintptr_t)player + 0x64;
     u16 state = LD16(direction_counter_addr);
     if (state <= 3)
         state += 4;
-    u32 remapped_state_addr = (u32)(uintptr_t)player + 0x66;
+    u32 remapped_state_addr = (uintptr_t)player + 0x66;
     ST16(remapped_state_addr, state);
 
     /* The table pointer is stored at off_809D9DC. */
@@ -1536,7 +1536,7 @@ static void ow_player_set_facing_and_state(OWPlayerObject *player) {
     player->ActionSubState = 4;
 
     /* Flag set after the state change. */
-    u32 flag_addr = (u32)(uintptr_t)player + 0x5C;
+    u32 flag_addr = (uintptr_t)player + 0x5C;
     ST8(flag_addr, 1);
 }
 
@@ -1921,7 +1921,7 @@ static void call_809DBC4(u32 r0, u32 r1) {
  *  - always clear Unk_34, Unk_48 and Unk_50 on the player object. */
 static void ow_player_input_tick(OWPlayerObject *player_r5, Toolkit *toolkit_r10) {
     /* Prime Unk_34 with the base animation data. */
-    call_809DBC4(A_byte_809DBF4, (u32)(uintptr_t)player_r5 + oOWPlayerObject_Unk_34);
+    call_809DBC4(A_byte_809DBF4, (uintptr_t)player_r5 + oOWPlayerObject_Unk_34);
 
     /* Skip arrows check when the slip-run event is active. */
     bool slip = event_flag_set_u16(0x17, 0x3D); /* EVENT_IN_SLIPRUN_STATE */
@@ -1932,14 +1932,14 @@ static void ow_player_input_tick(OWPlayerObject *player_r5, Toolkit *toolkit_r10
     if (slip || arrows_held) {
         u32 facing = player_r5->FacingDirection;
         u32 ptr = LD32(A_off_809DCEC + facing * 4);
-        call_809DBC4(ptr, (u32)(uintptr_t)player_r5 + oOWPlayerObject_Unk_50);
+        call_809DBC4(ptr, (uintptr_t)player_r5 + oOWPlayerObject_Unk_50);
     }
 
     GameState *gamestate_ptr = G(GameState, toolkit_r10->GameStatePtr);
     if (gamestate_ptr->CoordInteractionTriggered != 0) {
         u32 facing = player_r5->FacingDirection;
         u32 ptr = LD32(A_off_809DC0C + facing * 4);
-        call_809DBC4(ptr, (u32)(uintptr_t)player_r5 + oOWPlayerObject_Unk_48);
+        call_809DBC4(ptr, (uintptr_t)player_r5 + oOWPlayerObject_Unk_48);
     }
 
     /* Always clear the three animation slots on the player object. */

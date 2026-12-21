@@ -674,13 +674,13 @@ static CameraOffsets camera_update_derived_offsets(Camera *camera) {
 
     /* ScrollX = -((neg_x + neg_y) >> 16), arithmetic shift. */
     u32 sum = neg_next_x + neg_next_y;
-    u32 scroll_x = 0 - (u32)((s32)sum >> 16);
+    u32 scroll_x = 0 - ((s32)sum >> 16);
     camera->ScrollX = scroll_x;
 
     /* CameraYInt = -((half of (neg_y - neg_x) + nextZ) >> 16). */
-    u32 half_diff = (u32)((s32)(neg_next_y - neg_next_x) >> 1);
+    u32 half_diff = (s32)(neg_next_y - neg_next_x) >> 1;
     u32 next_z = camera->nextZ_44;
-    u32 y_int = (u32)((s32)(half_diff + next_z) >> 16);
+    u32 y_int = (s32)(half_diff + next_z) >> 16;
     u32 camera_y = 0 - y_int;
     camera->CameraYInt = camera_y;
 
@@ -1852,7 +1852,7 @@ static NpcListResult load_npc_list(const u32 *list, u32 entry_script,
                                    u32 free_context_a, u32 free_context_b,
                                    u32 free_context_c) {
     GameState *game_state = eToolkit.GameStatePtr;
-    u32 list_address = (u32)(uintptr_t)list;
+    u32 list_address = (uintptr_t)list;
     u32 current_list = game_state->Ptr_20;
     NpcListResult result;
 
@@ -1865,7 +1865,7 @@ static NpcListResult load_npc_list(const u32 *list, u32 entry_script,
     game_state->Ptr_20 = list_address;
 
     call_FreeAllObjectsOfSpecifiedTypes_result freed =
-        call_FreeAllObjectsOfSpecifiedTypes(OVERWORLD_NPC_OBJECT_F, (u32)(uintptr_t)game_state,
+        call_FreeAllObjectsOfSpecifiedTypes(OVERWORLD_NPC_OBJECT_F, (uintptr_t)game_state,
                                             free_context_a, free_context_b, free_context_c);
 
     u32 carry_first = freed.spawn_carry_first;
@@ -1882,7 +1882,7 @@ static NpcListResult load_npc_list(const u32 *list, u32 entry_script,
         entry++;
     }
 
-    result.cursor = (u32)(uintptr_t)entry;
+    result.cursor = (uintptr_t)entry;
     result.index = index;
     result.script = script;
     return result;

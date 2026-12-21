@@ -55,7 +55,7 @@ static PrepResult get_prep_status(BattleObject *battle_obj, u32 aux_in) {
     if (prep_mode == 1) {
         /* Mode 1: only the first slot byte (the low byte of ZVelocity) is read. */
         result.aux_out = AUX_AFTER_MODE_1;
-        u8 slot0 = (u8)battle_obj->ZVelocity;
+        u8 slot0 = battle_obj->ZVelocity;
         result.status = (slot0 != 0) ? PREP_STATUS_PENDING : PREP_STATUS_BLOCKED;
         return result;
     }
@@ -63,8 +63,8 @@ static PrepResult get_prep_status(BattleObject *battle_obj, u32 aux_in) {
     /* Mode 2 or higher: read both slot bytes. Slot 1 is the byte at offset 0x49,
      * which is the second byte of ZVelocity. */
     result.aux_out = AUX_AFTER_MODE_2_PLUS;
-    u8 slot0 = (u8)battle_obj->ZVelocity;
-    u8 slot1 = (u8)(battle_obj->ZVelocity >> 8);
+    u8 slot0 = battle_obj->ZVelocity;
+    u8 slot1 = battle_obj->ZVelocity >> 8;
 
     if (slot0 == 0) {
         /* (0, 1) -> none, otherwise (0, not 1) -> blocked */
@@ -10619,7 +10619,7 @@ static AttackStepResult try_attack_chip_on_target(u32 aiState, BattleObject *obj
 
     /* The target is only checked during the first phases */
     if (LD16(aiState + AI_STEP_PHASE) <= 3) {
-        call_ai_getTargetObjectPos_result pos = call_ai_getTargetObjectPos((u32)(uintptr_t)obj);
+        call_ai_getTargetObjectPos_result pos = call_ai_getTargetObjectPos((uintptr_t)obj);
         u32 alliance = obj->Alliance;
         call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result found =
             call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(pos.r0, pos.r1,
@@ -10641,16 +10641,16 @@ static AttackStepResult try_attack_chip_on_target(u32 aiState, BattleObject *obj
         }
     }
 
-    call_getCurChipInBattleHand_8010004_result chip = call_getCurChipInBattleHand_8010004((u32)(uintptr_t)obj);
+    call_getCurChipInBattleHand_8010004_result chip = call_getCurChipInBattleHand_8010004((uintptr_t)obj);
     u32 r1 = chip.r1;
 
     result.r3 = NO_CHIP;
 
     if (chip.r0 != NO_CHIP) {
-        call_SetAIData_Unk_44_Flag_playerAI_stepTryAttackChipOnTarget(4, (u32)(uintptr_t)obj);
+        call_SetAIData_Unk_44_Flag_playerAI_stepTryAttackChipOnTarget(4, (uintptr_t)obj);
 
         call_playerAI_tryExecuteAttackChip_800FB54_result attack =
-            call_playerAI_tryExecuteAttackChip_800FB54((u32)(uintptr_t)obj, r8, r9, r11, r12);
+            call_playerAI_tryExecuteAttackChip_800FB54((uintptr_t)obj, r8, r9, r11, r12);
         r1 = attack.r1;
 
         if (attack.r0 != NO_CHIP) {

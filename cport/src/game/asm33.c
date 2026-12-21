@@ -4102,7 +4102,7 @@ static inline call_chatbox_runScript201C100_812474C_result_t4_runConditionalChat
  * control block state. The box's state bytes are updated as the original does. */
 static void run_conditional_chatbox_script(u32 text_id, u32 box) {
     S2001c04 *ctrl = eToolkit.S2001c04_Ptr;
-    u8 stored = (u8)text_id;
+    u8 stored = text_id;
     Chatbox *chatbox;
     call_chatbox_runScript201C100_812474C_result_t4_runConditionalChatboxScript ret;
 
@@ -4112,7 +4112,7 @@ static void run_conditional_chatbox_script(u32 text_id, u32 box) {
         /* Busy: queue the text on the chatbox and mark the box done. */
         chatbox = eToolkit.ChatboxPtr;
         chatbox->TextParam1 = stored;
-        ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_QUEUED, (u32)(uintptr_t)chatbox, box);
+        ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_QUEUED, (uintptr_t)chatbox, box);
         ST8(ret.r5 + BOX_STATE_A, BOX_STATE_DONE);
     } else if (ctrl->Unk_1c != 0) {
         /* Pending: set up the box for the primary script and run it.
@@ -4121,11 +4121,11 @@ static void run_conditional_chatbox_script(u32 text_id, u32 box) {
         ST8(box + BOX_STATE_B, BOX_PRIMARY_B);
         chatbox = eToolkit.ChatboxPtr;
         chatbox->TextParam1 = stored;
-        call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_PRIMARY, (u32)(uintptr_t)chatbox, box);
+        call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_PRIMARY, (uintptr_t)chatbox, box);
     } else {
         /* Nothing pending: run the fallback script, with the control block
          * as the chatbox argument, then mark the box done. */
-        ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_FALLBACK, (u32)(uintptr_t)ctrl, box);
+        ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_FALLBACK, (uintptr_t)ctrl, box);
         ST8(ret.r5 + BOX_STATE_A, BOX_STATE_DONE);
     }
 }
@@ -4180,11 +4180,11 @@ static void npc_conditional_chat(u32 value, u32 chatContext, Chatbox *task) {
         Chatbox *chatbox = eToolkit.ChatboxPtr;
         chatbox->TextParam1 = (u8)value;
         call_chatbox_runScript201C100_812474C_npc_conditionalChat(
-            CHAT_SCRIPT_ID_MYSTERY, (u32)(uintptr_t)chatbox, (u32)(uintptr_t)task);
+            CHAT_SCRIPT_ID_MYSTERY, (uintptr_t)chatbox, (uintptr_t)task);
     } else {
         task->CurrLine = NPC_CHAT_STATE_DEFAULT;
         call_chatbox_runScript201C100_812474C_npc_conditionalChat(
-            CHAT_SCRIPT_ID_DEFAULT, chatContext, (u32)(uintptr_t)task);
+            CHAT_SCRIPT_ID_DEFAULT, chatContext, (uintptr_t)task);
     }
 }
 

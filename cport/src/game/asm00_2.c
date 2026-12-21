@@ -5454,9 +5454,9 @@ static void handle_battle_hit(BattleObject *object) {
         /* Accumulate the hit damage in the alliance's selected damage slot. */
         u32 alliance = object->Alliance;
         u32 entry = call_getEntryPtr_2036120_1D0_802E070(alliance).r0;
-        u32 slot = entry + 0x36 + 2 * (u32)attack->AttackBoost2;
+        u32 slot = entry + 0x36 + 2 * attack->AttackBoost2;
         u32 damage = attack->Damage
-                   + LD16((u32)(uintptr_t)attack + oAIAttackVars_SubStepIndex);
+                   + LD16((uintptr_t)attack + oAIAttackVars_SubStepIndex);
 
         ST16(slot, LD16(slot) + damage);
         call_PlaySoundEffect_battle_onHit(0x157, damage);
@@ -5468,7 +5468,7 @@ static void handle_battle_hit(BattleObject *object) {
     u32 panelY = object->PanelY;
     call_object_getCoordinatesForPanels_result_battle_onHit position =
         call_object_getCoordinatesForPanels_battle_onHit(panelX, panelY);
-    u32 direction = call_object_getEnemyDirection_battle_onHit((u32)(uintptr_t)object).r0;
+    u32 direction = call_object_getEnemyDirection_battle_onHit((uintptr_t)object).r0;
     u32 hitX = position.r0 + (direction << 18);
     call_sub_80E1D7A_result_battle_onHit effect =
         call_sub_80E1D7A_battle_onHit(hitX, position.r1, 48u << 16, 0);
@@ -8883,10 +8883,10 @@ static void set_attack3(u8 action, BattleObject *object) {
     object->CurPhaseAndPhaseInitialized = 0;
 
     AIAttackVars *attackVars = G(AIAttackVars, object->AIDataPtr + 0xA0);
-    ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, 0);
+    ST16(attackVars + oAIAttackVars_HitElement, 0);
     attackVars->Unk_1c = 3;
 
-    clear_power_attack_state((u32)(uintptr_t)attackVars);
+    clear_power_attack_state((uintptr_t)attackVars);
 }
 
 Next object_setAttack3(void) {
@@ -11665,15 +11665,15 @@ static inline call_megamanChargeShotBPwrAtk_init_8011A26_result call_megamanChar
 static u32 prep_charge_shot_b_attack(u32 navi, AIData *ai_data, AIAttackVars *attack_vars) {
     u32 steps_left = ai_data->ChargeShotStepIndex;
     if (steps_left == 0)
-        return call_megamanChargeShotBPwrAtk_init_8011A26(navi, (u32)(uintptr_t)attack_vars).r0;
+        return call_megamanChargeShotBPwrAtk_init_8011A26(navi, (uintptr_t)attack_vars).r0;
 
     steps_left--;
     ai_data->ChargeShotStepIndex = steps_left;
 
     /* Pack the step into the low half and its table value into the high half. */
-    u32 step = LD8((u32)(uintptr_t)ai_data + AI_DATA_CHARGE_SHOT_STEPS + steps_left);
+    u32 step = LD8((uintptr_t)ai_data + AI_DATA_CHARGE_SHOT_STEPS + steps_left);
     u32 step_param = LD16(A_byte_80E98C0 + (step & 0xF) * 2);
-    ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar, step | (step_param << 16));
+    ST32((uintptr_t)attack_vars + oAIAttackVars_ScratchVar, step | (step_param << 16));
 
     attack_vars->Damage = 200;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
@@ -16462,9 +16462,9 @@ static inline call_callPossiblyGetBattleEmotion_8015B54_result_computeBeastDamag
 u32 compute_beast_damage_cap(BattleObject *battle_object) {
     /* Both stat reads happen before the table lookup, in the original's order. */
     u32 navi_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-        oNaviStats_NaviIndex, (u32)(uintptr_t)battle_object).r0;
+        oNaviStats_NaviIndex, (uintptr_t)battle_object).r0;
     u32 second_stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-        1, (u32)(uintptr_t)battle_object).r0;
+        1, (uintptr_t)battle_object).r0;
     u32 damage_cap = second_stat + LD8(A_byte_80126A4 + navi_index);
 
     u32 alliance = battle_object->Alliance;
@@ -16474,7 +16474,7 @@ u32 compute_beast_damage_cap(BattleObject *battle_object) {
         damage_cap = BEAST_FLAT_DAMAGE_CAP;
     } else {
         u32 transformation = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-            oNaviStats_Transformation, (u32)(uintptr_t)battle_object).r0;
+            oNaviStats_Transformation, (uintptr_t)battle_object).r0;
         damage_cap += LD8(A_off_80126B0 + transformation);
     }
 
@@ -17528,25 +17528,25 @@ static ChipCategoryResult classify_chip_category(BattleObject *battleObject, u32
     } else if (emo.r0 == EMOTION_ANGRY) {
         res.category = AI_CHIP_CAT_ANGRY;
     } else {
-        call_sub_8012AFA_result a = call_sub_8012AFA(chipId, extra, (u32)(uintptr_t)battleObject);
+        call_sub_8012AFA_result a = call_sub_8012AFA(chipId, extra, (uintptr_t)battleObject);
         res.r2 = a.r2;
         if (a.r0 != 0) {
             res.category = AI_CHIP_CAT_SPECIAL;
         } else {
             call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result b =
-                call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(chipId, extra, (u32)(uintptr_t)battleObject);
+                call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(chipId, extra, (uintptr_t)battleObject);
             res.r2 = b.r2;
             if (b.r0 != 0) {
                 res.category = AI_CHIP_CAT_POWER;
             } else {
                 call_ai_decidePowerAttack_8012BA2_result c =
-                    call_ai_decidePowerAttack_8012BA2(chipId, extra, (u32)(uintptr_t)battleObject);
+                    call_ai_decidePowerAttack_8012BA2(chipId, extra, (uintptr_t)battleObject);
                 res.r2 = c.r2;
                 if (c.r0 != 0) {
                     res.category = AI_CHIP_CAT_POWER;
                 } else {
                     call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result d =
-                        call_battle_isChipSpecialDarkInvisQualifying_8012ABC(chipId, (u32)(uintptr_t)battleObject);
+                        call_battle_isChipSpecialDarkInvisQualifying_8012ABC(chipId, (uintptr_t)battleObject);
                     res.r2 = d.r2;
                     if (d.r0 == 0)
                         return res;               /* no category: flags unchanged */

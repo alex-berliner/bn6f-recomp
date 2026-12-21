@@ -4952,11 +4952,11 @@ static FrontDirection front_direction_of(BattleObject *obj) {
     /* Differing flags give a nonzero XOR; the shift and -1 map it to
      * the value that the original negates. */
     u32 shifted = (alliance ^ dir_flip) << 1;
-    s32 pre_neg = (s32)(shifted - 1);
+    s32 pre_neg = shifted - 1;
 
-    out.facing_multiplier = (u32)(-pre_neg);
+    out.facing_multiplier = -pre_neg;
     out.direction_flip = dir_flip;
-    out.pre_negation = (u32)pre_neg;
+    out.pre_negation = pre_neg;
     return out;
 }
 

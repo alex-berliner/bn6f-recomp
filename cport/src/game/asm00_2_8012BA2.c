@@ -11415,10 +11415,10 @@ static inline call_ClearAIDataUnk0x48Flag_result_sub_80158FA call_ClearAIDataUnk
 
 /* Reset a battle object's AI type, AI flags and collision hit/stun timers. */
 static void reset_object_ai_and_timers(BattleObject *obj) {
-    call_object_clearFlag_sub_80158FA(OBJ_FLAGS_CLEAR_A, (u32)(uintptr_t)obj);
-    call_object_clearFlag2_sub_80158FA(OBJ_FLAG_CLEAR_B, (u32)(uintptr_t)obj);
+    call_object_clearFlag_sub_80158FA(OBJ_FLAGS_CLEAR_A, (uintptr_t)obj);
+    call_object_clearFlag2_sub_80158FA(OBJ_FLAG_CLEAR_B, (uintptr_t)obj);
     obj->AIType = 0;
-    call_ClearAIDataUnk0x48Flag_sub_80158FA(AI_DATA_FLAGS_CLEAR, (u32)(uintptr_t)obj);
+    call_ClearAIDataUnk0x48Flag_sub_80158FA(AI_DATA_FLAGS_CLEAR, (uintptr_t)obj);
 
     /* Load the collision data pointer after the calls above, as the original does. */
     CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
@@ -11762,11 +11762,11 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
  * the timer is 0xFF (permanent lockout) or already 0. Returns the timer byte when it was
  * read, otherwise the caller's r2 unchanged. */
 static u32 tick_beast_out_lockout(BattleObject *battle_object, u32 r2_entry) {
-    if ((u32)(uintptr_t)battle_object == 0)
+    if (battle_object == 0)
         return r2_entry;
 
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_TickAIDataTimer0f_8015A16 alliance =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_TickAIDataTimer0f_8015A16(0x29, (u32)(uintptr_t)battle_object);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_TickAIDataTimer0f_8015A16(0x29, (uintptr_t)battle_object);
     if (alliance.r0 != 0)
         return r2_entry;
 
@@ -14017,8 +14017,8 @@ static void call_phase_handler(u32 handler, u32 phase, u32 object) { /* register
  * phase runs. */
 static void update_object_dispatch_phase(BattleObject *object, u32 r2, u32 r3, u32 r4, u32 r6,
                                          u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    if (call_object_getFlag_battle_objectUpdateDispatchPhase_80165C2((u32)(uintptr_t)object) & OBJECT_FLAG_DEFEAT_DISPATCH) {
-        call_battle_defeatPhaseDispatch(r2, r3, r4, (u32)(uintptr_t)object, r6, r7, r8, r9, r11, r12);
+    if (call_object_getFlag_battle_objectUpdateDispatchPhase_80165C2((uintptr_t)object) & OBJECT_FLAG_DEFEAT_DISPATCH) {
+        call_battle_defeatPhaseDispatch(r2, r3, r4, (uintptr_t)object, r6, r7, r8, r9, r11, r12);
         return;
     }
     if (!call_battle_isPaused_battle_objectUpdateDispatchPhase_80165C2().z)
@@ -14027,7 +14027,7 @@ static void update_object_dispatch_phase(BattleObject *object, u32 r2, u32 r3, u
     /* CurPhase is a byte offset into the handler table, not an index. */
     u32 phase = object->CurPhase;
     u32 handler = LD32(A_off_80165F0 + phase);
-    call_phase_handler(handler, phase, (u32)(uintptr_t)object);
+    call_phase_handler(handler, phase, (uintptr_t)object);
 }
 
 /* battle_objectUpdateDispatchPhase_80165C2: 080165C2-080165F8 THUMB */
@@ -15571,15 +15571,15 @@ static u32 commit_pending_state(u32 r4, BattleObject *object, u32 r7, u32 r8) {
     u32 object_flags;
 
     if (object->PhaseInitialized == 0) {
-        call_object_clearFlag_battle_objectStatePendingCommit(PENDING_COMMIT_CLEARED_FLAG, (u32)(uintptr_t)object);
-        call_sub_800F3B0(r4, (u32)(uintptr_t)object, r7, r8);
-        u32 sound_r2 = call_battle_resetCollisionState_80101C4_battle_objectStatePendingCommit((u32)(uintptr_t)object).r2;
+        call_object_clearFlag_battle_objectStatePendingCommit(PENDING_COMMIT_CLEARED_FLAG, (uintptr_t)object);
+        call_sub_800F3B0(r4, (uintptr_t)object, r7, r8);
+        u32 sound_r2 = call_battle_resetCollisionState_80101C4_battle_objectStatePendingCommit((uintptr_t)object).r2;
         object->RelatedObject1Ptr = 0;
         call_PlaySoundEffect_battle_objectStatePendingCommit(PENDING_COMMIT_SOUND, sound_r2);
         object->PhaseInitialized = PENDING_COMMIT_PHASE_DONE;
     }
 
-    object_flags = call_object_getFlag_battle_objectStatePendingCommit((u32)(uintptr_t)object);
+    object_flags = call_object_getFlag_battle_objectStatePendingCommit((uintptr_t)object);
     if (object_flags & PENDING_COMMIT_HOLD_FLAG)
         return object_flags;
 

@@ -8749,25 +8749,25 @@ static inline call_PlaySoundEffect_result_custMenuPressOK_8028D3A call_PlaySound
 static void custMenu_pressOK(S20364C0 *menu) {
     /* Confirm and process the selected chips; the menu base may change. */
     call_custMenu_confirmAndProcessSelectedChips_8029110_result confirm =
-        call_custMenu_confirmAndProcessSelectedChips_8029110((u32)(uintptr_t)menu);
+        call_custMenu_confirmAndProcessSelectedChips_8029110((uintptr_t)menu);
     menu = (S20364C0 *)(uintptr_t)confirm.menuBase;
 
     /* Reset the selected-chip state; its sound argument and cursor phase carry on. */
     call_custom_resetSelectedChipState_80293F8_result reset =
-        call_custom_resetSelectedChipState_80293F8((u32)(uintptr_t)menu);
+        call_custom_resetSelectedChipState_80293F8((uintptr_t)menu);
     u32 soundArg = reset.soundArg;
     u32 cursorPhaseArg = reset.cursorPhaseArg;
 
     if (menu->HasPendingAction != 0) {
         /* Queue the pending action's emotion sprite request. */
         call_battle_queueEmotionSpriteRequestBit_802937A_result pending =
-            call_battle_queueEmotionSpriteRequestBit_802937A((u32)(uintptr_t)menu);
+            call_battle_queueEmotionSpriteRequestBit_802937A((uintptr_t)menu);
         menu = (S20364C0 *)(uintptr_t)pending.menuBase;
         soundArg = pending.soundArg;
     } else if (menu->CursorAnimPhase != 0) {
         /* Advance the cursor animation by requesting a transformation. */
         call_sub_80293B0_result anim =
-            call_sub_80293B0(cursorPhaseArg, (u32)(uintptr_t)menu);
+            call_sub_80293B0(cursorPhaseArg, (uintptr_t)menu);
         soundArg = anim.soundArg;
     }
 

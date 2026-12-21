@@ -11275,7 +11275,7 @@ static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, Toolkit
         call_menu_moveCursorUpDown_811FA22_sub_8129D00(joypad, count, 1, cursor, cursor, r5, r6, r7);
     u32 new_cursor = mc.r0;
 
-    sub_8129D00_result res = { cursor, r5, r6, (u32)(uintptr_t)r10 };
+    sub_8129D00_result res = { cursor, r5, r6, (uintptr_t)r10 };
 
     if (cursor != new_cursor) {
         /* Cursor moved: store new index and refresh whatever depends on it. */
@@ -11284,7 +11284,7 @@ static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, Toolkit
         res.r4 = s.r4;
         res.r5 = s.r5;
         res.r6 = r6;      /* preserved – callee may have touched it */
-        res.r10 = (u32)(uintptr_t)r10;    /* preserved */
+        res.r10 = (uintptr_t)r10;    /* preserved */
     } else if (!call_IsButtonPressed_sub_8129D00(JOYPAD_A).z) {
         /* Confirm: play select sound then let the target-chooser take over. */
         call_PlaySoundEffect_sub_8129D00(SOUND_MENU_SELECT, mc.r2);
@@ -11292,7 +11292,7 @@ static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, Toolkit
         res.r4 = s.r4;
         res.r5 = s.r5;
         res.r6 = r6;
-        res.r10 = (u32)(uintptr_t)r10;
+        res.r10 = (uintptr_t)r10;
     } else if (!call_IsButtonPressed_sub_8129D00(JOYPAD_B).z) {
         /* Back out: play exit sound, mark list as closing (offset 3 ← 0x0C),
          * clear two sub-fields at 0x1C/0x1E, and set bit-0 of the flag byte at 0x1B. */
