@@ -1997,13 +1997,13 @@ u32 pick_closest_panel_object(u32 objA, BattleObject *objB, BattleObject *ref) {
 
     if (refY == aY) {
         if (refY == bY)                     /* row matches both: tie-break */
-            return call_sub_80E175C((u32)(uintptr_t)objB, objA, ref);
+            return call_sub_80E175C((uintptr_t)objB, objA, ref);
         return objA;                        /* row matches only candidate A */
     }
     if (refY == bY)
-        return (u32)(uintptr_t)objB;                        /* row matches only candidate B */
+        return (uintptr_t)objB;                        /* row matches only candidate B */
 
-    return call_sub_80E175C((u32)(uintptr_t)objB, objA, ref);  /* matches neither */
+    return call_sub_80E175C((uintptr_t)objB, objA, ref);  /* matches neither */
 }
 
 /* battle_pickClosestPanelObject_80E1730(r0 = candidate A, r3 = candidate B,
@@ -2091,14 +2091,14 @@ u32 pick_closer_row_object(BattleObject *objA, BattleObject *objB, BattleObject 
     s32 distB = abs_s32(bRow - refRow);
 
     if (distA < distB)
-        return (u32)(uintptr_t)objA;
+        return (uintptr_t)objA;
     if (distA > distB)
-        return (u32)(uintptr_t)objB;
+        return (uintptr_t)objB;
 
     /* Tie: prefer objB only when the reference is above objA's row. */
     if (refRow < aRow)
-        return (u32)(uintptr_t)objB;
-    return (u32)(uintptr_t)objA;
+        return (uintptr_t)objB;
+    return (uintptr_t)objA;
 }
 
 /* battle_pickCloserRowObject(r0 = objA, r1 = objB, r2 = reference) -> r0 */
