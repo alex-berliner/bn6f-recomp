@@ -4772,8 +4772,7 @@ static inline call_PlaySoundEffect_result_submenu_cancelEntryOnB call_PlaySoundE
 /* On B, cancel the most recently filled entry slot of the submenu:
  * undo its value, empty the slot, redraw the names and digits, and play the exit sound.
  * Does nothing if B isn't held or both slots are already empty. */
-static void cancel_submenu_entry(u32 menu, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void cancel_submenu_entry(u32 menu, Toolkit *toolkit) {
     Joypad *joypad = toolkit->JoypadPtr;
     u32 slot;
     call_queueBcdDigitTiles_result_submenu_cancelEntryOnB digits;
@@ -4801,7 +4800,7 @@ static void cancel_submenu_entry(u32 menu, u32 toolkit_addr) {
 
 /* submenu_cancelEntryOnB(r5 = submenu state, r10 = toolkit) */
 Next submenu_cancelEntryOnB(void) {
-    cancel_submenu_entry(R5, R10);
+    cancel_submenu_entry(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -7527,8 +7526,7 @@ static inline call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C5E6 call_blit
  * value is converted to decimal, stored in the toolkit, and drawn first.
  * The second panel is then drawn right-aligned by digit count.
  * Returns r5_in unchanged: the original restores r5 from its stack save. */
-static u32 draw_counter_panel(u32 value, u32 toolkit_addr, u32 r5_in) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 draw_counter_panel(u32 value, Toolkit *toolkit, u32 r5_in) {
     u32 digit_count;
 
     if (value == 0) {
@@ -7556,7 +7554,7 @@ static u32 draw_counter_panel(u32 value, u32 toolkit_addr, u32 r5_in) {
 
 /* submenu_drawCounterPanel_802C5E6: draws the counter panel for r0, using toolkit pointer r10. */
 Next submenu_drawCounterPanel_802C5E6(void) {
-    R5 = draw_counter_panel(R0, R10, R5);
+    R5 = draw_counter_panel(R0, G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -7608,8 +7606,7 @@ static inline call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C646 call_blit
 /* Draw a number with its label into VRAM, then blit the 10x2 tile block under it.
  * A zero value renders no new number text and is laid out as 4 digits wide.
  * Returns the caller's r5, which the original saves around the drawing calls. */
-static u32 draw_number_panel(u32 value, u32 toolkit_addr, u32 caller_r5) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 draw_number_panel(u32 value, Toolkit *toolkit, u32 caller_r5) {
     u32 digits = 4;
 
     if (value != 0) {
@@ -7635,7 +7632,7 @@ static u32 draw_number_panel(u32 value, u32 toolkit_addr, u32 caller_r5) {
 
 /* submenu_drawNumberPanel_802C646(r0 = number to show, r10 = toolkit) */
 Next submenu_drawNumberPanel_802C646(void) {
-    R5 = draw_number_panel(R0, R10, R5);
+    R5 = draw_number_panel(R0, G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -8216,10 +8213,10 @@ void check_timer_window(u32 battle_state) {
         bool beaten = true;
 
         if ((s32)LD32(battle_state + BATTLE_STATE_BATTLE_TIME) <
-            (s32)unk_20018C0[record_offset / sizeof(*unk_20018C0)]) {
+            unk_20018C0[record_offset / sizeof(*unk_20018C0)]) {
             window = TIMER_WINDOW_UNDER_TARGET_TIME;
         } else if ((s32)LD32(battle_state + BATTLE_STATE_BATTLE_TIME) <
-                   (s32)battleBestTimes[record_offset / sizeof(*battleBestTimes)]) {
+                   battleBestTimes[record_offset / sizeof(*battleBestTimes)]) {
             window = TIMER_WINDOW_UNDER_BEST_TIME;
         } else {
             beaten = false;
@@ -8865,7 +8862,7 @@ static void set_alliance_record(BattleObject *object, u16 value0, u32 value4, u1
     ST16(record + 0x0, value0);
     ST32(record + 0x4, value4);
     ST16(record + 0x2, value2);
-    ST32(record + 0x8, (u32)(uintptr_t)object);
+    ST32(record + 0x8, object);
     ST32(record + 0xC, valueC);
 }
 

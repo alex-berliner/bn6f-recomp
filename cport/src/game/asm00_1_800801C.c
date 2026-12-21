@@ -2835,7 +2835,7 @@ static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r
         out.r2 = in_r2;
         out.r3 = in_r3;
         out.r4 = in_r4;
-        out.r5 = (u32)(uintptr_t)battleState;
+        out.r5 = (uintptr_t)battleState;
         out.r6 = in_r6;
         return out;
     }
@@ -2849,7 +2849,7 @@ static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r
     out.r2 = index;
     out.r3 = in_r3;
     out.r4 = in_r4;
-    out.r5 = (u32)(uintptr_t)battleState;
+    out.r5 = (uintptr_t)battleState;
     out.r6 = in_r6;
     return out;
 }
@@ -3696,7 +3696,7 @@ static BattleFadeOutResult update_battle_fade_out(BattleState *battleState, u32 
     call_FreeAllObjectsOfSpecifiedTypes_sub_800993A(0x1A, music.r4, music.r5, music.r6, music.r7);
 
     /* Hands over to battle_dispatchStateHandler_8007B80 via battle_main_8007800 */
-    ST32((u32)(uintptr_t)battleState + oBattleState_Index_00, 8);
+    ST32(battleState + oBattleState_Index_00, 8);
     result.r0 = 8;
     result.flagsValue = 8;
     return result;
@@ -5022,7 +5022,7 @@ void decrement_alliance_counter_slot4(u32 battle_object_addr, u32 toolkit_addr) 
         return;
 
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
-    u32 slot_addr = (u32)(uintptr_t)battle_state + (u32)battle_object->Alliance + 4;
+    u32 slot_addr = (uintptr_t)battle_state + battle_object->Alliance + 4;
     u8 count = LD8(slot_addr);
     ST8(slot_addr, count - 1);
 }
@@ -5582,7 +5582,7 @@ static void battle_init_type_and_field(Toolkit *toolkit) {
     NaviStats *navi_stats = toolkit->NaviStatsPtr;
     u16 hp = navi_stats->MaxBaseHP;
     u32 percent = bios_div_battle_initTypeAndFieldFromSettings_800A2F8(hp, 100);
-    ST8((u32)(uintptr_t)navi_stats + 0x2B, (u8)percent);
+    ST8((uintptr_t)navi_stats + 0x2B, percent);
 
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 settings = battle_state->BattleSettings;
@@ -6846,13 +6846,13 @@ Next sfx_playSfx0C_800A79C(void) {
  * Scans the four OpponentActors slots; empty (zero) slots are skipped. */
 static u32 count_opponent_actors_in_range(Toolkit *toolkit, s32 min_id, s32 max_id) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
-    u32 actors = (u32)(uintptr_t)battle_state + oBattleState_OpponentActors;
+    u32 actors = (uintptr_t)battle_state + oBattleState_OpponentActors;
     u32 count = 0;
 
     for (u32 slot = 0; slot < 0x10; slot += 4) {
         BattleObject *actor = G(BattleObject, LD32(actors + slot));
         if (actor != 0) {
-            s32 name_id = (s32)actor->NameID;
+            s32 name_id = actor->NameID;
             if (name_id >= min_id && name_id <= max_id)
                 count++;
         }
@@ -7477,8 +7477,8 @@ static u32 load_virus_name_ids(u32 name_id_arr, u32 toolkit_addr) {
     u8 player_side = battle->PlayerSide;
 
     /* Alive-actor list for the side opposite the player: 0x10 bytes per side */
-    u32 side_offset = ((1u ^ (u32)player_side) * 0x10u) + oBattleState_AliveBattleActors;
-    u32 actor_list = (u32)(uintptr_t)battle + side_offset;
+    u32 side_offset = ((1u ^ player_side) * 0x10u) + oBattleState_AliveBattleActors;
+    u32 actor_list = (uintptr_t)battle + side_offset;
 
     u32 stored = 0;
     for (u32 slot = 0; slot < 4; slot++) {
@@ -8433,10 +8433,10 @@ u32 bump_message_delay_and_reload_timer(u32 toolkit_addr) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u8 delay_counter = battle_state->PhaseMessageDelayCounter;
 
-    battle_state->PhaseMessageDelayCounter = (u8)(delay_counter + 1);
+    battle_state->PhaseMessageDelayCounter = delay_counter + 1;
     battle_state->MessageTimer = 10;
 
-    return (u32)(uintptr_t)battle_state;
+    return (uintptr_t)battle_state;
 }
 
 /* battle_bumpTimerAndReloadSubcount_800AE44: r10 = toolkit -> r1 = battle state */

@@ -341,10 +341,10 @@ typedef struct {
 static SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite) {
     u32 selector = sprite->SpriteOffset;
     u32 offset = (selector >> 4) << 4;   /* clear the low nibble */
-    u32 block = offset + (u32)(uintptr_t)sprite;
+    u32 block = offset + (uintptr_t)sprite;
 
-    ST16(block + SPRITE_X_OFFSET, (u16)x);
-    ST16(block + SPRITE_Y_OFFSET, (u16)y);
+    ST16(block + SPRITE_X_OFFSET, x);
+    ST16(block + SPRITE_Y_OFFSET, y);
 
     SpriteBlock result = { block, offset };
     return result;

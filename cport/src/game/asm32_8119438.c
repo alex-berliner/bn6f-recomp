@@ -584,11 +584,11 @@ static inline call_sprite_setScaleParameters_result_sprite_stepZoomShrinkOut_811
  * Once it reaches 0x40 or below, the scale is pinned to 0xC0 and the sprite becomes unscalable.
  * The offsets 0x00, 0x09 and 0x12 are not named in the disassembly. */
 static void sprite_zoom_shrink_step(u32 sprite) {
-    ST8(sprite, (u8)(LD8(sprite) | 2));
+    ST8(sprite, LD8(sprite) | 2);
 
     /* The scale is computed as a full 32-bit value, so it can go negative for small bytes. */
-    u32 scale = (u32)LD8(sprite + 0x12) - 0x30u;
-    ST8(sprite + 0x12, (u8)scale);
+    u32 scale = LD8(sprite + 0x12) - 0x30u;
+    ST8(sprite + 0x12, scale);
 
     if ((s32)scale > 0x40) {
         call_sprite_setScaleParameters_sprite_stepZoomShrinkOut_811976C(0, scale, 0x40, sprite);
@@ -7337,7 +7337,7 @@ static u32 update_object_state(u32 obj) {
     const u32 battle_state = A_unk_2037780;
     const u16 counter = LD16(A_word_20377A4);       /* battle counter, +0x24 */
     const s32 active = (counter != 0) ? 1 : 0;
-    const s32 side = (s32)LD8(obj + 4);
+    const s32 side = LD8(obj + 4);
 
     /* Reject unless active + side is at least 2. */
     if (active + side < 2) {
@@ -7346,13 +7346,13 @@ static u32 update_object_state(u32 obj) {
     }
 
     /* Reject unless counter + side - 2 is below the limit (+0x1E). */
-    if ((s32)counter + side - 2 >= (s32)LD16(A_word_203779E)) {
+    if (counter + side - 2 >= (s32)LD16(A_word_203779E)) {
         ST8(obj, 1);
         return battle_state;
     }
 
     /* Position must lie in (0x14, 0x80]. */
-    const s32 pos = (s32)LDS16(obj + 0x14);
+    const s32 pos = LDS16(obj + 0x14);
     if (pos > 0x14 && pos <= 0x80) {
         ST8(obj, 0x23);
     } else {
@@ -8395,8 +8395,8 @@ static inline call_sprite_setUnk0x2c_result_sub_811BB64 call_sprite_setUnk0x2c_s
  * Returns the bit left after the loop, which is always 0 (the original's final r2). */
 static u32 clear_flagged_bits(u32 object) {
     /* Index a halfword table from the object's two counters. */
-    u32 table_index = (u32)LD16(object + 0x3E) + (u32)LD16(object + 0x3C);
-    u32 lookup = (u32)LD16(A_word_2023FA0 + table_index * 4) - 0x90;
+    u32 table_index = LD16(object + 0x3E) + LD16(object + 0x3C);
+    u32 lookup = LD16(A_word_2023FA0 + table_index * 4) - 0x90;
 
     call_battleObject_runAIDispatchTable_813B7A0_result table =
         call_battleObject_runAIDispatchTable_813B7A0(lookup, 0);

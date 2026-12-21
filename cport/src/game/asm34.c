@@ -534,7 +534,7 @@ static void queue_oam_frame_and_advance_anim(u32 attr01, u32 pos, u32 frame_inde
         /* Step the animation table; it returns a new anim byte and a new state. */
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result adv =
             call_battleObject_advanceAnimTableBy0xFF_8120CC8(q.r0, A_dword_8129180);
-        ST8(base + anim_offset, (u8)adv.r0);
+        ST8(base + anim_offset, adv.r0);
         new_state = adv.r1;
     } else {
         new_state = anim_state - 1;
@@ -543,7 +543,7 @@ static void queue_oam_frame_and_advance_anim(u32 attr01, u32 pos, u32 frame_inde
     /* Keep the low nibble of the stored byte, replace the high nibble with the state. */
     {
         u32 low_nibble = LD8(base + anim_offset) & 0xF;
-        ST8(base + anim_offset, (u8)(low_nibble | (new_state << 4)));
+        ST8(base + anim_offset, low_nibble | (new_state << 4));
     }
 }
 

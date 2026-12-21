@@ -1969,10 +1969,10 @@ static inline call_shopBuyMenu_updateFrame_8047134_result_battle_objectAdvanceCo
  * the contract. */
 static void battle_objectAdvanceCounterToState8(u32 object) {
     u32 counter_addr = object + 8;
-    u32 counter = (u32)LD8(counter_addr) + 2;
+    u32 counter = LD8(counter_addr) + 2;
 
     ST8(counter_addr, counter);
-    if ((s32)counter >= 0x15) {
+    if (counter >= 0x15) {
         ST8(counter_addr, 0x15);
         ST8(object, 8);
     }

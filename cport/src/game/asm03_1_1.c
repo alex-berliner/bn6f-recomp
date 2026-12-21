@@ -1503,16 +1503,16 @@ static MoveCursorBackResult submenu_move_cursor_back(u32 menu, u32 sound_r2) {
     call_PlaySoundEffect_result_submenu_moveCursorBack sound;
 
     cursor = LD8(menu + 0x11);
-    new_cursor = (s32)cursor - 1;
+    new_cursor = cursor - 1;
 
     if (new_cursor < 0) {
         /* Already on the top row: r0 holds -1 and the flags are those of 0 - 1. */
-        res.r0 = (u32)new_cursor;
+        res.r0 = new_cursor;
         res.flags = cmp_operands_for_flags(false, true, false, false);
         return res;
     }
 
-    ST8(menu + 0x11, (u8)new_cursor);
+    ST8(menu + 0x11, new_cursor);
 
     chatbox = call_chatbox_reclaimFreeListTail_803C0BE_submenu_moveCursorBack(0x11, 0x90, menu);
     ST8(chatbox.r5 + 0x13, 0);
@@ -1751,8 +1751,7 @@ static u32 play_cursor_move_sound(u32 r2, u32 r3) {
  * cursor through the navigation table chosen by layout. A move plays the
  * cursor sound. */
 static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, u32 menu,
-                                                      u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                                      Toolkit *toolkit) {
     ChipSelectCursorResult res;
     Joypad *joypad = toolkit->JoypadPtr;
     u32 startWord = joypad->Pressed;
@@ -1801,7 +1800,7 @@ static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, u32 me
 /* submenu_chipSelectCursorMove(r0 = layout, r2, r5 = menu, r10 = toolkit)
  *   -> r0 = action, r3, flags from "adds r0, r4, #0; tst r0, r0" */
 Next submenu_chipSelectCursorMove(void) {
-    ChipSelectCursorResult res = chip_select_cursor_move(R0, R2, R5, R10);
+    ChipSelectCursorResult res = chip_select_cursor_move(R0, R2, R5, G(Toolkit, R10));
     R0 = res.action;
     R3 = res.r3;
     SET_FLAGS_ADD(R0, 0);
@@ -7701,13 +7700,13 @@ Next info_copyTimestampToWorkArea_803F8B2(void) {
 u32 verify_ewram_work_area_checksum(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S2001c04 *state = toolkit->S2001c04_Ptr;
-    u32 stored_checksum = LD32((u32)(uintptr_t)state + 0x68);
+    u32 stored_checksum = LD32((uintptr_t)state + 0x68);
     u32 sum = 0;
 
-    ST32((u32)(uintptr_t)state + 0x68, 0);
+    ST32((uintptr_t)state + 0x68, 0);
 
     for (s32 offset = 0x670F; offset >= 0; offset--)
-        sum += LD8(A_timer_2000000 + (u32)offset);
+        sum += LD8(A_timer_2000000 + offset);
 
     sum += 0x18;
     return (sum == stored_checksum) ? 0 : 1;

@@ -2735,8 +2735,7 @@ static inline call_sub_81244EC_result call_sub_81244EC(u32 r5) {
  *
  * Handles Start/B (exit), A (jack-in), and Up/Down (cursor movement). */
 static void submenu_subchip_handle(u32 state, u32 r2_in, u32 r4_in,
-                                   u32 r6_in, u32 r7_in, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                   u32 r6_in, u32 r7_in, Toolkit *toolkit) {
     /* Start or B → confirm exit and fade out */
     if (!call_IsButtonPressed_submenu_subchip_81240D0(JOYPAD_START | JOYPAD_B).z) {
         call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0 fade =
@@ -2784,7 +2783,7 @@ static void submenu_subchip_handle(u32 state, u32 r2_in, u32 r4_in,
 
 /* submenu_subchip_81240D0(r2, r4, r5, r6, r7, r10) → r5 r8 r9 r10 r11 r12 */
 Next submenu_subchip_81240D0(void) {
-    submenu_subchip_handle(R5, R2, R4, R6, R7, R10);
+    submenu_subchip_handle(R5, R2, R4, R6, R7, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -2951,8 +2950,7 @@ static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u
 /* One frame of a SubChip's HP recovery: move HP from the remaining heal amount
  * to the navi (1 per frame, or all of it when B is pressed), redraw the HP
  * counter and save the new HP to the current navi's stats. */
-static void update_subchip_heal(u32 menu, u32 toolkit_addr, u32 sound_r2) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void update_subchip_heal(u32 menu, Toolkit *toolkit, u32 sound_r2) {
     u32 step = 1;
     Joypad *joypad = toolkit->JoypadPtr;
 
@@ -3003,7 +3001,7 @@ static void update_subchip_heal(u32 menu, u32 toolkit_addr, u32 sound_r2) {
  * and callees overwrite them, so they are saved and restored around the call. */
 Next submenu_subchip_81241A0(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    update_subchip_heal(R5, R10, R2);
+    update_subchip_heal(R5, G(Toolkit, R10), R2);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -3029,8 +3027,7 @@ static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(
 /* Sets EVENT_170A, points the toolkit's S2001c04 slot at 0x1770, marks the subchip
  * state (+2 = 0x10), then runs chatbox script 10 with the state's halfword at +0x10
  * stored into the chatbox. Returns the script call's r5 unchanged. */
-static u32 submenu_subchip_core(u32 state, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 submenu_subchip_core(u32 state, Toolkit *toolkit) {
     call_SetEventFlagFromImmediate(0x17, 0xA);            /* EVENT_170A: r0 = 0x17, r1 = 10 */
 
     S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
@@ -3047,7 +3044,7 @@ static u32 submenu_subchip_core(u32 state, u32 toolkit_addr) {
 /* submenu_subchip_8124230(r5 = state, r10 = toolkit) -> r5 */
 Next submenu_subchip_8124230(void) {
     u32 entry_r4 = R4;
-    R5 = submenu_subchip_core(R5, R10);
+    R5 = submenu_subchip_core(R5, G(Toolkit, R10));
     /* register form: the chatbox wrapper leaves R4 = chatbox pointer, but the original
      * pops its saved r4 on return, so restore the entry value. */
     R4 = entry_r4;
@@ -3319,10 +3316,10 @@ static SubchipMenuResult submenu_subchip(u32 state) {
     call_buildKeyItemFlagsTable_8124384_submenu_subchip_8124308();
 
     /* Decrement the count, and clamp it down to the limit if it is below it. */
-    count = (s32)LD8(state + SUBMENU_COUNT) - 1;
-    limit = (s32)LD8(state + SUBMENU_LIMIT);
+    count = LD8(state + SUBMENU_COUNT) - 1;
+    limit = LD8(state + SUBMENU_LIMIT);
     if (count < limit)
-        ST8(state + SUBMENU_LIMIT, (u8)count);
+        ST8(state + SUBMENU_LIMIT, count);
 
     /* Fade the screen, then mark the flag bit and set the next state. */
     call_SetScreenFade_submenu_subchip_8124308(0x0C, 0x0C);
@@ -8642,8 +8639,7 @@ static void clear_tile_row(u32 dest) {
 }
 
 /* A chip id failed the check: flag it in the submenu state and wipe some of its fields */
-static void reset_submenu_on_bad_chip(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void reset_submenu_on_bad_chip(Toolkit *toolkit) {
     SubMenu *submenu = toolkit->SubmenuPtr;
 
     ST32((uintptr_t)submenu + 0x7C, LD32((uintptr_t)submenu + 0x7C) | 1);
@@ -8665,7 +8661,7 @@ static void reset_submenu_on_bad_chip(u32 toolkit_addr) {
  * layout: low 4 bits = leave empty entries blank, the rest = number of rows. */
 static void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles,
                                  u32 normal_color, u32 alt_color, u32 layout,
-                                 u32 toolkit) {
+                                 Toolkit *toolkit) {
     s32 row_count = layout >> 4;
     u32 blank_empty_rows = layout & 0xF;
     u32 normal_style = (normal_color << 12) | CHIP_NAME_STYLE_BASE;
@@ -8729,7 +8725,7 @@ Next submenu_drawChipNameTiles(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
-    draw_chip_name_tiles(R0, R1, R2, R3, R4, R5, R10);
+    draw_chip_name_tiles(R0, R1, R2, R3, R4, R5, G(Toolkit, R10));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

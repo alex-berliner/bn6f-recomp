@@ -3602,9 +3602,9 @@ Next checkStoryFlagPair_8127800(void) {
 /* Scaled, signed index at +0x0D from a base pointer, plus the pointer stored at +0x40.
  * Result = (s8)[obj + 0x0D] * 8 + [obj + 0x40]. Flags are not set. */
 u32 calc_entry_address(u32 obj) {
-    s32 index = (s32)LDS8(obj + 0x0D);   /* signed byte */
+    s32 index = LDS8(obj + 0x0D);   /* signed byte */
     u32 base = LD32(obj + 0x40);         /* pointer */
-    return base + (u32)(index * 8);
+    return base + (index * 8);
 }
 
 /* battle_petNaviDisplayGetEntryAddr_81278D8(r5 = obj) -> r0 */
@@ -4266,8 +4266,7 @@ static u32 call_sub_811F7F8(u32 a, u32 b, u32 c, u32 d) {
 }
 
 /* Process B/A/Start and the held-input helper for this submenu screen. */
-static void submenu_handle_input_8127B18(u32 state, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void submenu_handle_input_8127B18(u32 state, Toolkit *toolkit) {
     if (is_button_pressed(JOYPAD_B)) {
         confirm_exit_and_fade_811FB64(8);
         return;
@@ -4307,7 +4306,7 @@ static void submenu_handle_input_8127B18(u32 state, u32 toolkit_addr) {
 }
 
 Next submenu_HandleInput_8127B18(void) {
-    submenu_handle_input_8127B18(R5, R10);
+    submenu_handle_input_8127B18(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -7877,8 +7876,8 @@ static inline call_CopyBackgroundTiles_result_sub_81290A4 call_CopyBackgroundTil
  * entry is a halfword. 0xFFFF marks an empty cell, so its 32x32 block is
  * cleared. Any other value renders the cell's glyph and copies the block's tiles. */
 static void refresh_cell(u32 tile_table, u32 cell) {
-    u32 index = (u32)LD16(cell + 0x24) + (u32)LD16(cell + 0x20);
-    u32 tile = (u32)LD16(tile_table + index * 2);
+    u32 index = LD16(cell + 0x24) + LD16(cell + 0x20);
+    u32 tile = LD16(tile_table + index * 2);
 
     if (tile == 0xFFFF) {
         call_call_sub_3005EBA_sub_81290A4(0x10, 0xC, 3, 0, 0xA, 6);
@@ -14361,10 +14360,10 @@ static void bump_counter_if_active(u32 obj) {
     if (LD8(obj + 0x13) != 1)
         return;
     S2001c04 *counter_block = eToolkit.S2001c04_Ptr;
-    u32 next = LD16((u32)(uintptr_t)counter_block + 8) + 1;
-    if ((s32)next > COUNTER_CAP)
+    u32 next = LD16((uintptr_t)counter_block + 8) + 1;
+    if (next > COUNTER_CAP)
         return;
-    ST16((u32)(uintptr_t)counter_block + 8, next);
+    ST16((uintptr_t)counter_block + 8, next);
 }
 
 /* sub_812B7C4(r5 = object) */
@@ -14385,11 +14384,11 @@ static void bump_counter_if_active_sub_812B7E0(u32 entity) {
         return;
 
     S2001c04 *state = eToolkit.S2001c04_Ptr;
-    u32 count = LD16((u32)(uintptr_t)state + 0xA) + 1;
-    if ((s32)count > COUNTER_CAP_sub_812B7E0)
+    u32 count = LD16((uintptr_t)state + 0xA) + 1;
+    if (count > COUNTER_CAP_sub_812B7E0)
         return;
 
-    ST16((u32)(uintptr_t)state + 0xA, count);
+    ST16((uintptr_t)state + 0xA, count);
 }
 
 /* sub_812B7E0(r5 = entity) */

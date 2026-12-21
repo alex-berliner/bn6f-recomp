@@ -355,7 +355,7 @@ static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, BattleOb
     collision = G(CollisionData, battleObject->CollisionDataPtr);
     barrier = collision->Barrier;
     res.r2 = barrier;
-    res.r3 = (u32)(uintptr_t)collision;
+    res.r3 = (uintptr_t)collision;
 
     /* No barrier: no adjustment. */
     if (barrier == 0) {
@@ -386,7 +386,7 @@ static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, BattleOb
      * so the adapter can set the flags with the same compare form as the other paths. */
     res.r0 = damage + BARRIER_DAMAGE_BONUS;
     res.cmpLhs = damage;
-    res.cmpRhs = (u32)-BARRIER_DAMAGE_BONUS;
+    res.cmpRhs = -BARRIER_DAMAGE_BONUS;
     return res;
 }
 
@@ -3138,7 +3138,7 @@ static BeastOutCost beast_out_cost_base(BattleObject *battleObj) {
     BeastOutCost out;
     AIData *aiData = G(AIData, battleObj->AIDataPtr);
 
-    u32 statIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_aiActorKind_getBeastOutCostBase_800FD0A(BEAST_OUT_STAT_INDEX, (u32)(uintptr_t)battleObj).r0;
+    u32 statIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_aiActorKind_getBeastOutCostBase_800FD0A(BEAST_OUT_STAT_INDEX, (uintptr_t)battleObj).r0;
     u32 costScale = LD8(A_byte_80212BB + statIndex);
 
     u32 alliance = battleObj->Alliance;
@@ -3151,7 +3151,7 @@ static BeastOutCost beast_out_cost_base(BattleObject *battleObj) {
     if (emotion.r0 == EMOTION_BEAST_OUT) {
         out.cost = 4;
     } else if (aiData->ActorType == ACTOR_TYPE_FLAG_CHECKED &&
-               (call_GetAIDataUnk0x48Flag((u32)(uintptr_t)battleObj).r0 & AI_UNK48_FLAG_BIT) != 0) {
+               (call_GetAIDataUnk0x48Flag((uintptr_t)battleObj).r0 & AI_UNK48_FLAG_BIT) != 0) {
         /* The flag-check callee returns only r0, so r2 keeps the value from the emotion call. */
         out.cost = 1;
         out.r1 = AI_UNK48_FLAG_BIT;
@@ -3503,14 +3503,14 @@ static TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *ba
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     u32 version = ai_data->Version_16;
 
-    res.r1 = (u32)(uintptr_t)ai_data;
+    res.r1 = (uintptr_t)ai_data;
     if (version != 4) {
         u32 offset = version + version;
         res.r0 = LD16(table + offset);
         res.r2 = offset;
     } else {
         u32 tier = ai_data->AiDifficultyTier;
-        res.r0 = (u32)LD16(table + 8) * tier;
+        res.r0 = LD16(table + 8) * tier;
         res.r2 = tier;
     }
     return res;
@@ -17775,9 +17775,9 @@ static ChipFullRestoreAiResult chip_matches_hp_full_restore_ai_branch(
 
     /* The branch only applies for certain values of the navi stats byte,
      * read first at 0x29 and then at 0x2C. */
-    u32 stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x29, (u32)(uintptr_t)battle_object).r0;
+    u32 stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x29, (uintptr_t)battle_object).r0;
     if (stats != 6) {
-        stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, (u32)(uintptr_t)battle_object).r0;
+        stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, (uintptr_t)battle_object).r0;
         if (stats != 6 && stats != 0x12) {
             out.r0 = 0;
             out.r2 = in_r2;         /* early out: r2 never modified */

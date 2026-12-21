@@ -5595,7 +5595,7 @@ static void setup_battle_entry(BattleState *battle_state) {
     call_clear_enemy_fadein_list();
 
     /* Set the phase index to 4 → battle_main dispatches battle_update_8007A44 */
-    ST32((u32)(uintptr_t)battle_state + oBattleState_Index_00, 4);
+    ST32(battle_state + oBattleState_Index_00, 4);
 }
 
 /* battle_initEntry_8007A0C(r5 = *BattleState) -> r0 = 4, r1 from callee, nz/c/v */

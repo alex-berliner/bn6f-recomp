@@ -2223,7 +2223,7 @@ static LotteryResult lottery_step(u32 lottery, Toolkit *toolkit, u32 sound_r2,
             ST32(lottery + LOTTERY_COUNTDOWN, countdown - 1);
 
         Joypad *joypad = toolkit->JoypadPtr;
-        leftover_r1 = LD8((u32)(uintptr_t)joypad + JOYPAD_PRESSED) & JOYPAD_B_BUTTON;
+        leftover_r1 = LD8((uintptr_t)joypad + JOYPAD_PRESSED) & JOYPAD_B_BUTTON;
         if (leftover_r1 != 0) {
             ST8(lottery + LOTTERY_STATE, 4);
             call_PlaySoundEffect(SOUND_UNSELECT_68, sound_r2);
@@ -2238,7 +2238,7 @@ static LotteryResult lottery_step(u32 lottery, Toolkit *toolkit, u32 sound_r2,
     }
 
     call_ow_checkSecretCode_result code =
-        check_entered_code((u32)(uintptr_t)toolkit->ChatboxPtr + CHATBOX_ENTERED_CODE);
+        check_entered_code((uintptr_t)toolkit->ChatboxPtr + CHATBOX_ENTERED_CODE);
     ST32(lottery + LOTTERY_CODE_INFO, code.r4);
 
     if (code.r0 == CODE_ALTERNATE_REPLY) {

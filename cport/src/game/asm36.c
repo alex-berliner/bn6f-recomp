@@ -4714,8 +4714,7 @@ Next sub_8132F78(void) {
 /* ── sub_8132FB8 ── */
 /* Reads a halfword from base + index and stores it, zero-extended, at offset 8
  * of the block that the toolkit's Unk200a220 pointer refers to. */
-static void store_table_halfword_sub_8132FB8(u32 index, u32 base, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void store_table_halfword_sub_8132FB8(u32 index, u32 base, Toolkit *toolkit) {
     S200A220 *block = toolkit->Unk200a220_Ptr;
     u32 value = LD16(base + index);
     block->Unk_08 = value;
@@ -4724,7 +4723,7 @@ static void store_table_halfword_sub_8132FB8(u32 index, u32 base, u32 toolkit_ad
 /* sub_8132FB8(r0 = index, r1 = table base, r10 = toolkit) -> nothing.
  * r0 and r2 are clobbers, so the loaded value is not returned in r0. */
 Next sub_8132FB8(void) {
-    store_table_halfword_sub_8132FB8(R0, R1, R10);
+    store_table_halfword_sub_8132FB8(R0, R1, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -5622,8 +5621,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submen
  *  B pressed: play exit sound, choose script (0x1B if submenu is open, else 0x0A),
  *  run the chatbox script, clear state+3 (u8) and state+0x68 (u32).
  */
-static void submenu_confirm_or_exit(u32 r5, u32 r10_addr) {
-    Toolkit *r10 = G(Toolkit, r10_addr);
+static void submenu_confirm_or_exit(u32 r5, Toolkit *r10) {
     /* bne after chatbox_mask: Z clear means flag present -> return */
     if (!call_chatbox_mask_eFlags2009F38_submenu_handleConfirmOrExitInput(0x80))
         return;
@@ -5669,7 +5667,7 @@ Next submenu_handleConfirmOrExitInput(void) {
      * chatbox_runScript_803FD9C_on_eTextScript2028A20 gets the script number in r4 as well as
      * r0 */
     u32 saved_r4 = R4;
-    submenu_confirm_or_exit(R5, R10);
+    submenu_confirm_or_exit(R5, G(Toolkit, R10));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -9834,8 +9832,7 @@ Next folderEdit_AConfirmPress_8134A3C(void) {
  * default one, or the alternate one when state == 1. Their sum goes into the
  * slot at slot_offset + oBattleObject_Type. Returns 2, the value the adapter
  * writes to its output register. */
-static u32 record_timing_pair(u32 state, u32 slot_offset, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 record_timing_pair(u32 state, u32 slot_offset, BattleObject *object) {
     u32 first = object->Chip;
     u32 second = object->StaminaDamageCounterDisabler;
     if (state == 1) {
@@ -9845,7 +9842,7 @@ static u32 record_timing_pair(u32 state, u32 slot_offset, u32 object_addr) {
     object->XVelocity = state;
     object->Z = first;
     object->Z16 = second;
-    ST16(object_addr + slot_offset + oBattleObject_Type, first + second);
+    ST16((u32)(uintptr_t)object + slot_offset + oBattleObject_Type, first + second);
     return 2;
 }
 
@@ -9855,7 +9852,7 @@ static u32 record_timing_pair(u32 state, u32 slot_offset, u32 object_addr) {
  *   clobbers: nz c v r1
  *   preserved: r4 */
 Next sub_8134ABC(void) {
-    R2 = record_timing_pair(R0, R4, R5);
+    R2 = record_timing_pair(R0, R4, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10562,8 +10559,8 @@ Next battle_incHitCounter_8134F40(void) {
 void mark_toolkit_status_done(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S2001c04 *status = toolkit->S2001c04_Ptr;
-    ST8((u32)(uintptr_t)status, 0xFF);
-    ST8((u32)(uintptr_t)status + 2, 0xFF);
+    ST8(status, 0xFF);
+    ST8((uintptr_t)status + 2, 0xFF);
 }
 
 /* sub_8134F78(r10 = toolkit) -> no results; r0/r1 are clobbered. */
@@ -16290,8 +16287,7 @@ static inline call_sub_8136BE8_result call_sub_8136BE8(u32 r5) {
 /* Per-frame camera update for the battle screen. If either low button bit (mask 3)
  * is held in the low-sensitivity state, set two camera fields to fixed values.
  * Always clear the byte at +0x13, then refresh the camera and return its r5 result. */
-static u32 camera_update_for_input(u32 toolkit_addr, u32 camera) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 camera_update_for_input(Toolkit *toolkit, u32 camera) {
     Joypad *joypad = toolkit->JoypadPtr;
     u16 held = joypad->LowSensitivityHeld;
 
@@ -16307,7 +16303,7 @@ static u32 camera_update_for_input(u32 toolkit_addr, u32 camera) {
 
 /* sub_8136AE8(r5 = camera, r10 = toolkit) -> r5 */
 Next sub_8136AE8(void) {
-    R5 = camera_update_for_input(R10, R5);
+    R5 = camera_update_for_input(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -19825,14 +19821,14 @@ static inline call_SetScreenFade_result_t4_delayedScreenScrollFade call_SetScree
 
 static void tick_delayed_screen_fade(u32 state) {
     s32 timer = (s32)LD16(state + 4) - 1;
-    ST16(state + 4, (u16)timer);
+    ST16(state + 4, timer);
     if (timer > 0)
         return;
 
     RenderInfo *render = eToolkit.RenderInfoPtr;
     render->LCDControl = SCREEN_FADE_RENDER_CTRL;
-    ST16((u32)(uintptr_t)render + 6, SCREEN_FADE_RENDER_BLEND);
-    ST16((u32)(uintptr_t)render + 8, SCREEN_FADE_RENDER_LEVEL);
+    ST16((uintptr_t)render + 6, SCREEN_FADE_RENDER_BLEND);
+    ST16((uintptr_t)render + 8, SCREEN_FADE_RENDER_LEVEL);
 
     call_SetScreenFade_t4_delayedScreenScrollFade(8, 4);
 

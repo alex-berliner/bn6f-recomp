@@ -5170,8 +5170,8 @@ static void spawn_beast_out(u32 object, u32 actionContext) {
     call_sprite_setPalette_battleObject_beastOutSpawn_80A72D8(0, object);
 
     /* Convert the spawn coordinates to 16.16 fixed point. */
-    ST32(object + 0xC, (u32)LD16(row) << 16);
-    ST32(object + 0x10, (u32)LD16(row + 2) << 16);
+    ST32(object + 0xC, LD16(row) << 16);
+    ST32(object + 0x10, LD16(row + 2) << 16);
     ST32(object + 0x14, 0);
     ST32(object + 0x2C, LD8(row + 6));
     ST32(object + 0x30, LD8(row + 7));

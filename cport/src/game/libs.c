@@ -650,8 +650,8 @@ static u32 update_timer_link_state(void) {
             byte_2006DFE = 0;
         } else {
             /* Count down, then advance the index and wrap it. */
-            ST8(base + TIMER_COUNTDOWN_OFF, (u8)(LD8(base + TIMER_COUNTDOWN_OFF) - 1));
-            u8 counter = (u8)(LD8(base + TIMER_COUNTER_OFF_sub_8144AFC) + 1);
+            ST8(base + TIMER_COUNTDOWN_OFF, LD8(base + TIMER_COUNTDOWN_OFF) - 1);
+            u8 counter = LD8(base + TIMER_COUNTER_OFF_sub_8144AFC) + 1;
             ST8(base + TIMER_COUNTER_OFF_sub_8144AFC, counter);
             if (counter > COUNTER_WRAP)
                 ST8(base + TIMER_COUNTER_OFF_sub_8144AFC, 0);
@@ -673,7 +673,7 @@ static u32 update_timer_link_state(void) {
         REG_SIOMLT_SEND = LD16(entry);
     }
 
-    ST8(base + TIMER_PHASE_OFF, (u8)(phase + 1));
+    ST8(base + TIMER_PHASE_OFF, phase + 1);
     return base;
 }
 

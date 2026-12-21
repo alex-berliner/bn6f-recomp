@@ -420,9 +420,9 @@ static inline u32 call_submenu_getStatePtr_submenu_getSelectedTile(void) {
 
 static u32 selected_tile_value(void) {
     u32 state = call_submenu_getStatePtr_submenu_getSelectedTile();
-    u32 index = (u32)LD16(state + 0x24) + (u32)LD16(state + 0x20);
+    u32 index = LD16(state + 0x24) + LD16(state + 0x20);
     u32 entry = A_word_2023FA0 + index * 4;
-    return (u32)LD16(entry) | SUBMENU_TILE_FLAG;
+    return LD16(entry) | SUBMENU_TILE_FLAG;
 }
 
 /* submenu_getSelectedTile(-) -> r0 */

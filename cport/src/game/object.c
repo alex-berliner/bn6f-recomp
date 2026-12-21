@@ -861,7 +861,7 @@ static void chip_use_start(BattleObject *obj) {
     }
 
     call_battle_dispatchKindEffect_801E792_result_battle_chipUseStep effect = call_battle_dispatchKindEffect_801E792_battle_chipUseStep(
-        effectKind, damage, savedZ, shownChipId, regs.r4, (u32)(uintptr_t)obj, regs.r6, regs.r7);
+        effectKind, damage, savedZ, shownChipId, regs.r4, (uintptr_t)obj, regs.r6, regs.r7);
     call_PlaySoundEffect_battle_chipUseStep(CHIP_USE_SOUND, effect.r2);
 
     obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
@@ -887,7 +887,7 @@ static void chip_use_finish(BattleObject *obj) {
     u32 entryData = LD32(entry + 0xC);
     u32 actionStep = (LD16(entryData + 0x24) != 0) ? 4 : 8;
 
-    obj->CurAction = (u32)obj->CurAction + actionStep;
+    obj->CurAction = obj->CurAction + actionStep;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
@@ -1252,7 +1252,7 @@ static u32 alliance_slot_ready(BattleObject *battle_obj) {
 
     /* Slot must be unowned or owned by this object. */
     u32 owner = LD32(entry + 0xC);
-    if (owner != 0 && owner != (u32)(uintptr_t)battle_obj)
+    if (owner != 0 && owner != battle_obj)
         return 0;
 
     /* Slot state must be 0 or 3. */

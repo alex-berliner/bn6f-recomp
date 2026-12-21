@@ -411,7 +411,7 @@ static void performBeastOutBattleAiTick(u32 r4, u32 r6, u32 r7, u32 r10) {
         return;
 
     /* Gate: game subsystem index must be 4 (pet subsystem). */
-    GameState *gameStatePtr = G(GameState, (u32)(uintptr_t)G(Toolkit, toolkitPtr)->GameStatePtr);
+    GameState *gameStatePtr = G(GameState, G(Toolkit, toolkitPtr)->GameStatePtr);
     if (gameStatePtr->SubsystemIndex != 4)
         return;
 
@@ -3134,9 +3134,9 @@ static u32 spawn_cybercrow_objects(u32 areaTable, bool secondList) {
             continue;
 
         /* Map coordinates are stored as integers and spawned in 16.16 format. */
-        u32 x = (u32)LD16(entry + 2) << 16;
-        u32 y = (u32)LD16(entry + 4) << 16;
-        u32 z = (u32)LD16(entry + 6) << 16;
+        u32 x = LD16(entry + 2) << 16;
+        u32 y = LD16(entry + 4) << 16;
+        u32 z = LD16(entry + 6) << 16;
         u32 objectId = secondList ? (index | 0x100) : index;
 
         call_SpawnOverworldMapObject_sub_8142ECC(0x16, x, y, z, objectId);
@@ -5523,8 +5523,8 @@ static MapCoords convert_groundman_grid_to_map(u32 packed_cell) {
     s32 cell_row = (s32)packed_cell / GROUNDMAN_CELL_STRIDE;
 
     /* Centre on the grid middle and scale by 32. */
-    u32 scaled_x = ((u32)cell_column - GROUNDMAN_CELL_CENTRE) << 5;
-    u32 scaled_y = ((u32)cell_row - GROUNDMAN_CELL_CENTRE) << 5;
+    u32 scaled_x = (cell_column - GROUNDMAN_CELL_CENTRE) << 5;
+    u32 scaled_y = (cell_row - GROUNDMAN_CELL_CENTRE) << 5;
 
     /* Subtract this map's grid offset, add the bias, and place in the upper halfword. */
     call_GetGroundmanMinigameGridOffsetsForMap_result_ConvertGroundmanMinigameGridCoordsToMapCoords grid_offsets = call_GetGroundmanMinigameGridOffsetsForMap_ConvertGroundmanMinigameGridCoordsToMapCoords();

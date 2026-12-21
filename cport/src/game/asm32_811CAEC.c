@@ -5825,11 +5825,11 @@ static void run_screen_handler(u8 screen, u32 submenu, u32 handler_arg2, u32 han
 static void update_submenu(Toolkit *toolkit, u32 handler_arg2, u32 handler_arg3) {
     SubMenu *submenu = toolkit->SubmenuPtr; /* submenu state */
 
-    run_screen_handler(submenu->idx_00, (u32)(uintptr_t)submenu, handler_arg2, handler_arg3);
+    run_screen_handler(submenu->idx_00, (uintptr_t)submenu, handler_arg2, handler_arg3);
 
     /* The handler may have switched screens mid-frame, so look again. */
     if (submenu->idx_00 == SUBMENU_COMM) {
-        u8 second = LD8((u32)(uintptr_t)submenu + 1); /* second screen id, same encoding */
+        u8 second = LD8((uintptr_t)submenu + 1); /* second screen id, same encoding */
         if (second == SUBMENU_COMM || second == SUBMENU_SAVE)
             return;
     }

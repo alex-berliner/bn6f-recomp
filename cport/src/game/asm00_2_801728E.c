@@ -1177,7 +1177,7 @@ static EndTurnRegs battle_endTurn_markActed(u32 r2, u32 r3, BattleObject *battle
     flag = call_battle_testFlag0x40_800A8F8_battle_endTurnMarkActed_8017888();
     regs.r1 = flag.r1;
     regs.r3 = r3;
-    regs.r5 = (u32)(uintptr_t)battle_obj;
+    regs.r5 = (uintptr_t)battle_obj;
 
     /* Only continue when the flag test sets Z clear (flag set). */
     if (!flag.z) {
@@ -1190,7 +1190,7 @@ static EndTurnRegs battle_endTurn_markActed(u32 r2, u32 r3, BattleObject *battle
             ai_slot = 0x40 + battle_obj->AIDataPtr;
             if (LD32(ai_slot) == 0) {
                 spawn = call_battle_spawnAndLinkTypeF_80E1620(actor_type, r2, r3,
-                                                              flag.r4, (u32)(uintptr_t)battle_obj, ai_slot);
+                                                              flag.r4, (uintptr_t)battle_obj, ai_slot);
                 regs.r1 = spawn.r1;
                 regs.r3 = spawn.r3;
                 regs.r5 = spawn.r5;
@@ -4683,9 +4683,9 @@ typedef struct { u32 r4, r5, r6, r7; } ArmHitEffectRegs;
 #define HIT_EFFECT_KIND         3       /* r4 argument to the effect spawner */
 
 static ArmHitEffectRegs battle_spawnArmHitEffect(u32 r4, BattleObject *r5, u32 r6, u32 r7) {
-    ArmHitEffectRegs out = { r4, (u32)(uintptr_t)r5, r6, r7 };
+    ArmHitEffectRegs out = { r4, (uintptr_t)r5, r6, r7 };
     CollisionData *collisionData = G(CollisionData, r5->CollisionDataPtr);
-    u8 collisionType = LD8((u32)(uintptr_t)collisionData + COLLISION_TYPE_OFFSET);
+    u8 collisionType = LD8((uintptr_t)collisionData + COLLISION_TYPE_OFFSET);
 
     if (collisionType != COLLISION_TYPE_A && collisionType != COLLISION_TYPE_B)
         return out;
@@ -5391,7 +5391,7 @@ static ObjectDieResult object_die_on_collision_hit(u32 saved_r4, BattleObject *o
     ObjectDieResult out;
     CollisionData *collision_data = G(CollisionData, obj->CollisionDataPtr);
     call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6 check =
-        call_battle_checkHPDigit4State_801A6E8_battle_objectDieOnCollisionHit_801A6D6((u32)(uintptr_t)collision_data, (u32)(uintptr_t)obj);
+        call_battle_checkHPDigit4State_801A6E8_battle_objectDieOnCollisionHit_801A6D6((uintptr_t)collision_data, (uintptr_t)obj);
 
     /* A nonzero result means the object was hit: kill it by zeroing its HP. */
     if (check.r0 != 0)

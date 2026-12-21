@@ -7025,7 +7025,7 @@ static ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 r1_in)
     /* Find the slot that tracks this object. Only slots in use are compared. */
     for (slot = 0; slot < ARM_TRACK_SLOT_COUNT; slot++) {
         flag = LD8(entry);
-        if (flag != 0 && LD32(entry + 4) == (u32)(uintptr_t)object) {
+        if (flag != 0 && LD32(entry + 4) == object) {
             found = true;
             break;
         }
