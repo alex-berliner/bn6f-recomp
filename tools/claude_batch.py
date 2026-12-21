@@ -124,7 +124,7 @@ def weekly_budget(line: str, now: datetime.datetime | None = None) -> float | No
         reset = reset.replace(year=now.year + 1)
     import models as backends
     return backends.period_budget(reset.timestamp(), 7, now.timestamp())
-ATTRIBUTION = ("Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
+ATTRIBUTION = ("Co-Authored-By: Claude Code <noreply@anthropic.com>\n"
                "Claude-Session: https://claude.ai/code/session_019re4QNxn4vzb3ZkL7vj4gs")
 
 

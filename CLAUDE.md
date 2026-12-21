@@ -16,6 +16,8 @@ Readable-C port of Mega Man Battle Network 6 Falzar (GBA). The process, decision
   `~/.opencodego_key2` (never printed), monthly meter paced I/D like the week. No other outside APIs
   (`tools/llm.py` and its providers are archived: tag `archive-2026-12`). Every model call goes through
   `tools/models.py` (rungs: `haiku`, `sonnet`, `codex:MODEL:EFFORT`).
+  `sonnet` means Sonnet 5.6, `claude-sonnet-5-6` (user, 2026-12-21; `models.CLAUDE_MODEL_IDS`): the CLI's own alias
+  still runs 5.5.
 - The batch loop's ladder is `codex:gpt-6.3-astra:low,haiku,sonnet` (`--codex`); a subscription joins it only
   while its meters have room. Use the cheapest rung that fits the task.
 - Each subscription pauses at 80% of its 5-hour window and paces its week late and continuously: under the

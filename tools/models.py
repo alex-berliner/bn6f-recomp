@@ -34,6 +34,9 @@ from typing import Any
 CLAUDE = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local/bin/claude"))
 CODEX = os.environ.get("CODEX_BIN", str(Path.home() / ".local/bin/codex"))
 CLAUDE_MODELS = ("haiku", "sonnet", "opus")
+# the model a rung name runs when the CLI's own alias is not the one wanted: the CLI's `sonnet` is still
+# claude-sonnet-5-5 (2.1.349); user, 2026-12-21: use Sonnet 5.6. Logs and ladders keep the rung name.
+CLAUDE_MODEL_IDS = {"sonnet": os.environ.get("ANTHROPIC_DEFAULT_SONNET_MODEL", "claude-sonnet-5-6")}
 OPENCODE_ENABLED = False   # user, 2026-12-20: "disable opencode go" (after the pilot); the code stays for later
 OPENCODE_KEY_FILE = os.environ.get("OPENCODE_KEY_FILE", str(Path.home() / ".opencodego_key2"))
 # direct: the local pacer (pi-pacer@opencode, http://127.0.0.1:8792/v1) lets 2 calls through at a time, which held
@@ -117,7 +120,7 @@ CLAUDE_EFFORT.update({m: os.environ[f"CLAUDE_EFFORT_{m.upper()}"] for m in CLAUD
 def ask_claude(r: Rung, system: str, prompt: str | list[str], timeout: int) -> Reply:
     """The system prompt is cached by the CLI (identical text across calls is read back at a tenth of the price);
     a list PROMPT goes in as stream-json content blocks, so a repeated leading block is a cache read too."""
-    cmd = [CLAUDE, "-p", "--model", r.model, "--tools", "", "--disable-slash-commands", "--no-session-persistence",
+    cmd = [CLAUDE, "-p", "--model", CLAUDE_MODEL_IDS.get(r.model, r.model), "--tools", "", "--disable-slash-commands", "--no-session-persistence",
            "--setting-sources", "", "--system-prompt", system]
     if r.model in CLAUDE_EFFORT:
         cmd += ["--effort", CLAUDE_EFFORT[r.model]]
