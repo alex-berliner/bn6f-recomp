@@ -22666,7 +22666,7 @@ u32 update_sprite_if_status_permits(BattleObject *object) {
     if (!call_battle_isTimeStop_UpdateBattleObjectSpriteIfStatusPermits().z)
         return 0;
 
-    call_UpdateBattleObjectSprite((u32)(uintptr_t)object);
+    call_UpdateBattleObjectSprite((uintptr_t)object);
     return 1;
 }
 
@@ -31013,14 +31013,14 @@ u32 spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(u32 arg0, u
     u32 child = call_object_spawnType1_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(0x22, arg0, arg1, 0, params).r5;
 
     if (child == 0)
-        return (u32)(uintptr_t)parent;
+        return (uintptr_t)parent;
 
-    G(BattleObject, child)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
+    G(BattleObject, child)->RelatedObject1Ptr = (uintptr_t)parent;
 
     /* Start at the parent's position, with Y one unit lower in value. */
-    ST32(child + oBattleObject_X, LD32((u32)(uintptr_t)parent + oBattleObject_X));
-    ST32(child + oBattleObject_Y, LD32((u32)(uintptr_t)parent + oBattleObject_Y) - 1);
-    ST32(child + oBattleObject_Z, LD32((u32)(uintptr_t)parent + oBattleObject_Z));
+    ST32(child + oBattleObject_X, LD32((uintptr_t)parent + oBattleObject_X));
+    ST32(child + oBattleObject_Y, LD32((uintptr_t)parent + oBattleObject_Y) - 1);
+    ST32(child + oBattleObject_Z, LD32((uintptr_t)parent + oBattleObject_Z));
 
     /* Same side and facing as the parent (both bytes copied together). */
     G(BattleObject, child)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
@@ -31034,7 +31034,7 @@ u32 spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(u32 arg0, u
     ST8(child + 0x69, arg1);
     ST32(child + (oBattleObject_ExtraVars + 0x10), extraWord);
 
-    return (u32)(uintptr_t)parent;
+    return (uintptr_t)parent;
 }
 
 /* spawnSnakearmRelatedObject_t1_0x22_80BE6D8(r0, r1, r2, r3, r4 = params, r5 = parent, r6)
@@ -38353,18 +38353,18 @@ Next battleObject_mirrorRelatedSpriteState_80C01D8(void) {
 
 /* ── object_clearDisplayAndAnim ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 check_related_object_alive(u32 object_addr);
+u32 check_related_object_alive(BattleObject *object_addr);
 typedef struct { u32 alive; u32 object_addr; } call_battle_checkRelatedObjectAlive_result_object_clearDisplayAndAnim;
 /* generated wrapper: battle_checkRelatedObjectAlive calls its typed function check_related_object_alive directly (C values, no guest registers) */
 static inline call_battle_checkRelatedObjectAlive_result_object_clearDisplayAndAnim call_battle_checkRelatedObjectAlive_object_clearDisplayAndAnim(u32 object_addr) {
-    u32 result = check_related_object_alive(object_addr);
+    u32 result = check_related_object_alive(G(BattleObject, object_addr));
     return (call_battle_checkRelatedObjectAlive_result_object_clearDisplayAndAnim){ result, object_addr };
 }
 
-void sync_to_related_object_and_rise(u32 object_addr);
+void sync_to_related_object_and_rise(BattleObject *object_addr);
 /* generated wrapper: object_syncRelatedFieldsAndRise calls its typed function sync_to_related_object_and_rise directly (C values, no guest registers) */
 static inline u32 call_object_syncRelatedFieldsAndRise(u32 object_addr) {
-    sync_to_related_object_and_rise(object_addr);
+    sync_to_related_object_and_rise(G(BattleObject, object_addr));
     return object_addr;
 }
 
@@ -38404,11 +38404,11 @@ Next object_clearDisplayAndAnim(void) {
 
 /* ── battle_playOneShotAnimState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 check_related_object_alive(u32 object_addr);
+u32 check_related_object_alive(BattleObject *object_addr);
 typedef struct { u32 alive; u32 object; } call_battle_checkRelatedObjectAlive_result;
 /* generated wrapper: battle_checkRelatedObjectAlive calls its typed function check_related_object_alive directly (C values, no guest registers) */
 static inline call_battle_checkRelatedObjectAlive_result call_battle_checkRelatedObjectAlive(u32 object_addr) {
-    u32 result = check_related_object_alive(object_addr);
+    u32 result = check_related_object_alive(G(BattleObject, object_addr));
     return (call_battle_checkRelatedObjectAlive_result){ result, object_addr };
 }
 
@@ -38630,17 +38630,16 @@ static u32 position_word_addr(u32 object, u32 word_index) {
 
 /* Snap this object to its related object's position, then nudge the integer
  * (pixel) halves of Y and Z up by one. */
-void sync_to_related_object_and_rise(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+void sync_to_related_object_and_rise(BattleObject *object) {
     BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
 
     /* Read the whole position before writing any of it, as ldmia/stmia do. */
     u32 x = LD32(position_word_addr((uintptr_t)related, 0));
     u32 y = LD32(position_word_addr((uintptr_t)related, 1));
     u32 z = LD32(position_word_addr((uintptr_t)related, 2));
-    ST32(position_word_addr(object_addr, 0), x);
-    ST32(position_word_addr(object_addr, 1), y);
-    ST32(position_word_addr(object_addr, 2), z);
+    ST32(position_word_addr((u32)(uintptr_t)object, 0), x);
+    ST32(position_word_addr((u32)(uintptr_t)object, 1), y);
+    ST32(position_word_addr((u32)(uintptr_t)object, 2), z);
 
     u16 y_pixels = object->Y16;
     u16 z_pixels = object->Z16;
@@ -38650,7 +38649,7 @@ void sync_to_related_object_and_rise(u32 object_addr) {
 
 /* object_syncRelatedFieldsAndRise(r5 = battle object) -> r5 unchanged */
 Next object_syncRelatedFieldsAndRise(void) {
-    sync_to_related_object_and_rise(R5);
+    sync_to_related_object_and_rise(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -38707,8 +38706,7 @@ Next battleObject_updateSpriteIfRelatedActive_80C02F8(void) {
 
 /* If this object's first related object has run out of HP, move this object
  * to state 8. Returns the related object's remaining HP (0 = dead). */
-u32 check_related_object_alive(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+u32 check_related_object_alive(BattleObject *object) {
     BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
     u32 related_hp = related->HP;
 
@@ -38720,7 +38718,7 @@ u32 check_related_object_alive(u32 object_addr) {
 
 /* battle_checkRelatedObjectAlive(r5 = battle object) -> r0 = related object's HP */
 Next battle_checkRelatedObjectAlive(void) {
-    R0 = check_related_object_alive(R5);
+    R0 = check_related_object_alive(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -43867,16 +43865,16 @@ static inline call_sub_80C1466_result_battle_sweepUpdateMotion call_sub_80C1466_
     return (call_sub_80C1466_result_battle_sweepUpdateMotion){ R0, R5 };
 }
 
-bool can_object_act(u32 object);
+bool can_object_act(BattleObject *object);
 /* generated wrapper: battle_canObjectAct calls its typed function can_object_act directly (C values, no guest registers) */
-static inline u32 call_battle_canObjectAct(u32 object) {
+static inline u32 call_battle_canObjectAct(BattleObject *object) {
     return can_object_act(object);
 }
 
-void update_sine_hover_y(u32 object_addr);
+void update_sine_hover_y(BattleObject *object_addr);
 /* generated wrapper: battle_updateSineHoverY calls its typed function update_sine_hover_y directly (C values, no guest registers) */
 static inline u32 call_battle_updateSineHoverY(u32 object_addr) {
-    update_sine_hover_y(object_addr);
+    update_sine_hover_y(G(BattleObject, object_addr));
     return object_addr;
 }
 
@@ -43920,7 +43918,7 @@ static u32 sweep_update_motion(u32 r1, u32 r2, u32 r3, u32 object) {
     if (check.r0 == 0)
         return object;
 
-    if (call_battle_canObjectAct(object) == 0)
+    if (call_battle_canObjectAct(G(BattleObject, object)) == 0)
         return object;
 
     u32 timer = LD8(object + SWEEP_MOVE_TIMER) + 1;
@@ -43980,9 +43978,9 @@ static inline call_sub_80C1466_result_battle_updateFallIntoHole call_sub_80C1466
     return (call_sub_80C1466_result_battle_updateFallIntoHole){ R0, R5 };
 }
 
-bool can_object_act(u32 object);
+bool can_object_act(BattleObject *object);
 /* generated wrapper: battle_canObjectAct calls its typed function can_object_act directly (C values, no guest registers) */
-static inline u32 call_battle_canObjectAct_battle_updateFallIntoHole(u32 object) {
+static inline u32 call_battle_canObjectAct_battle_updateFallIntoHole(BattleObject *object) {
     return can_object_act(object);
 }
 
@@ -44034,7 +44032,7 @@ static u32 update_fall_into_hole(u32 r1, u32 r2, u32 r3, u32 obj) {
     if (check.r0 == 0)
         return obj;
 
-    if (call_battle_canObjectAct_battle_updateFallIntoHole(obj) == 0)
+    if (call_battle_canObjectAct_battle_updateFallIntoHole(G(BattleObject, obj)) == 0)
         return obj;
 
     u32 timer = LD8(obj + FALL_OBJ_TIMER);
@@ -44328,8 +44326,7 @@ Next battle_spawnOnLinkedObjectDefeat(void) {
 #define HOVER_AMPLITUDE 12
 
 /* Advance the object's hover phase and set its Y to the base height plus a sine bob. */
-void update_sine_hover_y(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+void update_sine_hover_y(BattleObject *object) {
     u32 speed = object->SpriteData.AttributeFlags;
     u32 phase = object->SpriteData.SpriteFlags2 + speed;
     object->SpriteData.SpriteFlags2 = phase;
@@ -44341,13 +44338,13 @@ void update_sine_hover_y(u32 object_addr) {
     u32 sign = LD32(A_byte_80C14E4 + direction_index * 4); /* +1 or -1 */
 
     u32 bob = ((sine * HOVER_AMPLITUDE) << 8) * sign;
-    u32 base_y = LD32(object_addr + (oBattleObject_ExtraVars + 8));
-    ST32(object_addr + oBattleObject_Y, base_y + bob);
+    u32 base_y = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 8));
+    ST32((u32)(uintptr_t)object + oBattleObject_Y, base_y + bob);
 }
 
 /* battle_updateSineHoverY(r5 = battle object) */
 Next battle_updateSineHoverY(void) {
-    update_sine_hover_y(R5);
+    update_sine_hover_y(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -44372,8 +44369,7 @@ static inline call_battle_isTimeStop_result_battle_canObjectAct call_battle_isTi
 
 /* An object may act only while the battle is running (not paused, no time stop)
  * and its related object is alive and has none of the blocking flags set. */
-bool can_object_act(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+bool can_object_act(BattleObject *object) {
     if (!call_battle_isPaused_battle_canObjectAct().z)
         return false;
 
@@ -44390,7 +44386,7 @@ bool can_object_act(u32 object_addr) {
 
 /* battle_canObjectAct(r5 = battle object) -> r0 = 1 if it can act, else 0 */
 Next battle_canObjectAct(void) {
-    R0 = can_object_act(R5);
+    R0 = can_object_act(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

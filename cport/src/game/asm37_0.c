@@ -402,8 +402,7 @@ Next battle_checkItemFlagFor_813B9B4(void) {
 /* ── navicust_clearPartIdFromGrid_813B9C4 ── */
 /* Clear every entry in the 49-byte table at toolkit->Unk200414c that equals id + 1.
  * Matching entries become 0 (free). */
-void release_matching_slots(u32 id, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void release_matching_slots(u32 id, Toolkit *toolkit) {
     u32 table = toolkit->Unk200414c_Ptr;
     u32 wanted = id + 1;
     u32 i;
@@ -416,7 +415,7 @@ void release_matching_slots(u32 id, u32 toolkit_addr) {
 
 /* navicust_clearPartIdFromGrid_813B9C4(r0 = id, r10 = toolkit); no results, flags not used by callers */
 Next navicust_clearPartIdFromGrid_813B9C4(void) {
-    release_matching_slots(R0, R10);
+    release_matching_slots(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -509,8 +508,7 @@ Next req_queueAddEntry(void) {
  *   preserved: - */
 #define TOOLKIT_SLOT_SIZE 8
 
-void clear_toolkit_slot(u32 toolkit_addr, u32 slot_index) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void clear_toolkit_slot(Toolkit *toolkit, u32 slot_index) {
     u32 table = toolkit->Unk2004190_Ptr;
     u32 slot = table + slot_index * TOOLKIT_SLOT_SIZE;
 
@@ -522,7 +520,7 @@ void clear_toolkit_slot(u32 toolkit_addr, u32 slot_index) {
 }
 
 Next navicust_clearPartListEntry_813BA48(void) {
-    clear_toolkit_slot(R10, R0);
+    clear_toolkit_slot(G(Toolkit, R10), R0);
     RETURN_TO_CALLER();
 }
 

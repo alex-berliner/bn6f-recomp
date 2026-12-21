@@ -359,10 +359,10 @@ static inline call_sub_8120A38_result call_sub_8120A38(u32 r4, u32 r5, u32 r6, u
     return (call_sub_8120A38_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-void init_scene_chip_trader(u32 trader_arg, u32 toolkit);
+void init_scene_chip_trader(u32 trader_arg, Toolkit *toolkit);
 /* generated wrapper: submenu_initSceneChipTrader calls its typed function init_scene_chip_trader directly (C values, no guest registers) */
 static inline void call_submenu_initSceneChipTrader(u32 trader_arg) {
-    init_scene_chip_trader(trader_arg, A_eToolkit);
+    init_scene_chip_trader(trader_arg, G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 Out1, Out2, Out3; bool CarryOut, OverflowOut; } call_SetScreenFade_result_subsystem_launchChipTrader;

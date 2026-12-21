@@ -758,8 +758,8 @@ Next sprite_decompressTemp(void) {
  * oBattleObject_* names are the closest bn6f fields at these offsets. */
 void sprite_clear_slot(BattleObject *slot_base) {
     u32 slot_index = slot_base->Flags;
-    ST16((u32)(uintptr_t)slot_base + oBattleObject_Param1 + (slot_index << 1), BATTLE_OBJECT_PARAM1_CLEARED);
-    ST32((u32)(uintptr_t)slot_base + oBattleObject_ContactPanelOffsetX + (slot_index << 2), 0xFFFFFFFF);
+    ST16((uintptr_t)slot_base + oBattleObject_Param1 + (slot_index << 1), BATTLE_OBJECT_PARAM1_CLEARED);
+    ST32((uintptr_t)slot_base + oBattleObject_ContactPanelOffsetX + (slot_index << 2), 0xFFFFFFFF);
 }
 
 /* Adapter: the slot base is passed in as the function's input. The original

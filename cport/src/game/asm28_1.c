@@ -284,10 +284,10 @@ Next mysteryData_rollPlacementAndContents_809FA68(void) {
 
 /* ── mysteryData_writeFlagPairAtOffset_809FACE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 table_entry_address(u32 index, u32 toolkit);
+u32 table_entry_address(u32 index, Toolkit *toolkit);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
 static inline u32 call_sub_809FADE_sub_809FACE(u32 index) {
-    return table_entry_address(index, A_eToolkit);
+    return table_entry_address(index, G(Toolkit, A_eToolkit));
 }
 
 /* Look up the record that mysteryData_getFlagEntryAddr_809FADE selects for `key` (it also reads r10,
@@ -314,8 +314,7 @@ Next mysteryData_writeFlagPairAtOffset_809FACE(void) {
 /* ── mysteryData_getFlagEntryAddr_809FADE ── */
 /* Address of the entry for index (index - 0x1400, 2 bytes each) in the table
  * whose pointer is stored at toolkit + oToolkit_Unk2004348_Ptr. */
-u32 table_entry_address(u32 index, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 table_entry_address(u32 index, Toolkit *toolkit) {
     u32 table_base = toolkit->Unk2004348_Ptr;
     u32 entry_offset = (index - 0x1400) * 2;
     return table_base + entry_offset;
@@ -323,7 +322,7 @@ u32 table_entry_address(u32 index, u32 toolkit_addr) {
 
 /* mysteryData_getFlagEntryAddr_809FADE(r0 = index, r10 = toolkit) -> r0 */
 Next mysteryData_getFlagEntryAddr_809FADE(void) {
-    R0 = table_entry_address(R0, R10);
+    R0 = table_entry_address(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -466,10 +465,10 @@ static inline call_TestEventFlag_result_getMysteryDataRewards call_TestEventFlag
     return (call_TestEventFlag_result_getMysteryDataRewards){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-u32 table_entry_address(u32 index, u32 toolkit);
+u32 table_entry_address(u32 index, Toolkit *toolkit);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
 static inline u32 call_sub_809FADE(u32 index) {
-    return table_entry_address(index, A_eToolkit);
+    return table_entry_address(index, G(Toolkit, A_eToolkit));
 }
 
 /* Count entries in a reward list (8 bytes each, terminated by a zero first byte). */
@@ -561,10 +560,10 @@ Next mysteryData_resolveMapGroupEntry_809FBF2(void) {
 
 /* ── mysteryData_registerNpcVisit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 table_entry_address(u32 index, u32 toolkit);
+u32 table_entry_address(u32 index, Toolkit *toolkit);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
 static inline u32 call_sub_809FADE_mysteryData_registerNpcVisit(u32 index) {
-    return table_entry_address(index, A_eToolkit);
+    return table_entry_address(index, G(Toolkit, A_eToolkit));
 }
 
 u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
@@ -591,8 +590,7 @@ typedef struct {
 
 /* Look up the mystery data entry for npcId on the current map and, if there
  * is one, hand it to the visit registration routine. */
-static NpcVisitResult register_npc_visit(u32 npcId, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static NpcVisitResult register_npc_visit(u32 npcId, Toolkit *toolkit) {
     NpcVisitResult res;
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u32 mapGroup = gameState->MapGroup;
@@ -641,7 +639,7 @@ static NpcVisitResult register_npc_visit(u32 npcId, u32 toolkit_addr) {
 /* mysteryData_registerNpcVisit(r0 = npc id) -> r0, r1, r2 */
 Next mysteryData_registerNpcVisit(void) {
     u32 savedR4 = R4;   /* the original pushes/pops r4; bumpCounterIfMatchesWord2000210_6_809FE36 takes it as an argument */
-    NpcVisitResult res = register_npc_visit(R0, R10);
+    NpcVisitResult res = register_npc_visit(R0, G(Toolkit, R10));
     R4 = savedR4;
     R0 = res.result;
     R1 = res.entryByte1;

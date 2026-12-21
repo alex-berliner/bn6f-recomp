@@ -893,10 +893,10 @@ static inline void call_chatbox_set_eFlags2009F38_chatbox_reqBBS_80404C0(u32 bit
     chatbox_or_eFlags2009F38(bits);
 }
 
-void chatbox_clear_buffers(u32 chatbox);
+void chatbox_clear_buffers(Chatbox *chatbox);
 /* generated wrapper: chatbox_resetAndClearBuffers_8045F60 calls its typed function chatbox_clear_buffers directly (C values, no guest registers) */
 static inline void call_chatbox_resetAndClearBuffers_8045F60_chatbox_reqBBS_80404C0(u32 chatbox) {
-    chatbox_clear_buffers(chatbox);
+    chatbox_clear_buffers(G(Chatbox, chatbox));
 }
 
 /* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
@@ -931,9 +931,8 @@ static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1,
 /* Open the chatbox in its BBS layout and start script `script_index` of `script_array`.
  * `row_tiles` is copied into the chatbox's tile row scratch buffer.
  * Returns caller_r5, which the original saves and restores. */
-static u32 chatbox_request_bbs(u32 toolkit_addr, u32 script_array, u32 script_index,
+static u32 chatbox_request_bbs(Toolkit *toolkit, u32 script_array, u32 script_index,
                                u32 row_tiles, u32 caller_r5) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     Chatbox *chatbox = toolkit->ChatboxPtr;
 
     /* Clear the chatbox state, keeping the four words at 0x4C-0x58 */
@@ -1000,7 +999,7 @@ static u32 chatbox_request_bbs(u32 toolkit_addr, u32 script_array, u32 script_in
 
 /* chatbox_reqBBS_80404C0(r0 = script array, r1 = script index, r2 = row tiles) */
 Next chatbox_reqBBS_80404C0(void) {
-    R5 = chatbox_request_bbs(R10, R0, R1, R2, R5);
+    R5 = chatbox_request_bbs(G(Toolkit, R10), R0, R1, R2, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2350,9 +2349,9 @@ static inline call_chatbox_setflags_3e_result_chatbox_8041090 call_chatbox_setfl
     return (call_chatbox_setflags_3e_result_chatbox_8041090){ R1 };
 }
 
-void chatbox_clear_buffers(u32 chatbox_addr);
+void chatbox_clear_buffers(Chatbox *chatbox_addr);
 /* generated wrapper: chatbox_resetAndClearBuffers_8045F60 calls its typed function chatbox_clear_buffers directly (C values, no guest registers) */
-static inline void call_chatbox_resetAndClearBuffers_8045F60(u32 chatbox_addr) {
+static inline void call_chatbox_resetAndClearBuffers_8045F60(Chatbox *chatbox_addr) {
     chatbox_clear_buffers(chatbox_addr);
 }
 
@@ -2377,7 +2376,7 @@ static u32 chatbox_hide_step(Chatbox *chatbox, u32 chatbox_addr) {
         return 0;
 
     call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0001, chatbox_addr);
-    call_chatbox_resetAndClearBuffers_8045F60(chatbox_addr);
+    call_chatbox_resetAndClearBuffers_8045F60(G(Chatbox, chatbox_addr));
     call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0008, chatbox_addr);
 
     /* Wait for the mugshot-active flag test to pass before closing */
@@ -2457,9 +2456,9 @@ static inline call_chatbox_setflags_3e_result_chatbox_804110C call_chatbox_setfl
     return (call_chatbox_setflags_3e_result_chatbox_804110C){ R1 };
 }
 
-void chatbox_clear_buffers(u32 chatbox_addr);
+void chatbox_clear_buffers(Chatbox *chatbox_addr);
 /* generated wrapper: chatbox_resetAndClearBuffers_8045F60 calls its typed function chatbox_clear_buffers directly (C values, no guest registers) */
-static inline void call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(u32 chatbox_addr) {
+static inline void call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(Chatbox *chatbox_addr) {
     chatbox_clear_buffers(chatbox_addr);
 }
 
@@ -2478,7 +2477,7 @@ static inline call_chatbox_clearFlags_3e_result_chatbox_804110C call_chatbox_cle
  * generated wrappers need. */
 static u32 reset_and_hide_chatbox(Chatbox *chatbox, u32 chatbox_addr) {
     call_chatbox_setflags_3e_chatbox_804110C(FLAGS_3E_UNK_0001, chatbox_addr);
-    call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(chatbox_addr);
+    call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(G(Chatbox, chatbox_addr));
 
     chatbox->BoxY = 0;
     chatbox->OpenState_10 = 0;
@@ -8208,8 +8207,7 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
 /* Clear the chatbox's tile-buffer state, then zero-fill its two graphics buffers.
  * The second fill takes r1 as left by the first (ZeroFillByEightWords returns it),
  * as the original does. r2/r3 and the c/v flags come from the last fill call. */
-void chatbox_clear_buffers(u32 chatbox_addr) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+void chatbox_clear_buffers(Chatbox *chatbox) {
     chatbox->TileBufferOffset = 0;
     chatbox->BoxGfxLoadState_0F = 0;
     chatbox->ResetFlag = 0;
@@ -8222,6 +8220,6 @@ void chatbox_clear_buffers(u32 chatbox_addr) {
 
 /* chatbox_resetAndClearBuffers_8045F60(r5 = chatbox) */
 Next chatbox_resetAndClearBuffers_8045F60(void) {
-    chatbox_clear_buffers(R5);
+    chatbox_clear_buffers(G(Chatbox, R5));
     RETURN_TO_CALLER();
 }

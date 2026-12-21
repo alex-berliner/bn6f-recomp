@@ -1852,9 +1852,9 @@ Next battle_ai_findEnemyTargets_80E1670(void) {
 
 /* ── battleObject_computeMoveTargetPanel_80E16CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, u32 object_addr, u32 list_ptr);
+u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, BattleObject *object_addr, u32 list_ptr);
 /* generated wrapper: battle_aiIterateOverBattleObjectsByRow_80E1704 calls its typed function battle_aiIterateOverBattleObjectsByRow directly (C values, no guest registers) */
-static inline u32 call_battle_aiIterateOverBattleObjectsByRow_80E1704(u32 row_bits, u32 object_addr, u32 list_ptr) {
+static inline u32 call_battle_aiIterateOverBattleObjectsByRow_80E1704(u32 row_bits, BattleObject *object_addr, u32 list_ptr) {
     return battle_aiIterateOverBattleObjectsByRow(row_bits, object_addr, list_ptr);
 }
 
@@ -1881,7 +1881,7 @@ typedef struct {
  *   arg2          : passed straight through to the iterator as its third argument
  *   passthrough_in: incoming value, returned untouched (the original saves and
  *                   pops it around the computation) */
-static MoveTargetResult compute_move_target_panel(u32 mode, BattleObject *object, u32 object_addr,
+static MoveTargetResult compute_move_target_panel(u32 mode, BattleObject *object, BattleObject *object_addr,
                                                   u32 arg2, u32 passthrough_in) {
     u32 target;
 
@@ -1919,7 +1919,7 @@ static MoveTargetResult compute_move_target_panel(u32 mode, BattleObject *object
  * explicit restore here. */
 Next battleObject_computeMoveTargetPanel_80E16CC(void) {
     u32 r6In = R6, r7In = R7;
-    MoveTargetResult res = compute_move_target_panel(R0, G(BattleObject, R1), R1, R2, R4);
+    MoveTargetResult res = compute_move_target_panel(R0, G(BattleObject, R1), G(BattleObject, R1), R2, R4);
     R0 = res.iterateResult;
     R4 = res.pass_through;
     R6 = r6In;
@@ -1929,17 +1929,17 @@ Next battleObject_computeMoveTargetPanel_80E16CC(void) {
 
 /* ── battle_aiIterateOverBattleObjectsByRow_80E1704 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 pick_closest_panel_object(u32 objA, u32 objB_addr, u32 ref_addr);
+u32 pick_closest_panel_object(u32 objA, BattleObject *objB_addr, BattleObject *ref_addr);
 /* generated wrapper: battle_pickClosestPanelObject_80E1730 calls its typed function pick_closest_panel_object directly (C values, no guest registers) */
-static inline u32 call_battle_pickClosestPanelObject_80E1730(u32 objA, u32 objB_addr, u32 ref_addr) {
-    return pick_closest_panel_object(objA, objB_addr, ref_addr);
+static inline u32 call_battle_pickClosestPanelObject_80E1730(u32 objA, u32 objB_addr, BattleObject *ref_addr) {
+    return pick_closest_panel_object(objA, G(BattleObject, objB_addr), ref_addr);
 }
 
 /* Find the battle object in a row whose PanelX is closest to the row center.
  * row_bits encodes the row: byte 0 = lower PanelX bound, bits 8+ = upper PanelX bound.
  * list_ptr points to a NULL-terminated array of battle object pointers.
  * Returns the best object pointer, or 0 if no object in the list falls in range. */
-u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, u32 r6, u32 list_ptr) {
+u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, BattleObject *r6, u32 list_ptr) {
     u32 best = 0;
     u32 cur = list_ptr;
 
@@ -1968,15 +1968,15 @@ u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, u32 r6, u32 list_ptr) {
 
 /* battle_aiIterateOverBattleObjectsByRow_80E1704(r4 = row_bits, r6, r7 = list_ptr) -> r0 */
 Next battle_aiIterateOverBattleObjectsByRow_80E1704(void) {
-    R0 = battle_aiIterateOverBattleObjectsByRow(R4, R6, R7);
+    R0 = battle_aiIterateOverBattleObjectsByRow(R4, G(BattleObject, R6), R7);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_pickClosestPanelObject_80E1730 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 closer_object_to_ref(u32 object_a, u32 object_b, u32 reference_addr);
+u32 closer_object_to_ref(u32 object_a, u32 object_b, BattleObject *reference_addr);
 /* generated wrapper: battle_pickCloserColumnObject_80E175C calls its typed function closer_object_to_ref directly (C values, no guest registers) */
-static inline u32 call_sub_80E175C(u32 object_a, u32 object_b, u32 reference_addr) {
+static inline u32 call_sub_80E175C(u32 object_a, u32 object_b, BattleObject *reference_addr) {
     return closer_object_to_ref(object_a, object_b, reference_addr);
 }
 
@@ -1990,36 +1990,34 @@ static inline u32 call_sub_80E175C(u32 object_a, u32 object_b, u32 reference_add
  * r0 = candidate A, r3 = candidate B, r6 = reference object.
  * Returns the chosen object in r0; r4/r6/r7 end exactly as they started.
  */
-u32 pick_closest_panel_object(u32 objA, u32 objB_addr, u32 ref_addr) {
-    BattleObject *objB = G(BattleObject, objB_addr);
-    BattleObject *ref = G(BattleObject, ref_addr);
+u32 pick_closest_panel_object(u32 objA, BattleObject *objB, BattleObject *ref) {
     u32 refY = ref->PanelY;
     u32 aY   = LD8(objA + 0x13);            /* same PanelY field as above */
     u32 bY   = objB->PanelY;
 
     if (refY == aY) {
         if (refY == bY)                     /* row matches both: tie-break */
-            return call_sub_80E175C(objB_addr, objA, ref_addr);
+            return call_sub_80E175C((u32)(uintptr_t)objB, objA, ref);
         return objA;                        /* row matches only candidate A */
     }
     if (refY == bY)
-        return objB_addr;                        /* row matches only candidate B */
+        return (u32)(uintptr_t)objB;                        /* row matches only candidate B */
 
-    return call_sub_80E175C(objB_addr, objA, ref_addr);  /* matches neither */
+    return call_sub_80E175C((u32)(uintptr_t)objB, objA, ref);  /* matches neither */
 }
 
 /* battle_pickClosestPanelObject_80E1730(r0 = candidate A, r3 = candidate B,
  * r6 = reference object) -> r0 = chosen object; r4/r6/r7 preserved. */
 Next battle_pickClosestPanelObject_80E1730(void) {
-    R0 = pick_closest_panel_object(R0, R3, R6);
+    R0 = pick_closest_panel_object(R0, G(BattleObject, R3), G(BattleObject, R6));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_pickCloserColumnObject_80E175C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 pick_closer_row_object(u32 objA_addr, u32 objB_addr, u32 reference_addr);
+u32 pick_closer_row_object(BattleObject *objA_addr, BattleObject *objB_addr, BattleObject *reference_addr);
 /* generated wrapper: battle_pickCloserRowObject calls its typed function pick_closer_row_object directly (C values, no guest registers) */
-static inline u32 call_battle_pickCloserRowObject(u32 objA_addr, u32 objB_addr, u32 reference_addr) {
+static inline u32 call_battle_pickCloserRowObject(BattleObject *objA_addr, BattleObject *objB_addr, BattleObject *reference_addr) {
     return pick_closer_row_object(objA_addr, objB_addr, reference_addr);
 }
 
@@ -2027,8 +2025,7 @@ static inline u32 call_battle_pickCloserRowObject(u32 objA_addr, u32 objB_addr, 
  * from battle_pickCloserRowObject, so it is not defined here. */
 
 /* Panel column of a battle object (its PanelX byte). */
-static s32 object_panel_x(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static s32 object_panel_x(BattleObject *object) {
     return object->PanelX;
 }
 
@@ -2041,11 +2038,10 @@ static s32 abs_s32_battle_pickCloserColumnObject_80E175C(s32 value) {
 /* Of two battle objects, returns the one whose panel column is closer to the
  * reference object. If both are equally close, the reference's facing decides
  * which one wins. If both share a column, the row picker decides. */
-u32 closer_object_to_ref(u32 object_a, u32 object_b, u32 reference_addr) {
-    BattleObject *reference = G(BattleObject, reference_addr);
-    s32 reference_x = object_panel_x(reference_addr);
-    s32 a_x = object_panel_x(object_a);
-    s32 b_x = object_panel_x(object_b);
+u32 closer_object_to_ref(u32 object_a, u32 object_b, BattleObject *reference) {
+    s32 reference_x = object_panel_x(reference);
+    s32 a_x = object_panel_x(G(BattleObject, object_a));
+    s32 b_x = object_panel_x(G(BattleObject, object_b));
 
     s32 dist_a = abs_s32_battle_pickCloserColumnObject_80E175C(a_x - reference_x);
     s32 dist_b = abs_s32_battle_pickCloserColumnObject_80E175C(b_x - reference_x);
@@ -2057,7 +2053,7 @@ u32 closer_object_to_ref(u32 object_a, u32 object_b, u32 reference_addr) {
 
     /* Equal distance and same column: let the row picker decide. */
     if (a_x == b_x)
-        return call_battle_pickCloserRowObject(object_a, object_b, reference_addr);
+        return call_battle_pickCloserRowObject(G(BattleObject, object_a), G(BattleObject, object_b), reference);
 
     /* Equal distance, different columns: the reference's Alliance and
      * DirectionFlip, XORed together, flip which side wins. */
@@ -2072,7 +2068,7 @@ u32 closer_object_to_ref(u32 object_a, u32 object_b, u32 reference_addr) {
 /* battle_pickCloserColumnObject_80E175C(a, b, reference) -> the closer object.
  * The original's pop restores the saved registers, so only the result is written. */
 Next battle_pickCloserColumnObject_80E175C(void) {
-    R0 = closer_object_to_ref(R0, R1, R2);
+    R0 = closer_object_to_ref(R0, R1, G(BattleObject, R2));
     RETURN_TO_CALLER();
 }
 
@@ -2086,10 +2082,7 @@ static s32 abs_s32(s32 value) {
  * Distance is the absolute row difference. Both objects are battle objects, so their
  * panel row is read from oBattleObject_PanelY. On a tie, objB wins only if the
  * reference row is above objA's row; otherwise objA wins. */
-u32 pick_closer_row_object(u32 objA_addr, u32 objB_addr, u32 reference_addr) {
-    BattleObject *objA = G(BattleObject, objA_addr);
-    BattleObject *objB = G(BattleObject, objB_addr);
-    BattleObject *reference = G(BattleObject, reference_addr);
+u32 pick_closer_row_object(BattleObject *objA, BattleObject *objB, BattleObject *reference) {
     s32 refRow = reference->PanelY;
     s32 aRow = objA->PanelY;
     s32 bRow = objB->PanelY;
@@ -2098,19 +2091,19 @@ u32 pick_closer_row_object(u32 objA_addr, u32 objB_addr, u32 reference_addr) {
     s32 distB = abs_s32(bRow - refRow);
 
     if (distA < distB)
-        return objA_addr;
+        return (u32)(uintptr_t)objA;
     if (distA > distB)
-        return objB_addr;
+        return (u32)(uintptr_t)objB;
 
     /* Tie: prefer objB only when the reference is above objA's row. */
     if (refRow < aRow)
-        return objB_addr;
-    return objA_addr;
+        return (u32)(uintptr_t)objB;
+    return (u32)(uintptr_t)objA;
 }
 
 /* battle_pickCloserRowObject(r0 = objA, r1 = objB, r2 = reference) -> r0 */
 Next battle_pickCloserRowObject(void) {
-    R0 = pick_closer_row_object(R0, R1, R2);
+    R0 = pick_closer_row_object(G(BattleObject, R0), G(BattleObject, R1), G(BattleObject, R2));
     RETURN_TO_CALLER();
 }
 

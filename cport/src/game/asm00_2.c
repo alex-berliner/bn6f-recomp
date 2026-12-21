@@ -9118,8 +9118,7 @@ static void call_navi_bonus_handler(u32 handler, u32 tableOffset, u32 aiData, u3
 
 /* Run the battle object's Navi bonus handler, chosen by the bonus index in its AI data.
  * Whatever the handler leaves in the result registers is passed on to the caller. */
-void dispatch_navi_bonus(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+void dispatch_navi_bonus(BattleObject *battleObject) {
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     u32 attackVars = (uintptr_t)aiData + oAIData_AttackVars;
     u32 tableOffset = aiData->NaviBonusIndex * 4;
@@ -9130,7 +9129,7 @@ void dispatch_navi_bonus(u32 battleObject_addr) {
 
 /* battle_dispatchNaviBonusHandler(r5 = battle object) -> whatever the handler returns */
 Next battle_dispatchNaviBonusHandler(void) {
-    dispatch_navi_bonus(R5);
+    dispatch_navi_bonus(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9152,17 +9151,16 @@ static void call_b_left_ability_handler(u32 tableOffset, u32 handler, u32 attack
 
 /* Run the handler for the AI's B+Left ability, picked by ability id from the jump table.
  * Whatever the handler leaves in the result registers is passed on to the caller. */
-void dispatch_b_left_ability(u32 aiData_addr) {
-    AIData *aiData = G(AIData, aiData_addr);
+void dispatch_b_left_ability(AIData *aiData) {
     u32 tableOffset = aiData->BLeftAbility * 4;
     u32 handler = LD32(A_off_80117D4 + tableOffset);
 
-    call_b_left_ability_handler(tableOffset, handler, aiData_addr + oAIData_AttackVars);
+    call_b_left_ability_handler(tableOffset, handler, (u32)(uintptr_t)aiData + oAIData_AttackVars);
 }
 
 /* ai_dispatchBLeftAbility(r6 = AI data) */
 Next ai_dispatchBLeftAbility(void) {
-    dispatch_b_left_ability(R6);
+    dispatch_b_left_ability(G(AIData, R6));
     RETURN_TO_CALLER();
 }
 

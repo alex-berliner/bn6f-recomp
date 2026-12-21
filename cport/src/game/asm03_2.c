@@ -27,8 +27,7 @@ static u32 call_text_renderer_raw(u32 entry_ptr) {
 
 /* Points the toolkit's text buffer at 'text_base', then renders the entry at 'entry_index'
  * of the halfword offset table found at 'text_base'. Returns r0 as the renderer leaves it. */
-u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 render_text_entry(u32 text_base, u32 entry_index, Toolkit *toolkit) {
     S200A220 *text_buffer = toolkit->Unk200a220_Ptr;
     text_buffer->Unk_40 = text_base;
 
@@ -38,7 +37,7 @@ u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit_addr) {
 
 /* renderTextGfx_8045F8C(r0 = text base, r1 = entry index, r10 = toolkit) */
 Next renderTextGfx_8045F8C(void) {
-    R0 = render_text_entry(R0, R1, R10);
+    R0 = render_text_entry(R0, R1, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -7296,10 +7295,10 @@ Next chatbox_getTextScriptPointerByIndex_804A24C(void) {
 
 /* ── submenu_initSceneChipTrader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_trader_state(u32 toolkit);
+void clear_trader_state(Toolkit *toolkit);
 /* generated wrapper: submenu_clearTraderState calls its typed function clear_trader_state directly (C values, no guest registers) */
 static inline void call_submenu_clearTraderState(void) {
-    clear_trader_state(A_eToolkit);
+    clear_trader_state(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r2, r4, r6, r7; } call_battle_resetEStructRecords_8046664_result_submenu_initSceneChipTrader;
@@ -7311,8 +7310,7 @@ static inline call_battle_resetEStructRecords_8046664_result_submenu_initSceneCh
 
 /* Set up the chip trader scene: clear the trader's state, keep the scene argument,
  * remember the current map as the last one and reset the battle EStruct records. */
-void init_scene_chip_trader(u32 trader_arg, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void init_scene_chip_trader(u32 trader_arg, Toolkit *toolkit) {
     call_submenu_clearTraderState();
 
     /* eS200AC80 + 0x30; written after the clear so that it survives it */
@@ -7329,7 +7327,7 @@ void init_scene_chip_trader(u32 trader_arg, u32 toolkit_addr) {
 
 /* submenu_initSceneChipTrader(r0 = trader argument, r10 = toolkit) */
 Next submenu_initSceneChipTrader(void) {
-    init_scene_chip_trader(R0, R10);
+    init_scene_chip_trader(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -7350,15 +7348,14 @@ static inline call_ZeroFillByWord_result_submenu_clearTraderState call_ZeroFillB
 
 /* Reset the trader's state before use: zero its own state block and the
  * submenu work area that the toolkit points to. */
-void clear_trader_state(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void clear_trader_state(Toolkit *toolkit) {
     call_ZeroFillByWord_submenu_clearTraderState(A_eS200AC80, TRADER_STATE_SIZE);
     call_ZeroFillByWord_submenu_clearTraderState((uintptr_t)toolkit->SubmenuPtr, SUBMENU_WORK_SIZE);
 }
 
 /* submenu_clearTraderState(r10 = toolkit); r5 is left unchanged. */
 Next submenu_clearTraderState(void) {
-    clear_trader_state(R10);
+    clear_trader_state(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

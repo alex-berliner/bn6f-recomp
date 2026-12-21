@@ -491,7 +491,7 @@ Next battlerFinishAction_803A84E(void) {
 /* Reset a battle object: enable it, clear its pending state byte, and set its anim step to 4.
  * Returns 4, which is also the value the original leaves in r0 (nonzero, so nz is set from it). */
 u32 reset_battle_object(BattleObject *battle_object) {
-    ST8((u32)(uintptr_t)battle_object + oBattleObject_Unk_1e_Unk_1f, 1);     /* enable flag */
+    ST8((uintptr_t)battle_object + oBattleObject_Unk_1e_Unk_1f, 1);     /* enable flag */
     battle_object->ContactPanelOffsetX = 0; /* pending state byte: cleared */
     battle_object->Type = 4;              /* anim step 4 */
     return 4;

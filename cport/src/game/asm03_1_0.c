@@ -2587,10 +2587,10 @@ static inline call_RunContinuousMapScript_result call_RunContinuousMapScript(u32
 }
 
 typedef struct { u32 r2, r10; } call_overworldCoordInteractionUpdate_809C968_result;
-u32 overworld_coord_interaction_update(u32 toolkit, u32 r2);
+u32 overworld_coord_interaction_update(Toolkit *toolkit, u32 r2);
 /* register form: generated wrapper: overworldCoordInteractionUpdate_809C968 runs its typed function overworld_coord_interaction_update directly (the adapter's statements, no GUEST_CALL) */
 static inline call_overworldCoordInteractionUpdate_809C968_result call_overworldCoordInteractionUpdate_809C968(void) {
-    R2 = overworld_coord_interaction_update(R10, R2);
+    R2 = overworld_coord_interaction_update(G(Toolkit, R10), R2);
     return (call_overworldCoordInteractionUpdate_809C968_result){ R2, R10 };
 }
 
@@ -2602,10 +2602,10 @@ static inline bool call_playerAdvanceForwardCheck_8034C6E(void) {
 }
 
 typedef struct { u32 r2; } call_HandleCoordinateInteractionCutscene_result;
-void handle_coordinate_interaction_cutscene(u32 toolkit);
+void handle_coordinate_interaction_cutscene(Toolkit *toolkit);
 /* register form: generated wrapper: HandleCoordinateInteractionCutscene runs its typed function handle_coordinate_interaction_cutscene directly (the adapter's statements, no GUEST_CALL) */
 static inline call_HandleCoordinateInteractionCutscene_result call_HandleCoordinateInteractionCutscene(void) {
-    handle_coordinate_interaction_cutscene(R10);
+    handle_coordinate_interaction_cutscene(G(Toolkit, R10));
     return (call_HandleCoordinateInteractionCutscene_result){ R2 };
 }
 
@@ -2617,10 +2617,10 @@ static inline call_maybeStartEntranceCutscene_8034F68_result call_maybeStartEntr
 }
 
 typedef struct { u32 r2; } call_npc_80350BC_result;
-void npc_trigger_cutscenes(u32 toolkit);
+void npc_trigger_cutscenes(Toolkit *toolkit);
 /* register form: generated wrapper: npc_80350BC runs its typed function npc_trigger_cutscenes directly (the adapter's statements, no GUEST_CALL) */
 static inline call_npc_80350BC_result call_npc_80350BC(void) {
-    npc_trigger_cutscenes(R10);
+    npc_trigger_cutscenes(G(Toolkit, R10));
     return (call_npc_80350BC_result){ R2 };
 }
 
@@ -2638,10 +2638,10 @@ static inline call_cutscene_tryJackInOrJackOut_8034CB6_result call_cutscene_tryJ
     return (call_cutscene_tryJackInOrJackOut_8034CB6_result){ R2, R8, R9, R10, R11 };
 }
 
-u32 try_start_l_message_cutscene(u32 toolkit);
+u32 try_start_l_message_cutscene(Toolkit *toolkit);
 /* generated wrapper: cutscene_tryStartLMessageCutscene_8034D7C calls its typed function try_start_l_message_cutscene directly (C values, no guest registers) */
 static inline u32 call_cutscene_tryStartLMessageCutscene_8034D7C(void) {
-    return try_start_l_message_cutscene(A_eToolkit);
+    return try_start_l_message_cutscene(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11; } call_ghostNaviCheck_8035274_result;
@@ -3163,8 +3163,7 @@ static inline call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7
  * set), the original leaves r2 as that callee wrote it. The generated wrappers do not
  * return r2, so those paths return 0 here. Verify them against the original on real states.
  */
-u32 try_start_l_message_cutscene(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 try_start_l_message_cutscene(Toolkit *toolkit) {
     /* beq: IsNotSlip reported slipping or in a cutscene */
     if (call_IsNotSlipRunningAndNotInCutscene_cutscene_tryStartLMessageCutscene_8034D7C().z)
         return 0;
@@ -3190,7 +3189,7 @@ u32 try_start_l_message_cutscene(u32 toolkit_addr) {
 
 /* 08034D7C: entry point. Inputs: r10 (toolkit). Outputs: r2. */
 Next cutscene_tryStartLMessageCutscene_8034D7C(void) {
-    R2 = try_start_l_message_cutscene(R10);
+    R2 = try_start_l_message_cutscene(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3318,8 +3317,7 @@ static void start_cutscene_HandleCoordinateInteractionCutscene(u32 script, u32 p
  * standing on.  Interaction value 0 means "none"; 0xF0-0xFF are the sixteen ordinary
  * slots of the current map (each guarded by a one-shot event flag), and Graveyard 2
  * additionally has sixteen extra slots at 0x60-0x6F. */
-void handle_coordinate_interaction_cutscene(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
     if (!not_slipping_and_not_in_cutscene())
         return;
 
@@ -3370,7 +3368,7 @@ void handle_coordinate_interaction_cutscene(u32 toolkit_addr) {
 
 /* HandleCoordinateInteractionCutscene(r10 = toolkit) -> r2 unchanged */
 Next HandleCoordinateInteractionCutscene(void) {
-    handle_coordinate_interaction_cutscene(R10);
+    handle_coordinate_interaction_cutscene(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3797,8 +3795,7 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
 /* Starts a cutscene for the NPC on the current map, based on event flags 170A and 170B.
  * Only runs on map groups >= 0x80, and only when the slip/cutscene check passes.
  * Returns nothing: the original's r0 result is clobbered and not part of the contract. */
-void npc_trigger_cutscenes(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void npc_trigger_cutscenes(Toolkit *toolkit) {
     u8 map_group = G(GameState, toolkit->GameStatePtr)->MapGroup;
     if (map_group < 0x80)
         return;
@@ -3835,7 +3832,7 @@ void npc_trigger_cutscenes(u32 toolkit_addr) {
 
 /* npc_80350BC(r10 = toolkit) -> r2 (r2 is left as StartCutscene leaves it, if called) */
 Next npc_80350BC(void) {
-    npc_trigger_cutscenes(R10);
+    npc_trigger_cutscenes(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

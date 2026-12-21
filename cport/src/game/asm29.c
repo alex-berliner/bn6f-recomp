@@ -11271,7 +11271,7 @@ Next ow_cybercrowOrbitAndHoverStep_80A8C08(void) {
  * that quadrant to an animation index (2, 3, 0, 1). */
 u32 dir_to_anim_index(BattleObject *object) {
     /* The angle halfword sits at oBattleObject_Params (+4) of the object. */
-    u32 angle = LD16((u32)(uintptr_t)object + oBattleObject_Params) >> 8;
+    u32 angle = LD16((uintptr_t)object + oBattleObject_Params) >> 8;
     u32 quadrant = ((angle + 0x20) >> 6) & 3;   /* + 0x20: round to nearest */
 
     return LD8(A_dword_80A8C94 + quadrant);

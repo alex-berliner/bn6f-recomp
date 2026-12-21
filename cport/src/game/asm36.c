@@ -9906,10 +9906,10 @@ static inline call_sub_8134FB0_result_sub_8134ADC call_sub_8134FB0_sub_8134ADC(u
     return (call_sub_8134FB0_result_sub_8134ADC){ R2, R5, R6, R7 };
 }
 
-void mark_toolkit_status_done(u32 toolkit);
+void mark_toolkit_status_done(Toolkit *toolkit);
 /* generated wrapper: sub_8134F78 calls its typed function mark_toolkit_status_done directly (C values, no guest registers) */
 static inline void call_sub_8134F78_sub_8134ADC(void) {
-    mark_toolkit_status_done(A_eToolkit);
+    mark_toolkit_status_done(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r2, r3; } call_CopyByEightWords_result_sub_8134ADC;
@@ -9922,9 +9922,9 @@ static inline call_CopyByEightWords_result_sub_8134ADC call_CopyByEightWords(u32
     return (call_CopyByEightWords_result_sub_8134ADC){ R2, R3 };
 }
 
-void tick_countdowns(u32 obj);
+void tick_countdowns(BattleObject *obj);
 /* generated wrapper: tickDualTimer_8135244 calls its typed function tick_countdowns directly (C values, no guest registers) */
-static inline void call_sub_8135244_sub_8134ADC(u32 obj) {
+static inline void call_sub_8135244_sub_8134ADC(BattleObject *obj) {
     tick_countdowns(obj);
 }
 
@@ -9990,7 +9990,7 @@ static void remove_source_entry(u32 menu, u32 srcChip, u32 srcIndex) {
     u32 oldCount = LD16(menu + 0x28);
     ST16(menu + 0x28, oldCount - 1);
     if (oldCount - 1 - hiddenRows == 0)
-        call_sub_8135244_sub_8134ADC(menu);
+        call_sub_8135244_sub_8134ADC(G(BattleObject, menu));
     call_battle_copyStateSlotsAndZeroNext_813527C_sub_8134ADC(srcChip + CHIP_ENTRY_SIZE_sub_8134ADC, srcChip,
                                                   oldCount - 1 - srcIndex);
     call_chatbox_clampScrollToTextEnd_813525C_sub_8134ADC(menu);
@@ -10156,10 +10156,10 @@ static inline call_sub_8134FB0_result call_sub_8134FB0(u32 r0, u32 r5) {
     return (call_sub_8134FB0_result){ R2, R5, R6, R7 };
 }
 
-void mark_toolkit_status_done(u32 toolkit);
+void mark_toolkit_status_done(Toolkit *toolkit);
 /* generated wrapper: sub_8134F78 calls its typed function mark_toolkit_status_done directly (C values, no guest registers) */
 static inline void call_sub_8134F78(void) {
-    mark_toolkit_status_done(A_eToolkit);
+    mark_toolkit_status_done(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_sub_8135080_result;
@@ -10186,9 +10186,9 @@ static inline call_folder_chipMoveError_result call_folder_chipMoveError(u32 r0,
     return (call_folder_chipMoveError_result){ R2, R5, R10 };
 }
 
-void tick_countdowns(u32 obj);
+void tick_countdowns(BattleObject *obj);
 /* generated wrapper: tickDualTimer_8135244 calls its typed function tick_countdowns directly (C values, no guest registers) */
-static inline void call_sub_8135244(u32 obj) {
+static inline void call_sub_8135244(BattleObject *obj) {
     tick_countdowns(obj);
 }
 
@@ -10342,7 +10342,7 @@ static u32 folder_moveChipEntry_impl(u32 r5_in) {
                 if (r2 == 0) {
                     /* tickDualTimer_8135244 does push {r0-r2,lr}/pop {r0-r2,pc}: r0-r2 come back as the caller's locals
                      * (battle_copyStateSlotsAndZeroNext_813527C reads r1/r2), not the global R0-R2 the wrapper returns. */
-                    (void)call_sub_8135244(r5);
+                    (void)call_sub_8135244(G(BattleObject, r5));
                 }
 
                 call_battle_copyStateSlotsAndZeroNext_813527C_result bc =
@@ -10555,8 +10555,7 @@ Next battle_incHitCounter_8134F40(void) {
 /* ── sub_8134F78 ── */
 /* Marks the toolkit's S2001c04 status bytes as 0xFF (done). Byte 0 and byte 2
  * of the block that the toolkit points to are set. */
-void mark_toolkit_status_done(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void mark_toolkit_status_done(Toolkit *toolkit) {
     S2001c04 *status = toolkit->S2001c04_Ptr;
     ST8(status, 0xFF);
     ST8((uintptr_t)status + 2, 0xFF);
@@ -10564,7 +10563,7 @@ void mark_toolkit_status_done(u32 toolkit_addr) {
 
 /* sub_8134F78(r10 = toolkit) -> no results; r0/r1 are clobbered. */
 Next sub_8134F78(void) {
-    mark_toolkit_status_done(R10);
+    mark_toolkit_status_done(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -11024,8 +11023,7 @@ Next folder_chipMoveError(void) {
  * object's other fields are left untouched. The battle-object struct is
  * assumed from the object's use; the field names are the nearest offset
  * matches. */
-void tick_countdowns(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+void tick_countdowns(BattleObject *object) {
     u16 primary_timer = object->Chip;
     if (primary_timer != 0) {
         object->Chip = primary_timer - 1;
@@ -11039,7 +11037,7 @@ void tick_countdowns(u32 object_addr) {
 /* tickDualTimer_8135244(object) -> nothing. The caller's other registers are
  * left as they were. */
 Next tickDualTimer_8135244(void) {
-    tick_countdowns(R5);
+    tick_countdowns(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12707,16 +12705,16 @@ static inline call_sub_81366F4_result call_sub_81366F4(u32 r0, u32 r1, u32 r4, u
     return (call_sub_81366F4_result){ R4, R5, R6, R7 };
 }
 
-void release_matching_slots(u32 id, u32 toolkit);
+void release_matching_slots(u32 id, Toolkit *toolkit);
 /* generated wrapper: navicust_clearPartIdFromGrid_813B9C4 calls its typed function release_matching_slots directly (C values, no guest registers) */
 static inline void call_sub_813B9C4(u32 id) {
-    release_matching_slots(id, A_eToolkit);
+    release_matching_slots(id, G(Toolkit, A_eToolkit));
 }
 
-void clear_toolkit_slot(u32 toolkit, u32 slot_index);
+void clear_toolkit_slot(Toolkit *toolkit, u32 slot_index);
 /* generated wrapper: navicust_clearPartListEntry_813BA48 calls its typed function clear_toolkit_slot directly (C values, no guest registers) */
 static inline void call_sub_813BA48(u32 slot_index) {
-    clear_toolkit_slot(A_eToolkit, slot_index);
+    clear_toolkit_slot(G(Toolkit, A_eToolkit), slot_index);
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; } call_submenu_rebuildKeyItemList_result_submenu_updateScroll;
@@ -15130,16 +15128,16 @@ static inline void call_storeWorkByte_813B920_navicust_loadSelectedPartInfo(u32 
     GUEST_CALL(storeWorkByte_813B920);
 }
 
-void release_matching_slots(u32 id, u32 toolkit);
+void release_matching_slots(u32 id, Toolkit *toolkit);
 /* generated wrapper: navicust_clearPartIdFromGrid_813B9C4 calls its typed function release_matching_slots directly (C values, no guest registers) */
 static inline void call_navicust_clearPartIdFromGrid_813B9C4(u32 id) {
-    release_matching_slots(id, A_eToolkit);
+    release_matching_slots(id, G(Toolkit, A_eToolkit));
 }
 
-void clear_toolkit_slot(u32 toolkit, u32 slot_index);
+void clear_toolkit_slot(Toolkit *toolkit, u32 slot_index);
 /* generated wrapper: navicust_clearPartListEntry_813BA48 calls its typed function clear_toolkit_slot directly (C values, no guest registers) */
 static inline void call_sub_813BA48_navicust_loadSelectedPartInfo(u32 slot_index) {
-    clear_toolkit_slot(A_eToolkit, slot_index);
+    clear_toolkit_slot(G(Toolkit, A_eToolkit), slot_index);
 }
 
 typedef struct { u32 r5, r6, r7; } call_battle_beastOut_uploadSprites_813660C_result_navicust_loadSelectedPartInfo;
@@ -16448,7 +16446,7 @@ static inline call_CopyBackgroundTiles_result_renderTextBoxToBg3 call_CopyBackgr
     return (call_CopyBackgroundTiles_result_renderTextBoxToBg3){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit);
+u32 render_text_entry(u32 text_base, u32 entry_index, Toolkit *toolkit);
 
 /* register form: render_text_entry takes only the script, the entry and the toolkit, but the glyph
  * renderer it hands on to also reads the work buffer, destination, size, font and last argument
@@ -16461,7 +16459,7 @@ static void render_text_to_tiles(u32 text_base, u32 entry_index, u32 work_buffer
     R5 = lines;
     R6 = font_tiles;
     R7 = last_argument;
-    render_text_entry(text_base, entry_index, A_eToolkit);
+    render_text_entry(text_base, entry_index, G(Toolkit, A_eToolkit));
 }
 
 /* Where the text box's glyphs are drawn, and where its tiles go on BG3. */

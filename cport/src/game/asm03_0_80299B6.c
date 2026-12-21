@@ -8671,7 +8671,7 @@ void detach_from_alliance_slot(BattleObject *battle_object) {
     u32 slot = A_dword_203CFB0;
     if (battle_object->Alliance == 0)
         slot += 0xC;
-    if (LD32(slot + 4) != (u32)(uintptr_t)battle_object)
+    if (LD32(slot + 4) != battle_object)
         return;
     ST32(slot + 4, 0);
     ST32(slot + 8, 0);
@@ -8752,7 +8752,7 @@ u32 battle_order_matches(BattleObject *object) {
     u32 slot = A_dword_203CFB0;
     if (object->Alliance == 0)
         slot += 0xC;
-    if (LD32(slot + 4) != (u32)(uintptr_t)object)
+    if (LD32(slot + 4) != object)
         return 0;
     if (LD32(slot + 8) == 0)
         return 0;
@@ -10511,8 +10511,7 @@ static void call_custom_step(u32 handler, u32 step, u32 state, u32 work) {
 
 /* Run one tick of the player AI's custom state: set it up on first use,
  * then run the handler for the current step. */
-void tick_player_custom_state(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+void tick_player_custom_state(BattleObject *object) {
     u32 state = object->AIDataPtr + AI_CUSTOM_STATE_OFFSET;
     u32 work = object->AIDataPtr + AI_CUSTOM_WORK_OFFSET;
 
@@ -10528,7 +10527,7 @@ void tick_player_custom_state(u32 object_addr) {
 
 /* ai_tickPlayerCustomState(r5 = battle object); r0, r1, r3 etc. are left by the step handler */
 Next ai_tickPlayerCustomState(void) {
-    tick_player_custom_state(R5);
+    tick_player_custom_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -13976,8 +13975,7 @@ static void post_invulnerability_update(void) {
  *                       halfword timer with 0x1E0 (480), make the object
  *                       invulnerable indefinitely, then the follow-up update.
  * Both bits are checked even if the first one already fired. */
-void handle_ai_data_flag_triggers(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+void handle_ai_data_flag_triggers(BattleObject *object) {
     u32 entry = alliance_entry_ptr(object->Alliance);
 
     if (ai_data_flags() & AIDATA_FLAG_TIMER) {
@@ -13998,7 +13996,7 @@ void handle_ai_data_flag_triggers(u32 object_addr) {
 
 /* battleObject_tickAITimerFlags_802E4E4(r5 = battle object) -> r2, r3 (leftovers from the last callee above) */
 Next battleObject_tickAITimerFlags_802E4E4(void) {
-    handle_ai_data_flag_triggers(R5);
+    handle_ai_data_flag_triggers(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

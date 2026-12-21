@@ -420,7 +420,7 @@ Next sub_811CC3A(void) {
 u32 object_set_state_handler(BattleObject *object) {
     u32 state_index = object->Param1;
     u32 handler_ptr = LD32(A_off_811C9C0 + (state_index << 2));
-    ST32((u32)(uintptr_t)object + oBattleObject_DirectionAngle, handler_ptr);
+    ST32((uintptr_t)object + oBattleObject_DirectionAngle, handler_ptr);
     return handler_ptr;
 }
 
@@ -4936,7 +4936,7 @@ static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_
     return (call_gameState_getProtectedBugfrags_803D0F4_result){ R0 };
 }
 
-u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit);
+u32 render_text_entry(u32 text_base, u32 entry_index, Toolkit *toolkit);
 
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
 /* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
@@ -4964,7 +4964,7 @@ static void render_map_names_text(void) {
     R5 = MAP_NAMES_TEXT_PALETTE;
     R6 = A_textFontGlyphTiles_86A5D60;
     R7 = 0;
-    R0 = render_text_entry(R0, R1, A_eToolkit);
+    R0 = render_text_entry(R0, R1, G(Toolkit, A_eToolkit));
 }
 
 /* drawMapNamesScreen_811F050 (0811F050-0811F08C THUMB).
@@ -5004,7 +5004,7 @@ static inline u32 call_getCurrentMapBgm_811F290(void) {
     return R0;
 }
 
-u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit);
+u32 render_text_entry(u32 text_base, u32 entry_index, Toolkit *toolkit);
 
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
 /* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
@@ -5028,7 +5028,7 @@ static void render_map_name_text(u32 mapBgm) {
     R5 = 1;
     R6 = A_textFontGlyphTiles_86A5D60;
     R7 = 0;
-    render_text_entry(A_TextScriptMapNames, mapBgm, A_eToolkit);
+    render_text_entry(A_TextScriptMapNames, mapBgm, G(Toolkit, A_eToolkit));
 }
 
 /* Values the original restores from the stack on return; the callees clobber them. */

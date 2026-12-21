@@ -925,10 +925,10 @@ static inline call_chatbox_GetState_8045F4C_result_ow_bugfragTraderExchange call
     return (call_chatbox_GetState_8045F4C_result_ow_bugfragTraderExchange){ R0 };
 }
 
-void clear_trader_state(u32 toolkit_addr);
+void clear_trader_state(Toolkit *toolkit_addr);
 /* generated wrapper: submenu_clearTraderState calls its typed function clear_trader_state directly (C values, no guest registers) */
 static inline void call_submenu_clearTraderState(void) {
-    clear_trader_state(A_eToolkit);
+    clear_trader_state(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r0, r1, r4, r5, r6, r7, r8, r9; } call_chipTraderRollReward_result;
@@ -4738,8 +4738,7 @@ static void clear_interaction_flags(void) {
 
 /* Flag 1B9 is clear. If the player is on an interaction tile with a valid value,
  * remember that value and set flag 1B9. Returns the r2 the original leaves. */
-static u32 first_contact(u32 toolkit_addr, u32 r2) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 first_contact(Toolkit *toolkit, u32 r2) {
     u32 mapGroup = toolkit->GameStatePtr->MapGroup;
     if (mapGroup < COORD_MAP_GROUP_MIN || cutscene_running()) {
         clear_interaction_flags();
@@ -4761,8 +4760,7 @@ static u32 first_contact(u32 toolkit_addr, u32 r2) {
 
 /* Flags 1B9 and 1BA are both set. If the tile has a script and the key item
  * condition is met, start its cutscene; otherwise play the "can't jack in" sound. */
-static u32 second_contact(u32 toolkit_addr, u32 r2) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 second_contact(Toolkit *toolkit, u32 r2) {
     GameState *gameState = toolkit->GameStatePtr;
     if (gameState->CoordInteractionValue != 0) {
         clear_interaction_flags();
@@ -4804,7 +4802,7 @@ static u32 second_contact(u32 toolkit_addr, u32 r2) {
 }
 
 /* toolkit = r10 on entry; r2 is passed in and returned as the original leaves it. */
-u32 overworld_coord_interaction_update(u32 toolkit, u32 r2) {
+u32 overworld_coord_interaction_update(Toolkit *toolkit, u32 r2) {
     if (!can_advance_forward() ||
         !immediate_flag_set(COORD_FLAG_224_R0, COORD_FLAG_224_R1)) {
         clear_interaction_flags();
@@ -4823,7 +4821,7 @@ u32 overworld_coord_interaction_update(u32 toolkit, u32 r2) {
 }
 
 Next overworldCoordInteractionUpdate_809C968(void) {
-    R2 = overworld_coord_interaction_update(R10, R2);
+    R2 = overworld_coord_interaction_update(G(Toolkit, R10), R2);
     RETURN_TO_CALLER();
 }
 

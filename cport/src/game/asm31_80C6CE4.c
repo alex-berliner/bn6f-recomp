@@ -109547,7 +109547,7 @@ void step_accel_x_while_timer(BattleObject *obj) {
         return;
     obj->Timer2 = timer - 1;
 
-    u32 direction = call_object_getFrontDirection_object_stepAccelXWhileTimer((u32)(uintptr_t)obj).r0;
+    u32 direction = call_object_getFrontDirection_object_stepAccelXWhileTimer((uintptr_t)obj).r0;
 
     /* 0x4000 per frame, doubled when Param1 is 3 */
     u32 accel = 0x40 << 8;
