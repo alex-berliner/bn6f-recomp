@@ -110909,7 +110909,7 @@ static inline call_object_setAttack4_result_sub_8105770 call_object_setAttack4_s
  * and switch the object to attack action 9. */
 static void start_panel_choose_attack_sub_8105770(u32 obj, u32 attackVars_addr) {
     AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    attackVars->PanelChooseCallback = A_sub_8106418 + 1;
+    attackVars->PanelChooseCallback = A_ai_pickRandomFalzarTargetPanel_8106418 + 1;
     attackVars->AttackDuration = call_sub_8105648(obj);
     call_object_setAttack4_sub_8105770(9, obj);   /* leaves the r1 that callers read */
 }
@@ -114672,7 +114672,7 @@ Next ai_attackStepDefaultInit(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8106418 ── */
+/* ── ai_pickRandomFalzarTargetPanel_8106418 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_object_getPanelsInColumnIgnoreRowFiltered_result_sub_8106418;
 /* register form: generated wrapper: object_getPanelsInColumnIgnoreRowFiltered has no typed C interface yet */
@@ -114745,7 +114745,7 @@ static PanelChoice_sub_8106418 choose_random_panel(u32 object, u32 filter, u32 e
     return choice;
 }
 
-Next sub_8106418(void) {
+Next ai_pickRandomFalzarTargetPanel_8106418(void) {
     PanelChoice_sub_8106418 choice = choose_random_panel(R5, R2, R3);
     R0 = choice.column;
     R1 = choice.row;
@@ -134795,7 +134795,7 @@ Next ai_swordyTryStartAttack(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810B49C ── */
+/* ── aiSwordy_selectTurnAction_810B49C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6, r7; } call_ai_scanActorsWithParam64_result_sub_810B49C;
 /* register form: generated wrapper: ai_scanActorsWithParam64 has no typed C interface yet */
@@ -134981,7 +134981,7 @@ static SwordyTurnResult run_swordy_turn(u32 object) {
     return result;
 }
 
-Next sub_810B49C(void) {
+Next aiSwordy_selectTurnAction_810B49C(void) {
     SwordyTurnResult result = run_swordy_turn(R5);
     R0 = result.value;
     SET_FLAGS_NZ(result.flagResult);

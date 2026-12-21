@@ -1,7 +1,8 @@
-name: sub_810B49C
+name: aiSwordy_selectTurnAction_810B49C
 address: '0x0810B49C'
 kind: function
-previous_names: []
+previous_names:
+- sub_810B49C
 status: probable
 summary: 'Proposed name: aiSwordy_selectTurnAction_810B49C. Swordy variant step: after sub_810B58A and
   a <= 3 check, rolls GetPositiveSignedRNG & 1.'
@@ -41,3 +42,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 58027fff
   tool: tools/symdoc.py
+- date: '2026-12-20'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b22b58a5
+  tool: tools/symdoc.py
+- date: '2026-12-20'
+  what: rename sub_810B49C -> aiSwordy_selectTurnAction_810B49C
+  where: bn6f 458cf232
+  tool: tools/rename_symbol.py

@@ -1,7 +1,8 @@
-name: sub_8106418
+name: ai_pickRandomFalzarTargetPanel_8106418
 address: '0x08106418'
 kind: function
-previous_names: []
+previous_names:
+- sub_8106418
 status: probable
 summary: 'Proposed name: ai_pickRandomFalzarTargetPanel_8106418. Falzar picker: GetPositiveSignedRNG %
   count (svc 6) over the candidates.'
@@ -37,3 +38,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-20'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b22b58a5
+  tool: tools/symdoc.py
+- date: '2026-12-20'
+  what: rename sub_8106418 -> ai_pickRandomFalzarTargetPanel_8106418
+  where: bn6f 458cf232
+  tool: tools/rename_symbol.py
