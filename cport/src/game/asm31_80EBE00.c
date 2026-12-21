@@ -56592,14 +56592,15 @@ Next aiAttack_startOrTickStepPhase_80F7DBA(void) {
 }
 
 /* ── ai_chargeElementAttackStep ── */
-static u32 charge_element_attack_step(u32 attackVars, u32 previousResult) {
-    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
+static u32 charge_element_attack_step(u32 attackVars_addr, u32 previousResult) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    if (attackVars->AttackElement == 0) {
         /* Start charging for the duration set by the AI difficulty tier. */
-        ST8(attackVars + oAIAttackVars_AttackElement, 4);
-        u8 tier = LD8(attackVars + oAIAttackVars_AiDifficultyTier);
-        ST16(attackVars + oAIAttackVars_StepTimer, LD8(A_dword_80F7E64 + tier));
+        attackVars->AttackElement = 4;
+        u8 tier = attackVars->AiDifficultyTier;
+        attackVars->StepTimer = LD8(A_dword_80F7E64 + tier);
 
-        u32 linkedObject = LD32(LD32(attackVars + oAIAttackVars_ScratchVar));
+        u32 linkedObject = LD32(LD32(attackVars_addr + oAIAttackVars_ScratchVar));
         if (linkedObject == 0)
             return A_dword_80F7E64;
 
@@ -56608,10 +56609,10 @@ static u32 charge_element_attack_step(u32 attackVars, u32 previousResult) {
     }
 
     /* Advance to the next attack step when the charge expires. */
-    s32 remaining = (s32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
-    ST16(attackVars + oAIAttackVars_StepTimer, remaining);
+    s32 remaining = (s32)attackVars->StepTimer - 1;
+    attackVars->StepTimer = remaining;
     if (remaining <= 0)
-        ST16(attackVars + oAIAttackVars_HitElement, 0xC);
+        ST16(attackVars_addr + oAIAttackVars_HitElement, 0xC);
 
     return previousResult;
 }

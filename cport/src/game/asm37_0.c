@@ -66,7 +66,7 @@ static inline call_battleObject_runAIDispatchTable_813B7A0_result_ai_dispatchFro
 
 /* Run the battle object's AI using the global dispatch index. */
 static void dispatch_ai_from_global_byte(u32 battleObject) {
-    u8 dispatchIndex = LD8(A_byte_20096D8);
+    u8 dispatchIndex = byte_20096D8;
     call_battleObject_runAIDispatchTable_813B7A0_ai_dispatchFromGlobalByte(battleObject, dispatchIndex);
 }
 
@@ -358,7 +358,7 @@ static void stamp_area_pattern(u32 area_id, u32 pattern_id, u32 center_x, u32 ce
 
     u8 marker = (u8)(area_id + 1);
     u32 pattern = call_ai_dispatchFromGlobalByte_ai_stampAreaPattern(pattern_id).r0;
-    u32 grid = LD32(A_eToolkit + oToolkit_Unk200414c_Ptr);
+    u32 grid = eToolkit.Unk200414c_Ptr;
 
     for (u32 row = 0; row < GRID_SIZE_ai_stampAreaPattern; ++row) {
         u32 y = center_y - RADIUS + row;
@@ -1725,7 +1725,7 @@ static inline call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result call
     return (call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result){ R1, R4, R5, R6, R7 };
 }
 
-static void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
+void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
     u32 primaryColors = A_byte_813C188 + variant * 14;
     u32 secondaryColors = A_byte_813C1A4 + variant * 14;
     u32 targetId = call_battle_checkItemFlagFor_813B9B4(item, flag).r0;

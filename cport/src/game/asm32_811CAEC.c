@@ -6543,12 +6543,12 @@ static inline call_TakeChips_result_sub_811FDB8 call_TakeChips_sub_811FDB8(u32 r
 static u32 take_chips_from_other_folders(u32 selectedFolder) {
     enum { FOLDER_SIZE_sub_811FDB8 = 0x3C, CHIP_CODE_COUNT_sub_811FDB8 = 4 };
 
-    u32 state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    u32 folderCount = LD8(state + 5);
+    S2001c04 *state = eToolkit.S2001c04_Ptr;
+    u32 folderCount = LD8((u32)(uintptr_t)state + 5);
     if (folderCount <= 1)
         return 0;
 
-    u32 folders = LD32(A_eToolkit + oToolkit_S_Chip_2002178_Ptr);
+    u32 folders = eToolkit.S_Chip_2002178_Ptr;
     for (u32 folder = 0; folder < folderCount; folder++) {
         if (folder == selectedFolder)
             continue;
@@ -8328,14 +8328,14 @@ static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_reAddChips
 static u32 re_add_folder_chips(u32 selectedFolder) {
     enum { FOLDER_SIZE = 0x3C, CHIP_CODE_COUNT_pack_reAddChipsFromFolders = 4 };
 
-    u32 state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    u32 folderCount = LD8(state + 5);
+    S2001c04 *state = eToolkit.S2001c04_Ptr;
+    u32 folderCount = LD8((u32)(uintptr_t)state + 5);
 
     if (folderCount <= 1)
         return 0;
 
     for (u32 folder = 0; folder < folderCount; folder++) {
-        u32 folders = LD32(A_eToolkit + oToolkit_S_Chip_2002178_Ptr);
+        u32 folders = eToolkit.S_Chip_2002178_Ptr;
 
         if (folder == selectedFolder)
             continue;

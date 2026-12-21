@@ -16313,14 +16313,10 @@ Next sub_8136AE8(void) {
 
 /* ── battle_beastOutReapplyCrossLevels ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; } call_battle_beastOutApplyCrossChanges_813C06C_result;
-/* register form: generated wrapper: battle_beastOutApplyCrossChanges_813C06C has no typed C interface yet */
-static inline call_battle_beastOutApplyCrossChanges_813C06C_result call_battle_beastOutApplyCrossChanges_813C06C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battle_beastOutApplyCrossChanges_813C06C);
-    return (call_battle_beastOutApplyCrossChanges_813C06C_result){ R4, R6, R7 };
+void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant);
+/* generated wrapper: battle_beastOutApplyCrossChanges_813C06C calls its typed function apply_beast_out_cross_changes directly (C values, no guest registers) */
+static inline void call_battle_beastOutApplyCrossChanges_813C06C(u32 item, u32 flag, u32 variant) {
+    apply_beast_out_cross_changes(item, flag, variant);
 }
 
 static void reapply_cross_levels(u32 decrement, u32 beastOutState) {
