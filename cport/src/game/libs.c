@@ -260,18 +260,18 @@ static void drain_timer_buffer(u32 src) {
 
     if (counter > 0x1D) {
         /* Counter out of range: just mark the overflow flag. */
-        ST8(base + TIMER_FLAG_OFF, (u8)(LD8(base + TIMER_FLAG_OFF) | 1));
+        ST8(base + TIMER_FLAG_OFF, LD8(base + TIMER_FLAG_OFF) | 1);
     } else {
-        u8 slot = (u8)(counter + LD8(base + TIMER_SLOT_BIAS_OFF));
+        u8 slot = counter + LD8(base + TIMER_SLOT_BIAS_OFF);
         if (slot > TIMER_SLOT_COUNT - 1)
-            slot = (u8)(slot - TIMER_SLOT_COUNT);
+            slot = slot - TIMER_SLOT_COUNT;
         u32 column_offset = (u32)slot * 2;
 
         u32 word_ptr = src;
         for (u32 row = 0; row < 8; row++) {
             u16 value = LD16(word_ptr);
             /* Mark these bits as pending, store the word in the table, clear the source. */
-            word_2006E02 = (u16)(word_2006E02 | value);
+            word_2006E02 = word_2006E02 | value;
             ST16(base + TIMER_TABLE_OFF + column_offset + row * 60, value);
             ST16(word_ptr, 0);
             word_ptr += 2;
@@ -280,7 +280,7 @@ static void drain_timer_buffer(u32 src) {
 
     /* If anything was pending, bump the counter and clear the pending mask. */
     if (word_2006E02 != 0) {
-        ST8(base + TIMER_COUNTER_OFF, (u8)(LD8(base + TIMER_COUNTER_OFF) + 1));
+        ST8(base + TIMER_COUNTER_OFF, LD8(base + TIMER_COUNTER_OFF) + 1);
         word_2006E02 = 0;
     }
 

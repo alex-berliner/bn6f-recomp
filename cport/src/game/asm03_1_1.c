@@ -5676,11 +5676,11 @@ Next link_setStateFromObjectCoords(void) {
 #define ELINK_TIMEOUT_FLOOR_ADDR (A_eLinkState + (A_dword_2009A24 - 0x20099D0))
 
 void set_wait_timeout(u32 record, u32 entry_r2) {
-    s32 first = (s32)LD8(record + 0xE);
-    s32 second = (s32)entry_r2;             /* used as-is when first > 5 */
+    s32 first = LD8(record + 0xE);
+    s32 second = entry_r2;             /* used as-is when first > 5 */
 
     if (first <= 5) {
-        second = (s32)LD8(record + 0xF);
+        second = LD8(record + 0xF);
         if (second <= 5)
             return;                         /* both small: nothing to do */
     }
@@ -5691,11 +5691,11 @@ void set_wait_timeout(u32 record, u32 entry_r2) {
     timeout += 8;
 
     /* Never go below the stored floor. */
-    s32 floor_value = (s32)LD32(ELINK_TIMEOUT_FLOOR_ADDR);
+    s32 floor_value = LD32(ELINK_TIMEOUT_FLOOR_ADDR);
     if (timeout < floor_value)
         timeout = floor_value;
 
-    ST32(ELINK_TIMEOUT_FLOOR_ADDR, (u32)timeout);
+    ST32(ELINK_TIMEOUT_FLOOR_ADDR, timeout);
     eLinkState.Unk_00 = 0x0C;
 }
 

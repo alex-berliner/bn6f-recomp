@@ -945,8 +945,8 @@ static u32 undim_battle_object(BattleObject *object) {
 
         /* Only indices 0 and 5 get a fade; any other object is destroyed right away. */
         if (index != 5 && index != 0) {
-            destroy_battle_object((u32)(uintptr_t)object);
-            return (u32)(uintptr_t)object;
+            destroy_battle_object((uintptr_t)object);
+            return (uintptr_t)object;
         }
 
         call_SetScreenFade(0x38, 4);
@@ -955,10 +955,10 @@ static u32 undim_battle_object(BattleObject *object) {
 
     /* Wait while the fade is still running, then destroy the object. */
     if (call_IsScreenFadeActive().r0 != 0)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
 
-    destroy_battle_object((u32)(uintptr_t)object);
-    return (u32)(uintptr_t)object;
+    destroy_battle_object((uintptr_t)object);
+    return (uintptr_t)object;
 }
 
 Next object_undimScreen(void) {
@@ -5141,11 +5141,11 @@ static u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, Ba
             u32 panelX = obj->PanelX;
             u32 panelY = obj->PanelY;
             call_sub_80E37D2_result special =
-                call_sub_80E37D2(panelX, panelY, 0, entry.r3, savedR4, (u32)(uintptr_t)obj,
+                call_sub_80E37D2(panelX, panelY, 0, entry.r3, savedR4, (uintptr_t)obj,
                                  hp + (0x1E << 16), entry.r0);
 
             call_battle_queueEffectRequest(obj->Alliance, 1,
-                                           special.r0, special.r4, (u32)(uintptr_t)obj);
+                                           special.r0, special.r4, (uintptr_t)obj);
 
             call_sub_800ABC6_battleObject_applyHPAndHandleSpecial_800E2FC(obj->PanelX,
                              obj->PanelY);
@@ -5157,10 +5157,10 @@ static u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, Ba
 
     /* Normal path: apply the HP change, spawn a hit effect at the object's
      * position (three words at +0x34), and play the hit sound. */
-    call_object_addHP(hp, (u32)(uintptr_t)obj);
+    call_object_addHP(hp, (uintptr_t)obj);
     call_spawn_t1_0x0_EffectObject_result spawned =
-        call_spawn_t1_0x0_EffectObject(LD32((u32)(uintptr_t)obj + 0x34), LD32((u32)(uintptr_t)obj + 0x38),
-                                       LD32((u32)(uintptr_t)obj + 0x3C), 6);
+        call_spawn_t1_0x0_EffectObject(LD32((uintptr_t)obj + 0x34), LD32((uintptr_t)obj + 0x38),
+                                       LD32((uintptr_t)obj + 0x3C), 6);
     call_PlaySoundEffect_battleObject_applyHPAndHandleSpecial_800E2FC(SOUND_UNK_8A, spawned.r2);
     return 0;
 }
@@ -5270,7 +5270,7 @@ static bool apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, BattleOb
                 0,
                 trap.r3,
                 r4,
-                (u32)(uintptr_t)object,
+                (uintptr_t)object,
                 amount + ANTI_RECOVERY_FLAGS,
                 trap.r0);
 
@@ -5284,10 +5284,10 @@ static bool apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, BattleOb
     }
 
     /* normal recovery: add the HP and show the effect at the object's position */
-    call_object_addHP_battle_applyHPRecovery(amount, (u32)(uintptr_t)object);
-    call_spawn_t1_0x0_EffectObject_battle_applyHPRecovery(LD32((u32)(uintptr_t)object + OBJECT_POSITION),
-                                   LD32((u32)(uintptr_t)object + OBJECT_POSITION + 4),
-                                   LD32((u32)(uintptr_t)object + OBJECT_POSITION + 8),
+    call_object_addHP_battle_applyHPRecovery(amount, (uintptr_t)object);
+    call_spawn_t1_0x0_EffectObject_battle_applyHPRecovery(LD32((uintptr_t)object + OBJECT_POSITION),
+                                   LD32((uintptr_t)object + OBJECT_POSITION + 4),
+                                   LD32((uintptr_t)object + OBJECT_POSITION + 8),
                                    RECOVERY_EFFECT_ID);
     return false;
 }

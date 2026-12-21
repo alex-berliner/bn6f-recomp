@@ -313,11 +313,11 @@ static void spawn_player_after_reset(u32 toolkit_addr) {
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* reload the player's sprite and restart its current animation, without a shadow */
-    call_sprite_load_weatherComp_spawnPlayerAfterReset_808F8AC(0x80, 0x1C, 0x6C, (u32)(uintptr_t)player);
-    call_sprite_setAnimation_weatherComp_spawnPlayerAfterReset_808F8AC(player->AnimationSelect, (u32)(uintptr_t)player);
-    call_sprite_loadAnimationData_weatherComp_spawnPlayerAfterReset_808F8AC((u32)(uintptr_t)player);
-    call_sprite_noShadow_weatherComp_spawnPlayerAfterReset_808F8AC((u32)(uintptr_t)player);
-    call_sprite_update_weatherComp_spawnPlayerAfterReset_808F8AC((u32)(uintptr_t)player);
+    call_sprite_load_weatherComp_spawnPlayerAfterReset_808F8AC(0x80, 0x1C, 0x6C, (uintptr_t)player);
+    call_sprite_setAnimation_weatherComp_spawnPlayerAfterReset_808F8AC(player->AnimationSelect, (uintptr_t)player);
+    call_sprite_loadAnimationData_weatherComp_spawnPlayerAfterReset_808F8AC((uintptr_t)player);
+    call_sprite_noShadow_weatherComp_spawnPlayerAfterReset_808F8AC((uintptr_t)player);
+    call_sprite_update_weatherComp_spawnPlayerAfterReset_808F8AC((uintptr_t)player);
 
     u32 palette_source = owPlayerStatePtr_808F5D4;
     call_SetOWPlayerNaviPaletteIndex_weatherComp_spawnPlayerAfterReset_808F8AC(LD8(palette_source + 0x1C));

@@ -2432,16 +2432,16 @@ static inline u32 call_owPlayer_isMoving_809DFA0(u32 r5) {
 /* Set this facing's bit (from byte_809DFFC) in the landing mask. On completion,
  * start the landing timer and clear the mask. */
 static void accumulate_landing_facing(OWPlayerObject *player) {
-    u8 facingBits = LD8((u32)(uintptr_t)player + OW_LANDING_FACING_BITS);
+    u8 facingBits = LD8((uintptr_t)player + OW_LANDING_FACING_BITS);
     u8 facing = player->FacingDirection;
     facingBits = facingBits | LD8(A_byte_809DFFC + facing);
-    ST8((u32)(uintptr_t)player + OW_LANDING_FACING_BITS, facingBits);
+    ST8((uintptr_t)player + OW_LANDING_FACING_BITS, facingBits);
 
     if (facingBits != LANDING_FACING_COMPLETE)
         return;
 
     player->Unk_18 = LANDING_TIMER_VALUE;
-    ST8((u32)(uintptr_t)player + OW_LANDING_FACING_BITS, 0);
+    ST8((uintptr_t)player + OW_LANDING_FACING_BITS, 0);
 }
 
 /* While jumping/landing (jumptable index 4 or 8) and the player is not moving,
@@ -2451,10 +2451,10 @@ static void owPlayer_checkJumpLandingAccumulateFacing(OWPlayerObject *player) {
     u8 jumptableIndex = player->JumptableIndex_09;
     bool isLandingState = (jumptableIndex == 4 || jumptableIndex == 8);
 
-    if (isLandingState && call_owPlayer_isMoving_809DFA0((u32)(uintptr_t)player) == 0) {
+    if (isLandingState && call_owPlayer_isMoving_809DFA0((uintptr_t)player) == 0) {
         accumulate_landing_facing(player);
     } else {
-        ST16((u32)(uintptr_t)player + OW_LANDING_FACING_BITS, 0);
+        ST16((uintptr_t)player + OW_LANDING_FACING_BITS, 0);
     }
 }
 

@@ -88,10 +88,10 @@ static void spawn_attack_effect_and_hit(BattleObject *actor) {
 
     /* Effect object, spawned at the actor's panel. */
     call_object_getCoordinatesForPanels_result coords = call_object_getCoordinatesForPanels(
-        (u32)actor->PanelX,
-        (u32)actor->PanelY);
+        actor->PanelX,
+        actor->PanelY);
 
-    u32 side = (u32)actor->Alliance ^ (u32)actor->DirectionFlip;
+    u32 side = actor->Alliance ^ actor->DirectionFlip;
     u32 effectId = (side << 8) + 0x61;
     call_spawn_t1_0x0_EffectObject_result effect = call_spawn_t1_0x0_EffectObject(
         coords.r0, coords.r1, 0, effectId);
@@ -101,8 +101,8 @@ static void spawn_attack_effect_and_hit(BattleObject *actor) {
     u32 hitAttackVars = effect.r7;
 
     /* Hit object, spawned on the same panel with the attack's damage. */
-    u32 panelX = (u32)G(BattleObject, hitActor)->PanelX;
-    u32 panelY = (u32)G(BattleObject, hitActor)->PanelY;
+    u32 panelX = G(BattleObject, hitActor)->PanelX;
+    u32 panelY = G(BattleObject, hitActor)->PanelY;
     u32 damage = LD32(hitAttackVars + oAIAttackVars_Damage);
     call_battle_spawnObject3COnPanel_result hit = call_battle_spawnObject3COnPanel(
         panelX, panelY, 0, 0x10u << 16, 0x10000, hitActor, damage);
@@ -202,13 +202,13 @@ static void call_attack_init_handler(u32 handler, u32 script_id, u32 object,
 
 static void run_attack_script_init(BattleObject *object) {
     AIData *ai_data = G(AIData, object->AIDataPtr);
-    AIState *ai_state = G(AIState, (u32)(uintptr_t)ai_data + 0x80);
+    AIState *ai_state = G(AIState, (uintptr_t)ai_data + 0x80);
     u32 script_id = ai_state->ScriptId;
     /* The literal pool word at aiAttackScriptInitTablePtr_810C744 is the
      * address of the table itself. */
     u32 table = A_off_810C748;
     u32 handler = LD32(table + script_id);
-    call_attack_init_handler(handler, script_id, (u32)(uintptr_t)object, (u32)(uintptr_t)ai_data, (u32)(uintptr_t)ai_state);
+    call_attack_init_handler(handler, script_id, (uintptr_t)object, (uintptr_t)ai_data, (uintptr_t)ai_state);
 }
 
 /* aiAttack_dispatchScriptInitHandler_810C72E: dispatch to the attack script init handler for object r5.

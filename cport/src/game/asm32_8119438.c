@@ -7733,8 +7733,8 @@ static void cv_operands(bool c, bool v, u32 *a, u32 *b) {
 static s32 copy_record_position(u32 record, u32 sprite) {
     s32 pos = LDS16(record + XFORM_RECORD_POS);
     ST16(record + XFORM_RECORD_FLAG, 0xB0);
-    ST16(sprite + XFORM_SPRITE_POS0, (u32)pos);
-    ST16(sprite + XFORM_SPRITE_POS1, (u32)pos);
+    ST16(sprite + XFORM_SPRITE_POS0, pos);
+    ST16(sprite + XFORM_SPRITE_POS1, pos);
     return pos;
 }
 
@@ -7767,7 +7767,7 @@ static SpriteTransformResult apply_state_sprite_transform(u32 sprite,
         overflow = false;
     } else {
         s32 pos = copy_record_position(record, sprite);
-        t.r0 = (u32)pos;
+        t.r0 = pos;
 
         if (kind == XFORM_KIND_SCALED) {
             /* Retarget to the scalable sprite, then scale it. */
@@ -7789,13 +7789,13 @@ static SpriteTransformResult apply_state_sprite_transform(u32 sprite,
         } else {
             /* Add the per-state table entry to the position. */
             u32 addend = LD32(A_byte_811B974 + kind);
-            u32 sum = (u32)pos + addend;
+            u32 sum = pos + addend;
             ST16(sprite + XFORM_SPRITE_OFFSET, sum);
 
             t.r0 = sum;
             t.r1 = addend;
-            carry = sum < (u32)pos;
-            overflow = ((((u32)pos ^ sum) & (addend ^ sum)) >> 31) != 0;
+            carry = sum < pos;
+            overflow = (((pos ^ sum) & (addend ^ sum)) >> 31) != 0;
             state = 4;
         }
     }

@@ -16309,13 +16309,13 @@ static LandingResult land_on_destination_panel(u32 object_addr, u32 nextX, u32 n
         }
     }
 
-    s32 stepsLeft = (s32)object->PhaseInitialized - 1;
+    s32 stepsLeft = object->PhaseInitialized - 1;
     object->PhaseInitialized = stepsLeft;
 
     if (stepsLeft > 0) {
         /* Continue in the same direction if the next panel is available. */
-        nextX = (u32)object->FuturePanelX + (u32)(s8)object->ContactPanelOffsetX;
-        nextY = (u32)object->FuturePanelY + (u32)(s8)object->ContactOffsetY;
+        nextX = object->FuturePanelX + (s8)object->ContactPanelOffsetX;
+        nextY = object->FuturePanelY + (s8)object->ContactOffsetY;
 
         if (!call_battle_objectCheckPanelByAlliance_800E5AC_battleObject_landOnDestinationPanel_8016D8C(
                 nextX, nextY, object_addr).z) {

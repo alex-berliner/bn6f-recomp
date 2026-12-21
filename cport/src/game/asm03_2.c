@@ -4532,13 +4532,13 @@ Next shop_alwaysZeroStub_8047CB0(void) {
  *   u16 +0x18  page offset used when the list is long (> 4 items)
  */
 void clamp_list_scroll_after_count_change(u32 list) {
-    s32 count = (s32)LD16(list + 0x12);
+    s32 count = LD16(list + 0x12);
 
     if (count > 4) {
         /* Long list: pull the page offset back if it runs past the new end. */
-        s32 pageOffset = (s32)LD16(list + 0x18);
+        s32 pageOffset = LD16(list + 0x18);
         if (count < pageOffset + 5)
-            ST16(list + 0x18, (u16)(count - 5));
+            ST16(list + 0x18, count - 5);
         return;
     }
 
@@ -4546,9 +4546,9 @@ void clamp_list_scroll_after_count_change(u32 list) {
     if (count == 0)
         return;
     count -= 1;
-    s32 scroll = (s32)LD16(list + 0x14);
+    s32 scroll = LD16(list + 0x14);
     if (count <= scroll)
-        ST16(list + 0x14, (u16)count);
+        ST16(list + 0x14, count);
 }
 
 /* menu_clampListScrollAfterCountChange_8047CB6(r5 = list state) */
@@ -7583,9 +7583,9 @@ static void init_chip_select_screen(u32 state, u32 r8) {
     u32 screen_state = dispatch.r5;
     u32 toolkit = dispatch.r10;
 
-    S2001c04 *s2001c04 = G(S2001c04, (u32)(uintptr_t)G(Toolkit, toolkit)->S2001c04_Ptr);
-    ST8((u32)(uintptr_t)s2001c04 + 2, 5);
-    ST8((u32)(uintptr_t)s2001c04 + 3, 4);
+    S2001c04 *s2001c04 = G(S2001c04, G(Toolkit, toolkit)->S2001c04_Ptr);
+    ST8((uintptr_t)s2001c04 + 2, 5);
+    ST8((uintptr_t)s2001c04 + 3, 4);
     call_sub_804A61C(screen_state);
 
     /* Pack the two returned values into one byte, one per nibble. */
@@ -7597,7 +7597,7 @@ static void init_chip_select_screen(u32 state, u32 r8) {
     ST8(screen_state + 0x15, packed);
 
     /* Set the display control and zero the background scroll values. */
-    RenderInfo *render_info = G(RenderInfo, (u32)(uintptr_t)G(Toolkit, toolkit)->RenderInfoPtr);
+    RenderInfo *render_info = G(RenderInfo, G(Toolkit, toolkit)->RenderInfoPtr);
     render_info->LCDControl = SCREEN_DISPLAY_CONTROL;
     render_info->BGScrollXOffset = 0;
     render_info->BGScrollY = 0;

@@ -445,24 +445,24 @@ static void reqBBS_draw_step(u32 gui) {
      * scroll value divided by 16. */
     layer = G(S2009740, eToolkit.Unk2009740_Ptr);
     {
-        u32 scroll = (u32)layer->Unk_06 + 8;
+        u32 scroll = layer->Unk_06 + 8;
         layer->Unk_06 = scroll;
         layer->Unk_04 = scroll >> 4;
     }
 
     /* Move the background's two offsets in opposite directions by 8. */
     bg = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
-    bg->Unk_07 = (u32)bg->Unk_07 - 8;
-    bg->Unk_06 = (u32)bg->Unk_06 + 8;
+    bg->Unk_07 = bg->Unk_07 - 8;
+    bg->Unk_06 = bg->Unk_06 + 8;
 
     /* Count down the animation timer and store it back.
      * The original writes the result to offset 8. */
-    timer = (s32)G(ReqBBSGui, gui)->AnimationTimer0 - 1;
+    timer = G(ReqBBSGui, gui)->AnimationTimer0 - 1;
     ST8(gui + 8, timer);
 
     /* When the timer has run out, redraw the chatbox and header. */
     if (timer <= 0) {
-        chatbox = (u32)(uintptr_t)eToolkit.ChatboxPtr;
+        chatbox = (uintptr_t)eToolkit.ChatboxPtr;
         ST32(chatbox + 0x4C, 4);
 
         pagePos = G(ReqBBSGui, gui)->PagePos;
@@ -963,12 +963,12 @@ static void reqBBS_draw_frame_reqBBS_draw_813E4F4(u32 obj) {
     S200F3A0 *window = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
 
     /* Scroll the draw window by 8 units in opposite directions. */
-    window->Unk_07 = (u8)((u32)window->Unk_07 + 8);
-    window->Unk_06 = (u8)((u32)window->Unk_06 - 8);
+    window->Unk_07 = window->Unk_07 + 8;
+    window->Unk_06 = window->Unk_06 - 8;
 
     /* Count the timer down; act only once it is no longer positive. */
     s32 timer = (s32)LD8(obj + 8) - 1;
-    ST8(obj + 8, (u8)timer);
+    ST8(obj + 8, timer);
     if (timer <= 0) {
         if (LD16(obj + 0x1E) == 0) {
             /* Nothing pending: start the screen fade and move to state 8. */
@@ -1599,12 +1599,12 @@ static ReqBbsResult bbs_request_from_input(u32 request_arg, ReqBBSGui *obj, u32 
     u32 pressed = joypad->Pressed;
 
     /* Default: nothing changes. r10 is always the toolkit. */
-    out.r5 = (u32)(uintptr_t)obj;
+    out.r5 = (uintptr_t)obj;
     out.r10 = A_eToolkit;
     out.r11 = r11_in;
 
     if (pressed & 0x2) {
-        out.r10 = call_reqBBS_static_813EC54(request_arg, (u32)(uintptr_t)obj).r10;
+        out.r10 = call_reqBBS_static_813EC54(request_arg, (uintptr_t)obj).r10;
         return out;
     }
 
@@ -1613,7 +1613,7 @@ static ReqBbsResult bbs_request_from_input(u32 request_arg, ReqBBSGui *obj, u32 
         return out;
 
     if (pressed & 0x1) {
-        call_reqBBS_static_813EC6C_result r = call_reqBBS_static_813EC6C(request_arg, (u32)(uintptr_t)obj);
+        call_reqBBS_static_813EC6C_result r = call_reqBBS_static_813EC6C(request_arg, (uintptr_t)obj);
         out.r10 = r.r10;
         out.r11 = r.r11;
         return out;
@@ -1626,8 +1626,8 @@ static ReqBbsResult bbs_request_from_input(u32 request_arg, ReqBBSGui *obj, u32 
         if ((held & 0x3C0) == 0)
             return out;
 
-        m = call_menu_adjustCursorOrValue_811F7F8(held, 8, 0, 0, (u32)(uintptr_t)obj);
-        obj->UnkState_0B = (u8)(u32)(uintptr_t)joypad;
+        m = call_menu_adjustCursorOrValue_811F7F8(held, 8, 0, 0, (uintptr_t)obj);
+        obj->UnkState_0B = (uintptr_t)joypad;
         out.r10 = m.r10;
         return out;
     }

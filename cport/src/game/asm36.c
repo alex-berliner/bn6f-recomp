@@ -7529,7 +7529,7 @@ static void commit_jack_in(u32 battle_obj, u32 index, u32 cost_extra) {
 
     span_offset = off_8133E28[index];
     ST32(battle_obj + span_offset,
-         (u32)LD16(battle_obj + 0x20) + (u32)LD16(battle_obj + 0x24));
+         LD16(battle_obj + 0x20) + LD16(battle_obj + 0x24));
 
     ai = call_battle_aiRunTurnHandler_81353F0_sub_8133D64(
         LD32(A_byte_8133E34 + 4 * index), index, battle_obj);
@@ -7553,7 +7553,7 @@ static u32 try_jack_in(u32 battle_obj) {
         if (call_getStructFrom2008450_sub_8133D64(slot).z)
             break;
         slot++;
-        if ((s32)slot > 6)
+        if (slot > 6)
             break;
     }
     index = slot - 5;
@@ -7564,7 +7564,7 @@ static u32 try_jack_in(u32 battle_obj) {
         /* Blocked by the cell cost flag */
         reason = (cost.r1 == 0) ? 0x10 : 0x4;
     } else {
-        u32 span = (u32)LD16(battle_obj + 0x20) + (u32)LD16(battle_obj + 0x24);
+        u32 span = LD16(battle_obj + 0x20) + LD16(battle_obj + 0x24);
         sound_arg = LD16(battle_obj + 0x24);
 
         if (LD16(battle_obj + 0x1C) == span) {
@@ -14431,16 +14431,16 @@ Next navicust_hasBoardJackInKeyItem(void) {
  * the halfword limit at +0x1E, it is stored; otherwise limit - 1 is stored. */
 void update_slot_cap(u32 obj) {
     u32 index = LD16(obj + 0x2C);
-    s32 limit = (s32)LD16(obj + 0x1E);
-    u32 row = A_byte_81362E0 + ((u32)LD8(obj + 0x0F) << 3);
-    s32 cap = (s32)LD8(row + index);
+    s32 limit = LD16(obj + 0x1E);
+    u32 row = A_byte_81362E0 + (LD8(obj + 0x0F) << 3);
+    s32 cap = LD8(row + index);
 
     if (cap >= 4)
         cap = 3;
     if (cap < limit)
-        ST16(obj + 0x20, (u32)cap);
+        ST16(obj + 0x20, cap);
     else
-        ST16(obj + 0x20, (u32)(limit - 1));
+        ST16(obj + 0x20, limit - 1);
 }
 
 /* sub_81362B8(r5 = object) */
@@ -19694,26 +19694,26 @@ static void init_credits_scene(u32 scene, u32 r6, u32 r7) {
     scene = sub.r5;
 
     call_sub_8000E28_result e28 = call_sub_8000E28();
-    s32 total = (s32)e28.r0;
-    ST32(scene + 0x20, (u32)total);
+    s32 total = e28.r0;
+    ST32(scene + 0x20, total);
 
     /* Two signed divisions (the BIOS Div): the quotient by 0x34BC0 goes to +0xA,
      * and the remainder divided by 0xE10 goes to +0xB. C truncation matches Div. */
-    ST8(scene + 0xA, (u8)(total / 0x34BC0));
-    ST8(scene + 0xB, (u8)((total % 0x34BC0) / 0xE10));
+    ST8(scene + 0xA, total / 0x34BC0);
+    ST8(scene + 0xB, (total % 0x34BC0) / 0xE10);
 
     /* Count the event flag chips in each of the three groups. */
     call_countEventFlagChips_81207F8_result_playCreditsScene_81382D0 chips0 = call_countEventFlagChips_81207F8_playCreditsScene_81382D0(0);
     scene = chips0.r5;
-    ST16(scene + 0xE, (u16)chips0.r0);
+    ST16(scene + 0xE, chips0.r0);
 
     call_countEventFlagChips_81207F8_result_playCreditsScene_81382D0 chips1 = call_countEventFlagChips_81207F8_playCreditsScene_81382D0(1);
     scene = chips1.r5;
-    ST16(scene + 0x10, (u16)chips1.r0);
+    ST16(scene + 0x10, chips1.r0);
 
     call_countEventFlagChips_81207F8_result_playCreditsScene_81382D0 chips2 = call_countEventFlagChips_81207F8_playCreditsScene_81382D0(2);
     scene = chips2.r5;
-    ST16(scene + 0x12, (u16)chips2.r0);
+    ST16(scene + 0x12, chips2.r0);
 
     /* PlayMusic also takes r2 as it was left by the last count call. */
     call_PlayMusic_result_playCreditsScene_81382D0 music = call_PlayMusic_playCreditsScene_81382D0(SONG_CREDITS, chips2.r2);

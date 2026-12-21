@@ -328,7 +328,7 @@ static void update_chatbox(u32 joypad_addr) {
     }
 
     /* Check whether text can advance only after the print delay expires. */
-    if (!call_chatbox_maskFlags_3e_chatbox_onUpdate(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox).z) {
+    if (!call_chatbox_maskFlags_3e_chatbox_onUpdate(FLAGS_3E_UNK_0001, (uintptr_t)chatbox).z) {
         chatbox->JumpTableOffset_11 = 1;
     } else {
         u32 delay = chatbox->PrintDelay;
@@ -336,16 +336,16 @@ static void update_chatbox(u32 joypad_addr) {
             chatbox->PrintDelay = delay - 1;
             chatbox->JumpTableOffset_11 = 1;
         } else {
-            call_chatbox_checkAdvanceTextPrint_8040154((u32)(uintptr_t)chatbox);
+            call_chatbox_checkAdvanceTextPrint_8040154((uintptr_t)chatbox);
         }
     }
 
-    u32 tableOffset = (u32)chatbox->JumpTableOffset_11 * 4;
+    u32 tableOffset = chatbox->JumpTableOffset_11 * 4;
     u32 interpreter = LD32(A_jt_803FF30 + tableOffset);
-    chatbox = G(Chatbox, call_dialog_interpreter(interpreter, tableOffset, (u32)(uintptr_t)chatbox, (u32)(uintptr_t)joypad));
+    chatbox = G(Chatbox, call_dialog_interpreter(interpreter, tableOffset, (uintptr_t)chatbox, (uintptr_t)joypad));
 
-    if (LD16((u32)(uintptr_t)chatbox + LD32(A_off_803FF3C)) != 0)
-        call_chatbox_8040CD0((u32)(uintptr_t)chatbox);
+    if (LD16((uintptr_t)chatbox + LD32(A_off_803FF3C)) != 0)
+        call_chatbox_8040CD0((uintptr_t)chatbox);
 }
 
 Next chatbox_onUpdate(void) {
@@ -4103,12 +4103,12 @@ static ClearMsgboxResult clear_msgbox(u32 script_ptr, Chatbox *chatbox) {
     chatbox->CurrTextScriptPtr = script_ptr;
 
     chatbox->TextScriptState_04 = 0;
-    ST32((u32)(uintptr_t)chatbox + oChatbox_TextScriptTimer, 0);
+    ST32((uintptr_t)chatbox + oChatbox_TextScriptTimer, 0);
     chatbox->ChoicesPageTag = 0;
     chatbox->CurrLine = 0;
     chatbox->MugshotAnimTableIdx = 0;
     chatbox->DroppedName = 0;
-    ST32((u32)(uintptr_t)chatbox + oChatbox_ChoiceSlotCount, 0);
+    ST32((uintptr_t)chatbox + oChatbox_ChoiceSlotCount, 0);
     chatbox->PrintDelay = 4;
     chatbox->JumpTableOffset_11 = 1;
     chatbox->ScriptFlags = 1;
@@ -4117,13 +4117,13 @@ static ClearMsgboxResult clear_msgbox(u32 script_ptr, Chatbox *chatbox) {
      * shared buffer routine reset and clear the print buffers. */
     u32 char_idx = chatbox->TextScriptCharIdx;
     chatbox->Unk_94 = char_idx;
-    reset_and_clear_buffers_chatbox_F2_clearmsgbox(char_idx, (u32)(uintptr_t)chatbox + oChatbox_Unk_94);
+    reset_and_clear_buffers_chatbox_F2_clearmsgbox(char_idx, (uintptr_t)chatbox + oChatbox_Unk_94);
 
     /* Zero the two halfword scratch fields named by the offset table. */
     u32 field_table = A_off_8041C48;
-    ST16((u32)(uintptr_t)chatbox + LD32(field_table), 0);
+    ST16((uintptr_t)chatbox + LD32(field_table), 0);
     u32 last_offset = LD32(field_table + 4);
-    ST16((u32)(uintptr_t)chatbox + last_offset, 0);
+    ST16((uintptr_t)chatbox + last_offset, 0);
 
     out.result = 1;
     out.table_ptr = field_table;
@@ -7360,26 +7360,26 @@ static ChatboxQueueResult queue_chatbox_entry(Chatbox *chatbox, u32 record) {
 
     /* Clear this id's flag byte. */
     flag_id = LD8(record + CHATBOX_RECORD_ENTRY_ID);
-    ST8((u32)(uintptr_t)chatbox + flag_id + oChatbox_TextParam1, 0);
+    ST8((uintptr_t)chatbox + flag_id + oChatbox_TextParam1, 0);
 
     /* Claim the next slot in the entry table. */
-    entry_index = LD32((u32)(uintptr_t)chatbox + CHATBOX_ENTRY_COUNT_OFF);
-    ST32((u32)(uintptr_t)chatbox + CHATBOX_ENTRY_COUNT_OFF, entry_index + 1);
+    entry_index = LD32((uintptr_t)chatbox + CHATBOX_ENTRY_COUNT_OFF);
+    ST32((uintptr_t)chatbox + CHATBOX_ENTRY_COUNT_OFF, entry_index + 1);
     cursor = entry_index * CHATBOX_ENTRY_SIZE_sub_804312C + CHATBOX_ENTRY_TABLE_OFF;
 
     /* Write the entry id (re-read from the record, as the original does). */
     entry_id = LD8(record + CHATBOX_RECORD_ENTRY_ID);
-    ST8((u32)(uintptr_t)chatbox + cursor, entry_id);
+    ST8((uintptr_t)chatbox + cursor, entry_id);
 
     /* Copy the tile buffer offset into the next word of the slot. */
     cursor += 4;  /* one word into the slot */
     tile_offset = chatbox->TileBufferOffset;
-    ST32((u32)(uintptr_t)chatbox + cursor, tile_offset);
+    ST32((uintptr_t)chatbox + cursor, tile_offset);
 
     /* Copy the unknown word into the last word of the slot. */
     cursor += 4;  /* one word into the slot */
     unk_7c = chatbox->Unk_7C;
-    ST32((u32)(uintptr_t)chatbox + cursor, unk_7c);
+    ST32((uintptr_t)chatbox + cursor, unk_7c);
 
     result.status = 1;
     result.cursor = cursor;

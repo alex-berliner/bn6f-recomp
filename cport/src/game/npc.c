@@ -176,7 +176,7 @@ typedef struct {
  * Otherwise Z is simply stored for the next frame. */
 static HopResult hop_advance(OverworldNPCObject *npc_ptr) {
     /* Ground-level Z scaled into the NPC's fixed-point coordinate space */
-    u32 ground_scaled = get_ground_z((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Coords) << 16;
+    u32 ground_scaled = get_ground_z((uintptr_t)npc_ptr + oOverworldNPCObject_Coords) << 16;
 
     /* Compound the per-frame delta into the running total */
     u32 hop_compounded = npc_ptr->HopDeltaCompounded
@@ -184,7 +184,7 @@ static HopResult hop_advance(OverworldNPCObject *npc_ptr) {
     npc_ptr->HopDeltaCompounded = hop_compounded;
 
     /* Apply compounded delta to the current Z */
-    u32 current_z = LD32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Z);
+    u32 current_z = LD32((uintptr_t)npc_ptr + oOverworldNPCObject_Z);
     u32 new_z = hop_compounded + current_z;
 
     HopResult res;
@@ -195,12 +195,12 @@ static HopResult hop_advance(OverworldNPCObject *npc_ptr) {
 
     if ((s32)(new_z - ground_scaled) < 0) {
         /* Hop finished: snap Z to ground, unlock interaction, fire script */
-        ST32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Z, ground_scaled);
+        ST32((uintptr_t)npc_ptr + oOverworldNPCObject_Z, ground_scaled);
         npc_ptr->InteractionLocked = 0;
-        res.r0 = fire_hop_completion((u32)(uintptr_t)npc_ptr);
+        res.r0 = fire_hop_completion((uintptr_t)npc_ptr);
     } else {
         /* Hop continues: store intermediate Z */
-        ST32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Z, new_z);
+        ST32((uintptr_t)npc_ptr + oOverworldNPCObject_Z, new_z);
         res.r0 = new_z;
     }
 
@@ -2265,7 +2265,7 @@ static NpcJumpResult npc_jump_if_progress_in_range(u32 r2_in, u32 r6_in, Toolkit
     u32 progress = game_state->GameProgress;
     u32 min_progress = LD8(r6_in + 1);
 
-    if ((s32)progress < (s32)min_progress) {
+    if (progress < min_progress) {
         /* Below range: skip this command. r2 was not touched. */
         out.r2 = r2_in;
         out.r6 = r6_in + 7;
@@ -2273,7 +2273,7 @@ static NpcJumpResult npc_jump_if_progress_in_range(u32 r2_in, u32 r6_in, Toolkit
     }
 
     u32 max_progress = LD8(r6_in + 2);
-    if ((s32)progress > (s32)max_progress) {
+    if (progress > max_progress) {
         /* Above range: skip this command. r2 holds the max byte. */
         out.r2 = max_progress;
         out.r6 = r6_in + 7;
@@ -2657,10 +2657,10 @@ static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_groundma
  * then free the NPC object and disable its script. */
 static void remove_groundman_prog(ObjectHeader *npc) {
     npc->Flags = OBJECT_FLAG_ACTIVE;
-    call_sprite_load_NPCCommand_init_groundman_minigame_prog(0x80, 0x1C, 0xA0, (u32)(uintptr_t)npc);
-    call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog((u32)(uintptr_t)npc);
-    call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog((u32)(uintptr_t)npc);
-    call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog((u32)(uintptr_t)npc);
+    call_sprite_load_NPCCommand_init_groundman_minigame_prog(0x80, 0x1C, 0xA0, (uintptr_t)npc);
+    call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog((uintptr_t)npc);
+    call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog((uintptr_t)npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog((uintptr_t)npc);
 }
 
 /* NPC script command: spawn one prog of the GroundMan minigame.

@@ -1635,12 +1635,12 @@ static void apply_vertical_movement(u32 object_addr) {
         }
     }
 
-    s32 stepsLeft = (s32)object->Timer2 - 1;
+    s32 stepsLeft = object->Timer2 - 1;
     object->Timer2 = stepsLeft;
 
     if (stepsLeft > 0) {
-        u32 nextX = (u32)object->FuturePanelX + (u32)(s8)object->ContactPanelOffsetX;
-        u32 nextY = (u32)object->FuturePanelY + (u32)(s8)object->ContactOffsetY;
+        u32 nextX = object->FuturePanelX + (s8)object->ContactPanelOffsetX;
+        u32 nextY = object->FuturePanelY + (s8)object->ContactOffsetY;
 
         if (!call_battle_objectCheckPanelByAlliance_800E5AC(nextX, nextY, object_addr).z) {
             object->FuturePanelX = nextX;
@@ -9164,7 +9164,7 @@ static void update_object_state(u32 stateTable, u32 object, u32 r2, u32 r3, u32 
                 runAnimHandler = true;
             }
             if (runAnimHandler) {
-                call_battle_runAnimHandler_sub_801B4D4(r2, r3, r4, object, (u32)(uintptr_t)collision, (u32)(uintptr_t)aiData, r8, r9, r11, r12);
+                call_battle_runAnimHandler_sub_801B4D4(r2, r3, r4, object, (uintptr_t)collision, (uintptr_t)aiData, r8, r9, r11, r12);
                 return;
             }
 
@@ -9175,7 +9175,7 @@ static void update_object_state(u32 stateTable, u32 object, u32 r2, u32 r3, u32 
                 stepAnim = true;
             }
             if (stepAnim) {
-                call_object_stepAnim_sub_801B4D4(r2, r3, r4, object, (u32)(uintptr_t)collision, (u32)(uintptr_t)aiData, r8, r9, r11, r12);
+                call_object_stepAnim_sub_801B4D4(r2, r3, r4, object, (uintptr_t)collision, (uintptr_t)aiData, r8, r9, r11, r12);
                 return;
             }
 
@@ -9209,7 +9209,7 @@ static void update_object_state(u32 stateTable, u32 object, u32 r2, u32 r3, u32 
     call_sprite_zeroColorShader_sub_801B4D4(object);
     object = call_hideSummonsWhenBlind_80181F6_sub_801B4D4(object).r5;
     u32 action = G(BattleObject, object)->CurAction;
-    call_state_handler(LD32(stateTable + action * 4), stateTable, (u32)(uintptr_t)collision, (u32)(uintptr_t)aiData);
+    call_state_handler(LD32(stateTable + action * 4), stateTable, (uintptr_t)collision, (uintptr_t)aiData);
 }
 
 /* battleObject_tickStateAndDispatchAction_801B4D4(r0 = action handler table, r5 = battle object) */

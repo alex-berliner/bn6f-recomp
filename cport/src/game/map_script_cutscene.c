@@ -3109,7 +3109,7 @@ static s32 cutscene_auto_scroll_delta(s32 coord_delta) {
     const u32 max_step = 0x10u << 16;      /* 0x100000 */
     const u32 small_step = max_step >> 9;  /* 0x800 */
     bool moving_negative = coord_delta < 0;
-    u32 distance = moving_negative ? 0u - (u32)coord_delta : (u32)coord_delta;
+    u32 distance = moving_negative ? 0u - coord_delta : coord_delta;
     u32 step = distance >> 4;
 
     if (step > max_step)
@@ -3117,7 +3117,7 @@ static s32 cutscene_auto_scroll_delta(s32 coord_delta) {
     if (step < small_step)
         step = distance;
 
-    return moving_negative ? (s32)(0u - step) : (s32)step;
+    return moving_negative ? (0u - step) : step;
 }
 
 /* Returns the auto-scroll delta in r3 (r3 in, r3 out). */

@@ -69,8 +69,8 @@ static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle_addr,
                                   u32 savedR4, u32 savedR6, u32 savedR7) {
     BattleObject *battle = G(BattleObject, battle_addr);
     AIData *aiData = G(AIData, battle->AIDataPtr);
-    u32 aiState = (u32)(uintptr_t)aiData + oAIData_AIState;
-    AIAttackVars *attackVars = G(AIAttackVars, (u32)(uintptr_t)aiData + oAIData_AttackVars);
+    u32 aiState = (uintptr_t)aiData + oAIData_AIState;
+    AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)aiData + oAIData_AttackVars);
     u32 curAction = battle->CurAction;
 
     /* Below 0x10 the table is the one r0 pointed to on entry */
@@ -83,7 +83,7 @@ static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle_addr,
         if (pwrAtkState == 1) {
             /* Power attack in progress: run its step instead */
             call_battle_runPwrAtkStep_result step = call_battle_runPwrAtkStep(
-                pwrAtkState, (u32)(uintptr_t)aiData, battle_addr, aiState, (u32)(uintptr_t)attackVars, r8, r9, r11, r12);
+                pwrAtkState, (uintptr_t)aiData, battle_addr, aiState, (uintptr_t)attackVars, r8, r9, r11, r12);
             restore_pointer_regs(savedR4, savedR6, savedR7);
             return (AIAttackRegs){ step.r1, step.r3, step.r5, step.r8,
                                    step.r9, step.r10, step.r11, step.r12 };
@@ -96,7 +96,7 @@ static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle_addr,
 
     return call_attack_handler(LD32(tableBase + tableIndex * 4),
                                tableIndex << 2, handlerR2,
-                               (u32)(uintptr_t)aiData, aiState, (u32)(uintptr_t)attackVars,
+                               (uintptr_t)aiData, aiState, (uintptr_t)attackVars,
                                savedR4, savedR6, savedR7);
 }
 
@@ -596,13 +596,13 @@ static RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 r
         return res;
     }
 
-    BattleObject *reserverPtr = G(BattleObject, (u32)(uintptr_t)G(PanelData, panel)->ReserverObjectPtr);
-    if ((u32)(uintptr_t)reserverPtr != reserver) {
+    BattleObject *reserverPtr = G(BattleObject, G(PanelData, panel)->ReserverObjectPtr);
+    if (reserverPtr != reserver) {
         /* Another object holds the panel: compare flags as the original does. */
         res.r0 = 0;
-        res.r1 = (u32)(uintptr_t)reserverPtr;
+        res.r1 = (uintptr_t)reserverPtr;
         res.r2 = lookup.r2;
-        res.cmp_a = (u32)(uintptr_t)reserverPtr;
+        res.cmp_a = (uintptr_t)reserverPtr;
         res.cmp_b = reserver;
         return res;
     }
@@ -615,7 +615,7 @@ static RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 r
     res.r0 = 1;
     res.r1 = flags;
     res.r2 = 0x80;
-    res.cmp_a = (u32)(uintptr_t)reserverPtr;   /* equal operands: C = 1, V = 0 */
+    res.cmp_a = (uintptr_t)reserverPtr;   /* equal operands: C = 1, V = 0 */
     res.cmp_b = reserver;
     return res;
 }
