@@ -471,24 +471,34 @@ def record_blockers(name: str) -> dict[str, int]:
 def idiomatic_pool(max_bytes: int = 400, order: str = "unlock") -> tuple[list[str], list[str], Counter]:
     """(fresh candidates, earlier failures to retry, skipped by blocker) for idiomatic rewrites: the loop's own
     candidates (executed, captured, small, no untyped callee, no u32 pointer field), less the ones a hard blocker
-    holds. A part whose rewrite failed is offered again once its code has changed since and no hard blocker is left."""
+    holds. A part with a result is offered again only when its rewrite failed while a hard blocker held it, that
+    blocker is gone now and its code changed since (blockers.json; the window of 2026-12-20: 16 retries of failures
+    that had no hard blocker, 3 passed). A passed result (installed, stock) or one the route suite took out is never
+    offered (batches 338 to 340 named the same 8 taken-out parts and ran none)."""
     import claude_convert as cc
     import claude_batch as cb
     fresh, retry, skipped = [], [], Counter()
     for c in cc.idiomatic_candidates(max_bytes=max_bytes, order=order):
         r = OUT / "_idiomatic" / c.name / "result.json"
-        if r.exists() and json.loads(r.read_text()).get("installed"):
+        res = json.loads(r.read_text()) if r.exists() else None
+        if res and (res.get("installed") or res.get("passed")):
+            continue
+        if res and res.get("taken_out"):
+            skipped["taken out by the route suite"] += 1
             continue
         hard = hard_blockers(c.name)
         if hard:
             skipped[hard[0]] += 1
             continue
-        if cb.idiom_failed(c.name):
-            record_blockers(c.name)
-            if changed_since_failure(c.name):
+        if res:
+            if not cb.idiom_failed(c.name):
+                skipped["has a result"] += 1
+                continue
+            was = record_blockers(c.name)
+            if any(n and k != "ok" and rate_of(k) < MIN_RATE for k, n in was.items()) and changed_since_failure(c.name):
                 retry.append(c.name)
             else:
-                skipped["failed, unchanged since"] += 1
+                skipped["failed with no hard blocker"] += 1
             continue
         fresh.append(c.name)
     return fresh, retry, skipped
