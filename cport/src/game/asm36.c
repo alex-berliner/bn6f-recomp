@@ -13807,26 +13807,26 @@ static u32 navicust_board_handle_input_sub_8135FDC(u32 r2, u32 board) {
     u32 held = joypad->LowSensitivityHeld;
 
     if (held & 0xC0) {                       /* up / down: move row */
-        s32 max = (s32)LD8(limits + 1);
-        r2 = (u32)max;
+        s32 max = LD8(limits + 1);
+        r2 = max;
         s32 step = (held & 0x40) ? -1 : 1;
-        s32 row = (s32)(LD16(board + 0x2C) + step);
+        s32 row = LD16(board + 0x2C) + step;
         if (row < 0 || row >= max)
-            row = (s32)LD16(board + 0x2E);   /* wrap */
+            row = LD16(board + 0x2E);   /* wrap */
         ST16(board + 0x2C, row);
     }
 
     if (held & 0x30) {                       /* left / right: move column */
-        s32 max = (s32)LD8(limits);
-        r2 = (u32)max;
+        s32 max = LD8(limits);
+        r2 = max;
         s32 step = (held & 0x20) ? -1 : 1;
-        s32 col = (s32)(LD16(board + 0x28) + step);
+        s32 col = LD16(board + 0x28) + step;
         if (col >= 0 && col >= max) {        /* ran off the right edge: leave */
             call_navicust_exitScreen(board);
             return board;
         }
         if (col < 0)
-            col = (s32)LD16(board + 0x2A);   /* wrap */
+            col = LD16(board + 0x2A);   /* wrap */
         ST16(board + 0x28, col);
     }
 

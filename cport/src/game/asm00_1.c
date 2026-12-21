@@ -5280,13 +5280,13 @@ static void init_new_game_data(Toolkit *toolkit) {
 
     /* Zero out / set initial GameState fields */
     gs->Ptr_20 = 0;
-    ST16((u32)(uintptr_t)gs + oGameState_LastMapGroup, 0xFFFF);
+    ST16((uintptr_t)gs + oGameState_LastMapGroup, 0xFFFF);
     gs->ProtectedZenny = 0;
     gs->ProtectedBugfrags = 0;
     gs->AntiTamperFlags = 0;
     gs->ZennyChecksumMirror = 0xFFFFFFFF;
     gs->ProtectedBugfragsObfuscated = 0xFFFFFFFF;
-    ST32((u32)(uintptr_t)gs + oGameState_CurBattleDataPtr, 0);
+    ST32((uintptr_t)gs + oGameState_CurBattleDataPtr, 0);
     gs->SavedChipDescByte = 0;
     gs->CurPETNavi = 0;
     gs->LastMapChangeCounter = 0xFF;
@@ -5294,20 +5294,20 @@ static void init_new_game_data(Toolkit *toolkit) {
     /* Zero out / set initial S2001c04 (scenario-state) fields */
     S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
     s2001c04->GameTimeFrames = 0;
-    ST8((u32)(uintptr_t)s2001c04 + 5, 1);
+    ST8((uintptr_t)s2001c04 + 5, 1);
     s2001c04->EncounterStepAccumulator = 0;
     s2001c04->EncounterRollValue = 0;
     s2001c04->Unk_1c = 0;
-    ST16((u32)(uintptr_t)s2001c04 + 0x8, 0);
-    ST16((u32)(uintptr_t)s2001c04 + 0xA, 0);
-    ST16((u32)(uintptr_t)s2001c04 + 0xC, 0);
-    ST16((u32)(uintptr_t)s2001c04 + 0x10, 0);
-    ST32((u32)(uintptr_t)s2001c04 + 0x0, 0);
-    ST32((u32)(uintptr_t)s2001c04 + 0x30, 0);
+    ST16((uintptr_t)s2001c04 + 0x8, 0);
+    ST16((uintptr_t)s2001c04 + 0xA, 0);
+    ST16((uintptr_t)s2001c04 + 0xC, 0);
+    ST16((uintptr_t)s2001c04 + 0x10, 0);
+    ST32(s2001c04 + 0x0, 0);
+    ST32((uintptr_t)s2001c04 + 0x30, 0);
     s2001c04->EncounterGate = 0;
     s2001c04->EncounterGateFlag = 0;
     s2001c04->MapMusic = 0x63;
-    ST16((u32)(uintptr_t)s2001c04 + 0x16, 0);
+    ST16((uintptr_t)s2001c04 + 0x16, 0);
 
     /* Clear event flags, init encryption, reset key items */
     call_clear_all_event_flags();
@@ -5395,7 +5395,7 @@ static void init_new_game_data(Toolkit *toolkit) {
     call_clear_work_2000dc0();
 
     /* Set initial map / location / facing */
-    ST16((u32)(uintptr_t)gs + oGameState_MapGroup, INITIAL_MAP_GROUP);
+    ST16((uintptr_t)gs + oGameState_MapGroup, INITIAL_MAP_GROUP);
     gs->SavedRealWorldMapId = INITIAL_MAP_GROUP;
     gs->SavedInternetMapId = INITIAL_MAP_GROUP;
     gs->GameProgress = 0;

@@ -9271,7 +9271,7 @@ static void fill_halfwords(u32 addr, u32 value, u32 count) {
 static void init_battle_state(u32 toolkit_ptr_addr, u32 r6_input) {
     Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
     S203CBE0 *buf = G(S203CBE0, A_dword_203CBE0);
-    u32 navi_stats = (u32)(uintptr_t)buf + NAVA_STATS_OFF;
+    u32 navi_stats = (uintptr_t)buf + NAVA_STATS_OFF;
 
     buf->Unk_04 = LD32(A_ePrimaryRngSeed);
     buf->Unk_08 = G(BattleState, toolkit_ptr->BattleStatePtr)->BattleSettings;
@@ -9284,26 +9284,26 @@ static void init_battle_state(u32 toolkit_ptr_addr, u32 r6_input) {
         /* Copy backup Navi stats and fill weapon arrays with 0x474 */
         u32 src = get_navi_stats_backup_addr(0);
         copy_words_sub_800B144(src, navi_stats, NAVA_STATS_WORDS);
-        fill_halfwords((u32)(uintptr_t)buf + 0x70, 0x474, 0x14);
-        fill_halfwords((u32)(uintptr_t)buf + 0x98, 0x474, 0x14);
+        fill_halfwords((uintptr_t)buf + 0x70, 0x474, 0x14);
+        fill_halfwords((uintptr_t)buf + 0x98, 0x474, 0x14);
         skip_aux_copies = true;
     } else {
         u32 mode = get_battle_mode_sub_800B144();
         if (mode == 1) {
-            init_navi_stats_battle1(navi_stats, (u32)(uintptr_t)buf);
+            init_navi_stats_battle1(navi_stats, (uintptr_t)buf);
         } else if (mode == 2 || mode == 3 || mode == 4) {
-            init_navi_stats_default(navi_stats, (u32)(uintptr_t)buf);
+            init_navi_stats_default(navi_stats, (uintptr_t)buf);
         } else if (mode == 5 || mode == 8) {
-            init_navi_stats_default(navi_stats, (u32)(uintptr_t)buf);
+            init_navi_stats_default(navi_stats, (uintptr_t)buf);
             u32 src = get_navi_stats_addr(0);
             ST16(navi_stats + 0x3E, LD16(src + 0x3E));
             u32 word = LD32(src + 0x40);
             u32 hi = word >> 16;
             ST32(navi_stats + 0x40, (hi << 16) | hi);
         } else if (mode == 7) {
-            init_navi_stats_battle7(navi_stats, (u32)(uintptr_t)buf);
+            init_navi_stats_battle7(navi_stats, (uintptr_t)buf);
         } else if (mode == 9) {
-            init_navi_stats_battle9(navi_stats, (u32)(uintptr_t)buf);
+            init_navi_stats_battle9(navi_stats, (uintptr_t)buf);
         } else {
             /* Default: copy current PET-Navi stats */
             u32 pet = get_cur_pet_navi_sub_800B144();
@@ -9314,7 +9314,7 @@ static void init_battle_state(u32 toolkit_ptr_addr, u32 r6_input) {
                 ST8(navi_stats + 0x21, 3);
 
             /* Special handling when battle flag 0x40 set, EVENT_163 clear, no PET */
-            if (battle_flag_0x40_test((u32)(uintptr_t)buf) && !event_flag_163_set()) {
+            if (battle_flag_0x40_test((uintptr_t)buf) && !event_flag_163_set()) {
                 if (get_cur_pet_navi_sub_800B144() == 0)
                     ST8(navi_stats + 0x17, 0xC);
             }
@@ -9323,8 +9323,8 @@ static void init_battle_state(u32 toolkit_ptr_addr, u32 r6_input) {
     }
 
     if (!skip_aux_copies) {
-        copy_words_sub_800B144(A_unk_20018C0, (u32)(uintptr_t)buf + 0x70, 0x28);
-        copy_words_sub_800B144(A_battleBestTimes, (u32)(uintptr_t)buf + 0x98, 0x28);
+        copy_words_sub_800B144(A_unk_20018C0, (uintptr_t)buf + 0x70, 0x28);
+        copy_words_sub_800B144(A_battleBestTimes, (uintptr_t)buf + 0x98, 0x28);
     }
 
     /* Query byte pairs (battle_pickElementAndBias_81209DC reads R6) */
@@ -9339,9 +9339,9 @@ static void init_battle_state(u32 toolkit_ptr_addr, u32 r6_input) {
 
     /* Snapshot event flags into buffer */
     copy_bytes(toolkit_ptr->EventFlagsPtr + EVENT_FLAGS_OFF,
-               (u32)(uintptr_t)buf + 0xCC, 0x28);
+               (uintptr_t)buf + 0xCC, 0x28);
 
-    buf->Unk_f4 = stub_false((u32)(uintptr_t)buf);
+    buf->Unk_f4 = stub_false((uintptr_t)buf);
 
     /* EVENT_163 determines navi ID query result */
     u32 flag_result;

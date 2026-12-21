@@ -563,8 +563,8 @@ static inline call_reqBBS_813E890_result call_reqBBS_813E890(u32 r5) {
 static void reqbbs_draw_step(ReqBBSGui *gui) {
     /* Grow the gauge in steps of 8 up to 0x40, mirroring the level into the high nibble. */
     S2009740 *fill_block = G(S2009740, eToolkit.Unk2009740_Ptr);
-    if ((u32)fill_block->Unk_06 < 0x40) {
-        u8 level = (u32)fill_block->Unk_06 + 8;
+    if (fill_block->Unk_06 < 0x40) {
+        u8 level = fill_block->Unk_06 + 8;
         fill_block->Unk_06 = level;
         fill_block->Unk_04 = level >> 4;
         G(S200F3A0, eToolkit.Unk200f3a0_Ptr)->Unk_09 = 0x1B;
@@ -572,23 +572,23 @@ static void reqbbs_draw_step(ReqBBSGui *gui) {
 
     /* Chatbox flag 8 not set: idle screen. */
     if (call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E2AC(8)) {
-        call_reqBBS_813E534_reqBBS_draw_813E2AC((u32)(uintptr_t)gui);
+        call_reqBBS_813E534_reqBBS_draw_813E2AC((uintptr_t)gui);
         call_reqBBS_813ED40();
         return;
     }
 
     /* Find the request entry under the cursor and clear its event flag if it is set.
      * (The original also re-stores byte [gui+5] unchanged here; that write is a no-op.) */
-    u32 entry_index = (u32)gui->PagePos + (u32)gui->CursorPos;
+    u32 entry_index = gui->PagePos + gui->CursorPos;
     u32 text_base = LD32(gui->TwoTextRelatedPointers + 0xC);
-    u32 flag = (u32)reqBBS_eRequestEntriesIDs[entry_index] + text_base;
+    u32 flag = reqBBS_eRequestEntriesIDs[entry_index] + text_base;
     if (!call_TestEventFlag_reqBBS_draw_813E2AC(flag).z) {
         call_ClearEventFlag_reqBBS_draw_813E2AC(flag);
     }
 
     /* Switch to the active request screen. */
     call_chatbox_8040818_reqBBS_draw_813E2AC();
-    call_reqBBS_813E834((u32)(uintptr_t)gui);
+    call_reqBBS_813E834((uintptr_t)gui);
     gui->SubsystemJumpTableOffset = 0x14;
     G(S200F3A0, eToolkit.Unk200f3a0_Ptr)->Unk_09 = 0x1B;
     gui->AnimationTimer0 = 6;
@@ -598,8 +598,8 @@ static void reqbbs_draw_step(ReqBBSGui *gui) {
     gauge->Unk_04 = 4;
     gauge->Unk_06 = 0x40;
 
-    call_reqBBS_813E534_reqBBS_draw_813E2AC((u32)(uintptr_t)gui);
-    call_reqBBS_813E890((u32)(uintptr_t)gui);
+    call_reqBBS_813E534_reqBBS_draw_813E2AC((uintptr_t)gui);
+    call_reqBBS_813E890((uintptr_t)gui);
 }
 
 /* reqBBS_draw_813E2AC: thin adapter. r10 is always A_eToolkit; r11 is left by the callee wrappers.

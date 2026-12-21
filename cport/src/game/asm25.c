@@ -2691,31 +2691,31 @@ static bool is_position_in_tornado_ring(u32 object, u32 slot) {
     ST8(object + 9, 0);
 
     do {
-        s32 x = (s32)LDS16(object + (slot << 1) + 0x40) - 0x14;
-        s32 start_x = (s32)LDS16(ring + (u32)i * 2);
+        s32 x = LDS16(object + (slot << 1) + 0x40) - 0x14;
+        s32 start_x = LDS16(ring + i * 2);
 
         if (x <= start_x) {
-            s32 y = (s32)LDS16(object + (slot << 1) + 0x46);
-            s32 start_y = (s32)LDS16(ring + TORNADO_RING_Y_TABLE + (u32)i * 2);
+            s32 y = LDS16(object + (slot << 1) + 0x46);
+            s32 start_y = LDS16(ring + TORNADO_RING_Y_TABLE + i * 2);
             bool above_start = y > start_y;
 
             /* The edge ends at the next point, wrapping back to the first one. */
             s32 next = i + 1;
             s32 last = TORNADO_RING_MAX_POINTS - 1;
-            s32 count = (s32)LD16(object + 6);
+            s32 count = LD16(object + 6);
             if (count < TORNADO_RING_MAX_POINTS)
                 last = count - 1;
             if (i >= last)
                 next = 0;
 
-            s32 end_y = (s32)LDS16(ring + TORNADO_RING_Y_TABLE + (u32)next * 2);
+            s32 end_y = LDS16(ring + TORNADO_RING_Y_TABLE + next * 2);
             bool above_end = y > end_y;
 
             if (above_start != above_end)
                 ST8(object + 9, LD8(object + 9) + 1);
         }
 
-        point_count = (s32)LD16(object + 6);
+        point_count = LD16(object + 6);
         if (point_count >= TORNADO_RING_MAX_POINTS)
             point_count = TORNADO_RING_MAX_POINTS;
         i++;

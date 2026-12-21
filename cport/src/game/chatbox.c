@@ -7509,7 +7509,7 @@ static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox, u32 auxIn, Tool
     bool found, stepped;
 
     /* Set the flag mask for this menu, then refresh the box state. */
-    call_chatbox_setflags_3e_chatbox_8043164(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
+    call_chatbox_setflags_3e_chatbox_8043164(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, (uintptr_t)chatbox);
     {
         call_chatbox_8040DBC_result box = call_chatbox_8040DBC();
         r4 = box.r4;
@@ -7521,16 +7521,16 @@ static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox, u32 auxIn, Tool
     cursor = chatbox->ChoiceCursorPos;
     entry = CHOICE_ENTRY_BASE + CHOICE_ENTRY_STRIDE * cursor;
     aux = entry + 8;
-    savedHalf = LD16((u32)(uintptr_t)chatbox + entry + 4);
-    chatbox->TileBufferOffset = LD32((u32)(uintptr_t)chatbox + entry + 8);
+    savedHalf = LD16((uintptr_t)chatbox + entry + 4);
+    chatbox->TileBufferOffset = LD32((uintptr_t)chatbox + entry + 8);
 
     /* Step the box gfx load state down around the sub-call, then back up. */
-    chatbox->BoxGfxLoadState_0F = (u32)chatbox->BoxGfxLoadState_0F - 2;
+    chatbox->BoxGfxLoadState_0F = chatbox->BoxGfxLoadState_0F - 2;
     {
-        call_chatbox_80409E0_result gfx = call_chatbox_80409E0(r4, (u32)(uintptr_t)chatbox, auxIn);
+        call_chatbox_80409E0_result gfx = call_chatbox_80409E0(r4, (uintptr_t)chatbox, auxIn);
         r4 = gfx.r4;
     }
-    chatbox->BoxGfxLoadState_0F = (u32)chatbox->BoxGfxLoadState_0F + 2;
+    chatbox->BoxGfxLoadState_0F = chatbox->BoxGfxLoadState_0F + 2;
 
     /* Search the joypad table for the pressed button group. The shift
      * starts at 12 and drops by 4 per table entry. */
@@ -7559,14 +7559,14 @@ static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox, u32 auxIn, Tool
         chatbox->ChoiceCursorPos = newCursor;
         if (newCursor != oldCursor) {
             r2 = SFX_CURSOR_MOVE_OFS;
-            play_choice_sound((u32)(uintptr_t)chatbox, SFX_CURSOR_MOVE_OFS, r2);
+            play_choice_sound((uintptr_t)chatbox, SFX_CURSOR_MOVE_OFS, r2);
         }
     }
 
     /* Off the confirm row, left/right steps this row's value (0..9, wrapping). */
     cursor = chatbox->ChoiceCursorPos;
     if (cursor != CHOICE_CONFIRM_ROW) {
-        r3 = LD8((u32)(uintptr_t)chatbox + cursor + CHOICE_VALUE_OFS);
+        r3 = LD8((uintptr_t)chatbox + cursor + CHOICE_VALUE_OFS);
         pressed = toolkit->JoypadPtr->LowSensitivityHeld;
         stepped = false;
         if ((pressed & 0x80) != 0) {
@@ -7579,18 +7579,18 @@ static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox, u32 auxIn, Tool
             stepped = true;
         }
         if (stepped) {
-            play_choice_sound((u32)(uintptr_t)chatbox, SFX_CURSOR_MOVE_OFS, r2);
-            ST8((u32)(uintptr_t)chatbox + (u32)chatbox->ChoiceCursorPos + CHOICE_VALUE_OFS, r3);
+            play_choice_sound((uintptr_t)chatbox, SFX_CURSOR_MOVE_OFS, r2);
+            ST8((uintptr_t)chatbox + chatbox->ChoiceCursorPos + CHOICE_VALUE_OFS, r3);
         }
     }
 
     /* Redraw every line slot. r3 and r6 are unchanged by the renderer. */
     for (i = 0; i < LINE_SLOT_COUNT; i++) {
-        slot = (u32)(uintptr_t)chatbox + LINE_SLOTS_OFS + LINE_SLOT_SIZE * i;
+        slot = (uintptr_t)chatbox + LINE_SLOTS_OFS + LINE_SLOT_SIZE * i;
         valueIdx = LD8(slot) + CHOICE_VALUE_OFS;
-        lineArg = LD8((u32)(uintptr_t)chatbox + valueIdx) + 1;
+        lineArg = LD8((uintptr_t)chatbox + valueIdx) + 1;
         gfxAddr = (LD32(slot + 4) << 2) + LD32(A_byte_803FCE4 + 8);
-        render_subtitle_line(lineArg, i, r4, (u32)(uintptr_t)chatbox, gfxAddr, aux);
+        render_subtitle_line(lineArg, i, r4, (uintptr_t)chatbox, gfxAddr, aux);
     }
     r2 = LINE_SLOT_COUNT;
 
@@ -7607,8 +7607,8 @@ static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox, u32 auxIn, Tool
         if ((joyUp & 1) != 0) {
             /* A on the confirm row closes the menu and advances the script. */
             if (cursor == CHOICE_CONFIRM_ROW) {
-                play_choice_sound((u32)(uintptr_t)chatbox, SFX_CONFIRM_OFS, r2);
-                call_chatbox_clearFlags_3e_chatbox_8043164(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
+                play_choice_sound((uintptr_t)chatbox, SFX_CONFIRM_OFS, r2);
+                call_chatbox_clearFlags_3e_chatbox_8043164(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, (uintptr_t)chatbox);
                 r2 = call_chatbox_clear_eFlags2009F38_chatbox_8043164(7).r2;
                 r2 = call_chatbox_set_eFlags2009F38(
                          chatbox->ChoiceCursorPos).r2;
@@ -7621,7 +7621,7 @@ static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox, u32 auxIn, Tool
         } else if ((joyUp & 8) != 0) {
             /* B jumps the cursor to the confirm row. */
             if (cursor != CHOICE_CONFIRM_ROW) {
-                play_choice_sound((u32)(uintptr_t)chatbox, SFX_CURSOR_MOVE_OFS, r2);
+                play_choice_sound((uintptr_t)chatbox, SFX_CURSOR_MOVE_OFS, r2);
                 chatbox->ChoiceCursorPos = CHOICE_CONFIRM_ROW;
             }
         }

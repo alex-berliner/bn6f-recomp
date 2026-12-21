@@ -14246,7 +14246,7 @@ static u32 end_beast_link_gate_sequence(u32 in_r2, u32 in_r4, u32 battle_obj,
     call_PlayMapMusic_result music = call_PlayMapMusic(navi.r2);
 
     /* Flag 0x1722 (beast link gate related): r0 = 0x17, r1 = 0x22. */
-    call_ClearEventFlagFromImmediate_result ev = call_ClearEventFlagFromImmediate(0x17, 0x22);
+    call_ClearEventFlagFromImmediate_result ev = call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x22);
 
     call_sub_803F798_result_e_endBeastLinkGateSequence gate =
         call_sub_803F798_e_endBeastLinkGateSequence(ev.r1, music.r2, ev.r3, music.r4, music.r5, music.r6, music.r7,

@@ -7151,20 +7151,20 @@ static chip_select_updown_result chip_select_handle_updown(S20364C0 *battle_obj,
     chip_select_updown_result res;
     call_battle_chipSelectClampRowSpan_802C490_result clamp;
     call_call_sub_3005EBA_result_battle_chipSelect_handleUpDownInput_802C460 sub;
-    s32 row_a = (s32)(s8)battle_obj->Unk_06;
-    s32 row_b = (s32)(s8)battle_obj->ChipSelectCursorPos;
+    s32 row_a = (s8)battle_obj->Unk_06;
+    s32 row_b = (s8)battle_obj->ChipSelectCursorPos;
     s32 start, distance;
 
     /* Values the original leaves unchanged on every path (r4 and r5 are restored by its pop). */
     res.r2 = r2_in;
     res.r3 = r3_in;
     res.r4 = r4_in;
-    res.r5 = (u32)(uintptr_t)battle_obj;
-    res.r1 = (u32)row_b;
+    res.r5 = (uintptr_t)battle_obj;
+    res.r1 = row_b;
 
     if (row_a == row_b) {              /* nothing to move: the original's CMP flags stand */
-        res.flags.a = (u32)row_a;
-        res.flags.b = (u32)row_b;
+        res.flags.a = row_a;
+        res.flags.b = row_b;
         return res;
     }
 
@@ -7177,7 +7177,7 @@ static chip_select_updown_result chip_select_handle_updown(S20364C0 *battle_obj,
     }
 
     res.r1 = 2;
-    clamp = call_battle_chipSelectClampRowSpan_802C490((u32)start, (u32)distance, r6_in);
+    clamp = call_battle_chipSelectClampRowSpan_802C490(start, distance, r6_in);
     res.r2 = clamp.r2;
     if (clamp.r2 == 0) {               /* span clamp found nothing to do */
         res.flags = cmp_operands_for_cv(clamp.c, clamp.v);

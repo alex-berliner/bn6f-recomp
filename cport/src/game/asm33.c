@@ -6998,8 +6998,8 @@ static SubmenuCursorMove submenu_move_list_cursor(u32 keys, u32 index_arg, u32 w
                                                   u32 base, u32 obj_off) {
     s32 index = (s32)index_arg - 1;
     s32 last_index = (s32)LD16(base + SUBMENU_LIST_COUNT_OFS + obj_off) - 1;
-    s32 stored_x = (s32)LD16(base + SUBMENU_CURSOR_X_OFS + obj_off);
-    s32 stored_y = (s32)LD16(base + SUBMENU_CURSOR_Y_OFS + obj_off);
+    s32 stored_x = LD16(base + SUBMENU_CURSOR_X_OFS + obj_off);
+    s32 stored_y = LD16(base + SUBMENU_CURSOR_Y_OFS + obj_off);
     s32 cursor_x = stored_x;
     s32 cursor_y = stored_y;
     u32 cursor_sound;
@@ -7040,7 +7040,7 @@ static SubmenuCursorMove submenu_move_list_cursor(u32 keys, u32 index_arg, u32 w
 
         if (move_down_rows && last_index >= index) {
             /* Move down, bounded by the rows below the selected index. */
-            s32 rows_below = (s32)LD16(base + SUBMENU_LIST_COUNT_OFS + obj_off) - index - 1;
+            s32 rows_below = LD16(base + SUBMENU_LIST_COUNT_OFS + obj_off) - index - 1;
             cursor_y += row_step;
             if (cursor_y > rows_below) {
                 cursor_y = rows_below;
@@ -7057,16 +7057,16 @@ static SubmenuCursorMove submenu_move_list_cursor(u32 keys, u32 index_arg, u32 w
     if (cursor_x == stored_x && cursor_y == stored_y) {
         cursor_sound = 0;
     } else {
-        call_PlaySoundEffect_result_submenu_moveListCursor snd = call_PlaySoundEffect_submenu_moveListCursor(SOUND_MENU_CUR_MOVE, (u32)cursor_x);
-        cursor_x = (s32)snd.r2;
+        call_PlaySoundEffect_result_submenu_moveListCursor snd = call_PlaySoundEffect_submenu_moveListCursor(SOUND_MENU_CUR_MOVE, cursor_x);
+        cursor_x = snd.r2;
         base = snd.r5;
         cursor_sound = 0xFF;
     }
 
-    ST16(base + SUBMENU_CURSOR_X_OFS + obj_off, (u16)cursor_x);
-    ST16(base + SUBMENU_CURSOR_Y_OFS + obj_off, (u16)cursor_y);
+    ST16(base + SUBMENU_CURSOR_X_OFS + obj_off, cursor_x);
+    ST16(base + SUBMENU_CURSOR_Y_OFS + obj_off, cursor_y);
 
-    return (SubmenuCursorMove){ base, cursor_sound, (u32)index, wrap_on };
+    return (SubmenuCursorMove){ base, cursor_sound, index, wrap_on };
 }
 
 /* submenu_moveListCursor(r0 = keys, r1 = index + 1, r2 = wrap, r5 = base, r8 = obj_off) */
@@ -8646,19 +8646,19 @@ static void reset_submenu_on_bad_chip(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     SubMenu *submenu = toolkit->SubmenuPtr;
 
-    ST32((u32)(uintptr_t)submenu + 0x7C, LD32((u32)(uintptr_t)submenu + 0x7C) | 1);
+    ST32((uintptr_t)submenu + 0x7C, LD32((uintptr_t)submenu + 0x7C) | 1);
 
-    ST32((u32)(uintptr_t)submenu + 0x58, 0);
-    ST32((u32)(uintptr_t)submenu + 0x5C, 0);
-    ST32((u32)(uintptr_t)submenu + 0x60, 0);
-    ST32((u32)(uintptr_t)submenu + 0x64, 0);
-    ST32((u32)(uintptr_t)submenu + 0x68, 0);
+    ST32((uintptr_t)submenu + 0x58, 0);
+    ST32((uintptr_t)submenu + 0x5C, 0);
+    ST32((uintptr_t)submenu + 0x60, 0);
+    ST32((uintptr_t)submenu + 0x64, 0);
+    ST32((uintptr_t)submenu + 0x68, 0);
 
-    ST16((u32)(uintptr_t)submenu + 0x12, 0);
-    ST16((u32)(uintptr_t)submenu + 0x1C, 0);
-    ST16((u32)(uintptr_t)submenu + 0x26, 0);
-    ST16((u32)(uintptr_t)submenu + 0x30, 0);
-    ST16((u32)(uintptr_t)submenu + 0x3A, 0);
+    ST16((uintptr_t)submenu + 0x12, 0);
+    ST16((uintptr_t)submenu + 0x1C, 0);
+    ST16((uintptr_t)submenu + 0x26, 0);
+    ST16((uintptr_t)submenu + 0x30, 0);
+    ST16((uintptr_t)submenu + 0x3A, 0);
 }
 
 /* Draw the names of a run of chips in a submenu list as 8-pixel text tiles.
@@ -8666,7 +8666,7 @@ static void reset_submenu_on_bad_chip(u32 toolkit_addr) {
 static void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles,
                                  u32 normal_color, u32 alt_color, u32 layout,
                                  u32 toolkit) {
-    s32 row_count = (s32)(layout >> 4);
+    s32 row_count = layout >> 4;
     u32 blank_empty_rows = layout & 0xF;
     u32 normal_style = (normal_color << 12) | CHIP_NAME_STYLE_BASE;
     u32 alt_style = (alt_color << 12) | CHIP_NAME_STYLE_BASE;

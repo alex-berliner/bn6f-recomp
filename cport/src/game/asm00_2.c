@@ -8942,15 +8942,15 @@ typedef struct {
 static SavedRegs init_attack_vars_and_start(u32 attackBoost2, u32 duration, u32 difficultyTier,
                                             BattleObject *battleObject, u32 r6, u32 savedR4, u32 savedR7) {
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
-    AIAttackVars *attackVars = G(AIAttackVars, (u32)(uintptr_t)aiData + 0xA0);
+    AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)aiData + 0xA0);
 
-    attackVars->AttackBoost2 = (u8)attackBoost2;
-    attackVars->AttackDuration = (u16)duration;
-    attackVars->AiDifficultyTier = (u8)difficultyTier;
+    attackVars->AttackBoost2 = attackBoost2;
+    attackVars->AttackDuration = duration;
+    attackVars->AiDifficultyTier = difficultyTier;
     attackVars->TargetObjectPtr = 0;
 
-    call_object_setAttack4(0x10, (u32)(uintptr_t)battleObject);
-    call_aiAttack_stepStateMachine_80EB04C((u32)(uintptr_t)aiData, (u32)(uintptr_t)battleObject, r6, (u32)(uintptr_t)attackVars);
+    call_object_setAttack4(0x10, (uintptr_t)battleObject);
+    call_aiAttack_stepStateMachine_80EB04C((uintptr_t)aiData, (uintptr_t)battleObject, r6, (uintptr_t)attackVars);
 
     return (SavedRegs){savedR4, savedR7};
 }
