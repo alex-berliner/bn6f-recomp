@@ -271,6 +271,40 @@ def period_budget(reset: float, days: float, now: float | None = None) -> float:
     return max(0.0, 100.0 * share - PACE_RESERVE)
 
 
+# The sprint (user, 2026-12-21: "after the 2:00 reset i think we should just use the quota as fast as possible and
+# then slow back down to normal after we use the free reset"): Claude's holiday reset (Anthropic, one per account,
+# applied by the user by 2026-12-25 02:59) clears the meters and keeps the reset times, so from the weekly reset of
+# 12-22 02:00 the weekly line is SPRINT_CAP, until the reset is seen (the meter falls by SPRINT_DROP points inside
+# the same week) or the deadline passes; then period_budget() again. Codex keeps its own line.
+SPRINT = (time.mktime((2026, 12, 22, 2, 0, 0, 0, 0, -1)), time.mktime((2026, 12, 25, 2, 59, 0, 0, 0, -1)))
+SPRINT_CAP = 97.0          # the rest is for the user and for the message that asks for the reset
+SPRINT_DROP = 10
+SPRINT_5H_NIGHT = 95       # the 5-hour pause from 23:00 to 08:00; by day the normal one, the user works then too
+SPRINT_STATE = Path(__file__).resolve().parent.parent / "build" / "claude-sprint.json"
+
+
+def sprint_on(week_reset: float, weekly: float | None = None, now: float | None = None,
+              state: Path = SPRINT_STATE) -> bool:
+    """Is Claude's weekly pacing off now? WEEK_RESET is when the meter's week ends; WEEKLY, its percent, is recorded
+    so that the free reset is noticed."""
+    now = time.time() if now is None else now
+    if not SPRINT[0] <= now < SPRINT[1] or week_reset - 7 * 86400 < SPRINT[0] - 3600:   # last week's meter, read late
+        return False
+    try:
+        seen = json.loads(state.read_text())
+    except (OSError, ValueError):
+        seen = {"max": 0, "reset_used": None}
+    if weekly is not None and not seen["reset_used"]:
+        if weekly <= seen["max"] - SPRINT_DROP:
+            seen["reset_used"] = time.strftime("%Y-%m-%d %H:%M", time.localtime(now))
+        seen["max"] = max(seen["max"], weekly)
+        state.parent.mkdir(exist_ok=True)
+        tmp = state.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(seen))
+        tmp.replace(state)
+    return not seen["reset_used"]
+
+
 # ── the meters ────────────────────────────────────────────────────────────────────────────────────────────
 
 def codex_usage(timeout: int = 30) -> dict[str, Any]:

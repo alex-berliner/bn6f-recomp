@@ -94,7 +94,7 @@ def limit_5h() -> int:
 # WEEKLY_PACE=1 (user, 2026-12-15; continuous and late since 2026-12-21): the weekly meter stays under the elapsed
 # share of the quota week, by the hour, minus PACE_RESERVE points for the user (models.period_budget()); the week
 # starts at the reset tools/claude_usage.sh prints minus 7 days. At the line the loop waits instead of stopping.
-# LIMIT stays the hard stop.
+# LIMIT stays the hard stop. From 2026-12-22 02:00 until the user's free reset Claude's line is models.SPRINT_CAP.
 WEEKLY_PACE = os.environ.get("WEEKLY_PACE", "") == "1"
 # the rung that names converted functions (tools/name_data.py functions --model): the batch's Codex rung while
 # its ladder has one (the naming pilot of 2026-12-16: Codex promoted 5 of 30 data labels, each checked against
@@ -107,13 +107,36 @@ def wait_quota_claude_out() -> bool:
     """True when Claude has no room now (the 5-hour or weekly meter, WEEKLY_PACE): Claude-only steps skip."""
     s, w, line = usage()
     budget = weekly_budget(line) if WEEKLY_PACE else None
-    return s < 0 or w >= LIMIT or (budget is not None and w >= budget) or s >= limit_5h()
+    return s < 0 or w >= LIMIT or (budget is not None and w >= budget) or s >= claude_limit_5h(line)
 MONTHS = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
 
 
 def weekly_budget(line: str, now: datetime.datetime | None = None) -> float | None:
     """(percent of the weekly meter allowed by now under WEEKLY_PACE, or None when the reset is not in LINE).
     LINE is tools/claude_usage.sh's: `... week 12% (Dec 22, 2am (America/New_York))` (local time)."""
+    reset = week_reset(line, now)
+    if reset is None:
+        return None
+    import models as backends
+    stamp = (now or datetime.datetime.now()).timestamp()
+    w = re.search(r"week (\d+)%", line)
+    if backends.sprint_on(reset, int(w[1]) if w else None, stamp):
+        return backends.SPRINT_CAP
+    return backends.period_budget(reset, 7, stamp)
+
+
+def claude_limit_5h(line: str, now: datetime.datetime | None = None) -> int:
+    """Claude's 5-hour pause: limit_5h(), higher at night during the sprint (models.SPRINT)."""
+    import models as backends
+    now = now or datetime.datetime.now()
+    reset = week_reset(line, now)
+    if reset and (now.hour >= 23 or now.hour < 8) and backends.sprint_on(reset, None, now.timestamp()):
+        return max(limit_5h(), backends.SPRINT_5H_NIGHT)
+    return limit_5h()
+
+
+def week_reset(line: str, now: datetime.datetime | None = None) -> float | None:
+    """When the Claude week in LINE ends (unix seconds), or None."""
     m = re.search(r"week \d+% \((\w{3}) (\d+), (\d+)(?::(\d+))?(am|pm)", line)
     if not m or m[1] not in MONTHS:
         return None
@@ -122,8 +145,9 @@ def weekly_budget(line: str, now: datetime.datetime | None = None) -> float | No
     reset = datetime.datetime(now.year, MONTHS[m[1]], int(m[2]), hour, int(m[4] or 0))
     if reset < now - datetime.timedelta(days=1):     # December's run reads a January reset
         reset = reset.replace(year=now.year + 1)
-    import models as backends
-    return backends.period_budget(reset.timestamp(), 7, now.timestamp())
+    return reset.timestamp()
+
+
 ATTRIBUTION = ("Co-Authored-By: Claude Code <noreply@anthropic.com>\n"
                "Claude-Session: https://claude.ai/code/session_019re4QNxn4vzb3ZkL7vj4gs")
 
@@ -323,8 +347,8 @@ def wait_quota(a: Any = None) -> tuple[int, int, str]:
             claude_why = f"weekly meter at {w}% (limit {LIMIT}%)"
         elif budget is not None and w >= budget:
             claude_why = f"weekly meter at {w}%, today's budget {budget:.0f}% (WEEKLY_PACE)"
-        elif s >= limit_5h():
-            claude_why = f"5-hour meter at {s}% (limit {limit_5h()}%)"
+        elif s >= claude_limit_5h(line):
+            claude_why = f"5-hour meter at {s}% (limit {claude_limit_5h(line)}%)"
         subs = [(r, *sub_room(r)) for r in codex.split(",") if r.strip()] if codex else []
         codex_why = "; ".join(why for _, _, why in subs)
         rungs = [r for r, ok, _ in subs if ok] + ([] if claude_why else claude_models.split(","))
