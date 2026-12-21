@@ -251,13 +251,21 @@ def month_start(reset: float) -> float:
     return r.replace(year=y, month=mo, day=min(r.day, calendar.monthrange(y, mo)[1])).timestamp()
 
 
+# Pacing (user, 2026-12-21: "try and hit the weekly quota as late in the timeframe as possible to make sure you
+# don't hit 100% during the day while I'm also using it"): a meter may be used up to the elapsed share of its
+# period, measured by the hour (not by whole days, which allowed a day's whole share at its first minute), minus
+# PACE_RESERVE points kept for the user's own use; the line reaches 100 - PACE_RESERVE only at the reset.
+PACE_RESERVE = float(os.environ.get("PACE_RESERVE", "2"))
+
+
 def period_budget(reset: float, days: float, now: float | None = None) -> float:
-    """Percent of a meter allowed by now when it is paced evenly over its period: I/D by the end of day I of a
-    period of D days that ends at RESET (the weekly rule, user 2026-12-15; the monthly one, user 2026-12-20)."""
+    """Percent of a meter allowed by now when it is paced over its period of DAYS ending at RESET: the elapsed share
+    of the period (hourly, continuous) minus PACE_RESERVE (weekly rule, user 2026-12-15; monthly, 2026-12-20; late
+    and continuous, 2026-12-21)."""
     now = time.time() if now is None else now
     start = reset - days * 86400
-    day = min(days, max(1, int((now - start) // 86400) + 1))
-    return 100.0 * day / days
+    share = min(1.0, max(0.0, (now - start) / (days * 86400)))
+    return max(0.0, 100.0 * share - PACE_RESERVE)
 
 
 # ── the meters ────────────────────────────────────────────────────────────────────────────────────────────

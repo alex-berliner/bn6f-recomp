@@ -91,9 +91,10 @@ def limit_5h() -> int:
     return LIMIT_5H
 
 
-# WEEKLY_PACE=1 (user, 2026-12-15): by the end of day I of the quota week, at most I/7 of the weekly meter is used.
-# Day I counts from the week's start (the reset tools/claude_usage.sh prints, minus 7 days); at the day's budget the
-# loop waits for the next day instead of stopping. LIMIT stays the hard stop.
+# WEEKLY_PACE=1 (user, 2026-12-15; continuous and late since 2026-12-21): the weekly meter stays under the elapsed
+# share of the quota week, by the hour, minus PACE_RESERVE points for the user (models.period_budget()); the week
+# starts at the reset tools/claude_usage.sh prints minus 7 days. At the line the loop waits instead of stopping.
+# LIMIT stays the hard stop.
 WEEKLY_PACE = os.environ.get("WEEKLY_PACE", "") == "1"
 # the rung that names converted functions (tools/name_data.py functions --model): the batch's Codex rung while
 # its ladder has one (the naming pilot of 2026-12-16: Codex promoted 5 of 30 data labels, each checked against
@@ -121,8 +122,8 @@ def weekly_budget(line: str, now: datetime.datetime | None = None) -> float | No
     reset = datetime.datetime(now.year, MONTHS[m[1]], int(m[2]), hour, int(m[4] or 0))
     if reset < now - datetime.timedelta(days=1):     # December's run reads a January reset
         reset = reset.replace(year=now.year + 1)
-    day = min(7, max(1, int((now - (reset - datetime.timedelta(days=7))) / datetime.timedelta(days=1)) + 1))
-    return 100.0 * day / 7
+    import models as backends
+    return backends.period_budget(reset.timestamp(), 7, now.timestamp())
 ATTRIBUTION = ("Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
                "Claude-Session: https://claude.ai/code/session_019re4QNxn4vzb3ZkL7vj4gs")
 
@@ -260,9 +261,7 @@ def codex_room(rung: str) -> tuple[bool, str]:
         return False, f"codex meter unreadable ({str(e)[:80]})"
     budget = 100.0
     if WEEKLY_PACE:
-        start = c["weekly_resets"] - 7 * 86400
-        day = min(7, max(1, int((time.time() - start) // 86400) + 1))
-        budget = 100.0 * day / 7
+        budget = backends.period_budget(c["weekly_resets"], 7)
     why = f"codex 5-hour {c['five_hour']}%, weekly {c['weekly']}% (budget {budget:.0f}%)"
     ok = c["five_hour"] < limit_5h() and c["weekly"] < min(LIMIT, budget)
     return ok, why
