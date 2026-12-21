@@ -81,9 +81,9 @@ static inline u32 call_lookupValueForIdInTableAt_200DCA0_8002986(u32 id) {
     return lookup_value_for_id(id);
 }
 
-void init_sprite_fields(u32 resource_base, u32 sprite);
+void init_sprite_fields(u32 resource_base, ObjectSprite *sprite);
 /* generated wrapper: sprite_initialize calls its typed function init_sprite_fields directly (C values, no guest registers) */
-static inline void call_sprite_initialize(u32 resource_base, u32 sprite) {
+static inline void call_sprite_initialize(u32 resource_base, ObjectSprite *sprite) {
     init_sprite_fields(resource_base, sprite);
 }
 
@@ -109,7 +109,7 @@ static u32 load_object_sprite(u32 flags2, u32 category, u32 index, u32 object) {
             spriteData = A_spriteWhiteDot;
     }
 
-    call_sprite_initialize(spriteData, sprite);
+    call_sprite_initialize(spriteData, G(ObjectSprite, sprite));
     ST8(sprite + oObjectSprite_SpriteFlags2, flags2);
     return flags2;
 }
@@ -127,8 +127,7 @@ Next sprite_load(void) {
  * resource_base is the value in r0 on entry: the animation resource pointer is set to
  * resource_base + 4. Every other field is cleared, except OamAttributes and CurFrame (set to 8)
  * and SpriteAttrs2Ptr (set to 0xFFFFFFFF). Returns nothing; r0 is clobbered. */
-void init_sprite_fields(u32 resource_base, u32 sprite_addr) {
-    ObjectSprite *sprite = G(ObjectSprite, sprite_addr);
+void init_sprite_fields(u32 resource_base, ObjectSprite *sprite) {
     sprite->AnimationResourcePtr = resource_base + 4;
     sprite->SpriteFlags2 = 0;
     sprite->AnimationIndex = 0;
@@ -137,8 +136,8 @@ void init_sprite_fields(u32 resource_base, u32 sprite_addr) {
     sprite->SpriteExtraBytes = 0;
     sprite->ColorShader = 0;
     sprite->ScriptParam = 0;
-    ST16(sprite_addr + oObjectSprite_ScratchHalfword, 0);
-    ST16(sprite_addr + oObjectSprite_FrameCounter, 0);
+    ST16((u32)(uintptr_t)sprite + oObjectSprite_ScratchHalfword, 0);
+    ST16((u32)(uintptr_t)sprite + oObjectSprite_FrameCounter, 0);
     sprite->InitFlag = 0;
     sprite->PaletteRowIndex = 0;
     sprite->SpriteFlags4Ptr = 0;
@@ -150,7 +149,7 @@ void init_sprite_fields(u32 resource_base, u32 sprite_addr) {
 
 /* sprite_initialize(r0 = resource base, r5 = sprite object) -> nothing */
 Next sprite_initialize(void) {
-    init_sprite_fields(R0, R5);
+    init_sprite_fields(R0, G(ObjectSprite, R5));
     RETURN_TO_CALLER();
 }
 
@@ -158,19 +157,19 @@ Next sprite_initialize(void) {
 /* Frame value that marks a freshly loaded sprite's current frame as invalid. */
 enum { SPRITE_FRAME_INVALID = 0x80 };
 
-void init_sprite_fields(u32 resource_base, u32 sprite_addr);
+void init_sprite_fields(u32 resource_base, ObjectSprite *sprite_addr);
 
 /* Load the mugshot sprite for portrait mugshot_index into the sprite at
  * sprite_addr, then mark its current frame invalid. sprite is the same sprite
  * as a struct pointer; sprite_initialize does not move it. */
-static void load_mugshot_sprite(u32 mugshot_index, u32 sprite_addr, ObjectSprite *sprite) {
+static void load_mugshot_sprite(u32 mugshot_index, ObjectSprite *sprite_addr, ObjectSprite *sprite) {
     init_sprite_fields(mugshotSpritePtrs[mugshot_index], sprite_addr);
     sprite->CurFrame = SPRITE_FRAME_INVALID;
 }
 
 /* spriteLoadMugshot_800275A: r0 = mugshot index, r5 = sprite. r5 is not written, so it is returned unchanged. */
 Next spriteLoadMugshot_800275A(void) {
-    load_mugshot_sprite(R0, R5, G(ObjectSprite, R5));
+    load_mugshot_sprite(R0, G(ObjectSprite, R5), G(ObjectSprite, R5));
     RETURN_TO_CALLER();
 }
 

@@ -18207,9 +18207,9 @@ Next ai_8113038(void) {
 
 /* ── battleObject_clearRelatedAndRunAI_81130E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_related_object1(u32 battle_object_addr);
+void clear_related_object1(BattleObject *battle_object_addr);
 /* generated wrapper: battleObject_clearRelatedObject1Ptr_8113114 calls its typed function clear_related_object1 directly (C values, no guest registers) */
-static inline void call_sub_8113114(u32 unused_object_addr, u32 battle_object_addr) {
+static inline void call_sub_8113114(u32 unused_object_addr, BattleObject *battle_object_addr) {
     clear_related_object1(battle_object_addr);
 }
 
@@ -18229,7 +18229,7 @@ static inline call_battleObject_initAndRunAI_8016B02_result call_battleObject_in
  * The original passes the registers left by the setup step to the AI step. Assumes the setup step leaves
  * object_addr, ai_object, ai_arg_a and ai_arg_b as they were on entry, so the same values can be passed on. */
 static u32 run_battle_object_setup_and_ai(u32 object_addr, u32 ai_object, u32 ai_arg_a, u32 ai_arg_b) {
-    call_sub_8113114(object_addr, ai_object);
+    call_sub_8113114(object_addr, G(BattleObject, ai_object));
     call_battleObject_initAndRunAI_8016B02_result ai = call_battleObject_initAndRunAI_8016B02(object_addr, ai_object, ai_arg_a, ai_arg_b);
     return ai.ai_object;
 }
@@ -18243,9 +18243,9 @@ Next battleObject_clearRelatedAndRunAI_81130E4(void) {
 
 /* ── battleObject_clearRelatedAndDispatchState_81130F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_related_object1(u32 battle_object_addr);
+void clear_related_object1(BattleObject *battle_object_addr);
 /* generated wrapper: battleObject_clearRelatedObject1Ptr_8113114 calls its typed function clear_related_object1 directly (C values, no guest registers) */
-static inline void call_sub_8113114_sub_81130F0(u32 unused_r4, u32 battle_object_addr) {
+static inline void call_sub_8113114_sub_81130F0(u32 unused_r4, BattleObject *battle_object_addr) {
     clear_related_object1(battle_object_addr);
 }
 
@@ -18264,7 +18264,7 @@ static inline call_battleObjectStateDispatcher_8016CE8_result call_battleObjectS
  * the handler for its current state. Returns the object pointer as the state handler
  * leaves it. */
 static u32 clear_related_and_run_state(u32 ai_vars, u32 battle_object, u32 ai_data, u32 dispatch_arg) {
-    call_sub_8113114_sub_81130F0(ai_vars, battle_object);
+    call_sub_8113114_sub_81130F0(ai_vars, G(BattleObject, battle_object));
     call_battleObjectStateDispatcher_8016CE8_result after_state =
         call_battleObjectStateDispatcher_8016CE8(ai_vars, battle_object, ai_data, dispatch_arg);
     return after_state.battle_object;
@@ -18351,14 +18351,13 @@ Next battleObject_clearRelatedAndTickHover_8113108(void) {
 /* Clears the related-object-1 pointer of a battle object. The original reads the
  * AI data version bit and branches, but both branches go to the same store, so
  * the bit does not change the result. */
-void clear_related_object1(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+void clear_related_object1(BattleObject *battle_object) {
     battle_object->RelatedObject1Ptr = 0;
 }
 
 /* battleObject_clearRelatedObject1Ptr_8113114(r4 = AI data, r5 = battle object) -> no outputs */
 Next battleObject_clearRelatedObject1Ptr_8113114(void) {
-    clear_related_object1(R5);
+    clear_related_object1(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

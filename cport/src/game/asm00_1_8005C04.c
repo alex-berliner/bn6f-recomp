@@ -3910,18 +3910,17 @@ static inline call_battle_rollRandomItemDrops_80AA88C_result call_battle_rollRan
 /* battle_SpawnEnemyObjects_8007358: spawns the enemy objects listed in the battle's
  * enemy setup array, then rolls the random item drops. The results of both callees
  * are left in the guest registers by their wrappers, so nothing is returned here. */
-void spawn_enemy_objects(u32 battle_state_addr, u32 r4_in, u32 r7_in) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+void spawn_enemy_objects(BattleState *battle_state, u32 r4_in, u32 r7_in) {
     u32 battle_settings = battle_state->BattleSettings;
     u32 enemy_setup_arr = LD32(battle_settings + oBattleSettings_EnemySetupArrPtr);
 
-    call_SpawnBattleObjectUsingBattleEntityConfig_8007368(enemy_setup_arr, r4_in, battle_state_addr, r7_in);
+    call_SpawnBattleObjectUsingBattleEntityConfig_8007368(enemy_setup_arr, r4_in, (u32)(uintptr_t)battle_state, r7_in);
     call_battle_rollRandomItemDrops_80AA88C();
 }
 
 /* battle_SpawnEnemyObjects_8007358: no flags or results of its own to set. */
 Next battle_SpawnEnemyObjects_8007358(void) {
-    spawn_enemy_objects(R5, R4, R7);
+    spawn_enemy_objects(G(BattleState, R5), R4, R7);
     RETURN_TO_CALLER();
 }
 

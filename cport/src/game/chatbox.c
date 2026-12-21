@@ -178,8 +178,7 @@ static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r
  * script descriptor (0x7E, 0x83, 0x7F, 0x81) into the chatbox's next-script slot.
  * The copy destination is read from the toolkit's chatbox pointer after the
  * script runs, since the script may change it. */
-void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, Toolkit *toolkit) {
     call_chatbox_runScript(archive, scriptIdx);
     Chatbox *chatbox = toolkit->ChatboxPtr;
     u32 nextScriptDesc = (uintptr_t)chatbox + oChatbox_NextScriptDesc;
@@ -189,7 +188,7 @@ void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit_addr) {
 /* chatbox_runScript_803FD78(r0 = archive, r1 = scriptIdx, r10 = toolkit).
  * Outputs r1 r2 r3 r5 are left by the two callees, so nothing is written here. */
 Next chatbox_runScript_803FD78(void) {
-    chatbox_run_and_queue_next(R0, R1, R10);
+    chatbox_run_and_queue_next(R0, R1, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -5491,7 +5490,7 @@ typedef struct {
 static OpenShopResult chatbox_open_shop_once(u32 script_ctx, Chatbox *chatbox) {
     OpenShopResult result;
 
-    call_chatbox_setflags_3e_chatbox_textScriptAction_openShop_80424BC(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
+    call_chatbox_setflags_3e_chatbox_textScriptAction_openShop_80424BC(FLAGS_3E_UNK_0001, (uintptr_t)chatbox);
 
     /* Only open the shop the first time this text script action runs. */
     if (chatbox->TextScriptState_04 == 0) {
@@ -5502,7 +5501,7 @@ static OpenShopResult chatbox_open_shop_once(u32 script_ctx, Chatbox *chatbox) {
 
     result.r0 = 0;
     result.r4 = script_ctx;
-    result.r5 = (u32)(uintptr_t)chatbox;
+    result.r5 = (uintptr_t)chatbox;
     return result;
 }
 
@@ -5711,7 +5710,7 @@ static inline void call_subsystem_launchBBS(u32 bbs) {
  * (script state 0). The BBS number is the command's third byte.
  * Always returns 0. */
 static u32 chatbox_launch_bbs_command(u32 command, Chatbox *chatbox) {
-    call_chatbox_setflags_3e_chatbox_8042580(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
+    call_chatbox_setflags_3e_chatbox_8042580(FLAGS_3E_UNK_0001, (uintptr_t)chatbox);
 
     if (chatbox->TextScriptState_04 == 0) {
         u8 bbs_id = LD8(command + 2);

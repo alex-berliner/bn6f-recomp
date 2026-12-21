@@ -1731,13 +1731,13 @@ static inline call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_r
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0;
-void spawn_enemy_objects(u32 battle_state, u32 r4_in, u32 r7_in);
+void spawn_enemy_objects(BattleState *battle_state, u32 r4_in, u32 r7_in);
 /* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 runs its typed function spawn_enemy_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0 call_battle_SpawnEnemyObjects_8007358_battle_runBattleIntroSpawnStep_80091F0(u32 r4, u32 r5, u32 r7) {
     R4 = r4;
     R5 = r5;
     R7 = r7;
-    spawn_enemy_objects(R5, R4, R7);
+    spawn_enemy_objects(G(BattleState, R5), R4, R7);
     return (call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -4167,13 +4167,13 @@ static inline call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_i
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_battle_SpawnEnemyObjects_8007358_result_battle_initBattlePhase;
-void spawn_enemy_objects(u32 battle_state, u32 r4_in, u32 r7_in);
+void spawn_enemy_objects(BattleState *battle_state, u32 r4_in, u32 r7_in);
 /* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 runs its typed function spawn_enemy_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_SpawnEnemyObjects_8007358_result_battle_initBattlePhase call_battle_SpawnEnemyObjects_8007358_battle_initBattlePhase(u32 r4, u32 r5, u32 r7) {
     R4 = r4;
     R5 = r5;
     R7 = r7;
-    spawn_enemy_objects(R5, R4, R7);
+    spawn_enemy_objects(G(BattleState, R5), R4, R7);
     return (call_battle_SpawnEnemyObjects_8007358_result_battle_initBattlePhase){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -4303,18 +4303,17 @@ static void run_battle_transition(u32 state) {
     G(BattleState, state)->StatePhaseAndInitFlag = 0;
 }
 
-static void init_battle_phase(u32 state_addr, u32 r2, u32 r3, u32 r4) {
-    BattleState *state = G(BattleState, state_addr);
+static void init_battle_phase(BattleState *state, u32 r2, u32 r3, u32 r4) {
     if (state->SubPhaseInitFlag == 0)
-        set_up_battle(state_addr, r2, r3, r4);
+        set_up_battle((u32)(uintptr_t)state, r2, r3, r4);
     else
-        run_battle_transition(state_addr);
+        run_battle_transition((u32)(uintptr_t)state);
 }
 
 /* battle_initBattlePhase(r5 = battle state; r2, r3, r4 passed to the spawner); r4, r6, r7 preserved */
 Next battle_initBattlePhase(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    init_battle_phase(R5, R2, R3, R4);
+    init_battle_phase(G(BattleState, R5), R2, R3, R4);
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -9469,8 +9468,7 @@ static inline call_battle_requestSetBattleMode_80200A4_result call_battle_reques
 
 /* Backs up the battle state so it can be restored on restart, then requests battle mode 0x32.
  * Entry: r10 = toolkit pointer. Clobbers r0-r3, flags, lr. */
-void backup_battle_state_for_restart(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void backup_battle_state_for_restart(Toolkit *toolkit) {
     /* Copy the 0x50-byte snapshot of the first working area. */
     call_CopyWords_battle_backupStateForRestart_800B3A2(A_byte_20366C0, A_dword_203CBE4, 0x50);
 
@@ -9494,7 +9492,7 @@ void backup_battle_state_for_restart(u32 toolkit_addr) {
 
 /* battle_backupStateForRestart_800B3A2 (r10 = toolkit) -> no results */
 Next battle_backupStateForRestart_800B3A2(void) {
-    backup_battle_state_for_restart(R10);
+    backup_battle_state_for_restart(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

@@ -2393,8 +2393,8 @@ static u32 check_collision_and_link_pair(CollisionData *collision, CollisionData
     if ((targetFlags & otherSelfFlags) == 0)
         return otherSelfFlags;
 
-    call_battle_processCollisionHit((u32)(uintptr_t)collision, (u32)(uintptr_t)otherCollision);
-    return call_sub_3007692((u32)(uintptr_t)collision, (u32)(uintptr_t)otherCollision).r3;
+    call_battle_processCollisionHit((uintptr_t)collision, (uintptr_t)otherCollision);
+    return call_sub_3007692((uintptr_t)collision, (uintptr_t)otherCollision).r3;
 }
 
 /* object_checkCollisionFlagsAndLinkPair(r0 = collision data, r1 = other collision data) -> r3 */
@@ -2557,11 +2557,11 @@ static PanelRuleRegs convert_panel_to_type2(u32 x, u32 y) {
  * collision already has the 0xC000000 type flags set. */
 static PanelRuleRegs object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision) {
     if (call_battle_isPaused_addr())
-        return (PanelRuleRegs){ x, y, (u32)(uintptr_t)collision };
+        return (PanelRuleRegs){ x, y, (uintptr_t)collision };
 
     call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708 panel = call__object_getPanelDataOffset_object_applyElementPanelRules_3007708(x, y);
     if (panel.r0 == 0)
-        return (PanelRuleRegs){ 0, panel.r1, (u32)(uintptr_t)collision };
+        return (PanelRuleRegs){ 0, panel.r1, (uintptr_t)collision };
 
     u32 flags = collision->SelfCollisionTypeFlags;
     if (flags & 0xC000000)

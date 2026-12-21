@@ -69,8 +69,7 @@ Next spawnChargeShotChargeObject_80E0F02(void) {
  * the best match among the structs with a field at 0x64; correct the name if the
  * caller shows a different owner.
  * Returns 0, the value the original leaves in r1. */
-u32 clear_object_field_64(u32 obj_addr) {
-    BattleState *obj = G(BattleState, obj_addr);
+u32 clear_object_field_64(BattleState *obj) {
     const u32 zero = 0;
     obj->SpriteRenderFrameCounter = zero;
     return zero;
@@ -78,7 +77,7 @@ u32 clear_object_field_64(u32 obj_addr) {
 
 /* clearField64_80E0F22(r0 = object) -> r1 = 0; flags are clobbered, not set */
 Next clearField64_80E0F22(void) {
-    R1 = clear_object_field_64(R0);
+    R1 = clear_object_field_64(G(BattleState, R0));
     RETURN_TO_CALLER();
 }
 
@@ -796,9 +795,9 @@ static inline call_SetAIDataUnk0x48Flag_result_battle_objectCleanup call_SetAIDa
     return (call_SetAIDataUnk0x48Flag_result_battle_objectCleanup){ R1, R3 };
 }
 
-u32 clear_subordinate_field_0c(u32 object_addr);
+u32 clear_subordinate_field_0c(BattleObject *object_addr);
 /* generated wrapper: battle_clearSubordinateObjectField0C calls its typed function clear_subordinate_field_0c directly (C values, no guest registers) */
-static inline u32 call_battle_clearSubordinateObjectField0C(u32 object_addr) {
+static inline u32 call_battle_clearSubordinateObjectField0C(BattleObject *object_addr) {
     return clear_subordinate_field_0c(object_addr);
 }
 
@@ -818,9 +817,9 @@ static inline call_dispatch_801DACC_result_battle_objectCleanup call_dispatch_80
     return (call_dispatch_801DACC_result_battle_objectCleanup){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-u32 clear_object_field_64(u32 obj_addr);
+u32 clear_object_field_64(BattleState *obj_addr);
 /* generated wrapper: clearField64_80E0F22 calls its typed function clear_object_field_64 directly (C values, no guest registers) */
-static inline u32 call_sub_80E0F22(u32 obj_addr) {
+static inline u32 call_sub_80E0F22(BattleState *obj_addr) {
     return clear_object_field_64(obj_addr);
 }
 
@@ -853,8 +852,7 @@ typedef struct {
 } CleanupResult;
 
 /* Clear bit 1 of an object's header flags; returns the new flags byte. */
-static u32 clear_object_flag_bit1(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static u32 clear_object_flag_bit1(ObjectHeader *object) {
     u32 flags = object->Flags & ~OBJECT_FLAG_BIT_1;
     object->Flags = flags;
     return flags;
@@ -887,7 +885,7 @@ static CleanupResult cleanup_battle_object(u32 object_addr, u32 skipMask, u32 ca
     /* SetAIDataUnk0x48Flag takes the object in r5, so r5 must be restored on return */
     result.r5 = callerR5;
 
-    result.r2 = clear_object_flag_bit1(object_addr);
+    result.r2 = clear_object_flag_bit1(G(ObjectHeader, object_addr));
 
     call_SetAIDataUnk0x48Flag_result_battle_objectCleanup aiFlag =
         call_SetAIDataUnk0x48Flag_battle_objectCleanup(AI_UNK48_CLEANUP_FLAG, object_addr);
@@ -898,13 +896,13 @@ static CleanupResult cleanup_battle_object(u32 object_addr, u32 skipMask, u32 ca
         result.r2 = object->AIDataPtr;
         result.r1 = LD32(result.r2 + oAIData_SubordinateObjectPtr);
         if (result.r1 != 0)
-            result.r1 = call_battle_clearSubordinateObjectField0C(result.r1);
+            result.r1 = call_battle_clearSubordinateObjectField0C(G(BattleObject, result.r1));
     }
 
     if (!(skipMask & CLEANUP_SKIP_LAST_HIT_OBJECT)) {
         result.r1 = collision->LastHitObjectPtr;
         if (result.r1 != 0) {
-            result.r2 = clear_object_flag_bit1(result.r1);
+            result.r2 = clear_object_flag_bit1(G(ObjectHeader, result.r1));
             result.r3 = OBJECT_FLAG_BIT_1;
         }
     }
@@ -913,7 +911,7 @@ static CleanupResult cleanup_battle_object(u32 object_addr, u32 skipMask, u32 ca
         result.r2 = COLLISION_OBJECT_4C;
         result.r1 = LD32((u32)(uintptr_t)collision + COLLISION_OBJECT_4C);
         if (result.r1 != 0) {
-            result.r2 = clear_object_flag_bit1(result.r1);
+            result.r2 = clear_object_flag_bit1(G(ObjectHeader, result.r1));
             result.r3 = OBJECT_FLAG_BIT_1;
         }
     }
@@ -936,7 +934,7 @@ static CleanupResult cleanup_battle_object(u32 object_addr, u32 skipMask, u32 ca
         u32 aiData = object->AIDataPtr;
         u32 subordinate = G(AIData, aiData)->SubordinateAIObjectPtr;
         if (subordinate != 0)
-            result.r1 = call_sub_80E0F22(subordinate);
+            result.r1 = call_sub_80E0F22(G(BattleState, subordinate));
     }
 
     if (!(skipMask & CLEANUP_SKIP_AI_SCRIPT)) {
@@ -50601,15 +50599,14 @@ static inline call_battle_spawnTempAttackFromActorState_result call_battle_spawn
  * The callee leaves r3-r9 and v set; this function returns nothing. */
 #define AI_ATTACK_VAR_OFFSET 0x68
 
-void clear_attack_var(u32 actor_addr) {
-    BattleObject *actor = G(BattleObject, actor_addr);
+void clear_attack_var(BattleObject *actor) {
     AIData *ai_data = G(AIData, actor->AIDataPtr);
-    call_battle_spawnTempAttackFromActorState((uintptr_t)ai_data + AI_ATTACK_VAR_OFFSET, 0, actor_addr);
+    call_battle_spawnTempAttackFromActorState((uintptr_t)ai_data + AI_ATTACK_VAR_OFFSET, 0, (u32)(uintptr_t)actor);
 }
 
 /* ai_clearAttackVar(r5 = actor) -> r3-r9, v (left by the callee) */
 Next ai_clearAttackVar(void) {
-    clear_attack_var(R5);
+    clear_attack_var(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

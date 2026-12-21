@@ -5512,9 +5512,9 @@ static inline u32 call_battle_calcAngleOctant_800118A_ow_facePlayerSetAnim(u32 d
     return angle_octant(dx, dy);
 }
 
-u32 map_dir_anim_table_entry(u32 overworld_object_addr);
+u32 map_dir_anim_table_entry(OverworldNPCObject *overworld_object_addr);
 /* generated wrapper: ow_getMapDirAnimTableEntry calls its typed function map_dir_anim_table_entry directly (C values, no guest registers) */
-static inline u32 call_ow_getMapDirAnimTableEntry(u32 overworld_object_addr) {
+static inline u32 call_ow_getMapDirAnimTableEntry(OverworldNPCObject *overworld_object_addr) {
     return map_dir_anim_table_entry(overworld_object_addr);
 }
 
@@ -5561,7 +5561,7 @@ void ow_face_player_set_anim(u32 actor) {
         dir_index = octant - 1;
     u32 slot = dir_index << 1;
 
-    u32 table = call_ow_getMapDirAnimTableEntry(actor);
+    u32 table = call_ow_getMapDirAnimTableEntry(G(OverworldNPCObject, actor));
     u32 table_base = table;
 
     /* Read (animation, facing) pairs from the slot until a usable entry is found. */
@@ -5596,9 +5596,9 @@ Next ow_facePlayerSetAnim(void) {
 
 /* ── ow_setAnimFromDirTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 map_dir_anim_table_entry(u32 overworld_object_addr);
+u32 map_dir_anim_table_entry(OverworldNPCObject *overworld_object_addr);
 /* generated wrapper: ow_getMapDirAnimTableEntry calls its typed function map_dir_anim_table_entry directly (C values, no guest registers) */
-static inline u32 call_ow_getMapDirAnimTableEntry_ow_setAnimFromDirTable(u32 overworld_object_addr) {
+static inline u32 call_ow_getMapDirAnimTableEntry_ow_setAnimFromDirTable(OverworldNPCObject *overworld_object_addr) {
     return map_dir_anim_table_entry(overworld_object_addr);
 }
 
@@ -5650,7 +5650,7 @@ static inline void call_sprite_noShadow_ow_setAnimFromDirTable(u32 r5) {
  * its current animation. An empty entry means "pick by where the player is". */
 void set_anim_from_dir_table(u32 object) {
     u32 current = LD8(object + OW_OBJ_ANIMATION);
-    u32 table = call_ow_getMapDirAnimTableEntry_ow_setAnimFromDirTable(object);
+    u32 table = call_ow_getMapDirAnimTableEntry_ow_setAnimFromDirTable(G(OverworldNPCObject, object));
     u32 animation = LD8(table + current * 2);
     u32 param = LD8(table + current * 2 + 1);
 
@@ -5732,8 +5732,7 @@ Next battleObject_loadMapGroupExtents_80A7514(void) {
  * oGameState_MapNumber (byte 5); every other group uses set 3. Returns the
  * animation table entry (pointer table word) plus the object's offset at
  * oOverworldNPCObject_NextX (+0x30), scaled by 8. */
-u32 map_dir_anim_table_entry(u32 overworld_object_addr) {
-    OverworldNPCObject *overworld_object = G(OverworldNPCObject, overworld_object_addr);
+u32 map_dir_anim_table_entry(OverworldNPCObject *overworld_object) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     u8 map_group = game_state->MapGroup;
 
@@ -5751,7 +5750,7 @@ u32 map_dir_anim_table_entry(u32 overworld_object_addr) {
 /* ow_getMapDirAnimTableEntry(r5 = object) -> r0
  * The toolkit is always A_eToolkit and r4 is preserved, so neither is written here. */
 Next ow_getMapDirAnimTableEntry(void) {
-    R0 = map_dir_anim_table_entry(R5);
+    R0 = map_dir_anim_table_entry(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8426,10 +8425,10 @@ static inline call_ow_swapMapEventFlags_result call_ow_swapMapEventFlags(u32 r5)
     return (call_ow_swapMapEventFlags_result){ R5 };
 }
 
-u32 check_set_priority_by_event_flag(u32 toolkit, u32 battle_object);
+u32 check_set_priority_by_event_flag(Toolkit *toolkit, u32 battle_object);
 /* generated wrapper: battleObject_checkSetPriorityByEventFlag_80A82DC calls its typed function check_set_priority_by_event_flag directly (C values, no guest registers) */
 static inline u32 call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_setupBeastSprite(u32 battle_object) {
-    return check_set_priority_by_event_flag(A_eToolkit, battle_object);
+    return check_set_priority_by_event_flag(G(Toolkit, A_eToolkit), battle_object);
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -8460,9 +8459,9 @@ static inline void call_sprite_setPriority_8002E14_battleObject_setupBeastSprite
     GUEST_CALL(sprite_setPriority_8002E14);
 }
 
-u32 map_area_data_entry(u32 battle_object);
+u32 map_area_data_entry(BattleObject *battle_object);
 /* generated wrapper: getMapAreaDataTableEntry_80A82A4 calls its typed function map_area_data_entry directly (C values, no guest registers) */
-static inline u32 call_sub_80A82A4(u32 battle_object) {
+static inline u32 call_sub_80A82A4(BattleObject *battle_object) {
     return map_area_data_entry(battle_object);
 }
 
@@ -8529,7 +8528,7 @@ setup_beast_sprite(u32 object)
     call_sprite_setPriority_8002E14_battleObject_setupBeastSprite(BEAST_DRAW_PRIORITY, object);
 
     /* Retrieve the three-attribute data block for this Beast. */
-    u32 attr = call_sub_80A82A4(object);
+    u32 attr = call_sub_80A82A4(G(BattleObject, object));
 
     /* Each 16-bit attribute is placed into the upper half of a u32 field
      * (the game uses the upper half for tile / position packing). */
@@ -8557,10 +8556,10 @@ Next battleObject_setupBeastSprite(void)
 
 /* ── battleObject_updateSpriteAndMaybeReloadAnim_80A827C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 check_set_priority_by_event_flag(u32 toolkit, u32 battle_object);
+u32 check_set_priority_by_event_flag(Toolkit *toolkit, u32 battle_object);
 /* generated wrapper: battleObject_checkSetPriorityByEventFlag_80A82DC calls its typed function check_set_priority_by_event_flag directly (C values, no guest registers) */
 static inline u32 call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(u32 battle_object) {
-    return check_set_priority_by_event_flag(A_eToolkit, battle_object);
+    return check_set_priority_by_event_flag(G(Toolkit, A_eToolkit), battle_object);
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -8645,8 +8644,7 @@ Next battleObject_updateSpriteAndMaybeReloadAnim_80A827C(void) {
  * every other group. It selects one of four base addresses from the table at
  * off_80A82CC; the result is that base plus 8 times the byte at
  * oBattleObject_Param1 of the battle object. */
-u32 map_area_data_entry(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+u32 map_area_data_entry(BattleObject *battle_object) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
 
     u32 area_index;
@@ -8662,7 +8660,7 @@ u32 map_area_data_entry(u32 battle_object_addr) {
 
 /* getMapAreaDataTableEntry_80A82A4(r5 = battle object pointer) -> r0 */
 Next getMapAreaDataTableEntry_80A82A4(void) {
-    R0 = map_area_data_entry(R5);
+    R0 = map_area_data_entry(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8693,8 +8691,7 @@ static inline call_sprite_setPriority_8002E14_result_battleObject_checkSetPriori
  *
  * Map group 0x85 always uses table row 3; other groups use the map number as the row.
  */
-u32 check_set_priority_by_event_flag(u32 toolkit_addr, u32 battle_object) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 check_set_priority_by_event_flag(Toolkit *toolkit, u32 battle_object) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
     u32 row_index;
@@ -8721,7 +8718,7 @@ u32 check_set_priority_by_event_flag(u32 toolkit_addr, u32 battle_object) {
 /* battleObject_checkSetPriorityByEventFlag_80A82DC
  * inputs: r5 (battle object), r10 (toolkit); outputs: r0 (1 if raised, else 0) */
 Next battleObject_checkSetPriorityByEventFlag_80A82DC(void) {
-    R0 = check_set_priority_by_event_flag(R10, R5);
+    R0 = check_set_priority_by_event_flag(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -12445,10 +12442,10 @@ Next owMapObject_weatherTornado_step_80A9038(void) {
 
 /* ── owMapObject_weatherTornado_loadParams_80A908C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 weather_tornado_get_params(u32 object, u32 toolkit_addr);
+u32 weather_tornado_get_params(u32 object, Toolkit *toolkit_addr);
 /* generated wrapper: owMapObject_weatherTornado_getParams_80A916C calls its typed function weather_tornado_get_params directly (C values, no guest registers) */
 static inline u32 call_owMapObject_weatherTornado_getParams_80A916C_owMapObject_weatherTornado_loadParams_80A908C(u32 object) {
-    return weather_tornado_get_params(object, A_eToolkit);
+    return weather_tornado_get_params(object, G(Toolkit, A_eToolkit));
 }
 
 /* Load the current weather-tornado parameters into an overworld map object.
@@ -12480,10 +12477,10 @@ Next owMapObject_weatherTornado_loadParams_80A908C(void) {
 
 /* ── owMapObject_weatherTornado_loadHome_80A90B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 weather_tornado_get_params(u32 object, u32 toolkit_addr);
+u32 weather_tornado_get_params(u32 object, Toolkit *toolkit_addr);
 /* generated wrapper: owMapObject_weatherTornado_getParams_80A916C calls its typed function weather_tornado_get_params directly (C values, no guest registers) */
 static inline u32 call_owMapObject_weatherTornado_getParams_80A916C_owMapObject_weatherTornado_loadHome_80A90B0(u32 object) {
-    return weather_tornado_get_params(object, A_eToolkit);
+    return weather_tornado_get_params(object, G(Toolkit, A_eToolkit));
 }
 
 /* Load the tornado's home position: fetch the weather-tornado params for the map
@@ -12663,8 +12660,7 @@ Next owMapObject_weatherTornado_isPauseDue_80A9150(void) {
  * map number, except that map group 0x85 (underground) always uses entry 3.
  * Each table entry points to an array of 0x10-byte records; the byte at
  * [object+4] selects which one. */
-u32 weather_tornado_get_params(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 weather_tornado_get_params(u32 object, Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
     u32 map_index;
@@ -12683,7 +12679,7 @@ u32 weather_tornado_get_params(u32 object, u32 toolkit_addr) {
 
 /* inputs: r5 = map object, r10 = toolkit; outputs: r0 = parameter record */
 Next owMapObject_weatherTornado_getParams_80A916C(void) {
-    R0 = weather_tornado_get_params(R5, R10);
+    R0 = weather_tornado_get_params(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

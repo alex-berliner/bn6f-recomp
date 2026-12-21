@@ -179,11 +179,11 @@ static inline call_sub_803BA74_result_sub_803A7B8 call_sub_803BA74_sub_803A7B8(u
     return (call_sub_803BA74_result_sub_803A7B8){ R2, R3, R5 };
 }
 
-u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr);
+u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj_addr);
 typedef struct { u32 result; u32 obj_addr; } call_sub_803BAE2_result;
 /* generated wrapper: sub_803BAE2 calls its typed function sub_803BAE2_logic directly (C values, no guest registers) */
 static inline call_sub_803BAE2_result call_sub_803BAE2(u32 table_index, u32 obj_addr) {
-    u32 result = sub_803BAE2_logic(table_index, obj_addr);
+    u32 result = sub_803BAE2_logic(table_index, G(BattleObject, obj_addr));
     return (call_sub_803BAE2_result){ result, obj_addr };
 }
 
@@ -284,11 +284,11 @@ static inline call_sub_803BA74_result_sub_803A7EC call_sub_803BA74_sub_803A7EC(u
     return (call_sub_803BA74_result_sub_803A7EC){ R2, R3, R5 };
 }
 
-u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr);
+u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj_addr);
 typedef struct { u32 animPhase; u32 state; } call_sub_803BAE2_result_sub_803A7EC;
 /* generated wrapper: sub_803BAE2 calls its typed function sub_803BAE2_logic directly (C values, no guest registers) */
 static inline call_sub_803BAE2_result_sub_803A7EC call_sub_803BAE2_sub_803A7EC(u32 table_index, u32 obj_addr) {
-    u32 result = sub_803BAE2_logic(table_index, obj_addr);
+    u32 result = sub_803BAE2_logic(table_index, G(BattleObject, obj_addr));
     return (call_sub_803BAE2_result_sub_803A7EC){ result, obj_addr };
 }
 
@@ -2154,8 +2154,7 @@ Next chatbox_copyScriptExpandEndMarkers(void) {
  * outputs: result (record address, sub index, or 0x3F), object pointer unchanged
  */
 
-u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj) {
     /* Table of 2-byte {base_offset, sub_index} pairs in RAM. */
     u32 entry = A_dword_803BB28 + (table_index << 1);
     /* Address of the pair's second byte (the sub index). */
@@ -2173,7 +2172,7 @@ u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr) {
     /* Resolve the record: obj + base + (obj[sub_idx] << 1). */
     u32 base    = LD8(entry);
     u32 sub_idx = LD8(entry_sub_addr);
-    u32 rec     = obj_addr + base + (LD8(obj_addr + sub_idx) << 1);
+    u32 rec     = (u32)(uintptr_t)obj + base + (LD8((u32)(uintptr_t)obj + sub_idx) << 1);
     /* Address of the record's second byte. */
     u32 rec_second = rec + 1;
 
@@ -2191,7 +2190,7 @@ u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr) {
 }
 
 Next sub_803BAE2(void) {
-    R1 = sub_803BAE2_logic(R0, R5);
+    R1 = sub_803BAE2_logic(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7534,17 +7533,17 @@ static inline void call_SetExtraToolkitPointers(void) {
     GUEST_CALL(SetExtraToolkitPointers);
 }
 
-u32 verify_ewram_work_area_checksum(u32 toolkit_addr);
+u32 verify_ewram_work_area_checksum(Toolkit *toolkit_addr);
 /* generated wrapper: verifyEwramWorkAreaChecksum_803F8C4 calls its typed function verify_ewram_work_area_checksum directly (C values, no guest registers) */
 static inline bool call_verifyEwramWorkAreaChecksum_803F8C4(void) {
-    u32 result = verify_ewram_work_area_checksum(A_eToolkit);
+    u32 result = verify_ewram_work_area_checksum(G(Toolkit, A_eToolkit));
     return result == 0;
 }
 
-u32 info_text_timestamp_mismatch(u32 toolkit_addr);
+u32 info_text_timestamp_mismatch(Toolkit *toolkit_addr);
 /* generated wrapper: infoText_IsTimestampUnchanged_803F8F4 calls its typed function info_text_timestamp_mismatch directly (C values, no guest registers) */
 static inline bool call_infoText_IsTimestampUnchanged_803F8F4(void) {
-    u32 result = info_text_timestamp_mismatch(A_eToolkit);
+    u32 result = info_text_timestamp_mismatch(G(Toolkit, A_eToolkit));
     return result == 0;
 }
 
@@ -7692,8 +7691,7 @@ Next info_copyTimestampToWorkArea_803F8B2(void) {
  * bytes of the work area (timer_2000000, offsets 0x670F down to 0) plus 0x18, and
  * compare with the value the toolkit held before the clear.
  * Returns 0 if they match, else 1. */
-u32 verify_ewram_work_area_checksum(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 verify_ewram_work_area_checksum(Toolkit *toolkit) {
     S2001c04 *state = toolkit->S2001c04_Ptr;
     u32 stored_checksum = LD32((uintptr_t)state + 0x68);
     u32 sum = 0;
@@ -7709,7 +7707,7 @@ u32 verify_ewram_work_area_checksum(u32 toolkit_addr) {
 
 /* verifyEwramWorkAreaChecksum_803F8C4(r10 = toolkit) -> nz (r0 = 0 on match, else 1) */
 Next verifyEwramWorkAreaChecksum_803F8C4(void) {
-    R0 = verify_ewram_work_area_checksum(R10);
+    R0 = verify_ewram_work_area_checksum(G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7721,8 +7719,7 @@ Next verifyEwramWorkAreaChecksum_803F8C4(void) {
 #define INFO_TEXT_TIMESTAMP_OFFSET     0x6C
 
 /* Returns 1 as soon as a byte differs, or 0 if every byte matches. */
-u32 info_text_timestamp_mismatch(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 info_text_timestamp_mismatch(Toolkit *toolkit) {
     u32 block = (uintptr_t)toolkit->S2001c04_Ptr + INFO_TEXT_TIMESTAMP_OFFSET;
     u32 expected = A_EXE6_InfoText_timestamp;
 
@@ -7736,7 +7733,7 @@ u32 info_text_timestamp_mismatch(u32 toolkit_addr) {
 /* infoText_IsTimestampUnchanged_803F8F4(r10 = toolkit) -> r0; sets N/Z from r0.
  * Z is set when the timestamp is unchanged (result 0). */
 Next infoText_IsTimestampUnchanged_803F8F4(void) {
-    R0 = info_text_timestamp_mismatch(R10);
+    R0 = info_text_timestamp_mismatch(G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

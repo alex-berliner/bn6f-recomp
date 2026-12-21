@@ -1250,8 +1250,7 @@ Next battle_getObjectAllianceTeam_800F49E(void) {
 
 /* ── battle_getAllianceList ── */
 /* Look up the battle object list pointer for the object's alliance (side). */
-u32 get_alliance_list(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+u32 get_alliance_list(BattleObject *obj) {
     u8 alliance = obj->Alliance;
 
     return LD32(A_battleAllianceLists + alliance * 4);
@@ -1259,7 +1258,7 @@ u32 get_alliance_list(u32 obj_addr) {
 
 /* battle_getAllianceList(r5 = battle object) -> r0 = its alliance's list */
 Next battle_getAllianceList(void) {
-    R0 = get_alliance_list(R5);
+    R0 = get_alliance_list(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7553,11 +7552,11 @@ Next battle_releaseRelatedObject2_8011200(void) {
 /* ── battle_deleteRelatedObject2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 phase_result; } call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2;
-u32 set_object_action_phase8(u32 battle_object, u32 incoming_r1);
+u32 set_object_action_phase8(BattleObject *battle_object, u32 incoming_r1);
 /* register form: generated wrapper: battle_objectSetStateActionPhase8 runs its typed function set_object_action_phase8 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2 call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2(u32 r0) {
     R0 = r0;
-    R1 = set_object_action_phase8(R0, R1);
+    R1 = set_object_action_phase8(G(BattleObject, R0), R1);
     return (call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2){ R1 };
 }
 
@@ -7653,7 +7652,7 @@ Next object_freeRelatedObjectAndExtraVars(void) {
 /* The game's action-phase function, declared here so the call is typed.
  * Forces the battle object at battle_object_addr into action phase 8 and
  * returns the value the game leaves in the result register. */
-u32 set_object_action_phase8(u32 battle_object_addr, u32 passthrough_value);
+u32 set_object_action_phase8(BattleObject *battle_object_addr, u32 passthrough_value);
 
 /* If this battle object has a second related object, move that object to
  * action phase 8 and drop the link to it. Returns the phase call's result,
@@ -7666,7 +7665,7 @@ static u32 release_related_object2_sub_8011256(BattleObject *object, u32 passthr
     if (related_addr == 0)
         return passthrough_value;
 
-    u32 result = set_object_action_phase8(related_addr, passthrough_value);
+    u32 result = set_object_action_phase8(G(BattleObject, related_addr), passthrough_value);
     object->RelatedObject2Ptr = 0;
     return result;
 }
@@ -11131,9 +11130,9 @@ Next ai_beastSpAtkInit(void) {
 
 /* ── battle_beastPwrAtk_initAllianceAttackVars_8011E40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_alliance_list(u32 obj_addr);
+u32 get_alliance_list(BattleObject *obj_addr);
 /* generated wrapper: battle_getAllianceList calls its typed function get_alliance_list directly (C values, no guest registers) */
-static inline u32 call_battle_getAllianceList_battle_beastPwrAtk_initAllianceAttackVars_8011E40(u32 obj_addr) {
+static inline u32 call_battle_getAllianceList_battle_beastPwrAtk_initAllianceAttackVars_8011E40(BattleObject *obj_addr) {
     return get_alliance_list(obj_addr);
 }
 
@@ -11204,7 +11203,7 @@ static AttackVarsSetup init_ai_attack_vars(AIAttackVars *attackVars, u32 battleO
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attackVars->InitFlag = AI_ATTACK_INIT_AI_INIT;
 
-    allianceResult = call_battle_getAllianceList_battle_beastPwrAtk_initAllianceAttackVars_8011E40(battleObject);
+    allianceResult = call_battle_getAllianceList_battle_beastPwrAtk_initAllianceAttackVars_8011E40(G(BattleObject, battleObject));
     if ((s32)allianceResult >= 1) {
         call_sub_800F4B2_result_sub_8011E40 callee = call_sub_800F4B2_sub_8011E40(1, battleObject);
 
@@ -11246,9 +11245,9 @@ Next battle_beastPwrAtk_initAllianceAttackVars_8011E40(void) {
 
 /* ── battle_beastPwrAtk_initAllianceBoostVars_8011E78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_alliance_list(u32 obj_addr);
+u32 get_alliance_list(BattleObject *obj_addr);
 /* generated wrapper: battle_getAllianceList calls its typed function get_alliance_list directly (C values, no guest registers) */
-static inline u32 call_battle_getAllianceList_sub_8011E78(u32 obj_addr) {
+static inline u32 call_battle_getAllianceList_sub_8011E78(BattleObject *obj_addr) {
     return get_alliance_list(obj_addr);
 }
 
@@ -11309,7 +11308,7 @@ static sub_8011E78_result init_attack_vars(u32 battleObject, AIAttackVars *attac
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attackVars->InitFlag = AI_ATTACK_INIT_RESET;
 
-    allianceCount = call_battle_getAllianceList_sub_8011E78(battleObject);
+    allianceCount = call_battle_getAllianceList_sub_8011E78(G(BattleObject, battleObject));
     result.battleObject = battleObject;
     if ((s32)allianceCount >= 1) {
         call_sub_800F4B2_result_sub_8011E78 target = call_sub_800F4B2_sub_8011E78(1, battleObject);

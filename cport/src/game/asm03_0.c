@@ -2026,10 +2026,10 @@ Next sub_8026DB0(void) {
 
 /* ── battle_endChipSelectionBeginTurn_8026DC4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void custom_gauge_end_turn(u32 toolkit);
+void custom_gauge_end_turn(Toolkit *toolkit);
 /* generated wrapper: battle_customGauge_EndTurn_8027D78 calls its typed function custom_gauge_end_turn directly (C values, no guest registers) */
 static inline void call_battle_customGauge_EndTurn_8027D78(void) {
-    custom_gauge_end_turn(A_eToolkit);
+    custom_gauge_end_turn(G(Toolkit, A_eToolkit));
 }
 
 void tally_chips_by_class(void);
@@ -2038,10 +2038,10 @@ static inline void call_folder_tallyChipsByClass_802A4FC(void) {
     tally_chips_by_class();
 }
 
-void backup_battle_state_for_restart(u32 toolkit);
+void backup_battle_state_for_restart(Toolkit *toolkit);
 /* generated wrapper: battle_backupStateForRestart_800B3A2 calls its typed function backup_battle_state_for_restart directly (C values, no guest registers) */
 static inline void call_battle_backupStateForRestart_800B3A2(void) {
-    backup_battle_state_for_restart(A_eToolkit);
+    backup_battle_state_for_restart(G(Toolkit, A_eToolkit));
 }
 
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
@@ -5524,8 +5524,7 @@ static inline void call_ClearCustGauge(void) {
  * resets the gauge counter, then picks an ending / re-initialisation path
  * depending on battle state and flag 0x40.  `toolkit` is the r10 value
  * (Toolkit pointer) that callers pass in. */
-void custom_gauge_end_turn(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void custom_gauge_end_turn(Toolkit *toolkit) {
     /* Zero the pending-trigger halfword in the render-info structure. */
     RenderInfo *render = toolkit->RenderInfoPtr;
     render->BG2ScrollX = 0;
@@ -5572,7 +5571,7 @@ void custom_gauge_end_turn(u32 toolkit_addr) {
 }
 
 Next battle_customGauge_EndTurn_8027D78(void) {
-    custom_gauge_end_turn(R10);
+    custom_gauge_end_turn(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

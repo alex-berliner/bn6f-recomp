@@ -9336,10 +9336,10 @@ Next submenu_copyListWithTerminator_804ADE0(void) {
 
 /* ── chipTrader_runTextScript_804AF10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit);
+void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, Toolkit *toolkit);
 /* generated wrapper: chatbox_runScript_803FD78 calls its typed function chatbox_run_and_queue_next directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
-    chatbox_run_and_queue_next(archive, scriptIdx, A_eToolkit);
+    chatbox_run_and_queue_next(archive, scriptIdx, G(Toolkit, A_eToolkit));
 }
 
 /* Open the chatbox on the given script of the Chip Trader's text archive.

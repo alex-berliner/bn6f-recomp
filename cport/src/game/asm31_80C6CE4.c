@@ -54799,16 +54799,16 @@ static inline call_sub_80D1F0E_result call_sub_80D1F0E(u32 r5) {
     return (call_sub_80D1F0E_result){ R0, R1, R5 };
 }
 
-void bounce_at_target_row(u32 object, u32 targetPanelY);
+void bounce_at_target_row(BattleObject *object, u32 targetPanelY);
 /* generated wrapper: object_bounceAtTargetColumn calls its typed function bounce_at_target_row directly (C values, no guest registers) */
 static inline void call_object_bounceAtTargetColumn(u32 r0, u32 targetPanelY, u32 object) {
-    bounce_at_target_row(object, targetPanelY);
+    bounce_at_target_row(G(BattleObject, object), targetPanelY);
 }
 
-void step_redirect_toward_target_panel(u32 step, u32 callerY, u32 obj);
+void step_redirect_toward_target_panel(u32 step, u32 callerY, BattleObject *obj);
 /* generated wrapper: object_stepRedirectTowardTargetPanel calls its typed function step_redirect_toward_target_panel directly (C values, no guest registers) */
 static inline void call_object_stepRedirectTowardTargetPanel(u32 step, u32 callerY, u32 obj) {
-    step_redirect_toward_target_panel(step, callerY, obj);
+    step_redirect_toward_target_panel(step, callerY, G(BattleObject, obj));
 }
 
 typedef struct { u32 object; } call_sub_80D1FD8_result;
@@ -54946,8 +54946,7 @@ static inline call_sub_80D200C_result_object_bounceAtTargetColumn call_sub_80D20
  * and battleObject_tickParam3Counter_80D200C reports a "less than" result, bounce it: either turn sideways
  * toward the column battleObject_tickParam3Counter_80D200C returns, or reverse vertically if the object is
  * already in that column. */
-void bounce_at_target_row(u32 object_addr, u32 targetPanelY) {
-    BattleObject *object = G(BattleObject, object_addr);
+void bounce_at_target_row(BattleObject *object, u32 targetPanelY) {
     u32 target = targetPanelY;
     u32 current = object->PanelY;
 
@@ -54959,7 +54958,7 @@ void bounce_at_target_row(u32 object_addr, u32 targetPanelY) {
     if ((s32)target > (s32)current)
         return;                       /* not there yet */
 
-    call_sub_80D200C_result_object_bounceAtTargetColumn check = call_sub_80D200C_object_bounceAtTargetColumn(object_addr);
+    call_sub_80D200C_result_object_bounceAtTargetColumn check = call_sub_80D200C_object_bounceAtTargetColumn((u32)(uintptr_t)object);
     if (check.n == check.v)           /* signed "greater or equal": no bounce */
         return;
 
@@ -54972,14 +54971,14 @@ void bounce_at_target_row(u32 object_addr, u32 targetPanelY) {
     } else {
         /* Head sideways toward that column; the speed is kept in ExtraVars. */
         u32 direction = column > panelX ? 1 : -1;
-        object->XVelocity = LD32(object_addr + oBattleObject_ExtraVars) * direction;
+        object->XVelocity = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars) * direction;
         object->YVelocity = 0;
     }
 }
 
 /* object_bounceAtTargetColumn(r1 = target panel row, r5 = battle object) */
 Next object_bounceAtTargetColumn(void) {
-    bounce_at_target_row(R5, R1);
+    bounce_at_target_row(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
@@ -55012,8 +55011,7 @@ static inline call_sub_80D200C_result call_sub_80D200C(u32 r5) {
  *    from the row comparison, magnitude from ExtraVars+4) and halt the
  *    X movement.
  */
-void step_redirect_toward_target_panel(u32 step, u32 callerY, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+void step_redirect_toward_target_panel(u32 step, u32 callerY, BattleObject *obj) {
     (void)callerY;
 
     s32 panel_x = obj->PanelX;
@@ -55028,7 +55026,7 @@ void step_redirect_toward_target_panel(u32 step, u32 callerY, u32 obj_addr) {
     if ((s32)step > panel_x)
         return;
 
-    call_sub_80D200C_result aim = call_sub_80D200C(obj_addr);
+    call_sub_80D200C_result aim = call_sub_80D200C((u32)(uintptr_t)obj);
     if (aim.n == aim.v)             /* bge: battleObject_tickParam3Counter_80D200C's comparison says >= */
         return;
 
@@ -55047,13 +55045,13 @@ void step_redirect_toward_target_panel(u32 step, u32 callerY, u32 obj_addr) {
     else
         y_dir = -1;
 
-    obj->YVelocity = LD32(obj_addr + oBattleObject_ExtraVars + 4) * y_dir;
+    obj->YVelocity = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 4) * y_dir;
     obj->XVelocity = 0;
 }
 
 /* inputs: r0 r1 r5 lr; outputs: none; r1 preserved (never written here) */
 Next object_stepRedirectTowardTargetPanel(void) {
-    step_redirect_toward_target_panel(R0, R1, R5);
+    step_redirect_toward_target_panel(R0, R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -87490,7 +87488,7 @@ Next battle_spawnPanelElementEffect(void) {
 /* Store the "extra vars" word of the battle object in r5, setting its second
  * halfword slot to 10. */
 void set_object_extra_count(BattleObject *object) {
-    ST32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 4), 0xA);
+    ST32((uintptr_t)object + (oBattleObject_ExtraVars + 4), 0xA);
 }
 
 /* battle_setObjectExtraVar1To10_80D8C06(r5 = battle object) -> r5 field updated */
@@ -124119,15 +124117,14 @@ Next battleObject_setStateIfPresent_80E0DC0(void) {
 /* ── battle_clearSubordinateObjectField0C ── */
 /* Clear the DirectionAngle byte (offset 0x0C) of a battle object.
  * Returns the zero that was written, which the adapter passes back to the caller. */
-u32 clear_subordinate_field_0c(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+u32 clear_subordinate_field_0c(BattleObject *object) {
     object->DirectionAngle = 0;
     return 0;
 }
 
 /* battle_clearSubordinateObjectField0C(object) -> returns 0 in the output register */
 Next battle_clearSubordinateObjectField0C(void) {
-    R1 = clear_subordinate_field_0c(R0);
+    R1 = clear_subordinate_field_0c(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 

@@ -7053,10 +7053,10 @@ static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
     return (call_CheckKeyItem_result){ R0, R4, R5, R6, R7 };
 }
 
-void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit);
+void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, Toolkit *toolkit);
 /* generated wrapper: chatbox_runScript_803FD78 calls its typed function chatbox_run_and_queue_next directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
-    chatbox_run_and_queue_next(archive, scriptIdx, A_eToolkit);
+    chatbox_run_and_queue_next(archive, scriptIdx, G(Toolkit, A_eToolkit));
 }
 
 /* Script that asks CheckKeyItem first and stores the answer in the chatbox. */

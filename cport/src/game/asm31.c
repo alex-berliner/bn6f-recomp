@@ -1510,15 +1510,15 @@ Next battleObject_syncVisualStateFromRelatedObject_80B863A(void) {
 
 /* ── battleObject_stepSprite_80B86A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void battleObject_copyCoordsFromRelatedObject(u32 thisObj);
+void battleObject_copyCoordsFromRelatedObject(BattleObject *thisObj);
 /* generated wrapper: battleObject_copyCoordsFromRelatedObject_80B8800 calls its typed function battleObject_copyCoordsFromRelatedObject directly (C values, no guest registers) */
-static inline void call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86A4(u32 thisObj) {
+static inline void call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86A4(BattleObject *thisObj) {
     battleObject_copyCoordsFromRelatedObject(thisObj);
 }
 
-void battle_object_clamp_cur_anim(u32 self);
+void battle_object_clamp_cur_anim(BattleObject *self);
 /* generated wrapper: battleObject_clampCurAnim_80B8810 calls its typed function battle_object_clamp_cur_anim directly (C values, no guest registers) */
-static inline void call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86A4(u32 self) {
+static inline void call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86A4(BattleObject *self) {
     battle_object_clamp_cur_anim(self);
 }
 
@@ -1547,8 +1547,8 @@ enum {
  * and the sprite stepper runs to update it.
  * The object pointer itself is not changed, so nothing is returned. */
 static void battleObject_stepSprite_battleObject_stepSprite_80B86A4(BattleObject *obj, u32 obj_addr) {
-    call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86A4(obj_addr);
-    call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86A4(obj_addr);
+    call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86A4(G(BattleObject, obj_addr));
+    call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86A4(G(BattleObject, obj_addr));
 
     u32 battle_state_flags = call_battle_getStateUnk5c_800139A();
 
@@ -1570,15 +1570,15 @@ Next battleObject_stepSprite_80B86A4(void) {
 
 /* ── battleObject_stepSprite_80B86C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void battleObject_copyCoordsFromRelatedObject(u32 thisObj);
+void battleObject_copyCoordsFromRelatedObject(BattleObject *thisObj);
 /* generated wrapper: battleObject_copyCoordsFromRelatedObject_80B8800 calls its typed function battleObject_copyCoordsFromRelatedObject directly (C values, no guest registers) */
-static inline void call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86C4(u32 thisObj) {
+static inline void call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86C4(BattleObject *thisObj) {
     battleObject_copyCoordsFromRelatedObject(thisObj);
 }
 
-void battle_object_clamp_cur_anim(u32 self);
+void battle_object_clamp_cur_anim(BattleObject *self);
 /* generated wrapper: battleObject_clampCurAnim_80B8810 calls its typed function battle_object_clamp_cur_anim directly (C values, no guest registers) */
-static inline void call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86C4(u32 self) {
+static inline void call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86C4(BattleObject *self) {
     battle_object_clamp_cur_anim(self);
 }
 
@@ -1595,8 +1595,8 @@ static inline call_battleObject_stepSpriteIfAliveAndUnfrozen_80B881E_result call
  * then run the sprite step if the object is alive and not frozen.
  * Returns the (possibly updated) object pointer in r5. */
 u32 battleObject_stepSprite_battleObject_stepSprite_80B86C4(u32 obj, u32 r10) {
-    call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86C4(obj);
-    call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86C4(obj);
+    call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86C4(G(BattleObject, obj));
+    call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86C4(G(BattleObject, obj));
     return call_battleObject_stepSpriteIfAliveAndUnfrozen_80B881E(obj).r5;
 }
 
@@ -1985,18 +1985,17 @@ Next object_transitionToState4(void) {
 /* ── battleObject_copyCoordsFromRelatedObject_80B8800 ── */
 /* Snap this battle object to the position of its related object: copy the
  * X, Y and Z coordinates from RelatedObject1. */
-void battleObject_copyCoordsFromRelatedObject(u32 thisObj_addr) {
-    BattleObject *thisObj = G(BattleObject, thisObj_addr);
+void battleObject_copyCoordsFromRelatedObject(BattleObject *thisObj) {
     BattleObject *related = G(BattleObject, thisObj->RelatedObject1Ptr);
 
-    ST32(thisObj_addr + oBattleObject_X, LD32((uintptr_t)related + oBattleObject_X));
-    ST32(thisObj_addr + oBattleObject_Y, LD32((uintptr_t)related + oBattleObject_Y));
-    ST32(thisObj_addr + oBattleObject_Z, LD32((uintptr_t)related + oBattleObject_Z));
+    ST32((u32)(uintptr_t)thisObj + oBattleObject_X, LD32((uintptr_t)related + oBattleObject_X));
+    ST32((u32)(uintptr_t)thisObj + oBattleObject_Y, LD32((uintptr_t)related + oBattleObject_Y));
+    ST32((u32)(uintptr_t)thisObj + oBattleObject_Z, LD32((uintptr_t)related + oBattleObject_Z));
 }
 
 /* battleObject_copyCoordsFromRelatedObject_80B8800(r5 = this battle object) -> nothing */
 Next battleObject_copyCoordsFromRelatedObject_80B8800(void) {
-    battleObject_copyCoordsFromRelatedObject(R5);
+    battleObject_copyCoordsFromRelatedObject(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2004,8 +2003,7 @@ Next battleObject_copyCoordsFromRelatedObject_80B8800(void) {
 /* Clamp this object's current animation index to at most 3.
  * The value is read from the related object's CurAnim, and the clamped
  * result is written back into this object's own CurAnim field. */
-void battle_object_clamp_cur_anim(u32 self_addr) {
-    BattleObject *self = G(BattleObject, self_addr);
+void battle_object_clamp_cur_anim(BattleObject *self) {
     BattleObject *related = G(BattleObject, self->RelatedObject1Ptr);
     u32 anim = related->CurAnim;
 
@@ -2017,7 +2015,7 @@ void battle_object_clamp_cur_anim(u32 self_addr) {
 
 /* battleObject_clampCurAnim_80B8810(r5 = battle object) -> nothing */
 Next battleObject_clampCurAnim_80B8810(void) {
-    battle_object_clamp_cur_anim(R5);
+    battle_object_clamp_cur_anim(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2635,7 +2633,7 @@ Next battle_spawnLinkedType1Obj3(void) {
 /* Reset a battle object's state-action phase to 8 (marks the phase initialized),
  * unless the object pointer is null. */
 void reset_battle_object_phase_sub_80B8A0A(BattleObject *object) {
-    if ((u32)(uintptr_t)object != 0)
+    if (object != 0)
         object->CurStateActionPhaseAndPhaseInitialized = 8;
 }
 
@@ -55472,7 +55470,7 @@ Next object_spawnType55Linked(void) {
 /* Sets the battle object's action phase to 8 (phase not yet initialized) when the pointer is non-null.
  * Returns 8 if the phase was set, else the passed-in value unchanged. */
 u32 set_action_phase_8(BattleObject *battle_object, u32 passed_value) {
-    if ((u32)(uintptr_t)battle_object == 0)
+    if (battle_object == 0)
         return passed_value;
     battle_object->CurStateActionPhaseAndPhaseInitialized = 8;
     return 8;
@@ -55955,9 +55953,8 @@ Next battle_spawnObject56LinkedToOwner_80C44A8(void) {
 /* Start action phase 8 on a battle object, if there is one.
  * Returns 8 when the object was updated, else the incoming value unchanged
  * (the original leaves r1 alone when the object pointer is null). */
-u32 set_object_action_phase8(u32 battle_object_addr, u32 incoming_r1) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    if (battle_object_addr == 0)
+u32 set_object_action_phase8(BattleObject *battle_object, u32 incoming_r1) {
+    if ((u32)(uintptr_t)battle_object == 0)
         return incoming_r1;
     battle_object->CurStateActionPhaseAndPhaseInitialized = 8;
     return 8;
@@ -55965,7 +55962,7 @@ u32 set_object_action_phase8(u32 battle_object_addr, u32 incoming_r1) {
 
 /* battle_objectSetStateActionPhase8(r0 = battle object, r1 = passthrough) -> r1 */
 Next battle_objectSetStateActionPhase8(void) {
-    R1 = set_object_action_phase8(R0, R1);
+    R1 = set_object_action_phase8(G(BattleObject, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -56831,7 +56828,7 @@ Next object_setFlag(void) {
 /* ── battle_setObjectExtraFlagC_80C46C6 ── */
 /* Mark a battle object's 13th extra var as 1 (likely a "has acted"/reset flag). */
 void set_object_extra_flag(BattleObject *object) {
-    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars + 0xC, 1);
+    ST32((uintptr_t)object + oBattleObject_ExtraVars + 0xC, 1);
 }
 
 /* battle_setObjectExtraFlagC_80C46C6(r0 = battle object) */

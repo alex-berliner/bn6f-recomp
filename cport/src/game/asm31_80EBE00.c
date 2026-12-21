@@ -2460,9 +2460,9 @@ static inline void call_sub_80B8E58(u32 r0) {
     GUEST_CALL(battle_resetObjectPhaseCounter_80B8E58);
 }
 
-void clear_attack_var(u32 actor);
+void clear_attack_var(BattleObject *actor);
 /* generated wrapper: ai_clearAttackVar calls its typed function clear_attack_var directly (C values, no guest registers) */
-static inline void call_ai_clearAttackVar_sub_80EC5EC(u32 actor) {
+static inline void call_ai_clearAttackVar_sub_80EC5EC(BattleObject *actor) {
     clear_attack_var(actor);
 }
 
@@ -2502,14 +2502,12 @@ static inline call_ai_placeBeastStrikeEffects_result call_ai_placeBeastStrikeEff
  *   battle_obj  – the AI-controlled NetNavi/BattleObject
  *   attack_vars – the AIAttackVars record for the current attack
  * Returns the acting object, which the caller gets back. */
-static u32 beast_strike_step(u32 sound_param, u32 battle_obj, u32 attack_vars) {
-    BattleObject *actor = G(BattleObject, battle_obj);
-    AIAttackVars *vars = G(AIAttackVars, attack_vars);
-    u32 acting_obj = battle_obj;
+static u32 beast_strike_step(u32 sound_param, BattleObject *actor, AIAttackVars *vars) {
+    u32 acting_obj = (u32)(uintptr_t)actor;
 
     /* --- First frame: kick off the attack animation and clear stale pointers --- */
     if (vars->AttackElement == 0) {
-        call_object_setAnimation_sub_80EC5EC(0xE, battle_obj);
+        call_object_setAnimation_sub_80EC5EC(0xE, (u32)(uintptr_t)actor);
 
         G(BattleObject, actor->RelatedObject2Ptr)->CurAnimCopy = 0;
         actor->RelatedObject1Ptr = 0;
@@ -2521,10 +2519,10 @@ static u32 beast_strike_step(u32 sound_param, u32 battle_obj, u32 attack_vars) {
             ai_data->TempAttackObjectPtr = 0;
         }
 
-        call_ai_clearAttackVar_sub_80EC5EC(battle_obj);
+        call_ai_clearAttackVar_sub_80EC5EC(actor);
 
         u32 flag_mask = 1 << OBJECT_FLAGS_UNK_BIT_22_BIT;
-        call_object_setFlag1_sub_80EC5EC(flag_mask, battle_obj);
+        call_object_setFlag1_sub_80EC5EC(flag_mask, (u32)(uintptr_t)actor);
 
         vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
         vars->StepTimer = 0;
@@ -2554,7 +2552,7 @@ static u32 beast_strike_step(u32 sound_param, u32 battle_obj, u32 attack_vars) {
 
         call_ai_placeBeastStrikeEffects_result placed =
             call_ai_placeBeastStrikeEffects(effect_type, damage, layer,
-                                            battle_obj, attack_vars);
+                                            (u32)(uintptr_t)actor, (u32)(uintptr_t)vars);
         acting_obj = placed.actor;
 
         /* Cycle through the three sub-steps (0, 1, 2) of the multi-hit charge. */
@@ -2579,7 +2577,7 @@ static u32 beast_strike_step(u32 sound_param, u32 battle_obj, u32 attack_vars) {
 /* ai_beastStrikeStep_80EC5EC(r2 = sound param, r5 = battle obj, r7 = attack vars) -> r5 = battle obj
  * Outputs r4, r6, r8-r10 come from callees (wrappers already set them). */
 Next ai_beastStrikeStep_80EC5EC(void) {
-    R5 = beast_strike_step(R2, R5, R7);
+    R5 = beast_strike_step(R2, G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -3709,10 +3707,10 @@ static inline void call_object_setAnimation(u32 r0, u32 r5) {
     GUEST_CALL(object_setAnimation);
 }
 
-void clear_attack_var(u32 actor_addr);
+void clear_attack_var(BattleObject *actor_addr);
 /* generated wrapper: ai_clearAttackVar calls its typed function clear_attack_var directly (C values, no guest registers) */
 static inline u32 call_sub_80EB562(u32 actor_addr) {
-    clear_attack_var(actor_addr);
+    clear_attack_var(G(BattleObject, actor_addr));
     return actor_addr;
 }
 
@@ -7823,10 +7821,10 @@ static inline void call_object_setAnimation_ai_attackTelegraphStep(u32 r0, u32 r
     GUEST_CALL(object_setAnimation);
 }
 
-void clear_attack_var(u32 actor);
+void clear_attack_var(BattleObject *actor);
 /* generated wrapper: ai_clearAttackVar calls its typed function clear_attack_var directly (C values, no guest registers) */
 static inline void call_ai_clearAttackVar(u32 actor) {
-    clear_attack_var(actor);
+    clear_attack_var(G(BattleObject, actor));
 }
 
 typedef struct { u32 r1, r2; } call_object_setFlag1_result_ai_attackTelegraphStep;
@@ -134035,8 +134033,8 @@ static inline call_GetPositiveSignedRNG_result_sub_810B30C call_GetPositiveSigne
 static u32 init_battle_obj(u32 caller_arg, BattleObject *obj) {
     /* Spawn with descriptor 0x7000404, extra args (0, 0xFF). */
     call_spawn_t1_0x47_probablyGeneric_80C468C_result spawn =
-        call_spawn_t1_0x47_probablyGeneric_80C468C(caller_arg, 0, 0xFF, 0x7000404, (u32)(uintptr_t)obj);
-    ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, spawn.r0);
+        call_spawn_t1_0x47_probablyGeneric_80C468C(caller_arg, 0, 0xFF, 0x7000404, (uintptr_t)obj);
+    ST32((uintptr_t)obj + oBattleObject_ExtraVars, spawn.r0);
 
     /* Post-spawn hook. */
     call_sub_80C46C6(G(BattleObject, spawn.r0));
@@ -134044,10 +134042,10 @@ static u32 init_battle_obj(u32 caller_arg, BattleObject *obj) {
     /* Direction: bit 0 of positive RNG → (0 or 2) - 1 = −1 or +1. */
     call_GetPositiveSignedRNG_result_sub_810B30C rng = call_GetPositiveSignedRNG_sub_810B30C();
     u32 subs_operand = (rng.r0 & 1u) << 1;
-    ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8), subs_operand - 1);
+    ST32((uintptr_t)obj + (oBattleObject_ExtraVars + 8), subs_operand - 1);
 
     /* Clear the status halfword. */
-    ST16((u32)(uintptr_t)obj + 0x6C, 0);
+    ST16((uintptr_t)obj + 0x6C, 0);
 
     return subs_operand;
 }
