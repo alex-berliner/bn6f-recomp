@@ -5773,7 +5773,7 @@ static struct EnterMapExit enter_map(u32 toolkit_addr) {
 
     GameState *game_state = toolkit->GameStatePtr;
 
-    init_map_state_8000FAC((u32)(uintptr_t)game_state);
+    init_map_state_8000FAC((uintptr_t)game_state);
     call_sub_80355EC();
     call_sub_8001172(0);
 
@@ -6515,7 +6515,7 @@ static u32 scene_update(u32 gamestate, Toolkit *toolkit) {
     /* Set main jump table index to 8 (next scene) */
     ST8(toolkit->MainJumptableIndexPtr, 8);
 
-    call_reset_all_graphics((u32)(uintptr_t)toolkit);
+    call_reset_all_graphics((uintptr_t)toolkit);
     call_run_setup_step();
     call_sub_80027C4_sub_80053E4();
     call_zero_fill_80024A2();
@@ -6528,7 +6528,7 @@ static u32 scene_update(u32 gamestate, Toolkit *toolkit) {
     call_set_render_info(LCD_CTRL_32BIT);
 
     /* r5 ends as the game state pointer from the toolkit */
-    return (u32)(uintptr_t)toolkit->GameStatePtr;
+    return (uintptr_t)toolkit->GameStatePtr;
 }
 
 /* scene_nextOrUpdate_80053E4(r5 = gamestate, r10 = toolkit) -> r5 */

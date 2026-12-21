@@ -3950,7 +3950,7 @@ void tick_crows(void) {
         if (LD8(crow) == 0)
             continue;
 
-        OWPlayerObject *player = G(OWPlayerObject, (u32)(uintptr_t)eToolkit.GameStatePtr->OverworldPlayerObjectPtr);
+        OWPlayerObject *player = G(OWPlayerObject, eToolkit.GameStatePtr->OverworldPlayerObjectPtr);
         u32 dx = LD32(crow + 0xC) - player->Y;
         u32 dy = LD32(crow + 8) - player->X;
         u32 distance = call_calc_hypotFixed12_t3_tickCrows(dx, dy).r0;
@@ -4913,9 +4913,9 @@ static EntryFlagPair groundman_entry_flag_pair(u32 add_value) {
 
     EntryFlagPair pair;
     /* ROM table of first event flag ids per minigame map */
-    pair.first = (u32)dword_8143B7C[table_offset / sizeof(*dword_8143B7C)] + add_value;
+    pair.first = dword_8143B7C[table_offset / sizeof(*dword_8143B7C)] + add_value;
     /* ROM table of second event flag ids per minigame map */
-    pair.second = (u32)dword_8143B84[table_offset / sizeof(*dword_8143B84)] + add_value;
+    pair.second = dword_8143B84[table_offset / sizeof(*dword_8143B84)] + add_value;
     return pair;
 }
 
@@ -5453,7 +5453,7 @@ u32 groundman_minigame_pos_to_grid_index(u32 pos_x, u32 pos_y) {
     col += GRID_CELL_CENTER;
     row += GRID_CELL_CENTER;
 
-    return (u32)col + (u32)row * GRID_ROW_STRIDE;
+    return col + row * GRID_ROW_STRIDE;
 }
 
 /* groundmanMinigamePosToGridIndex(r0 = pos x, r1 = pos y) -> r0 */
@@ -5664,9 +5664,9 @@ static PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance) {
     u32 row = packed >> 8;
 
     PackedStep step;
-    step.dx_scaled = (u32)dx * distance;
+    step.dx_scaled = dx * distance;
     column = column + step.dx_scaled;
-    row = row + (u32)dy * distance;
+    row = row + dy * distance;
     step.packed = column | (row << 8);
     return step;
 }
@@ -6152,10 +6152,10 @@ static LevelLookup lookup_level_threshold(void) {
 
     /* Entries 0..3 are tested. If none is above the gauge, the index stops at 4. */
     /* Fill threshold table */
-    while (fillIndex < FILL_LEVEL_MAX_INDEX && gaugeValue >= (s32)byte_8144040[fillIndex])
+    while (fillIndex < FILL_LEVEL_MAX_INDEX && gaugeValue >= byte_8144040[fillIndex])
         fillIndex++;
 
-    found.level = (u32)gaugeValue;
+    found.level = gaugeValue;
     found.index = fillIndex;
     /* Fill threshold table */
     found.threshold = byte_8144040[fillIndex];

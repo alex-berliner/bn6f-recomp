@@ -1238,7 +1238,7 @@ static NPCMoveCommandResult move_npc_in_direction(OverworldNPCObject *npc, const
     npc->CurAction = MOVEMENT_FLAG_DEFAULT_MOVING;
     npc->MovementFlag_0a_Unk_0b = 0;
 
-    call_npc_disableScript0x19_809f51e_NPCCommand_move_in_direction((u32)(uintptr_t)npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_move_in_direction((uintptr_t)npc);
 
     return (NPCMoveCommandResult){
         .distance = distance,
@@ -1317,7 +1317,7 @@ static NPCSpriteSetResult npc_set_sprite(OverworldNPCObject *npc, u32 script) {
     out.matched_id = apply_sprite_variation(npc, sprite_id);
 
     npc->NPCSpriteCategory = 0x18;
-    npc->UnkFlags_60 = npc->UnkFlags_60 & ~(u32)OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
+    npc->UnkFlags_60 = npc->UnkFlags_60 & ~OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
 
     out.next_script = script + 2;
     return out;
@@ -1471,7 +1471,7 @@ static u32 give_detatched_shadow(OverworldNPCObject *npc, u32 command_counter) {
     npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x100
                       | OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
 
-    call_sprite_hasShadow((u32)(uintptr_t)npc);   /* sprite_hasShadow(npc); its results are discarded */
+    call_sprite_hasShadow((uintptr_t)npc);   /* sprite_hasShadow(npc); its results are discarded */
 
     return command_counter + 1;
 }
@@ -2462,7 +2462,7 @@ static u32 npc_command_wait_mystery_data_taken(OverworldNPCObject *npc, u32 scri
     mystery_data_id = call_ReadNPCScriptHalfword_NPCCommand_wait_mystery_data_taken(script_pos + 1);
     npc->MysteryDataId = mystery_data_id;
 
-    call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken((u32)(uintptr_t)npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken((uintptr_t)npc);
 
     return script_pos + WAIT_MYSTERY_DATA_TAKEN_COMMAND_BYTES;
 }

@@ -227,7 +227,7 @@ void launch_bbs(u32 bbs, u32 toolkit_addr) {
     call_reqBBS_813E07C(bbs);
 
     GameState *gameState = toolkit->GameStatePtr;
-    ST16((u32)(uintptr_t)gameState + oGameState_LastMapGroup, LD16((u32)(uintptr_t)gameState + oGameState_MapGroup));
+    ST16((uintptr_t)gameState + oGameState_LastMapGroup, LD16((uintptr_t)gameState + oGameState_MapGroup));
 
     call_updatePlayerGameState_800107A_subsystem_launchBBS();
     call_SetScreenFade_subsystem_launchBBS(0xC, 0x10);
@@ -3596,8 +3596,8 @@ static void encrypt_flagged_bytes(void) {
             continue;
 
         u32 buffer = eToolkit.Unk2004e24_Ptr;
-        u8 plain = (u8)byte_2001600[i];
-        ST8(buffer + i, (u8)(plain ^ ENCRYPT_KEY));
+        u8 plain = byte_2001600[i];
+        ST8(buffer + i, plain ^ ENCRYPT_KEY);
     }
 }
 

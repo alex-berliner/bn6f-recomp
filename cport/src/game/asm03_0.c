@@ -6270,8 +6270,8 @@ static u32 spawn_mirror_facing_helper(u32 slot, u32 owner) {
     ST8(record + 0xC, 5);
 
     /* Facing is 1 for the normal orientation and 0 when the owner's flag at +0x16 is set. */
-    u32 facing = 1u - (u32)LD8(owner + 0x16);
-    ST8(record + 4, (u8)facing);
+    u32 facing = 1u - LD8(owner + 0x16);
+    ST8(record + 4, facing);
     if (facing == 0)
         ST8(record + 7, 1);
 

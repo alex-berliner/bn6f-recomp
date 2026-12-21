@@ -190,8 +190,7 @@ Next battle_tutorialCheckEmotionMsg(void) {
 /* Tutorial hint check for the first battle tutorial custMenu. Returns the hint
  * message id (4) when the battle phase byte is 1, the object's wobble/effect timer
  * byte is zero, and the object's index byte is not 0x54; otherwise 0. */
-static u32 tutorial_hint_message_id(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 tutorial_hint_message_id(BattleObject *battle_object) {
     BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
 
     if (battle_state->BattlePhase != 1)
@@ -205,7 +204,7 @@ static u32 tutorial_hint_message_id(u32 battle_object_addr) {
 
 /* t1_checkCustomChipMsg(r5 = battle object) -> r0 */
 Next t1_checkCustomChipMsg(void) {
-    R0 = tutorial_hint_message_id(R5);
+    R0 = tutorial_hint_message_id(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1896,8 +1895,7 @@ static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_tickBeast
 /* Beast-out counter: ticked every frame of battle. It counts up while the
  * player's emotion stays at a beast-out trigger (5 or 0x11), capped at 3,
  * and resets to 0 in any other case. */
-static void tick_beast_out_counter(u32 unit, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void tick_beast_out_counter(u32 unit, Toolkit *toolkit) {
     u32 mode = call_GetBattleMode_tickBeastOutCounter_802A49C();
 
     /* Modes 2, 3, 4, 5 and 8 never allow beast-out; neither does a unit with
@@ -1929,7 +1927,7 @@ static void tick_beast_out_counter(u32 unit, u32 toolkit_addr) {
 
 /* tickBeastOutCounter_802A49C: r5 = unit, r10 = toolkit. Writes no registers. */
 Next tickBeastOutCounter_802A49C(void) {
-    tick_beast_out_counter(R5, R10);
+    tick_beast_out_counter(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -1957,14 +1955,14 @@ void tally_chips_by_class(void) {
 
     while (LD16(slotCursor) != 0xFFFF) {
         /* Low 9 bits of the slot entry are the chip id. */
-        u32 chipId = (u32)LD16(slotCursor) & 0x1FF;
+        u32 chipId = LD16(slotCursor) & 0x1FF;
         u32 chipData = call_getChip8021DA8_folder_tallyChipsByClass_802A4FC(chipId).r0;
 
         /* ChipData +7 holds the chip's class. */
         u32 chipClass = LD8(chipData + 7);
         if (chipClass <= 2) {
             u32 tallyAddr = classTallies + chipClass;
-            ST8(tallyAddr, (u8)(LD8(tallyAddr) + 1));
+            ST8(tallyAddr, LD8(tallyAddr) + 1);
         }
 
         slotCursor += 2;
@@ -10239,7 +10237,7 @@ Next GetBattlePanelColumnPattern(void) {
 /* Read the battle-panel column pattern byte from a battle settings block.
  * Returns the byte zero-extended to 32 bits, as ldrb r0 does. */
 u32 get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings(u32 battle_settings) {
-    return (u32)LD8(battle_settings + oBattleSettings_ColumnPattern);
+    return LD8(battle_settings + oBattleSettings_ColumnPattern);
 }
 
 /* GetBattlePanelColumnPatternFromBattleSettings(r0 = battle settings) -> r0 */
@@ -10976,8 +10974,8 @@ static void invoke_pick_handler(u32 handler, u32 state, u32 state_ptr, u32 ai_pt
  * The state byte is used as a byte offset into the handler table, not as an index. */
 static void dispatch_pick_state_step(BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
-    u32 state_ptr = (u32)(uintptr_t)ai_data + 0xF0;   /* the original subtracts 0xF, then adds 0xFF */
-    u32 ai_ptr = (u32)(uintptr_t)ai_data + 0xA0;
+    u32 state_ptr = (uintptr_t)ai_data + 0xF0;   /* the original subtracts 0xF, then adds 0xFF */
+    u32 ai_ptr = (uintptr_t)ai_data + 0xA0;
     u32 state = LD8(state_ptr);
     u32 handler = LD32(A_off_802D4E4 + state);
     invoke_pick_handler(handler, state, state_ptr, ai_ptr);

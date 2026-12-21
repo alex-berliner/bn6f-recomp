@@ -227,7 +227,7 @@ static inline call_battle_setWindowStateIfInUse_811BC00_result_submenu_loadSelec
  * each table slot is 4 bytes, and the entry's first halfword is the window id. */
 static void load_selected_entry(void) {
     u32 state = call_submenu_getStatePtr_submenu_loadSelectedEntry();
-    u32 slot = (u32)LD16(state + 0x20) + (u32)LD16(state + 0x24);
+    u32 slot = LD16(state + 0x20) + LD16(state + 0x24);
     u16 window_id = LD16(A_word_2023FA0 + slot * 4);
     call_battle_setWindowStateIfInUse_811BC00_submenu_loadSelectedEntry(window_id, 0, 9, slot);
 }

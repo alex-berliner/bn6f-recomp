@@ -1671,7 +1671,7 @@ static GamestateWriteResult write_gamestate_byte(u32 script_ptr) {
 
     /* Second script byte: value to write. */
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_gamestate_byte value_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_gamestate_byte(SCRIPT_ARG_VALUE, offset_read.script_ptr);
-    game_state[offset_read.value] = (u8)value_read.value;
+    game_state[offset_read.value] = value_read.value;
 
     GamestateWriteResult result;
     result.value = value_read.value;
@@ -1705,7 +1705,7 @@ static u32 write_eStruct2001c04_byte(u32 script_pos, Toolkit *toolkit) {
     S2001c04 *base = toolkit->S2001c04_Ptr;
 
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte offset_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(1, script_pos);
-    u32 target = (u32)(uintptr_t)base + offset_read.result;
+    u32 target = (uintptr_t)base + offset_read.result;
 
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte value_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(2, offset_read.base);
     ST8(target, value_read.result);
@@ -2368,7 +2368,7 @@ void play_map_music(u32 pass_through_r2, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S2001c04 *script_block = toolkit->S2001c04_Ptr;
     u8 map_song = script_block->MapMusic;
-    call_PlayMusic_PlayMapMusic((u32)map_song, pass_through_r2);
+    call_PlayMusic_PlayMapMusic(map_song, pass_through_r2);
 }
 
 /* PlayMapMusic: () -> (); r10 = toolkit pointer, r2 passed through to PlayMusic */

@@ -21,8 +21,7 @@ static inline call_ZeroFillByByte_result_toolkit_resetToolState_813B768 call_Zer
 
 /* Clear the toolkit's 16-bit counter and zero-fill its 16-byte buffer.
  * `toolkit` is the toolkit structure pointer (r10 on entry). */
-static void toolkit_reset_tool_state(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void toolkit_reset_tool_state(Toolkit *toolkit) {
     u32 counter_ptr = toolkit->Unk2004334_Ptr;
     ST16(counter_ptr, 0);
 
@@ -32,7 +31,7 @@ static void toolkit_reset_tool_state(u32 toolkit_addr) {
 
 /* toolkit_resetToolState_813B768: r10 = toolkit pointer, returns to lr. */
 Next toolkit_resetToolState_813B768(void) {
-    toolkit_reset_tool_state(R10);
+    toolkit_reset_tool_state(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -356,7 +355,7 @@ static inline call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern call_ai_
 static void stamp_area_pattern(u32 area_id, u32 pattern_id, u32 center_x, u32 center_y) {
     enum { GRID_SIZE_ai_stampAreaPattern = 7, RADIUS = 3 };
 
-    u8 marker = (u8)(area_id + 1);
+    u8 marker = area_id + 1;
     u32 pattern = call_ai_dispatchFromGlobalByte_ai_stampAreaPattern(pattern_id).r0;
     u32 grid = eToolkit.Unk200414c_Ptr;
 
@@ -1217,8 +1216,8 @@ static void update_target_panels_all_rows(void) {
 
         /* Collect targets to the left, right, above and below the panel. */
         for (u32 i = 0; i < 4; ++i) {
-            u32 x = (u32)LD8(entry + 3) + offsets[i][0];
-            u32 y = (u32)LD8(entry + 4) + offsets[i][1];
+            u32 x = LD8(entry + 3) + offsets[i][0];
+            u32 y = LD8(entry + 4) + offsets[i][1];
             u32 region = LD8(entry + 5);
 
             targets = call_battleObject_collectTargetsInRegion_813BD90(
@@ -7698,7 +7697,7 @@ static PickResult pick_bre5_tag_block(u32 flag, u32 r2_in) {
     u32 tableOffset = mode.r7;
 
     /* Use the callee's r0 when its Z flag is set, otherwise 1. Store it as a byte. */
-    u8 selector = mode.z ? (u8)mode.r0 : (u8)1;
+    u8 selector = mode.z ? mode.r0 : 1;
     ST8(A_eStruct200F360, selector);
 
     /* Slot A is current when the selector is nonzero, slot B otherwise. */

@@ -28,9 +28,9 @@ static void call_object_handler_ho_80A4984(u32 handler, u32 ptr_offset, u32 data
 
 /* Look up the object's handler from its state byte and run it on the object. */
 static void dispatch_map_object(OverworldMapObject *map_object) {
-    u32 object_id = LD8((u32)(uintptr_t)map_object + oOverworldMapObject_ObjectID);
+    u32 object_id = LD8((uintptr_t)map_object + oOverworldMapObject_ObjectID);
     u32 object_data = A_OverworldMapObjects + object_id * oMapObjectData_Size;
-    u32 ptr_offset = LD8((u32)(uintptr_t)map_object + oOverworldMapObject_ObjectPtr);
+    u32 ptr_offset = LD8((uintptr_t)map_object + oOverworldMapObject_ObjectPtr);
     u32 handler = jt_80A49A0[ptr_offset / sizeof(*jt_80A49A0)];
     call_object_handler_ho_80A4984(handler, ptr_offset, oMapObjectData_Size, object_data);
 }
@@ -10189,12 +10189,12 @@ enum {
 /* Apply the frame's requested action mode before updating the sprite. */
 static void apply_frame_attr_mode8(BattleObject *obj) {
     u32 frameParams = call_sprite_getFrameParameters_sprite_applyFrameAttrMode8(
-        (u32)(uintptr_t)obj).frameParams;
+        (uintptr_t)obj).frameParams;
 
     if (frameParams & FRAME_ATTR_APPLY_MODE8)
         obj->CurState_CurAction = FRAME_ATTR_MODE;
 
-    call_sprite_update_sprite_applyFrameAttrMode8((u32)(uintptr_t)obj);
+    call_sprite_update_sprite_applyFrameAttrMode8((uintptr_t)obj);
 }
 
 /* sprite_applyFrameAttrMode8: r5 = object -> r2 (from sprite_update) */
@@ -11363,8 +11363,8 @@ static void change_sprite_animation(u32 animation, BattleObject *object) {
         return;
 
     object->Param4 = animation;
-    call_sprite_setAnimation_sprite_changeAnimation(animation, (u32)(uintptr_t)object);
-    call_sprite_loadAnimationData_sprite_changeAnimation((u32)(uintptr_t)object);
+    call_sprite_setAnimation_sprite_changeAnimation(animation, (uintptr_t)object);
+    call_sprite_loadAnimationData_sprite_changeAnimation((uintptr_t)object);
 }
 
 /* sprite_changeAnimation(r0 = animation, r5 = object); r5 is left unchanged */
@@ -18274,8 +18274,8 @@ static ChipBonus pick_random_chip_bonus(u32 bonusKind, s32 matchesToSkip) {
     /* Random pick among the nonzero slots: roll % slotCount, where the
      * remainder comes from the BIOS divide (truncating, sign of the numerator). */
     u32 roll = call_GetPositiveSignedRNG_getRandomChipBonusOfKindFromTable().r0;
-    s32 quotient = (s32)bios_div_quotient(roll, slotCount);
-    s32 remainder = (s32)roll - quotient * (s32)slotCount;
+    s32 quotient = bios_div_quotient(roll, slotCount);
+    s32 remainder = roll - quotient * (s32)slotCount;
 
     u32 slot = slots[remainder];
     u32 bonus = LD8(chipPtr + slot);
@@ -18337,8 +18337,8 @@ static void tally_owned_chips_by_attr(u32 tally) {
             continue;
 
         /* Each attribute counter is a u16 at tally + attr * 2. */
-        u32 counter = tally + (u32)attr * 2;
-        ST16(counter, (u16)(LD16(counter) + 1));
+        u32 counter = tally + attr * 2;
+        ST16(counter, LD16(counter) + 1);
     }
 }
 

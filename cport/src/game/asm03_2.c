@@ -2950,8 +2950,8 @@ static ShopFrameEnd shop_buy_menu_update_frame(u32 menu, Toolkit *toolkit) {
 
     /* Move the background one step on both axes */
     RenderInfo *render_info = toolkit->RenderInfoPtr;
-    render_info->BGScrollXOffset = (u32)render_info->BGScrollXOffset - 1;
-    render_info->BGScrollY = (u32)render_info->BGScrollY - 1;
+    render_info->BGScrollXOffset = render_info->BGScrollXOffset - 1;
+    render_info->BGScrollY = render_info->BGScrollY - 1;
 
     /* No cursor or arrows in these menu states */
     u32 state = LD8(menu + SHOPMENU_STATE);
@@ -7321,8 +7321,8 @@ void init_scene_chip_trader(u32 trader_arg, u32 toolkit_addr) {
 
     /* the halfword covers both the map group and the map number that follows it */
     GameState *game_state = toolkit->GameStatePtr;
-    u16 current_map = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
-    ST16((u32)(uintptr_t)game_state + oGameState_LastMapGroup, current_map);
+    u16 current_map = LD16((uintptr_t)game_state + oGameState_MapGroup);
+    ST16((uintptr_t)game_state + oGameState_LastMapGroup, current_map);
 
     /* leaves r2, r6 and r7 as this function's outputs */
     call_battle_resetEStructRecords_8046664_submenu_initSceneChipTrader();
@@ -9052,7 +9052,7 @@ static void stage_one_copy(u32 menu, u32 entry) {
 
     u32 total = LD16(menu + MENU_STAGED_TOTAL) + 1;
     ST16(menu + MENU_STAGED_TOTAL, total);
-    if ((s32)total > VISIBLE_ROWS)
+    if (total > VISIBLE_ROWS)
         ST16(menu + MENU_STAGED_OVERFLOW, total - VISIBLE_ROWS);
 
     count--;
@@ -9082,7 +9082,7 @@ static void stage_one_copy(u32 menu, u32 entry) {
     }
 
     /* staging list reached capacity: advance the submenu */
-    s32 limit = (s32)LD32(A_eS200AC80 + (A_dword_200ACB0 - 0x200AC80));
+    s32 limit = LD32(A_eS200AC80 + (A_dword_200ACB0 - 0x200AC80));
     if (limit <= (s32)LD16(menu + MENU_STAGED_TOTAL)) {
         call_chipTrader_runTextScript_804AF10(limit == 3 ? 2 : 8);
         ST8(menu + MENU_STATE_submenu_stageEntry, 0xC);
@@ -11548,8 +11548,7 @@ static void init_chatbox_window(u32 request) { /* register form: calls through a
  *   state:       the screen's state block (+0xD palette number, +0x10 next step)
  *   chatbox_arg: passed on to the chatbox window request
  *   toolkit:     the game's toolkit pointer table */
-static void setup_full_screen_battle_background(u32 state, u32 chatbox_arg, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void setup_full_screen_battle_background(u32 state, u32 chatbox_arg, Toolkit *toolkit) {
     call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(A_byte_86A34C0, 0x600CFE0, 0x20);
 
     /* one 32-byte palette per background variant */
@@ -11571,7 +11570,7 @@ static void setup_full_screen_battle_background(u32 state, u32 chatbox_arg, u32 
 /* t3_setupFullScreenBattleBackground(r5 = state, r7 = chatbox argument, r10 = toolkit).
  * The output registers and flags are those left by t3_showFullScreenBackground. */
 Next t3_setupFullScreenBattleBackground(void) {
-    setup_full_screen_battle_background(R5, R7, R10);
+    setup_full_screen_battle_background(R5, R7, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -11617,8 +11616,7 @@ static MarkerProjResult update_marker_projection(u32 address, u32 object) { /* r
 
 /* Turn on the full-screen background layer and draw its 30x20 tilemap, then update the marker
  * projection. If that reports a non-zero result, advance the object to state 8. */
-static FullScreenBgResult show_full_screen_background(u32 toolkit_addr, u32 object) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static FullScreenBgResult show_full_screen_background(Toolkit *toolkit, u32 object) {
     RenderInfo *render_info = toolkit->RenderInfoPtr;
     render_info->LCDControl = render_info->LCDControl | DISPCNT_SHOW_BG3_AND_WIN0;
 
@@ -11636,7 +11634,7 @@ static FullScreenBgResult show_full_screen_background(u32 toolkit_addr, u32 obje
 /* t3_showFullScreenBackground(r5 = object, r10 = toolkit) -> r0, flags */
 Next t3_showFullScreenBackground(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    FullScreenBgResult result = show_full_screen_background(R10, R5);
+    FullScreenBgResult result = show_full_screen_background(G(Toolkit, R10), R5);
     R0 = result.r0;
     R4 = saved_r4;
     R6 = saved_r6;
@@ -11819,8 +11817,7 @@ Next beastSp_stopGfxAnimAndSetState_804CC58(void) {
 /* Writes 0x0C and 0x10 into bytes 2 and 3 of the struct pointed to by the
  * toolkit's Unk2009740 pointer (some two-byte state/counters). Nothing else
  * happens; r5 is passed through because callers expect it preserved. */
-static u32 set_unk2009740_state_bytes(u32 saved_r5, u32 toolkit_reg_addr) {
-    Toolkit *toolkit_reg = G(Toolkit, toolkit_reg_addr);
+static u32 set_unk2009740_state_bytes(u32 saved_r5, Toolkit *toolkit_reg) {
     u32 ptr = toolkit_reg->Unk2009740_Ptr;
     ST8(ptr + 2, 0x0C);
     ST8(ptr + 3, 0x10);
@@ -11829,7 +11826,7 @@ static u32 set_unk2009740_state_bytes(u32 saved_r5, u32 toolkit_reg_addr) {
 
 /* toolkit_setUnk2009740StateBytes_804CC6E(r10 = toolkit register, lr = return) -> r5 unchanged */
 Next toolkit_setUnk2009740StateBytes_804CC6E(void) {
-    R5 = set_unk2009740_state_bytes(R5, R10);
+    R5 = set_unk2009740_state_bytes(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -11943,8 +11940,7 @@ static inline call_CopyBackgroundTiles_result_t4_loadScreenBackgroundTiles call_
 /* Enable the 0x800 bit in the render-info control word, clear the two
  * scroll registers at +0x18 and +0x1A, then fill the 30x20 tile block of
  * background layer 3 from beastSpBackgroundTilemap_86A39D0. Returns saved_r5 unchanged. */
-static u32 load_screen_background_tiles(u32 toolkit_addr, u32 saved_r5) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 load_screen_background_tiles(Toolkit *toolkit, u32 saved_r5) {
     RenderInfo *render_info = toolkit->RenderInfoPtr;
     u16 control = render_info->LCDControl;
 
@@ -11961,7 +11957,7 @@ static u32 load_screen_background_tiles(u32 toolkit_addr, u32 saved_r5) {
 Next t4_loadScreenBackgroundTiles(void) {
     /* register form: the CopyBackgroundTiles wrapper overwrites r4 with its j_size argument, so keep the caller's r4 and restore it afterwards */
     u32 caller_r4 = R4;
-    R5 = load_screen_background_tiles(R10, R5);
+    R5 = load_screen_background_tiles(G(Toolkit, R10), R5);
     R4 = caller_r4;
     RETURN_TO_CALLER();
 }

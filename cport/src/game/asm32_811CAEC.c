@@ -2799,7 +2799,7 @@ static inline void call_QueueWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
 /* Keeps the top bits of a partial gauge row: 32 - 4*filled low bits are shifted
  * out, so a mask of ones is shifted right by that amount (0 once it reaches 32). */
 static u32 gauge_partial_mask(s32 filled_pixels) {
-    u32 shift = (0x20u - ((u32)filled_pixels << 2)) & 0xFF;
+    u32 shift = (0x20u - (filled_pixels << 2)) & 0xFF;
     if (shift >= 32)
         return 0;
     return 0xFFFFFFFFu >> shift;
@@ -2821,7 +2821,7 @@ static u32 build_gauge_tiles(u32 saved_r5) {
     call_ZeroFillByWord_sprite_buildGaugeTiles(buffer, GAUGE_TILE_BYTES);
 
     /* Pixels still to fill: once this drops below 8 the last row is partial. */
-    s32 remaining = (s32)call_sub_8144010().r0;
+    s32 remaining = call_sub_8144010().r0;
 
     for (u32 row = 0; row < GAUGE_ROWS; row++) {
         u32 pattern = byte_811E7A0[row];
@@ -4898,10 +4898,9 @@ typedef struct {
 } MapNameDisplayRegs;
 
 /* toolkit is r10 on entry. Returns r4-r7 exactly as they were passed in. */
-static MapNameDisplayRegs update_map_name_display(u32 toolkit_addr,
+static MapNameDisplayRegs update_map_name_display(Toolkit *toolkit,
                                                   u32 entry_r4, u32 entry_r5,
                                                   u32 entry_r6, u32 entry_r7) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     MapNameDisplayRegs kept = { entry_r4, entry_r5, entry_r6, entry_r7 };
 
     /* Store the current Zenny value in the toolkit's display slot (+8). */
@@ -4922,7 +4921,7 @@ static MapNameDisplayRegs update_map_name_display(u32 toolkit_addr,
 
 /* Thin adapter: the callee clobbers r4-r7, so restore them from the typed result. */
 Next updateMapNameDisplay_811F014(void) {
-    MapNameDisplayRegs kept = update_map_name_display(R10, R4, R5, R6, R7);
+    MapNameDisplayRegs kept = update_map_name_display(G(Toolkit, R10), R4, R5, R6, R7);
     R4 = kept.r4;
     R5 = kept.r5;
     R6 = kept.r6;
@@ -8878,14 +8877,14 @@ static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
  * Walks the folder pages from the last one down to the first, and for each
  * 16-bit entry (9-bit chip id plus count bits) takes the chip out of the pack. */
 void remove_folder_chips_from_pack(void) {
-    u32 page = LD8((u32)(uintptr_t)eToolkit.S2001c04_Ptr + 5);
+    u32 page = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 5);
 
     do {
         u32 row = eToolkit.S_Chip_2002178_Ptr
                 + (page - 1) * FOLDER_SLOT_BYTES;
         u32 offset;
 
-        for (offset = 0; (s32)offset < FOLDER_SLOT_BYTES; offset += 2) {
+        for (offset = 0; offset < FOLDER_SLOT_BYTES; offset += 2) {
             call_split9BitsFromBitfield_8021AE0_result_removeFolderChipsFromPack split =
                 call_split9BitsFromBitfield_8021AE0_removeFolderChipsFromPack(LD16(row + offset));
             call_TakeChips(split.r0, split.r1, 1);

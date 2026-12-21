@@ -8139,7 +8139,7 @@ static void setup_sprite_from_object(u32 sprite, u32 object) {
     /* The state only changes while the chatbox mask flag (0x80) is clear. */
     if (call_chatbox_mask_eFlags2009F38_sub_811BA88(0x80).z) {
         u32 kind = LD8(object + 0xC);
-        u32 total = (u32)LD16(object + 0x20) + (u32)LD16(object + 0x24);
+        u32 total = LD16(object + 0x20) + LD16(object + 0x24);
         u32 limit = LD16(object + 0x1E);
 
         /* Active unless the kind is 0xC, the total is zero, or the total equals the limit. */
@@ -8356,11 +8356,11 @@ static inline call_sprite_setPalette_result call_sprite_setPalette_sprite_setPal
  * applies its palette (stored one-based) to the sprite. */
 static void set_palette_from_battle_object(u32 entity) {
     /* Battle object index is at +0x0E, offset by 0x90 into the object table. */
-    u32 objectIndex = (u32)LD16(entity + 0xE) - 0x90;
+    u32 objectIndex = LD16(entity + 0xE) - 0x90;
     u32 battleObject = call_battleObject_getByIndex_813B780_sprite_setPaletteFromBattleObject(objectIndex).r0;
 
     /* Palette byte at +3 of the battle object is one-based. */
-    u32 paletteIndex = (u32)LD8(battleObject + 3) - 1;
+    u32 paletteIndex = LD8(battleObject + 3) - 1;
     call_sprite_setPalette_sprite_setPaletteFromBattleObject(paletteIndex, entity);
 }
 

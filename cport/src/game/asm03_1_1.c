@@ -44,8 +44,7 @@ static void run_call_803D1AC(u32 r2) { /* register form: calls call_803D1AC, whi
 
 /* With every masked title screen icon bit set, clear 0x10 bytes at byte_2011E40 and move the
  * main jumptable to state 0xC. Otherwise set the LCD control to 0x40 and run call_803D1AC. */
-static void check_title_screen_icons(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void check_title_screen_icons(Toolkit *toolkit) {
     u32 icons = call_GetTitleScreenIconCount().r1;
 
     if ((icons & TITLE_ICON_ALL_MASK) == TITLE_ICON_ALL_MASK) {
@@ -59,7 +58,7 @@ static void check_title_screen_icons(u32 toolkit_addr) {
 
 /* title_checkIconsAndAdvanceState_8038A9C(r10 = toolkit); r2 and r4-r7 are left as the callees set them */
 Next title_checkIconsAndAdvanceState_8038A9C(void) {
-    check_title_screen_icons(R10);
+    check_title_screen_icons(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -1001,10 +1000,10 @@ static BattleObject *shop_buy_menu_confirm(u32 menu_arg, BattleObject *obj) {
     if (count < limit) {
         call_PlaySoundEffect_shopBuyMenu_confirm_803ABB4(SOUND_MENU_SELECT, menu_arg);
         obj->PanelY = 0;
-        u32 obj_addr = call_sub_803BF70_shopBuyMenu_confirm_803ABB4(SHOP_CONFIRM_SCRIPT_ROW, SHOP_CONFIRM_SCRIPT_COL, (u32)(uintptr_t)obj).battle_object;
+        u32 obj_addr = call_sub_803BF70_shopBuyMenu_confirm_803ABB4(SHOP_CONFIRM_SCRIPT_ROW, SHOP_CONFIRM_SCRIPT_COL, (uintptr_t)obj).battle_object;
         call_sub_803A85C(obj_addr);
     } else {
-        call_markBattleObjCurDone_803ABDC(menu_arg, (u32)(uintptr_t)obj);
+        call_markBattleObjCurDone_803ABDC(menu_arg, (uintptr_t)obj);
     }
     return obj;
 }
@@ -5234,8 +5233,8 @@ typedef struct {
 static FlagOperands carry_clear_operands(bool overflow) {
     FlagOperands operands;
 
-    operands.a = (u32)overflow * 0x7FFFFFFF;
-    operands.b = (u32)overflow;
+    operands.a = overflow * 0x7FFFFFFF;
+    operands.b = overflow;
     return operands;
 }
 
@@ -7634,7 +7633,7 @@ static ChecksumResult s2001c04_checksum_ewram(Toolkit *toolkit_base, u32 r4_in) 
     u32 sum = 0;
 
     /* Clear the running value before summing. */
-    ST32((u32)(uintptr_t)toolkit + 0x68, 0);
+    ST32((uintptr_t)toolkit + 0x68, 0);
 
     /* Sum every byte from the last index down to 0, inclusive. */
     for (u32 offset = 0x670F; ; offset--) {
@@ -7644,7 +7643,7 @@ static ChecksumResult s2001c04_checksum_ewram(Toolkit *toolkit_base, u32 r4_in) 
     }
 
     sum += 0x18;
-    ST32((u32)(uintptr_t)toolkit + 0x68, sum);
+    ST32((uintptr_t)toolkit + 0x68, sum);
 
     result.r0 = sum;
     result.r4 = r4_in;

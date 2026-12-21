@@ -3079,7 +3079,7 @@ static BattleIntroResult init_battle_intro(u32 battle_state, u32 r2, u32 r3, u32
         u32 settings = G(BattleState, battle_state)->BattleSettings;
         event_count = LD8(settings + 5);
     } else {
-        event_count = (u32)G(BattleState, battle_state)->State4EventCount + 1;
+        event_count = G(BattleState, battle_state)->State4EventCount + 1;
     }
     G(BattleState, battle_state)->State4EventCount = event_count;
 
@@ -3142,7 +3142,7 @@ static BattleIntroResult update_battle_intro(BattleState *battle_state, u32 r1, 
 static BattleIntroResult start_battle_intro(BattleState *battle_state, u32 r1, u32 r2, u32 r3, u32 r4,
                                             bool overflow) {
     if (battle_state->SubPhaseInitFlag == 0)
-        return init_battle_intro((u32)(uintptr_t)battle_state, r2, r3, r4);
+        return init_battle_intro((uintptr_t)battle_state, r2, r3, r4);
     return update_battle_intro(battle_state, r1, overflow);
 }
 
@@ -4690,7 +4690,7 @@ typedef struct {
 static PauseBattleResult pause_battle(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     game_state->BattlePaused = 1;
-    PauseBattleResult result = { 1, (u32)(uintptr_t)game_state };
+    PauseBattleResult result = { 1, (uintptr_t)game_state };
     return result;
 }
 
@@ -5046,12 +5046,12 @@ u32 remove_actor_from_battle(u32 battle_object_addr, u32 toolkit_addr) {
     u32 alliance = battle_object->Alliance;
 
     /* One fewer living actor in this alliance (byte counter, wraps like the original) */
-    u32 count_addr = (u32)(uintptr_t)battle_state + alliance + oBattleState_AliveAllianceCount;
+    u32 count_addr = (uintptr_t)battle_state + alliance + oBattleState_AliveAllianceCount;
     u8 alive_count = LD8(count_addr);
     ST8(count_addr, alive_count - 1);
 
     /* Clear this object from the alive-actor list */
-    u32 actor_addr = (u32)(uintptr_t)battle_state + oBattleState_AliveBattleActors;
+    u32 actor_addr = (uintptr_t)battle_state + oBattleState_AliveBattleActors;
     u32 slot;
     for (slot = 0; slot < BATTLE_ACTOR_SLOTS; slot++, actor_addr += 4) {
         if (LD32(actor_addr) == battle_object_addr)
@@ -8403,7 +8403,7 @@ static u32 update_phase_state(Toolkit *toolkit, u32 saved_r4) {
         /* Show the phase message only for delays of 2 or more, outside battle mode 6. */
         if (delay_counter >= 2 && call_GetBattleMode_battle_updatePhaseState_800AE0C() != 6) {
             call_eStruct2035280_DrawMessageMode_801E228_result drawn =
-                call_eStruct2035280_DrawMessageMode_801E228((u32)(delay_counter - 2));
+                call_eStruct2035280_DrawMessageMode_801E228(delay_counter - 2);
             state = drawn.r4;
         }
     }
@@ -8411,7 +8411,7 @@ static u32 update_phase_state(Toolkit *toolkit, u32 saved_r4) {
     /* Count down the message timer, or clear the delay counter when it has expired. */
     u8 message_timer = G(BattleState, state)->MessageTimer;
     if (message_timer != 0) {
-        G(BattleState, state)->MessageTimer = (u8)(message_timer - 1);
+        G(BattleState, state)->MessageTimer = message_timer - 1;
     } else {
         G(BattleState, state)->PhaseMessageDelayCounter = 0;
     }
@@ -10709,7 +10709,7 @@ static u32 clamp_navi_stat_index(s32 index) {
         return NAVI_STAT_INDEX_MIN;
     if (index > NAVI_STAT_INDEX_MAX)
         return NAVI_STAT_INDEX_MAX;
-    return (u32)index;
+    return index;
 }
 
 /* Call a table handler the way the original does: r0 = handler address,
@@ -10727,7 +10727,7 @@ static void dispatch_navi_stat(s32 index) {
 
     if (index < NAVI_STAT_INDEX_MIN || index > NAVI_STAT_INDEX_MAX)
         return;
-    handler = LD32(table + (u32)(index - NAVI_STAT_INDEX_MIN) * NAVI_STAT_HANDLER_SIZE);
+    handler = LD32(table + (index - NAVI_STAT_INDEX_MIN) * NAVI_STAT_HANDLER_SIZE);
     call_navi_stat_handler(handler, table);
 }
 

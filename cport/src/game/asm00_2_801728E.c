@@ -2676,9 +2676,9 @@ static void collision_reset_all_hit_data(Toolkit *toolkit) {
     slot = toolkit->CollisionDataPtr;
 
     while (slot_index_bit != 0) {
-        call_ZeroFillByWord_collision_resetAllHitData_801986C(slot, (u32)sizeof(CollisionData));
+        call_ZeroFillByWord_collision_resetAllHitData_801986C(slot, sizeof(CollisionData));
         G(CollisionData, slot)->CollisionIndexBit = slot_index_bit;
-        slot += (u32)sizeof(CollisionData);
+        slot += sizeof(CollisionData);
         slot_index_bit >>= 1;
     }
 

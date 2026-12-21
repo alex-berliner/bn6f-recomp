@@ -1454,7 +1454,7 @@ typedef struct {
  * graphics, reset the sprite's state fields and point it at the mugshot's
  * animation data. */
 static MugshotShowResult showMugshotInChatbox(u32 mugshotId, u32 attr01, Chatbox *chatbox) {
-    u32 sprite = (u32)(uintptr_t)chatbox + CHATBOX_SPRITE_OFFSET;
+    u32 sprite = (uintptr_t)chatbox + CHATBOX_SPRITE_OFFSET;
 
     loadMugshotGraphics(mugshotId, attr01, sprite);
 
@@ -1473,7 +1473,7 @@ static MugshotShowResult showMugshotInChatbox(u32 mugshotId, u32 attr01, Chatbox
      * resource number that is shifted into a byte offset. */
     u32 spriteId = chatbox->InitialUnk_90 << 4;
     ST8(sprite + 0x15, spriteId);
-    u32 r2AfterLoad = loadSpriteAnimationData(spriteId, sprite, (u32)(uintptr_t)chatbox);
+    u32 r2AfterLoad = loadSpriteAnimationData(spriteId, sprite, (uintptr_t)chatbox);
 
     ST16(sprite + 0x8, 0x3C0); /* fixed tile/attribute base */
     ST16(sprite + 0xC, chatbox->Unk_84);
@@ -2083,7 +2083,7 @@ typedef struct {
  * pressed button -- or holding B until the counter climbs back to 10 -- ends
  * the pause and consumes the two opcode bytes. */
 static ButtonHaltResult chatbox_buttonhalt(Chatbox *self, Chatbox *script, u32 prev_script_byte) {
-    ButtonHaltResult out = { (u32)(uintptr_t)script, prev_script_byte };
+    ButtonHaltResult out = { (uintptr_t)script, prev_script_byte };
     bool confirmed = false;
     u16 counter;
     u16 confirm_buttons;
@@ -2132,7 +2132,7 @@ static ButtonHaltResult chatbox_buttonhalt(Chatbox *self, Chatbox *script, u32 p
         self->TextScriptState_04 = 0;
         self->BoxYX = 0;
         self->ScriptFlags = 1;
-        out.script = (u32)(uintptr_t)script + 2; /* skip the opcode and its operand byte */
+        out.script = (uintptr_t)script + 2; /* skip the opcode and its operand byte */
     }
     return out;
 }

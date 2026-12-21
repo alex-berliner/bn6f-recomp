@@ -118,8 +118,8 @@ typedef struct {
 /* Move the player onto the saved target, then set its animation and facing. */
 static void weatherComp_putPlayerBack_placeOnTarget(u32 state) {
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_putPlayerBack_808F810(
-        (u32)LD16(state + PUTBACK_TARGET_X) << 16,
-        (u32)LD16(state + PUTBACK_TARGET_Y) << 16,
+        LD16(state + PUTBACK_TARGET_X) << 16,
+        LD16(state + PUTBACK_TARGET_Y) << 16,
         0x40u << 16);
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weatherComp_putPlayerBack_808F810(LD8(state + PUTBACK_ANIM));
     call_SetOWPlayerFacingDirection_weatherComp_putPlayerBack_808F810(LD8(state + PUTBACK_FACING));
@@ -2267,8 +2267,7 @@ static inline call_sub_8090308_result call_sub_8090308(void) {
  *   1  = trail fully completed (all decrements used up)
  *   other = value returned by ow_checkPlayerPosChanged_8090308 on partial completion
  */
-static u32 orb_trail_logic(u32 battle_ptr, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 orb_trail_logic(u32 battle_ptr, Toolkit *toolkit) {
     /* Must have the BE4 "trail ready" event flag set */
     if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE4_BANK, EVENT_BE4_OFF).z)
         return 0;
@@ -2320,7 +2319,7 @@ static u32 orb_trail_logic(u32 battle_ptr, u32 toolkit_addr) {
 
 /* weatherComp_layOrbTrail_809005C(r5 = battle ptr, r10 = toolkit) -> nz */
 Next weatherComp_layOrbTrail_809005C(void) {
-    R0 = orb_trail_logic(R5, R10);
+    R0 = orb_trail_logic(R5, G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

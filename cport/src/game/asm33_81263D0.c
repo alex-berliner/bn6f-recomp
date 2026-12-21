@@ -3104,7 +3104,7 @@ static inline void call_CopyBackgroundTiles_background_drawSceneSection_81275A8(
 
 static void draw_scene_section(GameState *state) {
     s32 page_index = (s8)state->LastMapNumber;
-    u32 start_row = (u32)(page_index + SCENE_ROW_BASE);
+    u32 start_row = page_index + SCENE_ROW_BASE;
     call_CopyBackgroundTiles_background_drawSceneSection_81275A8(start_row, SCENE_BLOCK_COLUMN, SCENE_TILE_BLOCK_32X32,
                              A_byte_8126930, SCENE_BLOCK_J_SIZE, SCENE_BLOCK_I_SIZE);
 }

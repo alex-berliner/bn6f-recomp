@@ -2414,9 +2414,9 @@ static u32 ease_value_toward_target(u32 value, u32 target, BattleObject *object)
     object->CurState = 1;
     object->CurAction = 1;
 
-    s32 distance = (s32)(value - target);
+    s32 distance = value - target;
     s32 step = (distance >> 3) + EASE_FIXED_STEP;
-    u32 eased = value - (u32)step;
+    u32 eased = value - step;
 
     if ((s32)eased >= (s32)target)
         return eased;

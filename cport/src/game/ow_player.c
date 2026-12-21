@@ -824,7 +824,7 @@ static inline call_TestEventFlagFromImmediate_result_owPlayer_applyCountdownUpda
  * scaled by 2 when a Z-coordinate modifier applies. Once it finishes, the
  * player snaps to the pending target position. */
 static void apply_countdown_update(OWPlayerObject *obj) {
-    if (call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4((u32)(uintptr_t)obj) == 0) {
+    if (call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4((uintptr_t)obj) == 0) {
         /* Countdown finished: snap to the pending target position. */
         u32 next_x = obj->NextX;
         u32 next_y = obj->NextY;
@@ -839,7 +839,7 @@ static void apply_countdown_update(OWPlayerObject *obj) {
     u32 shift = 0;
     u8 state = 1;
 
-    if (call_checkZCoordModifiers_8031612((u32)(uintptr_t)obj + 0x1C).r1 == 1) {
+    if (call_checkZCoordModifiers_8031612((uintptr_t)obj + 0x1C).r1 == 1) {
         /* Modifier active: double the step unless EVENT_1716 is set,
          * which cancels the doubling. The flag is passed as two bytes. */
         shift = 1;

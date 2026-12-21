@@ -207,13 +207,13 @@ static void reqBBS_static_draw(u32 gui) {
         ST8(gui, 4);
         ST8(gui + 8, 5);
         gui = call_reqBBS_drawHeaderText_reqBBS_static_draw_813E0F8(gui).r5;
-        u32 render_info = (u32)(uintptr_t)eToolkit.RenderInfoPtr;
+        u32 render_info = (uintptr_t)eToolkit.RenderInfoPtr;
         ST16(render_info, 0x5E40);
     } else {
         /* New requests pending: state 0x28, render info 0x5F40. */
         ST8(gui, 0x28);
         ST8(gui + 8, 5);
-        u32 render_info = (u32)(uintptr_t)eToolkit.RenderInfoPtr;
+        u32 render_info = (uintptr_t)eToolkit.RenderInfoPtr;
         ST16(render_info, 0x5F40);
     }
 }
@@ -640,7 +640,7 @@ static void reqBBS_draw_frame(u32 gui) {
     /* Panel: byte +6 minus 8 (kept as 32-bit, as the original does), stored
      * back, then that value shifted right by 4 goes to byte +4. */
     panel = eToolkit.Unk2009740_Ptr;
-    moved = (u32)LD8(panel + 6) - 8;
+    moved = LD8(panel + 6) - 8;
     ST8(panel + 6, moved);
     ST8(panel + 4, moved >> 4);
 
@@ -651,7 +651,7 @@ static void reqBBS_draw_frame(u32 gui) {
     ST8(sprite + 6, LD8(sprite + 6) - 8);
 
     /* Count the animation timer down by one. */
-    timer = (s32)G(ReqBBSGui, r5)->AnimationTimer0 - 1;
+    timer = G(ReqBBSGui, r5)->AnimationTimer0 - 1;
     G(ReqBBSGui, r5)->AnimationTimer0 = timer;
 
     /* Timer expired (signed result <= 0): advance the state and reset the sprite. */

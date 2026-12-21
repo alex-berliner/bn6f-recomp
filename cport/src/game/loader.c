@@ -56,17 +56,16 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result call_chatbox_unc
     return (call_chatbox_uncompMapTextArchives_803FD08_result){ R5 };
 }
 
-void spawn_acdc_town_map_objects(u32 toolkit, u32 r5);
+void spawn_acdc_town_map_objects(Toolkit *toolkit, u32 r5);
 /* generated wrapper: ACDCTown_SpawnMapObjectsForMap calls its typed function spawn_acdc_town_map_objects directly (C values, no guest registers) */
 static inline void call_ACDCTown_SpawnMapObjectsForMap(u32 r5) {
-    spawn_acdc_town_map_objects(A_eToolkit, r5);
+    spawn_acdc_town_map_objects(G(Toolkit, A_eToolkit), r5);
 }
 
 /* Load ACDC Town's map for the current map number: set the warp data, load
  * tiles, coordinate events, camera, sprites, text archives and map objects,
  * then store the map's per-map data pointer in the game state. */
-static void acdc_town_enter_map_group(u32 gameStateAddr) {
-    GameState *gameState = G(GameState, gameStateAddr);
+static void acdc_town_enter_map_group(GameState *gameState) {
     u32 mapNumber = gameState->MapNumber;
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
@@ -92,7 +91,7 @@ static void acdc_town_enter_map_group(u32 gameStateAddr) {
 
     /* Map text and NPC/objects */
     call_chatbox_uncompMapTextArchives_803FD08();
-    call_ACDCTown_SpawnMapObjectsForMap(gameStateAddr);
+    call_ACDCTown_SpawnMapObjectsForMap((u32)(uintptr_t)gameState);
 
     /* Per-map data pointer */
     mapNumber = gameState->MapNumber;
@@ -104,7 +103,7 @@ static void acdc_town_enter_map_group(u32 gameStateAddr) {
  * r8-r12 are left as the callees leave them. */
 Next ACDCTown_EnterMapGroup(void) {
     u32 gameState = R5, savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    acdc_town_enter_map_group(gameState);
+    acdc_town_enter_map_group(G(GameState, gameState));
     R4 = savedR4;
     R5 = gameState;
     R6 = savedR6;
@@ -152,9 +151,8 @@ static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0,
 
 /* Spawn the map objects of the current ACDC Town map.
  * The callee's register and flag results are what the caller sees. */
-void spawn_acdc_town_map_objects(u32 toolkit_addr, u32 r5)
+void spawn_acdc_town_map_objects(Toolkit *toolkit, u32 r5)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(ACDC_TOWN_SPAWN_LISTS + map_number * 4);
@@ -164,7 +162,7 @@ void spawn_acdc_town_map_objects(u32 toolkit_addr, u32 r5)
 
 /* ACDCTown_SpawnMapObjectsForMap(r5, r10 = toolkit) -> registers/flags as left by SpawnObjectsFromList */
 Next ACDCTown_SpawnMapObjectsForMap(void) {
-    spawn_acdc_town_map_objects(R10, R5);
+    spawn_acdc_town_map_objects(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -387,16 +385,15 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_CyberAcademy_Ent
     return (call_chatbox_uncompMapTextArchives_803FD08_result_CyberAcademy_EnterMapGroup){ R5 };
 }
 
-void spawn_cyber_academy_map_objects(u32 toolkit, u32 r5);
+void spawn_cyber_academy_map_objects(Toolkit *toolkit, u32 r5);
 /* generated wrapper: CyberAcademy_SpawnMapObjectsForMap calls its typed function spawn_cyber_academy_map_objects directly (C values, no guest registers) */
 static inline void call_CyberAcademy_SpawnMapObjectsForMap(u32 r5) {
-    spawn_cyber_academy_map_objects(A_eToolkit, r5);
+    spawn_cyber_academy_map_objects(G(Toolkit, A_eToolkit), r5);
 }
 
 /* Load everything for entering a Cyber Academy map: warp data, map tiles,
  * coordinate events, camera, sprites, map text and map objects. */
-static void cyber_academy_enter_map_group(u32 game_state_addr) {
-    GameState *game = G(GameState, game_state_addr);
+static void cyber_academy_enter_map_group(GameState *game) {
     u32 map_number = game->MapNumber;
 
     /* Point the warp state at this map's warp table */
@@ -419,7 +416,7 @@ static void cyber_academy_enter_map_group(u32 game_state_addr) {
     call_uncompSprite_8002906_CyberAcademy_EnterMapGroup(G(u32, A_off_80526F4)[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_CyberAcademy_EnterMapGroup();
-    call_CyberAcademy_SpawnMapObjectsForMap(game_state_addr);
+    call_CyberAcademy_SpawnMapObjectsForMap((u32)(uintptr_t)game);
 
     /* Per-map data pointer */
     map_number = game->MapNumber;
@@ -430,7 +427,7 @@ static void cyber_academy_enter_map_group(u32 game_state_addr) {
  * The original pushes and pops r4-r7, so they are restored here. */
 Next CyberAcademy_EnterMapGroup(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    cyber_academy_enter_map_group(R5);
+    cyber_academy_enter_map_group(G(GameState, R5));
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -480,8 +477,7 @@ static inline call_SpawnObjectsFromList_result_CyberAcademy_SpawnMapObjectsForMa
  * (GameState.MapNumber) indexes the table of per-map spawn lists at
  * off_8052808, and the chosen list goes to SpawnObjectsFromList.
  * Its registers and flags are left as SpawnObjectsFromList leaves them. */
-void spawn_cyber_academy_map_objects(u32 toolkit_addr, u32 r5) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void spawn_cyber_academy_map_objects(Toolkit *toolkit, u32 r5) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_off_8052808 + map_number * 4);
@@ -491,7 +487,7 @@ void spawn_cyber_academy_map_objects(u32 toolkit_addr, u32 r5) {
 
 /* CyberAcademy_SpawnMapObjectsForMap(r10 = toolkit, r5 passed through to the spawner) */
 Next CyberAcademy_SpawnMapObjectsForMap(void) {
-    spawn_cyber_academy_map_objects(R10, R5);
+    spawn_cyber_academy_map_objects(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -711,18 +707,17 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_GreenTown_EnterM
     return (call_chatbox_uncompMapTextArchives_803FD08_result_GreenTown_EnterMapGroup){ R5 };
 }
 
-void green_town_spawn_map_objects(u32 toolkit, u32 r5);
+void green_town_spawn_map_objects(Toolkit *toolkit, u32 r5);
 /* generated wrapper: GreenTown_SpawnMapObjectsForMap calls its typed function green_town_spawn_map_objects directly (C values, no guest registers) */
 static inline void call_GreenTown_SpawnMapObjectsForMap(u32 r5) {
-    green_town_spawn_map_objects(A_eToolkit, r5);
+    green_town_spawn_map_objects(G(Toolkit, A_eToolkit), r5);
 }
 
 /* Load everything needed to enter a Green Town map: warp data, map tiles,
  * coordinate events, camera, sprites, text archives and the map's objects,
  * then remember the map's per-map data pointer.
  * Returns the GameState address it was given. */
-static u32 green_town_enter_map_group(u32 game_state_addr) {
-    GameState *game_state = G(GameState, game_state_addr);
+static u32 green_town_enter_map_group(GameState *game_state) {
     u32 map_number = game_state->MapNumber;
 
     /* Point the warp state at this map's warp table */
@@ -748,13 +743,13 @@ static u32 green_town_enter_map_group(u32 game_state_addr) {
     call_uncompSprite_8002906_GreenTown_EnterMapGroup(G(u32, A_off_805DF74)[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_GreenTown_EnterMapGroup();
-    call_GreenTown_SpawnMapObjectsForMap(game_state_addr);
+    call_GreenTown_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
 
     /* Per-map data pointer */
     map_number = game_state->MapNumber;
     game_state->Unk_64 = G(u32, A_off_805E1FC)[map_number];
 
-    return game_state_addr;
+    return (u32)(uintptr_t)game_state;
 }
 
 /* GreenTown_EnterMapGroup(r5 = GameState, r10 = toolkit); r4-r7 preserved
@@ -763,7 +758,7 @@ Next GreenTown_EnterMapGroup(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
-    R5 = green_town_enter_map_group(R5);
+    R5 = green_town_enter_map_group(G(GameState, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -812,8 +807,7 @@ static inline call_SpawnObjectsFromList_result_GreenTown_SpawnMapObjectsForMap c
 /* Spawn the map objects of the current Green Town map.
  * SpawnObjectsFromList leaves r0-r12 and the flags as this function's
  * results; nothing is done after it, so they pass through untouched. */
-void green_town_spawn_map_objects(u32 toolkit_addr, u32 r5) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void green_town_spawn_map_objects(Toolkit *toolkit, u32 r5) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u8 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(GREEN_TOWN_SPAWN_LIST_TABLE + map_number * 4);
@@ -822,7 +816,7 @@ void green_town_spawn_map_objects(u32 toolkit_addr, u32 r5) {
 
 /* GreenTown_SpawnMapObjectsForMap(r5, r10 = toolkit) -> results of SpawnObjectsFromList */
 Next GreenTown_SpawnMapObjectsForMap(void) {
-    green_town_spawn_map_objects(R10, R5);
+    green_town_spawn_map_objects(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -878,17 +872,16 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_SkyTown_EnterMap
     return (call_chatbox_uncompMapTextArchives_803FD08_result_SkyTown_EnterMapGroup){ R5 };
 }
 
-void spawn_sky_town_map_objects(u32 toolkit, u32 object_ctx);
+void spawn_sky_town_map_objects(Toolkit *toolkit, u32 object_ctx);
 /* generated wrapper: SkyTown_SpawnMapObjectsForMap calls its typed function spawn_sky_town_map_objects directly (C values, no guest registers) */
 static inline void call_SkyTown_SpawnMapObjectsForMap(u32 object_ctx) {
-    spawn_sky_town_map_objects(A_eToolkit, object_ctx);
+    spawn_sky_town_map_objects(G(Toolkit, A_eToolkit), object_ctx);
 }
 
 /* Set up a Sky Town map on entry: warp data, map tiles, coordinate events, camera,
  * sprites, text archives, map objects and the per-map data pointer.
  * `state_addr` is the address of the game state; it is returned unchanged. */
-static u32 sky_town_enter_map_group(u32 state_addr) {
-    GameState *state = G(GameState, state_addr);
+static u32 sky_town_enter_map_group(GameState *state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = state->MapNumber;
 
@@ -910,18 +903,18 @@ static u32 sky_town_enter_map_group(u32 state_addr) {
     call_uncompSprite_8002906_SkyTown_EnterMapGroup(G(u32, A_off_80603D8)[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_SkyTown_EnterMapGroup();
-    call_SkyTown_SpawnMapObjectsForMap(state_addr);
+    call_SkyTown_SpawnMapObjectsForMap((u32)(uintptr_t)state);
 
     map_number = state->MapNumber;
     state->Unk_64 = G(u32, A_off_80606BC)[map_number];
 
-    return state_addr;
+    return (u32)(uintptr_t)state;
 }
 
 /* SkyTown_EnterMapGroup(r5 = game state, r10 = toolkit) */
 Next SkyTown_EnterMapGroup(void) {
     u32 caller_r4 = R4; /* camera_init takes and changes r4; the caller's value must survive */
-    R5 = sky_town_enter_map_group(R5);
+    R5 = sky_town_enter_map_group(G(GameState, R5));
     R4 = caller_r4;
     RETURN_TO_CALLER();
 }
@@ -967,8 +960,7 @@ static inline call_SpawnObjectsFromList_result_SkyTown_SpawnMapObjectsForMap cal
 /* Spawn the map objects of the current Sky Town map.
  * pt_8060464 holds one spawn-data list pointer per map number.
  * object_ctx is the caller's r5, handed straight on to the spawner. */
-void spawn_sky_town_map_objects(u32 toolkit_addr, u32 object_ctx) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void spawn_sky_town_map_objects(Toolkit *toolkit, u32 object_ctx) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_pt_8060464 + map_number * 4);
@@ -978,7 +970,7 @@ void spawn_sky_town_map_objects(u32 toolkit_addr, u32 object_ctx) {
 
 /* SkyTown_SpawnMapObjectsForMap(r5, r10 = toolkit) */
 Next SkyTown_SpawnMapObjectsForMap(void) {
-    spawn_sky_town_map_objects(R10, R5);
+    spawn_sky_town_map_objects(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -1034,10 +1026,10 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_ExpoSite_EnterMa
     return (call_chatbox_uncompMapTextArchives_803FD08_result_ExpoSite_EnterMapGroup){ R5 };
 }
 
-void expo_site_spawn_map_objects(u32 toolkit, u32 r5);
+void expo_site_spawn_map_objects(Toolkit *toolkit, u32 r5);
 /* generated wrapper: ExpoSite_SpawnMapObjectsForMap calls its typed function expo_site_spawn_map_objects directly (C values, no guest registers) */
 static inline void call_ExpoSite_SpawnMapObjectsForMap(u32 r5) {
-    expo_site_spawn_map_objects(A_eToolkit, r5);
+    expo_site_spawn_map_objects(G(Toolkit, A_eToolkit), r5);
 }
 
 /* Per-map tables of the Expo Site map group, indexed by map number. */
@@ -1049,8 +1041,7 @@ static inline void call_ExpoSite_SpawnMapObjectsForMap(u32 r5) {
 /* Load everything needed to enter a map of the Expo Site group:
  * warp data, map tiles, coordinate events, camera, sprites, text archives
  * and map objects, then set the map's GameState Unk_64 pointer. */
-static void expo_site_enter_map_group(u32 game_state) {
-    GameState *state = G(GameState, game_state);
+static void expo_site_enter_map_group(GameState *state) {
 
     /* Point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
@@ -1070,7 +1061,7 @@ static void expo_site_enter_map_group(u32 game_state) {
     call_uncompSprite_8002906_ExpoSite_EnterMapGroup(G(u32, EXPO_SPRITE_LOAD_TABLE)[state->MapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_ExpoSite_EnterMapGroup();
-    call_ExpoSite_SpawnMapObjectsForMap(game_state);
+    call_ExpoSite_SpawnMapObjectsForMap((u32)(uintptr_t)state);
 
     state->Unk_64 = G(u32, EXPO_MAP_UNK64_TABLE)[state->MapNumber];
 }
@@ -1079,7 +1070,7 @@ static void expo_site_enter_map_group(u32 game_state) {
  * r4-r7 are restored on return, as the original's push/pop does. */
 Next ExpoSite_EnterMapGroup(void) {
     u32 game_state = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    expo_site_enter_map_group(game_state);
+    expo_site_enter_map_group(G(GameState, game_state));
     R4 = saved_r4;
     R5 = game_state;
     R6 = saved_r6;
@@ -1133,8 +1124,7 @@ static inline call_SpawnObjectsFromList_result_ExpoSite_SpawnMapObjectsForMap ca
 /* Spawn the map objects of the current Expo Site map: look up the spawn list
  * for the game state's map number and hand it to SpawnObjectsFromList.
  * Registers the callee leaves behind (r1-r3, r5, r8-r12) are left as it set them. */
-void expo_site_spawn_map_objects(u32 toolkit_addr, u32 r5) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void expo_site_spawn_map_objects(Toolkit *toolkit, u32 r5) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u8 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(EXPO_SITE_SPAWN_LIST_TABLE + map_number * 4);
@@ -1144,7 +1134,7 @@ void expo_site_spawn_map_objects(u32 toolkit_addr, u32 r5) {
 
 /* ExpoSite_SpawnMapObjectsForMap(r5, r10 = toolkit) */
 Next ExpoSite_SpawnMapObjectsForMap(void) {
-    expo_site_spawn_map_objects(R10, R5);
+    expo_site_spawn_map_objects(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 

@@ -1679,7 +1679,7 @@ static LinkMatchResult update_link_match_object(u32 r3, u32 r4, u32 obj, u32 r6,
 
     LinkMatchResult result;
     result.r0 = draw.r0;
-    result.flagSource = ((u32)draw.n << 31) | (u32)!draw.z;
+    result.flagSource = (draw.n << 31) | !draw.z;
 
     if (step.startJump) {
         ST8(step.obj + 2, 0x30);
@@ -2175,7 +2175,7 @@ static void chatbox_threeChoiceMenuUpdate_impl(u32 entryBase, u32 chatbox, u32 c
     chatbox = dd.r7;
     if (dd.r0 != 0)
         entry = entryBase + 0x10;
-    if ((s32)LD16(entry + 0xA) > (s32)CHOICE_ENTRY_LIMIT)
+    if (LD16(entry + 0xA) > CHOICE_ENTRY_LIMIT)
         return;
 
     u32 state = LD16(chatbox + 0x26);
@@ -2832,7 +2832,7 @@ static void receive_transfer_halfword(u32 packet, u32 state) {
     received += 2;
     ST32(state + oTransfer_Received, received);
 
-    if ((s32)received < (s32)LD32(state + (u32)(uintptr_t)oTransfer_Size))
+    if ((s32)received < (s32)LD32(state + oTransfer_Size))
         return;
 
     u32 sum = 0;
@@ -11056,11 +11056,11 @@ Next tickDualTimer_8135244(void) {
  * line, nothing changes. Otherwise move the top line back by the overshoot
  * and add the same amount to the scroll offset. */
 void chatbox_clamp_scroll_to_text_end(u32 chatbox) {
-    s32 lineCount = (s32)LD16(chatbox + CHATBOX_TEXT_LINES);
+    s32 lineCount = LD16(chatbox + CHATBOX_TEXT_LINES);
     if (lineCount < CHATBOX_VIEW_LINES)
         return;
 
-    s32 topLine = (s32)LD16(chatbox + CHATBOX_TOP_LINE);
+    s32 topLine = LD16(chatbox + CHATBOX_TOP_LINE);
     s32 lastVisibleLine = topLine + CHATBOX_VIEW_LINES;
     if (lastVisibleLine <= lineCount)
         return;
@@ -12562,13 +12562,13 @@ static u32 confirm_selection(u32 cursorArg, u32 r4, u32 obj, u32 r6, u32 r7) {
             bool leaveSubmenu = false;
             if (!check.z) {
                 gameState = eToolkit.GameStatePtr;
-                leaveSubmenu = (u32)gameState->MapGroup >= MAP_GROUP_REAL_WORLD_START;
+                leaveSubmenu = gameState->MapGroup >= MAP_GROUP_REAL_WORLD_START;
             }
 
             if (leaveSubmenu) {
                 /* Play the exit sound, close the submenu, and run the exit script. */
                 call_PlaySoundEffect_result_e_confirmSelection sfx =
-                    call_PlaySoundEffect_e_confirmSelection(SOUND_EXIT_SUBMENU, (u32)(uintptr_t)gameState);
+                    call_PlaySoundEffect_e_confirmSelection(SOUND_EXIT_SUBMENU, (uintptr_t)gameState);
                 r4 = sfx.r4;
                 obj = sfx.r5;
                 r6 = sfx.r6;
@@ -14034,8 +14034,8 @@ void play_item_sound(u32 obj) {
     call_battle_checkItemFlagFor_813B9B4_result_sub_8136100 check;
     call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_8136100 spawn;
 
-    check = call_battle_checkItemFlagFor_813B9B4_sub_8136100((u32)LD16(obj + 0x28),
-                                                 (u32)LD16(obj + 0x2C));
+    check = call_battle_checkItemFlagFor_813B9B4_sub_8136100(LD16(obj + 0x28),
+                                                 LD16(obj + 0x2C));
     if (check.z) {
         call_PlaySoundEffect_sub_8136100(SFX_NO_ITEM_CHECK, check.r2);
         return;
@@ -15083,14 +15083,14 @@ static void navigate_three_choice_cursor(u32 sfx_arg, u32 menu) {
         call_sub_8046696_submenu_navigateThreeChoiceCursor(0xA);
     } else if (keys & 0x00C0) {                       /* Up (bit 6) or Down (bit 7) */
         s32 step = (keys & 0x0040) ? -1 : 1;
-        s32 next = (s32)LD16(menu + 0x30) + step;
+        s32 next = LD16(menu + 0x30) + step;
 
         if (next < 0)
             next = 1;
         else if (next >= 2)
             next = 0;
 
-        ST16(menu + 0x30, (u32)next);
+        ST16(menu + 0x30, next);
         call_PlaySoundEffect_submenu_navigateThreeChoiceCursor(SOUND_MENU_CUR_MOVE, sfx_arg);
     }
 }
@@ -18094,8 +18094,8 @@ static void update_beast_out_state(u32 object) {
         return;
 
     /* Screen position derived from the object's grid cells (20 units per cell) */
-    u32 x_pos = (u32)LD8(object + 5) * 0x14 + 4;
-    u32 y_pos = (u32)LD8(object + 6) * 0x14 + 0x1A;
+    u32 x_pos = LD8(object + 5) * 0x14 + 4;
+    u32 y_pos = LD8(object + 6) * 0x14 + 0x1A;
 
     call_sub_81375F4_result_sub_81372F4 placed = call_sub_81375F4_sub_81372F4(x_pos, y_pos, 1);
 

@@ -4801,8 +4801,8 @@ static PanelPos panel_to_screen_coords(u32 column, u32 row) {
     s32 rowIndex = (s8)row;
     PanelPos pos;
 
-    pos.x = ((u32)(col * PANEL_STRIDE_X) << 16) + PANEL_X_ORIGIN;
-    pos.yOffset = (u32)(rowIndex * PANEL_STRIDE_Y) << 16;
+    pos.x = ((col * PANEL_STRIDE_X) << 16) + PANEL_X_ORIGIN;
+    pos.yOffset = (rowIndex * PANEL_STRIDE_Y) << 16;
     pos.y = pos.yOffset + PANEL_Y_ORIGIN;
     return pos;
 }
@@ -5315,7 +5315,7 @@ typedef struct {
 static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE calc_final_damage_from_panel_damage(BattleObject *battleObject) {
     FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE res;
     CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
-    u32 panelAddr = (u32)(uintptr_t)collisionData + oCollisionData_PanelDamage1;
+    u32 panelAddr = (uintptr_t)collisionData + oCollisionData_PanelDamage1;
     u32 sum = 0;
 
     /* Add the five panel damage values, one halfword at a time. */
@@ -5328,7 +5328,7 @@ static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0
     collisionData->FinalDamage = sum;
     res.finalDamage = sum;
     res.panel6Damage = collisionData->PanelDamage6;
-    res.collisionData = (u32)(uintptr_t)collisionData;
+    res.collisionData = (uintptr_t)collisionData;
     return res;
 }
 

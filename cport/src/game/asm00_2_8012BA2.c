@@ -36,7 +36,7 @@ static PowerAttackDecision decide_power_attack(u32 chipId, bool skipButtonCheck,
                                                 BattleObject *battleObject, u32 chipFlagMask) {
     PowerAttackDecision decision = { false, chipFlagMask };
 
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_decidePowerAttack_8012BA2(0x29, (u32)(uintptr_t)battleObject).r0 != 0xB)
+    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_decidePowerAttack_8012BA2(0x29, (uintptr_t)battleObject).r0 != 0xB)
         return decision;
 
     /* Check whether this chip supports the power attack. */
@@ -3950,7 +3950,7 @@ static void try_change_navi_panel(u32 x, u32 y, BattleObject *battleObject) {
 
     /* The Navi's panel change chance is measured in eighths. */
     u32 chance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(
-        0x13, (u32)(uintptr_t)battleObject).r0;
+        0x13, (uintptr_t)battleObject).r0;
     if (chance == 0)
         return;
 
@@ -3959,7 +3959,7 @@ static void try_change_navi_panel(u32 x, u32 y, BattleObject *battleObject) {
         return;
 
     u32 newType = call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(
-        0x12, (u32)(uintptr_t)battleObject).r0;
+        0x12, (uintptr_t)battleObject).r0;
     u32 panel = call_object_getPanelDataOffset_naviAi_changePanel_8013CC4(x, y).r0;
     u32 oldType = G(PanelData, panel)->Type;
 

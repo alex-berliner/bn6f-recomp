@@ -422,8 +422,8 @@ u32 lookup_enemy_struct1(u32 enemy_index) {
     u8 actor_type = LD8(info + 1);
     u8 ai_index = LD8(info + 2);
 
-    u32 ai_table = off_800F230[(u32)actor_type];
-    return LD32(ai_table + ((u32)ai_index << 2));
+    u32 ai_table = off_800F230[actor_type];
+    return LD32(ai_table + (ai_index << 2));
 }
 
 /* enemy_getStruct1(r0 = enemy index) -> r0 */
@@ -3885,7 +3885,7 @@ static ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, 
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     u32 flags = ai_data->AIFlags & ~mask;
     ai_data->AIFlags = flags;
-    return (ClearAIFlagsResult){(u32)(uintptr_t)ai_data, flags};
+    return (ClearAIFlagsResult){(uintptr_t)ai_data, flags};
 }
 
 /* ClearAIData_Unk_44_Flag(r0 = mask, r5 = battle object) -> r1 = new flags, r3 = AI data */
@@ -4256,7 +4256,7 @@ static void clear_pwr_atk_state(u32 battleObj_addr) {
     AIAttackVars *attackVars = G(AIAttackVars, battleObj->AIDataPtr + 0xA0);
 
     attackVars->PwrAtkState = 0;
-    ST16((u32)(uintptr_t)attackVars + oAIAttackVars_Unk_1e, 0);
+    ST16((uintptr_t)attackVars + oAIAttackVars_Unk_1e, 0);
 
     (void)call_battleObject_clearAIDataUnknown_80E1662(battleObj_addr);
 }
@@ -5701,7 +5701,7 @@ static void use_chip_attack(u32 chip_flags, u32 use_delay, u32 difficulty_tier,
     G(BattleObject, battle)->RelatedObject1Ptr = 0;
     ai_data->TempAttackObjectPtr = 0;
 
-    u32 attack = (u32)(uintptr_t)ai_data + 0xA0;   /* AI attack-variables block (r7) */
+    u32 attack = (uintptr_t)ai_data + 0xA0;   /* AI attack-variables block (r7) */
     u32 r2 = 0;
     u32 r3 = 0;
 
@@ -9501,7 +9501,7 @@ typedef struct {
 static ChargeShotSetup setup_charge_shot(u32 navi_addr, BattleObject *navi, AIAttackVars *attack_vars) {
     /* the stats wrapper takes the stat's field offset and the object's address */
     u32 attack_level =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E((u32)offsetof(NaviStats, Attack), navi_addr).value + 1;
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(offsetof(NaviStats, Attack), navi_addr).value + 1;
     u32 emotion = forward_battle_emotion(navi->Alliance);
     if (emotion == EMOTION_FORCES_BASE_DAMAGE)
         attack_level = 1;
@@ -9509,7 +9509,7 @@ static ChargeShotSetup setup_charge_shot(u32 navi_addr, BattleObject *navi, AIAt
 
     u32 bonus_turns =
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(
-            (u32)offsetof(NaviStats, EmotionWindowBonusTurns), navi_addr).value;
+            offsetof(NaviStats, EmotionWindowBonusTurns), navi_addr).value;
 
     u32 boost = bonus_turns;
     u32 last_compared = BOOST_STAT_KEPT;  /* a stat of 0 leaves the same C and V as comparing it with 6 */
@@ -16894,9 +16894,8 @@ typedef struct {
  * lets the dispatcher swap the chip, writes the results into the attack-vars block,
  * applies the chip's effects, and returns a byte from the chip record. */
 static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
-                                      u32 attackVars_addr, u32 extra8, u32 extra9,
+                                      AIAttackVars *attackVars, u32 extra8, u32 extra9,
                                       u32 extra11, u32 extra12, u32 entryR6) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     u32 lookupId, lookupDamage, lookupBoost, lookupR3, lookupWord;
     u32 lookupBattle, lookupVars, lookupR8, lookupR9, lookupR11, lookupR12;
     u32 chipRec, chipId, damage, boost, wordLow;
@@ -16918,7 +16917,7 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
     } else {
         call_battle_getEnemyChipAttackParams_result enemy;
         attackVars->IsInvincible = 1;
-        enemy = call_battle_getEnemyChipAttackParams(battleIn, chipWord, attackVars_addr);
+        enemy = call_battle_getEnemyChipAttackParams(battleIn, chipWord, (u32)(uintptr_t)attackVars);
         lookupId = enemy.r0;     lookupDamage = enemy.r1;
         lookupBoost = enemy.r2;  lookupR3 = enemy.r3;
         lookupWord = enemy.r4;   lookupBattle = enemy.r5;
@@ -17061,14 +17060,14 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
     UseChipResult out;
     out.result = LD8(fin.r4 + 0xB);
     out.r6 = entryR6;
-    out.r7 = attackVars_addr;
+    out.r7 = (u32)(uintptr_t)attackVars;
     return out;
 }
 
 /* useChipRelated_80127C0 (0x080127C0): thin adapter. */
 Next useChipRelated_80127C0(void) {
     u32 entryR4 = R4;
-    UseChipResult out = use_chip_related(R0, entryR4, R5, R7, R8, R9, R11, R12, R6);
+    UseChipResult out = use_chip_related(R0, entryR4, R5, G(AIAttackVars, R7), R8, R9, R11, R12, R6);
     R0 = out.result;
     /* register form: the original pops its saved r4 on return; the callee wrappers leave
      * their own r4 in the guest register, so the entry value is put back here. */

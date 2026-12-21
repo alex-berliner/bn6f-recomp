@@ -964,7 +964,7 @@ static inline u32 call_submenu_getWork_sub_812D854(void) {
  * is forced on. Original: sub_812D854. */
 static u32 pack_cell_entry(void) {
     u32 submenu = call_submenu_getWork_sub_812D854();
-    u32 index = (u32)LD16(submenu + 0x2E) + (u32)LD16(submenu + 0x2A);
+    u32 index = LD16(submenu + 0x2E) + LD16(submenu + 0x2A);
     u32 entry = A_word_2023FA0 + (index << 5);
     u32 value = LD16(entry + 0x1C);
 
