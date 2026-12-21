@@ -61866,7 +61866,7 @@ static inline call_battleObject_auraUpdateOrDestroy_80C5886_result call_battleOb
 static void init_aura(u32 aura, u32 collisionContext) {
     aura = call_sprite_load_battleObject_auraInit_80C57F4(0x80, 0x10, 0x17, aura).r5;
     call_sprite_noShadow_battleObject_auraInit_80C57F4(aura);
-    G(ObjectHeader, aura)->Flags = G(ObjectHeader, aura)->Flags | 2;
+    G(ObjectHeader, aura)->Flags = G(ObjectHeader, aura)->Flags | OBJECT_FLAG_VISIBLE;
     call_sprite_setPalette_battleObject_auraInit_80C57F4((u32)G(BattleObject, aura)->Param1 * 4, aura);
 
     aura = call_object_setPanelsFromCoordinates_battleObject_auraInit_80C57F4(aura).r5;
@@ -64443,7 +64443,7 @@ static u32 advance_train_arrow(u32 arrow_addr) {
 
         if (remaining <= 0) {
             /* Type 5 leaves an effect at the center of its final panel. */
-            if (arrow->Param1 == 5) {
+            if (arrow->Param1 == BATTLE_OBJECT_PARAM1_SHOT) {
                 call_object_setCoordinatesFromPanels_trainArrow_80C619C(arrow_addr);
                 call_spawn_t1_0x0_EffectObject_trainArrow_80C619C(
                     LD32(arrow_addr + 0x34),
@@ -64471,7 +64471,7 @@ static void update_train_arrow(u32 context, u32 arrow_addr, u32 owner,
     call_object_removeCollisionData_trainArrow_80C619C(context, arrow_addr, owner);
 
     u32 effectArg;
-    if (arrow->Param1 == 2)
+    if (arrow->Param1 == BATTLE_OBJECT_PARAM1_PANEL_BREAK)
         effectArg = call_battleObject_spawnHitEffectAtPanel_801A100(arrow_addr).r2;
     else
         effectArg = call_object_spawnCollisionEffect_trainArrow_80C619C(arrow_addr).r2;
@@ -64487,7 +64487,7 @@ static void update_train_arrow(u32 context, u32 arrow_addr, u32 owner,
             /* Movement starts on the frame after the delay expires. */
             --delay;
             arrow->Param2 = delay;
-            if (delay == 0 && arrow->Param1 == 2)
+            if (delay == 0 && arrow->Param1 == BATTLE_OBJECT_PARAM1_PANEL_BREAK)
                 collisionArg = call_PlaySoundEffect_trainArrow_80C619C(0x18A, effectArg).r1;
         } else {
             collisionArg = advance_train_arrow(arrow_addr);

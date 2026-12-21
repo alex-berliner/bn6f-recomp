@@ -155,8 +155,8 @@ static void queue_text_chars(void) {
     ST16(dest + 2, 1);
     dest += 4;
 
-    u32 text_source = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    u32 char_count = LD8(text_source + 5);
+    S2001c04 *text_source = eToolkit.S2001c04_Ptr;
+    u32 char_count = LD8((u32)(uintptr_t)text_source + 5);
     u32 chars = A_unk_20018EC;
 
     u32 i = 0;
@@ -203,7 +203,7 @@ static inline call_battle_initEmotionTableEntry_8046670_result_scene_loadRecords
 static void load_records_and_init_emotions(void) {
     call_battle_spawnEStructRecordsFromTable_80465A0_scene_loadRecordsAndInitEmotions_81301DC(A_byte_812F044);
 
-    u32 count = LD8(LD32(A_eToolkit + oToolkit_S2001c04_Ptr) + 5);
+    u32 count = LD8((u32)(uintptr_t)eToolkit.S2001c04_Ptr + 5);
     u32 i = 0;
     do {
         /* Entry i: first argument 0x1F, second i, third i << 8. */
@@ -534,7 +534,7 @@ static inline call_PlaySoundEffect_result_sub_8130370 call_PlaySoundEffect_sub_8
 
 /* Held buttons, read through the toolkit's joypad pointer. */
 static u32 read_held_buttons(void) {
-    return LD16(LD32(A_eToolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+    return eToolkit.JoypadPtr->LowSensitivityHeld;
 }
 
 /* Cancel was requested: set bit 0 of the menu's cancel-flags byte. */
@@ -569,7 +569,7 @@ static void folder_menu_frame(u32 menu, u32 r4_arg, u32 r6_arg) {
 
     if (!grid_consumed) {
         /* Left/right menu cursor. Field +5 of the S2001c04 block is the last index. */
-        u32 item_count = LD8(LD32(A_eToolkit + oToolkit_S2001c04_Ptr) + 5) + 1;
+        u32 item_count = LD8((u32)(uintptr_t)eToolkit.S2001c04_Ptr + 5) + 1;
         u32 cursor = LD8(work + WORK_CURSOR);
         call_menu_moveCursorLeftRight_811FA0C_result lr =
             call_menu_moveCursorLeftRight_811FA0C(read_held_buttons(), item_count, 0,
@@ -990,7 +990,7 @@ static void pack_chip_entry_record(u32 record) {
         call_CopyBytes(text.r0, buffer, 0x20);
 
         /* Chip data: 30 halfwords, each copied to the buffer and summed into a 32-bit total. */
-        u32 chip_data = LD32(A_eToolkit + oToolkit_S_Chip_2002178_Ptr) + slot_index * 0x3C;
+        u32 chip_data = eToolkit.S_Chip_2002178_Ptr + slot_index * 0x3C;
         u32 checksum = 0;
         for (u32 i = 0; i < 0x3C; i += 2) {
             u16 half = LD16(chip_data + i);
@@ -2184,7 +2184,7 @@ static void chatbox_threeChoiceMenuUpdate_impl(u32 entryBase, u32 chatbox, u32 c
     if (state != CHOICE_STATE_OPEN) {
         /* Not choosing yet: up/down moves the highlight. */
         u32 cursor = LD8(choice + 0xC);
-        u32 held = LD16(LD32(A_eToolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+        u32 held = eToolkit.JoypadPtr->LowSensitivityHeld;
         call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate moved =
             call_menu_moveCursorUpDown_811FA22_chatbox_threeChoiceMenuUpdate(held, 3, 1, cursor, cursor, choice, callerR6, chatbox);
 
@@ -2832,7 +2832,7 @@ static void receive_transfer_halfword(u32 packet, u32 state) {
     received += 2;
     ST32(state + oTransfer_Received, received);
 
-    if ((s32)received < (s32)LD32(state + oTransfer_Size))
+    if ((s32)received < (s32)LD32(state + (u32)(uintptr_t)oTransfer_Size))
         return;
 
     u32 sum = 0;

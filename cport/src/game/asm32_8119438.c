@@ -7410,8 +7410,8 @@ static void load_queued_text_glyph(u32 glyphObj) {
     }
     ST8(glyphObj + 0xE, glyphKind);
 
-    u32 statePtr = LD32(A_eToolkit + oToolkit_Unk200a220_Ptr);
-    ST32(statePtr + 8, glyphArg);
+    S200A220 *statePtr = eToolkit.Unk200a220_Ptr;
+    statePtr->Unk_08 = glyphArg;
 
     /* Reload after the stores above, which may alias these bytes. */
     pageIndex = LD8(glyphObj + 4);
@@ -7471,7 +7471,7 @@ static text_entry_regs text_render_list_entry(u32 r4, u32 list_entry, u32 r6, u3
 
     /* Store the slot's halfword into the toolkit's text state. */
     u16 slot_value = LD16(A_word_2023FA0 + index * 4 + 2);
-    ST32(LD32(A_eToolkit + oToolkit_Unk200a220_Ptr) + 8, slot_value);
+    eToolkit.Unk200a220_Ptr->Unk_08 = slot_value;
 
     /* Pick the script and graphics table entry for this row's kind, then render it. */
     u32 kind_offset = LD8(list_entry + 4) << 2;
@@ -7632,7 +7632,7 @@ static void update_flash_shader(u32 sprite) {
 
     flash_counter = LD16(A_word_20377A0) + 2;
     if (flash_counter == LD8(sprite + 4)) {
-        frame_ptr = LD32(A_eToolkit + oToolkit_CurFramePtr);
+        frame_ptr = eToolkit.CurFramePtr;
         frame_flags = LD16(frame_ptr);
         table_index = ((frame_flags & 0xF) >> 1) << 1;
         color = LD16(A_byte_811B904 + table_index);
@@ -7744,7 +7744,7 @@ static SpriteTransformResult apply_state_sprite_transform(u32 sprite,
                                                           u32 entryR7) {
     SpriteTransformResult t;
     u32 record = call_sub_811B984(sprite).r0;    /* this sprite's record */
-    u32 kind = LD8(A_unk_2037780 + 0xC);
+    u32 kind = unk_2037780.unk_0C;
 
     u32 target = sprite;   /* the sprite that gets the state byte */
     u32 state = 0;

@@ -1246,13 +1246,14 @@ static inline call_byte_203CF00_getEntryPtr_800BF5C_result_battle_checkAllianceS
 /* Returns 1 when the alliance's entry slot is free (or held by this object) and
  * idle (state 0 or 3), and the opposing alliance's slot has no flag set and is
  * in state 2. Otherwise returns 0. */
-static u32 alliance_slot_ready(u32 battle_obj) {
-    u32 alliance = LD8(battle_obj + oBattleObject_Alliance);
+static u32 alliance_slot_ready(u32 battle_obj_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+    u32 alliance = battle_obj->Alliance;
     u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battle_checkAllianceSlotReady(alliance).r0;
 
     /* Slot must be unowned or owned by this object. */
     u32 owner = LD32(entry + 0xC);
-    if (owner != 0 && owner != battle_obj)
+    if (owner != 0 && owner != battle_obj_addr)
         return 0;
 
     /* Slot state must be 0 or 3. */

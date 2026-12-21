@@ -10389,7 +10389,7 @@ static WaitResult wait_objects_done_then_chatbox(u32 state, u32 overflow) {
     u32 offset;
 
     for (offset = 0; offset < OBJECT_SLOTS_SIZE; offset += 4) {
-        u32 object = LD32(A_unk_20251A0 + offset) & ~SLOT_FLAG;
+        u32 object = unk_20251A0[offset / sizeof(*unk_20251A0)] & ~SLOT_FLAG;
         u32 busy = LD8(object + 7);
 
         if (busy != 0) {
@@ -11482,7 +11482,7 @@ static WaitEntriesResult wait_entries_idle_then_fade(u32 object) {
     WaitEntriesResult result;
 
     do {
-        u32 record = LD32(A_unk_20251A0 + offset) & ~WAIT_ENTRY_MARK;
+        u32 record = unk_20251A0[offset / sizeof(*unk_20251A0)] & ~WAIT_ENTRY_MARK;
         u32 busy = LD8(record + WAIT_ENTRY_BUSY);
         if (busy != 0) {
             /* still waiting: try again next frame */
@@ -11499,8 +11499,8 @@ static WaitEntriesResult wait_entries_idle_then_fade(u32 object) {
 
     offset = 0;
     do {
-        u32 entry = LD32(A_unk_20251A0 + offset);
-        ST32(A_unk_20251A0 + offset, entry & ~WAIT_ENTRY_MARK);
+        u32 entry = unk_20251A0[offset / sizeof(*unk_20251A0)];
+        unk_20251A0[offset / sizeof(*unk_20251A0)] = entry & ~WAIT_ENTRY_MARK;
         offset += 4;
     } while ((s32)offset < (s32)listBytes);
 
@@ -13797,7 +13797,7 @@ static u32 beast_link_gate_frame(u32 arg3, u32 arg4, u32 arg6, u32 arg8,
     /* Run the link dispatcher and record its result byte in the gate state. */
     call_link_dispatchModeHandler_803EAE4_result_e_beastLinkGateFrameHandler link =
         call_link_dispatchModeHandler_803EAE4_e_beastLinkGateFrameHandler(arg3, arg4, arg6, arg8, arg9, arg11, arg12);
-    ST8(A_eStruct203F7D8 + 1, (u8)link.r0);
+    eStruct203F7D8.Unk_01 = (u8)link.r0;
 
     /* Run the handler for the state byte at link.r5 + 2.
      * Caveat: the helper only returns r0, so r5 after the handler is not
@@ -14048,7 +14048,7 @@ static inline call_initBattleStructsAndVram_80071D4_result call_initBattleStruct
  * If no screen fade is active, nothing is reset. */
 static void post_battle_reset_state(u32 overworld) {
     /* Battle state 4 also sets bit 1 of the overworld flags byte. */
-    if (LD8(A_eStruct203F7D8 + 1) == 4)
+    if (eStruct203F7D8.Unk_01 == 4)
         ST8(overworld + 0x1B, LD8(overworld + 0x1B) | 0x02);
 
     /* Z is set when no fade is running; then there is nothing to reset. */
@@ -14206,7 +14206,7 @@ static u32 end_beast_link_gate_sequence(u32 in_r2, u32 in_r4, u32 battle_obj,
                                         u32 in_r9, u32 in_r11, u32 in_r12) {
     /* Bit 1 of the object's flags byte marks the gate stage in the shared state. */
     if (LD8(battle_obj + 0x1B) & 2)
-        ST8(A_eStruct203F7D8 + 1, 4);
+        eStruct203F7D8.Unk_01 = 4;
 
     call_battle_main_8007800_result main_res =
         call_battle_main_8007800(in_r2, in_r4, battle_obj, in_r6, in_r7, in_r8,
@@ -14360,11 +14360,11 @@ Next battle_startBattle(void) {
 static void bump_counter_if_active(u32 obj) {
     if (LD8(obj + 0x13) != 1)
         return;
-    u32 counter_block = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    u32 next = LD16(counter_block + 8) + 1;
+    S2001c04 *counter_block = eToolkit.S2001c04_Ptr;
+    u32 next = LD16((u32)(uintptr_t)counter_block + 8) + 1;
     if ((s32)next > COUNTER_CAP)
         return;
-    ST16(counter_block + 8, next);
+    ST16((u32)(uintptr_t)counter_block + 8, next);
 }
 
 /* sub_812B7C4(r5 = object) */
@@ -14384,12 +14384,12 @@ static void bump_counter_if_active_sub_812B7E0(u32 entity) {
     if (LD8(entity + OBJ_STATE_OFFSET_sub_812B7E0) != 1)
         return;
 
-    u32 state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    u32 count = LD16(state + 0xA) + 1;
+    S2001c04 *state = eToolkit.S2001c04_Ptr;
+    u32 count = LD16((u32)(uintptr_t)state + 0xA) + 1;
     if ((s32)count > COUNTER_CAP_sub_812B7E0)
         return;
 
-    ST16(state + 0xA, count);
+    ST16((u32)(uintptr_t)state + 0xA, count);
 }
 
 /* sub_812B7E0(r5 = entity) */
@@ -15177,7 +15177,7 @@ typedef struct {
 
 /* Address of the bit for an event flag: EventFlagsPtr + (flag >> 3). */
 static u32 event_flag_bits(u32 flag) {
-    return LD32(A_eToolkit + oToolkit_EventFlagsPtr) + (flag >> 3);
+    return eToolkit.EventFlagsPtr + (flag >> 3);
 }
 
 /* TestEventFlag leaves Z clear when the flag is set. */

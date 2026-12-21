@@ -643,8 +643,8 @@ static void submenu_confirmOrCancel(u32 row, u32 r2_in) {
 
         /* Adjust the cursor or value with the held low-sensitivity buttons. */
         {
-            u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-            u32 held = LD16(joypad + oJoypad_LowSensitivityHeld);
+            Joypad *joypad = eToolkit.JoypadPtr;
+            u32 held = joypad->LowSensitivityHeld;
             sound_r2 = call_menu_adjustCursorOrValue_811F7F8(held, 7, 0, 10, work).r2;
         }
     }

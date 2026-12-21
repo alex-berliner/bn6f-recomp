@@ -4696,7 +4696,7 @@ Next sub_803DD60(void) {
 /* Reset the link state block: clear the state byte, set the two
  * camera-related bytes, and set the halfword at +0xC to 0x10. */
 void init_link_state(void) {
-    ST8(A_eLinkState + 0x0, 0x10);
+    eLinkState.Unk_00 = 0x10;
     ST8(A_eLinkState + 0x1, 0x0C);
     ST16(A_eLinkState + 0xC, 0x10);
     ST8(A_eLinkState + 0x8, 0);
@@ -5193,7 +5193,7 @@ static void call_link_state_handler(u32 handler) {
  * Returns the caller's r9, which the original leaves behind in r3. */
 static u32 update_link_state_ho_803E114(u32 caller_r9) {
     /* The first byte of eLinkState is a byte offset into the handler table. */
-    u32 state_offset = LD8(A_eLinkState);
+    u32 state_offset = eLinkState.Unk_00;
     u32 handler = LD32(A_jt_803E138 + state_offset);
 
     call_link_state_handler(handler);
@@ -5346,9 +5346,10 @@ Next sub_803E1AC(void) {
 /* ── sub_803E1D0 ── */
 /* Copies a 16-bit field from src+0xA to dst+2 and a 32-bit field from src+0x1C to dst+4,
  * then writes the tag 0x62 to dst+8. Returns 0x62, which the original leaves in r0. */
-static u32 copy_entry_fields(u32 dst, u32 src) {
-    ST16(dst + 2, LD16(src + 0xA));
-    ST32(dst + 4, LD32(src + 0x1C));
+static u32 copy_entry_fields(u32 dst, u32 src_addr) {
+    LinkState *src = G(LinkState, src_addr);
+    ST16(dst + 2, src->Unk_0a);
+    ST32(dst + 4, src->Unk_1c);
     ST16(dst + 8, 0x62);
     return 0x62;
 }
@@ -5392,9 +5393,8 @@ static u32 call_link_state_handler_sub_803E200(u32 handler, u32 return_lr,
  * Returns the handler's R0. */
 static u32 dispatch_link_state(u32 return_lr, u32 entry_r4, u32 entry_r5,
                                u32 entry_r6, u32 entry_r7) {
-    u32 link_state = A_eLinkState;
-    ST8(link_state + LINK_STATE_ACTIVE_OFF, 1);
-    u32 index = LD8(link_state + LINK_STATE_INDEX_OFF);
+    eLinkState.Unk_05 = 1;
+    u32 index = LD8(A_eLinkState + LINK_STATE_INDEX_OFF);
     u32 handler = LD32(A_off_803E21C + index);
     return call_link_state_handler_sub_803E200(handler, return_lr,
                                    entry_r4, entry_r5, entry_r6, entry_r7);
@@ -5697,7 +5697,7 @@ void set_wait_timeout(u32 record, u32 entry_r2) {
         timeout = floor_value;
 
     ST32(ELINK_TIMEOUT_FLOOR_ADDR, (u32)timeout);
-    ST8(A_eLinkState, 0x0C);
+    eLinkState.Unk_00 = 0x0C;
 }
 
 /* eLinkState_setWaitTimeout: r5 = link record, r2 = fallback value. r2 is left unchanged. */
@@ -6806,16 +6806,16 @@ static inline u32 call_sub_803EF7C_link_syncInputs(void) {
     return read_link_state_word_34();
 }
 
-/* register form: generated wrapper: sub_8144D18 has no typed C interface yet */
+u32 read_link_state_byte(void);
+/* generated wrapper: sub_8144D18 calls its typed function read_link_state_byte directly (C values, no guest registers) */
 static inline u32 call_sub_8144D18(void) {
-    GUEST_CALL(sub_8144D18);
-    return R0;
+    return read_link_state_byte();
 }
 
-/* register form: generated wrapper: sub_8144D24 has no typed C interface yet */
+u32 read_link_state_byte_sub_8144D24(void);
+/* generated wrapper: sub_8144D24 calls its typed function read_link_state_byte_sub_8144D24 directly (C values, no guest registers) */
 static inline u32 call_sub_8144D24(void) {
-    GUEST_CALL(sub_8144D24);
-    return R0;
+    return read_link_state_byte_sub_8144D24();
 }
 
 u32 eStruct200BC30_address(void);

@@ -3595,8 +3595,8 @@ static void encrypt_flagged_bytes(void) {
         if (call_TestEventFlag(flag).z)
             continue;
 
-        u32 buffer = LD32(A_eToolkit + oToolkit_Unk2004e24_Ptr);
-        u8 plain = (u8)LD8(A_byte_2001600 + i);
+        u32 buffer = eToolkit.Unk2004e24_Ptr;
+        u8 plain = (u8)byte_2001600[i];
         ST8(buffer + i, (u8)(plain ^ ENCRYPT_KEY));
     }
 }

@@ -8701,10 +8701,10 @@ typedef struct {
 } CustChargeCompare;
 
 static CustChargeCompare compare_phase_to_cust_charge(void) {
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u32 phase_step   = LD8(battle_state + oBattleState_PhaseStepIndex);
-    u32 cust_charge  = LD8(battle_state + oBattleState_CustGaugeChargeLevel);
-    u32 event_count  = LD8(battle_state + oBattleState_State4EventCount);
+    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
+    u32 phase_step   = battle_state->PhaseStepIndex;
+    u32 cust_charge  = battle_state->CustGaugeChargeLevel;
+    u32 event_count  = battle_state->State4EventCount;
 
     /* Offset is 3 - event_count, computed modulo 2^32 as the original does. */
     u32 offset = 3u - event_count;

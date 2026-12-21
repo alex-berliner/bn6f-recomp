@@ -1729,7 +1729,7 @@ void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
     u32 primaryColors = A_byte_813C188 + variant * 14;
     u32 secondaryColors = A_byte_813C1A4 + variant * 14;
     u32 targetId = call_battle_checkItemFlagFor_813B9B4(item, flag).r0;
-    u32 slotIds = LD32(A_eToolkit + oToolkit_Unk200414c_Ptr);
+    u32 slotIds = eToolkit.Unk200414c_Ptr;
 
     for (u32 slot = 0; slot < 0x31; ++slot) {
         u32 id = LD8(slotIds + slot);

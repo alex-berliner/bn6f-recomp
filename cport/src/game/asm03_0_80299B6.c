@@ -10440,8 +10440,8 @@ static inline u32 call_getBattleSettings_200AF60(void) {
 static u32 load_round_battle_settings(void) {
     u32 unkOptSettings = call_battleSettings_getUnkOptSettings();
 
-    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u8 eventCount = LD8(battleState + oBattleState_State4EventCount);
+    BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
+    u8 eventCount = battleState->State4EventCount;
 
     /* Two bytes per entry, indexed by eventCount - 1. A count of 0 wraps the
      * index the same way the original's 32-bit arithmetic does. */

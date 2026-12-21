@@ -11296,20 +11296,19 @@ Next battleObject_initBattleFieldTilesAndSfxTimer_804C770(void) {
 }
 
 /* ── stub_doNothing_804C7C4 ── */
-/* stub_doNothing_804C7C4 is an empty routine: it pushes {r4-r7,lr} and immediately pops
- * the same values back, so it changes nothing and simply returns to its
+/* stub_doNothing_804C7C4 is an empty routine. It saves and restores the
+ * callee-saved registers, so it changes nothing and simply returns to its
  * caller. It exists in the ROM only as a placeholder that other code can
- * call; all registers (including the analysed "output" r5) pass through
- * unchanged. */
+ * call. Its one value passes through unchanged. */
 
-static u32 sub_804C7C4_body(u32 r5) {
-    /* Nothing happens; r5 is returned exactly as it arrived. */
-    return r5;
+static u32 stub_passthrough(u32 passthrough_value) {
+    /* Nothing happens; the value is returned exactly as it arrived. */
+    return passthrough_value;
 }
 
-/* stub_doNothing_804C7C4() -> r5 (unchanged) */
+/* stub_doNothing_804C7C4() -> passthrough value (unchanged) */
 Next stub_doNothing_804C7C4(void) {
-    R5 = sub_804C7C4_body(R5);
+    R5 = stub_passthrough(R5);
     RETURN_TO_CALLER();
 }
 

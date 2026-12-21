@@ -325,8 +325,8 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
 
 /* Low-sensitivity held buttons, read through the toolkit (r10 is always A_eToolkit). */
 static u32 held_low_sensitivity(void) {
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-    return LD16(joypad + oJoypad_LowSensitivityHeld);
+    Joypad *joypad = eToolkit.JoypadPtr;
+    return joypad->LowSensitivityHeld;
 }
 
 /* input_r2 is the caller's r2 and item is the caller's r5. The render call returns

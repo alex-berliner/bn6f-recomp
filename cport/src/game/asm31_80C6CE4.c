@@ -65024,14 +65024,15 @@ static inline call_object_spawnCollisionRegion_result_sub_80D4392 call_object_sp
 
 /* Spawn the collision region for a battle object: the region's table entry depends
  * on the object's alliance, and it is placed at the object's panel position. */
-static void spawn_collision_region_for_object(u32 object) {
-    u32 alliance = LD8(object + oBattleObject_Alliance);
+static void spawn_collision_region_for_object(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 alliance = object->Alliance;
     u32 region_entry = LD32(A_byte_80D43B8 + alliance * 4);
-    u32 panel_x = LD8(object + oBattleObject_PanelX);
-    u32 panel_y = LD8(object + oBattleObject_PanelY);
+    u32 panel_x = object->PanelX;
+    u32 panel_y = object->PanelY;
 
     /* Size 5, no extra parameters, fixed type 0x2300. */
-    call_object_spawnCollisionRegion_sub_80D4392(panel_x, panel_y, 5, 0, region_entry, object, 0, 0x2300);
+    call_object_spawnCollisionRegion_sub_80D4392(panel_x, panel_y, 5, 0, region_entry, object_addr, 0, 0x2300);
 }
 
 /* sub_80D4392(r5 = battle object, lr) -> spawns the region; r4, r6, r7, lr are restored. */
@@ -103292,7 +103293,7 @@ static void init_object_in_front_of_owner(u32 object, u32 context6, u32 context7
                                           u32 context11, u32 context12) {
     enum { INITIAL_ANIMATION_battle_initObjectInFrontOfOwner = 4, FRONT_DISTANCE = 40 };
 
-    G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | 2;
+    G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_VISIBLE;
 
     object = call_sprite_load_battle_initObjectInFrontOfOwner(0x80, 0xC, 0x64, object).r5;
     G(BattleObject, object)->CurAnim = INITIAL_ANIMATION_battle_initObjectInFrontOfOwner;

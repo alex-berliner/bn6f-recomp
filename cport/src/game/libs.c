@@ -217,14 +217,14 @@ static void arm_timer3_irq(void) {
         return;
 
     /* Timer 3: reload 0xFF7C, control 0x41 (IRQ on overflow, 64-cycle prescaler, not started). */
-    ST16(A_Timer3Counter_Reload, 0xFF7C);
-    ST16(A_Timer3Counter_Reload + 2, 0x41);
+    REG_TM3CNT_L = 0xFF7C;
+    REG_TM3CNT_H = 0x41;
 
     /* Mask interrupts while IE is updated, then restore the saved IME. */
     u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
-    ST16(A_word_2006DFC, saved_ime);
+    word_2006DFC = saved_ime;
     ST16(A_InterruptMasterEnableRegister, 0);
-    ST16(A_InterruptEnableRegister, LD16(A_InterruptEnableRegister) | 0x40);
+    REG_IE = REG_IE | 0x40;
     ST16(A_InterruptMasterEnableRegister, saved_ime);
 }
 
@@ -253,7 +253,7 @@ static void drain_timer_buffer(u32 src) {
     u32 base = A_eTimerEnable200F460;
 
     /* Save IME and disable interrupts while the buffer is touched. */
-    ST16(A_word_2006DFC, LD16(A_InterruptMasterEnableRegister));
+    word_2006DFC = LD16(A_InterruptMasterEnableRegister);
     ST16(A_InterruptMasterEnableRegister, 0);
 
     u32 counter = LD8(base + TIMER_COUNTER_OFF);
@@ -271,7 +271,7 @@ static void drain_timer_buffer(u32 src) {
         for (u32 row = 0; row < 8; row++) {
             u16 value = LD16(word_ptr);
             /* Mark these bits as pending, store the word in the table, clear the source. */
-            ST16(A_word_2006E02, (u16)(LD16(A_word_2006E02) | value));
+            word_2006E02 = (u16)(word_2006E02 | value);
             ST16(base + TIMER_TABLE_OFF + column_offset + row * 60, value);
             ST16(word_ptr, 0);
             word_ptr += 2;
@@ -279,14 +279,14 @@ static void drain_timer_buffer(u32 src) {
     }
 
     /* If anything was pending, bump the counter and clear the pending mask. */
-    if (LD16(A_word_2006E02) != 0) {
+    if (word_2006E02 != 0) {
         ST8(base + TIMER_COUNTER_OFF, (u8)(LD8(base + TIMER_COUNTER_OFF) + 1));
-        ST16(A_word_2006E02, 0);
+        word_2006E02 = 0;
     }
 
     /* Restore IME and publish the counter. */
-    ST16(A_InterruptMasterEnableRegister, LD16(A_word_2006DFC));
-    ST8(A_byte_200F440, LD8(base + TIMER_COUNTER_OFF));
+    ST16(A_InterruptMasterEnableRegister, word_2006DFC);
+    byte_200F440 = LD8(base + TIMER_COUNTER_OFF);
 }
 
 /* sub_81443FC(r0 = source buffer) */
@@ -337,7 +337,7 @@ static void refresh_timer_rows(u32 rows) {
     u32 timer = A_eTimerEnable200F460;
 
     u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
-    ST16(A_word_2006DFC, saved_ime);
+    word_2006DFC = saved_ime;
     ST16(A_InterruptMasterEnableRegister, 0);
 
     if (LD8(timer + TIMERBLK_PENDING_COUNTER) == 0) {
@@ -356,7 +356,7 @@ static void refresh_timer_rows(u32 rows) {
         ST8(timer + TIMERBLK_ROW_DONE_FLAG, 0);
     }
 
-    ST16(A_InterruptMasterEnableRegister, LD16(A_word_2006DFC));
+    ST16(A_InterruptMasterEnableRegister, word_2006DFC);
 }
 
 /* sub_81444E4(r0 = row buffer) */
@@ -643,11 +643,11 @@ static u32 update_timer_link_state(void) {
 
     if (phase == PHASE_COLLECT) {
         /* Mirror the input word to the serial data register. */
-        ST16(A_SIOData_Normal_8bitandUARTMode_, LD16(base + TIMER_INPUT_OFF));
+        REG_SIOMLT_SEND = LD16(base + TIMER_INPUT_OFF);
 
-        if (LD8(A_byte_2006DFE) != 0) {
+        if (byte_2006DFE != 0) {
             /* Sync flag is set: just clear it. */
-            ST8(A_byte_2006DFE, 0);
+            byte_2006DFE = 0;
         } else {
             /* Count down, then advance the index and wrap it. */
             ST8(base + TIMER_COUNTDOWN_OFF, (u8)(LD8(base + TIMER_COUNTDOWN_OFF) - 1));
@@ -661,16 +661,16 @@ static u32 update_timer_link_state(void) {
 
     /* Phase 0 with an expired countdown raises the sync flag. */
     if (phase == 0 && LD8(base + TIMER_COUNTDOWN_OFF) == 0)
-        ST8(A_byte_2006DFE, 1);
+        byte_2006DFE = 1;
 
-    if (LD8(A_byte_2006DFE) != 0) {
-        ST16(A_SIOData_Normal_8bitandUARTMode_, 0);
+    if (byte_2006DFE != 0) {
+        REG_SIOMLT_SEND = 0;
     } else {
         /* Load the table entry for the current phase and index. */
         u32 entry = base + TIMER_TABLE_OFF_sub_8144AFC
                   + LD8(base + TIMER_COUNTER_OFF_sub_8144AFC) * 2
                   + (u32)phase * TABLE_BYTES_PER_PHASE;
-        ST16(A_SIOData_Normal_8bitandUARTMode_, LD16(entry));
+        REG_SIOMLT_SEND = LD16(entry);
     }
 
     ST8(base + TIMER_PHASE_OFF, (u8)(phase + 1));
@@ -693,9 +693,9 @@ static bool stop_and_reload_timer3(void) {
     if (!LD8(A_eTimerEnable200F460))
         return false;
 
-    u16 control = LD16(A_Timer3Control);
-    ST16(A_Timer3Control, control & ~TIMER_ENABLE_BIT);
-    ST16(A_Timer3Counter_Reload, TIMER3_RELOAD);
+    u16 control = REG_TM3CNT_H;
+    REG_TM3CNT_H = control & ~TIMER_ENABLE_BIT;
+    REG_TM3CNT_L = TIMER3_RELOAD;
     return true;
 }
 
@@ -775,7 +775,7 @@ Next battle_getTimerEnableFlag(void) {
 
 /* ── sub_8144D18 ── */
 /* Return the link state byte kept at byte_200F440 (zero-extended to 32 bits). */
-static u32 read_link_state_byte(void) {
+u32 read_link_state_byte(void) {
     return byte_200F440;
 }
 
@@ -787,7 +787,7 @@ Next sub_8144D18(void) {
 
 /* ── sub_8144D24 ── */
 /* Returns the link state byte kept at byte_200F448. */
-static u32 read_link_state_byte_sub_8144D24(void) {
+u32 read_link_state_byte_sub_8144D24(void) {
     return byte_200F448;
 }
 

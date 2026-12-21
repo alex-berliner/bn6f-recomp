@@ -5502,32 +5502,33 @@ Next reqBBS_81405E8(void) {
 
 /* ── reqBBS_8140600 ── */
 /* reqBBS_8140600 is one of the bulletin-board "request" handlers in reqBBS.s.
- * Its entire body is `push {r4-r7,lr}` / `pop {r4-r7,pc}`: it accepts a request
- * number and does nothing with it, preserving every register and simply
- * returning to its caller. The typed form therefore just passes r4-r6 through
- * unchanged (r7 and the return address are preserved implicitly). */
+ * Its entire body saves and restores the saved-register set and returns to the
+ * caller, so it accepts a request number and does nothing with it. Every
+ * incoming value is passed back unchanged, and the return address is preserved
+ * implicitly. */
 
 struct ReqBBSResult {
-    u32 r4;
-    u32 r5;
-    u32 r6;
+    u32 request_number;
+    u32 request_arg_a;
+    u32 request_arg_b;
 };
 
-static struct ReqBBSResult reqBBS_8140600_typed(u32 r4, u32 r5, u32 r6) {
+static struct ReqBBSResult reqBBS_8140600_typed(u32 request_number, u32 request_arg_a, u32 request_arg_b) {
     /* No request processing happens; every input is returned untouched. */
     struct ReqBBSResult result;
-    result.r4 = r4;
-    result.r5 = r5;
-    result.r6 = r6;
+    result.request_number = request_number;
+    result.request_arg_a = request_arg_a;
+    result.request_arg_b = request_arg_b;
     return result;
 }
 
-/* reqBBS_8140600() -> r4 r5 r6 (all unchanged; returns to lr) */
+/* reqBBS_8140600(): the request number and two request arguments are returned
+ * unchanged, and control returns to the caller. */
 Next reqBBS_8140600(void) {
     struct ReqBBSResult result = reqBBS_8140600_typed(R4, R5, R6);
-    R4 = result.r4;
-    R5 = result.r5;
-    R6 = result.r6;
+    R4 = result.request_number;
+    R5 = result.request_arg_a;
+    R6 = result.request_arg_b;
     RETURN_TO_CALLER();
 }
 
