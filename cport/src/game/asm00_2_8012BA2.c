@@ -14147,10 +14147,10 @@ static inline call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_80
     return (call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-u32 bump_message_delay_and_reload_timer(u32 toolkit_addr);
+u32 bump_message_delay_and_reload_timer(Toolkit *toolkit_addr);
 /* generated wrapper: battle_bumpTimerAndReloadSubcount_800AE44 calls its typed function bump_message_delay_and_reload_timer directly (C values, no guest registers) */
 static inline u32 call_battle_bumpTimerAndReloadSubcount_800AE44(void) {
-    return bump_message_delay_and_reload_timer(A_eToolkit);
+    return bump_message_delay_and_reload_timer(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6; } call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E;
@@ -15927,7 +15927,7 @@ static inline call_object_freeMemory_result_object_genericDestroy call_object_fr
 
 /* Release reserved panels and collision data before freeing the object's slot. */
 static u32 release_battle_object_object_genericDestroy(BattleObject *object) {
-    u32 objectAddress = (u32)(uintptr_t)object;
+    u32 objectAddress = (uintptr_t)object;
 
     call_RemoveBattleObjectPanelReserves_object_genericDestroy(objectAddress);
     call_object_freeCollisionData_object_genericDestroy(object->CollisionDataPtr);

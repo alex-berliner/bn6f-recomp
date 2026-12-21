@@ -886,9 +886,9 @@ static inline call_ZeroFillByWord_result_battle_initCustomScreen_8026840 call_Ze
     return (call_ZeroFillByWord_result_battle_initCustomScreen_8026840){ R2, R3 };
 }
 
-void flag_field_change_if_pending(u32 battleState_addr);
+void flag_field_change_if_pending(BattleState *battleState_addr);
 /* generated wrapper: battle_setUnk20349A5Flag_802A210 calls its typed function flag_field_change_if_pending directly (C values, no guest registers) */
-static inline void call_battle_setUnk20349A5Flag_802A210(u32 battleState_addr) {
+static inline void call_battle_setUnk20349A5Flag_802A210(BattleState *battleState_addr) {
     flag_field_change_if_pending(battleState_addr);
 }
 
@@ -1083,7 +1083,7 @@ static inline call_battle_ClearPendingEventFlag_802A0EC_result call_battle_Clear
     return (call_battle_ClearPendingEventFlag_802A0EC_result){ R2 };
 }
 
-static void init_custom_screen(u32 actor) {
+static void init_custom_screen(BattleState *actor) {
     const u32 screen = A_eS20364C0;
     BattleState *battle = G(BattleState, eToolkit.BattleStatePtr);
 
@@ -1203,7 +1203,7 @@ static void init_custom_screen(u32 actor) {
 
 Next battle_initCustomScreen_8026840(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    init_custom_screen(saved5);
+    init_custom_screen(G(BattleState, saved5));
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -6126,7 +6126,7 @@ u32 find_first_free_entry(u32 table, u32 owner) {
 
     {
         u32 slot = (index == TABLE_ENTRY_COUNT) ? SLOT_NONE_FOUND : index;
-        ST8(owner + OWNER_SLOT_OFFSET, (u8)slot);
+        ST8(owner + OWNER_SLOT_OFFSET, slot);
     }
 
     return table;
@@ -10149,10 +10149,10 @@ static inline call_battle_getActorEmotion_802A564_result_sub_802937A call_battle
     return (call_battle_getActorEmotion_802A564_result_sub_802937A){ R1, R2, R3, R4, R5, R6 };
 }
 
-u32 navi_stat_with_bonus_saturated(u32 stat_slot, u32 toolkit_addr);
+u32 navi_stat_with_bonus_saturated(u32 stat_slot, Toolkit *toolkit_addr);
 /* generated wrapper: battle_getNaviStatWithBonusSaturated calls its typed function navi_stat_with_bonus_saturated directly (C values, no guest registers) */
 static inline u32 call_battle_getNaviStatWithBonusSaturated_sub_802937A(u32 stat_slot) {
-    return navi_stat_with_bonus_saturated(stat_slot, A_eToolkit);
+    return navi_stat_with_bonus_saturated(stat_slot, G(Toolkit, A_eToolkit));
 }
 
 void store_request_bytes(u32 value0, u32 value1, u32 value2);

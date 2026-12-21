@@ -810,7 +810,7 @@ static void update_chip_slot_gfx(u32 obj) {
 
     /* Advance to the next frame, wrapping after 18 frames. */
     frame = LD8(obj + 6) + 1;
-    if ((s32)frame >= 0x12)
+    if (frame >= 0x12)
         frame = 0;
     ST8(obj + 6, frame);
 

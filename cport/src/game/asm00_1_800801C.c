@@ -7501,7 +7501,7 @@ Next LoadVirusNameIDsForUpToFourSlots_800A998(void) {
 static u32 set_battle_state_flags(Toolkit *toolkit, u32 flags) {
     BattleState *state = G(BattleState, toolkit->BattleStatePtr);
     state->StateFlags = state->StateFlags | flags;
-    return (u32)(uintptr_t)state;
+    return (uintptr_t)state;
 }
 
 /* setBattleStateUnk11Flag_800A9CA(r0 = flags, r10 = toolkit) -> r3 = battle state */
@@ -7985,7 +7985,7 @@ static TableAddResult add_saturated_table_byte(u32 row, u32 column, u32 addend) 
     u32 stored = sum;
 
     /* Signed comparison, as the original's BLE: clamp anything above 0xFF. */
-    if ((s32)sum > (s32)TABLE_SATURATE_LIMIT)
+    if ((s32)sum > TABLE_SATURATE_LIMIT)
         stored = TABLE_SATURATE_LIMIT;
 
     ST8(entry_addr, stored);
@@ -8426,8 +8426,7 @@ Next battle_updatePhaseState_800AE0C(void) {
 /* ── battle_bumpTimerAndReloadSubcount_800AE44 ── */
 /* Advance the phase message delay counter (wrapping at 8 bits) and reload the
  * message timer to 10. Returns the battle state pointer. */
-u32 bump_message_delay_and_reload_timer(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 bump_message_delay_and_reload_timer(Toolkit *toolkit) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u8 delay_counter = battle_state->PhaseMessageDelayCounter;
 
@@ -8439,7 +8438,7 @@ u32 bump_message_delay_and_reload_timer(u32 toolkit_addr) {
 
 /* battle_bumpTimerAndReloadSubcount_800AE44: r10 = toolkit -> r1 = battle state */
 Next battle_bumpTimerAndReloadSubcount_800AE44(void) {
-    R1 = bump_message_delay_and_reload_timer(R10);
+    R1 = bump_message_delay_and_reload_timer(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -8975,7 +8974,7 @@ static ChipValidationResult check_battle_chip(u32 packedChip) {
             u8 count = dword_20367E0.unk_00[chipClass];
 
             /* Reject chips that exceed the player's class limit. */
-            if ((s32)count > (s32)limit)
+            if (count > (s32)limit)
                 return (ChipValidationResult){ battleFlags, -1 };
         }
     }

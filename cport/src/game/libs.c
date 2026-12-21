@@ -723,7 +723,7 @@ void timer3_enable_update(void) {
 
     if (LD8(enable_state) != 0) {
         u32 timer3_control = A_Timer3Control;
-        ST16(timer3_control, (u16)(LD16(timer3_control) | 0x80));
+        ST16(timer3_control, LD16(timer3_control) | 0x80);
     }
 }
 

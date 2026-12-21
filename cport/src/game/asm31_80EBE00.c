@@ -17563,7 +17563,7 @@ static AttackStepRegs_sub_80EF14A ai_attack_step_sub_80EF14A(u32 object_addr, u3
     }
 
     /* The subtraction is done in 32 bits on the zero-extended halfword, as the original does. */
-    s32 step_timer = (s32)vars->StepTimer - 1;
+    s32 step_timer = vars->StepTimer - 1;
     vars->StepTimer = step_timer;
     if (step_timer > 0) {
         out.r1_out = r1;
@@ -36409,7 +36409,7 @@ static panel_pick_t_sub_80F36A2 pick_reserved_panel_sub_80F36A2(u32 search_obj, 
          * Div (SWI 6) remainder matches C's signed % here, since the RNG
          * value is non-negative. */
         u32 rng = call_GetPositiveSignedRNG_sub_80F36A2().r0;
-        u32 slot = (u32)((s32)rng % (s32)count);
+        u32 slot = (s32)rng % (s32)count;
         u32 entry = LD8(list_buf + slot);
         picked.r0 = entry & 7;
         picked.r1 = entry >> 4;
@@ -47457,7 +47457,7 @@ static StepTimerResult_sub_80F5E70 step_attack_timer(BattleObject *object, u32 o
     StepTimerResult_sub_80F5E70 res;
     u16 timer = attack_vars->StepTimer;
     s32 remaining = timer - 1;
-    attack_vars->StepTimer = (u16)remaining;
+    attack_vars->StepTimer = remaining;
 
     if (remaining > 0) {
         /* Timer still running: flags are those of timer - 1 (CMP timer, 1). */
@@ -49077,7 +49077,7 @@ static u32 spawn_front_collision_region(u32 object_addr, u32 attack_addr) {
     AIAttackVars *attack = G(AIAttackVars, attack_addr);
     /* Panel column: twice the facing direction, plus the object's panel X. */
     u32 facing = call_object_getFrontDirection_sub_80F622A(object_addr).r0;
-    u32 column = facing * 2 + (u32)object->PanelX;
+    u32 column = facing * 2 + object->PanelX;
     u32 row = object->PanelY;
     u32 initFlag = attack->InitFlag;
     u32 damage = LD32(attack_addr + oAIAttackVars_Damage);
@@ -60644,7 +60644,7 @@ static u32 strike_panels_ahead(u32 object, u32 attack_vars) {
 
     while (step <= STRIKE_MAX_STEPS) {
         u32 front = call_object_getFrontDirection_sub_80F8E48(object).r0;
-        u32 panel_x = front * step + (u32)G(BattleObject, object)->PanelX;
+        u32 panel_x = front * step + G(BattleObject, object)->PanelX;
         u32 panel_y = G(BattleObject, object)->PanelY;
         result_r1 = panel_y;
 
@@ -69959,7 +69959,7 @@ static PanelPick_object_pickRandomPanelAvoidingColumn pick_random_panel_avoiding
         /* Pick index = random % count (BIOS Div: the remainder takes the numerator's sign,
          * and the RNG value is positive). */
         u32 rng = call_GetPositiveSignedRNG_object_pickRandomPanelAvoidingColumn().r0;
-        panel = LD8(list + (u32)((s32)rng % (s32)count));
+        panel = LD8(list + ((s32)rng % (s32)count));
         pick.first = panel & 7;
         pick.second = panel >> 4;
     } else {
@@ -74929,7 +74929,7 @@ static AttackStepResult_sub_80FCB64 ai_attack_step_sub_80FCB64(u32 obj, u32 vars
     if (ai_param != 0)
         call_sub_80D4C34(ai_param);
 
-    u32 sub_step = (u32)G(AIAttackVars, vars)->SubStepIndex + 1;
+    u32 sub_step = G(AIAttackVars, vars)->SubStepIndex + 1;
     G(AIAttackVars, vars)->SubStepIndex = sub_step;
 
     u32 cycles = G(AIAttackVars, vars)->TimerOrCycles;
@@ -84690,7 +84690,7 @@ static AttackPanelValues update_charge_attack_sub_80FF46A(AIAttackVars *obj, Att
 
     /* Count down the step timer; when it reaches zero or below, arm the hit element. */
     s32 timer = obj->StepTimer - 1;
-    obj->StepTimer = (u16)timer;
+    obj->StepTimer = timer;
     if (timer <= 0) {
         /* The step constant is one 16-bit store: low byte to HitElement, high byte to AttackElement. */
         obj->HitElement = AI_ATTACK_STEP_NEXT_STEP & 0xFF;
@@ -91901,7 +91901,7 @@ typedef struct {
 static PanelCell find_target_panel(u32 object, u32 attackVars_addr) {
     AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     u32 frontDirection = call_object_getFrontDirection_sub_81011B2(object).r0;
-    u32 column = frontDirection + (u32)attackVars->TargetPanelX;
+    u32 column = frontDirection + attackVars->TargetPanelX;
     u32 row = attackVars->TargetPanelY;
 
     /* Nudge the row toward the target object's row, but only for rows 1..3. */
@@ -95243,7 +95243,7 @@ static void advance_attack_step_sub_81024CC(BattleObject *battle_object, AIAttac
 
     /* The comparison uses the 32-bit result before it is truncated to 16 bits. */
     s32 step_timer = ai_vars->StepTimer - 1;
-    ai_vars->StepTimer = (u16)step_timer;
+    ai_vars->StepTimer = step_timer;
     if (step_timer <= 0) {
         /* The original stores 16 bits at HitElement, so the high byte also lands in
          * AttackElement. Write both bytes in the same order (low, then high). */
@@ -97984,7 +97984,7 @@ static inline call_object_exitAttackState_result_sub_810313C call_object_exitAtt
  * Returns true when the timer has run out (it was 1 or less before this step). */
 static bool tick_step_timer_sub_810313C(AIAttackVars *attack_vars) {
     s32 remaining = attack_vars->StepTimer - 1;
-    attack_vars->StepTimer = (u16)remaining;
+    attack_vars->StepTimer = remaining;
     return remaining <= 0;
 }
 
@@ -98107,7 +98107,7 @@ static u32 call_panel_chooser_sub_81031A0(u32 target, u32 chooser, u32 table_lo,
 /* Leave the attack state: clear HasMoved and hand off to the exit routine. */
 static void leave_attack_state_sub_81031A0(u32 object, u32 exit_arg, AIAttackVars *attack_vars) {
     attack_vars->HasMoved = 0;
-    call_object_exitAttackState_sub_81031A0(object, exit_arg, (u32)(uintptr_t)attack_vars);
+    call_object_exitAttackState_sub_81031A0(object, exit_arg, (uintptr_t)attack_vars);
 }
 
 /* If the object can move and the AI picks a panel, reserve it and start the attack
@@ -112006,7 +112006,7 @@ static u32 attack_tick_sub_8105C10(u32 r1, u32 obj_addr, u32 vars_addr) {
     AIAttackVars *vars = G(AIAttackVars, vars_addr);
     if (vars->AttackElement != 0) {
         /* Countdown: signed result of (timer - 1), as the original's SUBS sees it */
-        s32 stepTimer = (s32)vars->StepTimer - 1;
+        s32 stepTimer = vars->StepTimer - 1;
         vars->StepTimer = stepTimer;
         if (stepTimer > 0)
             return r1;
@@ -122034,7 +122034,7 @@ static u32 spawn_front_panel_effect(u32 effect_kind, u32 object_addr, u32 saved_
     spawn_param += call_object_getFlip_object_spawnFrontPanelEffect(object_addr).r0 << 8;
 
     u32 front_panel_x = call_object_getFrontDirection_object_spawnFrontPanelEffect(object_addr).r0
-                      + (u32)object->PanelX;
+                      + object->PanelX;
     u32 panel_y = object->PanelY;
 
     call_object_getCoordinatesForPanels_result_object_spawnFrontPanelEffect panel =
@@ -132141,7 +132141,7 @@ static u32 call_panel_routine(u32 target, u32 table, u32 object, u32 *r1_out) { 
  * return it; otherwise return the object's own panel X/Y. */
 static PanelPick_sub_810ACC4 pick_by_alliance(BattleObject *object) {
     call_aiAttack_pickRandomPanelByAlliance_810AD9E_result attack =
-        call_aiAttack_pickRandomPanelByAlliance_810AD9E((u32)(uintptr_t)object);
+        call_aiAttack_pickRandomPanelByAlliance_810AD9E((uintptr_t)object);
     PanelPick_sub_810ACC4 pick;
 
     if (!attack.z) {

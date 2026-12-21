@@ -1446,7 +1446,7 @@ static u32 bios_div_uses_svc_8084308(s32 numerator, s32 denominator) { /* regist
 /* Divide the byte at +0x0B by 5 and store the quotient in both
  * the +0x10 and +0x0D bytes of the object. */
 static void store_value_div5(u32 object) {
-    u32 quotient = bios_div_uses_svc_8084308((s32)LD8(object + OFS_SOURCE_VALUE), 5);
+    u32 quotient = bios_div_uses_svc_8084308(LD8(object + OFS_SOURCE_VALUE), 5);
     ST8(object + OFS_RESULT_B, quotient);
     ST8(object + OFS_RESULT_A, quotient);
 }
@@ -1848,12 +1848,12 @@ static inline call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result ca
 }
 
 typedef struct { u32 r5; } call_startScreen_runBeastCutscene_8086FD8_result;
-void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in);
+void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in);
 /* register form: generated wrapper: startScreen_runBeastCutscene_8086FD8 runs its typed function beast_cutscene_transition directly (the adapter's statements, no GUEST_CALL) */
 static inline call_startScreen_runBeastCutscene_8086FD8_result call_startScreen_runBeastCutscene_8086FD8(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
-    beast_cutscene_transition(R5, R10, R2);
+    beast_cutscene_transition(R5, G(Toolkit, R10), R2);
     return (call_startScreen_runBeastCutscene_8086FD8_result){ R5 };
 }
 

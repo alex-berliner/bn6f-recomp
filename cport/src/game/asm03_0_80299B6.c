@@ -1371,8 +1371,7 @@ static inline call_GetBattleNaviStatsSignedByte_result call_GetBattleNaviStatsSi
 
 /* Navi stat (plus its table bonus) for one slot, clamped to 0..9.
  * toolkit is the battle toolkit pointer (r10 on entry). */
-u32 navi_stat_with_bonus_saturated(u32 stat_slot, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 navi_stat_with_bonus_saturated(u32 stat_slot, Toolkit *toolkit) {
     u32 bonus = LD32(A_byte_802A148 + (stat_slot << 2));
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u8 navi_id = battle_state->PlayerSide;
@@ -1390,15 +1389,14 @@ u32 navi_stat_with_bonus_saturated(u32 stat_slot, u32 toolkit_addr) {
 
 /* battle_getNaviStatWithBonusSaturated(r0 = stat slot, r10 = toolkit) -> r0 */
 Next battle_getNaviStatWithBonusSaturated(void) {
-    R0 = navi_stat_with_bonus_saturated(R0, R10);
+    R0 = navi_stat_with_bonus_saturated(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_setUnk20349A5Flag_802A210 ── */
 /* Sets the byte at 0x20349A5 to 0xFF when the battle state has a pending field change.
  * The original leaves r0 and r3 as scratch values, so nothing is returned. */
-void flag_field_change_if_pending(u32 battleState_addr) {
-    BattleState *battleState = G(BattleState, battleState_addr);
+void flag_field_change_if_pending(BattleState *battleState) {
     if (battleState->PendingFieldChange == 0)
         return;
     ST8(A_byte_20349A5, 0xFF);
@@ -1406,7 +1404,7 @@ void flag_field_change_if_pending(u32 battleState_addr) {
 
 /* battle_setUnk20349A5Flag_802A210(r5 = battle state), returns to lr */
 Next battle_setUnk20349A5Flag_802A210(void) {
-    flag_field_change_if_pending(R5);
+    flag_field_change_if_pending(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1916,10 +1914,10 @@ static void tick_beast_out_counter(u32 unit, Toolkit *toolkit) {
 
     if (emotion == 5 || emotion == 0x11) {
         /* Advance the counter, capped at 3. */
-        u32 next = (u32)LD8(A_byte_20349B1) + 1;
+        u32 next = LD8(A_byte_20349B1) + 1;
         if (next > 3)
             next = 3;
-        ST8(A_byte_20349B1, (u8)next);
+        ST8(A_byte_20349B1, next);
     } else {
         ST8(A_byte_20349B1, 0);
     }
@@ -6567,7 +6565,7 @@ static inline call_submenu_drawCounterPanel_802C5E6_result call_submenu_drawCoun
  * Takes the submenu object pointer and returns it (the original leaves r5 as the callees left it). */
 static u32 dispatch_pending_selection(u32 obj) {
     /* Count down; nothing else happens until the timer reaches zero. */
-    u8 timer = (u8)(LD8(obj + OFS_SUBMENU_TIMER) - 1);
+    u8 timer = LD8(obj + OFS_SUBMENU_TIMER) - 1;
     ST8(obj + OFS_SUBMENU_TIMER, timer);
     if (timer != 0)
         return obj;
@@ -8449,7 +8447,7 @@ static inline call_fifo_pushRecord16_8009FF8_result_sound_pushRequest_802CA5C ca
 
 static void sound_pushRequest(BattleObject *obj) {
     s32 slot = (s8)obj->Param3;
-    u32 word = ((u32)slot << 3) + SOUND_REQ_SLOT_BIAS;
+    u32 word = (slot << 3) + SOUND_REQ_SLOT_BIAS;
     word &= SOUND_REQ_SLOT_MASK;
     word <<= 16;
     word += SOUND_REQ_COMMAND;
@@ -8802,8 +8800,7 @@ Next zeroFill_802CE54(void) {
  * Fields read here: u16 at +0, u16 at +2 (unused), u32 at +4 (unused).
  * The row is the caller's value flipped by the player side.
  * Returns the entry's first halfword. */
-u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u16 story_flag_from_battle_state(u32 caller_value, Toolkit *toolkit) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u8 player_side = battle_state->PlayerSide;
     u32 row = caller_value ^ player_side;
@@ -8813,7 +8810,7 @@ u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit_addr) {
 
 /* battle_getStoryFlagFromBattleState_802CE60(r0 = caller value, r10 = toolkit) -> r0 */
 Next battle_getStoryFlagFromBattleState_802CE60(void) {
-    R0 = story_flag_from_battle_state(R0, R10);
+    R0 = story_flag_from_battle_state(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

@@ -513,7 +513,7 @@ static reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader
     panel = found.panel;
 
     reserver = panel->ReserverObjectPtr;
-    res.panel_flags_or_reserver = (u32)(uintptr_t)reserver;   /* the reserver's address as a value */
+    res.panel_flags_or_reserver = (uintptr_t)reserver;   /* the reserver's address as a value */
     if (reserver != NULL)                  /* already reserved by someone */
         return res;
 
@@ -3926,10 +3926,10 @@ Next chatbox_drawHPNumber_801C906(void) {
 
 /* ── battle_initObjectStoryFlags_801C984 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit);
+u16 story_flag_from_battle_state(u32 caller_value, Toolkit *toolkit);
 /* generated wrapper: battle_getStoryFlagFromBattleState_802CE60 calls its typed function story_flag_from_battle_state directly (C values, no guest registers) */
 static inline u32 call_battle_getStoryFlagFromBattleState_802CE60(u32 caller_value) {
-    return story_flag_from_battle_state(caller_value, A_eToolkit);
+    return story_flag_from_battle_state(caller_value, G(Toolkit, A_eToolkit));
 }
 
 /* battle_initObjectStoryFlags_801C984: sets the AI data's first story-flag byte
@@ -4805,7 +4805,7 @@ static void queue_object_palette_pair(BattleObject *object) {
     if (contactState == PALETTE_SKIP_CONTACT_STATE_B || contactState == PALETTE_SKIP_CONTACT_STATE_A)
         return;
 
-    u32 paletteSlot = (u32)object->PanelX << 16;
+    u32 paletteSlot = object->PanelX << 16;
     call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(PALETTE_PAIR_ATTR01_A + paletteSlot, PALETTE_PAIR_ATTR2_A, 0, 0);
     call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(PALETTE_PAIR_ATTR01_B + paletteSlot, PALETTE_PAIR_ATTR2_B, 0, 0);
 }

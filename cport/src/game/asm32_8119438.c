@@ -7284,7 +7284,7 @@ static CopyResult copy_field_to_record(u32 obj) {
     call_slot_handler(handler, slot, obj);
 
     u32 record = call_sub_811B984_sub_811B5C0(obj).r0;          /* record returned by sub_811B984 */
-    u32 value = (u32)LDS16(obj + 0x14);             /* signed halfword, sign-extended */
+    u32 value = LDS16(obj + 0x14);             /* signed halfword, sign-extended */
     ST16(record + 0xE, value);
 
     CopyResult result = { record, value };
@@ -8472,7 +8472,7 @@ static u32 build_flag_mask(u32 table) {
 /* Look up the battle object's AI table, build its flag mask, and hand the mask to the sprite code. */
 static void refresh_sprite_flags(u32 battle_object) {
     /* Index is the 16-bit field at +0xE, minus 0x90 (wraps as a 32-bit value). */
-    u32 table_index = (u32)LD16(battle_object + 0xE) - 0x90;
+    u32 table_index = LD16(battle_object + 0xE) - 0x90;
     call_battleObject_runAIDispatchTable_813B7A0_result_sub_811BBB8 table =
         call_battleObject_runAIDispatchTable_813B7A0_sub_811BBB8(table_index, 0);
     u32 mask = build_flag_mask(table.r0);
@@ -9104,7 +9104,7 @@ static u32 call_status_handler(u32 handler, u32 index, u32 object) {
 static u32 dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object) {
     u32 state_index = object->CurAction;
     u32 handler = off_811BDE8[state_index / sizeof(*off_811BDE8)]; /* Per-state handler jump table */
-    u32 object_addr = (u32)(uintptr_t)object;
+    u32 object_addr = (uintptr_t)object;
 
     object_addr = call_status_handler(handler, state_index, object_addr);
 
@@ -9608,7 +9608,7 @@ static inline call_sprite_update_result_object_updateSpriteTimerState8 call_spri
  * when the timer runs out, move the object to state 8. */
 static void update_sprite_timer_state8(BattleObject *obj) {
     /* the sprite routine works on the object by address; its results are not needed here */
-    call_sprite_update_object_updateSpriteTimerState8((u32)(uintptr_t)obj);
+    call_sprite_update_object_updateSpriteTimerState8((uintptr_t)obj);
 
     s32 remaining = obj->Param1 - 1;
     obj->Param1 = remaining;

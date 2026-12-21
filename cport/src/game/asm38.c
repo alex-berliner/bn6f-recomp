@@ -210,7 +210,7 @@ Next _SetInterruptCallback(void) {
 /* Clears dword_3001D60 with interrupts masked. Saves IME, disables it, writes the
  * flag, then restores the saved IME value. */
 static void clear_flag_with_irqs_masked(void) {
-    u16 saved_ime = (u16)LD16(A_InterruptMasterEnableRegister);
+    u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
     ST16(A_InterruptMasterEnableRegister, 0);          /* disable all interrupts */
     ST32(A_dword_3001D60, FALSE);
     ST16(A_InterruptMasterEnableRegister, saved_ime);  /* restore previous IME state */
@@ -765,7 +765,7 @@ typedef struct {
 
 /* Arithmetic (sign-preserving) right shift, as the original's asr. */
 static u32 asr(u32 value, int shift) {
-    return (u32)((s32)value >> shift);
+    return (s32)value >> shift;
 }
 
 /* Call checkZCoordModifiers through its Thumb address (no generated wrapper).
@@ -1559,7 +1559,7 @@ typedef struct {
  * "ldr r2, [r10, #0x38]"). The offset is written literally so it matches the
  * original exactly. */
 static u32 battle_state_ptr(void) {
-    return (u32)(uintptr_t)eToolkit.Unk200a220_Ptr;
+    return (uintptr_t)eToolkit.Unk200a220_Ptr;
 }
 
 /* Entries whose type byte is 1 add their step count (byte +2) to the battle

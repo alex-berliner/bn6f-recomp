@@ -42,7 +42,7 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
  * store goes through a u8 pointer to the member to keep the access width.
  * The guest address of the block is the member's address in the global struct. */
 static u32 reset_event_block_and_set_flag(void) {
-    call_ZeroFillByWord_sub_814187C((u32)(uintptr_t)&eStruct2001010.Unk_08, EVENT_BLOCK_FILL_BYTES);
+    call_ZeroFillByWord_sub_814187C((uintptr_t)&eStruct2001010.Unk_08, EVENT_BLOCK_FILL_BYTES);
     *(u8 *)&eStruct2001010.Unk_10 = EVENT_BLOCK_MARKER;
     call_SetEventFlagFromImmediate(STORY_FLAG_GROUP, 0);
     return 0;
@@ -353,9 +353,9 @@ static inline void call_battle_beastSpEvolveStep_8141A10(u32 r4, u32 r5, u32 r6,
     GUEST_CALL(battle_beastSpEvolveStep_8141A10);
 }
 
-void tickBeastOutActionCooldown(u32 obj);
+void tickBeastOutActionCooldown(BattleObject *obj);
 /* generated wrapper: battleObject_tickBeastOutActionCooldown_8141A70 calls its typed function tickBeastOutActionCooldown directly (C values, no guest registers) */
-static inline void call_battleObject_tickBeastOutActionCooldown_8141A70(u32 obj) {
+static inline void call_battleObject_tickBeastOutActionCooldown_8141A70(BattleObject *obj) {
     tickBeastOutActionCooldown(obj);
 }
 
@@ -423,7 +423,7 @@ static void performBeastOutBattleAiTick(u32 r4, u32 r6, u32 r7, u32 r10) {
     if (can.z)
         call_battle_beastSpEvolveStep_8141A10(can.r4, can.r5, can.r6, can.r7);
     else
-        call_battleObject_tickBeastOutActionCooldown_8141A70(can.r5);
+        call_battleObject_tickBeastOutActionCooldown_8141A70(G(BattleObject, can.r5));
 }
 
 /* battle_performBeastOutBattleAiTick_81419A0(r4, r6, r7, r10, lr) */
@@ -531,8 +531,7 @@ Next battle_beastSpEvolveStep_8141A10(void) {
 
 /* ── battleObject_tickBeastOutActionCooldown_8141A70 ── */
 /* Beast-out action cooldown tick for one battle object. */
-void tickBeastOutActionCooldown(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+void tickBeastOutActionCooldown(BattleObject *battleObject) {
     /* Nothing to do while the object's move sub-state is busy. */
     if (battleObject->MoveSubState != 0)
         return;
@@ -564,7 +563,7 @@ void tickBeastOutActionCooldown(u32 battleObject_addr) {
 }
 
 Next battleObject_tickBeastOutActionCooldown_8141A70(void) {
-    tickBeastOutActionCooldown(R5);
+    tickBeastOutActionCooldown(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3820,7 +3819,7 @@ static crow_saved_regs reseed_crow_record(u32 crowId, u32 savedR4, u32 savedR5, 
     u32 record = call_ow_cybercrowGetCrowRecord_sub_8143220(crowId);
     u32 rng = call_GetRNG_sub_8143220().r0;
     u32 randomPart = rng & 0x3F;
-    u16 value = (u16)(0x1E + randomPart);
+    u16 value = 0x1E + randomPart;
 
     ST16(record + 2, value);
     call_ow_cybercrowSetCrowRecordState_sub_8143220(crowId, 1);
@@ -4302,7 +4301,7 @@ static inline call_GetRNG_result_sub_8143406 call_GetRNG_sub_8143406(void) {
 /* Store the low two bits of a fresh RNG roll in byte_200101A (eStruct2001010 + 0xA). */
 void store_rng_low_bits(void) {
     u32 new_seed = call_GetRNG_sub_8143406().new_seed;
-    byte_200101A = (u8)(new_seed & RNG_LOW_BITS_MASK);
+    byte_200101A = new_seed & RNG_LOW_BITS_MASK;
 }
 
 /* sub_8143406() -> (no outputs; r0-r3 and lr are clobbered, r4-r7 preserved) */
@@ -5944,8 +5943,7 @@ Next sub_8143F72(void) {
  * It only runs while the blocking byte of the owner structure is zero.
  * The owner is assumed to be a battle object: the offset name is a guess,
  * since this part does not show the owner's struct type. */
-void decrement_countdown(u32 owner_addr) {
-    BattleObject *owner = G(BattleObject, owner_addr);
+void decrement_countdown(BattleObject *owner) {
     u32 countdownAddr = A_dword_200101C;
     s32 remaining;
 
@@ -5960,7 +5958,7 @@ void decrement_countdown(u32 owner_addr) {
 
 /* e_decrementCountdown(r5 = owner structure) */
 Next e_decrementCountdown(void) {
-    decrement_countdown(R5);
+    decrement_countdown(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6235,9 +6233,9 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     return (call_IsScreenFadeActive_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void decrement_countdown(u32 owner_addr);
+void decrement_countdown(BattleObject *owner_addr);
 /* generated wrapper: e_decrementCountdown calls its typed function decrement_countdown directly (C values, no guest registers) */
-static inline void call_e_decrementCountdown(u32 owner_addr) {
+static inline void call_e_decrementCountdown(BattleObject *owner_addr) {
     decrement_countdown(owner_addr);
 }
 
@@ -6276,7 +6274,7 @@ static void run_multi_enemy_ai_tick(void) {
         if (!call_IsScreenFadeActive().z) {
             u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
             if (LD8(game_state + oGameState_SubsystemIndex) == 4)
-                call_e_decrementCountdown(ai_r5);
+                call_e_decrementCountdown(G(BattleObject, ai_r5));
         }
     }
     call_sub_8143F1C();

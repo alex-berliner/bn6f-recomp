@@ -226,11 +226,11 @@ Next sub_80896B0(void) {
 /* ── battle_scenarioEffectInputStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 action, temp1, temp2, temp3, stateObject, mapObjectTrio, toolkit; bool z, n; } call_battleObject_scenarioEffectInputHandler_8089704_result;
-u32 handle_scenario_effect_input(u32 toolkit, u32 buttonInput);
+u32 handle_scenario_effect_input(Toolkit *toolkit, u32 buttonInput);
 /* register form: generated wrapper: battleObject_scenarioEffectInputHandler_8089704 runs its typed function handle_scenario_effect_input directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_battleObject_scenarioEffectInputHandler_8089704(u32 r2) {
     R2 = r2;
-    R0 = handle_scenario_effect_input(R10, R2);
+    R0 = handle_scenario_effect_input(G(Toolkit, R10), R2);
     SET_FLAGS_NZ(R0);
     return (call_battleObject_scenarioEffectInputHandler_8089704_result){ R0, R1, R2, R3, R5, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
@@ -352,8 +352,7 @@ static inline void call_e_setScenarioEffectStateB(u32 r0) {
  *
  * Returns an action code: 0 = nothing / blocked, 1 = shoulder cycled,
  * 2 = A advanced, 3 = B unselected.  The caller tests Z on the return. */
-u32 handle_scenario_effect_input(u32 toolkit_addr, u32 r2) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 handle_scenario_effect_input(Toolkit *toolkit, u32 r2) {
     Joypad *joypad = toolkit->JoypadPtr;
     u16 held   = joypad->Pressed;
 
@@ -417,7 +416,7 @@ u32 handle_scenario_effect_input(u32 toolkit_addr, u32 r2) {
  * (r2 = sound param, r10 = toolkit ptr, lr = return addr) -> r0, nz
  *  r2 r3 r5 r7 r10 outputs are left by callee wrappers. */
 Next battleObject_scenarioEffectInputHandler_8089704(void) {
-    R0 = handle_scenario_effect_input(R10, R2);
+    R0 = handle_scenario_effect_input(G(Toolkit, R10), R2);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

@@ -156,7 +156,7 @@ static void queue_text_chars(void) {
     dest += 4;
 
     S2001c04 *text_source = eToolkit.S2001c04_Ptr;
-    u32 char_count = LD8((u32)(uintptr_t)text_source + 5);
+    u32 char_count = LD8((uintptr_t)text_source + 5);
     u32 chars = A_unk_20018EC;
 
     u32 i = 0;
@@ -203,7 +203,7 @@ static inline call_battle_initEmotionTableEntry_8046670_result_scene_loadRecords
 static void load_records_and_init_emotions(void) {
     call_battle_spawnEStructRecordsFromTable_80465A0_scene_loadRecordsAndInitEmotions_81301DC(A_byte_812F044);
 
-    u32 count = LD8((u32)(uintptr_t)eToolkit.S2001c04_Ptr + 5);
+    u32 count = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 5);
     u32 i = 0;
     do {
         /* Entry i: first argument 0x1F, second i, third i << 8. */
@@ -569,7 +569,7 @@ static void folder_menu_frame(u32 menu, u32 r4_arg, u32 r6_arg) {
 
     if (!grid_consumed) {
         /* Left/right menu cursor. Field +5 of the S2001c04 block is the last index. */
-        u32 item_count = LD8((u32)(uintptr_t)eToolkit.S2001c04_Ptr + 5) + 1;
+        u32 item_count = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 5) + 1;
         u32 cursor = LD8(work + WORK_CURSOR);
         call_menu_moveCursorLeftRight_811FA0C_result lr =
             call_menu_moveCursorLeftRight_811FA0C(read_held_buttons(), item_count, 0,
@@ -704,7 +704,7 @@ static ChipPackRegs refresh_chip_pack_buffer(u32 r4, u32 r5, u32 r6, u32 r7) {
         call_battle_ClearBuffer_811FE34(A_unk_2023FB0);
     } else {
         call_battle_buildChipPackFromFolderEntries_811FCB8(
-            (u32)(entry_count - 1), A_unk_2023FB0, 1, A_unk_2024370,
+            entry_count - 1, A_unk_2023FB0, 1, A_unk_2024370,
             r4, r5, r6, folder);
     }
 
@@ -1037,7 +1037,7 @@ static u32 write_sprite_fields(u32 dst, u32 obj) {
         index += 2;
     }
 
-    ST16(dst + 0xA, (u16)(SPRITE_POS_BIAS + LD16(obj + 0x2E)));
+    ST16(dst + 0xA, SPRITE_POS_BIAS + LD16(obj + 0x2E));
     return index;
 }
 
@@ -2787,7 +2787,7 @@ static u32 write_sprite_fields_sub_81317F0(u32 dest, u32 obj) {
     }
 
     /* Read after the first store, as the original does, in case the regions overlap. */
-    u16 offsetValue = (u16)(0xFEDA + LD16(obj + 0x2E));
+    u16 offsetValue = 0xFEDA + LD16(obj + 0x2E);
     ST16(dest + 0xA, offsetValue);
 
     return obj;
@@ -3395,7 +3395,7 @@ static inline call_ZeroFillByEightWords_result_submenu_resetState call_ZeroFillB
 static u32 submenu_reset_state(u32 submenu) {
     call_ZeroFillByEightWords_result_submenu_resetState fill =
         call_ZeroFillByEightWords_submenu_resetState(A_unk_2033800, 0x200);
-    ST8(submenu + 0xF, (u8)fill.r1);
+    ST8(submenu + 0xF, fill.r1);
     return 1;
 }
 
@@ -3456,7 +3456,7 @@ static void load_record(u32 record, u32 offset_in_slot) {
 }
 
 static void advance_slot_counter(u32 obj) {
-    ST8(obj + COUNTER_OFFSET, (u8)(LD8(obj + COUNTER_OFFSET) + 1));
+    ST8(obj + COUNTER_OFFSET, LD8(obj + COUNTER_OFFSET) + 1);
 }
 
 static SlotScanResult scan_and_advance(u32 record, u32 obj) {
@@ -3743,7 +3743,7 @@ static ScanResult scan_entry_pair(u32 base) {
 
     /* Count entries whose state is above 2 (signed compare, as in the original). */
     for (u32 entry = base; (s32)entry <= (s32)last; entry += ENTRY_STRIDE) {
-        if ((s32)LD16(entry + ENTRY_STATE_OFS) > 2)
+        if (LD16(entry + ENTRY_STATE_OFS) > 2)
             count++;
     }
     res.r3 = count;
@@ -9842,7 +9842,7 @@ static u32 record_timing_pair(u32 state, u32 slot_offset, BattleObject *object) 
     object->XVelocity = state;
     object->Z = first;
     object->Z16 = second;
-    ST16((u32)(uintptr_t)object + slot_offset + oBattleObject_Type, first + second);
+    ST16((uintptr_t)object + slot_offset + oBattleObject_Type, first + second);
     return 2;
 }
 
@@ -19476,7 +19476,7 @@ static void give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(
     if (slot == 3) {
         /* Use the selected folder slot. */
         S2001c04 *folderState = eToolkit.S2001c04_Ptr;
-        slot = LD8((u32)(uintptr_t)folderState + 5);
+        slot = LD8((uintptr_t)folderState + 5);
     } else if ((folderId >> 4) == 2) {
         /* Take one copy of each chip in the existing folder. */
         u32 folders = eToolkit.S_Chip_2002178_Ptr;
@@ -20048,7 +20048,7 @@ static inline void call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2)
 #define SHEET_INDEX_OFFSET  0xD
 
 static void queue_sheet_gfx_upload(u32 sheet) {
-    u32 slot = (u32)LD8(sheet + SHEET_INDEX_OFFSET);
+    u32 slot = LD8(sheet + SHEET_INDEX_OFFSET);
     u32 vram_dest = VRAM_BASE + slot * SHEET_GFX_BYTES;
 
     call_QueueEightWordAlignedGFXTransfer(A_eDecompBuffer2014A00, vram_dest, SHEET_GFX_BYTES);
@@ -20222,7 +20222,7 @@ static void publish_params_and_animate(u32 r1, u32 r3, u32 object, Toolkit *tool
     block->Unk_0c = second;
 
     /* r0 and r2 still hold the second byte and the block pointer at the call */
-    call_sprite_advanceAnimFrame(second, r1, (u32)(uintptr_t)block, r3, object);
+    call_sprite_advanceAnimFrame(second, r1, (uintptr_t)block, r3, object);
 }
 
 /* sprite_loadFrameParamsAndAdvance_813853C(r1, r3, r5 = object, r10 = toolkit) */
@@ -20254,7 +20254,7 @@ static void publish_value_and_advance_anim(Toolkit *toolkit, u32 object, u32 r1,
     u32 value = LD16(object + 0xE);
 
     block->Unk_08 = value;
-    call_sprite_advanceAnimFrame_sub_8138550(value, r1, (u32)(uintptr_t)block, r3, object);
+    call_sprite_advanceAnimFrame_sub_8138550(value, r1, (uintptr_t)block, r3, object);
 }
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138550(r5 = object, r10 = toolkit; r1, r3 passed through to the animation routine)
@@ -20286,7 +20286,7 @@ static void record_anim_and_advance_sprite(Toolkit *toolkit, u32 r1, u32 r3, u32
     u32 anim = LD16(object + 0x10);
 
     work->Unk_08 = anim;
-    call_sprite_advanceAnimFrame_sub_8138560(anim, r1, (u32)(uintptr_t)work, r3, object);
+    call_sprite_advanceAnimFrame_sub_8138560(anim, r1, (uintptr_t)work, r3, object);
 }
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138560(r5 = object, r10 = toolkit; r1, r3 passed on to sprite_advanceAnimFrame) */
@@ -20317,7 +20317,7 @@ static void publish_and_advance_anim(u32 r1, u32 r3, u32 object, Toolkit *toolki
     u32 value = LD16(object + 0x12);
 
     unk_block->Unk_08 = value;
-    call_sprite_advanceAnimFrame_sub_8138570(value, r1, (u32)(uintptr_t)unk_block, r3, object);
+    call_sprite_advanceAnimFrame_sub_8138570(value, r1, (uintptr_t)unk_block, r3, object);
 }
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138570(r1, r3, r5 = object, r10 = toolkit) */
@@ -20760,7 +20760,7 @@ u32 reset_render_info_control(u32 toolkit_addr) {
     RenderInfo *render_info = toolkit->RenderInfoPtr;
 
     render_info->LCDControl = RENDER_INFO_INIT_VALUE;
-    return (u32)(uintptr_t)render_info;
+    return (uintptr_t)render_info;
 }
 
 /* sub_8138758(r10 = toolkit) -> r0 = render info address */
@@ -20797,7 +20797,7 @@ static void fill_bg_tile_id_block(void) {
     u32 block = eToolkit.iBGTileIdBlocks_Ptr + BG_TILE_ID_BLOCK_BYTES;
     /* Walk from the last halfword down to offset 0, inclusive. */
     for (s32 offset = BG_TILE_ID_BLOCK_BYTES - 2; offset >= 0; offset -= 2)
-        ST16(block + (u32)offset, BG_TILE_ID_BLANK);
+        ST16(block + offset, BG_TILE_ID_BLANK);
 }
 
 /* Clear the text VRAM, reset the tile-ID block, then decompress the text graphics. */
@@ -21258,7 +21258,7 @@ static inline call_call_sub_3005EBA_result_sub_81388EE call_call_sub_3005EBA_sub
 /* Derive a 5-bit value from the object's byte at +0xC (offset by 0xA0, in steps
  * of 8) and hand it to call_sub_3005EBA along with its fixed settings. */
 static void sub_81388EE_request(u32 object) {
-    u8 biased = (u8)(LD8(object + 0xC) + 0xA0);
+    u8 biased = LD8(object + 0xC) + 0xA0;
     u32 step = biased >> 3;
 
     call_call_sub_3005EBA_sub_81388EE(0, step, 1, 0xD300, 0x20, 2);

@@ -3002,7 +3002,7 @@ Next camera_moveByDelta_80310B0(void) {
  * pixels, scaled by << 2 here as in the original. Writes the four screen
  * coordinates (left, top, right, bottom) into the sprite. */
 static u32 fixed_to_pixels(u32 fixedValue) {
-    return (u32)((s32)fixedValue >> 14);
+    return (s32)fixedValue >> 14;
 }
 
 static void sprite_worldToScreenPos(u32 sprite, u32 owner, u32 worldPos) {

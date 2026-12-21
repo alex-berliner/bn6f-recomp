@@ -25,7 +25,7 @@ enum { REQ_BBS_TABLE_ENTRY_SIZE = 0x24 };
  * Returns the table base. */
 static u32 reset_req_bbs(struct ReqBBS2001150 *req, u32 slot) {
     call_ZeroFillByWord_reqBBS_813E07C(A_eReqBBS2001150, sizeof(struct ReqBBS2001150));
-    req->Unk_04 = (u8)slot;
+    req->Unk_04 = slot;
     req->FrameCounter = A_off_813DF74 + slot * REQ_BBS_TABLE_ENTRY_SIZE;
     return A_off_813DF74;
 }
@@ -1101,7 +1101,7 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(
  * The table at off_813E04C has 8-byte entries: { source for buffer A, source for buffer B }.
  * Returns r5 unchanged, since the original never writes it. */
 static u32 decompress_bbs_set(u32 r5) {
-    u32 set_index = (u32)LD8(r5 + 4);
+    u32 set_index = LD8(r5 + 4);
     u32 entry = A_off_813E04C + (set_index << 3);
 
     call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(LD32(entry), A_unk_2025A00);
@@ -1531,7 +1531,7 @@ static u32 reqBBS_draw_tiles(ReqBBSGui *gui) {
 
     /* Footer block. */
     call_CopyBackgroundTiles_reqBBS_static_813EA94(0x13, 0, 2, off_813EB10[frame_index / sizeof(*off_813EB10)], 2, 2);
-    return (u32)(uintptr_t)gui;
+    return (uintptr_t)gui;
 }
 
 /* The wrapper calls above overwrite r0-r4, which the original restores from its
@@ -1818,7 +1818,7 @@ static inline call_renderTextGfx_8045F8C_result_reqBBS_drawHeaderText call_rende
 static void draw_header_text(ReqBBSGui *gui) {
     u16 page_pos = gui->PagePos;
     u16 cursor_pos = gui->CursorPos;
-    u32 entry_index = (u32)page_pos + cursor_pos;
+    u32 entry_index = page_pos + cursor_pos;
 
     u32 request_entry_id = reqBBS_eRequestEntriesIDs[entry_index];
     u32 text_ptr = LD32(gui->TwoTextRelatedPointers);   /* reqBBS_GUI.reqBBS_textualPointers, then its first entry */
@@ -4769,7 +4769,7 @@ static inline call_CopyBackgroundTiles_result_reqBBS_814030C call_CopyBackground
  * because a byte plus one is never zero, so it is omitted. */
 static void draw_reqbbs_tile_rows(void) {
     u32 gui_index = eReqBBSGui.Unk_0F;
-    u32 row_count = (u32)byte_813F380[gui_index] + 1;
+    u32 row_count = byte_813F380[gui_index] + 1;
 
     /* Each row copies one 1x2 strip of tiles, counting j down from 0x1A. */
     for (u32 row = 0; row < row_count; row++) {

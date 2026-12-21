@@ -7354,7 +7354,7 @@ static inline call_ZeroFillByWord_result_submenu_clearTraderState call_ZeroFillB
 void clear_trader_state(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_ZeroFillByWord_submenu_clearTraderState(A_eS200AC80, TRADER_STATE_SIZE);
-    call_ZeroFillByWord_submenu_clearTraderState((u32)(uintptr_t)toolkit->SubmenuPtr, SUBMENU_WORK_SIZE);
+    call_ZeroFillByWord_submenu_clearTraderState((uintptr_t)toolkit->SubmenuPtr, SUBMENU_WORK_SIZE);
 }
 
 /* submenu_clearTraderState(r10 = toolkit); r5 is left unchanged. */
@@ -10411,10 +10411,10 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
     return (call_TestEventFlagFromImmediate_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void restore_saved_settings(u32 object, u32 toolkit_addr);
+void restore_saved_settings(u32 object, Toolkit *toolkit_addr);
 /* generated wrapper: battleToolkit_restoreSavedSettings_804C2D0 calls its typed function restore_saved_settings directly (C values, no guest registers) */
 static inline void call_sub_804C2D0(u32 object) {
-    restore_saved_settings(object, A_eToolkit);
+    restore_saved_settings(object, G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r5; } call_sub_804C144_result_sub_804C08C;
@@ -10594,10 +10594,10 @@ static inline void call_tickActionTimer_804C214(u32 r5) {
     GUEST_CALL(tickActionTimer_804C214);
 }
 
-void flash_tick_frames(u32 state_obj, u32 toolkit_addr);
+void flash_tick_frames(u32 state_obj, Toolkit *toolkit_addr);
 /* generated wrapper: battle_flashTickFrames calls its typed function flash_tick_frames directly (C values, no guest registers) */
 static inline u32 call_battle_flashTickFrames(u32 state_obj) {
-    flash_tick_frames(state_obj, A_eToolkit);
+    flash_tick_frames(state_obj, G(Toolkit, A_eToolkit));
     return state_obj;
 }
 
@@ -10635,8 +10635,7 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
 #define FRAME_LAST         7       /* frame wraps to 0 after this one */
 #define TIMER_HIGH         0x24    /* timer above this triggers the tick helper */
 
-static u32 tick_background_animation(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 tick_background_animation(u32 object, Toolkit *toolkit) {
     RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
     u32 current = object;
     u32 timer;
@@ -10690,7 +10689,7 @@ Next battle_runScreenFlashEffect_804C144(void) {
      * Only the adapter can read and write the guest register, so it saves r4
      * on entry and restores it here. */
     u32 saved_r4 = R4;
-    R5 = tick_background_animation(R5, R10);
+    R5 = tick_background_animation(R5, G(Toolkit, R10));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -10778,12 +10777,11 @@ Next tickActionTimer_804C214(void) {
  * is reset to 2, the palette's colour index is advanced (if < 0x10), and the
  * ramp byte is decremented (if non-zero). */
 
-void flash_tick_frames(u32 state_obj, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void flash_tick_frames(u32 state_obj, Toolkit *toolkit) {
     /* --- Priming path: step counter at state+0x11 is zero --- */
     u8 step = LD8(state_obj + 0x11);
     if (step == 0) {
-        u8 counter = LD8(toolkit_addr + 3);
+        u8 counter = LD8((u32)(uintptr_t)toolkit + 3);
         if (counter >= 0x10)
             return;                         /* fade complete – skip timer tick */
 
@@ -10821,7 +10819,7 @@ void flash_tick_frames(u32 state_obj, u32 toolkit_addr) {
 
 /* battle_flashTickFrames(r5 = state, r10 = toolkit) -> r5 preserved */
 Next battle_flashTickFrames(void) {
-    flash_tick_frames(R5, R10);
+    flash_tick_frames(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -10869,8 +10867,7 @@ Next chatbox_copyNaviSpriteState_804C298(void) {
 /* Restore settings saved in the buffer at 0x2000AC0 into the object, the
  * render info and the toolkit's Unk2009740 struct. The copies keep the
  * original order. */
-void restore_saved_settings(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void restore_saved_settings(u32 object, Toolkit *toolkit) {
     ST8(object + 0x10, LD8(A_byte_2000ACF));
     ST8(object + 0x11, LD8(A_byte_2000AD1));
     ST8(object + 0x13, LD8(A_byte_2000AD3));
@@ -10889,7 +10886,7 @@ void restore_saved_settings(u32 object, u32 toolkit_addr) {
 
 /* battleToolkit_restoreSavedSettings_804C2D0(r5 = object, r10 = toolkit); r5 is left unchanged */
 Next battleToolkit_restoreSavedSettings_804C2D0(void) {
-    restore_saved_settings(R5, R10);
+    restore_saved_settings(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

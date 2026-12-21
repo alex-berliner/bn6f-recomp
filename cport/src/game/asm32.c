@@ -3489,7 +3489,7 @@ static void tick_battle_object(u32 obj_addr, u32 aiData_addr, u32 lastR2) {
 
     /* Count down. When the timer runs out, reset it and move to phase 0x10. */
     u16 oldTimer = obj->Timer;
-    obj->Timer = (u16)(oldTimer - 1);
+    obj->Timer = oldTimer - 1;
     if (oldTimer == 0) {
         call_battle_ResetObjectTimerTo8_80C4072_sub_810E9D4(LD32(obj_addr + oBattleObject_ExtraVars));
         obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_WAIT;
@@ -6358,7 +6358,7 @@ static u32 get_fifth_of_max(s32 value, s32 max) {
 
     if (step == GAUGE_STEPS)
         step = GAUGE_STEPS - 1;
-    return (u32)step;
+    return step;
 }
 
 /* sub_810FA4C(r0 = value, r1 = max) -> r0 = fifth index */
@@ -17529,9 +17529,9 @@ static inline call_battle_spawnOwnedObject54_result_battle_initBeastOutAttack_81
     return (call_battle_spawnOwnedObject54_result_battle_initBeastOutAttack_8112E34){ R0, R3, R5, R6, R7 };
 }
 
-void set_object_extra_flag14(u32 object);
+void set_object_extra_flag14(BattleObject *object);
 /* generated wrapper: battle_SetObjectExtraFlag14_80C4086 calls its typed function set_object_extra_flag14 directly (C values, no guest registers) */
-static inline void call_battle_SetObjectExtraFlag14_80C4086(u32 object) {
+static inline void call_battle_SetObjectExtraFlag14_80C4086(BattleObject *object) {
     set_object_extra_flag14(object);
 }
 
@@ -17580,7 +17580,7 @@ static BeastOutAttackRegs init_beast_out_attack(u32 actor_addr, u32 ai_vars_addr
         /* Spawn the beast object and remember it for later steps. */
         u32 beast = call_battle_spawnOwnedObject54_battle_initBeastOutAttack_8112E34(0, 0, 0, 0, BEAST_OUT_SPAWN_PARAM, actor_addr).r0;
         ST32(ai_vars_addr + oAIAttackVars_ScratchVar, beast);
-        call_battle_SetObjectExtraFlag14_80C4086(beast);
+        call_battle_SetObjectExtraFlag14_80C4086(G(BattleObject, beast));
 
         /* Timer = sub-step index * 10. */
         u8 sub_step = ai_vars->SubStepIndex;
@@ -22781,7 +22781,7 @@ static StepRegs ai_attack_step_sub_811427A(u32 r1_in, u32 r3_in, u32 obj, u32 r6
     }
 
     /* Count the step timer down. Only continue when it reaches zero. */
-    timer = (u32)attack->StepTimer - 1;
+    timer = attack->StepTimer - 1;
     attack->StepTimer = timer;
     if (timer != 0)
         return regs;
@@ -22991,7 +22991,7 @@ static void snakearm_attack_0xa_ai(BattleObject *battleObject, AIAttackVars *att
     u32 flagsFromCollision = collisionData->FlagsFromCollision;
 
     if (flagsFromCollision & 0x0C000000)
-        call_object_clearCollisionRegion_snakearmAI_attack0xa_81144B4((u32)(uintptr_t)battleObject);
+        call_object_clearCollisionRegion_snakearmAI_attack0xa_81144B4((uintptr_t)battleObject);
 
     /* The table is indexed by the raw HitElement value as a byte offset, as in the original. */
     u32 hitElement = attackVars->HitElement;
@@ -23264,7 +23264,7 @@ static void snakearm_attack_step_snakearmAI_attack0xa_0x4_811456A(u32 obj, u32 a
     /* Count down; when it runs out, run the pending action once. */
     s32 timer = (s32)LD16(obj + SNAKEARM_TIMER) - 1;
     if (timer > 0) {
-        ST16(obj + SNAKEARM_TIMER, (u16)timer);
+        ST16(obj + SNAKEARM_TIMER, timer);
     } else {
         ST16(obj + SNAKEARM_TIMER, 0);
         call_snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE(
@@ -23579,7 +23579,7 @@ static void snakearm_update_collision_region(BattleObject *object) {
 
     object->SpriteData.InitFlag = panelX;
     object->SpriteData.OamAttributes = panelY;
-    call_object_setCollisionRegion_snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC(1, (u32)(uintptr_t)object);
+    call_object_setCollisionRegion_snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC(1, (uintptr_t)object);
 }
 
 Next snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC(void) {
@@ -23605,7 +23605,7 @@ static void call_snakearm_ai_handler(u32 address, u32 scriptId, u32 flagResult) 
 }
 
 static void update_snakearm_ai(ObjectHeader *object, AIState *aiState) {
-    u32 flagResult = LD8((u32)(uintptr_t)object + 0x61);
+    u32 flagResult = LD8((uintptr_t)object + 0x61);
 
     if (flagResult != 0) {
         flagResult = object->Flags & ~2u;
@@ -24207,7 +24207,7 @@ static void snakearm_pick_adjacent_panel(BattleObject *snake_arm) {
     u32 panel_x = snake_arm->PanelX;
     u32 panel_y = snake_arm->PanelY;
     /* guest address of the object, passed to the callees */
-    u32 snake_arm_addr = (u32)(uintptr_t)snake_arm;
+    u32 snake_arm_addr = (uintptr_t)snake_arm;
     call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAdjacentPanel params =
         call_GetAllianceDependentPanelParamArgs_snakearm_pickAdjacentPanel(A_byte_8114C60, snake_arm_addr);
 
@@ -26953,7 +26953,7 @@ static u32 update_attack_step_sub_81158DC(BattleObject *object, AIAttackVars *at
     attackVars->StepTimer = attackVars->AttackDuration;
 
     /* the wrapper takes the object's guest address */
-    if (call_object_getFlag_sub_81158DC((u32)(uintptr_t)object) & extendedDurationFlag)
+    if (call_object_getFlag_sub_81158DC((uintptr_t)object) & extendedDurationFlag)
         attackVars->StepTimer = attackVars->AttackDuration + EXTENDED_DURATION_BONUS_FRAMES;
 
     /* the original stores 16 bits at HitElement: the low byte goes to HitElement,
@@ -33163,7 +33163,7 @@ static inline call_CopyByEightWords_result_sub_8117A84 call_CopyByEightWords_sub
 static u32 copy_slot_and_advance(s32 slot_index, u32 cursor) {
     if (slot_index <= RECORD_LAST_INDEX) {
         /* no struct: fixed table of 64-byte records at unk_2031344 */
-        u32 source = A_unk_2031344 + (u32)slot_index * RECORD_SIZE;
+        u32 source = A_unk_2031344 + slot_index * RECORD_SIZE;
         call_CopyByEightWords_sub_8117A84(source, cursor, RECORD_SIZE);
     }
     return cursor + RECORD_SIZE;
@@ -37089,7 +37089,7 @@ static inline call_sprite_loadAnimationData_result_submenu_placeRowSpriteState1A
  * reloading the animation only when it is not already the one wanted. */
 static void place_row_sprite_state1_anim3(u32 sprite, u32 row) {
     u16 rowIndex = LD16(row + ROW_RECORD_INDEX_OFS);
-    u32 y = ROW_SPRITE_Y_BASE + (u32)rowIndex * ROW_SPRITE_Y_STEP;
+    u32 y = ROW_SPRITE_Y_BASE + rowIndex * ROW_SPRITE_Y_STEP;
 
     ST8(sprite + ROW_SPRITE_ACTIVE_OFS, 1);
     ST8(sprite + ROW_SPRITE_STATE_OFS, ROW_STATE_PLACED);

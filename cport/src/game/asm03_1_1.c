@@ -526,8 +526,7 @@ Next sub_803A86A(void) {
 /* Marks a battle object's turn as completed: sets its AI type to 1,
  * clears its contact offset Y, and sets its type to 4.
  * Returns 4, the value the original leaves in r0 (and sets NZ from). */
-u32 mark_turn_completed(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+u32 mark_turn_completed(BattleObject *object) {
     object->AIType = 1;
     object->ContactOffsetY = 0;
     object->Type = 4;
@@ -536,7 +535,7 @@ u32 mark_turn_completed(u32 object_addr) {
 
 /* battle_markTurnCompleted_803A878(r5 = object) -> r0 */
 Next battle_markTurnCompleted_803A878(void) {
-    R0 = mark_turn_completed(R5);
+    R0 = mark_turn_completed(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -923,7 +922,7 @@ static u32 tick_chatbox_cursor(u32 obj, u32 r2_in) {
     if (delay == 0)
         return 0xFFFFFFFFu;
 
-    ST8(obj + 0x10, (u8)(delay - 1));
+    ST8(obj + 0x10, delay - 1);
     obj = call_chatbox_reclaimFreeListTail_803C0BE_sub_803AB94(0x10, 0x30, obj).r5;
     ST8(obj + 0x13, 0);
     call_PlaySoundEffect_sub_803AB94(SOUND_CUR_MOVE_80, r2_in);
@@ -1553,9 +1552,9 @@ static inline call_sub_803BF70_result call_sub_803BF70(u32 r0, u32 r1, u32 r5) {
     return (call_sub_803BF70_result){ R5 };
 }
 
-u32 mark_turn_completed(u32 object_addr);
+u32 mark_turn_completed(BattleObject *object_addr);
 /* generated wrapper: battle_markTurnCompleted_803A878 calls its typed function mark_turn_completed directly (C values, no guest registers) */
-static inline void call_sub_803A878(u32 object_addr) {
+static inline void call_sub_803A878(BattleObject *object_addr) {
     mark_turn_completed(object_addr);
 }
 
@@ -1591,7 +1590,7 @@ static u32 select_menu_element(u32 aux, BattleObject *element, u32 element_addr)
     call_PlaySoundEffect_menuSelectElement_803AE98(SOUND_MENU_SELECT, aux);
     element->PanelY = 0;
     element_addr = call_sub_803BF70(MENU_SELECT_SUBWINDOW, MENU_SELECT_SUBWINDOW_ENTRY_ID, element_addr).element_addr;
-    call_sub_803A878(element_addr);
+    call_sub_803A878(G(BattleObject, element_addr));
     return element_addr;
 }
 
@@ -2535,7 +2534,7 @@ Next sub_803BF70(void) {
  * rewritten to 00 E5. Returns the address where the walk stopped.
  * (Original: sub_803C040 with r0 = countOffset, r1 = listOffset, r5 = base.) */
 static u32 scan_entry_list(u32 base, u32 countOffset, u32 listOffset) {
-    s32 limit = (s32)(LD8(base + countOffset) << 1);   /* two bytes per entry */
+    s32 limit = LD8(base + countOffset) << 1;   /* two bytes per entry */
     u32 entry = base + listOffset;
 
     for (s32 done = 0; done < limit; done += 2, entry += 2) {
@@ -7145,7 +7144,7 @@ static u32 tick_countdown_gate(u32 contextA, u32 contextB, u32 contextC, u32 con
 
     /* Otherwise count the halfword at 200AD06 down by one. */
     /* Gate countdown halfword */
-    u32 remaining = (u32)word_200AD06 - 1;
+    u32 remaining = word_200AD06 - 1;
     word_200AD06 = remaining;
     if (remaining != 0)
         return 1;   /* Still counting. */

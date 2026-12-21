@@ -210,8 +210,7 @@ static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
  * r5 is a pointer to the per-cutscene state struct; its register value is
  * preserved (only memory through r5 is written). */
 
-void beast_cutscene_transition(u32 state, u32 toolkit_addr, u32 r2_in) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
     /* --- first invocation: state byte 1 clear --- */
     if (LD8(state + 1) == 0) {
         u32 bbs = call_reqBBS_81409F4();
@@ -324,7 +323,7 @@ void beast_cutscene_transition(u32 state, u32 toolkit_addr, u32 r2_in) {
 /* Thin adapter: state struct ptr (r5), toolkit (r10), r2 for SFX volume call.
  * Output r5 is preserved (same register value as input). */
 Next startScreen_runBeastCutscene_8086FD8(void) {
-    beast_cutscene_transition(R5, R10, R2);
+    beast_cutscene_transition(R5, G(Toolkit, R10), R2);
     RETURN_TO_CALLER();
 }
 

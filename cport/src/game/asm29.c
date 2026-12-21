@@ -2317,9 +2317,9 @@ static inline call_battle_setPlayerDirectionAndAnimFromAIState_80A5890_result ca
     return (call_battle_setPlayerDirectionAndAnimFromAIState_80A5890_result){ R4, R5 };
 }
 
-void copy_actor_index_to_battle_flags(u32 actor_addr);
+void copy_actor_index_to_battle_flags(BattleObject *actor_addr);
 /* generated wrapper: battle_copyActorIndexToBattleFlags_80A5A5C calls its typed function copy_actor_index_to_battle_flags directly (C values, no guest registers) */
-static inline void call_battle_copyActorIndexToBattleFlags_80A5A5C(u32 actor_addr) {
+static inline void call_battle_copyActorIndexToBattleFlags_80A5A5C(BattleObject *actor_addr) {
     copy_actor_index_to_battle_flags(actor_addr);
 }
 
@@ -2373,7 +2373,7 @@ static void updateBeastOutPwrAtk(u32 r4, u32 obj, u32 owner, u32 r7) {
     }
 
     /* Tail common to every path: refresh linked data, then update the sprite. */
-    call_battle_copyActorIndexToBattleFlags_80A5A5C(cur);
+    call_battle_copyActorIndexToBattleFlags_80A5A5C(G(BattleObject, cur));
     call_sprite_update_battleObject_updateBeastOutPwrAtk_80A5828(cur);
 }
 
@@ -2717,8 +2717,7 @@ Next battleObject_restoreSavedPosAndFacePlayer_80A5A1C(void) {
 /* ── battle_copyActorIndexToBattleFlags_80A5A5C ── */
 /* Copy the actor's current action byte (oBattleObject_CurAction, the BButton value)
  * into the battle flags byte at 0x02000EC0. */
-void copy_actor_index_to_battle_flags(u32 actor_addr) {
-    BattleObject *actor = G(BattleObject, actor_addr);
+void copy_actor_index_to_battle_flags(BattleObject *actor) {
     u8 currentAction = actor->CurAction;
     ST8(A_byte_2000EC0, currentAction);
 }
@@ -2728,7 +2727,7 @@ void copy_actor_index_to_battle_flags(u32 actor_addr) {
  * outputs: none
  * clobbers: r0 r1 */
 Next battle_copyActorIndexToBattleFlags_80A5A5C(void) {
-    copy_actor_index_to_battle_flags(R5);
+    copy_actor_index_to_battle_flags(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4655,9 +4654,9 @@ Next battleObject_initBeastSpEnemy_80A6EBC(void) {
 
 /* ── battleObject_stepBeastOut_80A6F78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void set_charge_params_from_table(u32 obj_addr);
+void set_charge_params_from_table(BattleObject *obj_addr);
 /* generated wrapper: battle_setObjectChargeParamsFromTable_80A6FDC calls its typed function set_charge_params_from_table directly (C values, no guest registers) */
-static inline void call_battle_setObjectChargeParamsFromTable_80A6FDC(u32 obj_addr) {
+static inline void call_battle_setObjectChargeParamsFromTable_80A6FDC(BattleObject *obj_addr) {
     set_charge_params_from_table(obj_addr);
 }
 
@@ -4711,7 +4710,7 @@ static bool step_coordinate_toward_target(u32 obj, u32 pos_off, u32 target_off, 
 }
 
 static void battleObject_stepBeastOut(u32 obj) {
-    call_battle_setObjectChargeParamsFromTable_80A6FDC(obj);
+    call_battle_setObjectChargeParamsFromTable_80A6FDC(G(BattleObject, obj));
     obj = call_battleObject_updateBeastOutSprite_80A704C(obj).r5;
 
     s32 step = call_battleObject_pickBeastSpFace_80A708C(obj);
@@ -4748,8 +4747,7 @@ static u16 read_charge_param(u32 entry, enum charge_param which) {
 /* Loads the charge parameters for the object's current kind, variant and step
  * into the object. If the step points at the list terminator, the step is
  * reset to 0 and the lookup is repeated. */
-void set_charge_params_from_table(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+void set_charge_params_from_table(BattleObject *obj) {
     for (;;) {
         u32 kindTable = LD32(A_off_80A7010 + (obj->Param2 << 2));
         u32 list = LD32(kindTable + (obj->Param1 << 2));
@@ -4763,15 +4761,15 @@ void set_charge_params_from_table(u32 obj_addr) {
 
         u16 paramB = read_charge_param(entry, CHARGE_PARAM_B);
         /* The words at the HP and NameID offsets receive param a and b << 16. */
-        ST32(obj_addr + oBattleObject_HP, paramA << 16);
-        ST32(obj_addr + oBattleObject_NameID, paramB << 16);
+        ST32((u32)(uintptr_t)obj + oBattleObject_HP, paramA << 16);
+        ST32((u32)(uintptr_t)obj + oBattleObject_NameID, paramB << 16);
         return;
     }
 }
 
 /* Entry point: r5 = battle object. No register outputs. */
 Next battle_setObjectChargeParamsFromTable_80A6FDC(void) {
-    set_charge_params_from_table(R5);
+    set_charge_params_from_table(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5703,10 +5701,10 @@ Next ow_setAnimFromDirTable(void) {
 
 /* ── battleObject_loadMapGroupExtents_80A7514 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 map_group_table_entry(u32 object, u32 toolkit_addr);
+u32 map_group_table_entry(u32 object, Toolkit *toolkit_addr);
 /* generated wrapper: get_mapGroupTableEntry calls its typed function map_group_table_entry directly (C values, no guest registers) */
 static inline u32 call_get_mapGroupTableEntry(u32 object) {
-    return map_group_table_entry(object, A_eToolkit);
+    return map_group_table_entry(object, G(Toolkit, A_eToolkit));
 }
 
 /* Copies the two halfwords of this object's map group table entry into its
@@ -5761,8 +5759,7 @@ Next ow_getMapDirAnimTableEntry(void) {
 /* Map-group table lookup. The table is chosen by the current map group
  * (group 0x81 uses a per-state index byte, other groups use index 3).
  * The entry is then offset by the object's word at +0x30, scaled by 4. */
-u32 map_group_table_entry(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 map_group_table_entry(u32 object, Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_group = game_state->MapGroup;
     u32 table_index;
@@ -5781,7 +5778,7 @@ u32 map_group_table_entry(u32 object, u32 toolkit_addr) {
 
 /* get_mapGroupTableEntry(r5 = object, r10 = toolkit) -> r0 */
 Next get_mapGroupTableEntry(void) {
-    R0 = map_group_table_entry(R5, R10);
+    R0 = map_group_table_entry(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -18185,7 +18182,7 @@ void nand_byte_array40(u32 src_a, u32 src_b, u32 dst) {
     for (u32 i = 0; i < NAND_ARRAY_LEN; i++) {
         u8 a = LD8(src_a + i);
         u8 b = LD8(src_b + i);
-        ST8(dst + i, (u8)~(a | b));
+        ST8(dst + i, ~(a | b));
     }
 }
 

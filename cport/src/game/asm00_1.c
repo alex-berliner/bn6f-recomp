@@ -7633,7 +7633,7 @@ static struct ScenarioRestartResult restart_scenario(u32 toolkit_addr, u32 r5_in
 
     res.r0 = main_jumptable_index;
     res.r1 = MAIN_STATE_SCENARIO_RESTART;
-    res.r5 = (u32)(uintptr_t)game_state;
+    res.r5 = (uintptr_t)game_state;
     res.r7 = toolkit_addr;
     res.nz_operand = MAIN_STATE_SCENARIO_RESTART; /* mov r1,#0x2C leaves N clear, Z clear */
     return res;

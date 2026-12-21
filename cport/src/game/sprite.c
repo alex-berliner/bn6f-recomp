@@ -14,7 +14,7 @@
 static u32 sprite_data_address(ObjectHeader *object) {
     u32 typeAndSprite = object->TypeAndSpriteOffset;
     u32 spriteOffset = (typeAndSprite >> 4) << 4;
-    return (u32)(uintptr_t)object + spriteOffset;
+    return (uintptr_t)object + spriteOffset;
 }
 
 /* register form: the loader at A__sprite_loadAnimationData+1 takes its object
@@ -900,7 +900,7 @@ static SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteB
     u32 spriteBase, flags, block, byte0, alphaMinus16;
 
     /* The sprite block starts at the object header with the low nibble of the type byte cleared. */
-    spriteBase = (u32)(uintptr_t)objectBase + (objectBase->TypeAndSpriteOffset & 0xF0);
+    spriteBase = (uintptr_t)objectBase + (objectBase->TypeAndSpriteOffset & 0xF0);
     flags = G(ObjectSprite, spriteBase)->SpriteFlags;
     flags = (flags & ~0x0Cu) | spriteBits;
     G(ObjectSprite, spriteBase)->SpriteFlags = flags;
@@ -1359,7 +1359,7 @@ static ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object) {
 
     res.flags = flags;
     res.mask = SPRITE_FLAGS2_NO_SHADOW_BIT;
-    res.sprite = (u32)(uintptr_t)sprite;
+    res.sprite = (uintptr_t)sprite;
     res.offset = offset;
     return res;
 }
@@ -1451,7 +1451,7 @@ static u32 set_color_shader(u32 color_shader, ObjectHeader *header) {
     u8 type_and_offset = header->TypeAndSpriteOffset;
     u32 sprite_offset = (type_and_offset >> 4) << 4;   /* clear the low nibble */
     ObjectSprite *sprite = object_sprite(header);
-    sprite->ColorShader = (u16)color_shader;
+    sprite->ColorShader = color_shader;
     return sprite_offset;
 }
 

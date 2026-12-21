@@ -3038,7 +3038,7 @@ static u32 submenu_subchip_core(u32 state, Toolkit *toolkit) {
     Chatbox *chatbox = toolkit->ChatboxPtr;
     chatbox->TextParam1 = LD16(state + 0x10);
 
-    return call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(0xA, (u32)(uintptr_t)chatbox, state);
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(0xA, (uintptr_t)chatbox, state);
 }
 
 /* submenu_subchip_8124230(r5 = state, r10 = toolkit) -> r5 */
@@ -3080,7 +3080,7 @@ static u32 run_subchip_chatbox_script(u32 state) {
     chatbox->TextParam1 = value;
 
     u32 result =
-        call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(0xA, (u32)(uintptr_t)chatbox, state);
+        call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(0xA, (uintptr_t)chatbox, state);
     return result;
 }
 
@@ -3122,7 +3122,7 @@ static u32 submenu_subchip_setup(u32 state) {
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = LD16(state + 0x10);
-    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(0xA, (u32)(uintptr_t)chatbox, state);
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(0xA, (uintptr_t)chatbox, state);
 }
 
 /* submenu_subchip_812427C: r5 = state -> r5 */
@@ -3163,7 +3163,7 @@ static u32 submenu_subchip_close(u32 state) {
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = LD16(state + 0x10);
-    call_chatbox_runScript201C100_812474C_submenu_subchip_81242AC(0xA, (u32)(uintptr_t)chatbox, state);
+    call_chatbox_runScript201C100_812474C_submenu_subchip_81242AC(0xA, (uintptr_t)chatbox, state);
 
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->EnterMapFadeParam1 = 0xC;

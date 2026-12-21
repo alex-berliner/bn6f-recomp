@@ -3154,7 +3154,7 @@ static u32 present_collision_data(u32 collision_flags, BattleObject *battle_obje
     collision_data->StatusEffectFinal = 0;
 
     /* Zero 0x40 halfwords (0x80 bytes) starting at offset 0x68. */
-    call_ZeroFillByHalfword((u32)(uintptr_t)collision_data + 0x68, 0x40);
+    call_ZeroFillByHalfword((uintptr_t)collision_data + 0x68, 0x40);
 
     /* The original re-reads the collision-data pointer before the panel update. */
     return call_object_updateCollisionPanels_by_address(
@@ -3274,7 +3274,7 @@ static u32 set_collision_region(u32 object_addr, u8 region) {
     BattleObject *object = G(BattleObject, object_addr);
     CollisionData *collision_data = G(CollisionData, object->CollisionDataPtr);
     collision_data->Region = region;
-    return (u32)(uintptr_t)collision_data;
+    return (uintptr_t)collision_data;
 }
 
 /* object_setCollisionRegion(r0 = region, r5 = battle object) -> r1 = collision data */
@@ -3559,7 +3559,7 @@ Next battleObject_spawnHitEffectAtPanel_801A100(void) {
 static u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect) {
     CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
     collision_data->HitEffect = hit_effect;
-    return (u32)(uintptr_t)collision_data;
+    return (uintptr_t)collision_data;
 }
 
 /* object_setCollisionHitEffect (0x0801A140): r0 = hit effect, r5 = battle object -> r3 = collision data */
@@ -9650,7 +9650,7 @@ static bool object_damage_check(BattleObject *obj, CollisionData *coll) {
         obj->HP = 0;
         return true;
     }
-    if ((call_object_getFlag2_sub_801B750((u32)(uintptr_t)obj) & 0x8000u) != 0)
+    if ((call_object_getFlag2_sub_801B750((uintptr_t)obj) & 0x8000u) != 0)
         return true;
     return obj->HP == 0;
 }

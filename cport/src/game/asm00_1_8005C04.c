@@ -399,7 +399,7 @@ enum {
 static u32 launch_chip_trader(u32 requiredChips, u32 libraryArgA, u32 libraryArgB, u32 libraryArgC) {
     /* The chip count is split into three parts; their sum is the chips the player owns. */
     call_sub_8120A38_result count = call_sub_8120A38(requiredChips, libraryArgA, libraryArgB, libraryArgC);
-    s32 availableChips = (s32)(count.LibraryChipsA + count.LibraryChipsB + count.LibraryChipsC);
+    s32 availableChips = count.LibraryChipsA + count.LibraryChipsB + count.LibraryChipsC;
 
     if (availableChips < (s32)count.RequiredChips)
         return CHIP_TRADER_TOO_FEW_CHIPS;
@@ -2364,7 +2364,7 @@ static s32 build_diagonal_edge_table(u32 *table, u32 size, u32 edge) {
         offset -= sizeof(u32);
     } while ((s32)offset >= 0);
 
-    return (s32)offset;
+    return offset;
 }
 
 /* win_buildDiagonalEdgeTable(r0 = table, r1 = size in bytes, r2 = edge) -> v */

@@ -580,7 +580,7 @@ enum {
 /* Activate the object, put its sprite at its fixed screen position and update the sprite.
  * The object is left in the placed state. */
 static void init_sprite_object_at_fixed_position(BattleObject *object) {
-    u32 object_address = (u32)(uintptr_t)object;
+    u32 object_address = (uintptr_t)object;
 
     object->Flags = OBJECT_FLAG_ACTIVE;
     object->CurState = PLACED_SPRITE_STATE;
@@ -626,7 +626,7 @@ static SpriteUpdateIfFlagSetResult update_sprite_if_flagged(ObjectHeader *object
     u8 flags = object->Flags;
 
     if (flags & SPRITE_UPDATE_FLAG) {
-        call_sprite_update_result_sprite_updateIfFlagSet updated = call_sprite_update_sprite_updateIfFlagSet((u32)(uintptr_t)object);
+        call_sprite_update_result_sprite_updateIfFlagSet updated = call_sprite_update_sprite_updateIfFlagSet((uintptr_t)object);
 
         result.value = updated.result;
         result.mask = updated.aux_a;
@@ -2585,7 +2585,7 @@ static void set_mask_from_crow_lesson_flag(void) {
     call_ow_crowLessonFlagCheck_result lesson = call_ow_crowLessonFlagCheck();
     /* ROM table of sprite mask bytes indexed by the lesson flag */
     u8 spriteMask = byte_811E6B8[lesson.lessonFlag];
-    call_sprite_setUnk0x2c_sprite_setMaskFromCrowLessonFlag_811E6A0((u32)spriteMask << 24, lesson.object);
+    call_sprite_setUnk0x2c_sprite_setMaskFromCrowLessonFlag_811E6A0(spriteMask << 24, lesson.object);
 }
 
 /* sprite_setMaskFromCrowLessonFlag_811E6A0: no inputs; the object register is
@@ -5165,7 +5165,7 @@ static EntryResult fetch_table_entry(u32 count, u32 table_base, u32 entry_index,
     }
 
     S2001c04 *toolkit_sub = eToolkit.S2001c04_Ptr;
-    u32 selector = LD8((u32)(uintptr_t)toolkit_sub + 6);
+    u32 selector = LD8((uintptr_t)toolkit_sub + 6);
     u32 row = LD32(table_base + (selector << 2));
     u32 byte_offset = entry_index << 2;
 
@@ -6543,7 +6543,7 @@ static u32 take_chips_from_other_folders(u32 selectedFolder) {
     enum { FOLDER_SIZE_sub_811FDB8 = 0x3C, CHIP_CODE_COUNT_sub_811FDB8 = 4 };
 
     S2001c04 *state = eToolkit.S2001c04_Ptr;
-    u32 folderCount = LD8((u32)(uintptr_t)state + 5);
+    u32 folderCount = LD8((uintptr_t)state + 5);
     if (folderCount <= 1)
         return 0;
 
@@ -7257,7 +7257,7 @@ static inline call_text_encodeStringToTileIndexPairs_81202B4_result_t3_renderInd
 static u32 render_indexed_text(u32 column, u32 row, u32 string_index) {
     /* Halfword offsets from A_TextScript873EA50 locate each string. */
     u32 table_base = A_TextScript873EA50;
-    u32 string_ptr = table_base + (u32)LD16(table_base + (string_index << 1));
+    u32 string_ptr = table_base + LD16(table_base + (string_index << 1));
 
     /* Row goes into bits 12 and up, with flag bit 0x200 set. */
     u32 tile_flags = (row << 12) | 0x200;
@@ -8328,7 +8328,7 @@ static u32 re_add_folder_chips(u32 selectedFolder) {
     enum { FOLDER_SIZE = 0x3C, CHIP_CODE_COUNT_pack_reAddChipsFromFolders = 4 };
 
     S2001c04 *state = eToolkit.S2001c04_Ptr;
-    u32 folderCount = LD8((u32)(uintptr_t)state + 5);
+    u32 folderCount = LD8((uintptr_t)state + 5);
 
     if (folderCount <= 1)
         return 0;
@@ -8933,7 +8933,7 @@ typedef struct {
  * Returns the registers left by the final pack call and the counter value of the last pass. */
 static pack_all_folder_result add_all_folder_chips_to_pack(void) {
     pack_all_folder_result res = {0};
-    u32 folder_count_pack_addAllFolderChipsToPack = LD8((u32)(uintptr_t)eToolkit.S2001c04_Ptr + 5);
+    u32 folder_count_pack_addAllFolderChipsToPack = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 5);
     u32 folder = folder_count_pack_addAllFolderChipsToPack;
 
     do {

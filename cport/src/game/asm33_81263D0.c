@@ -2207,7 +2207,7 @@ static u32 slideStepToSelection(u32 menu) {
     ST8(menu + SUBMENU_SLIDE_X, slide);
 
     /* Stop offsets per selection: 0 -> 0, 1 -> -32, 2 -> -64. */
-    if (byte_8126F34[selection] == (u32)slide) {
+    if (byte_8126F34[selection] == slide) {
         u32 owner = runArrivedSelection(menu);
         ST8(owner + SUBMENU_STATE, 4);
     }
@@ -2362,7 +2362,7 @@ static void pet_menu_screen_tick(u32 battle_state, Toolkit *toolkit) {
 
     /* Clear the submenu buffer (128 bytes) */
     SubMenu *submenu = toolkit->SubmenuPtr;
-    zero_fill_bytes((u32)(uintptr_t)submenu, 0x80);
+    zero_fill_bytes((uintptr_t)submenu, 0x80);
 
     /* Record the dialogue/choice result */
     ST8(battle_state, result);
@@ -5372,7 +5372,7 @@ enum {
 /* Fill the palette fade buffer (256 halfwords) with the current fade byte,
  * placed in the high byte of each halfword. */
 static void fill_palette_fade_buffer(void) {
-    u32 fade_byte = (u32)byte_812798A; /* Fade byte constant in ROM */
+    u32 fade_byte = byte_812798A; /* Fade byte constant in ROM */
     u32 fill_value = fade_byte << 8;
 
     call_HalfwordFill_palette_fillBufferWithFadeByte_8128260(A_unk_2026870, PALETTE_FADE_BUFFER_HALFWORDS, fill_value);
@@ -6706,7 +6706,7 @@ static void build_key_item_list(u32 info) {
                 write += 2;
             }
             read += 2;
-        } while ((s32)read < (s32)KEY_ITEM_LIST_END);
+        } while ((s32)read < KEY_ITEM_LIST_END);
     }
 }
 
@@ -11468,7 +11468,7 @@ typedef struct {
 
 /* Operand x for which x + x produces the given carry and overflow. */
 static u32 doubling_operand_for_cv(bool carry, bool overflow) {
-    return ((u32)carry << 31) | ((u32)(carry != overflow) << 30);
+    return (carry << 31) | ((u32)(carry != overflow) << 30);
 }
 
 /* Wait until every listed entry is idle, then unmark the entries, move the
@@ -15704,7 +15704,7 @@ static WaitTimerResult wait_timer_then_chatbox_script(u32 r2, u32 r4, u32 r5) {
     WaitTimerResult res;
     u32 timer = LD16(r5 + 0x28);
     u32 new_timer = timer - 1;
-    ST16(r5 + 0x28, (u16)new_timer);
+    ST16(r5 + 0x28, new_timer);
 
     if (new_timer != 0) {
         /* Still counting down. Flags are those of CMP timer, 1. */
@@ -16130,7 +16130,7 @@ static inline call_CopyWords_result_sub_812C140 call_CopyWords_sub_812C140(u32 r
  * entity: the object pointer the caller passes in r5. */
 static void copy_entity_block(u32 entity) {
     u32 block = call_sub_803EF7C();
-    ST16(block + 2, (u16)(0x8888 + LD16(entity + 0x2E)));
+    ST16(block + 2, 0x8888 + LD16(entity + 0x2E));
     call_CopyWords_sub_812C140(A_unk_2034400 + LD32(entity + 0x40), block + 4, 8);
 }
 
@@ -16147,7 +16147,7 @@ Next sub_812C140(void) {
  * Returns the limit. */
 u32 advance_timer_and_position(u32 obj) {
     u16 timer = LD16(obj + 0x2E);
-    ST16(obj + 0x2E, (u16)(timer + 1));
+    ST16(obj + 0x2E, timer + 1);
 
     u32 limit = 0x48;
     if (LD8(obj + 0x12) != 0)

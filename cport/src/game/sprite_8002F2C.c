@@ -87,7 +87,7 @@ enum {
 u32 get_sprite_flip_bits(u32 object_addr) {
     ObjectHeader *object = (ObjectHeader *)(uintptr_t)object_addr;
     ObjectSprite *sprite = object_sprite(object);
-    u8 frame = *(u8 *)&sprite->CurFrame;
+    u8 frame = *&sprite->CurFrame;
     return (frame & SPRITE_FRAME_FLIP_MASK) >> SPRITE_FRAME_FLIP_SHIFT;
 }
 

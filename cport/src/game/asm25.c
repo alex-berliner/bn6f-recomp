@@ -2487,7 +2487,7 @@ static u32 pick_script(u32 obj) {
     /* movflag EVENT_BE6 -> r0 = 0x0B, r1 = 0xE6 */
     call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 be6 = call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xE6);
     if (!be6.z) {
-        u32 timer = (u32)LD8(obj + 0x16) - 1;
+        u32 timer = LD8(obj + 0x16) - 1;
         ST8(obj + 0x16, timer);
         if (timer == 0) {
             /* Timer finished: reset the state byte at +0x0E and reload the timer. */

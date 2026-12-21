@@ -91,7 +91,7 @@ static void acdc_town_enter_map_group(GameState *gameState) {
 
     /* Map text and NPC/objects */
     call_chatbox_uncompMapTextArchives_803FD08();
-    call_ACDCTown_SpawnMapObjectsForMap((u32)(uintptr_t)gameState);
+    call_ACDCTown_SpawnMapObjectsForMap((uintptr_t)gameState);
 
     /* Per-map data pointer */
     mapNumber = gameState->MapNumber;
@@ -416,7 +416,7 @@ static void cyber_academy_enter_map_group(GameState *game) {
     call_uncompSprite_8002906_CyberAcademy_EnterMapGroup(G(u32, A_off_80526F4)[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_CyberAcademy_EnterMapGroup();
-    call_CyberAcademy_SpawnMapObjectsForMap((u32)(uintptr_t)game);
+    call_CyberAcademy_SpawnMapObjectsForMap((uintptr_t)game);
 
     /* Per-map data pointer */
     map_number = game->MapNumber;
@@ -743,13 +743,13 @@ static u32 green_town_enter_map_group(GameState *game_state) {
     call_uncompSprite_8002906_GreenTown_EnterMapGroup(G(u32, A_off_805DF74)[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_GreenTown_EnterMapGroup();
-    call_GreenTown_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
+    call_GreenTown_SpawnMapObjectsForMap((uintptr_t)game_state);
 
     /* Per-map data pointer */
     map_number = game_state->MapNumber;
     game_state->Unk_64 = G(u32, A_off_805E1FC)[map_number];
 
-    return (u32)(uintptr_t)game_state;
+    return (uintptr_t)game_state;
 }
 
 /* GreenTown_EnterMapGroup(r5 = GameState, r10 = toolkit); r4-r7 preserved
@@ -903,12 +903,12 @@ static u32 sky_town_enter_map_group(GameState *state) {
     call_uncompSprite_8002906_SkyTown_EnterMapGroup(G(u32, A_off_80603D8)[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_SkyTown_EnterMapGroup();
-    call_SkyTown_SpawnMapObjectsForMap((u32)(uintptr_t)state);
+    call_SkyTown_SpawnMapObjectsForMap((uintptr_t)state);
 
     map_number = state->MapNumber;
     state->Unk_64 = G(u32, A_off_80606BC)[map_number];
 
-    return (u32)(uintptr_t)state;
+    return (uintptr_t)state;
 }
 
 /* SkyTown_EnterMapGroup(r5 = game state, r10 = toolkit) */
@@ -1061,7 +1061,7 @@ static void expo_site_enter_map_group(GameState *state) {
     call_uncompSprite_8002906_ExpoSite_EnterMapGroup(G(u32, EXPO_SPRITE_LOAD_TABLE)[state->MapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_ExpoSite_EnterMapGroup();
-    call_ExpoSite_SpawnMapObjectsForMap((u32)(uintptr_t)state);
+    call_ExpoSite_SpawnMapObjectsForMap((uintptr_t)state);
 
     state->Unk_64 = G(u32, EXPO_MAP_UNK64_TABLE)[state->MapNumber];
 }

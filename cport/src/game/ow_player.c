@@ -2298,7 +2298,7 @@ static inline call_ow_findInteractableNPC_809E01C_result call_ow_findInteractabl
  * record the tile's interaction value (and mark the chip description dirty when
  * it is nonzero) and return 0. Otherwise set the player-busy flag and return 1. */
 static u32 ow_tryTileInteraction(OWPlayerObject *playerObj, Toolkit *toolkit) {
-    u32 npc = call_ow_findInteractableNPC_809E01C((u32)(uintptr_t)playerObj).r0;
+    u32 npc = call_ow_findInteractableNPC_809E01C((uintptr_t)playerObj).r0;
     /* Read the game state after the call, as the original does. */
     GameState *gameState = toolkit->GameStatePtr;
 
@@ -2997,7 +2997,7 @@ u32 owPlayer_lockInteraction(u32 toolkit_addr) {
     GameState *gameState = toolkit->GameStatePtr;
     OWPlayerObject *playerObject = gameState->OverworldPlayerObjectPtr;
     playerObject->InteractionLocked = TRUE;
-    return (u32)(uintptr_t)playerObject;
+    return (uintptr_t)playerObject;
 }
 
 /* owPlayer_setInteractionLocked_809e230(r10 = toolkit) -> r3 = player object.
@@ -3015,7 +3015,7 @@ u32 clear_player_interaction_locked(u32 toolkit_addr) {
     GameState *gameState = toolkit->GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     player->InteractionLocked = FALSE;
-    return (u32)(uintptr_t)player;
+    return (uintptr_t)player;
 }
 
 /* owPlayer_clearInteractionLocked_809e23c(r10 = toolkit) -> r3 = player object */

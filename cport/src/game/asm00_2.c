@@ -5382,12 +5382,11 @@ enum { SOUND_BATTLE_INVISIBLE = 0x93 };
 
 /* Make a battle object invisible: start its flashing-invisibility timer,
  * set its invisible flag and play the sound effect. */
-void start_object_invisible(u32 timer, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+void start_object_invisible(u32 timer, BattleObject *object) {
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     collision->FlashingInvisTimer = timer;
 
-    call_object_setFlag1_result_battle_startObjectInvisible flag = call_object_setFlag1_battle_startObjectInvisible(OBJECT_FLAGS_INVIS, object_addr);
+    call_object_setFlag1_result_battle_startObjectInvisible flag = call_object_setFlag1_battle_startObjectInvisible(OBJECT_FLAGS_INVIS, (u32)(uintptr_t)object);
 
     /* PlaySoundEffect also takes r2, as object_setFlag1 left it */
     call_PlaySoundEffect_battle_startObjectInvisible(SOUND_BATTLE_INVISIBLE, flag.r2);
@@ -5396,7 +5395,7 @@ void start_object_invisible(u32 timer, u32 object_addr) {
 /* battle_startObjectInvisible(r4 = invisibility timer, r5 = battle object).
  * The output registers and flags are the ones PlaySoundEffect leaves behind. */
 Next battle_startObjectInvisible(void) {
-    start_object_invisible(R4, R5);
+    start_object_invisible(R4, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -16917,7 +16916,7 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
     } else {
         call_battle_getEnemyChipAttackParams_result enemy;
         attackVars->IsInvincible = 1;
-        enemy = call_battle_getEnemyChipAttackParams(battleIn, chipWord, (u32)(uintptr_t)attackVars);
+        enemy = call_battle_getEnemyChipAttackParams(battleIn, chipWord, (uintptr_t)attackVars);
         lookupId = enemy.r0;     lookupDamage = enemy.r1;
         lookupBoost = enemy.r2;  lookupR3 = enemy.r3;
         lookupWord = enemy.r4;   lookupBattle = enemy.r5;
@@ -17060,7 +17059,7 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
     UseChipResult out;
     out.result = LD8(fin.r4 + 0xB);
     out.r6 = entryR6;
-    out.r7 = (u32)(uintptr_t)attackVars;
+    out.r7 = (uintptr_t)attackVars;
     return out;
 }
 
