@@ -2,8 +2,9 @@ name: sub_810D590
 address: '0x0810D590'
 kind: function
 status: hypothesis
-summary: If the battle object's CurPhase byte is 0, clears the invulnerability set on objects recorded
-  by its AI attack and zeroes its ExtraVars word; then always runs battle_objectUpdateDispatchPhase_80165C2.
+summary: 'Proposed name: battleObject_resetInvulnAndUpdatePhase_810D590. If the battle object''s CurPhase
+  byte is 0, clears the invulnerability set on objects recorded by its AI attack and zeroes its ExtraVars
+  word; then always runs battle_objectUpdateDispatchPhase_80165C2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -24,6 +25,21 @@ evidence:
   detail: 'ldrb CurPhase, cmp #0, bne loc_810D5A0. The zero path calls object_clearAiAttackInvulnerables
     and then stores 0 to ExtraVars. Both paths reach loc_810D5A0, which does bl battle_objectUpdateDispatchPhase_80165C2
     and returns. off_810D554 refers to this routine.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The routine tests the CurPhase byte at the object. When it is 0, it calls object_clearAiAttackInvulnerables,
+    stores 0 into ExtraVars, and then always calls battle_objectUpdateDispatchPhase_80165C2.
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It is referenced from the virus AI handler table off_810D554, so it is one of the per-object
+    AI handlers and the name follows that role.
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D590|battleObject_resetInvulnAndUpdatePhase_810D590'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
 - The context does not show what ExtraVars holds for this object.
 sources:

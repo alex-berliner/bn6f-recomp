@@ -3,13 +3,30 @@ address: '0x081013AA'
 kind: function
 previous_names: []
 status: probable
-summary: 'Colonel AI step: state guards (cmp 2 / 3 / 1) then GetPositiveSignedRNG & 1 plus 1 (a 1-or-2 pick).'
+summary: 'Proposed name: ai_colonelDecideTurnAction_81013AA. Colonel AI step: state guards (cmp 2 / 3
+  / 1) then GetPositiveSignedRNG & 1 plus 1 (a 1-or-2 pick).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_81013AA:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG / mov r1,#1 / and r0,r1 / add r0,#1 at body lines 47-50
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ai_callStateStepHandler dispatches to this handler from the AI script table, so it is a per-step
+    AI state handler for the Colonel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81013AA|ai_colonelDecideTurnAction_81013AA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It branches on the HP-threshold helper, the AttackCounter, TurnCounter and StepCounter fields,
+    and starts different attack setups (ai_initColonelPanelAttack, ai_colonelQueueRandomPanelAttack, ai_initColonelAttack)
+    depending on those counters.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related: []

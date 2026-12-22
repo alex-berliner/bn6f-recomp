@@ -2,9 +2,9 @@ name: sub_810CDEA
 address: '0x0810CDEA'
 kind: function
 status: hypothesis
-summary: If CurPhase is 0 and the object's ExtraVars word is nonzero, calls object_removePanelReserve
-  for the object's own panel, and again for the attack vars' target panel if that is a different panel;
-  always then calls battle_objectUpdateDispatchPhase_80165C2.
+summary: 'Proposed name: battleObject_releasePanelReserveAndDispatch_810CDEA. If CurPhase is 0 and the
+  object''s ExtraVars word is nonzero, calls object_removePanelReserve for the object''s own panel, and
+  again for the attack vars'' target panel if that is a different panel; always then calls battle_objectUpdateDispatchPhase_80165C2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -46,6 +46,22 @@ evidence:
     call uses PanelX and PanelY from r5. The second uses TargetPanelX and TargetPanelY from r7 and is
     skipped only when both match the object's panel. loc_810CE14 calls battle_objectUpdateDispatchPhase_80165C2
     on every path.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: If CurPhase is 0 and the ExtraVars word is nonzero, it calls object_removePanelReserve for the
+    object's own panel. If the AI target panel differs from that panel, it calls object_removePanelReserve
+    again for the target. It then always branches to battle_objectUpdateDispatchPhase_80165C2.
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It is referenced by battleObjectAiStateTable_810CD60, a per-state handler table, so it is one
+    of the state update handlers in that table.
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CDEA|battleObject_releasePanelReserveAndDispatch_810CDEA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
 - The ExtraVars word is only tested for nonzero here, so what it holds is not shown.
 sources:
