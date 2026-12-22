@@ -1,25 +1,48 @@
 name: sub_8039CB4
 address: '0x08039CB4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_tryJackInAndSaveState_8039CB4. Checks the jack-in condition, and if it passes saves
-  the overworld state, shows the jack-in network script and sets the state byte to 0x28, otherwise plays the cannot-jack-in
-  sound.'
+status: probable
+summary: 'Proposed name: rfu_trySelectSlotEntry_8039CB4. If r5+0xE plus r5+0xB is below the value from
+  ow_checkJackInFlag, converts the name strings for that slot, calls ow_saveJackInState, runs network
+  script 0xC, sets r5+1 to 0x28, plays SOUND_SELECT_67 and returns 1. Otherwise it plays SOUND_CANT_JACK_IN
+  and returns 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller object_advanceNetDialogue runs net text script 0xE and advances the object state, while this
-    function runs script 0xC and sets the state byte to 0x28, so it is a step in the same jack-in dialogue flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039CB4|ow_tryJackInAndSaveState_8039CB4' bn6f |
-    grep -v '// symdb:'
+  detail: The caller object_advanceNetDialogue runs net text script 0xE and advances the object state,
+    while this function runs script 0xC and sets the state byte to 0x28, so it is a step in the same jack-in
+    dialogue flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039CB4|ow_tryJackInAndSaveState_8039CB4'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It reads the jack-in flag through ow_checkJackInFlag, compares a sum of two byte fields with that result,
-    then calls ow_saveJackInState and plays SOUND_SELECT on success or SOUND_CANT_JACK_IN on failure.
+  detail: It reads the jack-in flag through ow_checkJackInFlag, compares a sum of two byte fields with
+    that result, then calls ow_saveJackInState and plays SOUND_SELECT on success or SOUND_CANT_JACK_IN
+    on failure.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: add r0, r0, r1; cmp r0, r2; bge loc_8039CF4, where r2 is the return value of ow_checkJackInFlag.
+    rfu_lookupSlotDataPointers_803C440 and ow_convertPairOfNameStrings_803C150 run, then ow_saveJackInState
+    gets byte_202AB00, byte_202AF00 and the two looked-up pointers. The success path dispatches script
+    0xC, stores 0x28 to [r5,#1] and returns 1. loc_8039CF4 plays SOUND_CANT_JACK_IN and returns 0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: cmp of the sum against the returned r0 with bge to the failure path gives the in-range test.
+    The sum stays in r0 as the argument to the slot lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039CB4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The success path converts into byte_202AB00 and byte_202AF00, saves them with the two looked-up
+    pointers, runs script 0xC, stores 0x28 and returns 1.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code uses the ow_checkJackInFlag result as a numeric upper bound. That callee's description
+    calls it a boolean flag, so its name or description may be wrong.
 open_questions:
-- The exact meaning of the compared byte fields at offsets 0xb and 0xe is not known.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The ow_checkJackInFlag entry calls its result a boolean, but here it is used as an upper bound for an
+  index. What it counts is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +50,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Checks the jack-in condition, and if it
+  passes saves the overworld state, shows the jack-in network script and sets the state byte to 0x28,
+  otherwise plays the cannot-jack-in sound.'

@@ -2,28 +2,38 @@ name: sub_8146B64
 address: '0x08146B64'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: getByte2010480_8146B64. Returns the byte at byte_2010480.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8146B64 sits at 0x08146B64 in bn6f/asm/libs.s, at the start of a routine. It is a routine entry.
+  detail: sub_8146B64 sits at 0x08146B64 in bn6f/asm/libs.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/libs.s
   reproduce: grep -n -B3 -A6 -E '^sub_8146B64::?' bn6f/asm/libs.s
-  result: 'definition and lines around it: thumb_func_end rfu_clearSlotBuffer /  / thumb_local_start / sub_8146B64:
-    / ldr r0, off_8146B6C // =byte_2010480 / ldrb r0, [r0]'
+  result: 'definition and lines around it: thumb_func_end rfu_clearSlotBuffer /  / thumb_local_start /
+    sub_8146B64: / ldr r0, off_8146B6C // =byte_2010480 / ldrb r0, [r0]'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146B64' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =byte_2010480, then ldrb r0, [r0], then bx lr.
 open_questions:
-- What sub_8146B64 does; its entry would settle this label.
+- The context does not show what byte_2010480 holds, and no callers were found.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

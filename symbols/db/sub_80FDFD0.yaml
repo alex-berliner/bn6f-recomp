@@ -2,8 +2,9 @@ name: sub_80FDFD0
 address: '0x080FDFD0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_readTierByteFromConstTable_80FDFD0. Tiny thunk that calls sub_800FE28 with a pointer
-  to a one-word constant table (0x14141414) and passes r5 through, returning the callee''s r0.'
+summary: 'Proposed name: aiDiveMan_getTierValue20_80FDFD0. Calls sub_800FE28 with a four-byte table that
+  holds 0x14 in every entry, so it returns the difficulty tier byte for r5, which is 20 for each of those
+  four entries.'
 interface: 'u32 sub_80FDFD0(u32 arg5 /* r5 */); // out: r0 = result of sub_800FE28'
 details: 'Pushes lr, loads the address of dword_80FDFE0 into r0, then tail-calls sub_800FE28 via
 
@@ -21,7 +22,8 @@ details: 'Pushes lr, loads the address of dword_80FDFE0 into r0, then tail-calls
 
   and r1/r2/lr are clobbered only as far as the callee''s own contract implies.
 
-  '
+  Earlier reading by a model, judged not quite right: Tiny thunk that calls sub_800FE28 with a pointer
+  to a one-word constant table (0x14141414) and passes r5 through, returning the callee''s r0.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -29,15 +31,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FDFD0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
+    sub_80FDFD0
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FDFD0
 
     ./wf verify --function sub_80FDFD0 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out of
-    domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    299 out of domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,22 +61,30 @@ evidence:
   reproduce: grep -l '^080fdfd0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FDE04, the DiveMan AI step, is the only caller listed, so this thunk is part of that AI's lookups.
+  detail: sub_80FDE04, the DiveMan AI step, is the only caller listed, so this thunk is part of that AI's
+    lookups.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDFD0|ai_readTierByteFromConstTable_80FDFD0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDFD0|ai_readTierByteFromConstTable_80FDFD0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function does nothing but load the address of the 0x14141414 table into r0 and tail-call sub_800FE28
-    with r5 unchanged.
+  detail: The function does nothing but load the address of the 0x14141414 table into r0 and tail-call
+    sub_800FE28 with r5 unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee sub_800FE28 is described as reading one byte from the AI difficulty tier table by index, so
-    this thunk selects a different constant table for the same lookup.
+  detail: The callee sub_800FE28 is described as reading one byte from the AI difficulty tier table by
+    index, so this thunk selects a different constant table for the same lookup.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =dword_80FDFE0; bl sub_800FE28; pop {pc}. The word at dword_80FDFE0 is 0x14141414. sub_800FE28
+    returns the byte of the table in r0 at the enemy AI difficulty tier for r5. The one listed caller
+    is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -89,14 +100,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- what sub_800FE28 does and what r5 means to it (r5 is not a standard argument register, so it likely carries state
-  or a context pointer)
-- what the constant 0x14141414 (four bytes 0x14) represents and how far into the table sub_800FE28 reads
+- The context does not show what the caller uses the value 20 for.
 sources:
 - tools/wf run convert-20261020-142756
 - recomp de04b2a

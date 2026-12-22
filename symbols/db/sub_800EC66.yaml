@@ -2,11 +2,13 @@ name: sub_800EC66
 address: '0x0800EC66'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: battle_findZeroWordAt94Or98_800EC66. Returns the address of the first of the
+  two words at battle state +0x94 and +0x98 that is zero, or 0 if both are non-zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_800EC66 sits at 0x0800EC66 in bn6f/asm/object.s, at the start of a routine. It is a routine entry.
+  detail: sub_800EC66 sits at 0x0800EC66 in bn6f/asm/object.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/object.s
   reproduce: grep -n -B3 -A6 -E '^sub_800EC66::?' bn6f/asm/object.s
@@ -17,13 +19,24 @@ evidence:
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EC66' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r0 is the battle state pointer plus 0x94. If the word there is zero, ''beq locret_800EC7E''
+    returns with r0 still holding that address. Otherwise ''add r0, #4'' tests the word at +0x98 the same
+    way. If it is also non-zero, ''mov r0, #0'' runs before the return.'
 open_questions:
-- What sub_800EC66 does; its entry would settle this label.
+- The context does not show what these two words hold, and no caller is known.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

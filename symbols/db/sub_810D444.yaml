@@ -2,23 +2,28 @@ name: sub_810D444
 address: '0x0810D444'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: battle_aiCallSub810D476With33_810D444. Sets r0 to 0x33 and calls sub_810D476.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D444 sits at 0x0810D444 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D444 sits at 0x0810D444 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D444::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D41E /  / thumb_local_start / sub_810D444:: / push
-    {lr} / mov r0, #0x33'
+  result: 'definition and lines around it: thumb_func_end sub_810D41E /  / thumb_local_start / sub_810D444::
+    / push {lr} / mov r0, #0x33'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from aiDifficultyAttackHandlers_810D3B8.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D444' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is `mov r0, #0x33`, `bl sub_810D476`, then `pop {pc}`. It is referred to by aiDifficultyAttackHandlers_810D3B8,
+    a table of routine pointers that attack code calls through.'
 open_questions:
-- What sub_810D444 does; its entry would settle this label.
+- The context does not show what sub_810D476 does or what the value 0x33 selects.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +31,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,23 +2,34 @@ name: sub_812CFD4
 address: '0x0812CFD4'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: link_checkRecordsAdvance_812CFD4. Polls the link handler and, if both 0x10-byte
+  link records match the link state and the pair from camera_readLinkConnectionType fits r5+0x26 (0x10
+  or 8) and the sub_803DD60 result, sets r5+2 to 0x1C and clears r5+3 and r5+0xC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812CFD4 sits at 0x0812CFD4 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
+  detail: sub_812CFD4 sits at 0x0812CFD4 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812CFD4::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812CEF0 /  / thumb_local_start / sub_812CFD4:: / push
-    {lr} / bl link_dispatchModeHandler_803EAE4'
+  result: 'definition and lines around it: thumb_func_end sub_812CEF0 /  / thumb_local_start / sub_812CFD4::
+    / push {lr} / bl link_dispatchModeHandler_803EAE4'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812C2EC, locret_812D0BE.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CFD4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The loop at loc_812D01C checks word +4 against link state +0x1C and halfword +2 against link
+    state +0xA. r3 reaches zero only if both records match. The branches from loc_812D030 to loc_812D08C
+    test r5+0x26, sub_803DD60 and the r0/r1 results against 0x10 and 8. loc_812D09A stores 0x1C at r5+2
+    and 0 at r5+0xC and r5+3. If bit 0x10 of the handler result is clear, loc_812CFEE copies r5+0x2A to
+    r5+0xA and stores r5+0x26 at +8 of the pointer from camera_copyLinkStateToEnd.
 open_questions:
-- What sub_812CFD4 does; its entry would settle this label.
+- The code from loc_812D0A6 onward is cut off. The context does not show what the values 0x10 and 8 or
+  state 0x1C stand for.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

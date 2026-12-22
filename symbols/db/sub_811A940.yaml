@@ -1,25 +1,53 @@
 name: sub_811A940
 address: '0x0811A940'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_initAnimationNoShadow_811A940. Sets a sprite''s animation from a struct entry, loads
-  its animation data, removes its shadow, and clears a field for slot 1'
+status: probable
+summary: 'Proposed name: sprite_startAnimationNoShadow_811A940. Takes entry r1 of the 0x2008450 struct
+  array, sets its sprite to animation r0, loads the animation data and removes the shadow. If the animation
+  is 1, it also sets the sprite''s unk0x2c field to 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Looks up a struct with getStructFrom2008450, sets the animation index with sprite_setAnimation, then calls
-    sprite_loadAnimationData and sprite_noShadow. When the first argument is 1 it also calls sprite_setUnk0x2c with
-    0.
+  detail: Looks up a struct with getStructFrom2008450, sets the animation index with sprite_setAnimation,
+    then calls sprite_loadAnimationData and sprite_noShadow. When the first argument is 1 it also calls
+    sprite_setUnk0x2c with 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initSpriteObj23 calls it as a sub-init (with arguments 0 and 6) while setting up GUI sprite object 0x23,
-    and several other sprite setup routines call it too.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A940|sprite_initAnimationNoShadow_811A940' bn6f
-    | grep -v '// symdb:'
+  detail: initSpriteObj23 calls it as a sub-init (with arguments 0 and 6) while setting up GUI sprite
+    object 0x23, and several other sprite setup routines call it too.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A940|sprite_initAnimationNoShadow_811A940'
+    bn6f | grep -v '// symdb:'
   result: '13 lines in 4 files: bn6f/asm/asm32.s, bn6f/data/dat33.s, bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r4, r0, mov r0, r1, bl getStructFrom2008450, mov r5, r1: the second argument picks the
+    entry, and the r1 it returns becomes the object pointer. mov r0, r4, then bl sprite_setAnimation,
+    sprite_loadAnimationData and sprite_noShadow. cmp r4, #1 and bne skip mov r0, #0 and bl sprite_setUnk0x2c.
+    The value compared is the animation number, not the entry index.'
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is saved in r4 and r1 is passed to getStructFrom2008450. The returned r1 becomes r5, the
+    object used by all the sprite calls.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A940' bn6f | grep -v '// symdb:'
+  result: '13 lines in 4 files: bn6f/asm/asm32.s, bn6f/data/dat33.s, bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r4 goes to sprite_setAnimation, followed by sprite_loadAnimationData and sprite_noShadow. Only
+    when r4 is 1 does it call sprite_setUnk0x2c with 0.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The known meaning of getStructFrom2008450 mentions only the first byte, but this code relies
+    on its r1 result as the entry pointer.
+  refs:
+  - cport/src/game/asm32_8119438.c
 open_questions:
-- The meaning of field 0x2c and of the first argument value 1 is not clear from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the unk0x2c sprite field does, or why only animation 1 clears it.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +55,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets a sprite''s animation from a struct
+  entry, loads its animation data, removes its shadow, and clears a field for slot 1'

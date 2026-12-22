@@ -1,25 +1,53 @@
 name: sub_80D4392
 address: '0x080D4392'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnAllianceHitRegion_80D4392. Spawns a collision region on the object''s
-  current panel, using a template chosen by the object''s alliance.'
+status: probable
+summary: 'Proposed name: battleObject_spawnCollisionAtOwnPanel_80D4392. Spawns a collision region at the
+  object''s PanelX and PanelY, with r2 = 5, r3 = 0, r6 = 0, r7 = 0x2300, the object in r5, and r4 = 0x3200FF85
+  for alliance 0 or 0x3200FF84 for alliance 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the object's Alliance, uses it to index a pointer table to pick a per-alliance byte
-    template, reads PanelX and PanelY from the object, and passes them with fixed values (5, 0, 0, 0x2300) to object_spawnCollisionRegion.
+  detail: The function reads the object's Alliance, uses it to index a pointer table to pick a per-alliance
+    byte template, reads PanelX and PanelY from the object, and passes them with fixed values (5, 0, 0,
+    0x2300) to object_spawnCollisionRegion.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callee object_spawnCollisionRegion spawns a type 3 battle object, sets its panel position, element
-    and damage disabler, and copies alliance and flip from a template. This matches a per-alliance region placed
-    on the object's panel.
+  detail: Its callee object_spawnCollisionRegion spawns a type 3 battle object, sets its panel position,
+    element and damage disabler, and copies alliance and flip from a template. This matches a per-alliance
+    region placed on the object's panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4392|battleObject_spawnAllianceHitRegion_80D4392'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 is loaded from byte_80D43B8 + Alliance*4. The table bytes are 85 FF 00 32 and 84 FF 00 32.
+    r0 = PanelX, r1 = PanelY, r2 = 5, r3 = 0, r6 = 0, r7 = 0x23 << 8, then bl object_spawnCollisionRegion
+    with r5 still the object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r4 is loaded from a two-word table indexed by Alliance. r0 and r1 are loaded from PanelX and
+    PanelY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4392' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The constants r2 = 5, r3 = 0, r6 = 0 and r7 = 0x2300 are set just before the call to object_spawnCollisionRegion,
+    with r5 unchanged.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battleObject_tickTimedHitSequence_80D4242 refers to it, and its description says it spawns its
+    attack on a timer.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- Why the region uses these fixed parameters (5 and 0x2300) and what sub_80D4242 does with the region once it exists.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the individual bytes of the r4 word or the values 5 and 0x2300 select.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +55,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a collision region on the object''s
+  current panel, using a template chosen by the object''s alliance.'

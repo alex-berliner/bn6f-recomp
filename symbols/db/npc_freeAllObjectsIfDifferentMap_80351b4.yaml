@@ -2,33 +2,37 @@ name: npc_freeAllObjectsIfDifferentMap_80351b4
 address: '0x080351B4'
 kind: function
 status: hypothesis
-summary: Frees all NPC objects and then spawns the fixed NPC list stored at dword_80351C4. That list is a single
-  0xFF terminator, so no new NPCs are spawned. The function does not check the map.
+summary: Calls npc_freeAllObjectsThenSpawnObjectsFromList with an empty list (just 0xFF), so all overworld
+  NPC objects are freed, the empty list is stored and none are spawned; no map check.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function loads the address of dword_80351C4 into R0 and tail-calls npc_freeAllObjectsThenSpawnObjectsFromList.
-    There is no compare, no branch on map state, and no other logic. The data at dword_80351C4 is a single word
-    with value 0xFF.
+    There is no compare, no branch on map state, and no other logic. The data at dword_80351C4 is a single
+    word with value 0xFF.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee description says it frees every overworld NPC object and then spawns one NPC per list entry
-    until a 0xFF terminator. With the list holding only 0xFF, this wrapper frees the NPCs and spawns none. CutsceneCmd_spawn_or_free_ow_map_or_npc_objects
-    calls this function, which fits a cutscene command that clears overworld NPCs.
+  detail: The callee description says it frees every overworld NPC object and then spawns one NPC per
+    list entry until a 0xFF terminator. With the list holding only 0xFF, this wrapper frees the NPCs and
+    spawns none. CutsceneCmd_spawn_or_free_ow_map_or_npc_objects calls this function, which fits a cutscene
+    command that clears overworld NPCs.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_freeAllObjectsIfDifferentMap_80351b4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_freeAllObjectsIfDifferentMap_80351b4' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =dword_80351C4; bl npc_freeAllObjectsThenSpawnObjectsFromList. The word at dword_80351C4
+    is 0xFF. The body has no compare or branch, so nothing tests the current map. The callee frees all
+    NPC objects, stores the list pointer in the game state and spawns entries until 0xFF.
+  refs:
+  - cport/src/game/asm03_1_0.c
 readable_c: cport/src/game/asm03_1_0.c
 open_questions:
-- 'The name may be wrong: The name says the NPC objects are freed only if the map is different, but this function
-  has no map comparison. It loads a fixed list pointer and calls npc_freeAllObjectsThenSpawnObjectsFromList unconditionally.
-  Any map check would have to be inside the callee, and the callee''s description does not mention one.'
-- Whether a map check happens elsewhere before this wrapper is called is unknown. The caller CutsceneCmd_spawn_or_free_ow_map_or_npc_objects
-  may decide that. The name could also refer to an earlier version of the list.
+- The context does not show why the callers want the NPC list emptied.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -36,3 +40,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Frees all NPC objects and then spawns the
+  fixed NPC list stored at dword_80351C4. That list is a single 0xFF terminator, so no new NPCs are spawned.
+  The function does not check the map.'

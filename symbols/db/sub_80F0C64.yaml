@@ -1,27 +1,47 @@
 name: sub_80F0C64
 address: '0x080F0C64'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_frontAndVerticalTimedStep_80F0C64. Runs a timed attack step that hits the panel
-  in front and the panels above and below, then moves the hit element to 4 when the timer ends.'
+status: probable
+summary: 'Proposed name: aiAttack_frontAndVerticalStep_80F0C64. Attack step: on first call (AttackElement
+  byte 0) sets it to 4, sets animation 0xC and a 15-tick timer and calls ai_attackFrontAndVertical once.
+  Later calls count the timer down and, when it runs out, set the HitElement halfword to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets AttackElement to 4, sets the animation to 0xC, loads StepTimer with 15 and calls
-    ai_attackFrontAndVertical.
+  detail: On first entry it sets AttackElement to 4, sets the animation to 0xC, loads StepTimer with 15
+    and calls ai_attackFrontAndVertical.
 - method: assembly-reading
   date: '2026-12-11'
   detail: Later calls count StepTimer down and store 4 into HitElement when it expires.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_dispatchTimedAttackByHitElement calls this function as one of its timed-attack handlers, and the callee
-    ai_attackFrontAndVertical is described as hitting the front and vertical panels.
+  detail: ai_dispatchTimedAttackByHitElement calls this function as one of its timed-attack handlers,
+    and the callee ai_attackFrontAndVertical is described as hitting the front and vertical panels.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0C64|aiAttack_frontAndVerticalTimedStep_80F0C64'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-open_questions:
-- The exact timing values in game frames and the meaning of hit element 4 are not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The first path stores 4 to AttackElement, 0xC to CurAnim and 0xF to StepTimer, then bl ai_attackFrontAndVertical
+    and branches to the return. loc_80F0C7E decrements StepTimer, returns while it is greater than 0,
+    else does strh 4 to HitElement. The caller dispatches by hit element.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first path writes 4 to AttackElement, 0xC to CurAnim and 0xF to StepTimer, calls ai_attackFrontAndVertical
+    and returns.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0C64' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The other path decrements StepTimer and stores 4 to HitElement once it is not greater than 0.
+    The callee is described as damaging the front panel and the panels above and below it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs a timed attack step that hits the panel
+  in front and the panels above and below, then moves the hit element to 4 when the timer ends.'

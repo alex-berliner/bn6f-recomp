@@ -2,8 +2,8 @@ name: sub_811D124
 address: '0x0811D124'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchAnimTimerState_811D124. Calls one of four animation and timer state
-  handlers chosen by the object''s state byte.'
+summary: 'Proposed name: object_dispatchByState_811D124. Calls one of four handlers (sub_811D148, sub_811D15C,
+  sub_811D19C, sub_811D1B4) picked from a table by the state byte at r5+9, used as a byte offset.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -11,20 +11,22 @@ evidence:
     and calls the handler it selects, then returns.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its four callees are the animation timer routines sub_811D148, sub_811D15C, sub_811D19C and sub_811D1B4,
-    and their proposed names all involve object timers and animation changes.
+  detail: Its four callees are the animation timer routines sub_811D148, sub_811D15C, sub_811D19C and
+    sub_811D1B4, and their proposed names all involve object timers and animation changes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D124|battleObject_dispatchAnimTimerState_811D124'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_runStateHandler is listed as its caller and dispatches the object's state handlers, which fits
-    this routine acting as a per-state sub-dispatcher.
+  detail: object_runStateHandler is listed as its caller and dispatches the object's state handlers, which
+    fits this routine acting as a per-state sub-dispatcher.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r5,#9]; ldr r0,[r0,r1] reads from off_811D138, then mov lr,pc; bx r0 calls the entry.
+    off_811D138 holds four Thumb pointers, so the state values that index it are 0, 4, 8 and 0xC. object_runStateHandler
+    refers to this routine.
 open_questions:
-- The caller note for object_runStateHandler says its table is indexed by the byte at [r5,#4], but this routine
-  indexes by the byte at [r5,#9], so the two may use different state bytes. The fourth callee, sub_811D1B4, has
-  no description.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Which kind of object this state machine belongs to is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +34,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Calls one of four animation and timer state
+  handlers chosen by the object''s state byte.'

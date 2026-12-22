@@ -1,25 +1,49 @@
 name: sub_813CD88
 address: '0x0813CD88'
 kind: function
-status: hypothesis
-summary: 'Proposed name: pet_bugCategoryNoOpHandler_813CD88. Empty handler that returns at once, used as a do-nothing
-  entry in the NaviCust bug effect dispatch table'
+status: probable
+summary: 'Proposed name: pet_noOp_813CD88. Empty function that returns at once and changes no game data.
+  Its only listed referrer is the NaviCust bug dispatch routine, and the project marks it as unreachable.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
   detail: The body is only push {lr} followed by pop {pc}, so the function does nothing and returns.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: pet_processPETNaviStatSlots_813CBCC reaches this function through byte_813CC18, which is indexed by bug
-    category and a capped count. An empty stub in that table would mean the bug type has no extra effect.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD88|pet_bugCategoryNoOpHandler_813CD88' bn6f
-    | grep -v '// symdb:'
+  detail: pet_processPETNaviStatSlots_813CBCC reaches this function through byte_813CC18, which is indexed
+    by bug category and a capped count. An empty stub in that table would mean the bug type has no extra
+    effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD88|pet_bugCategoryNoOpHandler_813CD88'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is `push {lr}` followed by `pop {pc}`. pet_processPETNaviStatSlots_813CBCC is
+    listed as referring to it, and that routine calls entries of the table byte_813CC18.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only push {lr} and pop {pc}, and the C matches. It has no callees and writes
+    nothing beyond its own stack slot.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD88' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed referrer is pet_processPETNaviStatSlots_813CBCC, which dispatches through the
+    table byte_813CC18. The context does not show which table slots hold this address.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C header says symbols/coverage-exclude.tsv marks it unreachable.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- Which bug category and count combinations route to this stub, and whether the table entry is a deliberate no-op
-  or a placeholder for unfinished code. The three stubs are identical, so they can only be told apart by their table
-  slots.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which table slots hold this address. The C header says coverage-exclude.tsv
+  marks it unreachable.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +51,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Empty handler that returns at once, used
+  as a do-nothing entry in the NaviCust bug effect dispatch table'

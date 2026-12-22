@@ -2,28 +2,47 @@ name: sub_3005B00
 address: '0x03005B00'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: irq_mainHandler_3005B00. Interrupt handler: picks one pending IE & IF source
+  in priority order (VCount first with IME off if the word at dword_3001D60 is 0), acknowledges it, calls
+  its iInterruptCallbackTable entry in system mode with IE limited to IE & 0x20C8 minus that source, then
+  restores IE, IME and SPSR; a Game Pak interrupt instead writes to 0x4000084 and loops forever.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_3005B00 sits at 0x03005B00 in bn6f/asm/asm38.s, at the start of a routine. It is a routine entry.
+  detail: sub_3005B00 sits at 0x03005B00 in bn6f/asm/asm38.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm38.s
   reproduce: grep -n -B3 -A6 -E '^sub_3005B00::?' bn6f/asm/asm38.s
-  result: 'definition and lines around it:  / arm_func_start sub_3005B00 / sub_3005B00: / mov r3, #0x4000000 / add
-    r3, r3, #0x200 / ldr r2, [r3]'
+  result: 'definition and lines around it:  / arm_func_start sub_3005B00 / sub_3005B00: / mov r3, #0x4000000
+    / add r3, r3, #0x200 / ldr r2, [r3]'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 3 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005B00' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/start.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r3 is 0x4000200. It reads IE and IF as one word, saves IME and SPSR, clears IME, and forms r1
+    = r2 & (r2 >> 16). If dword_3001D60 is 0, bit 0x4 is tested before IME is set to 1. Otherwise IME
+    is set to 1 first and bit 0x4 is tested after bits 0x80, 0x40, 0x1 and 0x2. The matched bit is written
+    to IF, IE is set to 0x20C8 & (old value with that bit cleared), CPSR is switched to mode 0x1F, and
+    the pointer at iInterruptCallbackTable + r12 is called. For bit 0x2000, strneb writes r0 to r3 - 0x17C
+    and bne branches to itself. If no tested bit is set, execution falls through with r0 = 0 and table
+    offset 0x34.
 open_questions:
-- What sub_3005B00 does; its entry would settle this label.
+- What the word at dword_3001D60 stands for.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

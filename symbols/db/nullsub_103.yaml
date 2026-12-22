@@ -2,28 +2,43 @@ name: nullsub_103
 address: '0x080EA7A0'
 kind: function
 status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+summary: 'Does nothing: it returns to its caller at once. The constants and pointer tables that follow
+  it in the listing are not run by it, and no caller or referrer is known.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_103 sits at 0x080EA7A0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: nullsub_103 sits at 0x080EA7A0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_103::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end playerAI_update_80EA734 /  / thumb_local_start / nullsub_103:
-    / mov pc, lr / .balign 4, 0x00'
+  result: 'definition and lines around it: thumb_func_end playerAI_update_80EA734 /  / thumb_local_start
+    / nullsub_103: / mov pc, lr / .balign 4, 0x00'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_103' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The only instruction is `mov pc, lr`. It is followed by alignment and by data words such as
+    dword_80EA7A4 and JumpTable80EA7B0. The listed callees, such as playerAI_sub_80F0354, appear as table
+    words or lie outside its one instruction. The body contains no call.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- What nullsub_103 does; its entry would settle this label.
+- The context does not show what it was meant for, or which code reads the data after it.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
+  names by number; no meaning recorded yet.'

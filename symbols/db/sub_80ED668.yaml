@@ -1,31 +1,59 @@
 name: sub_80ED668
 address: '0x080ED668'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_chargeAndSpawnPanelShots_80ED668. Runs the charge phase of an AI attack: on first
-  entry it sets the attack animation, sound and flags, then after a short countdown it spawns panel attack objects
-  in front of the actor and moves the hit element on.'
+status: probable
+summary: 'Proposed name: ai_attackSpawnPanelObjectsStep_80ED668. Attack step: on first entry starts animation
+  0xC, sound 0xD8, the default counter time and object flag bit 22, and sets StepTimer to 0xF. When StepTimer
+  is 0xD it spawns a panel attack object at offset (front direction, 0), plus (0,-1) and (0,1) if difficulty
+  tier is 1. When the timer drops below 0 it resets it to 0xF and sets the step to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiAttack_dispatchHitElement calls this function as entry 0 of its two-entry HitElement table, so it is
-    one state of a multi-step AI attack.
+  detail: aiAttack_dispatchHitElement calls this function as entry 0 of its two-entry HitElement table,
+    so it is one state of a multi-step AI attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED668|aiAttack_chargeAndSpawnPanelShots_80ED668'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is 0 it sets animation 0xC, plays sound 0xD8, sets the counter time and a flag, loads
-    StepTimer with 15, and sets AttackElement to 4. Each frame it decrements StepTimer; at value 13 it calls ai_spawnPanelAttackObject,
-    with two extra spawns at difficulty tier 1.
+  detail: When AttackElement is 0 it sets animation 0xC, plays sound 0xD8, sets the counter time and a
+    flag, loads StepTimer with 15, and sets AttackElement to 4. Each frame it decrements StepTimer; at
+    value 13 it calls ai_spawnPanelAttackObject, with two extra spawns at difficulty tier 1.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When StepTimer runs out it resets the timer and sets HitElement to 4, which hands control to the next
-    attack step.
+  detail: When StepTimer runs out it resets the timer and sets HitElement to 4, which hands control to
+    the next attack step.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When AttackElement is 0 it calls object_setAnimation(0xC), PlaySoundEffect(0xD8), object_setDefaultCounterTime
+    and object_setFlag1(bit 22), then sets StepTimer = 0xF and AttackElement = 4. At StepTimer == 0xD
+    it calls ai_spawnPanelAttackObject with r0 = object_getFrontDirection and r1 = 0. If AiDifficultyTier
+    == 1 it calls it again with (0,-1) and (0,1). StepTimer is decremented each call. When the result
+    is negative it is set to 0xF and strh writes 4 to HitElement, which also clears AttackElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first-entry block runs only while AttackElement is 0 and ends by storing 4 there, so that
+    byte acts as an initialised flag.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED668' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: At StepTimer 0xD the code spawns with r0 = front direction and r1 = 0. When AiDifficultyTier
+    is 1 it spawns twice more with r0 = 0 and r1 = -1, then r1 = 1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: StepTimer is decremented on every call. Once it goes negative it is reset to 0xF and 4 is stored
+    to HitElement, which the caller uses to select its handler.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact panel positions of the spawned objects and the meaning of the element value 4 are not confirmed by the
-  context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which enemy or attack uses this step.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +61,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the charge phase of an AI attack: on
+  first entry it sets the attack animation, sound and flags, then after a short countdown it spawns panel
+  attack objects in front of the actor and moves the hit element on.'

@@ -2,16 +2,20 @@ name: sub_810CB2A
 address: '0x0810CB2A'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: aiAttack_anim2SpawnFrontRegion_810CB2A. AI attack handler: on first run sets
+  animation 2 and clears StepTimer; at timer 3 calls aiAttack_spawnFrontPanelRegion_810CD38 (r0 = 3 if
+  difficulty tier <= 1, else 1) and plays sound 0xED; when frame flag 0x80 is set, sets StepTimer to 3
+  (7 if tier is 2) and writes 0x14 to the halfword at oAIAttackVars_HitElement.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810CB2A sits at 0x0810CB2A in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810CB2A sits at 0x0810CB2A in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810CB2A::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810CB14 /  / thumb_local_start / sub_810CB2A:: / push
-    {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
+  result: 'definition and lines around it: thumb_func_end sub_810CB14 /  / thumb_local_start / sub_810CB2A::
+    / push {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C9CC, locret_810CB76.
@@ -19,21 +23,29 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 17966; null deterministic): return:0: oam@17968
-    x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967 x816, sound_io@17967 x208,
-    screen@48 x60; return:1: oam@17968 x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967
-    x816, sound_io@17967 x208, screen@48 x60; skip: oam@17968 x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968
-    x118, display_io@17967 x864, sound_io@17967 x216, screen@48 x60. Screenshots: At frames 48 and 108 the baseline
-    and return:0 patched frames both show the player''s wind and fire effects, and the diff marks a change in the
-    effect area near the player. Verdict hypothesis: The packet records no proposed meaning, so the visible change
-    cannot fit or contradict a named meaning.'
+  detail: 'interventions on story6 (first executed at game frame 17966; null deterministic): return:0:
+    oam@17968 x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967 x816,
+    sound_io@17967 x208, screen@48 x60; return:1: oam@17968 x118, palette@18029 x57, vram_bg@17968 x118,
+    vram_obj@17968 x118, display_io@17967 x816, sound_io@17967 x208, screen@48 x60; skip: oam@17968 x118,
+    palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967 x864, sound_io@17967
+    x216, screen@48 x60. Screenshots: At frames 48 and 108 the baseline and return:0 patched frames both
+    show the player''s wind and fire effects, and the diff marks a change in the effect area near the
+    player. Verdict hypothesis: The packet records no proposed meaning, so the visible change cannot fit
+    or contradict a named meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_810CB2A --intervention skip --route story6 --frames 120
-  result: 'skip: oam@17968 x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967 x864,
-    sound_io@17967 x216, screen@48 x60'
+  result: 'skip: oam@17968 x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967
+    x864, sound_io@17967 x216, screen@48 x60'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'If the AttackElement byte is 0, it stores 1 there, stores 2 to CurAnim and 0 to StepTimer.
+    StepTimer is incremented. On `cmp r0, #3` equal, `mov r0,#1; cmp r1,#1; bgt; mov r0,#3` picks the
+    argument, then the routine calls the spawn function and PlaySoundEffect(0xed). After sprite_getFrameParameters,
+    `tst r0, #0x80` gates storing 3, or 3+4 when AiDifficultyTier == 2, to StepTimer and 0x14 to HitElement.'
 open_questions:
-- What sub_810CB2A does; its entry would settle this label.
+- What the spawned front panel region and sound 0xED are in game is not shown, nor how the halfword at
+  HitElement is read.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -42,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,23 +2,32 @@ name: sub_80F1500
 address: '0x080F1500'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_releaseTrackedChildObjects_80F1500. Walks the attack''s tracked child object slots
-  and processes each non-empty one, most likely to release or clean them up.'
+summary: Checks up to two object pointers at r7+0x30 and r7+0x34 (the number is limited by the AttackBoost2
+  byte) and calls sub_80DB03E on each non-zero one, which spawns effect 0 at that object and writes 8
+  to its state byte at +8.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop runs over the slots at offset 0x30 for a count derived from the boost counter times 4. For each
-    non-zero pointer it calls sub_80DB03E, and it skips empty slots.
+  detail: The loop runs over the slots at offset 0x30 for a count derived from the boost counter times
+    4. For each non-zero pointer it calls sub_80DB03E, and it skips empty slots.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sub_80F1284. The slot array is the one filled by sub_80F14BC, so this function is the
-    matching teardown or update pass over those children.
+  detail: The only caller is sub_80F1284. The slot array is the one filled by sub_80F14BC, so this function
+    is the matching teardown or update pass over those children.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1500|aiAttack_releaseTrackedChildObjects_80F1500'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 starts at 0, steps by 4 and loops while r4 <= 4. It exits early when r4 >= AttackBoost2 <<
+    2. It loads the word at r7+0x30+r4, skips it if zero, and otherwise does bl sub_80DB03E with it in
+    r0. The known meaning of sub_80DB03E is that it spawns battle effect 0 at the object's position and
+    writes 8 to the byte at +8.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- sub_80DB03E is not named in the context, so the exact action (destroy, release, or tick) is unconfirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the two objects are or who stores them. The readable C marks this as
+  dead code in Falzar (gregar only).
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +35,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Walks the attack''s tracked child object
+  slots and processes each non-empty one, most likely to release or clean them up.'

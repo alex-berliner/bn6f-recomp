@@ -1,27 +1,57 @@
 name: sub_8102A6E
 address: '0x08102A6E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnFrontPanelWithShakeTick_8102A6E. Runs the panel attack phase of an enemy
-  attack: starts the attack animation, spawns an attack object on the panel in front of the enemy, shakes the camera,
-  and ticks a timer before marking the hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_patternHitsWithShakeStep_8102A6E. AI attack step: on first run sets
+  animation 0x11, animates TempAttackObject (0x2A, or 0x2D if tier is nonzero), calls ai_spawnFrontPanelAttack
+  and sets counter time 8; spawns pattern hits 0, 1 and 2 at ticks 0, 8 and 16, shakes the camera every
+  tick (tier 0 also plays sound 0x12B every 16 ticks), and sets HitElement to 0x14 once the timer exceeds
+  PanelParamFlags2+0x10.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from the unnamed dispatcher sub_8102962, the same caller as the two sibling attack step functions
-    in this block.
+  detail: Called from the unnamed dispatcher sub_8102962, the same caller as the two sibling attack step
+    functions in this block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102A6E|aiAttack_spawnFrontPanelWithShakeTick_8102A6E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets animation 0x11, calls ai_spawnFrontPanelAttack, resets the timer, and calls object_setCounterTime
-    with 8. Every call it also calls camera_initShakeEffect_80302a8 with arguments 2 and 3. At difficulty tier 0
-    it plays a sound every 16 frames, and it sets HitElement 0x14 once the timer passes PanelParamFlags2 plus 0x10.
-open_questions:
-- The exact role of sub_8102B84 and the sound 0x2B is not known; the name relies on the front panel spawn callee
-  described in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+  detail: On first entry it sets animation 0x11, calls ai_spawnFrontPanelAttack, resets the timer, and
+    calls object_setCounterTime with 8. Every call it also calls camera_initShakeEffect_80302a8 with arguments
+    2 and 3. At difficulty tier 0 it plays a sound every 16 frames, and it sets HitElement 0x14 once the
+    timer passes PanelParamFlags2 plus 0x10.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When AttackElement is 0: CurAnim = 0x11, TempAttackObject animation 0x2A (0x2D if AiDifficultyTier
+    is nonzero), ai_spawnFrontPanelAttack, StepTimer = 0, object_setCounterTime(8), AttackElement = 4.
+    aiAttack_spawnPatternStepHits_8102B84 is called with r0 = 0, 1 or 2 when StepTimer is 0, 8 or 0x10,
+    with r1 = PanelParamFlags2. camera_initShakeEffect_80302a8(2, 3) runs every tick. PlaySoundEffect(0x12B)
+    runs when the tier is 0 and StepTimer & 0xF is 0. After the increment, HitElement = 0x14 if StepTimer
+    > PanelParamFlags2 + 0x10.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: StepTimer values 0, 8 and 0x10 select index 0, 1 or 2 and call aiAttack_spawnPatternStepHits_8102B84
+    with PanelParamFlags2 in r1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102A6E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: camera_initShakeEffect_80302a8(2, 3) runs on every tick. Sound 0x12B plays only when the tier
+    is 0 and StepTimer & 0xF is 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the increment, the ble skips the store unless the timer is greater than PanelParamFlags2+0x10,
+    and otherwise 0x14 goes to HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +59,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the panel attack phase of an enemy
+  attack: starts the attack animation, spawns an attack object on the panel in front of the enemy, shakes
+  the camera, and ticks a timer before marking the hit element.'

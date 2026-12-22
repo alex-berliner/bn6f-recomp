@@ -2,25 +2,29 @@ name: sub_8148B80
 address: '0x08148B80'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_updateLinkReadyFlag_8148B80. Merges a link status bit into a shared byte, then sets
-  or clears the link-ready flag depending on whether all required bits are set.'
+summary: 'Proposed name: rfu_mergeSlotBitsAndUpdateWaitFlag_8148B80. ORs byte_200FE03 shifted left by
+  1 into byte_20101D0; if the result has every bit of byte_2010292, clears byte_2010270 and eRfuLinkFlags,
+  otherwise sets byte_2010270 to 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_8148738, which is unnamed, so the calling context is thin. The rfu_ prefix
-    follows the wireless link functions it touches.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148B80|rfu_updateLinkReadyFlag_8148B80' bn6f | grep
-    -v '// symdb:'
+  detail: The only listed caller is sub_8148738, which is unnamed, so the calling context is thin. The
+    rfu_ prefix follows the wireless link functions it touches.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148B80|rfu_updateLinkReadyFlag_8148B80'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It shifts a byte from eStruct200FE00 left by one and ORs it into byte_20101D0. It then masks that result
-    against byte_2010290[2] and compares. When every masked bit matches, it clears byte_2010270 and eRfuLinkFlags.
-    Otherwise it sets byte_2010270 to 1.
+  detail: It shifts a byte from eStruct200FE00 left by one and ORs it into byte_20101D0. It then masks
+    that result against byte_2010290[2] and compares. When every masked bit matches, it clears byte_2010270
+    and eRfuLinkFlags. Otherwise it sets byte_2010270 to 1.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb from eStruct200FE00+3, lsl #1, orr with byte_20101D0, then strb back to byte_20101D0.
+    When (merged & byte_2010292) == byte_2010292 it stores 0 to byte_2010270 and eRfuLinkFlags. Otherwise
+    it stores 1 to byte_2010270 and leaves eRfuLinkFlags unchanged.'
 open_questions:
-- The exact meaning of the bits in byte_20101D0, byte_2010290 and byte_2010270 is not known from this context. The
-  caller sub_8148738 is also unnamed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code does not show what the bits stand for or who reads byte_2010270.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +32,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Merges a link status bit into a shared byte,
+  then sets or clears the link-ready flag depending on whether all required bits are set.'

@@ -2,22 +2,25 @@ name: sub_801EAEC
 address: '0x0801EAEC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: digits_clampPairTo9999_801EAEC. Clamps two values, r1 and r2, so that neither exceeds 9999.'
+summary: 'Proposed name: digits_clampPairTo9999_801EAEC. Caps r1 and r2 at 9999 each with a signed compare
+  and returns them in the same registers, using r3 for the limit.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads the constant 0x270F (9999) and caps r1 and r2 at that value, leaving them unchanged
-    when they are already at or below it.
+  detail: The routine loads the constant 0x270F (9999) and caps r1 and r2 at that value, leaving them
+    unchanged when they are already at or below it.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_801E8FA, runs this clamp before converting the same two values to packed BCD, which
-    only works within a four-digit range.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EAEC|digits_clampPairTo9999_801EAEC' bn6f | grep
-    -v '// symdb:'
+  detail: Its only caller, sub_801E8FA, runs this clamp before converting the same two values to packed
+    BCD, which only works within a four-digit range.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EAEC|digits_clampPairTo9999_801EAEC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
-open_questions:
-- The exact game-side meaning of the two values is not visible from this function alone.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r3, =0x270F; cmp r1, r3; ble; mov r1, r3, then the same for r2. ble makes the compare signed,
+    so negative values pass through unchanged.
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +28,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Clamps two values, r1 and r2, so that neither
+  exceeds 9999.'

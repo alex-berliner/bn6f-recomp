@@ -2,11 +2,14 @@ name: sub_810D4BA
 address: '0x0810D4BA'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: battle_setTargetsInvulnerableTimeMax_810D4BA. Gets a list of target objects from
+  battle_getAttackTargetCountByNameRange; if the count is not zero, writes 1 to AiAttackParam in the attack
+  vars at r7 and sets each listed object''s invulnerable time to 0xFFFF.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D4BA sits at 0x0810D4BA in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D4BA sits at 0x0810D4BA in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D4BA::?' bn6f/data/dat31.s
@@ -17,8 +20,15 @@ evidence:
   detail: 5 reference lines name it, from loc_810D3FE, dword_810D4E4, loc_810D5B8, loc_810D5E0, loc_810D608.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D4BA' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0, sp passes a 0x20 byte stack buffer to battle_getAttackTargetCountByNameRange, and beq
+    skips everything when the count is 0. str r1, [r7,#oAIAttackVars_AiAttackParam] stores 1. The loop
+    loads r5 from the list, passes 0xFFFF to object_setInvulnerableTime, and repeats until the count reaches
+    0.
 open_questions:
-- What sub_810D4BA does; its entry would settle this label.
+- The name range argument is not set in this function. The context does not show what the value 1 in AiAttackParam
+  is used for.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

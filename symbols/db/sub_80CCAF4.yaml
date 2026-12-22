@@ -1,31 +1,66 @@
 name: sub_80CCAF4
 address: '0x080CCAF4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_landOnPanelAndClaim_80CCAF4. Lands a falling battle object on its panel, claiming
-  the panel for its alliance when the panel allows it, or otherwise spawning an effect and freeing the object'
+status: probable
+summary: 'Proposed name: battleObject_fallAndClaimPanel_80CCAF4. Falling step of a battle object: lowers
+  Z by ZVelocity and, on landing, plays sound 0x121 and spawns a dimming collision region; a panel failing
+  the first check gets an effect, the byte at ExtraVars is zeroed and the object is freed; otherwise CurAction
+  becomes 4, after claiming the panel for its alliance if a second check and sub_800D668 both pass.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function subtracts ZVelocity from Z each frame. When Z drops to zero or below, it sets CurAction to
-    4 and plays a sound, which describes a landing.
+  detail: The function subtracts ZVelocity from Z each frame. When Z drops to zero or below, it sets CurAction
+    to 4 and plays a sound, which describes a landing.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On landing it checks panel parameters for the object's alliance and, when they match and sub_800D668 succeeds,
-    calls object_setPanelAlliance and object_setPanelAllianceTimerLong. This is a panel claim.
+  detail: On landing it checks panel parameters for the object's alliance and, when they match and sub_800D668
+    succeeds, calls object_setPanelAlliance and object_setPanelAllianceTimerLong. This is a panel claim.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the panel check fails, it spawns an effect and calls object_freeMemory, so the object is removed.
+  detail: When the panel check fails, it spawns an effect and calls object_freeMemory, so the object is
+    removed.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectActionTick is a per-frame tick that dispatches CurAction handlers, which fits this routine
-    being one of those handlers.
+  detail: battle_objectActionTick is a per-frame tick that dispatches CurAction handlers, which fits this
+    routine being one of those handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCAF4|battleObject_landOnPanelAndClaim_80CCAF4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'sub r0, r0, r1 on Z and ZVelocity, then bgt returns while the result is positive. Otherwise
+    Z = 0, PlaySoundEffect(0x22 + 0xff) and object_spawnDimmingCollisionRegion run, and a nonzero result
+    ORs 0x10 into the byte at r7. A zero result from object_checkPanelParameters with the byte_80CCBC0
+    entry goes to loc_80CCB84: effect spawn, strb 0 through ExtraVars, object_freeMemory. A zero result
+    from the byte_80CCBB0 check or from sub_800D668 (given alliance eor 1) jumps to loc_80CCB7E, which
+    still stores 4 in CurAction. If both pass, object_setPanelAlliance and object_setPanelAllianceTimerLong
+    run first.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Z is reduced by ZVelocity and the function returns while the result is above 0. On landing it
+    sets Z to 0, plays sound 0x121 and calls object_spawnDimmingCollisionRegion, and if that returns nonzero
+    it ORs 0x10 into the byte at r7.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCAF4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first panel check uses byte_80CCBC0 indexed by alliance. On failure it spawns effect 0x14,
+    stores 0 through the ExtraVars pointer and frees the object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The second check uses byte_80CCBB0, then sub_800D668 runs with the alliance bit flipped. Only
+    when both are nonzero are the panel alliance and the long timer set. CurAction becomes 4 whether or
+    not the claim happens.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_800D668 tests, and what the two panel parameter tables (byte_80CCBB0 and byte_80CCBC0) contain.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which attack or object this is, or what the byte behind ExtraVars tracks.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +68,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Lands a falling battle object on its panel,
+  claiming the panel for its alliance when the panel allows it, or otherwise spawning an effect and freeing
+  the object'

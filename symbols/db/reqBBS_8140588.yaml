@@ -1,32 +1,52 @@
 name: reqBBS_8140588
 address: '0x08140588'
 kind: function
-status: hypothesis
-summary: Queues a block of BBS background tile data from the toolkit tile table to be copied into video memory.
+status: probable
+summary: Queues a 0x80-byte GFX transfer from the ROM data byte_813F22C to offset 0x180 in the buffer
+  at the toolkit's iBGTileIdBlocks pointer.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads iBGTileIdBlocks from the toolkit pointer in r10, adds 0x180, and passes that address
-    with source byte_813F22C and size 0x80 to QueueEightWordAlignedGFXTransfer.
+  detail: The function loads iBGTileIdBlocks from the toolkit pointer in r10, adds 0x180, and passes that
+    address with source byte_813F22C and size 0x80 to QueueEightWordAlignedGFXTransfer.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function only queues one transfer and saves and restores r4 to r7 and lr, so it has no other effect.
+  detail: The function only queues one transfer and saves and restores r4 to r7 and lr, so it has no other
+    effect.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Three callers, reqBBS_813F65C, reqBBS_813FBC0 and reqBBS_813FC8C, use it, but none has a described purpose,
-    so the screen or event that needs the tiles is unknown.
+  detail: Three callers, reqBBS_813F65C, reqBBS_813FBC0 and reqBBS_813FC8C, use it, but none has a described
+    purpose, so the screen or event that needs the tiles is unknown.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140588' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 = byte_813F22C is the source, r1 = oToolkit_iBGTileIdBlocks_Ptr + (6 << 6) is the destination,
+    r2 = 0x80 is the size. bl QueueEightWordAlignedGFXTransfer takes (queued_src, mut_queued_dest, queued_size).
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is byte_813F22C, r1 is 6 << 6 (0x180) plus the iBGTileIdBlocks pointer, and r2 is 0x80. These
+    are the source, destination and size of QueueEightWordAlignedGFXTransfer.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140588' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: All three listed callers are Request BBS steps.
+  refs:
+  - cport/src/game/reqBBS.c
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- Which BBS screen or state needs this tile block, and what the data at byte_813F22C contains. The current name
-  is only an address label, so it does not describe the function.
+- The context does not show what the copied tile IDs draw on screen.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +54,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Queues a block of BBS background tile data
+  from the toolkit tile table to be copied into video memory.'

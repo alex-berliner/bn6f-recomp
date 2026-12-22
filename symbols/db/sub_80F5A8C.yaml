@@ -1,24 +1,46 @@
 name: sub_80F5A8C
 address: '0x080F5A8C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_getDifficultyTurnLimit_80F5A8C. Returns the boss turn limit for the current difficulty
-  by reading a fixed four-entry byte table.'
+status: probable
+summary: 'Proposed name: ai_getDifficultyTierValue60to30_80F5A8C. Returns in r0 the byte for the AI difficulty
+  tier of the object in r5, taken from the table 60, 50, 40, 30 through sub_800FE28.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_decideAttackPattern switches attack routines after a difficulty-scaled number of turns, and this function
-    supplies that number.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5A8C|ai_getDifficultyTurnLimit_80F5A8C' bn6f |
-    grep -v '// symdb:'
+  detail: ai_decideAttackPattern switches attack routines after a difficulty-scaled number of turns, and
+    this function supplies that number.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5A8C|ai_getDifficultyTurnLimit_80F5A8C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a pointer to the constant bytes 3C 32 28 1E (60, 50, 40, 30) and passes it to sub_800FE28,
-    which reads one table byte indexed by the difficulty value.
+  detail: The function loads a pointer to the constant bytes 3C 32 28 1E (60, 50, 40, 30) and passes it
+    to sub_800FE28, which reads one table byte indexed by the difficulty value.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =dword_80F5A9C then bl sub_800FE28, with nothing done to the result before pop {pc}.
+    The word 0x1E28323C is the bytes 60, 50, 40, 30. The known meaning of sub_800FE28 is that it returns
+    the table byte at the enemy AI difficulty tier for r5. The only listed caller is ai_decideAttackPattern.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The function loads dword_80F5A9C into r0 and calls sub_800FE28. The word 0x1E28323C is the bytes
+    60, 50, 40, 30 in little endian order.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5A8C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800FE28 (probable) returns the table byte at the difficulty tier of the object in r5. The
+    caller ai_decideAttackPattern is described as using a difficulty-scaled number of turns, which is
+    consistent, but the context does not show how it uses this byte.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact meaning of the four values (turn counts or something else) is not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The function does not show what the value counts. The caller's description suggests a number of turns
+  before switching attack routines, but the caller's code is not given.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +48,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Returns the boss turn limit for the current
+  difficulty by reading a fixed four-entry byte table.'

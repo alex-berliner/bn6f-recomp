@@ -2,25 +2,28 @@ name: sub_8018076
 address: '0x08018076'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_stepZFallUntilLanded_8018076. Each frame adds the Z velocity to the object''s
-  height, and when the timer runs out it snaps Z to a fixed ground value and sets PreventAnim to 8.'
+summary: 'Proposed name: object_updateTimedZMove_8018076. Adds ZVelocity to Z and counts down WobbleOrEffectTimer;
+  when the timer reaches 0, sets Z to 0x400000 and PreventAnim to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function adds oBattleObject_ZVelocity to oBattleObject_Z every call, counts down WobbleOrEffectTimer,
-    and when it hits zero stores a fixed Z value (0x400000) and writes 8 to PreventAnim. That reads as a fall that
-    ends in a landing and a hand-off to the next animation state.
+    and when it hits zero stores a fixed Z value (0x400000) and writes 8 to PreventAnim. That reads as
+    a fall that ends in a landing and a hand-off to the next animation state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_runAnimHandler dispatches this handler through a PreventAnim jump table, and the PreventAnim value
-    8 written here selects the next stage of that table.
+  detail: battle_runAnimHandler dispatches this handler through a PreventAnim jump table, and the PreventAnim
+    value 8 written here selects the next stage of that table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8018076|battleObject_stepZFallUntilLanded_8018076'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Z = Z + ZVelocity, then WobbleOrEffectTimer is decremented and stored. A nonzero result returns
+    at once. At zero it writes 0x40 << 0x10 to Z and 8 to PreventAnim. sub_801802C sets ZVelocity toward
+    the same 0x400000 value with a timer of 0x20.
 open_questions:
-- The exact meaning of the value 8 in PreventAnim and what the fixed Z value represents are not confirmed by the
-  context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what Z 0x400000 looks like on screen or what the PreventAnim 8 handler does.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +31,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Each frame adds the Z velocity to the object''s
+  height, and when the timer runs out it snaps Z to a fixed ground value and sets PreventAnim to 8.'

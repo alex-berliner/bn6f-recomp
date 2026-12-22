@@ -2,24 +2,31 @@ name: object_dead_getPanelsTypeAllianceCount
 address: '0x0800CDB4'
 kind: function
 status: hypothesis
-summary: Counts the panels on the 6 by 3 panel grid whose type byte (offset 2) and alliance byte (offset 3) match
-  the two arguments.
+summary: Loops over columns 1 to 6 and rows 1 to 3 and returns the number of panels whose data byte +2
+  equals r0 and byte +3 equals r1. No caller or referrer was found.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loops over columns 1 to 6 and rows 1 to 3, calling object_getPanelDataOffset for each cell.
-    It compares byte offset 2 with the first argument and byte offset 3 with the second, adding one to a counter
-    on each match, and returns that counter.
+  detail: The function loops over columns 1 to 6 and rows 1 to 3, calling object_getPanelDataOffset for
+    each cell. It compares byte offset 2 with the first argument and byte offset 3 with the second, adding
+    one to a counter on each match, and returns that counter.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers or referrers are listed, so the purpose cannot be checked against how the result is used. The
-    'dead' prefix suggests it may be unused in the shipped code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeAllianceCount' bn6f | grep -v
-    '// symdb:'
+  detail: No callers or referrers are listed, so the purpose cannot be checked against how the result
+    is used. The 'dead' prefix suggests it may be unused in the shipped code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeAllianceCount' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 is stored at [sp,#8] and r1 at [sp,#0xc]. ldrb [r0,#3] is compared with [sp,#0xc] and ldrb
+    [r0,#2] with [sp,#8]. The count at [sp,#0x10] goes up only when both match. The first counter runs
+    while <= 6 and is reset to 1. The second runs while <= 3. Each pair is passed to object_getPanelDataOffset,
+    and [sp,#0x10] is returned in r0. The existing name marks it dead, and no callers or referrers are
+    listed.
 open_questions:
-- What the byte fields at offsets 2 and 3 mean in the panel data is not confirmed by the context. The labels Type
-  and Alliance come only from the function name. Nothing shows whether the function is ever called.
+- The code here does not show what bytes +2 and +3 of the panel data hold. Reading them as panel type
+  and alliance rests on the existing name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -27,3 +34,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Counts the panels on the 6 by 3 panel grid
+  whose type byte (offset 2) and alliance byte (offset 3) match the two arguments.'

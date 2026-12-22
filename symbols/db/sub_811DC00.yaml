@@ -1,25 +1,40 @@
 name: sub_811DC00
 address: '0x0811DC00'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_addVariantPosOffset_811DC00. Adds a per-variant position offset to a value when
-  the sprite is in one of three states, taken from a signed halfword table.'
+status: probable
+summary: 'Proposed name: sprite_addStateOffsetToY_811DC00. If byte 0x2011E42 is 4, 8 or 0xC, adds to r1
+  the signed halfword from the table (16, -32, 0, -16, -48, 0) indexed by byte 0x2011E46; otherwise leaves
+  r1 unchanged.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the state byte at byte_2011E42 and, only when it equals 4, 8 or 0xC, reads an index
-    from byte_2011E46, looks up a signed halfword in byte_811DC28 and adds it to r1 before returning.
+  detail: The function reads the state byte at byte_2011E42 and, only when it equals 4, 8 or 0xC, reads
+    an index from byte_2011E46, looks up a signed halfword in byte_811DC28 and adds it to r1 before returning.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers include object_setupVariantSprite and initSpriteVariant, which both set up sprite placement
-    from a variant index, so the added value is most likely a screen coordinate used when placing the sprite.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811DC00|sprite_addVariantPosOffset_811DC00' bn6f
-    | grep -v '// symdb:'
+  detail: Its callers include object_setupVariantSprite and initSpriteVariant, which both set up sprite
+    placement from a variant index, so the added value is most likely a screen coordinate used when placing
+    the sprite.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811DC00|sprite_addVariantPosOffset_811DC00'
+    bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r4,[r3,#2] is compared with 4, 8 and 0xC. On a match, ldrb r3,[r3,#6] is doubled, ldrsh
+    reads byte_811DC28 and add r1,r1,r2 applies it. In sub_811D6F4, r1 is the second argument of sprite_setCoordinates,
+    the y position, when this is called.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The byte at byte_2011E40+2 is compared with 4, 8 and 0xC. On a match, byte_2011E40+6 times 2
+    indexes byte_811DC28 with ldrsh and the value is added to r1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811DC00' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_811D6F4 builds r1 from a base of 0x80, calls this, and passes the result to sprite_setCoordinates
+    as the second coordinate.
 open_questions:
-- It is not clear whether r1 is the x or the y coordinate, and the exact meaning of the state values 4, 8 and 0xC
-  is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the bytes at 0x2011E42 and 0x2011E46 stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +42,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Adds a per-variant position offset to a
+  value when the sprite is in one of three states, taken from a signed halfword table.'

@@ -2,16 +2,21 @@ name: sub_8117998
 address: '0x08117998'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_getTableEntryOffsetForObject_8117998. Computes a byte offset into a 2-byte-entry
-  table: (table[0]-1)*2 plus an index byte at [r5+4], returning it in r0.'
-interface: int getTableEntryOffsetForObject(u32 tableFromHelper /*r0 out of sub_8047D84*/, u8* obj /*r5, +4 = 1-based
-  index*/); // result in r0; r4-r7 preserved
-details: 'Thin wrapper that first calls sub_8047D84 to obtain a pointer (kept in r4, the call''s return is also
-  used as the table base). It then reads the first byte of that table, treats it as a 1-based entry/row number (hence
-  the -1), scales it by 2 (entries are 2 bytes), and adds the byte stored at [r5+4] of the caller-supplied object.
-  The sum is returned in r0 and is presumably used as an offset into a word/halfword table elsewhere. The dead "mov
-  r6, #0" in the original is discarded by the following pop, so r4-r7 are effectively preserved. Inputs r5 (object
-  pointer with index at +4) and whatever context sub_8047D84 reads globally are what callers must set up.'
+summary: 'Proposed name: sprite_getIndexFromCursorCellByte_8117998. Calls battle_getCursorCellAddress_8047D84,
+  reads the byte at the returned address, and returns (that byte - 1) * 2 plus the byte at r5+4, using
+  r5 as it is after the call.'
+interface: int getTableEntryOffsetForObject(u32 tableFromHelper /*r0 out of sub_8047D84*/, u8* obj /*r5,
+  +4 = 1-based index*/); // result in r0; r4-r7 preserved
+details: 'Thin wrapper that first calls sub_8047D84 to obtain a pointer (kept in r4, the call''s return
+  is also used as the table base). It then reads the first byte of that table, treats it as a 1-based
+  entry/row number (hence the -1), scales it by 2 (entries are 2 bytes), and adds the byte stored at [r5+4]
+  of the caller-supplied object. The sum is returned in r0 and is presumably used as an offset into a
+  word/halfword table elsewhere. The dead "mov r6, #0" in the original is discarded by the following pop,
+  so r4-r7 are effectively preserved. Inputs r5 (object pointer with index at +4) and whatever context
+  sub_8047D84 reads globally are what callers must set up.
+
+  Earlier reading by a model, judged not quite right: Computes a byte offset into a 2-byte-entry table:
+  (table[0]-1)*2 plus an index byte at [r5+4], returning it in r0.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -19,15 +24,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm32.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_8117998
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
+    sub_8117998
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8117998
 
     ./wf verify --function sub_8117998 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 293 out
-    of domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    293 out of domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -48,14 +54,15 @@ evidence:
   reproduce: grep -l '^08117998 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls battle_getCursorCellAddress_8047D84, reads the byte at the returned pointer, subtracts
-    1, shifts left by 1 to scale to 2-byte entries, then adds the byte at [r5+4] of the caller's object.
+  detail: The function calls battle_getCursorCellAddress_8047D84, reads the byte at the returned pointer,
+    subtracts 1, shifts left by 1 to scale to 2-byte entries, then adds the byte at [r5+4] of the caller's
+    object.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Both sprite_slotInitKind23_81178FC and sprite_refreshAnimationAndPosition_811794C are sprite functions
-    that use this result, which fits a sprite-side table lookup for an object.
+  detail: Both sprite_slotInitKind23_81178FC and sprite_refreshAnimationAndPosition_811794C are sprite
+    functions that use this result, which fits a sprite-side table lookup for an object.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117998|sprite_getTableEntryOffsetForObject_8117998'
@@ -63,18 +70,26 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on battles1 (first executed at game frame 12859; null deterministic): return:0: oam@12862
-    x117, palette@12861 x118, display_io@12860 x876, sound_io@12860 x146, screen@74 x55; return:1: oam@12862 x117,
-    palette@12861 x118, display_io@12860 x840, sound_io@12860 x140, screen@70 x57; skip: oam@12862 x117, palette@12861
-    x118, display_io@12862 x852, sound_io@12862 x419, screen@66 x59. Screenshots: The shop-style menu (FullEnrg,
-    LocEnemy, SneakRun) is shown in both runs; in the patched runs the ZENNY and ITEMS counter panels shift, go
-    blank or turn red, and at frame 66 (skip) the whole screen goes dark. Verdict hypothesis: The change is in menu
-    counter panels, which has no link to computing a byte offset into a sprite table entry, so the effect says nothing
-    about the proposed meaning.'
+  detail: 'interventions on battles1 (first executed at game frame 12859; null deterministic): return:0:
+    oam@12862 x117, palette@12861 x118, display_io@12860 x876, sound_io@12860 x146, screen@74 x55; return:1:
+    oam@12862 x117, palette@12861 x118, display_io@12860 x840, sound_io@12860 x140, screen@70 x57; skip:
+    oam@12862 x117, palette@12861 x118, display_io@12862 x852, sound_io@12862 x419, screen@66 x59. Screenshots:
+    The shop-style menu (FullEnrg, LocEnemy, SneakRun) is shown in both runs; in the patched runs the
+    ZENNY and ITEMS counter panels shift, go blank or turn red, and at frame 66 (skip) the whole screen
+    goes dark. Verdict hypothesis: The change is in menu counter panels, which has no link to computing
+    a byte offset into a sprite table entry, so the effect says nothing about the proposed meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8117998 --intervention skip --route battles1 --frames 120
-  result: 'skip: oam@12862 x117, palette@12861 x118, display_io@12862 x852, sound_io@12862 x419, screen@66 x59'
+  result: 'skip: oam@12862 x117, palette@12861 x118, display_io@12862 x852, sound_io@12862 x419, screen@66
+    x59'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r4, r0 / ldrb r0, [r4] / sub r0, #1 / lsl r0, r0, #1 takes the first byte at the callee''s
+    result, subtracts 1 and doubles it. ldrb r1, [r5,#4] / add r0, r0, r1 adds the second byte, and r0
+    is the return value. pop restores r4-r7.'
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -85,8 +100,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32.c by tools/layout.py (the regroup of the
-    model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-10'
@@ -97,14 +112,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles1
 - story2
 open_questions:
-- What structure sub_8047D84 returns a pointer into (its first byte acts as a 1-based ID)
-- What the object at r5 is and what its +4 index byte counts
-- Which 2-byte-entry table the returned offset indexes into
+- The context does not show what the cell byte or the byte at r5+4 stand for, what r5 points to after
+  the call, or how the callers use the result.
 sources:
 - tools/wf run convert-20261008-230952
 - tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
@@ -124,8 +142,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x160, eStructArr2008450+0x1b8'
   - 'result: captures at exit: r0 int 0x0, 0x1'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:e9be593931b1de21

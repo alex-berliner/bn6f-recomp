@@ -1,12 +1,14 @@
 name: sub_813CD10
 address: '0x0813CD10'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: pet_emptyStub_813CD10. Empty routine: it pushes lr, pops it into pc and returns
+  at once without doing anything else.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_813CD10 sits at 0x0813CD10 in bn6f/asm/asm37_0.s, at the start of a routine. It is a routine entry.
+  detail: sub_813CD10 sits at 0x0813CD10 in bn6f/asm/asm37_0.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm37_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_813CD10::?' bn6f/asm/asm37_0.s
@@ -17,13 +19,42 @@ evidence:
   detail: 2 reference lines name it, from pet_processPETNaviStatSlots_813CBCC.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is `push {lr}` then `pop {pc}`. It has no other loads, stores or calls. pet_processPETNaviStatSlots_813CBCC
+    refers to it, which is why the name uses the pet_ prefix.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The whole body is push {lr} then pop {pc}. It has no callees and changes no memory.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD10' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: pet_processPETNaviStatSlots_813CBCC refers to it, which supports the pet_ prefix. The readable
+    C marks it as unreachable dead code, and the context does not show it being run.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- What sub_813CD10 does; its entry would settle this label.
+- The context does not show which table slot or slots point to this routine.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

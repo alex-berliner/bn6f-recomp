@@ -1,27 +1,54 @@
 name: sub_80D8400
 address: '0x080D8400'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnAtPanelWithElement_80D8400. Spawns a type 3 battle object at a given
-  panel and element, copying the parent object''s extra vars, alliance and flip, and marking it with flag 0x10.'
+status: probable
+summary: 'Proposed name: battle_spawnType3Object97AtPanel_80D8400. Spawns type 3 object 0x97 and, on success,
+  sets panel X and Y and element from r0 to r2 and damage from r6, copies alliance and flip from r5, sets
+  flag bit 0x10, and links the object both ways with the pointer slot in r3.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType3 with type 0x97, then if the spawn succeeded writes the extra vars pointer, panel
-    X and Y, element, and a damage counter disabler into the new object, and copies AllianceAndDirectionFlip from
-    the source object r5.
+  detail: Calls object_spawnType3 with type 0x97, then if the spawn succeeded writes the extra vars pointer,
+    panel X and Y, element, and a damage counter disabler into the new object, and copies AllianceAndDirectionFlip
+    from the source object r5.
 - method: assembly-reading
   date: '2026-12-11'
   detail: Sets bit 0x10 in the new object's header flags after the copy, which marks it as initialized.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller sub_810DF2E has no description, so the exact use case is not confirmed by the caller.
+  detail: Its only listed caller sub_810DF2E has no description, so the exact use case is not confirmed
+    by the caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8400|battleObject_spawnAtPanelWithElement_80D8400'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x97; bl object_spawnType3; mov r0, r5; beq returns if no object was made. The pushed
+    r3 is popped into r4; str r4 to the object''s ExtraVars and str r0 to [r4] link the object and the
+    slot. strb writes PanelX, PanelY and Element; str r6 writes the damage word; ldrh/strh copies AllianceAndDirectionFlip
+    from r5; flags are ORed with 0x10. The only listed caller is sub_810DF2E.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It calls object_spawnType3 with r0 = 0x97 and returns early if no object was made.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8400' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It stores the slot address in ExtraVars and the object in the slot, then writes PanelX, PanelY,
+    Element and damage, copies AllianceAndDirectionFlip from r5 and ORs 0x10 into the header flags.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_810DF2E calls it. That caller's own meaning is only a hypothesis.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- Which object type 0x97 is, and what sub_810DF2E does with the spawned object.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What flag bit 0x10 does is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +56,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 battle object at a given
+  panel and element, copying the parent object''s extra vars, alliance and flip, and marking it with flag
+  0x10.'

@@ -2,23 +2,34 @@ name: sub_810C604
 address: '0x0810C604'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: battle_updateAttackSlide_810C604. Second attack step: adds XVelocity to X while
+  StepTimer counts down, updates panels at the halfway count, then places the object on the future panel,
+  releases the reservation, sets HasMoved to 1 and exits the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C604 sits at 0x0810C604 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810C604 sits at 0x0810C604 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C604::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C544 /  / thumb_local_start / sub_810C604:: / push
-    {lr} / ldr r3, [r5,#oBattleObject_CollisionDataPtr]'
+  result: 'definition and lines around it: thumb_func_end sub_810C544 /  / thumb_local_start / sub_810C604::
+    / push {lr} / ldr r3, [r5,#oBattleObject_CollisionDataPtr]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C538, locret_810C684.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C604' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'If FlagsFromCollision & 0xC000000, stores PanelXY in ScratchPointerOrPanel and calls object_clearCollisionRegion.
+    When PanelXY differs from that stored value, calls object_setCollisionRegion(1). When StepTimer equals
+    ChargeCycles, calls object_setPanelsFromCoordinates and object_updateCollisionPanels. When the decrement
+    goes below 0: PanelX/Y = FuturePanelX/Y, object_removePanelReserve, object_setCoordinatesFromPanels,
+    clears flag 0x40, sets the CURRENTLY_MOVING_1 flag, CurAnim = 0, object_updateCollisionData(r1=1,
+    r2=2, r3=3), object_exitAttackState.'
 open_questions:
-- What sub_810C604 does; its entry would settle this label.
+- The meaning of collision flags 0xC000000 and of flag 0x40 is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

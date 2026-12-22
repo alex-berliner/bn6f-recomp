@@ -2,23 +2,28 @@ name: sub_801E8EA
 address: '0x0801E8EA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_resetScoreStateAndQueueTiles_801E8EA. Clears a score state byte in the battle struct,
-  runs a helper, then queues the score tile transfers.'
+summary: 'Proposed name: battle_setBcdPairAndQueueTiles_801E8EA. Zeroes the byte at r5+0xE, calls sub_801E8FA
+  to store two numbers (capped at 9999) as packed BCD in the struct at r5, then calls battle_queueScoreAndTiles_801E838
+  to queue OBJ tile transfers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores zero to byte offset 0xe of the struct in r5, calls sub_801E8FA, and then tail-calls
-    battle_queueScoreAndTiles_801E838, which draws score digits and queues tile copies.
+  detail: The function stores zero to byte offset 0xe of the struct in r5, calls sub_801E8FA, and then
+    tail-calls battle_queueScoreAndTiles_801E838, which draws score digits and queues tile copies.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_801E914 is the only listed caller, and its purpose is not described, so the score reset is inferred
-    only from the callee name.
+  detail: sub_801E914 is the only listed caller, and its purpose is not described, so the score reset
+    is inferred only from the callee name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E8EA|battle_resetScoreStateAndQueueTiles_801E8EA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r3, #0; strb r3, [r5,#0xe] comes before both calls. bl sub_801E8FA, whose known meaning
+    is to clamp two numbers to 9999 and store them as packed BCD in the struct at r5. bl battle_queueScoreAndTiles_801E838,
+    whose known meaning is to queue VRAM OBJ tile transfers, with an optional 2-digit BCD number.'
 open_questions:
-- The meaning of the byte at offset 0xe and of sub_801E8FA are not known from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the byte at +0xE means or what the two numbers stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +31,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Clears a score state byte in the battle
+  struct, runs a helper, then queues the score tile transfers.'

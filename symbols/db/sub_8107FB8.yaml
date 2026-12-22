@@ -2,22 +2,26 @@ name: sub_8107FB8
 address: '0x08107FB8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_readDifficultyTierValueA_8107FB8. Reads one difficulty tier byte from a fixed table
-  filled with the value 0x1E.'
+summary: 'Proposed name: ai_getTierByte_8107FB8. Calls sub_800FE28 on the four-byte table dword_8107FC8
+  and returns the difficulty-tier byte in r0, which is 0x1E for any of its four entries.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function passes a pointer to a 4-byte block of 0x1E values to sub_800FE28 and returns its result.
+  detail: The function passes a pointer to a 4-byte block of 0x1E values to sub_800FE28 and returns its
+    result.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_81080E6 also calls sub_8107FCC, a sibling lookup with a different fixed table, so both
-    look like tier value reads for one AI routine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107FB8|ai_readDifficultyTierValueA_8107FB8' bn6f
-    | grep -v '// symdb:'
+  detail: Its caller sub_81080E6 also calls sub_8107FCC, a sibling lookup with a different fixed table,
+    so both look like tier value reads for one AI routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107FB8|ai_readDifficultyTierValueA_8107FB8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It loads r0 with the address of dword_8107FC8, calls sub_800FE28 and returns without changing
+    r0. dword_8107FC8 is .word 0x1E1E1E1E, so all four bytes are 0x1E.
 open_questions:
-- The meaning of the 0x1E value and the caller's use of the result are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The function does not show what the value is used for. The tier range is not shown here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +29,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Reads one difficulty tier byte from a fixed
+  table filled with the value 0x1E.'

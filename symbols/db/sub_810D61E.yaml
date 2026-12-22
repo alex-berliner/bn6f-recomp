@@ -2,23 +2,34 @@ name: sub_810D61E
 address: '0x0810D61E'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: virusAI_chooseNextAttack_810D61E. Virus AI handler that picks the next action:
+  while the AI attack counter is below 3 it adds 1, fills the attack vars (panel callback sub_810D69A,
+  duration by version) and sets attack 0xA; at 3 or more it clears the counter, then sets attack 9 with
+  step timer 60 if object flags 0xA000 are set, else attack 0xB.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D61E sits at 0x0810D61E in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D61E sits at 0x0810D61E in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D61E::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D5F6 /  / thumb_local_start / sub_810D61E:: / push
-    {r4,r6,r7,lr} / ldr r4, [r5,#oBattleObject_AIDataPtr]'
+  result: 'definition and lines around it: thumb_func_end sub_810D5F6 /  / thumb_local_start / sub_810D61E::
+    / push {r4,r6,r7,lr} / ldr r4, [r5,#oBattleObject_AIDataPtr]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810D554, locret_810D698.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D61E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb AttackCounter; cmp #3; blt loc_810D666, which adds 1, stores the callback, duration from
+    aiAttackDurationByVersion_810D584 and other constants, then calls object_setAttack0 with 0xA. Otherwise
+    the counter is zeroed and object_getFlag is tested against 0xA000. If set: StepTimer = 0x3C and attack
+    9. If clear: callback, version byte, duration from byte_810D58A, r5+0x60, and attack 0xB. The referrer
+    off_810D554 is described as the virus AI state handler table.'
 open_questions:
-- What sub_810D61E does; its entry would settle this label.
+- The context does not show what attacks 9, 0xA and 0xB do, or what flag bits 0xA000 mean.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

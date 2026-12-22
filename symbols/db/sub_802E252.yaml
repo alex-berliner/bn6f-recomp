@@ -1,12 +1,14 @@
 name: sub_802E252
 address: '0x0802E252'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: getPointerFromTable802E260_802E252. Returns in r0 the word at index r0 of the
+  table off_802E260, with no bounds check. The table lists eight ROM data addresses.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_802E252 sits at 0x0802E252 in bn6f/asm/asm03_0.s, at the start of a routine. It is a routine entry.
+  detail: sub_802E252 sits at 0x0802E252 in bn6f/asm/asm03_0.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm03_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_802E252::?' bn6f/asm/asm03_0.s
@@ -17,13 +19,44 @@ evidence:
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E252' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsl r0, r0, #2; ldr r1, =off_802E260; ldr r0, [r1,r0]; mov pc, lr. off_802E260 lists eight
+    words, byte_802167C through byte_8021988. The next word, off_802E280, holds ePaletteBuffer.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code shifts r0 left by 2, loads the table base off_802E260, reads the word at base plus
+    offset into r0 and returns. There is no compare or branch.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E252' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: off_802E260 lists eight byte_ addresses before the next label, off_802E280. No callers or referrers
+    were found, and the C comment marks the function as unreachable.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 open_questions:
-- What sub_802E252 does; its entry would settle this label.
+- No caller or referrer is found, and the C marks it as dead code. What the pointed-to data is and how
+  r0 is chosen are not shown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

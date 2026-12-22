@@ -2,23 +2,27 @@ name: sub_80428B8
 address: '0x080428B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_advanceStreamPointer_80428B8. Advances a text pointer in r4 by one halfword and
-  reports success to the chatbox dispatcher.'
+summary: 'Proposed name: chatbox_skip2BytesReturn1_80428B8. Adds 2 to the pointer in r4 and returns 1
+  in r0, reading and writing no memory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The body is only add r4, #2, then mov r0, #1, then return. It steps a pointer by two bytes and returns
-    1.'
+  detail: 'The body is only add r4, #2, then mov r0, #1, then return. It steps a pointer by two bytes
+    and returns 1.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_F7_move is the chatbox state dispatcher that tail-jumps to one of ten per-state handlers, so this
-    is probably one small step of a text-reading state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80428B8|chatbox_advanceStreamPointer_80428B8' bn6f
-    | grep -v '// symdb:'
+  detail: chatbox_F7_move is the chatbox state dispatcher that tail-jumps to one of ten per-state handlers,
+    so this is probably one small step of a text-reading state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80428B8|chatbox_advanceStreamPointer_80428B8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The whole body is `add r4, #2`, `mov r0, #1`, `mov pc, lr`. chatbox_F7_move refers to this
+    function.'
 open_questions:
-- The meaning of r4 is not visible in this snippet, and the surrounding state handler is not shown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what r4 points to, what the two skipped bytes hold, or how the caller uses
+  the return value of 1.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Advances a text pointer in r4 by one halfword
+  and reports success to the chatbox dispatcher.'

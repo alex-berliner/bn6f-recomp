@@ -1,14 +1,15 @@
 name: sub_80E2ACA
 address: '0x080E2ACA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnLinkedOnPanel_80E2ACA. Spawns a child battle object on the panel of the
-  calling object and copies its alliance, direction and link pointer.'
+status: probable
+summary: 'Proposed name: battleObject_spawnType4Obj1FOnPanel_80E2ACA. Spawns type-4 object 0x1F. On success
+  it sets the new object''s panel to r0 (X) and r1 (Y), copies the caller object''s alliance and direction
+  flip, and sets RelatedObject1Ptr to r3. Returns the new object, or 0, in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType4 with type 0x1f, then, if the spawn succeeded, writes the panel X and Y, the alliance
-    and direction flags, and RelatedObject1Ptr from the caller's object into the new object.
+  detail: Calls object_spawnType4 with type 0x1f, then, if the spawn succeeded, writes the panel X and
+    Y, the alliance and direction flags, and RelatedObject1Ptr from the caller's object into the new object.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80E2B2C calls it on the first visit to place a linked object on the same panel. battle_damageLinkedObjectStep
@@ -16,9 +17,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2ACA|battleObject_spawnLinkedOnPanel_80E2ACA'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x1f; bl object_spawnType4; mov r0, r5 sets the flags tested by beq, and pop {r1-r3,r5}
+    restores the old r0, r1, r3 and r5 into r1, r2, r3 and r5. strb r1 to PanelX, strb r2 to PanelY, ldrh/strh
+    AllianceAndDirectionFlip from r5 to r0, str r3 to RelatedObject1Ptr.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0, r1, r3 and r5 are saved around object_spawnType4 with r0 set to 0x1F. They are popped as
+    X into r1, Y into r2, r3, and the parent into r5.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2ACA' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: mov r0, r5 sets the flags for the beq, so the writes to PanelX, PanelY, AllianceAndDirectionFlip
+    and RelatedObject1Ptr happen only when the spawn succeeded. The readable C matches.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The exact effect of the spawned type 4 object is not visible in this function.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what type-4 object 0x1F is. r2 and r4 are passed to the spawner unchanged
+  and their use is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +48,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a child battle object on the panel
+  of the calling object and copies its alliance, direction and link pointer.'

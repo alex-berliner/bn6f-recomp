@@ -1,24 +1,48 @@
 name: sub_810D3EA
 address: '0x0810D3EA'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battle_aiAttackStepTimerHandler_810D3EA. AI difficulty table handler: if StepTimer
+  is 1, clears the AI attack invulnerabilities and writes 0 through the PanelParamFlags2 pointer. Otherwise,
+  if the AttackElement byte is 0, sets it to 1, calls sub_810D4BA and writes 1 through that pointer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D3EA sits at 0x0810D3EA in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D3EA sits at 0x0810D3EA in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D3EA::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D378 /  / thumb_local_start / sub_810D3EA:: / push
-    {lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
+  result: 'definition and lines around it: thumb_func_end sub_810D378 /  / thumb_local_start / sub_810D3EA::
+    / push {lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 3 reference lines name it, from aiDifficultyAttackHandlers_810D3B8, locret_810D412.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D3EA' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrh StepTimer; cmp #1; bne loc_810D3FE. The equal path calls object_clearAiAttackInvulnerables,
+    then stores 0 to the word at the address held in PanelParamFlags2. loc_810D3FE returns if the AttackElement
+    byte is nonzero. Otherwise it stores 1 there, calls sub_810D4BA and stores 1 through PanelParamFlags2.
+    It is referred to by aiDifficultyAttackHandlers_810D3B8, a table of per-difficulty routine pointers.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: cmp StepTimer with 1. The equal path calls object_clearAiAttackInvulnerables and stores the
+    word 0 through the pointer held in PanelParamFlags2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D3EA' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The other path returns if AttackElement is not 0. If it is 0, it stores 1 there, calls sub_810D4BA
+    and stores the word 1 through the same pointer.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The handler is referenced by aiDifficultyAttackHandlers_810D3B8 (status probable), a table with
+    one routine per AI difficulty tier.
 open_questions:
-- What sub_810D3EA does; its entry would settle this label.
+- What sub_810D4BA does, what the word behind PanelParamFlags2 controls, and whether AttackElement is
+  used here only as a done-once flag.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +50,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions

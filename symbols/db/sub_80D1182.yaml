@@ -1,12 +1,16 @@
 name: sub_80D1182
 address: '0x080D1182'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battleObject_spawnType3Id65OnPanel_80D1182. Spawns type 3 object 0x65 and, if
+  that succeeds, gives it panel (r0, r1), element r2, damage word r6, the caller''s object r5 as related
+  object with its alliance and facing, sets header flag 0x10, then runs battleObject_initPanelSpriteAndCollision_80D0FB0
+  on it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80D1182 sits at 0x080D1182 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80D1182 sits at 0x080D1182 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80D1182::?' bn6f/asm/asm31.s
@@ -19,13 +23,45 @@ evidence:
     call_sub_80D1182.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1182' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It calls object_spawnType3 with r0=0x65 and returns early if the resulting r5 is 0. It stores
+    PanelX, PanelY, Element, RelatedObject1Ptr and the damage word, copies the AllianceAndDirectionFlip
+    halfword from the caller's r5, ORs 0x10 into Flags, and calls the init routine with r5 set to the
+    new object. The caller's r5 is restored afterwards.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It calls object_spawnType3 with r0=0x65 and skips everything if the returned object pointer
+    is zero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1182' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It stores PanelX, PanelY, Element, RelatedObject1Ptr, the damage word and AllianceAndDirectionFlip,
+    ORs 0x10 into the header flags, then calls the init routine with r5 set to the new object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80D1182 does; its entry would settle this label.
+- The context does not show what object 0x65 is in game terms or what header flag 0x10 does.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

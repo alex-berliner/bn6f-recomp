@@ -1,29 +1,61 @@
 name: nullsub_28
 address: '0x08013CA4'
 kind: function
-status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+status: probable
+summary: Empty routine that returns at once without changing memory or any register other than the program
+  counter.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_28 sits at 0x08013CA4 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
+  detail: nullsub_28 sits at 0x08013CA4 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_28::?' bn6f/asm/asm00_2.s
-  result: 'definition and lines around it: thumb_func_end battle_runAllianceHook /  / thumb_local_start / nullsub_28:
-    / mov pc, lr / .balign 4, 0x00'
+  result: 'definition and lines around it: thumb_func_end battle_runAllianceHook /  / thumb_local_start
+    / nullsub_28: / mov pc, lr / .balign 4, 0x00'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 14 reference lines name it, from battle_runAllianceHook.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_28' bn6f | grep -v '// symdb:'
   result: '15 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The only instruction is mov pc, lr. The words after it are data, not code that runs. The readable
+    C marks it as dead code, unreachable according to symbols/coverage-exclude.tsv.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only instruction is mov pc, lr. The words after it are literal data that it does not run.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_28' bn6f | grep -v '// symdb:'
+  result: '15 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_runAllianceHook is listed as referring to it. The context does not show when or whether
+    that reference leads to a call.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- What nullsub_28 does; its entry would settle this label.
+- battle_runAllianceHook is listed as referring to it, but the context does not show the table entry or
+  what an empty hook stands for.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032838)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
+  names by number; no meaning recorded yet.'

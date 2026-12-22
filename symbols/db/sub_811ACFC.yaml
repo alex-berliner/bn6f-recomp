@@ -2,23 +2,26 @@ name: sub_811ACFC
 address: '0x0811ACFC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_clearScaleAndMakeUnscalable_811ACFC. Clears a sprite''s scale counter and makes
-  it unscalable by calling the shared helper.'
+summary: 'Proposed name: sprite_callClearScaleAndMakeUnscalable_811ACFC. Only calls sprite_clearScaleCounterAndMakeUnscalable_804668A
+  and returns. It is the third entry, at offset 8, of the state handler table used by sub_811AB5C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The body is a bare tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A with no other work,
-    so it only forwards the action.
+  detail: The body is a bare tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A with no other
+    work, so it only forwards the action.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_811AB5C runs this as the clear scale state of a sprite resource 8 object, which matches the callee's
-    purpose.
+  detail: sub_811AB5C runs this as the clear scale state of a sprite resource 8 object, which matches
+    the callee's purpose.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811ACFC|sprite_clearScaleAndMakeUnscalable_811ACFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is push {lr}, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop {pc}. off_811AB70
+    lists sub_811ACFC+1 after the init and step handlers for sprite resource 8.
 open_questions:
-- Whether this wrapper is used only from the clear scale state is not confirmed by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show when the object's byte at +8 is set to 8.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +29,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Clears a sprite''s scale counter and makes
+  it unscalable by calling the shared helper.'

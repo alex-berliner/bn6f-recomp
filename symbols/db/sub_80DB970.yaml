@@ -1,24 +1,52 @@
 name: sub_80DB970
 address: '0x080DB970'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnPanelHitbox_80DB970. Spawns a damage hitbox object at a given panel X and
-  Y with an element value, and copies the owner''s alliance and direction flip.'
+status: probable
+summary: 'Proposed name: battle_spawnType3ObjectB1AtPanel_80DB970. Spawns type-3 object 0xB1. On success
+  it sets PanelX, PanelY and Element from the incoming r0, r1 and r2, stores r6 in the damage word, and
+  copies the caller object''s alliance and direction flip. It leaves the new object, or 0, in r0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller aiAttack_spawnFrontHitboxTick_80EEF02 is a Beast Jump step that spawns a damage hitbox on the
-    panel in front of the attacker, which matches a routine that takes panel coordinates.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB970|aiAttack_spawnPanelHitbox_80DB970' bn6f |
-    grep -v '// symdb:'
+  detail: The caller aiAttack_spawnFrontHitboxTick_80EEF02 is a Beast Jump step that spawns a damage hitbox
+    on the panel in front of the attacker, which matches a routine that takes panel coordinates.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB970|aiAttack_spawnPanelHitbox_80DB970'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls object_spawnType3 with id 0xB1, stores r1 and r2 as PanelX and PanelY, stores r3 as Element,
-    and copies the owner's AllianceAndDirectionFlip to the new object.
+  detail: It calls object_spawnType3 with id 0xB1, stores r1 and r2 as PanelX and PanelY, stores r3 as
+    Element, and copies the owner's AllianceAndDirectionFlip to the new object.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0xb1 then bl object_spawnType3. mov r0, r5 takes the new object, and beq skips all
+    the writes when it is 0. pop {r1-r3,r5} reloads the saved r0-r2 into r1-r3 and restores the caller''s
+    r5. strb writes these to PanelX, PanelY and Element. str r6 goes to DamageAndStaminaDamageCounterDisabler.
+    ldrh and strh copy AllianceAndDirectionFlip from r5 to the new object.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0-r2 and r5 are pushed, then popped into r1-r3 and r5 after the spawn. So the incoming r0,
+    r1 and r2 are stored to PanelX, PanelY and Element.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB970' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: mov r0, r5 sets the flags and beq skips the field writes when it is 0. Otherwise r6 goes to
+    the damage word and the halfword AllianceAndDirectionFlip is copied from the caller object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller is described as using it to spawn a damage hitbox on the panel in front.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact element value passed in r3 and the meaning of type id 0xB1 are not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code here does not show what object 0xB1 of type 3 does. The C header marks this function as Gregar-only
+  dead code in Falzar.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +54,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a damage hitbox object at a given
+  panel X and Y with an element value, and copies the owner''s alliance and direction flip.'

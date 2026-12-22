@@ -2,24 +2,34 @@ name: sub_81306F0
 address: '0x081306F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_copyFrameEntryOrEnd_81306F0. Copies the current entry from a frame table into an
-  output record, writes an end marker when the table is exhausted, and sets the position offset from an object field.'
+summary: 'Proposed name: writeTableHalfwordOrZero_81306F0. If the words at r5+0x40 and r5+0x34 are equal,
+  stores 0 at r0+8; otherwise stores the halfword at unk_202708C+r3 (r3 = word at r5+0x40) there and adds
+  2 to r3. Both paths store 0xFED9 plus the halfword at r5+0x2E at r0+0xA and leave r3 as a result.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only referrer is a code label inside sub_812F858, so the routine is part of a larger per-object update.
-    Its purpose is only inferred from the code shape there.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81306F0|sprite_copyFrameEntryOrEnd_81306F0' bn6f
-    | grep -v '// symdb:'
+  detail: The only referrer is a code label inside sub_812F858, so the routine is part of a larger per-object
+    update. Its purpose is only inferred from the code shape there.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81306F0|sprite_copyFrameEntryOrEnd_81306F0'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It compares an index at [r5,#0x40] with a limit at [r5,#0x34]. If they match, it stores -1 in [r0,#8]
-    as an end marker. Otherwise it reads a halfword from table unk_202708C at that index and stores it in [r0,#8],
-    then advances the index by 2. In both cases it writes [r0,#0xa] as 0xFED9 plus the halfword at [r5,#0x2e].
+  detail: It compares an index at [r5,#0x40] with a limit at [r5,#0x34]. If they match, it stores -1 in
+    [r0,#8] as an end marker. Otherwise it reads a halfword from table unk_202708C at that index and stores
+    it in [r0,#8], then advances the index by 2. In both cases it writes [r0,#0xa] as 0xFED9 plus the
+    halfword at [r5,#0x2e].
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r3, [r5,#0x40]; ldr r1, [r5,#0x34]; cmp r3, r1; bne loc_813070C. On the equal path, mov
+    r1, #0; neg r1, r1 gives 0, which strh writes to [r0,#8]. On the other path, ldrh r1, [r7,r3] with
+    r7 = unk_202708C is written to [r0,#8], then add r3, #2. r3 is not restored by pop {r4-r7,pc}. Both
+    paths compute 0xFED9 + ldrh [r5,#0x2e] and strh it to [r0,#0xa].'
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
-- The meaning of unk_202708C, the index and limit fields, and the 0xFED9 offset are not identified in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the record at r0 or the object at r5 is. It also does not show whether
+  the caller stores the updated r3 back to r5+0x40.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +37,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Copies the current entry from a frame table
+  into an output record, writes an end marker when the table is exhausted, and sets the position offset
+  from an object field.'

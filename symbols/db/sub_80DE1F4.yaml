@@ -2,26 +2,34 @@ name: sub_80DE1F4
 address: '0x080DE1F4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickCountdownThenAdvance_80DE1F4. Counts down a timer on a battle object and,
-  when it reaches zero, sets a state bit and advances to the next phase.'
+summary: 'Battle object action step: decrements the byte timer at +0x60 and, when it reaches 0, sets flag
+  bit 0x02, calls sub_80DE38C with r0=1 to spawn an effect at the object''s X and Y, and sets CurAction
+  to 4 and CurPhase to 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: Decrements a byte counter at offset 0x60 every call and returns early while it is not zero.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the counter hits zero, it sets bit 2 in the header byte, calls sub_80DE38C with argument 1, and sets
-    the phase fields at offsets 9 and 0xA to 4 and 0. This is a timed transition to a new state.
+  detail: When the counter hits zero, it sets bit 2 in the header byte, calls sub_80DE38C with argument
+    1, and sets the phase fields at offsets 9 and 0xA to 4 and 0. This is a timed transition to a new
+    state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from battle_objectRunAction, the per-frame action dispatcher, so it runs as one action handler
-    that waits and then changes the object's action.
+  detail: It is called from battle_objectRunAction, the per-frame action dispatcher, so it runs as one
+    action handler that waits and then changes the object's action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE1F4|battleObject_tickCountdownThenAdvance_80DE1F4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb, sub #1 and strb on [r5,#0x60], then bne returns while the result is not 0. At 0, orr
+    #2 into [r5], bl sub_80DE38C with r0=1, strb 4 to [r5,#9] and strb 0 to [r5,#0xa]. sub_80DE38C calls
+    spawn_t1_0x0_EffectObject with the object''s X and Y and Z=0 when r0 is not 0.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of sub_80DE38C and the states written to offsets 9 and 0xA are not known from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meaning of flag bit 0x02 and of action 4 is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +37,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Counts down a timer on a battle object and,
+  when it reaches zero, sets a state bit and advances to the next phase.'

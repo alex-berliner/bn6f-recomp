@@ -1,25 +1,48 @@
 name: sub_81024CC
 address: '0x081024CC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_stepWindupTimer_81024CC. First attack step: on entry sets an anim and a timer
-  from the attack boost value, then counts the timer down and advances the hit element when it runs out.'
+status: probable
+summary: 'Proposed name: aiAttack_playAnim8ThenSetStep4_81024CC. Timed AI attack step: if the step flag
+  (AttackElement) is 0, loads StepTimer from AttackBoost2, sets animation 8 and sets the flag to 4. Every
+  call, including the first, counts the timer down, and at 0 or less it writes 4 as a halfword at HitElement,
+  which sets the step byte to 4 and clears the flag.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry (AttackElement zero) it copies AttackBoost2 into StepTimer, sets the object CurAnim to
-    8 and sets AttackElement to 4. Each call then decrements StepTimer and, once it is no longer positive, writes
-    4 into HitElement, which moves the dispatcher to the next step.
+  detail: On first entry (AttackElement zero) it copies AttackBoost2 into StepTimer, sets the object CurAnim
+    to 8 and sets AttackElement to 4. Each call then decrements StepTimer and, once it is no longer positive,
+    writes 4 into HitElement, which moves the dispatcher to the next step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0 of the table in sub_81024AA, so it is the first stage of the attack sequence, and it hands
-    control to the step at offset 4 (ai_attackStepWaitThenHit) when its timer expires.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024CC|aiAttack_stepWindupTimer_81024CC' bn6f |
-    grep -v '// symdb:'
+  detail: It is entry 0 of the table in sub_81024AA, so it is the first stage of the attack sequence,
+    and it hands control to the step at offset 4 (ai_attackStepWaitThenHit) when its timer expires.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024CC|aiAttack_stepWindupTimer_81024CC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When AttackElement is 0: ldrb AttackBoost2 then strh StepTimer, CurAnim = 8, AttackElement
+    = 4. It then falls through to the countdown at loc_81024E0. sub r0, #1; strh StepTimer; bgt returns.
+    Otherwise mov r0, #4; strh r0 at HitElement. The halfword''s high byte is 0 and lands in AttackElement.
+    aiAttack_dispatchHitElementStep_81024AA picks the step to run from the HitElement value.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The init block runs only when AttackElement is 0: AttackBoost2 goes to StepTimer, 8 goes to
+    CurAnim and 4 goes to AttackElement. It then falls through to the decrement at loc_81024E0.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'sub #1, strh, bgt: when the result is not positive, strh writes 4 to HitElement, so the adjacent
+    AttackElement byte becomes 0. The dispatcher selects steps by the HitElement value.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of AttackBoost2 and whether the anim 8 is a windup pose are not confirmed by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what animation 8 looks like or which attack uses this step.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +50,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: First attack step: on entry sets an anim
+  and a timer from the attack boost value, then counts the timer down and advances the hit element when
+  it runs out.'

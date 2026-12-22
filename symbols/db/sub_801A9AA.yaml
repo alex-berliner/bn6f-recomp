@@ -1,29 +1,61 @@
 name: sub_801A9AA
 address: '0x0801A9AA'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: object_setPtr54Byte16_801A9AA. Stores the low byte of r0 at offset 0x16 of the
+  structure pointed to by the word at r5+0x54, then returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_801A9AA sits at 0x0801A9AA in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
+  detail: sub_801A9AA sits at 0x0801A9AA in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^sub_801A9AA::?' bn6f/asm/asm00_2.s
-  result: 'definition and lines around it: thumb_func_end sub_801A9A4 /  / thumb_local_start / sub_801A9AA: / ldr
-    r1, [r5,#0x54] / strb r0, [r1,#0x16]'
+  result: 'definition and lines around it: thumb_func_end sub_801A9A4 /  / thumb_local_start / sub_801A9AA:
+    / ldr r1, [r5,#0x54] / strb r0, [r1,#0x16]'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801A9AA' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r1,[r5,#0x54]; strb r0,[r1,#0x16]; mov pc,lr. Nothing else is read or written. No callers
+    or referrers are found, and the readable C notes that symbols/coverage-exclude.tsv marks it unused.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is ldr r1, [r5,#0x54], then strb r0, [r1,#0x16], then mov pc, lr. The readable
+    C does the same load and byte store.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801A9AA' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers or referrers were found and the C comment says it is marked unused. The context does
+    not show what the structure or the byte at 0x16 is for.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
 open_questions:
-- What sub_801A9AA does; its entry would settle this label.
+- The context does not name offset 0x54 or the byte at +0x16, and shows no caller.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

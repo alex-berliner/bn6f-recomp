@@ -2,23 +2,26 @@ name: sub_803CA10
 address: '0x0803CA10'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_markLinkWaitingIfIdle_803CA10. Flags the link connection as waiting when its status
-  byte shows it is idle.'
+summary: 'Proposed name: rfu_runLinkStepAndSetByte5IfByte2Clear_803CA10. Calls sub_8146C20 with the link
+  work block at 0x0200AF80, then sets the block''s byte +5 to 1 if its byte +2 is zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the connection work struct at byte_200AF80, calls sub_8146C20 on it, and sets byte +5 to 1 only
-    when byte +2 is zero.
+  detail: Loads the connection work struct at byte_200AF80, calls sub_8146C20 on it, and sets byte +5
+    to 1 only when byte +2 is zero.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_803C9BE is in the same RFU area of the disassembly, and the work struct is the one rfu_endLinkConnection
-    resets.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CA10|rfu_markLinkWaitingIfIdle_803CA10' bn6f |
-    grep -v '// symdb:'
+  detail: Its caller sub_803C9BE is in the same RFU area of the disassembly, and the work struct is the
+    one rfu_endLinkConnection resets.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CA10|rfu_markLinkWaitingIfIdle_803CA10'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 = byte_200AF80 is moved to r0 before bl sub_8146C20. After the call, ldrb r0,[r4,#2], tst
+    and bne skip the store. Otherwise strb writes 1 to [r4,#5].
 open_questions:
-- The meaning of byte +5 and of sub_8146C20 is not known from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what byte +2 and byte +5 of the block stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +29,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Flags the link connection as waiting when
+  its status byte shows it is idle.'

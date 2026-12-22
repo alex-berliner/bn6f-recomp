@@ -2,16 +2,18 @@ name: sub_803F500
 address: '0x0803F500'
 kind: function
 status: hypothesis
-summary: 'Proposed name: map_setTimerTo180Frames_803F500. Writes the constant 0xB4 (180, likely a frame count of
-  3 seconds) into the halfword at 0x200AD06, probably (re)starting or resetting a global timer.'
+summary: 'Proposed name: map_set200AD06To180_803F500. Stores 180 (0xB4) in the halfword at 0x200AD06;
+  called by EnterMap.'
 interface: void setTimerTo180Frames(void)
-details: 'A tiny leaf helper: it stores the immediate 0xB4 (180) as a 16-bit value into word_200AD06 (the halfword
-  at word_200AD04+2) and returns. No other state is touched and no value is returned; r0, r1 and the NZ flags are
-  clobbered. 180 is a very frame-timer-looking constant (3 seconds at 60 fps), so word_200AD06 is most plausibly
-  a countdown/timer field in some global work area based at word_200AD04, and this function primes or resets it.
-  Without caller context the exact subsystem (screen fade, text delay, battle timeout, etc.) cannot be pinned down.
+details: 'A tiny leaf helper: it stores the immediate 0xB4 (180) as a 16-bit value into word_200AD06 (the
+  halfword at word_200AD04+2) and returns. No other state is touched and no value is returned; r0, r1
+  and the NZ flags are clobbered. 180 is a very frame-timer-looking constant (3 seconds at 60 fps), so
+  word_200AD06 is most plausibly a countdown/timer field in some global work area based at word_200AD04,
+  and this function primes or resets it. Without caller context the exact subsystem (screen fade, text
+  delay, battle timeout, etc.) cannot be pinned down.
 
-  '
+  Earlier reading by a model, judged not quite right: Writes the constant 0xB4 (180, likely a frame count
+  of 3 seconds) into the halfword at 0x200AD06, probably (re)starting or resetting a global timer.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -19,15 +21,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_803F500
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
+    sub_803F500
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_803F500
 
     ./wf verify --function sub_803F500 --snapshots build-snapshots'
-  result: 'captured calls: 25 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
-    domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 25 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -44,21 +47,29 @@ evidence:
   result: 8/8 routes identical (verify run convert-20261008-230952-verify-9)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3, wander.'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3,
+    wander.'
   reproduce: grep -l '^0803f500 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: EnterMap, the map-entry routine that prepares the overworld, is the only listed caller, so this helper
-    runs as part of map setup and resets a timer for that stage.
+  detail: EnterMap, the map-entry routine that prepares the overworld, is the only listed caller, so this
+    helper runs as part of map setup and resets a timer for that stage.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F500|map_setTimerTo180Frames_803F500' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F500|map_setTimerTo180Frames_803F500'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function is a leaf that stores the immediate 0xB4 (180) with strh into the halfword at word_200AD06
-    and returns. It touches no other state. The earlier description reads the value as 180 frames at 60 fps.
+    and returns. It touches no other state. The earlier description reads the value as 180 frames at 60
+    fps.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r1, =word_200AD04; mov r0, #0xb4; strh r0, [r1,#0x2]. The only listed caller is EnterMap,
+    the map-entry routine.'
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -71,14 +82,18 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the
+    regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle
@@ -93,9 +108,8 @@ coverage:
 - story3
 - wander
 open_questions:
-- What subsystem owns word_200AD04/word_200AD06 and what does it do when the value counts down or is read?
-- Which callers invoke this, and does 0xB4 correspond to a fixed 3-second delay in that context?
-- Is the value ever changed elsewhere, or is 0xB4 the only value ever written to this field?
+- The context does not show what reads 0x200AD06, so it is not shown that the value is a timer or a frame
+  count.
 sources:
 - tools/wf run convert-20261008-230952
 signature:
@@ -109,8 +123,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:6860252ccd0acc98

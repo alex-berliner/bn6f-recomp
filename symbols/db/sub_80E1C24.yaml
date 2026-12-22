@@ -1,28 +1,63 @@
 name: sub_80E1C24
 address: '0x080E1C24'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_runFlashCountdownPhase_80E1C24. Counts down a timer while toggling a flag
-  bit to make the battle object flash, then switches it to the next action.'
+status: probable
+summary: 'Proposed name: battleObject_blinkFlag2ThenSetAction8_80E1C24. Unreachable battle object handler:
+  on first entry starts a 30 tick timer, then keeps flag bit 0x02 set or clear in 2 tick steps, and when
+  the timer drops below 0 sets the bit, sets CurAction to 8 and clears the phase fields.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On first run it sets the timer to 30 and marks the phase initialized. Each frame it decrements the timer.
-    Once the timer goes negative it sets a flag bit, sets CurAction to 8, and clears the phase word.
+  detail: On first run it sets the timer to 30 and marks the phase initialized. Each frame it decrements
+    the timer. Once the timer goes negative it sets a flag bit, sets CurAction to 8, and clears the phase
+    word.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: While the timer is still positive it sets a flag bit each frame and clears it again when the shifted timer
-    carries, which produces an on-off pattern like flashing.
+  detail: While the timer is still positive it sets a flag bit each frame and clears it again when the
+    shifted timer carries, which produces an on-off pattern like flashing.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80E1BBE calls this routine for CurAction 1, which fits a timed phase in the action sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1C24|battleObject_runFlashCountdownPhase_80E1C24'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'If PhaseInitialized is 0 it stores 0x1E to Timer and 4 to PhaseInitialized. Every call then
+    subtracts 1 from Timer. When the result is below 0 it ORs 2 into Flags, stores 8 to CurAction and
+    stores 0 to the CurPhaseAndPhaseInitialized halfword. Otherwise it ORs 2 into Flags, then `lsr r0,
+    r0, #2` puts timer bit 1 in carry. If carry is set, `bic` clears bit 0x02. The caller entry says it
+    is dispatched for action 4. The C header says symbols/coverage-exclude.tsv marks it unreachable.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When PhaseInitialized is 0, it sets Timer to 0x1e and PhaseInitialized to 4. Each call then
+    decrements Timer.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1C24' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'While Timer is not negative, it sets bit 0x02 and then clears it again if bit 1 of Timer is
+    set (the carry after lsr #2). This gives 2 tick steps.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When Timer goes negative, it sets bit 0x02, writes 8 to CurAction and writes 0 to the phase
+    halfword.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller's entry says it dispatches to this function for action 4. The C header says the coverage
+    list marks it unreachable.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The meaning of the flag bit is not known. It may control visibility, invincibility, or a flicker effect, and action
-  8 is not named.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not name flag bit 0x02, so it is not shown that the toggle is a visible blink.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +65,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Counts down a timer while toggling a flag
+  bit to make the battle object flash, then switches it to the next action.'

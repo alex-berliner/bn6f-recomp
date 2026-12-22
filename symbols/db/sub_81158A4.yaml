@@ -1,28 +1,51 @@
 name: sub_81158A4
 address: '0x081158A4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_tickHighlightCountdown_81158A4. Counts down an AI attack timer, keeps the target
-  panel highlighted while it runs, and advances the attack state when the timer reaches zero.'
+status: probable
+summary: 'Proposed name: battle_aiAttackSweepHighlightCountdown_81158A4. If the AI attack StepTimer is
+  60 or more, calls ai_sweepHighlightTargetPanel; then subtracts 1 from StepTimer and, when it reaches
+  0, sets CurAnim to 3 and writes halfword 0xC at the HitElement field.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackDispatchByHitElement6 selects per-element attack handlers by HitElement, and this function is
-    one of the handlers it reaches.
+  detail: ai_attackDispatchByHitElement6 selects per-element attack handlers by HitElement, and this function
+    is one of the handlers it reaches.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81158A4|aiAttack_tickHighlightCountdown_81158A4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: While StepTimer is at or above 0x3c it calls ai_sweepHighlightTargetPanel, which highlights the stored
-    target panel. It then decrements StepTimer and, when it reaches zero, sets CurAnim to 3 and HitElement to 0xC.
+  detail: While StepTimer is at or above 0x3c it calls ai_sweepHighlightTargetPanel, which highlights
+    the stored target panel. It then decrements StepTimer and, when it reaches zero, sets CurAnim to 3
+    and HitElement to 0xC.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callee ai_sweepHighlightTargetPanel is described as counting down an AI attack timer and highlighting
-    the enemy target panel, which matches this loop.
+  detail: The callee ai_sweepHighlightTargetPanel is described as counting down an AI attack timer and
+    highlighting the enemy target panel, which matches this loop.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrh StepTimer, cmp #0x3c, blt skips bl ai_sweepHighlightTargetPanel. The highlight call happens
+    only at 60 or above. sub r0, #1 and strh to StepTimer. bne returns unless the result is 0. At zero:
+    strb 3 to CurAnim and strh 0xC to oAIAttackVars_HitElement. ai_attackDispatchByHitElement6 reads HitElement
+    to choose a handler.'
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly compares StepTimer with 0x3C and skips the call when it is lower. It then decrements
+    and stores StepTimer on both paths.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81158A4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On reaching zero it stores 3 to CurAnim and 0xC to HitElement. ai_attackDispatchByHitElement6
+    picks handlers by that field, so this likely moves the attack to another step.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- The exact meaning of animation 3 and HitElement 0xC is not shown in this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what value 0xC selects in the dispatcher's jump table.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +53,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Counts down an AI attack timer, keeps the
+  target panel highlighted while it runs, and advances the attack state when the timer reaches zero.'

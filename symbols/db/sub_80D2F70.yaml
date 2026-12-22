@@ -1,29 +1,49 @@
 name: sub_80D2F70
 address: '0x080D2F70'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_movePosWithSfxThenAdvance_80D2F70. State step that, on first entry, plays
-  a sound effect and sets a motion speed, moves the object each frame, and advances its state once a counter reaches
-  10.'
+status: probable
+summary: 'Proposed name: battleObject_playSfxAndAdvanceWord3CTo10_80D2F70. State step: on first entry
+  sets the word at +0x48 to 0x20000, plays sound 0x94 and sets byte +0xA to 4. Each call, including the
+  first, adds +0x48 to the word at +0x3C. Once the halfword at +0x3E is at least 10, it sets byte +9 to
+  4 and clears the halfword at +0xA.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry (phase byte at offset 0xa is zero) it stores 0x20000 into the field at 0x48, plays sound
-    effect 0x94, and sets phase to 4. Every frame it adds the field at 0x48 to the position at 0x3c.
+  detail: On first entry (phase byte at offset 0xa is zero) it stores 0x20000 into the field at 0x48,
+    plays sound effect 0x94, and sets phase to 4. Every frame it adds the field at 0x48 to the position
+    at 0x3c.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the halfword at 0x3e reaches 10 or more, it writes state 4 to offset 9 and resets the phase byte.
-    This is a timed transition.
+  detail: When the halfword at 0x3e reaches 10 or more, it writes state 4 to offset 9 and resets the phase
+    byte. This is a timed transition.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D2F3C dispatches this routine through its state jump table, so it is one of the per-state step handlers
-    of the same object.
+  detail: sub_80D2F3C dispatches this routine through its state jump table, so it is one of the per-state
+    step handlers of the same object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2F70|battleObject_movePosWithSfxThenAdvance_80D2F70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When byte +0xA is 0: str 0x20000 to +0x48, PlaySoundEffect(0x94), then byte +0xA = 4. loc_80D2F88
+    does [+0x3C] += [+0x48], then ldrh +0x3E and cmp #0xA with blt to the return. On reaching the limit:
+    strb 4 to +9 and strh 0 to +0xA.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The block guarded by byte +0xA being zero stores 2 << 16 at +0x48, calls PlaySoundEffect with
+    0x94 and sets +0xA to 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2F70' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The word at +0x48 is added to +0x3C on every call. The halfword at +0x3E, its upper half, is
+    compared with 10 before +9 is set to 4 and +0xA is cleared.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is a per-frame tick that runs state handlers, which supports reading this
+    as a state step.
 open_questions:
-- The meaning of the fields at 0x3c, 0x3e and 0x48 and what the object physically is are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the word at +0x3C represents.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +51,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: State step that, on first entry, plays a
+  sound effect and sets a motion speed, moves the object each frame, and advances its state once a counter
+  reaches 10.'

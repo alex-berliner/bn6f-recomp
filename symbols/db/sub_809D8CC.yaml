@@ -2,23 +2,29 @@ name: sub_809D8CC
 address: '0x0809D8CC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_player_resetStateWhenChatboxIdle_809D8CC. Resets the overworld player''s state counters
-  when the chatbox event flag is not set, and starts a state of 4 when the first counter is zero.'
+summary: 'Proposed name: ow_player_set4AndResetWhenChatFlag80Clear_809D8CC. If byte r5+0xA is 0, sets
+  bytes r5+0x10, r5+0x14 and r5+0xA to 4; then, if chatbox flag 0x80 is clear, zeroes bytes r5+9, r5+0xA
+  and r5+0xB.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the byte at [r5+0xa] is zero, it writes 4 to [r5+0x10], [r5+0x14] and [r5+0xa]. It then tests flag
-    0x80 through chatbox_mask_eFlags2009F38 and, when the flag is clear, zeroes [r5+9], [r5+0xa] and [r5+0xb].
+  detail: If the byte at [r5+0xa] is zero, it writes 4 to [r5+0x10], [r5+0x14] and [r5+0xa]. It then tests
+    flag 0x80 through chatbox_mask_eFlags2009F38 and, when the flag is clear, zeroes [r5+9], [r5+0xa]
+    and [r5+0xb].
 - method: caller-analysis
   date: '2026-12-11'
-  detail: No callers are listed, so the game-level role is inferred only from the flag check and the state bytes
-    it clears.
+  detail: No callers are listed, so the game-level role is inferred only from the flag check and the state
+    bytes it clears.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809D8CC|ow_player_resetStateWhenChatboxIdle_809D8CC'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/ow_player.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`ldrb r0, [r5,#0xa]` / `bne loc_809D8DE` guards the three `strb` writes of 4. `mov r0, #0x80`,
+    `bl chatbox_mask_eFlags2009F38`, `bne locret_809D8F0` skips the zero writes to +9, +0xA and +0xB when
+    the flag is set.'
 open_questions:
-- What the state bytes at r5+0x9 to r5+0x14 represent, and what the 0x80 event flag means in game terms.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the bytes at r5+9 to r5+0x14 stand for, what flag 0x80 means, and who calls this function.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +32,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Resets the overworld player''s state counters
+  when the chatbox event flag is not set, and starts a state of 4 when the first counter is zero.'

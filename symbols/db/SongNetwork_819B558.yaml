@@ -1,32 +1,53 @@
 name: SongNetwork_819B558
 address: '0x0819B558'
 kind: data
-status: hypothesis
-summary: Sequence data for one track of a song, a list of track pointers and a song header, not a single named song.
+status: probable
+summary: 'Song header for song 0x13 (SONG_NETWORK): 6 tracks, block count 0, priority 0x14, reverb byte
+  0xA8, voice group dword_81568BC, then 6 track pointers.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is a list of .word entries: a header-like value 0xA8140006 followed by pointers to several track
-    data blocks (byte_819A314, byte_819A6C7, songNetworkTrackData_819AD0D, and others). This looks like a song header
-    with track pointers, not one track''s sequence bytes.'
+  detail: 'The body is a list of .word entries: a header-like value 0xA8140006 followed by pointers to
+    several track data blocks (byte_819A314, byte_819A6C7, songNetworkTrackData_819AD0D, and others).
+    This looks like a song header with track pointers, not one track''s sequence bytes.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^SongNetwork_819B558::?' bn6f/data/dat37.s
-  result: 'definition and first lines: SongNetwork_819B558:: / .word 0xA8140006 / .word dword_81568BC / .word byte_819A314
-    / .word byte_819A6C7'
+  result: 'definition and first lines: SongNetwork_819B558:: / .word 0xA8140006 / .word dword_81568BC
+    / .word byte_819A314 / .word byte_819A6C7'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sound_MusicTable entry 0x98 (SONG_NETWORK) uses SongNetwork_819B558 as the song data for the song index,
-    so the label is the song-level data for that song.
+  detail: sound_MusicTable entry 0x98 (SONG_NETWORK) uses SongNetwork_819B558 as the song data for the
+    song index, so the label is the song-level data for that song.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SongNetwork_819B558' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: sound_MusicTable has .word SongNetwork_819B558, 0x001F001F under the comment 0x98 (0x13) SONG_NETWORK.
+    The block is .word 0xA8140006, dword_81568BC, then byte_819A314, byte_819A6C7, byte_819AB67, songNetworkTrackData_819AD0D,
+    songNetworkTrackData_819B37B and byte_819B4B7. The entries for these six targets describe them as
+    the tracks of the network song and dword_81568BC as an m4a voice group.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sound_MusicTable, a data table and not code, holds this address at offset 0x98 (song 0x13, SONG_NETWORK),
+    with player word 0x001F001F.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SongNetwork_819B558' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first word 0xA8140006 gives 6 tracks, and the voice group plus 6 pointers fill 32 bytes.
+    The targets are probable entries for the voice group and the network song tracks.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
-- 'Whether the name fits: the check said partly.'
-- The proposed name musicSongTrackThree_819B578 suggests a single track, but this block points to several tracks.
-  The name SongNetwork is correct for the song, but the content is a song header with pointers, so the track-level
-  name seems to belong to the next label.
+- Another label, songNetworkHeader_819A2F8, sits next to this entry in the table and has a similar name.
+  Its contents are not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +55,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261222-025422)
+  tool: tools/name_data.py promote-data
+details: 'Earlier reading by a model, judged not quite right: Sequence data for one track of a song, a
+  list of track pointers and a song header, not a single named song.'

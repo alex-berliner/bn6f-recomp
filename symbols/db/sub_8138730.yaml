@@ -1,14 +1,15 @@
 name: sub_8138730
 address: '0x08138730'
 kind: function
-status: hypothesis
-summary: 'Proposed name: scene_fadeDoneCommitSaveAndJump_8138730. Counts down a timer, and when it reaches zero
-  and the fade is finished, saves the save data, runs a follow-up step and jumps to the next scene.'
+status: probable
+summary: 'Proposed name: game_fadeDoneInitSaveAndJump_8138730. Counts down the halfword at [r5+4]. When
+  it reaches zero and IsScreenFadeActive returns with Z clear, it calls init_saveFresh with the word at
+  [r5+0x20], then sub_8138758 and start_postFadeSceneJump.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements the halfword at r5+4 and returns while the timer is not zero. Once it reaches zero, it checks
-    IsScreenFadeActive and returns if no fade is active.
+  detail: It decrements the halfword at r5+4 and returns while the timer is not zero. Once it reaches
+    zero, it checks IsScreenFadeActive and returns if no fade is active.
 - method: assembly-reading
   date: '2026-12-11'
   detail: When both checks pass, it calls init_saveFresh with r5+0x20, then sub_8138758, then start_postFadeSceneJump
@@ -16,17 +17,58 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: start_postFadeSceneJump is described as running after a fade completes and forcing a scene transition.
-    This matches the tail of this function. It is dispatched from cb_81382AC as one of the per-frame mode handlers.
+    This matches the tail of this function. It is dispatched from cb_81382AC as one of the per-frame mode
+    handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138730|scene_fadeDoneCommitSaveAndJump_8138730'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its state partner sub_8138700 sets the timer at r5+4 to 0xe0 and the state byte to 8 before the fade begins,
-    which fits a delayed continuation after a fade.
+  detail: Its state partner sub_8138700 sets the timer at r5+4 to 0xe0 and the state byte to 8 before
+    the fade begins, which fits a delayed continuation after a fade.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`ldrh r0, [r5,#4]; sub r0, #1; strh r0, [r5,#4]; bne` returns while the decremented value is
+    nonzero. `bl IsScreenFadeActive; beq` returns when Z is set. Otherwise `ldr r0, [r5,#0x20]; bl init_saveFresh`
+    runs, followed by the two other calls. cb_81382AC refers to it as one of the handlers chosen by a
+    state byte, next to the credits scene and the normal game frame tick.'
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'ldrh, sub #1, strh and bne count down [r5+4] and return while the result is not zero.'
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138730' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: beq after IsScreenFadeActive returns when Z is set. IsScreenFadeActive compares the fade slot's
+    active flag with 1, so the calls run when the fade is not active.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The word at [r5+0x20] goes in r0 to init_saveFresh. Then sub_8138758 and start_postFadeSceneJump
+    are called in that order.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The fade is checked only on the call where the counter reaches zero. If it is still active then,
+    the counter wraps on the next call, so this is not a check repeated every frame.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: init_saveFresh commits the save only under its own condition, as its entry describes. This function
+    does not decide that.
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
-- What sub_8138758 does is not known. The meaning of the r5+0x20 argument is also not known.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show who sets the timer at [r5+4] or the word at [r5+0x20]. init_saveFresh is described
+  as acting when the save work area is reported invalid, so this routine alone does not show that a save
+  is written every time.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -34,3 +76,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Counts down a timer, and when it reaches
+  zero and the fade is finished, saves the save data, runs a follow-up step and jumps to the next scene.'

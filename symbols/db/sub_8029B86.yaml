@@ -2,24 +2,32 @@ name: sub_8029B86
 address: '0x08029B86'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleTutorial_first_getChatScriptId_8029B86. Returns the chatbox script index for the
-  current first battle tutorial step, or 0 when no script should play.'
+summary: 'Proposed name: battleTutorial_first_getChatScriptId_8029B86. Returns 10 or 15 when the byte
+  at r5+8 is 1 or 2 respectively and the matching byte at r5+0x48 or r5+0x49 is 0 or 2; otherwise returns
+  0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleTutorial_first_checkTextStep_8029B1C asks a per-step checker whether a chatbox script should play
-    before it runs one. This function is that checker, and it is only called from that tutorial text step.
+  detail: battleTutorial_first_checkTextStep_8029B1C asks a per-step checker whether a chatbox script
+    should play before it runs one. This function is that checker, and it is only called from that tutorial
+    text step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029B86|battleTutorial_first_getChatScriptId_8029B86'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a step value from r5+8 and accepts only values 1 or 2. It then reads a flag byte at r5+0x47 plus
-    that step and returns 0 when the flag is 0 or 2 (after a second check). Otherwise it returns 5 times the step
-    plus 5, and 0 in the failing branches. The return value looks like a script or text offset.
+  detail: It reads a step value from r5+8 and accepts only values 1 or 2. It then reads a flag byte at
+    r5+0x47 plus that step and returns 0 when the flag is 0 or 2 (after a second check). Otherwise it
+    returns 5 times the step plus 5, and 0 in the failing branches. The return value looks like a script
+    or text offset.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r0 = byte r5+8, with 0 or above 2 going to `mov r0, #0`. The flag is read by `ldrb r3, [r5,r3]`
+    with r3 = 0x47 + r0, and only 0 or 2 pass. The passing path computes r0 * 5 + 5. The only caller,
+    battleTutorial_first_checkTextStep_8029B1C, is described as running a chatbox script if this per-step
+    checker says one should play.'
 open_questions:
-- The meaning of the flag at r5+0x47 and the exact script mapping for the 5n+5 result are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meanings of the values 0 and 2 in the bytes at r5+0x48 and r5+0x49 are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +35,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Returns the chatbox script index for the
+  current first battle tutorial step, or 0 when no script should play.'

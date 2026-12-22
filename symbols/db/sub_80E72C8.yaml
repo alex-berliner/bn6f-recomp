@@ -2,30 +2,37 @@ name: sub_80E72C8
 address: '0x080E72C8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_targetFrontPanelActor_80E72C8. Picks the panel in front of the object, plays
-  a sound, finds the actor standing there, and records it as the target while gathering other living opponents into
-  a list.'
+summary: 'Proposed name: battleObject_pickTargetTwoColumnsAhead_80E72C8. Unless battle effects bits 9
+  are set, spawns a type 0x60 object two columns ahead with sound 0xBD, takes the actor found there as
+  target (NameID 0x49 to 0x4E excluded), moves the spawned object to it, lists the other alive opponents
+  (same exclusion), and if there is at least one sets Timer to 0x14 and CurPhase to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E72A4 refers to this function and to its two timer-step neighbours, so it is one state of a shared
-    action state machine.
+  detail: sub_80E72A4 refers to this function and to its two timer-step neighbours, so it is one state
+    of a shared action state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E72C8|battleObject_targetFrontPanelActor_80E72C8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: It offsets the object's panel coordinates by the front direction, converts them to screen coordinates,
-    plays sound 0xBD, and looks up the actor on that panel with a flag check. It stores that actor in ExtraVars
-    and sets the timer to 20 and the phase to 4.
+    plays sound 0xBD, and looks up the actor on that panel with a flag check. It stores that actor in
+    ExtraVars and sets the timer to 20 and the phase to 4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A loop over the four alive-opponent slots collects actors that are not the target and are outside the
-    NameID range 0x49 to 0x4E into a list, which is a targeting pattern.
+  detail: A loop over the four alive-opponent slots collects actors that are not the target and are outside
+    the NameID range 0x49 to 0x4E into a list, which is a targeting pattern.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: add r0, r0, r0 doubles object_getFrontDirection before adding PanelX. The result of sub_80E7774
+    is stored at ExtraVars+0x14. The actor from ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486
+    is stored at ExtraVars+0. Its words at +0x34 to +0x3C, with a table offset added to the first and
+    third, are written to the spawned object. The loop reads 4 entries of AliveOpponentActors, skips null,
+    the target and NameID 0x49 to 0x4E, and stores the rest from r5+0x64. A zero count branches to loc_80E73C4.
+    Effects bits 9 set, no actor found, or an excluded target also branch to loc_80E73C4.
 open_questions:
-- The exact attack this state belongs to is unclear, and the meaning of the excluded NameID range is not known from
-  the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code at loc_80E73C4 is not shown. The context does not say which enemies have NameID 0x49 to 0x4E.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +40,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Picks the panel in front of the object,
+  plays a sound, finds the actor standing there, and records it as the target while gathering other living
+  opponents into a list.'

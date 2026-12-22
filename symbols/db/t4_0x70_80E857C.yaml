@@ -1,9 +1,10 @@
 name: t4_0x70_80E857C
 address: '0x080E857C'
 kind: function
-status: hypothesis
-summary: Per-state handler for a battle object that resets its action state, runs a middle step, then frees the
-  object's memory.
+status: probable
+summary: 'Per-frame handler for battle object t4 0x70: by CurState it runs battleResetObjectActionState
+  (0), sub_80E85A8, which spawns type 0x52 objects on three panels on its first run (4), or object_freeMemory
+  (8).'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,13 +12,37 @@ evidence:
     sub_80E85A8 and object_freeMemory, which suggests a start, middle and cleanup order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine. The callee names suggest an object lifecycle, but the object type
-    is not identified.
+  detail: sub_80042A6 refers to this routine. The callee names suggest an object lifecycle, but the object
+    type is not identified.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x70_80E857C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with r1 = off_80E8590. off_80E8590
+    holds battleResetObjectActionState, sub_80E85A8 and object_freeMemory. The meaning of sub_80E85A8
+    says its first run spawns type 0x52 objects at panel Y+1, Y-1 and its own panel.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly and C use CurState as a byte offset into off_80E8590 and call the selected handler.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x70_80E857C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds battleResetObjectActionState, sub_80E85A8 and object_freeMemory, in that order.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The three panel spawn comes from the description of sub_80E85A8, which is only probable. It
+    names panel Y+1, Y-1 and the object's own panel.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- What sub_80E85A8 does, and which battle object type uses this handler. The label gives only the type byte 0x70
-  and the address.
+- The context does not show which attack or chip uses this object, or what the type 0x52 objects are.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -25,3 +50,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-state handler for a battle object that
+  resets its action state, runs a middle step, then frees the object''s memory.'

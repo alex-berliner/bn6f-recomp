@@ -1,9 +1,10 @@
 name: sub_80E72A4
 address: '0x080E72A4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchFreezeHpGaugePhase_80E72A4. Runs the current phase of a freeze step
-  for a battle object, and one of its phases draws and updates tracked HP gauges.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchPhase_80E72A4. Calls one of four handlers chosen by the
+  battle object''s CurPhase (0, 4, 8, 0xC): sub_80E72C8, a timer wait that advances the phase, the tracked
+  HP gauge update, or a timer wait that sets the action.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,18 +12,32 @@ evidence:
     so it is a phase sub-dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E7280 calls this function for the state that sits between the dim and undim steps, which places
-    it inside the freeze sequence.
+  detail: sub_80E7280 calls this function for the state that sits between the dim and undim steps, which
+    places it inside the freeze sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E72A4|battleObject_dispatchFreezeHpGaugePhase_80E72A4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: One of its phase callees, battle_updateTrackedHpGauges, draws HP gauges over tracked objects, which gives
-    the name its HP part.
+  detail: One of its phase callees, battle_updateTrackedHpGauges, draws HP gauges over tracked objects,
+    which gives the name its HP part.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r5,#oBattleObject_CurPhase]; ldr r1, [r1,r0] from off_80E72B8; bx r1 with lr set to
+    return here. The table holds sub_80E72C8, battleObject_waitTimerThenAdvancePhase_80E7394, battle_updateTrackedHpGauges
+    and battleObject_waitTimerThenSetAction_80E7450.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code loads CurPhase from r5, uses it as a byte offset into the four-entry table off_80E72B8,
+    and calls the entry. The table lists the four handlers in the stated order.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E72A4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is the freeze-state variant dispatcher, so this is a second-level phase dispatch.
+    sub_80E72C8 is still only a hypothesis.
 open_questions:
-- The purposes of sub_80E72C8, sub_80E7394 and sub_80E7450 are unknown, so the phase set is only partly understood.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The function does not show which attack or effect this four-phase sequence belongs to.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +45,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the current phase of a freeze step
+  for a battle object, and one of its phases draws and updates tracked HP gauges.'

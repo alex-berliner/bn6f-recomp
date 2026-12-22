@@ -1,26 +1,44 @@
 name: sub_804A00A
 address: '0x0804A00A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: scene_onFadeDoneAdvanceStep_804A00A. Checks the screen fade and, once it is finished, loads
-  sprite tiles, sets the next sub-state, and runs the scene init sequence.'
+status: probable
+summary: 'Proposed name: scene_onFadeDoneSetState4_804A00A. If IsScreenFadeActive does not return equal
+  (read as: the fade is no longer running), calls sprite_loadTilesAndPlaySfx_804A14C and sets r5+0 to
+  4 and r5+1 to 0. It always then calls sub_8049F70.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8049E84 dispatches to this handler as one of nine chatbox, scene, and fade sub-state steps, so it
-    is a stage in a scene state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A00A|scene_onFadeDoneAdvanceStep_804A00A' bn6f
-    | grep -v '// symdb:'
+  detail: sub_8049E84 dispatches to this handler as one of nine chatbox, scene, and fade sub-state steps,
+    so it is a stage in a scene state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A00A|scene_onFadeDoneAdvanceStep_804A00A'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests IsScreenFadeActive, and only in one branch does it call sprite_loadTilesAndPlaySfx_804A14C and
-    write 4 and 0 to the state bytes at r5 and r5+1. It then always calls sub_8049F70, which the context proposes
-    as battle_runSceneInitSequence_8049F70.
+  detail: It tests IsScreenFadeActive, and only in one branch does it call sprite_loadTilesAndPlaySfx_804A14C
+    and write 4 and 0 to the state bytes at r5 and r5+1. It then always calls sub_8049F70, which the context
+    proposes as battle_runSceneInitSequence_8049F70.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: beq loc_804A01E after bl IsScreenFadeActive skips the sprite load and both strb writes. strb
+    of 4 goes to [r5] and strb of 0 goes to [r5,#1]. bl sub_8049F70 sits at loc_804A01E, so both paths
+    reach it.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: beq skips the sprite call and both byte stores to loc_804A01E. The call to sub_8049F70 sits
+    at that label, so it runs on both paths.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A00A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The stores are strb 4 to [r5] and strb 0 to [r5,#1]. The dispatcher refers to this function
+    as one of its sub-state handlers.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Reading not equal as fade done relies on IsScreenFadeActive, which is only probable.
 open_questions:
-- The branch sense of the beq after IsScreenFadeActive is ambiguous, so it is unclear whether the advance runs when
-  the fade ends or while it runs.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The polarity of the Z flag from IsScreenFadeActive is inferred from its name and known meaning, as its
+  body is not shown. What state 4 stands for is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +46,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Checks the screen fade and, once it is finished,
+  loads sprite tiles, sets the next sub-state, and runs the scene init sequence.'

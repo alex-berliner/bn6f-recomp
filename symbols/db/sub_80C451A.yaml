@@ -1,29 +1,62 @@
 name: sub_80C451A
 address: '0x080C451A'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: addToByte07IfNonNull_80C451A. If the pointer in r0 is not zero, adds r1 to the
+  byte at r0+7 and stores the low 8 bits of the sum back; otherwise does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80C451A sits at 0x080C451A in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80C451A sits at 0x080C451A in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80C451A::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end sub_80C4510 /  / thumb_local_start / sub_80C451A: / tst
-    r0, r0 / beq locret_80C4524'
+  result: 'definition and lines around it: thumb_func_end sub_80C4510 /  / thumb_local_start / sub_80C451A:
+    / tst r0, r0 / beq locret_80C4524'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C451A' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: tst r0, r0 and beq locret_80C4524 skip the update when r0 is 0. ldrb r2, [r0,#7], add r1, r1,
+    r2 and strb r1, [r0,#7] add r1 to the byte at offset 7, with no clamp.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the zero check on r0, ldrb r2, [r0,#7], add r1, r1, r2 and strb r1, [r0,#7] add r1 into
+    that byte. The byte store keeps only the low 8 bits.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C451A' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers or callees are known and the C marks it as unused dead code. The code does not show
+    what the byte is for.
+  refs:
+  - cport/src/game/asm31.c
 open_questions:
-- What sub_80C451A does; its entry would settle this label.
+- No caller or referrer is found, and the readable C marks it unused. The context does not show what structure
+  r0 points to or what the byte at +7 counts.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

@@ -1,28 +1,50 @@
 name: sub_80D2714
 address: '0x080D2714'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_panelCollisionDelayPhase_80D2714. Phase that marks a panel with an element collision
-  and a sound, waits about 30 frames, then arms the collision region and ends the phase.'
+status: probable
+summary: 'Proposed name: battle_panelElementCollisionPhase_80D2714. Battle object phase: on first run
+  spawns an element collision at its panel, plays sound 0x94 and sets Timer to 30; on the next run calls
+  object_setCollisionRegion(1), and when Timer reaches 0 sets CurAction to 4 and clears PhaseInitialized.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets PhaseInitialized to 4, calls object_spawnElementCollisionAtPanel, plays sound 0x94
-    and loads Timer with 30.
+  detail: On first entry it sets PhaseInitialized to 4, calls object_spawnElementCollisionAtPanel, plays
+    sound 0x94 and loads Timer with 30.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer reaches 29 it calls object_setCollisionRegion with region 1. When the timer reaches 0 it
-    sets CurAction to 4 and clears PhaseInitialized.
+  detail: When the timer reaches 29 it calls object_setCollisionRegion with region 1. When the timer reaches
+    0 it sets CurAction to 4 and clears PhaseInitialized.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_tickHandleDamageAndDispatch runs this per frame as part of the object tick, which fits a phase
-    that spawns and then arms collision.
+  detail: object_tickHandleDamageAndDispatch runs this per frame as part of the object tick, which fits
+    a phase that spawns and then arms collision.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2714|battle_panelCollisionDelayPhase_80D2714'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When PhaseInitialized is 0 it stores 4 there, calls object_spawnElementCollisionAtPanel and
+    PlaySoundEffect(0x94), and stores 0x1E to Timer. Later runs decrement Timer. The value 0x1D, which
+    is the first decrement, calls object_setCollisionRegion with r0 = 1. When Timer is 0 or less it writes
+    4 to CurAction and 0 to PhaseInitialized.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When PhaseInitialized is 0 it stores 4 there, calls object_spawnElementCollisionAtPanel, plays
+    sound 0x94 and sets Timer to 0x1E.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2714' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Later runs decrement Timer. At 0x1D it calls object_setCollisionRegion with 1, and at 0 or less
+    it sets CurAction to 4 and clears PhaseInitialized.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- Which attack or hazard this phase belongs to is not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which object or attack runs this phase.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +52,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Phase that marks a panel with an element
+  collision and a sound, waits about 30 frames, then arms the collision region and ends the phase.'

@@ -1,27 +1,48 @@
 name: sub_8100F0E
 address: '0x08100F0E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_rollElementAndCountdownTick_8100F0E. Second attack phase: on entry rolls a random
-  element using the damage value and starts a timer, then counts down and moves the hit element on when the timer
-  ends.'
+status: probable
+summary: 'Proposed name: aiAttack_call810112CThenWaitStep_8100F0E. AI attack step: on first entry (AttackElement
+  byte 0) sets that byte to 4, calls sub_810112C with the Damage word in r0, sets CurAnim of the object
+  in r5 to 7 and StepTimer to 0x10. Later calls decrement StepTimer and write halfword 0xC at HitElement
+  once the result is 0 or less.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On entry with AttackElement zero, the routine sets it to 4, loads oAIAttackVars_Damage into r0 and calls
-    sub_810112C, sets animation 7 and sets StepTimer to 0x10. Later frames decrement StepTimer and set HitElement
-    to 0xC when it expires.
+  detail: On entry with AttackElement zero, the routine sets it to 4, loads oAIAttackVars_Damage into
+    r0 and calls sub_810112C, sets animation 7 and sets StepTimer to 0x10. Later frames decrement StepTimer
+    and set HitElement to 0xC when it expires.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810112C is a random element picker, and this routine is index 2 of the dispatcher sub_8100E9C, so
-    it is a step of the attack sequence that chooses an element.
+  detail: sub_810112C is a random element picker, and this routine is index 2 of the dispatcher sub_8100E9C,
+    so it is a step of the attack sequence that chooses an element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100F0E|aiAttack_rollElementAndCountdownTick_8100F0E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'First path: strb #4 to AttackElement, ldr r0 Damage, bl sub_810112C, strb #7 to [r5, CurAnim],
+    strh #0x10 to StepTimer. loc_8100F2A: ldrh StepTimer; sub #1; strh; bgt locret; otherwise strh #0xc
+    at HitElement, which also clears the AttackElement byte.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first path stores 4, loads Damage into r0, calls sub_810112C, then writes 7 to CurAnim and
+    0x10 to StepTimer.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100F0E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The later path decrements StepTimer and stores 0xC at HitElement when the result is not positive.
+    The caller dispatches on the HitElement byte.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- It is not confirmed that sub_810112C returns the chosen element, and the meaning of animation 7 and the value
-  0xC is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What sub_810112C does with the Damage word is not shown. Its description only says it picks among candidates
+  using the RNG.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +50,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Second attack phase: on entry rolls a random
+  element using the damage value and starts a timer, then counts down and moves the hit element on when
+  the timer ends.'

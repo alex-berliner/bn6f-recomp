@@ -1,27 +1,41 @@
 name: sub_80E146C
 address: '0x080E146C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_teardownAndClearLinkedFlags_80E146C. Tears down a battle object by clearing
-  its hit-link flag bit on itself and on its linked objects, then runs the battle screen update for the teardown
-  bit.'
+status: probable
+summary: 'Proposed name: battleObject_clearFlag2OnSelfAndHitLinks_80E146C. Clears header flag 0x2 on the
+  object in r0, and on its collision data''s last-hit object and +0x4C object if set. Zeroes byte 0xC
+  of its AI subordinate object if set, then calls dispatch_801DACC(1).'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'Three callers are teardown paths: battleObject_timedTeardownState_80C0EE2 (a one-shot teardown on the
-    related object), sub_80E12BA (tears down its related object after the anim ends) and battle_objectCleanupByState
+  detail: 'Three callers are teardown paths: battleObject_timedTeardownState_80C0EE2 (a one-shot teardown
+    on the related object), sub_80E12BA (tears down its related object after the anim ends) and battle_objectCleanupByState
     (cleanup dispatch on a state byte).'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E146C|battleObject_teardownAndClearLinkedFlags_80E146C'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function clears bit 2 of the flags byte on the object, on its AI subordinate object (via battle_clearSubordinateObjectField0C),
-    on the last-hit object and on a pointer at collision offset 0x4C. It then calls dispatch_801DACC with flag 1
-    to run the screen update.
+  detail: The function clears bit 2 of the flags byte on the object, on its AI subordinate object (via
+    battle_clearSubordinateObjectField0C), on the last-hit object and on a pointer at collision offset
+    0x4C. It then calls dispatch_801DACC with flag 1 to run the screen update.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bic r2, #2` is applied to the header flags of r0, of CollisionData_LastHitObjectPtr, and of
+    the pointer at collision data +0x4C. Each linked pointer is null checked. A nonzero AIData_SubordinateObjectPtr
+    is passed to battle_clearSubordinateObjectField0C. The function ends with `mov r0, #1` and `bl dispatch_801DACC`.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The bic with 2 is applied to the flags of r0, of the object at LastHitObjectPtr, and of the
+    object at collision data +0x4C. The last two are null checked.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E146C' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: AIData SubordinateObjectPtr is passed to battle_clearSubordinateObjectField0C if nonzero. The
+    function ends with r0 = 1 and a call to dispatch_801DACC.
 open_questions:
-- The exact meaning of bit 2 and of the collision pointer at offset 0x4C is not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code does not show what flag 0x2 means or which object the pointer at collision data +0x4C holds.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +43,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Tears down a battle object by clearing its
+  hit-link flag bit on itself and on its linked objects, then runs the battle screen update for the teardown
+  bit.'

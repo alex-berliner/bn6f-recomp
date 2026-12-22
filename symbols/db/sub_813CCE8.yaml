@@ -1,12 +1,14 @@
 name: sub_813CCE8
 address: '0x0813CCE8'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: pet_nullStub_813CCE8. Empty routine: pushes lr and pops it into pc, reading and
+  writing no game state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_813CCE8 sits at 0x0813CCE8 in bn6f/asm/asm37_0.s, at the start of a routine. It is a routine entry.
+  detail: sub_813CCE8 sits at 0x0813CCE8 in bn6f/asm/asm37_0.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm37_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_813CCE8::?' bn6f/asm/asm37_0.s
@@ -17,13 +19,44 @@ evidence:
   detail: 2 reference lines name it, from pet_processPETNaviStatSlots_813CBCC.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CCE8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr} followed by pop {pc}. pet_processPETNaviStatSlots_813CBCC refers
+    to it. The pet prefix comes only from that referrer.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The whole body is push {lr} then pop {pc}. The only memory access is the saved return address
+    on the stack.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CCE8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is pet_processPETNaviStatSlots_813CBCC, which supports the pet prefix. The
+    readable C notes that the coverage list marks this routine unreachable.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- What sub_813CCE8 does; its entry would settle this label.
+- The context does not show which table slots point to it, or whether it is ever actually called. The
+  C comment says it is listed as unreachable.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

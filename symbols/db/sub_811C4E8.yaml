@@ -1,29 +1,69 @@
 name: sub_811C4E8
 address: '0x0811C4E8'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: sprite_runStateHandler_811C4E8. Calls one of three handlers chosen by the byte
+  at [r5+8], used as a byte offset into off_811C4FC: 0 is sprite_initToCenter, 4 is sub_811C52C, 8 is
+  sub_811C53C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_811C4E8 sits at 0x0811C4E8 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
+  detail: sub_811C4E8 sits at 0x0811C4E8 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_811C4E8::?' bn6f/asm/asm32.s
-  result: 'definition and lines around it: thumb_func_end e_resetEntryStatus /  / thumb_func_start sub_811C4E8 /
-    sub_811C4E8: / push {lr} / ldr r0, off_811C4F8 // =off_811C4FC'
+  result: 'definition and lines around it: thumb_func_end e_resetEntryStatus /  / thumb_func_start sub_811C4E8
+    / sub_811C4E8: / push {lr} / ldr r0, off_811C4F8 // =off_811C4FC'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from entity_runStateHandler_8046450.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C4E8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r5,#8]; ldr r0,[r0,r1]; mov lr,pc; bx r0, with r0 = off_811C4FC. The readable C comment
+    says this routine is marked unreachable in symbols/coverage-exclude.tsv.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code loads byte [r5+8], reads a word at off_811C4FC plus that offset, and branches to it
+    with lr set to return.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C4E8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds exactly sprite_initToCenter, sub_811C52C and sub_811C53C. sprite_initToCenter
+    is described as setting [r5+8] to 4, which selects the second entry.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C header marks the function as unreachable dead code. This does not change what the code
+    does.
+  refs:
+  - cport/src/game/asm32_8119438.c
 open_questions:
-- What sub_811C4E8 does; its entry would settle this label.
+- The context does not show which object r5 points to. entity_runStateHandler_8046450 only refers to this
+  routine through a table.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

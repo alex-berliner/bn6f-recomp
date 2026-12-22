@@ -2,25 +2,30 @@ name: sub_814E008
 address: '0x0814E008'
 kind: function
 status: hypothesis
-summary: 'Proposed name: audio_mixVoicesFinishPass_814E008. Ends the voice mixing pass: loops back to the next voice
-  block while the count remains, otherwise stores the guard word and returns to the mixer caller.'
+summary: 'Proposed name: audio_nextChannelOrFinishMix_814E008. End of one mixer channel pass: if the count
+  at sp+4 minus 1 is above zero, advances r4 by 0x40 and jumps back to loc_814DD20; otherwise writes 0x68736D53
+  through the pointer at sp+0x18, restores the saved registers and returns from the mixer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only listed caller, sub_814DCE8, is named audio_mixPcmVoicesIntoBuffer_814DCE8, which steps and mixes
-    PCM voices. This function is its loop tail, so it belongs to that mixing pass.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E008|audio_mixVoicesFinishPass_814E008' bn6f |
-    grep -v '// symdb:'
+  detail: The only listed caller, sub_814DCE8, is named audio_mixPcmVoicesIntoBuffer_814DCE8, which steps
+    and mixes PCM voices. This function is its loop tail, so it belongs to that mixing pass.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E008|audio_mixVoicesFinishPass_814E008'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It decrements a counter on the stack and, while the counter is above zero, advances r4 by 0x40 and branches
-    back to loc_814DD20. When the counter reaches zero it writes the sentinel 0x68736D53 to a stack-held pointer
-    and pops its registers. The sentinel matches the guard word used by sub_814FA88 and sub_814FB88.
+  detail: It decrements a counter on the stack and, while the counter is above zero, advances r4 by 0x40
+    and branches back to loc_814DD20. When the counter reaches zero it writes the sentinel 0x68736D53
+    to a stack-held pointer and pops its registers. The sentinel matches the guard word used by sub_814FA88
+    and sub_814FB88.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0,[sp,#4]; sub r0,#1; ble loc_814E012; otherwise add r4,#0x40 and b loc_814DD20. At loc_814E012:
+    str 0x68736D53 to the address from [sp,#0x18], add sp,#0x1c, pop r0-r7, move r0-r3 into r8-r11, pop
+    r3, bx r3.'
 open_questions:
-- The exact meaning of the stack counter, the 0x40 stride, and the pointer that receives the sentinel are not shown
-  in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The decremented count is not stored here. The code at loc_814DD20, which may store it, is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +33,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Ends the voice mixing pass: loops back to
+  the next voice block while the count remains, otherwise stores the guard word and returns to the mixer
+  caller.'

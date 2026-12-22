@@ -1,25 +1,55 @@
 name: sub_80DAC0C
 address: '0x080DAC0C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_pickNeighborPanelAvoidRecentHits_80DAC0C. Picks a random neighboring panel that
-  matches the alliance panel flags and was not one of the last three hit panels.'
+status: probable
+summary: 'Proposed name: battle_pickRandomPanelIn3x3AvoidRecent_80DAC0C. Picks a random panel in the 3x3
+  area centred on (r0, r1) that passes the alliance-dependent panel check, preferring ones not among the
+  three packed panels at ExtraVars+0xC. Returns X in r0 and Y in r1, or r0 = 0 if none passes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chooseCornfiestaPanelXY_80DABC4 calls it to choose a chip attack panel, so it selects a target panel for
-    an attack.
+  detail: chooseCornfiestaPanelXY_80DABC4 calls it to choose a chip attack panel, so it selects a target
+    panel for an attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAC0C|battle_pickNeighborPanelAvoidRecentHits_80DAC0C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It walks eight neighbor offsets around a base panel, tests each with object_checkPanelParameters against
-    alliance-dependent wanted and unwanted flags, and skips panels equal to the three entries stored in the object's
-    last-hit bytes. It then picks one candidate using GetPositiveSignedRNG.
+  detail: It walks eight neighbor offsets around a base panel, tests each with object_checkPanelParameters
+    against alliance-dependent wanted and unwanted flags, and skips panels equal to the three entries
+    stored in the object's last-hit bytes. It then picks one candidate using GetPositiveSignedRNG.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: byte_80DACC0 holds nine offset pairs, (0,0) and the eight around it, ended by 0x7F. GetAllianceDependentPanelParamArgs
+    on dword_80DACB0 gives the wanted and unwanted flags for object_checkPanelParameters. Passing panels
+    are packed as x | y<<4. The list without the three bytes at ExtraVars+0xC is used if it is not empty,
+    else the list of all passing panels. The index is GetPositiveSignedRNG modulo the count, and the result
+    is split into r0 = byte & 7 and r1 = byte >> 4.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The offset table byte_80DACC0 lists nine (dx, dy) pairs, the centre and its eight neighbours,
+    ended by 0x7F.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAC0C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each panel passing object_checkPanelParameters goes into an all-valid list. It also goes into
+    a preferred list if its x | y << 4 byte matches none of the three bytes at ExtraVars+0xC.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It takes GetPositiveSignedRNG modulo the count of the preferred list, or of the all-valid list
+    if the preferred one is empty, and unpacks the chosen byte into X and Y.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact in-game attack pattern that uses this neighbor list is not shown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The assembly comment calls the three bytes the last three shots, but this function only reads them and
+  does not show who writes them.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +57,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Picks a random neighboring panel that matches
+  the alliance panel flags and was not one of the last three hit panels.'

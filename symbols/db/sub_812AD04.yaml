@@ -2,28 +2,40 @@ name: sub_812AD04
 address: '0x0812AD04'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_checkConnectionTypeStep_812AD04. Checks the link connection type and mode against
-  the comm state, then sets the next comm state bytes and runs the wait-for-state update.'
+summary: 'Proposed name: link_stepCheckPeerPackets_812AD04. Comm menu step: a link mode result of 4 sets
+  [r5+1]=0x34; otherwise, unless the result is 1 or has bit 3 set, two 16-byte link packets that both
+  match eLinkState +0x1C and +0xA, with a connection type pair that fits [r5+0x26] (0x10 or 8) and sub_803DD60,
+  set [r5+1]=0x3C; each state change clears [r5+2] and [r5+3], and every path then runs the wait-for-state
+  update.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from HandleCommMenu81291E8, the comm-menu state dispatcher, so it is one state handler of
-    the link menu.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AD04|link_checkConnectionTypeStep_812AD04' bn6f
-    | grep -v '// symdb:'
+  detail: It is reached from HandleCommMenu81291E8, the comm-menu state dispatcher, so it is one state
+    handler of the link menu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AD04|link_checkConnectionTypeStep_812AD04'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls link_dispatchModeHandler_803EAE4 and then compares link state values with camera_readLinkConnectionType
-    results (values 0x10 and 0x08). When the checks match, it writes 0x3C or 0x34 to the state byte at [r5,#1] and
-    clears [r5,#2] and [r5,#3].
+  detail: The function calls link_dispatchModeHandler_803EAE4 and then compares link state values with
+    camera_readLinkConnectionType results (values 0x10 and 0x08). When the checks match, it writes 0x3C
+    or 0x34 to the state byte at [r5,#1] and clears [r5,#2] and [r5,#3].
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads eLinkState fields through link_getELinkStateAddress_803E8F8 and get_eLinkStateUnk38, which fits
-    a link-cable connection check.
+  detail: It reads eLinkState fields through link_getELinkStateAddress_803E8F8 and get_eLinkStateUnk38,
+    which fits a link-cable connection check.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The result of link_dispatchModeHandler_803EAE4 is compared with 4 and 1, then tested against
+    0x10 and 8. When bit 4 is clear, camera_copyLinkStateToEnd is called and [r5,#0x26] is stored at +8
+    of the pointer in r0. The loop at loc_812AD48 covers r0 and r0+0x10 from sub_81323B0. It compares
+    word +4 with eLinkState+0x1C and halfword +2 with eLinkState+0xA, and r3 reaches 0 only if all four
+    match. The results r0 and r1 of camera_readLinkConnectionType are checked against 0x10 and 8, with
+    the accepted pair depending on [r5,#0x26] and on whether sub_803DD60 returns zero. At loc_812ADDE
+    it calls battle_stepWaitForStateRunUpdate. It then calls sub_803C612 if the first byte of eStruct200BC30
+    is 8, or sprite_drawIfFlagSet_812B504 if it is 0.
 open_questions:
-- The exact meaning of the connection type values and of the states 0x3C and 0x34 is not known from the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meanings of the connection type values 0x10 and 8, of [r5+0x26] and of sub_803DD60 are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +43,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Checks the link connection type and mode
+  against the comm state, then sets the next comm state bytes and runs the wait-for-state update.'

@@ -1,24 +1,45 @@
 name: sub_8116904
 address: '0x08116904'
 kind: function
-status: hypothesis
-summary: 'Proposed name: epetMenu_updateRequestIndicator_8116904. Writes the new-request indicator mask into a menu
-  sprite and then updates that sprite.'
+status: probable
+summary: 'Proposed name: reqBBS_runRoutineAndUpdateSprite_8116904. Calls reqBBS_813EE58 with r5 pointing
+  to eReqBBS2001150, then restores the caller''s r5 and runs sprite_update on that object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the eReqBBS2001150 object pointer, calls reqBBS_813EE58 to compute and store the indicator
-    bit mask, then calls sprite_update on the same object.
+  detail: The function loads the eReqBBS2001150 object pointer, calls reqBBS_813EE58 to compute and store
+    the indicator bit mask, then calls sprite_update on the same object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee reqBBS_813EE58 is described as converting request counts into indicator flags for the new-request
-    display, and sub_8116894 is a caller in the same menu area.
+  detail: The callee reqBBS_813EE58 is described as converting request counts into indicator flags for
+    the new-request display, and sub_8116894 is a caller in the same menu area.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116904|epetMenu_updateRequestIndicator_8116904'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`push {r5}`, `ldr r5, =eReqBBS2001150`, `bl reqBBS_813EE58`, `pop {r5}`, `bl sprite_update`.
+    It is the second entry of the state table off_81168A8, and battleObject_initGuiSpriteAtPos_81168B4
+    also calls it.'
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly pushes r5, loads eReqBBS2001150 into r5, calls reqBBS_813EE58, pops r5 and calls
+    sprite_update.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116904' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It is the second entry of the state table used by sub_8116894, and battleObject_initGuiSpriteAtPos_81168B4
+    also calls it.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- The exact meaning of the request counts and whether this is the only refresh path for the indicator are not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the data at eReqBBS2001150 stands for, or what the mask built by reqBBS_813EE58
+  changes on screen.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +47,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Writes the new-request indicator mask into
+  a menu sprite and then updates that sprite.'

@@ -2,25 +2,34 @@ name: sub_8103038
 address: '0x08103038'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_findFrontmostPanelNotNextToEnemy_8103038. Walks forward along a row while panels are
-  valid and not next to the other alliance, then returns the last usable panel column that passes a parameter check,
-  or 0.'
+summary: 'Proposed name: battle_findCheckedColumnInRow2_8103038. Scans row 2 from column 6 (alliance 0)
+  or 1 (alliance 1), stepping opposite to the front direction, until the panel is invalid or the adjacent
+  other-alliance count is nonzero; returns that column in r0 (0 if it fails the alliance''s panel parameter
+  check) and 2 in r1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_chooseActionScript is an enemy AI decision routine that picks movement and action scripts, so this
-    search likely chooses where the enemy moves.
+  detail: ai_chooseActionScript is an enemy AI decision routine that picks movement and action scripts,
+    so this search likely chooses where the enemy moves.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103038|ai_findFrontmostPanelNotNextToEnemy_8103038'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop checks object_isValidPanel, then counts adjacent panels of the other alliance and stops when
-    any exist. After the loop it runs object_checkPanelParameters on the final panel and returns 0 if the check
-    fails.
+  detail: The loop checks object_isValidPanel, then counts adjacent panels of the other alliance and stops
+    when any exist. After the loop it runs object_checkPanelParameters on the final panel and returns
+    0 if the check fails.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r7 is the negated result of object_getFrontDirection, and r4 starts at 6 - Alliance * 5. r4
+    += r7 on each pass. The loop exits when object_isValidPanel(r4, 2) returns 0, or when battle_countAdjacentPanelsOfOtherAlliance_800D5F0(r4,
+    Alliance ^ 1) returns nonzero. object_checkPanelParameters(r4, 2, r2, r3) takes r2 and r3 from byte_810308C
+    + Alliance * 8. pop {r0,r1} restores column and row, and mov r0, #0 runs only if the check returned
+    0.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the final parameter mask check is not confirmed, and the name assumes the search is for enemy movement.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the panel parameter masks mean or how callers use the returned column.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +37,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Walks forward along a row while panels are
+  valid and not next to the other alliance, then returns the last usable panel column that passes a parameter
+  check, or 0.'

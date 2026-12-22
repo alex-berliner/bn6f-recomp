@@ -2,9 +2,9 @@ name: reqBBS_dead_813E910
 address: '0x0813E910'
 kind: function
 status: hypothesis
-summary: Builds a tile-id table for the BBS request list. It clears a 64-halfword buffer, then for each of 8 request
-  entries that has its event flag set, it writes a pair of tile ids chosen by the low bits of the current frame
-  counter.
+summary: Zero fills eTileIds2018A04 (size 0x40), then for each of 8 request IDs starting at the halfword
+  r5+0x24 whose event flag is set, writes two words of tile IDs into that entry's 8-byte slot, picked
+  by the frame counter's low 5 bits.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -13,16 +13,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls ZeroFillByHalfword on eTileIds2018A04 with 0x40 halfwords, then loops 8 times over reqBBS_eRequestEntriesIDs.
-    Each entry's event flag is tested with TestEventFlag, and when set, two words from byte_813E990 or byte_813EA10
-    are stored into the buffer. The table is picked by the frame counter masked with 0x1f.
+  detail: The routine calls ZeroFillByHalfword on eTileIds2018A04 with 0x40 halfwords, then loops 8 times
+    over reqBBS_eRequestEntriesIDs. Each entry's event flag is tested with TestEventFlag, and when set,
+    two words from byte_813E990 or byte_813EA10 are stored into the buffer. The table is picked by the
+    frame counter masked with 0x1f.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The 8-entry loop and flag test match reqBBS_static_813EA94, which draws the same kind of per-entry tiles.
-    This suggests this is an older or alternate version of that drawing logic.
+  detail: The 8-entry loop and flag test match reqBBS_static_813EA94, which draws the same kind of per-entry
+    tiles. This suggests this is an older or alternate version of that drawing logic.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 is reqBBS_eRequestEntriesIDs plus the halfword at r5+0x24. Each flag number is ids[i] plus
+    the word at +0xC of the pointer at r5+0x28, and i runs from 0 to 7. When TestEventFlag is not zero,
+    the words at byte_813E990 and byte_813EA10, indexed by (frame & 0x1F) * 4, are stored at buffer +
+    i*8 and buffer + i*8 + 4. The table data holds 0x5230 to 0x5233 in the first half and 0x5234 to 0x5237
+    in the second half, so the tiles change every 16 frames. Before returning it loads r0=2, r1=3, r2=2
+    and r3=buffer, but makes no further call.
 open_questions:
-- Whether eTileIds2018A04 is read anywhere else, and whether this routine was ever called. The tile tables byte_813E990
-  and byte_813EA10 are not yet mapped to specific graphics.
+- No caller or referrer was found. The context does not show what reads the buffer or what the final register
+  values were meant for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +39,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Builds a tile-id table for the BBS request
+  list. It clears a 64-halfword buffer, then for each of 8 request entries that has its event flag set,
+  it writes a pair of tile ids chosen by the low bits of the current frame counter.'

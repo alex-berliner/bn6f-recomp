@@ -1,33 +1,61 @@
 name: sub_8115F74
 address: '0x08115F74'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_initSweepAttackTowardEnemy_8115F74. Sets up a sweep attack aimed at the nearest
-  enemy, with a duration and difficulty taken from a table, then runs the first sweep step.'
+status: probable
+summary: 'Proposed name: ai_startSweepAttack_8115F74. Starts attack 0xB: sets animation 4, the move target
+  callback and the closest enemy as target, and sets the duration by version (plus 60 if any flag in 0xA000
+  is set) and other attack vars. It then runs one sweep attack step and sets ScriptId to 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It finds the closest enemy object using the opposite alliance and stores it as the attack target. It sets
-    the panel choose callback to battle_pickMoveTarget, so the attack picks a movement target.
+  detail: It finds the closest enemy object using the opposite alliance and stores it as the attack target.
+    It sets the panel choose callback to battle_pickMoveTarget, so the attack picks a movement target.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets the attack duration from a byte table indexed by the AI version, adding 60 when flag 0xA000 is
-    set. It also sets the difficulty tier, boost, timer, and attack parameter.
+  detail: It sets the attack duration from a byte table indexed by the AI version, adding 60 when flag
+    0xA000 is set. It also sets the difficulty tier, boost, timer, and attack parameter.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_setAttack0 with attack ID 0xB and then ai_sweepAttackRunStep. The callee comment identifies
-    attack 0xB as the sweep attack, so this function starts that attack.
+  detail: It calls object_setAttack0 with attack ID 0xB and then ai_sweepAttackRunStep. The callee comment
+    identifies attack 0xB as the sweep attack, so this function starts that attack.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_8115E4C is not named, but the function writes the AI script ID to 0 when it finishes, which
-    points to a script step that starts the attack.
+  detail: Its caller sub_8115E4C is not named, but the function writes the AI script ID to 0 when it finishes,
+    which points to a script step that starts the attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115F74|aiAttack_initSweepAttackTowardEnemy_8115F74'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Stores 4 to CurAnim, battle_pickMoveTarget+1 to PanelChooseCallback, and the result of battleObject_findClosestEnemyBattleObject_80103F8
+    (called with Alliance eor 1) to TargetObjectPtr. AttackDuration = byte_8115E2C[Version_16], plus 0x3c
+    when object_getFlag & 0xa000 is nonzero. Sets AiDifficultyTier=2, AttackBoost2=0x14, TimerOrCycles=0x15,
+    and ScratchVar and AiAttackParam to byte_8115E24[Version_16]. Calls object_setAttack0 with 0xB, then
+    ai_sweepAttackRunStep, then strb 0 to oAIState_ScriptId.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It stores 4 to CurAnim, battle_pickMoveTarget+1 to PanelChooseCallback, and the result of the
+    closest enemy search (alliance XOR 1) to TargetObjectPtr.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115F74' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: AttackDuration is byte_8115E2C[Version], plus 0x3C when the object flags match 0xA000. It also
+    sets tier 2, boost 0x14, timer 0x15, and ScratchVar and AiAttackParam from byte_8115E24[Version].
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It calls object_setAttack0 with 0xB, then ai_sweepAttackRunStep, then writes 0 to oAIState_ScriptId.
+    The caller ai_dispatchScriptIdTick_8115E4C uses it as the attack start handler.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- The contents of the byte tables byte_8115E24 and byte_8115E2C and the exact meaning of flag 0xA000 are not known
-  from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what flags 0xA000 mean here or which enemy uses this attack.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -35,3 +63,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets up a sweep attack aimed at the nearest
+  enemy, with a duration and difficulty taken from a table, then runs the first sweep step.'

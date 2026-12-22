@@ -2,25 +2,35 @@ name: rfu_STC_NI_receive_Sender
 address: '0x0814BBA8'
 kind: function
 status: hypothesis
-summary: Handles an incoming wireless packet on the sending side of a link. It checks the packet type against the
-  slot's state, sets acknowledgement bits, counts down remaining bytes, and moves the slot to its next state when
-  the count reaches zero.
+summary: 'Sender-side NI packet handler for slot r0: a header (r2) matching the slot state sets bit r1
+  in an ack mask, and once all bits in +0x1a are set it advances that sub-block''s phase, moves its data
+  pointer, counts down the remaining size at +0x14 and steps the slot state 0x8021, 0x8022, 0x8023, 0x8020.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is rfu_STC_analyzeLLSF, which points to this function being part of the link-layer packet
-    analysis path. The callees are only local branch labels, so they add no further detail.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_receive_Sender' bn6f | grep -v '// symdb:'
+  detail: The only caller is rfu_STC_analyzeLLSF, which points to this function being part of the link-layer
+    packet analysis path. The callees are only local branch labels, so they add no further detail.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_receive_Sender' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the 16-bit state at the start of the slot and compares it against 0x8020 to 0x8023
-    and 0x8041 to 0x8043. It accepts packet type 1, 2 or 3 only when the state matches. It then sets a bit in a
-    per-slot byte at offset 0x1b, adds a count to a per-slot counter, and writes 0x8022 to the state when the remaining
-    count hits zero.
+  detail: The function reads the 16-bit state at the start of the slot and compares it against 0x8020
+    to 0x8023 and 0x8041 to 0x8043. It accepts packet type 1, 2 or 3 only when the state matches. It then
+    sets a bit in a per-slot byte at offset 0x1b, adds a count to a per-slot counter, and writes 0x8022
+    to the state when the remaining count hits zero.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 indexes rfuConnectionSlots. Header byte +2 values 2, 1 and 3 are matched with slot states
+    0x8022, 0x8021 and 0x8023. If slot[0x21+hdr[4]] equals hdr[5], bit r1 is ORed into slot[0x1b+hdr[4]].
+    When that mask covers slot[0x1a], slot[0x21+hdr[4]] becomes (value+1)&3 and the mask is cleared. In
+    states 0x8021 and 0x8022, the pointer at slot+4+4*hdr[4] advances and +0x2e is subtracted from +0x14.
+    When +0x14 reaches zero or less, state 0x8021 sets up four pointers from +0x28, loads +0x14 from +0x30
+    and goes to 0x8022. State 0x8022 clears +0x14 and goes to 0x8023. A completed mask in state 0x8023
+    writes 0x8020.
 open_questions:
-- The meaning of the state codes and the exact role of packet types 1, 2 and 3 are not stated in the context. The
-  sender-side reading is inferred from the function name.
+- The assembly is cut after loc_814BD1E, so what the code does after comparing the old and new state and
+  phase is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -28,3 +38,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Handles an incoming wireless packet on the
+  sending side of a link. It checks the packet type against the slot''s state, sets acknowledgement bits,
+  counts down remaining bytes, and moves the slot to its next state when the count reaches zero.'

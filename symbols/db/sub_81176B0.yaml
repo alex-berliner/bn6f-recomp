@@ -2,16 +2,16 @@ name: sub_81176B0
 address: '0x081176B0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_activateAndRunUpdate_81176B0. Sets a state-struct entity to active with mode/counter
-  4 and immediately runs its shared update routine.'
+summary: Writes 1 to byte +0 and 4 to byte +8 of the r5 object, then calls battleObject_runTripleSoundDispatch_81176C0.
 interface: void sub_81176B0(r5 = state struct); NZCV and r0-r3 reflect the tail work done by sub_81176C0
-details: 'Tiny state-transition helper. It writes 1 to the byte at +0 of the struct pointed to by r5 (an "active"/enabled
-  flag) and 4 to the byte at +8 (a mode/state or step counter field), then calls sub_81176C0, which performs the
-  actual per-frame processing for this struct; the flags and r0-r3 on return come from that call. r4-r7 are preserved
-  across the whole thing. Looks like the entry point of one state in a larger per-object state machine: "switch
-  to active/mode 4 and run one update immediately."
+details: 'Tiny state-transition helper. It writes 1 to the byte at +0 of the struct pointed to by r5 (an
+  "active"/enabled flag) and 4 to the byte at +8 (a mode/state or step counter field), then calls sub_81176C0,
+  which performs the actual per-frame processing for this struct; the flags and r0-r3 on return come from
+  that call. r4-r7 are preserved across the whole thing. Looks like the entry point of one state in a
+  larger per-object state machine: "switch to active/mode 4 and run one update immediately."
 
-  '
+  Earlier reading by a model, judged not quite right: Sets a state-struct entity to active with mode/counter
+  4 and immediately runs its shared update routine.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -19,15 +19,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm32.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c sub_81176B0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c
+    sub_81176B0
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81176B0
 
     ./wf verify --function sub_81176B0 --snapshots build-snapshots'
-  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261009-003052-verify-2)'
+  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261009-003052-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -48,19 +49,26 @@ evidence:
   reproduce: grep -l '^081176b0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function writes 1 to the byte at offset 0 of the struct in r5, writes 4 to the byte at offset 8, and
-    then calls battleObject_runTripleSoundDispatch_81176C0 before returning.
+  detail: The function writes 1 to the byte at offset 0 of the struct in r5, writes 4 to the byte at offset
+    8, and then calls battleObject_runTripleSoundDispatch_81176C0 before returning.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8117690 selects this function from a state table, so it is one state of a per-object state machine.
-    Its callee is the shared update entry for the same object type.
+  detail: sub_8117690 selects this function from a state table, so it is one state of a per-object state
+    machine. Its callee is the shared update entry for the same object type.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81176B0|battleObject_activateAndRunUpdate_81176B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The assembly does strb of 1 to [r5], strb of 4 to [r5,#8], then bl battleObject_runTripleSoundDispatch_81176C0.
+    Its only referrer, battleObject_dispatchStateHandler_8117690, selects among three handlers by the
+    byte at offset 8.
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -71,8 +79,8 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm32.c by tools/layout.py (the regroup of the
-    model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm32.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-14'
@@ -83,6 +91,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles1
@@ -91,9 +103,8 @@ coverage:
 related:
 - sub_81176C0
 open_questions:
-- What owns the struct in r5 (NPC, battle object, effect?) — need callers to pick a proper subsystem prefix
-- Exact meaning of the 1 at +0 and 4 at +8 (active flag vs. state enum values)
-- Whether sub_81176C0 is the common state-machine dispatcher for this struct family
+- The sound behaviour rests on the callee's existing name and meaning. The callee's code is not in the
+  context.
 sources:
 - tools/wf run convert-20261009-003052
 signature:
@@ -117,8 +128,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 12 calls, ram eStructArr2008450, eStructArr2008450+0x58, eStructArr2008450+0xb0, eStructArr2008450+0x108
     (stride 0x58)'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:4ed2dbac7d7a5031

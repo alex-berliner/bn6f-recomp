@@ -1,27 +1,48 @@
 name: sub_804AE04
 address: '0x0804AE04'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_handleAPressToggle_804AE04. On A press inside a submenu, plays the select sound,
-  toggles the entry state for the cursor slot, and refreshes the field lock.'
+status: probable
+summary: 'Proposed name: submenu_toggleEntryOnAPress_804AE04. On a new A press, plays the menu select
+  sound and stores the index [r5+0x34] at +2 of the S2001c04 struct. It sets +3 to byte_30069A0[index]
+  XOR 4 if the index changed, or else flips bit 2 of +3, then calls battle_fieldLockDispatch_8120018 with
+  unk_202A3E0 and [r5+0x28].'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function checks JOYPAD_A with IsButtonPressed and returns if it was not pressed. If pressed, it plays
-    SOUND_MENU_SELECT, reads the cursor value at [r5+0x34], compares it with a stored value, and XORs bit 2 of a
-    flag byte in the toolkit. The XOR is applied through a lookup table byte_30069A0 when the cursor changed.
+  detail: The function checks JOYPAD_A with IsButtonPressed and returns if it was not pressed. If pressed,
+    it plays SOUND_MENU_SELECT, reads the cursor value at [r5+0x34], compares it with a stored value,
+    and XORs bit 2 of a flag byte in the toolkit. The XOR is applied through a lookup table byte_30069A0
+    when the cursor changed.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller submenu_updateCursorLoop is a per-frame menu loop that advances an 8-entry cursor at [r5+0x34].
-    This function handles the confirm press for that loop. It ends by calling battle_fieldLockDispatch_8120018 with
-    the array unk_202A3E0 and [r5+0x28].
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804AE04|submenu_handleAPressToggle_804AE04' bn6f
-    | grep -v '// symdb:'
+  detail: The caller submenu_updateCursorLoop is a per-frame menu loop that advances an 8-entry cursor
+    at [r5+0x34]. This function handles the confirm press for that loop. It ends by calling battle_fieldLockDispatch_8120018
+    with the array unk_202A3E0 and [r5+0x28].
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804AE04|submenu_handleAPressToggle_804AE04'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: IsButtonPressed with JOYPAD_A; beq loc_804AE44 returns when not pressed. Otherwise PlaySoundEffect(SOUND_MENU_SELECT)
+    runs. The old byte at +2 is read into r3, r2 = [r5+0x34] is written there, and cmp r2, r3 picks the
+    source for the eor with 4 that is stored at +3. The only caller is submenu_updateCursorLoop, which
+    advances the index at [r5+0x34].
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: IsButtonPressed with JOYPAD_A gates the body, and PlaySoundEffect is called with SOUND_MENU_SELECT.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804AE04' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The old byte at +2 is compared with the new index. The two branches either load byte_30069A0[index]
+    or the current +3 byte, XOR it with 4, and store it at +3.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller submenu_updateCursorLoop advances a cursor index in [r5+0x34], which fits the index
+    used here.
 open_questions:
-- The exact meaning of the toggled bit and of the lookup table byte_30069A0 is not known. The name describes the
-  observable behaviour only.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what bit 2 of the byte at +3, the table byte_30069A0 or the halfword at [r5+0x28]
+  stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +50,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: On A press inside a submenu, plays the select
+  sound, toggles the entry state for the cursor slot, and refreshes the field lock.'

@@ -2,24 +2,26 @@ name: sub_811D19C
 address: '0x0811D19C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickTimerToNextAnimState_811D19C. Counts down the object timer and, when it
-  expires, sets a one-frame timer, switches to state 0xC, and sets animation index 1.'
+summary: 'Proposed name: object_setState0COnTimerExpiry_811D19C. Decrements the timer at +0xC and, when
+  it reaches zero, sets the timer to 1, the byte at +9 to 0xC, and the byte at +0xA to 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements the 16-bit timer at [r5,#0xc] and returns while it is nonzero. On expiry it sets the timer
-    to 1, the state byte to 0xC, and the animation index byte to 1.
+  detail: It decrements the 16-bit timer at [r5,#0xc] and returns while it is nonzero. On expiry it sets
+    the timer to 1, the state byte to 0xC, and the animation index byte to 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_811D124 refers to it, alongside sub_811D148 and sub_811D15C, as part of the same timed sequence on
-    the object.
+  detail: sub_811D124 refers to it, alongside sub_811D148 and sub_811D15C, as part of the same timed sequence
+    on the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D19C|battleObject_tickTimerToNextAnimState_811D19C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrh r0, [r5,#0xc]; sub r0, #1; strh; bne locret_811D1B2. mov r0, #1; strh r0, [r5,#0xc]; mov
+    r1, #0xc; strb r1, [r5,#9]; strb r0, [r5,#0xa]. The earlier mov r1, #4 is overwritten and has no effect.'
 open_questions:
-- The reason for the one-frame timer and the meaning of state 0xC are not shown in the context. The duplicated mov
-  to r1 in the source suggests the lifted code may be slightly off.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what reads byte +0xA = 1 in state 0xC.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +29,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Counts down the object timer and, when it
+  expires, sets a one-frame timer, switches to state 0xC, and sets animation index 1.'

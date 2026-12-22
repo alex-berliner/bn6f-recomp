@@ -1,28 +1,50 @@
 name: sub_8138598
 address: '0x08138598'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_scriptCmdStartScreenFade_8138598. Script command that starts a screen fade using
-  a one-byte operand read from the script stream, then advances the script pointer.'
+status: probable
+summary: 'Proposed name: game_scriptOpStartScreenFade8_8138598. Script command that saves the cursor past
+  its 2 bytes at [r5+0x18], calls SetScreenFade with fade id 8 and the byte at r3+1 as the second argument,
+  and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the constant 8 as a fade id, reads one operand byte from [r3,#1], and calls SetScreenFade
-    with that data.
+  detail: The function loads the constant 8 as a fade id, reads one operand byte from [r3,#1], and calls
+    SetScreenFade with that data.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds 2 to r3 and stores the result to [r5,#0x18], which is the pattern of a bytecode interpreter advancing
-    its read pointer past a two-byte command, then returns 0.
+  detail: It adds 2 to r3 and stores the result to [r5,#0x18], which is the pattern of a bytecode interpreter
+    advancing its read pointer past a two-byte command, then returns 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller, sub_813842C, is an unnamed dispatcher. The command-handler shape suggests it selects
-    this handler from a script table, but the context does not confirm that.
+  detail: The only caller, sub_813842C, is an unnamed dispatcher. The command-handler shape suggests it
+    selects this handler from a script table, but the context does not confirm that.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138598|battle_scriptCmdStartScreenFade_8138598'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #8; ldrb r1, [r3,#1]; add r3, #2; str r3, [r5,#0x18]; bl SetScreenFade; mov r0, #0.
+    It is referred to by game_dispatchSequenceOpcodes_813842C, which reads the script pointer at +0x18
+    and calls a handler by opcode.'
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly sets r0 to 8, loads r1 from [r3,#1], stores r3+2 to [r5,#0x18], calls SetScreenFade
+    and then returns 0.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138598' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller game_dispatchSequenceOpcodes_813842C reads opcodes through the script pointer at
+    +0x18, which is the field this function updates.
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
-- Which script table or dispatcher invokes this handler, and whether fade id 8 is always the same screen fade.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what fade 8 looks like. The readable C calls the operand a fade speed, but
+  the assembly only shows it passed in r1.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +52,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Script command that starts a screen fade
+  using a one-byte operand read from the script stream, then advances the script pointer.'

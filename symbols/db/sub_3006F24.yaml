@@ -1,25 +1,41 @@
 name: sub_3006F24
 address: '0x03006F24'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_resolveTileDescriptorPtr_3006F24. Looks up a tile descriptor by index from an offset
-  table and returns its address, or a fallback pointer when the index is 0xFF.'
+status: probable
+summary: 'Proposed name: getOffsetTableEntryOrInlinePtr_3006F24. Reads the index byte at r0+2 and returns
+  table + u16 table[index], where table is the pointer at +0x40 of the struct at [r10+0x38]. If the index
+  is 0xFF, it returns r0+3 instead.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads an index byte at offset 2 of its argument. When the index is 0xFF it returns the argument plus
-    3. Otherwise it loads a base pointer from the structure at r10+0x38 and field +0x40, reads a halfword offset
-    at index*2, and returns base plus offset.
+  detail: It reads an index byte at offset 2 of its argument. When the index is 0xFF it returns the argument
+    plus 3. Otherwise it loads a base pointer from the structure at r10+0x38 and field +0x40, reads a
+    halfword offset at index*2, and returns base plus offset.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_queueTileGrid is described as drawing a grid from tile descriptors in a static table, and the function
-    uses the same kind of offset-based lookup, so the match is consistent with the description.
+  detail: sprite_queueTileGrid is described as drawing a grid from tile descriptors in a static table,
+    and the function uses the same kind of offset-based lookup, so the match is consistent with the description.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F24|sprite_resolveTileDescriptorPtr_3006F24'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r1,#2 then ldrb r1,[r0,r1] reads the byte at r0+2. cmp r1,#0xff with beq goes to add r0,#3.
+    r7 = [r10+0x38], r2 = [r7+0x40], r1 = ldrh [r2 + index*2], r0 = r2 + r1. r1-r5 and r7 are saved and
+    restored.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ldrb reads r0+2, because r1 is set to 2 just before the load. It is compared with 0xFF, and
+    on a match the code adds 3 to r0 and returns.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F24' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Otherwise it loads [[r10+0x38]+0x40], reads a halfword at index*2 and adds it to the table base.
+    The callers only refer to it, so they do not show what the data is.
 open_questions:
-- The meaning of the 0xFF sentinel and the exact layout of the structure at r10+0x38.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code does not show what the record at r0 or the table data is. The two callers are listed only as
+  referring to it, so a sprite or tile use is not confirmed here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +43,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up a tile descriptor by index from
+  an offset table and returns its address, or a fallback pointer when the index is 0xFF.'

@@ -1,26 +1,59 @@
 name: sub_80D9E24
 address: '0x080D9E24'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickBombFlightOrDestroy_80D9E24. Per-frame update for a flying bomb-type object:
-  it runs its action handler, or on a hit or battle end it plays an impact effect and moves it to the destroy state.'
+status: probable
+summary: 'Proposed name: battle_updateBombFlightObject_80D9E24. Per-frame update of a bomb-type object:
+  removes collision data; if the battle is over, hides it and sets destroy; on negative damage result
+  or collision flags 0x3F800000, also spawns effect 0x4A and plays the bomb hit sound first; otherwise
+  runs the CurAction handler and sprite update (skipped in time stop) and presents collision data.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the battle is not over and no damage destroys the object, it dispatches an action from a table (object_landFlightOnTargetPanel,
-    battle_bombImpactStep, sub_80D9F84), then calls object_updateSprite and object_presentCollisionData. Otherwise
-    it spawns an effect, plays SOUND_HIT_BOMB_1 and sets the destroy state.
+  detail: When the battle is not over and no damage destroys the object, it dispatches an action from
+    a table (object_landFlightOnTargetPanel, battle_bombImpactStep, sub_80D9F84), then calls object_updateSprite
+    and object_presentCollisionData. Otherwise it spawns an effect, plays SOUND_HIT_BOMB_1 and sets the
+    destroy state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xa5_80D9D4C dispatches states for a scripted-flight object, and the same flight and bomb-impact routines
-    appear in this action table.
+  detail: t3_0xa5_80D9D4C dispatches states for a scripted-flight object, and the same flight and bomb-impact
+    routines appear in this action table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9E24|battleObject_tickBombFlightOrDestroy_80D9E24'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: battle_isBattleOver nonzero branches to loc_80D9E72, past the spawn_t1_0x0_EffectObject and
+    PlaySoundEffect calls. `blt loc_80D9E60` after basicHandleBattleObjectDamage_801156A, and `bne loc_80D9E60`
+    after testing FlagsFromCollision against 0x3f800000, both reach the effect (position from +0x34) and
+    SOUND_HIT_BOMB_1. The table off_80D9E88, indexed by CurAction, holds object_landFlightOnTargetPanel,
+    battle_bombImpactStep and sub_80D9F84. battle_isTimeStop nonzero skips the handler and object_updateSprite.
+    The destroy path calls object_clearCollisionRegion, clears bit 0x02 of the header flags and stores
+    CUR_STATE_DESTROY in the state word.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero battle_isBattleOver branches to loc_80D9E72, which skips the effect and sound. It
+    clears the collision region, clears header flag bit 0x02 and sets CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9E24' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A negative damage result or flags in 0x3F800000 go to loc_80D9E60, which spawns the effect,
+    plays SOUND_HIT_BOMB_1 and falls into the destroy path.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The CurAction table holds the flight landing step, the bomb impact step and sub_80D9F84. Time
+    stop skips the handler and sprite update but still presents collision data.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The caller description calls state 2 a generic destructor, but this function mixes per-frame action dispatch with
-  a destroy path, so its role may differ from the name given.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meaning of the collision flag mask 0x3F800000 is not shown. The description of battle_isBattleOver's
+  return value seems to conflict with its name and its use here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +61,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame update for a flying bomb-type
+  object: it runs its action handler, or on a hit or battle end it plays an impact effect and moves it
+  to the destroy state.'

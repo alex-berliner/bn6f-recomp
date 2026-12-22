@@ -1,25 +1,52 @@
 name: sub_80BC4B4
 address: '0x080BC4B4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_computeDirectionalMoveDelta_80BC4B4. Computes a movement amount from two lookup
-  tables and scales it by the object''s facing direction.'
+status: probable
+summary: 'Proposed name: battleObject_getFrontSigned0x7333_unused_80BC4B4. Unused routine that leaves
+  in r0 the value 0x7333 (0x1B0000 divided by 60) times the object''s front direction (+1 or -1). An earlier
+  division of two table values, picked by the byte at r5+0x64, has its result overwritten.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Two byte tables are indexed by the byte at object offset 0x64. Their values feed a BIOS divide (svc 6),
-    a second divide of 0x1B0000 by 60 follows, and the result is multiplied by the value from object_getFrontDirection.
+  detail: Two byte tables are indexed by the byte at object offset 0x64. Their values feed a BIOS divide
+    (svc 6), a second divide of 0x1B0000 by 60 follows, and the result is multiplied by the value from
+    object_getFrontDirection.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_getFrontDirection returns the +1 or -1 facing multiplier, which matches the final multiply. No
-    caller is listed, so the use of the result is unknown.
+  detail: object_getFrontDirection returns the +1 or -1 facing multiplier, which matches the final multiply.
+    No caller is listed, so the use of the result is unknown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC4B4|battleObject_computeDirectionalMoveDelta_80BC4B4'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'byte_810AA3C[r5+0x64] shifted left 16 is divided by byte_810AA54[r5+0x64] with svc 6. The next
+    instruction, mov r0,#0x1b, overwrites the quotient before any use. mov r0,#0x1b, lsl #0x10, mov r1,#0x3c,
+    svc 6, mov r2,r0 keeps 0x7333. After bl object_getFrontDirection, mul r0,r2 leaves the signed value
+    in r0. No callers were found, and the C file notes that symbols/coverage-exclude.tsv marks it unused.'
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first svc 6 divides byte_810AA3C[i] shifted left by 16 by byte_810AA54[i]. r0 is then overwritten
+    with 0x1B shifted left by 16 before any use.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC4B4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The second svc 6 divides 0x1B0000 by 0x3C, giving 0x7333. This is kept in r2 and multiplied
+    by the result of object_getFrontDirection.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers or referrers are found, and the C comment says the routine is marked unused.
+  refs:
+  - cport/src/game/asm31.c
 open_questions:
-- The meaning of the table values and the quantity produced (speed, offset, or timing) is not clear from this code
-  alone, and no caller is listed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the value or the two tables were meant for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +54,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Computes a movement amount from two lookup
+  tables and scales it by the object''s facing direction.'

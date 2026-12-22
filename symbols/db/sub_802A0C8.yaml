@@ -2,8 +2,8 @@ name: sub_802A0C8
 address: '0x0802A0C8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_storeEmotionAdjustedValue_802A0C8. Computes an emotion-adjusted value for a slot
-  and stores it in the battle state block at offset 0x4C.'
+summary: 'Proposed name: battle_storeEmotionAdjustedValue_802A0C8. Calls battle_getEmotionAdjustedBaseValue_801E660
+  with r0 = input + 0xC (and r1 = 0xD), then stores the low byte of the result at eStruct2035280 + 0x4C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +11,19 @@ evidence:
     It then stores the returned byte at r5 plus 0x4C, where r5 points to eStruct2035280.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_802759E, and the callee's known meaning is a slot base value plus an emotion
-    bonus, which fits a store of that value into a battle state field.
+  detail: Its only listed caller is sub_802759E, and the callee's known meaning is a slot base value plus
+    an emotion bonus, which fits a store of that value into a battle state field.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A0C8|battle_storeEmotionAdjustedValue_802A0C8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'sub r0, #1, then ldr r1 = 0xD and add r0, r0, r1 give input + 0xC. r1 still holds 0xD at the
+    bl. r5 is set to eStruct2035280, and after the call strb r0, [r5, #0x4C] stores the result. r5 is
+    then restored. The only listed caller, sub_802759E, is described as confirming a chip selection.'
 open_questions:
-- The exact meaning of the byte at offset 0x4C and the caller's purpose are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the input number or the stored byte stands for, or whether the callee
+  reads r1.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +31,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Computes an emotion-adjusted value for a
+  slot and stores it in the battle state block at offset 0x4C.'

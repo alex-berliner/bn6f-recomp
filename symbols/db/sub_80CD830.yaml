@@ -1,25 +1,52 @@
 name: sub_80CD830
 address: '0x080CD830'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnAllianceLinkedChild_80CD830. Spawns a child battle object of type 3 that
-  copies the parent alliance and extra variables and is inserted into the battle state list.'
+status: probable
+summary: 'Proposed name: battleObject_spawnType3Index4A_80CD830. Spawns a type 3 battle object with index
+  0x4A. On success it stores the caller''s r0 at ExtraVars+4 and r6 as its damage word, copies the r5
+  object''s alliance, sets header flag 0x10 and registers it with setFieldBattleObject_800F614 (r2=1).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It spawns an object of type 3 with ID 0x4a, then copies the parent extra variable pointer, the damage
-    disabler from r6 and the alliance byte into the new object. It sets bit 0x10 in the object flags and registers
-    the object with setFieldBattleObject_800F614.
+  detail: It spawns an object of type 3 with ID 0x4a, then copies the parent extra variable pointer, the
+    damage disabler from r6 and the alliance byte into the new object. It sets bit 0x10 in the object
+    flags and registers the object with setFieldBattleObject_800F614.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80CD886, which has no description, so the role is only partly confirmed
-    by the call chain.
+  detail: Its only listed caller is sub_80CD886, which has no description, so the role is only partly
+    confirmed by the call chain.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD830|battleObject_spawnAllianceLinkedChild_80CD830'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x4a then bl object_spawnType3. The new object comes back in r5 and is moved to r0,
+    and beq exits if it is zero. pop {r1,r5} restores the caller''s r0 into r1, which is stored at oBattleObject_ExtraVars+4.
+    r6 is stored at DamageAndStaminaDamageCounterDisabler. ldrb/strb copies oBattleObject_Alliance from
+    r5, orr sets 0x10 in oObjectHeader_Flags, then bl setFieldBattleObject_800F614 with r2=1.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It calls object_spawnType3 with r0=0x4A and skips the rest if the returned r5 is zero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD830' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The saved r0 goes to ExtraVars+4 and r6 to the damage field. Alliance is copied from the source
+    object and 0x10 is ORed into the header flags.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It calls setFieldBattleObject_800F614 with the new object in r0, the alliance in r1 and r2=1.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What object type 0x4a represents in game terms and what sub_80CD886 does with the child.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what object index 0x4A is, what the value stored at ExtraVars+4 means, or
+  what header flag 0x10 does.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +54,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a child battle object of type 3 that
+  copies the parent alliance and extra variables and is inserted into the battle state list.'

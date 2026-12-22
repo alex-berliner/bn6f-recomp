@@ -2,23 +2,31 @@ name: sub_8031874
 address: '0x08031874'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_zCoordModifierAdjustPos_8031874. Works out an adjusted position for an object from its
-  position relative to a target and a table entry, for a Z-coordinate modifier handler.'
+summary: 'Proposed name: ow_zModifierInterpolatePos_8031874. Z-coordinate modifier handler: with s = r0
+  + r1 from the table header read (argument 1), returns r0 = (((s - (8 >> r3)) * 2) + (word at +4 of the
+  relative-position result >> r3)) >> 1, and r1 = 2 >> r3.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: checkZCoordModifiers_8031612 finds the Z-coordinate modifier record for a grid cell and runs the handler
-    it names, which fits this function being one of those handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031874|ow_zCoordModifierAdjustPos_8031874' bn6f
-    | grep -v '// symdb:'
+  detail: checkZCoordModifiers_8031612 finds the Z-coordinate modifier record for a grid cell and runs
+    the handler it names, which fits this function being one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031874|ow_zCoordModifierAdjustPos_8031874'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_calcRelPosToTarget_803172E for the relative position, reads a table header via table_GetCurrentEntryHeader_8031760,
-    then combines the values with shifts and an average (asr by 1) and returns a result.
+  detail: It calls battle_calcRelPosToTarget_803172E for the relative position, reads a table header via
+    table_GetCurrentEntryHeader_8031760, then combines the values with shifts and an average (asr by 1)
+    and returns a result.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The r0 from battle_calcRelPosToTarget_803172E is pushed and later popped into r1, then ldr
+    r2,[r1,#4] and asr r2,r3. mov r0,#1 and bl table_GetCurrentEntryHeader_8031760, then add r0,r0,r1,
+    sub of 8 asr r3, lsl #1, add r2, asr #1. mov r1,#2 and lsr r1,r3 set the second return value. checkZCoordModifiers_8031612
+    refers to this function.'
 open_questions:
-- The exact meaning of the returned value and the role of the shift amount in r3 are not known.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what value r3 holds after the calls, or what the word at +4 and the header
+  bytes represent.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +34,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Works out an adjusted position for an object
+  from its position relative to a target and a table entry, for a Z-coordinate modifier handler.'

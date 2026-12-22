@@ -1,29 +1,69 @@
 name: sub_812EE78
 address: '0x0812EE78'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_drawBgTileStripByIndex_812EE78. Looks up a tile source and a position from index
-  tables, then draws a background tile strip with a horizontal offset taken from an object field.'
+status: probable
+summary: 'Proposed name: bg_call3005EBAByIndex_812EE78. Takes an index in r0 and calls sub_3005EBA with
+  r0 = word 3 (index 0) or 18 (index 1) from byte_812EEBC, r1 = 11, r2 = 2, r3 = 0, r4 = 8, r5 = 2. It
+  also leaves r6 = 11 and r7 live at the call: r7 is the r0 value, or for a nonzero index that value +
+  8 - halfword at r5+0x30.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The index in r0 is scaled by 4 and used to read two word tables (unk_2024F90 and byte_812EEBC). The result
-    is passed to call_sub_3005EBA with fixed width and height arguments (2 and 8, 2 and 2), which is the drawing
-    hop.
+  detail: The index in r0 is scaled by 4 and used to read two word tables (unk_2024F90 and byte_812EEBC).
+    The result is passed to call_sub_3005EBA with fixed width and height arguments (2 and 8, 2 and 2),
+    which is the drawing hop.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the index is nonzero, the start x is adjusted by 8 minus a halfword at offset 0x30 of the object
-    in r5. This looks like a per-object position offset.
+  detail: When the index is nonzero, the start x is adjusted by 8 minus a halfword at offset 0x30 of the
+    object in r5. This looks like a per-object position offset.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The three callers (loc_812E046, loc_812E184, loc_812E306) are in background or map drawing routines, which
-    matches the tile drawing role. The callee description also says many BG tile drawing routines use this hop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EE78|battle_drawBgTileStripByIndex_812EE78' bn6f
-    | grep -v '// symdb:'
+  detail: The three callers (loc_812E046, loc_812E184, loc_812E306) are in background or map drawing routines,
+    which matches the tile drawing role. The callee description also says many BG tile drawing routines
+    use this hop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EE78|battle_drawBgTileStripByIndex_812EE78'
+    bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: lsl r0,r0,#2 then ldr r4,[r1,r0] and, after add r0,#8, ldr r6,[r1,r0] read two words of byte_812EEBC.
+    They go to r0 and r1 by mov r0,r4 and mov r1,r6. mov r2,#2, mov r3,#0, mov r4,#8 and mov r5,#2 come
+    right before bl call_sub_3005EBA. The pointer loaded into r3 from off_812EEB0 is overwritten by mov
+    r3,#0. tst r0,r0 selects between r7 = r4 + (8 - [r5+0x30]) and r7 = r4. r7 is not copied to r0-r5,
+    and pop {r4-r7,pc} restores it afterwards.
+  refs:
+  - cport/src/game/asm35.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The index is shifted left by 2. r4 loads the word at byte_812EEBC+index*4 and r6 the word 8
+    bytes later, then they move to r0 and r1 before the call with the fixed values 2, 0, 8, 2.
+  refs:
+  - cport/src/game/asm35.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EE78' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The r3 pointer loaded from off_812EEB0 is overwritten with 0 before the call, so it is unused
+    here.
+  refs:
+  - cport/src/game/asm35.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The readable C omits r7 as discarded, but the assembly still holds it (and r6) at the call,
+    and call_sub_3005EBA passes registers through unchanged. The context does not show whether sub_3005EBA
+    reads them.
+  refs:
+  - cport/src/game/asm35.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The bg part of the name rests only on the callee note that many BG tile drawing routines use
+    this hop. This function alone does not show drawing.
+  refs:
+  - cport/src/game/asm35.c
 open_questions:
-- The exact meaning of the tables and the r5 object field is not known, so the name is only a guess at the purpose.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Whether sub_3005EBA reads r7 (or r6) is not shown. The readable C drops the r7 computation on the grounds
+  that pop restores r7, which does not rule out the callee reading it. What the fixed arguments mean is
+  also not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +71,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up a tile source and a position from
+  index tables, then draws a background tile strip with a horizontal offset taken from an object field.'

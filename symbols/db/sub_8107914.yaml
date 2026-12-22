@@ -2,24 +2,35 @@ name: sub_8107914
 address: '0x08107914'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_pickRandomPanelFromRegion_8107914. Picks one random panel from a shape of panels around
-  a point and returns its packed position, if the front panel passes the flag check.'
+summary: 'Proposed name: battle_getPanelBehindOrRandomNearby_8107914. Takes the panel one column behind
+  the r0 object''s panel (X minus the front direction) and returns it as r0=X, r1=Y if it passes the r2/r3
+  panel flag check; otherwise returns a random passing panel from region shape 5 around it, or r0=0 if
+  there is none.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first tests the front panel with object_checkPanelParameters and returns early on failure. Otherwise
-    it collects a panel region with object_getPanelRegion, calls GetPositiveSignedRNG, and indexes the list with
-    the random value to return one packed byte.
+  detail: It first tests the front panel with object_checkPanelParameters and returns early on failure.
+    Otherwise it collects a panel region with object_getPanelRegion, calls GetPositiveSignedRNG, and indexes
+    the list with the random value to return one packed byte.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its two callers, sub_8106BB8 and sub_8106D18, are unnamed, so the call context that selects a random panel
-    target is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107914|ai_pickRandomPanelFromRegion_8107914' bn6f
-    | grep -v '// symdb:'
+  detail: Its two callers, sub_8106BB8 and sub_8106D18, are unnamed, so the call context that selects
+    a random panel target is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107914|ai_pickRandomPanelFromRegion_8107914'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'object_getFrontDirection is negated and added to byte r4+0x12, with byte r4+0x13 as Y. object_checkPanelParameters
+    then tests that panel with the saved r2 and r3. tst r0, then pop {r0,r1}, then bne loc_810796C: a
+    passing panel returns its own X and Y. On failure it calls object_getPanelRegion with r4=5, r6=byte
+    r5+0x16 and output buffer sp+8. A zero count exits with r0=0. GetPositiveSignedRNG and svc 6 give
+    an index modulo the count. The chosen byte is split into r1 = byte>>4 and r0 = byte&7.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The callers are unnamed, so it is unclear whether the random panel is an attack target or a movement target.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The offsets that region shape 5 covers are not shown. The C file marks the function as unreachable dead
+  code, and no direct call to it is shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +38,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Picks one random panel from a shape of panels
+  around a point and returns its packed position, if the front panel passes the flag check.'

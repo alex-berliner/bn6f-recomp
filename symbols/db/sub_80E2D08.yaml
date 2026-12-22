@@ -2,24 +2,32 @@ name: sub_80E2D08
 address: '0x080E2D08'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_checkTimeFreezeEndAndAdvance_80E2D08. Checks a condition during a time-freeze
-  effect. If it holds, it plays a sound and moves to the next phase. Otherwise it resets the timer and moves the
-  object to action 12.'
+summary: 'Time-freeze step: calls battleObject_markMatchingPanelsWithTimer_80E2D98 and sets Timer to 30;
+  on a nonzero result plays sound 0x91, sets the phase to 4 and returns 4, else sets CurAction to 0x0C
+  (undim screen), clears the phase and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_80E2D98 and branches on the result. The true path plays sound effect 0x91 through
-    PlaySoundEffect and sets phase 4. The false path sets CurAction to 12 and clears the phase.
+  detail: The function calls sub_80E2D98 and branches on the result. The true path plays sound effect
+    0x91 through PlaySoundEffect and sets phase 4. The false path sets CurAction to 12 and clears the
+    phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_80E2CE8 is the phase dispatcher for the time-freeze middle step, so this function is one
-    of its phase handlers.
+  detail: The caller sub_80E2CE8 is the phase dispatcher for the time-freeze middle step, so this function
+    is one of its phase handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2D08|battleObject_checkTimeFreezeEndAndAdvance_80E2D08'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl battleObject_markMatchingPanelsWithTimer_80E2D98; tst r0, r0; beq loc_80E2D22. Nonzero path:
+    PlaySoundEffect with r0=0x91, strh 0x1E to Timer, strh 4 to CurPhaseAndPhaseInitialized, with r0 left
+    as 4. Zero path: strh 0x1E to Timer, strb 0x0C to CurAction, strh 0 to the phase halfword. Entry 0x0C
+    of off_80E2CD8 is object_undimScreen.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- What sub_80E2D98 tests is not shown, so the exact end condition of the freeze is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What sound 0x91 is, and which panels the callee matches, are not fully shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +35,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Checks a condition during a time-freeze
+  effect. If it holds, it plays a sound and moves to the next phase. Otherwise it resets the timer and
+  moves the object to action 12.'

@@ -2,28 +2,41 @@ name: sub_8045F0C
 address: '0x08045F0C'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: chatbox_getWords4CTo58_8045F0C. Returns the four words at offsets 0x4C, 0x50,
+  0x54 and 0x58 of the toolkit''s chatbox struct in r0 to r3.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8045F0C sits at 0x08045F0C in bn6f/asm/chatbox.s, at the start of a routine. It is a routine entry.
+  detail: sub_8045F0C sits at 0x08045F0C in bn6f/asm/chatbox.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/chatbox.s
   reproduce: grep -n -B3 -A6 -E '^sub_8045F0C::?' bn6f/asm/chatbox.s
-  result: 'definition and lines around it: thumb_func_end chatbox_setTextParams_8045EFC /  / thumb_local_start /
-    sub_8045F0C: / push {r4-r7,lr} / mov r4, r10'
+  result: 'definition and lines around it: thumb_func_end chatbox_setTextParams_8045EFC /  / thumb_local_start
+    / sub_8045F0C: / push {r4-r7,lr} / mov r4, r10'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8045F0C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r4 is loaded from [r10, #oToolkit_ChatboxPtr], then r0 to r3 are loaded from [r4,#0x4c], [r4,#0x50],
+    [r4,#0x54] and [r4,#0x58]. pop {r4-r7,pc} restores only r4 to r7, so the four loaded values stay in
+    r0 to r3 on return.'
 open_questions:
-- What sub_8045F0C does; its entry would settle this label.
+- The context does not show what the four words hold or who calls this.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

@@ -2,23 +2,36 @@ name: sub_812E718
 address: '0x0812E718'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: link_checkRecordsThenSetState1C_812E718. Link step: unless the link mode handler
+  returns 1 or 4, it may update halfwords, then checks that two 0x10-byte records match the link state;
+  if r5+0x26 and the connection type pair also fit, it sets r5+2 to 0x1C and clears r5+3 and r5+0xC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E718 sits at 0x0812E718 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
+  detail: sub_812E718 sits at 0x0812E718 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E718::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E714 /  / thumb_local_start / sub_812E718:: / push
-    {lr} / bl link_dispatchModeHandler_803EAE4'
+  result: 'definition and lines around it: thumb_func_end sub_812E714 /  / thumb_local_start / sub_812E718::
+    / push {lr} / bl link_dispatchModeHandler_803EAE4'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812DB10, locret_812E7F0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E718' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: After link_dispatchModeHandler_803EAE4, result 4 branches to loc_812E7EA and result 1 returns.
+    With bit 0x10 clear, it copies r5+0x2A to r5+0xA and r5+0x26 to +8 of the pointer from camera_copyLinkStateToEnd.
+    With bit 8 set, it returns. sub_81323B0 gives the record pointer, and -1 returns. Both records need
+    word +4 equal to link state +0x1C and halfword +2 equal to link state +0xA, so that r3 shifts from
+    8 to 0. r5+0x26 must be 0x10 or 8. The accepted r0 and r1 values from camera_readLinkConnectionType
+    depend on whether sub_803DD60 returns zero. On success loc_812E7DE stores 0x1C at r5+2 and 0 at r5+0xC
+    and r5+3.
 open_questions:
-- What sub_812E718 does; its entry would settle this label.
+- The listing is cut after loc_812E7DE, so loc_812E7EA, loc_812E7EE and any later writes are not shown.
+  The meaning of the records and of state 0x1C is also not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +39,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

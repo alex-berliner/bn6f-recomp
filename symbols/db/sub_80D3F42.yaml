@@ -2,24 +2,34 @@ name: sub_80D3F42
 address: '0x080D3F42'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_pickRandomTeleportPanel_80D3F42. Collects the candidate panels around the
-  object, picks one at random with the game RNG, and returns its packed panel value, or zero when no panel is available.'
+summary: 'Proposed name: object_pickRandomPanelNearTarget_80D3F42. Lists panels with object_getPanelRegion
+  (shape 0xA, flag-filtered, centred on bytes +0x12/+0x13 of the struct that ExtraVars points to), picks
+  one at random and returns its X in r0 and Y in r1, or r0 = 0 if the list is empty.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_getPanelRegion to fill a stack list of panels and returns zero if the count is zero. Otherwise
-    it calls GetPositiveSignedRNG, takes the result modulo the count, and reads one packed byte from the list, returning
-    its low 3 bits and high nibble.
+  detail: It calls object_getPanelRegion to fill a stack list of panels and returns zero if the count
+    is zero. Otherwise it calls GetPositiveSignedRNG, takes the result modulo the count, and reads one
+    packed byte from the list, returning its low 3 bits and high nibble.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is object_phaseTeleportToPanel, which warps the object to a panel chosen by a helper
-    and aborts when no panel is found. That matches the zero return on an empty region.
+  detail: The only listed caller is object_phaseTeleportToPanel, which warps the object to a panel chosen
+    by a helper and aborts when no panel is found. That matches the zero return on an empty region.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F42|battleObject_pickRandomTeleportPanel_80D3F42'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'It loads r1 from ExtraVars, then takes r0 and r1 from [r1,#0x12] and [r1,#0x13]. These are
+    passed as the centre to object_getPanelRegion with r4 = 0xA, r6 = Alliance, r2 = 0x10000, r3 = 0x0F880080
+    and a stack buffer. GetPositiveSignedRNG followed by `svc 6` with r1 = count leaves the random index,
+    the remainder, in r1. The chosen byte is split into r1 = byte >> 4 and r0 = byte & 7. A zero count
+    goes to `mov r0, #0`.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact packing of the returned byte into panel coordinates is not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The pointed struct is read at the PanelX/PanelY offsets, but the context does not show what object it
+  is. The layout of shape 0xA is not shown either.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +37,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Collects the candidate panels around the
+  object, picks one at random with the game RNG, and returns its packed panel value, or zero when no panel
+  is available.'

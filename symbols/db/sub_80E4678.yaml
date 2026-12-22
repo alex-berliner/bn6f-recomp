@@ -2,25 +2,32 @@ name: sub_80E4678
 address: '0x080E4678'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnPanelAfterDelay_80E4678. Runs a timed step that spawns a field panel
-  object once, plays a sound, then counts down and hands the object back to its next action.'
+summary: On its first run, spawns a field panel object at PanelX plus the front direction, same PanelY,
+  plays sound 0x112 and sets Timer to 60; each run counts Timer down, and at 0 or less sets CurAction
+  to 0xC and clears the phase bytes.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80E4654, and the context does not describe that caller beyond a bare reference,
-    so the purpose rests mainly on the callees.
+  detail: Its only listed caller is sub_80E4654, and the context does not describe that caller beyond
+    a bare reference, so the purpose rests mainly on the callees.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4678|battleObject_spawnPanelAfterDelay_80E4678'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it computes the facing direction, spawns a type 0x59 field panel object at the panel position
-    through battle_spawnFieldPanelObject, plays a sound effect, and sets a 0x3C frame timer and phase 4. Later frames
-    decrement the timer and, when it expires, set CurAction to 0xC and reset the phase.
+  detail: On first entry it computes the facing direction, spawns a type 0x59 field panel object at the
+    panel position through battle_spawnFieldPanelObject, plays a sound effect, and sets a 0x3C frame timer
+    and phase 4. Later frames decrement the timer and, when it expires, set CurAction to 0xC and reset
+    the phase.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When PhaseInitialized is 0: object_getFrontDirection plus PanelX, with PanelY, Alliance, Params
+    in r4 and the damage word in r6, goes to battle_spawnFieldPanelObject. Then PlaySoundEffect(0x13+0xff),
+    Timer=0x3c, PhaseInitialized=4. Timer is decremented on every run, including the first. When the result
+    is not above 0, CurAction=0xC and the halfword CurPhaseAndPhaseInitialized=0. In the sub_80E4654 table,
+    0xC is object_undimScreen.'
 open_questions:
-- What sets up sub_80E4654, and whether the spawned panel object is an attack or a visual effect, is not shown in
-  the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the spawned field panel object does with the Params value is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +35,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Runs a timed step that spawns a field panel
+  object once, plays a sound, then counts down and hands the object back to its next action.'

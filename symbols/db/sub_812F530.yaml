@@ -2,23 +2,39 @@ name: sub_812F530
 address: '0x0812F530'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: link_updateCursorAndWaitForFedcExit_812F530. Writes 0x13 to r5+0x10, moves the
+  cursor at r5+0x14 with up/down (limit argument 7), then runs the link handler; when both 16-byte link
+  records match this side and the entry''s +0xA is 0xFEDC, it plays the submenu exit sound, fades the
+  screen, and on a later pass redraws the folder screen and sets r5+2 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F530 sits at 0x0812F530 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812F530 sits at 0x0812F530 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F530::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F494 /  / thumb_local_start / sub_812F530:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812F494 /  / thumb_local_start / sub_812F530::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F0C0, locret_812F624.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F530' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'strb 0x13 to [r5,#0x10]. menu_moveCursorUpDown_811FA22 gets the pressed keys, r1=7, r2=1 and
+    r3=[r5,#0x14], and a changed result is stored back. link_dispatchModeHandler_803EAE4: result 4 branches
+    to loc_812F61E and result 1 returns. With bit 0x10 clear, r5+0x26 and r5+0x2A are stored to +8 and
+    +0xA of the camera_copyLinkStateToEnd result. With bit 8 set it returns. The loop checks two records
+    for +4 == [r6,#0x1C] and +2 == [r6,#0xA]. e_compareLinkStates returning 4 calls camera_beginLinkPan
+    instead. Otherwise sub_803DD60 picks the record whose +0xA is compared with 0xFEDC. With [r5,#3]==0
+    it plays SOUND_EXIT_SUBMENU, calls SetScreenFade(0xC,0x10) and sets [r5,#3]=1. Later, after IsScreenFadeActive
+    passes, it calls SetScreenFade(8,0x10) and the reset and draw routines, including battle_drawFolderScreen,
+    then sets [r5,#2]=4.'
 open_questions:
-- What sub_812F530 does; its entry would settle this label.
+- The code for link result 4 (loc_812F61E) is cut from the context. The meaning of the 0xFEDC value and
+  of the link result bits is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

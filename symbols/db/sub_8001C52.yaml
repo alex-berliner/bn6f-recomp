@@ -2,26 +2,33 @@ name: sub_8001C52
 address: '0x08001C52'
 kind: function
 status: hypothesis
-summary: 'Proposed name: gfx_applyTileMapAnimFrame_8001C52. Applies one animation frame to the BG tile map, keeping
-  the palette bits and merging in new tile ids from a table, then redraws the window and clears the active flag.'
+summary: 'Proposed name: gfx_patchMapTileIdsAndRedraw_8001C52. Patches halfword map entries in a block
+  found through the pointer at eMapTilesState200be70+0xC and GFX anim Param3: for Param2 (offset, value)
+  pairs it keeps each entry''s top 4 bits and ORs in the value. It then redraws the BG tile-id window
+  and clears the anim''s active flag.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: ProcessGFXAnims calls this routine, which fits a per-frame GFX animation step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001C52|gfx_applyTileMapAnimFrame_8001C52' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001C52|gfx_applyTileMapAnimFrame_8001C52'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop reads (offset, value) pairs of 8 bytes, masks each halfword with 0xF000 so only the palette bits
-    survive, ORs in the new value and stores it into the tile map at eMapTilesState200be70.
+  detail: The loop reads (offset, value) pairs of 8 bytes, masks each halfword with 0xF000 so only the
+    palette bits survive, ORs in the new value and stores it into the tile map at eMapTilesState200be70.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It then calls redrawBGTileIdsWindowCellByCell_8030808 to redraw the BG window and writes 0 to the IsActive
-    field of the animation state, which marks the animation as finished.
+  detail: It then calls redrawBGTileIdsWindowCellByCell_8030808 to redraw the BG window and writes 0 to
+    the IsActive field of the animation state, which marks the animation as finished.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r5 = [eMapTilesState200be70+0xC], then r5 += word at r5 + Param3*4 + 4. The loop reads an offset
+    and a value from r0, does ldrh [r5,r1], and 0xF000, orr value, strh, then r0 += 8 and counts down
+    r2 = Param2. It then calls redrawBGTileIdsWindowCellByCell_8030808 and stores 0 to oGFXAnimState_IsActive.
 open_questions:
-- The exact animation the table describes is not visible from this code alone.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the data block selected by Param3 represents, such as which map layer
+  it is.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +36,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Applies one animation frame to the BG tile
+  map, keeping the palette bits and merging in new tile ids from a table, then redraws the window and
+  clears the active flag.'

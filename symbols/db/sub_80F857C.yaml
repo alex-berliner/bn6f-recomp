@@ -2,26 +2,32 @@ name: sub_80F857C
 address: '0x080F857C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initCollisionAndStatusSlot_80F857C. Sets up a battle object at spawn by clearing
-  a flag, claiming a status list slot, refreshing its collision data and region, and copying its position and HP
-  into the status fields.'
+summary: 'Proposed name: battle_emptyStub_80F857C. Does nothing: it pushes lr and returns at once; the
+  instructions that follow it under the same label are not reached from this entry, and no callers were
+  found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body clears flag 0x40, claims a status slot, calls object_updateCollisionData with values 1, 2 and
-    3, sets collision region 1, then stores a halfword and a byte into the object's data at offsets 0x2e and 7.
+  detail: The body clears flag 0x40, claims a status slot, calls object_updateCollisionData with values
+    1, 2 and 3, sets collision region 1, then stores a halfword and a byte into the object's data at offsets
+    0x2e and 7.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: No callers are listed, and the code after the first push/pop pair is unreachable as a fragment, so the
-    entry point is unclear. The purpose is inferred only from the callees, which handle collision setup and status
-    slot claiming.
+  detail: No callers are listed, and the code after the first push/pop pair is unreachable as a fragment,
+    so the entry point is unclear. The purpose is inferred only from the callees, which handle collision
+    setup and status slot claiming.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F857C|battleObject_initCollisionAndStatusSlot_80F857C'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The first two instructions are push {lr} and pop {pc}. The C body does only that, and its comment
+    says the unit is marked unused. A second push {lr} at 0x080F8580 starts code that clears flag 0x40,
+    claims a status list slot and updates collision data. Nothing before it branches or falls into it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- No caller is known, so it is unclear when this setup runs. The first push/pop pair may be a stray return, so the
-  real entry point is not certain.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show whether anything reaches the code at 0x080F8580 through its own address.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +35,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets up a battle object at spawn by clearing
+  a flag, claiming a status list slot, refreshing its collision data and region, and copying its position
+  and HP into the status fields.'

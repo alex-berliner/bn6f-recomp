@@ -1,26 +1,47 @@
 name: sub_8049290
 address: '0x08049290'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_tickLinkConnectState_8049290. Per-frame tick of the wireless link-connect menu that
-  sets the link flags, then dispatches the current connect step through a jump table and redraws the connected player
-  entries.'
+status: probable
+summary: 'Proposed name: rfu_updateLinkPlayerList_8049290. Link player list tick: sets RFU flag 1 and,
+  if status flag 2 is clear, either sets state 0x1C and shows network script 0xE (ow_checkJackInFlag gives
+  zero) or handles list input (B calls sub_80492F4, A or Start calls ow_attemptJackIn); it always redraws
+  the player entries and queues slot icons.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from sub_8049080 alongside sub_8049360, which has the same shape. Both end by calling rfu_drawConnectedPlayerEntries
-    and submenu_queueSlotIcons, so this is one frame step of a link menu.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049290|rfu_tickLinkConnectState_8049290' bn6f |
-    grep -v '// symdb:'
+  detail: Called from sub_8049080 alongside sub_8049360, which has the same shape. Both end by calling
+    rfu_drawConnectedPlayerEntries and submenu_queueSlotIcons, so this is one frame step of a link menu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049290|rfu_tickLinkConnectState_8049290'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ORs flag 1 into the RFU flags, tests status flag 2, and checks the jack-in flag. It also sets a state
-    byte at [r5,#1] and calls chatbox_dispatchNetworkScript_803BB2C with script 0xE. Its jump table holds sub_80492F4
-    and ow_attemptJackIn entries, so it dispatches per-step handlers.
+  detail: It ORs flag 1 into the RFU flags, tests status flag 2, and checks the jack-in flag. It also
+    sets a state byte at [r5,#1] and calls chatbox_dispatchNetworkScript_803BB2C with script 0xE. Its
+    jump table holds sub_80492F4 and ow_attemptJackIn entries, so it dispatches per-step handlers.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0,#1; bl rfu_orFlags; mov r0,#2; bl rfu_testStatusFlags; bne loc_80492D4 skips straight
+    to the two draw calls. On the zero branch of ow_checkJackInFlag it calls sub_803C320, stores 0x1C
+    at [r5,#1], sets the use counter to 0x1E and the script timer to 0, and dispatches script 0xE. The
+    result of sub_803A5F4(0x7F) indexes dword_80492E4: 1 is sub_80492F4, 2 and 3 are ow_attemptJackIn,
+    and 0 is skipped by beq. The callee entry says 1 is B, 2 is A and 3 is Start.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When status flag 2 is clear and ow_checkJackInFlag is zero, the code calls sub_803C320, writes
+    0x1C to r5+1, sets the use counter to 0x1E and the script timer to 0, then dispatches script 0xE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049290' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The result of sub_803A5F4 indexes dword_80492E4, where 1 is sub_80492F4 and 2 and 3 are ow_attemptJackIn.
+    That callee's entry says these results mean B, A and Start.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: All paths that do not leave through a handler reach loc_80492D4, and mov lr, pc makes the handlers
+    return there too.
 open_questions:
-- The exact meaning of each state value in the table is not known from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meanings of RFU flag 1 and status flag 2 are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +49,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame tick of the wireless link-connect
+  menu that sets the link flags, then dispatches the current connect step through a jump table and redraws
+  the connected player entries.'

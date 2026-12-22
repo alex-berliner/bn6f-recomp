@@ -1,12 +1,15 @@
 name: sub_804CD3C
 address: '0x0804CD3C'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: render_hideBg3AndSetUnk2009740State8_804CD3C. Clears bit 0x800 (BG3 enable) in
+  the display control halfword at RenderInfo+0, stores 0x1F0B at RenderInfo+0xA, and stores 8 in the first
+  byte of the Unk2009740 block, leaving 0x800 in r2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_804CD3C sits at 0x0804CD3C in bn6f/asm/asm03_2.s, at the start of a routine. It is a routine entry.
+  detail: sub_804CD3C sits at 0x0804CD3C in bn6f/asm/asm03_2.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm03_2.s
   reproduce: grep -n -B3 -A6 -E '^sub_804CD3C::?' bn6f/asm/asm03_2.s
@@ -17,13 +20,49 @@ evidence:
   detail: 8 reference lines name it, from t4_loadScreenBackgroundTiles, hide_bg3_and_set_state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CD3C' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/maps/MrWeatherComp/data.s, bn6f/maps/PavilionComp/data.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrh r0,[r1]; ldr r2,=0x800; bic r0,r2; strh r0,[r1], with r1 loaded from oToolkit_RenderInfoPtr.
+    strh of 0x1f0b to [r1,#0xa], then mov r0,#8; strb r0,[r4] with r4 loaded from oToolkit_Unk2009740_Ptr.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads RenderInfoPtr, does bic with 0x800 on the halfword at offset 0, and writes
+    it back. It then stores the halfword 0x1F0B at offset 0xA.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CD3C' bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/maps/MrWeatherComp/data.s, bn6f/maps/PavilionComp/data.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It loads Unk2009740_Ptr and stores the byte 8 at offset 0. r2 still holds 0x800 at the return,
+    and the C returns that mask.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers are known, so the purpose of the value 8 is not shown beyond the store itself.
+  refs:
+  - cport/src/game/asm03_2.c
 open_questions:
-- What sub_804CD3C does; its entry would settle this label.
+- No caller is known. The context does not show what the Unk2009740 block or its value 8 is for, or whether
+  0x1F0B is the BG3 control value.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

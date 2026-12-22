@@ -2,11 +2,13 @@ name: sub_8002EBE
 address: '0x08002EBE'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: sprite_clearFlag02At16_8002EBE. Clears bit 0x02 of the byte at base+0x16, where
+  base = r5 + (byte at r5+2 & 0xF0).'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8002EBE sits at 0x08002EBE in bn6f/asm/sprite.s, at the start of a routine. It is a routine entry.
+  detail: sub_8002EBE sits at 0x08002EBE in bn6f/asm/sprite.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/sprite.s
   reproduce: grep -n -B3 -A6 -E '^sub_8002EBE::?' bn6f/asm/sprite.s
@@ -17,13 +19,23 @@ evidence:
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002EBE' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/sprite.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The base is formed from the byte at [r5,#2] with its low nibble cleared, added to r5. ldrb r0,[r3,#0x16];
+    mov r1,#2; bic r0,r1; strb r0,[r3,#0x16].
 open_questions:
-- What sub_8002EBE does; its entry would settle this label.
+- The context does not show what bit 0x02 controls, or who calls this.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

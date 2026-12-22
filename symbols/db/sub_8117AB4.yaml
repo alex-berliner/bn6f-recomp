@@ -2,25 +2,33 @@ name: sub_8117AB4
 address: '0x08117AB4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_uploadTwoDigitCounterTiles_8117AB4. Redraws four two-digit counter values into a
-  tile buffer and queues that buffer for upload to VRAM.'
+summary: 'Proposed name: gfx_drawFourEntryColoursAndCounts_8117AB4. For the index at [r4+2], reads byte
+  +3 of four 0x10-byte entries to add colours at byte_30016A8 and draw their two-digit values into a cleared
+  0x100-byte buffer at unk_2016400, then queues it to 0x6013C40.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: It looks up a battle object by the index at r4+2, then reads the byte at offset 3 of four descriptors
-    spaced 0x10 apart. It zeroes a 0x100-byte buffer and calls sub_8117B38 once per descriptor with that byte, then
-    queues the 0x100-byte buffer for transfer to VRAM address 0x6013C40.
+    spaced 0x10 apart. It zeroes a 0x100-byte buffer and calls sub_8117B38 once per descriptor with that
+    byte, then queues the 0x100-byte buffer for transfer to VRAM address 0x6013C40.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is dispatchStateHandler_81179AE, a per-frame state dispatcher, so this is a per-frame
-    refresh step that writes its result to video memory.
+  detail: The only caller is dispatchStateHandler_81179AE, a per-frame state dispatcher, so this is a
+    per-frame refresh step that writes its result to video memory.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117AB4|battle_uploadTwoDigitCounterTiles_8117AB4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: sub_8117B5C runs with r6 = byte_30016A8, then palette_appendColourByIndex_8117B4A is called
+    with byte +3 of each entry, stepping r7 by 0x10 from battleObject_getByIndex_813B780([r4+2]). ZeroFillByEightWords
+    clears 0x100 bytes of unk_2016400. Four calls to sub_8117B38 pass r0 = [r4+2] and r1 = byte +3 of
+    each entry, with r6 as the running destination. QueueEightWordAlignedGFXTransfer(unk_2016400, 0x6013C40,
+    0x100) ends the function.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- What the four counter values represent in game terms. The label and the VRAM destination are inferred from the
-  buffer size and the digit helper.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the index at [r4+2] and the four entries stand for in the game is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +36,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Redraws four two-digit counter values into
+  a tile buffer and queues that buffer for upload to VRAM.'

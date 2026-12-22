@@ -1,24 +1,38 @@
 name: sub_801EB00
 address: '0x0801EB00'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_clearRedrawBit16Flag_801EB00. Clears the 0x10000 redraw flag bit in the battle flag
-  word, so this screen update is not requested again.'
+status: probable
+summary: 'Proposed name: battle_clearFlagBit16_801EB00. Clears bit 16 (mask 0x10000) in the flag word
+  at eStruct2035280+0x44.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatch_801DACC runs the battle screen update handlers for each requested bit that is also enabled in
-    the battle flags. This function is one such handler for bit 0x10000.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EB00|battle_clearRedrawBit16Flag_801EB00' bn6f
-    | grep -v '// symdb:'
+  detail: dispatch_801DACC runs the battle screen update handlers for each requested bit that is also
+    enabled in the battle flags. This function is one such handler for bit 0x10000.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EB00|battle_clearRedrawBit16Flag_801EB00'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only loads the mask 1 << 0x10 and calls flags_clearBits_20352C4_801BEC2, so its whole effect
-    is clearing that bit.
+  detail: The function only loads the mask 1 << 0x10 and calls flags_clearBits_20352C4_801BEC2, so its
+    whole effect is clearing that bit.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r0, #1` and `lsl r0, r0, #0x10` build 0x10000, then it calls flags_clearBits_20352C4_801BEC2.
+    The callee clears the bits selected by r0 in the word at eStruct2035280+0x44. dispatch_801DACC refers
+    to this routine.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly builds r0 = 1 << 16 and calls flags_clearBits_20352C4_801BEC2, which clears the
+    masked bits at eStruct2035280+0x44.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EB00' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: dispatch_801DACC refers to this function and checks requested bits against the battle flags
+    word. The context does not show which request bit leads here, or that the clear stops a redraw request.
 open_questions:
-- The exact HUD or menu region that bit 0x10000 redraws is not visible in this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what bit 16 controls, or which dispatch_801DACC bit leads to this routine.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +40,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Clears the 0x10000 redraw flag bit in the
+  battle flag word, so this screen update is not requested again.'

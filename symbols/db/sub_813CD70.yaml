@@ -2,23 +2,29 @@ name: sub_813CD70
 address: '0x0813CD70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_clearNaviStatByte63AtLevel2_813CD70. Clears the stat byte at offset 0x63 of the current
-  PET navi''s stats, using the level 2 argument.'
+summary: 'Proposed name: pet_clearCurNaviStatsByte63WithR2Eq2_813CD70. Sets r2 to 2 and calls pet_clearCurNaviStatsByte63,
+  described as zeroing byte 0x63 of the currently selected PET navi''s NaviStats, then returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 2 into r2 and then calls pet_clearCurNaviStatsByte63, the same wrapper pattern as sub_813CD66
-    with a different argument.
+  detail: The function loads 2 into r2 and then calls pet_clearCurNaviStatsByte63, the same wrapper pattern
+    as sub_813CD66 with a different argument.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: pet_processPETNaviStatSlots_813CBCC uses min(count, 3) to pick a tier, so the value 2 probably corresponds
-    to the second count tier.
+  detail: pet_processPETNaviStatSlots_813CBCC uses min(count, 3) to pick a tier, so the value 2 probably
+    corresponds to the second count tier.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD70|pet_clearNaviStatByte63AtLevel2_813CD70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r2, #2` then `bl pet_clearCurNaviStatsByte63`, between `push {lr}` and `pop {pc}`. The
+    callee''s known meaning is that it zeroes the byte at offset 0x63 of the current navi''s NaviStats
+    record.'
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- The exact meaning of the r2 argument in pet_clearCurNaviStatsByte63 is not shown, so the level label is inferred.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The callee's body is not shown, so whether it reads r2 and what the value 2 changes is unknown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +32,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Clears the stat byte at offset 0x63 of the
+  current PET navi''s stats, using the level 2 argument.'

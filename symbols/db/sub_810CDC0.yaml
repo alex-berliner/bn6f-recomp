@@ -1,12 +1,15 @@
 name: sub_810CDC0
 address: '0x0810CDC0'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battle_objectPickBitByPanelRow_810CDC0. When CurPhase is 0, sets HasMoved to
+  1 and writes a bit to the AI state''s StepCounter: 0 if PanelY is 3, 1 if PanelY is 1, otherwise a random
+  bit. In every case it then calls battle_ResetObjectActionState_80165B8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810CDC0 sits at 0x0810CDC0 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810CDC0 sits at 0x0810CDC0 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810CDC0::?' bn6f/data/dat31.s
@@ -19,16 +22,34 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 17564; null deterministic): return:0: display_io@17565
-    x852, sound_io@17565 x142; return:1: display_io@17565 x852, sound_io@17565 x142; skip: display_io@17566 x828,
-    sound_io@17566 x138. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register anchors
-    differ and no picture is listed, and the summary records no meaning.'
+  detail: 'interventions on story6 (first executed at game frame 17564; null deterministic): return:0:
+    display_io@17565 x852, sound_io@17565 x142; return:1: display_io@17565 x852, sound_io@17565 x142;
+    skip: display_io@17566 x828, sound_io@17566 x138. Screenshots: no screenshots Verdict hypothesis:
+    Only display_io and sound_io register anchors differ and no picture is listed, and the summary records
+    no meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_810CDC0 --intervention return:0 --route story6 --frames 120
   result: 'return:0: display_io@17565 x852, sound_io@17565 x142'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'CurPhase nonzero branches to loc_810CDE4, skipping the writes. Phase 0 stores 1 to oAIAttackVars_HasMoved.
+    PanelY == 3 keeps r0 = 0, PanelY == 1 keeps r0 = 1, else GetPositiveSignedRNG and #1. loc_810CDE2
+    does strb r0 to oAIState_StepCounter. loc_810CDE4 is bl battle_ResetObjectActionState_80165B8, then
+    pop.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is 0 when PanelY equals 3 and 1 when it equals 1. Otherwise it is GetPositiveSignedRNG masked
+    with 1, and loc_810CDE2 stores it to oAIState_StepCounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CDC0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero CurPhase branches straight to loc_810CDE4, so the call to battle_ResetObjectActionState_80165B8
+    runs on every path.
 open_questions:
-- What sub_810CDC0 does; its entry would settle this label.
+- What the 0 or 1 in StepCounter is used for. It may be a vertical direction, but this code does not show
+  that.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -37,3 +58,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions

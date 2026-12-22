@@ -2,23 +2,27 @@ name: sub_800EC3C
 address: '0x0800EC3C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setFlag2Bit8000_800EC3C. Sets the 0x8000 bit in a battle object''s flags 2
-  word.'
+summary: 'Proposed name: battle_objectSetFlag2Bit8000_800EC3C. Sets bit 0x8000 in the flags 2 word of
+  the battle object passed in r0, by calling object_setFlag2 with that object in r5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the constant 0x8000 and passes it to object_setFlag2, so its whole job is setting that
-    one flag bit. The object pointer in r0 is saved in r5 but never used.
+  detail: The function loads the constant 0x8000 and passes it to object_setFlag2, so its whole job is
+    setting that one flag bit. The object pointer in r0 is saved in r5 but never used.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Three callers (sub_802AD84, sub_802AF42, sub_802D1C8) call it, but none of them have descriptions, so
-    the game-level purpose of the flag is unknown.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EC3C|battleObject_setFlag2Bit8000_800EC3C' bn6f
-    | grep -v '// symdb:'
+  detail: Three callers (sub_802AD84, sub_802AF42, sub_802D1C8) call it, but none of them have descriptions,
+    so the game-level purpose of the flag is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EC3C|battleObject_setFlag2Bit8000_800EC3C'
+    bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '''mov r5, r0'', then r0 is loaded from dword_800ECE8 (0x8000), then ''bl object_setFlag2''.
+    r5 is saved and restored. object_setFlag2 is described as setting the given bits in the flags 2 word
+    inside a battle object''s collision data.'
 open_questions:
-- What the 0x8000 flag means in game terms, and which state change the three callers are triggering.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what bit 0x8000 of flags 2 controls.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets the 0x8000 bit in a battle object''s
+  flags 2 word.'

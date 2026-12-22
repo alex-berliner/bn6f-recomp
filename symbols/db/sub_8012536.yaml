@@ -1,25 +1,43 @@
 name: sub_8012536
 address: '0x08012536'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_bPwrAtkRunStep8e_8012536. Runs one B plus power attack step by passing its step
-  id 0x8e to the shared step routine.'
+status: probable
+summary: 'Proposed name: battle_bPwrAtkCall80126EAWith8E_8012536. Calls loc_80126EA with r0 = 0x8E and
+  returns. The B+power attack dispatcher refers to it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler selects this function from a jump table by attack step id, so it is one
-    step of the B plus power attack sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012536|battle_bPwrAtkRunStep8e_8012536' bn6f | grep
-    -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler selects this function from a jump table by attack step id, so
+    it is one step of the B plus power attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012536|battle_bPwrAtkRunStep8e_8012536'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only loads the constant 0x8e into r0 and tail-calls loc_80126EA, the same pattern as its
-    sibling wrappers.
+  detail: The function only loads the constant 0x8e into r0 and tail-calls loc_80126EA, the same pattern
+    as its sibling wrappers.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The assembly is push {lr}; mov r0, #0x8e; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
+    is listed as the only referrer. It is described as choosing handlers from a jump table.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is push lr, mov r0 #0x8e, bl loc_80126EA, pop pc. The C matches it.'
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012536' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_dispatchBPwrAtkHandler (confirmed) refers to it. loc_80126EA has no description, so what
+    0x8E means is not shown. The C comment's 'step id' and 'shared step routine' reading is not supported.
+  refs:
+  - cport/src/game/asm00_2.c
 open_questions:
-- What loc_80126EA does with the step id, and what the 0x8e step actually does in the attack, is not shown in the
-  context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- loc_80126EA is not described, so what 0x8E selects or means is not shown. The readable C says the function
+  is marked unreachable in symbols/coverage-exclude.tsv.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +45,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one B plus power attack step by passing
+  its step id 0x8e to the shared step routine.'

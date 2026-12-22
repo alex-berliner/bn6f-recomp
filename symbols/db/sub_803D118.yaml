@@ -1,9 +1,9 @@
 name: sub_803D118
 address: '0x0803D118'
 kind: function
-status: hypothesis
-summary: 'Proposed name: keyItems_giveItemToAllianceSlot_803D118. Finds the battle object slot for an alliance and
-  passes a key item through the remove and give routine for that slot.'
+status: probable
+summary: 'Proposed name: keyItems_removeAndGiveByAllianceSlot_803D118. Wrapper that calls battleObject_findSlotByAlliance_803D148,
+  then passes its result as the first argument and the original r2 as the second argument to keyItems_RemoveFromInventoryAndGive_803CDF8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,15 +11,29 @@ evidence:
     with the item argument copied from r2.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C is a chatbox script handler that handles NaviCust program give and take sub-types, which
-    fits a key item transfer routed through an alliance slot.
+  detail: chatbox_8043A5C is a chatbox script handler that handles NaviCust program give and take sub-types,
+    which fits a key item transfer routed through an alliance slot.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803D118|keyItems_giveItemToAllianceSlot_803D118'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r2 is saved in r4 before the first call and moved to r1 before the second call. r0 carries the
+    first call's return value into the second call. The only listed caller is the chatbox script opcode
+    handler chatbox_8043A5C, which acts on the NaviCust side.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code saves r2 in r4, calls the slot search, moves r4 to r1 and calls the key item routine
+    with r0 still holding the search result.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803D118' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The context does not show what the key item routine takes its two arguments to mean. The caller
+    is described as handling NaviCust programs, so the purpose of this pairing is not established.
 open_questions:
-- The callee name says remove and give while the caller has give and take sub-types, so the exact direction of the
-  transfer is not settled by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what r2 means to the callee, what happens when no slot matches, or how this
+  relates to the NaviCust actions of the caller.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +41,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Finds the battle object slot for an alliance
+  and passes a key item through the remove and give routine for that slot.'

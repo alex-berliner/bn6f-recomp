@@ -2,24 +2,29 @@ name: sub_80C1094
 address: '0x080C1094'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnRelatedDefeatAndAttach_80C1094. Spawns the linked object when the related
-  object is defeated, then updates its sprite and attaches it to the parent position.'
+summary: Calls battleObject_spawnOnRelatedDefeat_80C1182 and, only if it returns nonzero, updates the
+  related object's sprite, attaches this object to the parent position and calls handleRenderBlindForSpecificObjectsMaybe_80169BE.
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Calls battleObject_spawnOnRelatedDefeat_80C1182 first. Only when it returns nonzero does it call battle_updateRelatedObjectSprite,
-    battleObject_attachToParentPosition_80C10FE and handleRenderBlindForSpecificObjectsMaybe_80169BE. The spawn
-    is the gate for the rest of the work.
+  detail: Calls battleObject_spawnOnRelatedDefeat_80C1182 first. Only when it returns nonzero does it
+    call battle_updateRelatedObjectSprite, battleObject_attachToParentPosition_80C10FE and handleRenderBlindForSpecificObjectsMaybe_80169BE.
+    The spawn is the gate for the rest of the work.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80C1078 calls this function with the battle object in r5, and the callee descriptions say the spawn
-    happens when the related object's HP reaches zero.
+  detail: sub_80C1078 calls this function with the battle object in r5, and the callee descriptions say
+    the spawn happens when the related object's HP reaches zero.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1094|battleObject_spawnRelatedDefeatAndAttach_80C1094'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl battleObject_spawnOnRelatedDefeat_80C1182; tst r0, r0; beq locret_80C10AA` returns early
+    when r0 is 0. On the nonzero path it calls battle_updateRelatedObjectSprite, battleObject_attachToParentPosition_80C10FE
+    and handleRenderBlindForSpecificObjectsMaybe_80169BE in that order, then returns.'
 open_questions:
-- Whether the handleRenderBlindForSpecificObjectsMaybe_80169BE step is specific to the spawned object.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show exactly when the first callee returns zero. The last callee has no recorded
+  meaning.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +32,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Spawns the linked object when the related
+  object is defeated, then updates its sprite and attaches it to the parent position.'

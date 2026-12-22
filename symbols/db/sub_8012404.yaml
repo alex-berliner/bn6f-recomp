@@ -1,23 +1,45 @@
 name: sub_8012404
 address: '0x08012404'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_bPwrAtkRunFixedStep_8012404. Runs the shared B+power attack step routine with the
-  fixed step id 7.'
+status: probable
+summary: 'Proposed name: battle_bPwrAtkCall80126EAWith7_8012404. Handler referenced by battle_dispatchBPwrAtkHandler
+  that sets r0 to 7, calls loc_80126EA and returns.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler dispatches to this function as one of its per-step B+power attack handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012404|battle_bPwrAtkRunFixedStep_8012404' bn6f
-    | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler dispatches to this function as one of its per-step B+power attack
+    handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012404|battle_bPwrAtkRunFixedStep_8012404'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the constant 7 into r0 and calls loc_80126EA, the same pattern as its sibling wrappers
-    that differ only in the step id.
+  detail: The function loads the constant 7 into r0 and calls loc_80126EA, the same pattern as its sibling
+    wrappers that differ only in the step id.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is push {lr}; mov r0, #7; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
+    refers to this function. It is described as a jump table dispatcher for B+power attack handlers.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is push lr, mov r0 7, bl loc_80126EA, pop pc. The dispatcher is listed as referring
+    to it.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012404' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: loc_80126EA has no description, so the context does not show that 7 is a step id or what the
+    call does. The older 'fixed step id' wording and the name in the C comment (RunFixedStep) claim more
+    than is shown.
+  refs:
+  - cport/src/game/asm00_2.c
 open_questions:
-- What loc_80126EA does with the step id, and what step 7 represents in game terms.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What loc_80126EA does and what 7 means to it are not shown. The C comment says coverage-exclude.tsv
+  marks this function unreachable.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +47,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the shared B+power attack step routine
+  with the fixed step id 7.'

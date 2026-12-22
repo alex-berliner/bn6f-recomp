@@ -1,25 +1,44 @@
 name: sub_80EE7D0
 address: '0x080EE7D0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchByHitElementStep_80EE7D0. Dispatches the current AI attack step by the
-  hit element byte, running the telegraphed attack start for element 0 and the shared handler sub_80ED998 for the
-  other entry.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchTelegraphedAttackStep_80EE7D0. Calls one of two AI attack step
+  handlers, using the byte at attack vars +0 as a byte offset into a table: 0 calls ai_beginTelegraphedAttack,
+  4 calls aiAttack_tickStepTimerAndExit_80ED998.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads a function pointer from a two-entry table indexed by the oAIAttackVars_HitElement byte and calls
-    it, so it is a plain dispatcher on the hit element.
+  detail: Loads a function pointer from a two-entry table indexed by the oAIAttackVars_HitElement byte
+    and calls it, so it is a plain dispatcher on the hit element.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed callee for index 0 is ai_beginTelegraphedAttack, which starts a telegraphed attack, and
-    nullsub_105 sits in the same AI attack jumptable region.
+  detail: Its only listed callee for index 0 is ai_beginTelegraphedAttack, which starts a telegraphed
+    attack, and nullsub_105 sits in the same AI attack jumptable region.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE7D0|aiAttack_dispatchByHitElementStep_80EE7D0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; bx r1, with r1 = off_80EE7E4. off_80EE7E4
+    holds ai_beginTelegraphedAttack+1 and aiAttack_tickStepTimerAndExit_80ED998+1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code loads the byte at r7 (the C shows offset 0), reads a word at off_80EE7E4 plus that
+    value, and calls it with bx.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE7D0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds ai_beginTelegraphedAttack then aiAttack_tickStepTimerAndExit_80ED998. The field
+    is labelled HitElement, but here it acts as a step offset.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact meaning of hit element 0 and 1 values is not confirmed, and the only caller listed is a no-op stub.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not clearly show what reaches this function. The only listed referrer is nullsub_105.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +50,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f ce3b7e74
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Dispatches the current AI attack step by
+  the hit element byte, running the telegraphed attack start for element 0 and the shared handler sub_80ED998
+  for the other entry.'

@@ -2,24 +2,32 @@ name: sub_80FF46A
 address: '0x080FF46A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chargeAndHighlightTargetPanel_80FF46A. Charges an attack by highlighting the target
-  panel every eighth tick, then arms the hit element when the step timer runs out.'
+summary: 'Proposed name: aiAttack_flashTargetPanelThenDiveStep_80FF46A. AI attack step: first loads a
+  timer from AttackBoost2 and clears a tick count. Each later call highlights the target panel while bit
+  2 of the count is clear (4 ticks on, 4 off), and when the timer runs out it selects the dive-to-panel
+  step (8).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: On the first call it sets AttackElement to 4, loads StepTimer from AttackBoost2 and clears ChargeCycles.
-    Later calls increment ChargeCycles, call object_highlightPanel on the target panel when the low bits roll over,
-    count StepTimer down, and write HitElement=8 at zero.
+    Later calls increment ChargeCycles, call object_highlightPanel on the target panel when the low bits
+    roll over, count StepTimer down, and write HitElement=8 at zero.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80FF248, which is part of the same AI attack state machine that also drives
-    sub_80FF4A0.
+  detail: Its only listed caller is sub_80FF248, which is part of the same AI attack state machine that
+    also drives sub_80FF4A0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF46A|aiAttack_chargeAndHighlightTargetPanel_80FF46A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-open_questions:
-- The caller context is thin, so the exact attack this belongs to (JudgeMan or another boss) is not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'If AttackElement is 0, it stores 4 there, copies AttackBoost2 to StepTimer, zeroes ChargeCycles
+    and returns. ChargeCycles is incremented, then lsr #3 with bcs skips object_highlightPanel(TargetPanelX,
+    TargetPanelY) when bit 2 is set. When StepTimer minus 1 is not above 0, strh 8 to HitElement also
+    clears AttackElement. Offset 8 in off_80FF25C is aiAttackStepDiveToPanel.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +35,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Charges an attack by highlighting the target
+  panel every eighth tick, then arms the hit element when the step timer runs out.'

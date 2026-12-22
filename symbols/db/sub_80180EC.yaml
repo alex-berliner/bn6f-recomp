@@ -1,15 +1,16 @@
 name: sub_80180EC
 address: '0x080180EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_stepGlideAndLandOnFuturePanel_80180EC. Moves the object a step along its offset
-  vector each frame, then when the timer ends it moves it onto its future panel, spawns a dimming collision region,
-  and clears its HP and action.'
+status: probable
+summary: 'Proposed name: battleObject_glideThenLandOnFuturePanel_80180EC. Each call adds +0x40 and +0x44
+  to the words at +0x34 and +0x38, subtracts +0x48 from +0x3C, and counts down a byte timer. At zero it
+  moves the object to its future panel, spawns a dimming collision region there, sets HP to 0 and action
+  to 2, and clears the phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each call adds offset words to the vector at +0x34, then on timer expiry copies FuturePanelX and FuturePanelY
-    into PanelX and PanelY. It then calls object_setCoordinatesFromPanels and object_spawnDimmingCollisionRegion,
+  detail: Each call adds offset words to the vector at +0x34, then on timer expiry copies FuturePanelX
+    and FuturePanelY into PanelX and PanelY. It then calls object_setCoordinatesFromPanels and object_spawnDimmingCollisionRegion,
     and resets HP and CurAction, which is the pattern of finishing a move onto a target panel.
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,9 +19,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80180EC|battleObject_stepGlideAndLandOnFuturePanel_80180EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldmia from r5+0x34 loads six words. The code does add r0,r0,r3, add r1,r1,r4 and sub r2,r2,r6,
+    then stmia writes the three results back to +0x34. WobbleOrEffectTimer is decremented and bne returns
+    while it is not zero. Otherwise FuturePanelX/Y are copied to PanelX/Y and object_setCoordinatesFromPanels
+    is called. object_spawnDimmingCollisionRegion gets the panel, the element, r3=0, r4=0x6050001, the
+    word at DamageAndStaminaDamageCounterDisabler and r7=3. Then HP=0, CurAction=2 and the CurPhaseAndPhaseInitialized
+    halfword=0. The only referrer is battle_runAnimHandler, through its handler table.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The ldmia loads six words from r5+0x34. The first three are updated by add, add and sub with
+    the last three, then stored back. The timer byte is decremented and the function returns while it
+    is not zero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80180EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: At zero, FuturePanelX and FuturePanelY are copied to PanelX and PanelY and the coordinates are
+    recomputed. The region is spawned with the object's element and damage word, then HP becomes 0, CurAction
+    becomes 2 and the phase halfword is cleared.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_runAnimHandler only refers to this function, which fits use as a state handler. It does
+    not show what the object is.
 open_questions:
-- Whether the vector at +0x34 is a velocity or a position offset is not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which object or attack uses this handler, or what action 2 does.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +52,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Moves the object a step along its offset
+  vector each frame, then when the timer ends it moves it onto its future panel, spawns a dimming collision
+  region, and clears its HP and action.'

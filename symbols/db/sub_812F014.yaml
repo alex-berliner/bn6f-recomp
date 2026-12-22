@@ -1,24 +1,49 @@
 name: sub_812F014
 address: '0x0812F014'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: commMenu_resetLinkOrStartWaitAndSetState1C_812F014. If the screen fade mode is
+  0xC, calls SetScreenFade(8, 0x10). Then resets the link hardware and clears its buffers if the first
+  byte at 0x200BC30 is 0, or else calls battle_initWaitTimer. Finally sets r5+2 to 0x1C, clears r5+0xC
+  and r5+3, and restores r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F014 sits at 0x0812F014 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812F014 sits at 0x0812F014 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F014::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F000 /  / thumb_func_start sub_812F014 / sub_812F014::
-    / push {r0,lr} / bl screenFade_80062C8'
+  result: 'definition and lines around it: thumb_func_end sub_812F000 /  / thumb_func_start sub_812F014
+    / sub_812F014:: / push {r0,lr} / bl screenFade_80062C8'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 3 reference lines name it, from loc_812DC3C, loc_812E152, byte_812F06C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F014' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl screenFade_80062C8; cmp r0, #0xc; bne loc_812F026. Only the equal case falls through to
+    SetScreenFade with r0=8 and r1=0x10. bl eStruct200BC30_getJumpOffset00; cmp r0, #0. Zero reaches bl
+    link_resetHardwareAndClearLinkBuffers_81440D8 and nonzero reaches bl battle_initWaitTimer. strb 0x1C
+    to [r5,#2], strb 0 to [r5,#0xc] and [r5,#3], then pop {r0,pc} after push {r0,lr}. Offset 0x1C in off_812F0C0
+    is t4_dispatchAndUpdateChoiceOam.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code compares the result of screenFade_80062C8 with 0xC and only then calls SetScreenFade
+    with r0 = 8 and r1 = 0x10.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F014' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero from eStruct200BC30_getJumpOffset00 leads to link_resetHardwareAndClearLinkBuffers_81440D8,
+    and nonzero leads to battle_initWaitTimer.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both paths store 0x1C to r5+2 and 0 to r5+0xC and r5+3. push {r0,lr} and pop {r0,pc} keep r0.
 open_questions:
-- What sub_812F014 does; its entry would settle this label.
+- What fade mode 0xC and the byte at 0x200BC30 stand for is not shown. The data tables after the code
+  are not part of this routine's behaviour.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +51,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions

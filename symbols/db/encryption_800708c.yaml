@@ -2,27 +2,35 @@ name: encryption_800708c
 address: '0x0800708C'
 kind: function
 status: hypothesis
-summary: Looks up a 16-bit key in a fixed table of four key and value pairs. It returns the matching value plus
-  a given offset, and it loops forever if the key is missing.
+summary: Searches four halfword pairs for a key equal to r0 (0x1000, 0x1010, 0x1020, 0x1040) and returns
+  r1 plus the paired value (0, 0x50, 0xDC or 0xE6); loops forever if no key matches.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function scans word_80070AC, which holds four halfword pairs (0x1000 with 0x0, 0x1010 with 0x50, 0x1020
-    with 0xDC, 0x1040 with 0xE6). It compares the input key in r0 against each key.
+  detail: The function scans word_80070AC, which holds four halfword pairs (0x1000 with 0x0, 0x1010 with
+    0x50, 0x1020 with 0xDC, 0x1040 with 0xE6). It compares the input key in r0 against each key.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On a match it returns the paired value plus r1 in r0. If no key matches after four tries, it jumps to
-    loc_80070A0, which is an infinite loop.
+  detail: On a match it returns the paired value plus r1 in r0. If no key matches after four tries, it
+    jumps to loc_80070A0, which is an infinite loop.
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Three callers use it: anticheat_modCardsSet_8007004, anticheat_modCardsUnset_800701c and anticheat_modCardsTest_8007068.
-    All three are anticheat mod card routines, so this helper maps a card slot key to a byte offset for them.'
+    All three are anticheat mod card routines, so this helper maps a card slot key to a byte offset for
+    them.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'encryption_800708c' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 points to word_80070AC. ldrh r3, [r7] and cmp r3, r0 run over at most 4 entries, stepping
+    r7 by 4. On a match, ldrh r3, [r7,#2] and add r0, r3, r1 form the result. r1 to r7 are restored by
+    the pop. With no match, loc_80070A0 branches to itself. It is called by anticheat_modCardsSet_8007004,
+    anticheat_modCardsUnset_800701c and anticheat_modCardsTest_8007068.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
 open_questions:
-- 'The name may be wrong: The name says encryption, but the function only does a small table lookup and an addition.
-  It does not transform any data.'
-- Why the function hangs on an unknown key, and whether the table values are card slot offsets as the callers suggest.
+- The context does not show what the four keys stand for. The C comment marks the function as unused,
+  although three anticheat_modCards functions are listed as callers.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +38,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Looks up a 16-bit key in a fixed table of
+  four key and value pairs. It returns the matching value plus a given offset, and it loops forever if
+  the key is missing.'

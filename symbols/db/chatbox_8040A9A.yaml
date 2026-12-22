@@ -1,27 +1,52 @@
 name: chatbox_8040A9A
 address: '0x08040A9A'
 kind: function
-status: hypothesis
-summary: Draws a second animated cursor pair at a fixed spot in the chatbox, using a different animation table,
-  likely a prompt or single-selection marker rather than a choice list.
+status: probable
+summary: For the number-input prompt, uploads the current cursor animation image (0 or 1) to VRAM 0x6017F80
+  and queues two 8x16 sprites 22 pixels apart at a position computed from chatbox fields, then advances
+  the frame counter, wrapping to 1 at the table's 0xFF end.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The code closely follows chatbox_80409E0: it uploads the same chatboxTileGraphics_86A4A40 block to VRAM
-    0x6017F80 using a frame table (word_8040B20), then queues two OAM entries.'
+  detail: 'The code closely follows chatbox_80409E0: it uploads the same chatboxTileGraphics_86A4A40 block
+    to VRAM 0x6017F80 using a frame table (word_8040B20), then queues two OAM entries.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Unlike chatbox_80409E0, it does not read ChoiceCursorPos. Both sprites sit at fixed offsets from the text
-    position and cursor Y, so the marker does not follow a choice index.
+  detail: Unlike chatbox_80409E0, it does not read ChoiceCursorPos. Both sprites sit at fixed offsets
+    from the text position and cursor Y, so the marker does not follow a choice index.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is chatbox_80438EC, whose purpose is not described in the context, so the exact
-    use stays uncertain.
+  detail: Its only listed caller is chatbox_80438EC, whose purpose is not described in the context, so
+    the exact use stays uncertain.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040A9A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: word_8040B20[SelectCursorFrame] shifted left by 7 is added to chatboxTileGraphics_86A4A40, and
+    0x80 bytes are queued to 0x6017F80. The table holds 0s, then 1s, then 0xFF. x = TileBufferOffset +
+    TextScriptCharIdx + 4 and y = byte +0x0F * 14 + CursorY - 2. The two sprites use tile values 0xE3FC
+    and 0xE3FE with bit 0x8000 set in attribute 0, and the second adds 0x16 to x. The frame index is incremented,
+    set to 1 if the next table byte is 0xFF, and stored back. The only listed caller is chatbox_80438EC,
+    the number-input prompt handler.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table byte indexed by SelectCursorFrame, shifted left by 7, selects a 0x80 byte image in
+    chatboxTileGraphics_86A4A40, which is queued to 0x6017F80. The table holds only 0 and 1 before the
+    0xFF.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040A9A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Two sprites with the vertical shape bit (0x8000) use tiles 0x3FC and 0x3FE, and the second adds
+    0x16 to x. x comes from TextScriptCharIdx + TileBufferOffset + 4, and y from byte 0x0F times 14 +
+    CursorY - 2.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The counter is incremented and reset to 1 when the next table byte is 0xFF. The only listed
+    caller is the number-input prompt handler chatbox_80438EC.
 open_questions:
-- Which prompt or state chatbox_80438EC is handling, and whether this is a next-page or confirm arrow, is not shown
-  in the context.
+- The existing field names may not describe what these bytes hold during number input. The context does
+  not show what the two sprites look like.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +54,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Draws a second animated cursor pair at a
+  fixed spot in the chatbox, using a different animation table, likely a prompt or single-selection marker
+  rather than a choice list.'

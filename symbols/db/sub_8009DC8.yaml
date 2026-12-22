@@ -2,25 +2,30 @@ name: sub_8009DC8
 address: '0x08009DC8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_linkWaitThenStartIntroEffect_8009DC8. Waits for the cross-net link partner to be
-  ready, then starts the battle intro effect and moves on to the next phase.'
+summary: 'Battle phase step: on first run calls battle_dispatchKindEffect_801E792 with kind 0 and State4EventCount
+  in r1 and sets the sub-phase flag to 4; on later runs, once comm_checkCrossNetBattleReady_801E754 returns
+  0, writes 8 to the StatePhaseAndInitFlag halfword.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_8009D78 is the battle state phase dispatcher, so this is one phase step of the battle state
-    machine.
+  detail: The caller sub_8009D78 is the battle state phase dispatcher, so this is one phase step of the
+    battle state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009DC8|battle_linkWaitThenStartIntroEffect_8009DC8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it calls battle_dispatchKindEffect_801E792 with kind 0 and sets the sub-phase flag to 4.
-    On later entries it polls comm_checkCrossNetBattleReady_801E754 and sets the phase to 8 only when the link is
-    ready.
+  detail: On first entry it calls battle_dispatchKindEffect_801E792 with kind 0 and sets the sub-phase
+    flag to 4. On later entries it polls comm_checkCrossNetBattleReady_801E754 and sets the phase to 8
+    only when the link is ready.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When SubPhaseInitFlag is 0: mov r0,#0; ldrb r1,State4EventCount; bl battle_dispatchKindEffect_801E792;
+    then stores 4 to SubPhaseInitFlag. Otherwise it calls comm_checkCrossNetBattleReady_801E754. A nonzero
+    result returns with no write, and 0 stores 8 with strh to StatePhaseAndInitFlag.'
 open_questions:
-- The exact meaning of effect kind 0 and of phase 8 is not shown in the context. The link-wait reading depends on
-  the callee description being accurate.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the kind 0 effect is, or what the 0, 1 and 2 results of the cross-net
+  check each mean.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +33,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Waits for the cross-net link partner to
+  be ready, then starts the battle intro effect and moves on to the next phase.'

@@ -1,25 +1,48 @@
 name: sub_803E16C
 address: '0x0803E16C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_dispatchPerStateAction_803E16C. Looks up the link state byte in a jump table and calls
-  the matching state handler.'
+status: probable
+summary: 'Proposed name: link_dispatchCopyByStateByte2_803E16C. Calls one of two identical 16-byte copy
+  handlers, chosen by the byte at r7+2 through a six-entry table: 0 and 5 go to sub_803E198, 1 to 4 go
+  to sub_803E1AC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the byte at offset 2 of r7, scales it by 4, and indexes a table of six function pointers. States
-    0 and 5 call sub_803E198, and states 1 to 4 call sub_803E1AC, then it returns.
+  detail: It reads the byte at offset 2 of r7, scales it by 4, and indexes a table of six function pointers.
+    States 0 and 5 call sub_803E198, and states 1 to 4 call sub_803E1AC, then it returns.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ho_803E114 is described as dispatching to one of five handler routines chosen by the current link state
-    byte, which matches this table-driven selection.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E16C|link_dispatchPerStateAction_803E16C' bn6f
-    | grep -v '// symdb:'
+  detail: ho_803E114 is described as dispatching to one of five handler routines chosen by the current
+    link state byte, which matches this table-driven selection.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E16C|link_dispatchPerStateAction_803E16C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r7,#2]; lsl r0, r0, #2; ldr r0, [r1,r0]; bx r0 calls through off_803E180. No bounds
+    check is made. The table holds sub_803E198 at entries 0 and 5 and sub_803E1AC at entries 1 to 4. Both
+    have the same instructions. ho_803E114 refers to this function and is described as running its handlers
+    with r7 = eLinkState and r5 = byte_200DD10.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the byte at r7+2, multiplies it by 4, loads a word from off_803E180 and calls
+    it with bx. The table holds sub_803E198 at entries 0 and 5 and sub_803E1AC at entries 1 to 4, with
+    no range check in this function.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E16C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both targets have the same instructions, copying 16 bytes from the pointer at r7+0x34 to r5.
+    ho_803E114 refers to this function and is described as setting r7 = eLinkState and r5 = byte_200DD10,
+    which supports the link prefix.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- The names and behaviour of sub_803E198 and sub_803E1AC are not in the context, so the specific action of each
-  state is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the byte at r7+2 stands for, and why the table has two copies of the same handler.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +50,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up the link state byte in a jump table
+  and calls the matching state handler.'

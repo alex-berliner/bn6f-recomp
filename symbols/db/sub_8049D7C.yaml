@@ -2,29 +2,42 @@ name: sub_8049D7C
 address: '0x08049D7C'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: getHalfword2001800_8049D7C. Returns the halfword at 0x2001800 (word_2001800)
+  in r0, and leaves that address in r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8049D7C sits at 0x08049D7C in bn6f/asm/asm03_2.s, at the start of a routine. It is a routine entry.
+  detail: sub_8049D7C sits at 0x08049D7C in bn6f/asm/asm03_2.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm03_2.s
   reproduce: grep -n -B3 -A6 -E '^sub_8049D7C::?' bn6f/asm/asm03_2.s
-  result: 'definition and lines around it: thumb_func_end storeNextRngSeed_8049D70 /  / thumb_func_start sub_8049D7C
-    / sub_8049D7C: / ldr r1, off_8049D94 // =word_2001800 / ldrh r0, [r1]'
+  result: 'definition and lines around it: thumb_func_end storeNextRngSeed_8049D70 /  / thumb_func_start
+    sub_8049D7C / sub_8049D7C: / ldr r1, off_8049D94 // =word_2001800 / ldrh r0, [r1]'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 7 reference lines name it, from sub_803C418, sub_804918A, sub_804946E, sub_804952C, rfu_initLinkSessionState,
     sub_81328C0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D7C' bn6f | grep -v '// symdb:'
   result: '9 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r1, =word_2001800; ldrh r0, [r1]; mov pc, lr. off_8049D94 is the same pool word that sub_8049D4A
+    uses as the word_2001800 base address.
 open_questions:
-- What sub_8049D7C does; its entry would settle this label.
+- The context does not show what the halfword means or who writes it. Several callers are described as
+  link session routines, but their use of the value is not shown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

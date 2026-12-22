@@ -1556,6 +1556,108 @@ def cmd_promote_functions(a) -> None:
     print(f"promote-functions {run_id}: looked at {len(chosen)}; {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
 
 
+# ── rewrite: hypothesis entries whose meaning a judge called partly right get a new one, from the code ──────
+
+RWSYSTEM = """You write the meaning of a %(thing)s of a disassembly of Mega Man Battle Network 6 Falzar (GBA).
+%(gets)s
+Its current entry was judged only partly right or wrong: use it as a hint, not as a source. Write one plain line that says
+what it is or does, in game terms where the context shows them and in plain technical terms where it does not. State only what
+the code in the context does: which values it tests, reads and writes, what it calls, what it returns. When a purpose
+is not shown, do not name one: "adds r1 to the word at +0x14 and returns the old value" is better than a guess. A name follows
+the same rule. Every claim in the line is checked against the code afterwards by somebody else.
+
+Reply with one JSON array and nothing else, one object per %(thing)s:
+{"label": "sub_8001092", "meaning": "one line", "name": "camelCase name in the project's style, subsystem_first when known (battle_, chatbox_, sprite_, pet_, ...)",
+ "evidence": [{"detail": "the instruction, C statement or neighbour that shows it, one or two sentences"}],
+ "open_question": "what the context does not show, or empty"}
+No em-dashes or en-dashes. Plain, short sentences. Escape double quotes inside strings."""
+RW_GETS = {"function": "You get its readable C when there is some (a faithful rewrite that passed tests), its assembly, and its callers and\ncallees with their known meanings.",
+           "data label": "You get its definition and size, the neighbouring labels, typed C declarations, and every place that uses it with the using\nfunction's known meaning and the assembly or C around the use."}
+
+
+def cmd_rewrite(a) -> None:
+    """New meanings for hypothesis entries, status unchanged: promote-functions / promote-data judge them in a call of their own."""
+    import funcindex
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    names = [n for n in a.names or Path(a.names_file).read_text().split()][:a.limit]
+    elf, stat = elf_symbols(), entry_statuses()
+    _, _, summ = db_index()
+    ccom = c_function_comments()
+    readable = funcindex.readable_functions()
+    ents = {n: yaml.safe_load((DB / f"{n}.yaml").read_text()) for n in names if stat.get(n) == "hypothesis"}
+    funcs = [n for n, e in ents.items() if e.get("kind") == "function"]
+    data = [n for n, e in ents.items() if e.get("kind") == "data"]
+    graph = asm_graph() if funcs else None
+    refs = index_references(set(data))
+    defs, decls = data_defs(set(data)) | {l: w for l, w in all_data_labels().items() if l in set(data)}, typed_decls(set(data))
+    asorted, _ = nm_sorted()
+    used = load_set(OUT / "queue.tsv", 1) | set(summ)
+    elf_funcs = {n for n in elf if n in stat or FUNC_PH.match(n)}
+    cache: dict = {}
+    counts, lock, written = collections.Counter(), threading.Lock(), []
+
+    def context(n: str) -> str:
+        if ents[n]["kind"] == "function":
+            return function_context(n, readable.get(n), graph, summ, ccom, elf)[0]
+        k = bisect_right(asorted, elf[n])
+        return pd_context(n, defs[n], refs, summ, stat, ccom, cache, ents[n], asorted[k] - elf[n] if k < len(asorted) else 0, decls, elf_funcs)[0]
+
+    def work(job: tuple[str, list[str]]) -> None:
+        thing, batch = job
+        ctx = {}
+        for n in batch:
+            try:
+                ctx[n] = context(n)
+            except Exception:  # noqa: BLE001
+                counts["no context"] += 1
+        if not ctx:
+            return
+        props: dict = {}
+        for _ in (1, 2):
+            try:
+                text, _u = ask(a.model, "Write the meanings of these. Context follows.\n\n" + "\n\n".join(ctx.values()), RWSYSTEM % {"thing": thing, "gets": RW_GETS[thing]})
+                props = {str(x.get("label")): x for x in parse_reply(text)}
+                break
+            except Exception:  # noqa: BLE001
+                pass
+        for n in ctx:
+            p = props.get(n) or {}
+            meaning, base = clean(p.get("meaning")), str(p.get("name") or "")
+            with lock:
+                if not meaning:
+                    counts["no usable reply"] += 1
+                    continue
+                e = ents[n]
+                m = PLACEHOLDER.match(n) or FUNC_PH.match(n)
+                new = ""
+                if m and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,45}", base):
+                    suffix = m[2].upper()
+                    new = base if base.upper().endswith(suffix) else f"{base}_{suffix}"
+                    if new in used and new != (re.match(r"Proposed name: (\w+)\.", clean(e.get("summary"))) or [0, ""])[1]:
+                        new = ""
+                old = re.sub(r"^Proposed name: \w+\. ?", "", clean(e.get("summary")))
+                e["summary"] = (f"Proposed name: {new}. " if new else "") + meaning
+                if old and not re.match(r"Unidentified|Code label|Named ", old):
+                    e["details"] = (str(e["details"]).rstrip() + "\n" if e.get("details") else "") + f"Earlier reading by a model, judged not quite right: {old}"
+                ev = [clean(x["detail"]) for x in p.get("evidence") or [] if isinstance(x, dict) and clean(x.get("detail"))]
+                where = readable.get(n) or (rel(defs[n][0]) if n in defs else "")
+                if ev:
+                    e.setdefault("evidence", []).append({"method": "assembly-reading", "date": TODAY, "detail": " ".join(ev)[:900], **({"refs": [rel(Path(where)) if where.startswith("/") else where]} if where else {})})
+                e["open_questions"] = [clean(p["open_question"])] if clean(p.get("open_question")) else []
+                e.setdefault("changes", []).append({"date": TODAY, "what": "meaning rewritten from the code; status unchanged", "where": f"recomp (the commit of tools/name_data.py rewrite {run_id}, {a.model})",
+                                                    "tool": "tools/name_data.py rewrite"})
+                (DB / f"{n}.yaml").write_text(yaml.safe_dump(e, sort_keys=False, width=100, allow_unicode=True))
+                written.append(n)
+                counts["rewritten"] += 1
+
+    jobs = [(t, l[i:i + a.per_call]) for t, l in (("function", funcs), ("data label", data)) for i in range(0, len(l), a.per_call)]
+    with futures.ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(work, jobs))
+    if a.out:
+        Path(a.out).write_text("\n".join(written) + "\n")
+    print(f"rewrite {run_id}: {len(names)} asked, {dict(counts)}")
+
+
 # ── promote-data: hypothesis data entries (placeholder or named) re-judged with the uses known now ───────
 
 PDSYSTEM = PSYSTEM.replace(
@@ -2597,6 +2699,14 @@ def main() -> None:
     pd.add_argument("--retry", action="store_true")
     pd.add_argument("--single-user", action="store_true",
                     help="also labels with one referencing function, when that function is probable or confirmed and has readable C")
+    rw = sub.add_parser("rewrite")
+    rw.add_argument("names", nargs="*")
+    rw.add_argument("--names-file")
+    rw.add_argument("--out", help="write the names of the rewritten entries here")
+    rw.add_argument("--limit", type=int, default=10**6)
+    rw.add_argument("--per-call", type=int, default=3)
+    rw.add_argument("-j", type=int, default=6)
+    rw.add_argument("--model", default="sonnet")
     fr = sub.add_parser("fill-rest")
     fr.add_argument("--limit", type=int, default=10**6)
     fr.add_argument("--dry", action="store_true")
@@ -2627,7 +2737,7 @@ def main() -> None:
     c = sub.add_parser("context")
     c.add_argument("label")
     a = ap.parse_args()
-    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "promote-functions": cmd_promote_functions, "promote-data": cmd_promote_data, "fill-rest": cmd_fill_rest, "document-data": cmd_document_data, "fields": cmd_fields, "field-judge": cmd_field_judge}[a.cmd](a)
+    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "promote-functions": cmd_promote_functions, "promote-data": cmd_promote_data, "rewrite": cmd_rewrite, "fill-rest": cmd_fill_rest, "document-data": cmd_document_data, "fields": cmd_fields, "field-judge": cmd_field_judge}[a.cmd](a)
 
 
 if __name__ == "__main__":

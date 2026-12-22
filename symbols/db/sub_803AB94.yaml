@@ -2,27 +2,34 @@ name: sub_803AB94
 address: '0x0803AB94'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_chipSelectStepBack_803AB94. Steps a chip-select counter down by one, and if it
-  was not already at zero, resets a list entry, clears the pending byte and plays the cursor move sound'
+summary: If the byte at r5+0x10 is nonzero, decrements it, calls chatbox_reclaimFreeListTail_803C0BE(0x10,
+  0x30), clears the byte at r5+0x13 and plays the cursor move sound; if it is zero, does nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function decrements the byte at [r5,#0x10] and returns early if the result is negative. Otherwise
-    it stores the new value, calls sub_803C0BE, clears [r5,#0x13] and plays SOUND_CUR_MOVE_80.
+  detail: The function decrements the byte at [r5,#0x10] and returns early if the result is negative.
+    Otherwise it stores the new value, calls sub_803C0BE, clears [r5,#0x13] and plays SOUND_CUR_MOVE_80.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callers include submenu_chipSelectFrameUpdate, which handles button presses in the chip-select menu,
-    and sub_8049808, which dispatches on the menu state. This suggests a cursor or step action in that menu.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AB94|submenu_chipSelectStepBack_803AB94' bn6f
-    | grep -v '// symdb:'
+  detail: The callers include submenu_chipSelectFrameUpdate, which handles button presses in the chip-select
+    menu, and sub_8049808, which dispatches on the menu state. This suggests a cursor or step action in
+    that menu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AB94|submenu_chipSelectStepBack_803AB94'
+    bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The move sound and the list reset via sub_803C0BE are consistent with a cursor step back in a list.
+  detail: The move sound and the list reset via sub_803C0BE are consistent with a cursor step back in
+    a list.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`ldrb r0, [r5,#0x10]; sub r0, #1; blt locret_803ABB2` exits without any write or call when
+    the byte is 0. The other path does `strb r0, [r5,#0x10]`, calls the list routine, does `strb 0, [r5,#0x13]`,
+    then `PlaySoundEffect(SOUND_CUR_MOVE_80)`. submenu_chipSelectFrameUpdate refers to this function.'
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- Whether the counter at [r5,#0x10] is a cursor index or a separate counter is not confirmed. sub_803C0BE is only
-  proposed as a list reclaim helper.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the count at +0x10 or the byte at +0x13 stands for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +37,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Steps a chip-select counter down by one,
+  and if it was not already at zero, resets a list entry, clears the pending byte and plays the cursor
+  move sound'

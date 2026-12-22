@@ -1,25 +1,48 @@
 name: sub_80F945C
 address: '0x080F945C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_tenguDashToFuturePanel_80F945C. Moves the TenguMan to its future panel in one step,
-  updating its panel position, coordinates and collision, then sets a short move timer before advancing the attack.'
+status: probable
+summary: 'Proposed name: ai_tenguMoveToFuturePanelStep_80F945C. TenguMan attack step: on first run sets
+  the phase byte to 4 and animation 3, moves the object to its future panel (releases the reservation,
+  updates coordinates and collision, clears flag 0x40, sets CURRENTLY_MOVING) and sets timer 3; later
+  runs count the timer down and then set step 8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_tenguDispatchAttack tail-calls this routine when the HitElement byte selects this attack step, so it
-    is one of the TenguMan attack handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F945C|ai_tenguDashToFuturePanel_80F945C' bn6f |
-    grep -v '// symdb:'
+  detail: ai_tenguDispatchAttack tail-calls this routine when the HitElement byte selects this attack
+    step, so it is one of the TenguMan attack handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F945C|ai_tenguDashToFuturePanel_80F945C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine copies FuturePanelX and FuturePanelY into PanelX and PanelY, releases the old panel reservation,
-    recomputes pixel coordinates and collision panels, and sets the currently-moving flag. That is a movement to
-    a target panel.
+  detail: The routine copies FuturePanelX and FuturePanelY into PanelX and PanelY, releases the old panel
+    reservation, recomputes pixel coordinates and collision panels, and sets the currently-moving flag.
+    That is a movement to a target panel.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The first run stores 4 to AttackElement, copies FuturePanelX/Y to PanelX/Y, then calls object_removePanelReserve,
+    object_setCoordinatesFromPanels and object_updateCollisionPanels. It calls object_clearFlag with 0x40,
+    object_setFlag1 with the CURRENTLY_MOVING_1 bit, and stores 3 to StepTimer. loc_80F9494 decrements
+    StepTimer and does `strh #8` to HitElement when the result is not positive. The referrer is ai_tenguDispatchAttack.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first run copies FuturePanelX and Y into PanelX and Y, then calls the reservation release,
+    coordinate, collision and flag functions in that order and stores StepTimer 3.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F945C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Later runs decrement StepTimer and write 8 to HitElement once it is no longer positive. The
+    TenguMan link comes from the referrer ai_tenguDispatchAttack, which has probable status.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact dash distance and whether the move is visible as a jump or slide is not shown in this code.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Which TenguMan attack this step belongs to is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +50,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Moves the TenguMan to its future panel in
+  one step, updating its panel position, coordinates and collision, then sets a short move timer before
+  advancing the attack.'

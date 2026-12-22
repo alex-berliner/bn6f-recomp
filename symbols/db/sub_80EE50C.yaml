@@ -1,24 +1,54 @@
 name: sub_80EE50C
 address: '0x080EE50C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_commitFuturePanelMove_80EE50C. When the current frame has the flag set, moves
-  the actor from its future panel to its current panel, releases the old panel reservation, and refreshes its position.'
+status: probable
+summary: 'Proposed name: aiAttack_moveToFuturePanelOnFrameFlag_80EE50C. AI attack step: when the current
+  sprite frame has flag 0x80, copies FuturePanelX/Y into PanelX/Y, removes the panel reservation, updates
+  collision panels and coordinates, and moves to step 0x10. Otherwise it does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the frame parameters and tests bit 0x80. If the bit is set, it copies FuturePanelX and FuturePanelY
-    into PanelX and PanelY, then calls object_removePanelReserve, object_updateCollisionPanels and object_setCoordinatesFromPanels.
+  detail: It reads the frame parameters and tests bit 0x80. If the bit is set, it copies FuturePanelX
+    and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve, object_updateCollisionPanels
+    and object_setCoordinatesFromPanels.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80EE34A, the same routine as sub_80EE406. Its callees cover the panel reservation
-    and coordinate update steps, which matches the move-to-future-panel pattern of aiAttack_stepTickAndMoveToFuturePanel_80F7B70.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE50C|aiAttack_commitFuturePanelMove_80EE50C' bn6f
-    | grep -v '// symdb:'
+  detail: It is called from sub_80EE34A, the same routine as sub_80EE406. Its callees cover the panel
+    reservation and coordinate update steps, which matches the move-to-future-panel pattern of aiAttack_stepTickAndMoveToFuturePanel_80F7B70.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE50C|aiAttack_commitFuturePanelMove_80EE50C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: tst r0,#0x80 after bl sprite_getFrameParameters, with beq to locret_80EE55C. ldrb FuturePanelX/Y
+    and strb PanelX/Y, then object_removePanelReserve, object_updateCollisionPanels and object_setCoordinatesFromPanels,
+    then strh 0x10 to HitElement. The cport comment says coverage-exclude.tsv marks this as Gregar code
+    that Falzar players do not run.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It tests bit 0x80 of the sprite_getFrameParameters result and branches to a return if the bit
+    is clear.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE50C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 and r1 still hold the future panel coordinates when object_removePanelReserve is called.
+    This points to releasing the destination reservation, not the old panel as the earlier reading and
+    the C comment say.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It ends by storing 0x10 in HitElement. The readable C notes that this is Gregar code that a
+    Falzar player does not run.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of frame flag 0x80 is not given in the context, so the trigger for the move is unclear.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What frame flag 0x80 stands for in the animation data is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +56,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: When the current frame has the flag set,
+  moves the actor from its future panel to its current panel, releases the old panel reservation, and
+  refreshes its position.'

@@ -1,29 +1,54 @@
 name: chatbox_8040CD0
 address: '0x08040CD0'
 kind: function
-status: hypothesis
-summary: Draws a list of up to three rows, each with its own uploaded graphics and a sprite placed by row index
-  and x position, likely the icons or entries of a chatbox list.
+status: probable
+summary: For each index i from the halfword at chatbox+0x1D6 minus 1 down to 0, picks an off_8045DD4 entry
+  by the byte at +0x1EC+i, queues its two GFX transfers and queues one OAM entry at Y = byte(+0x1E8+i)*14
+  + CursorY - 4, X = word(+0x1D8+4i) + byte(+0x94).
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A halfword at chatbox offset 0x1D6 sets the loop count, so the loop runs once per item. For each item
-    it reads an index byte from offset 0x1EC plus the loop index, and uses that index to pick a 4-byte descriptor
-    from the pointer table off_8045DD4.
+  detail: A halfword at chatbox offset 0x1D6 sets the loop count, so the loop runs once per item. For
+    each item it reads an index byte from offset 0x1EC plus the loop index, and uses that index to pick
+    a 4-byte descriptor from the pointer table off_8045DD4.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each descriptor supplies two pairs of graphics transfers (source, destination, size), which are queued
-    before the sprite is drawn. The sprite's y comes from a row byte at offset 0x1E8 multiplied by 14 and offset
-    by CursorY, and its x comes from a word at 0x1D8 plus 4 times the loop index, plus the byte at offset 0x94.
+  detail: Each descriptor supplies two pairs of graphics transfers (source, destination, size), which
+    are queued before the sprite is drawn. The sprite's y comes from a row byte at offset 0x1E8 multiplied
+    by 14 and offset by CursorY, and its x comes from a word at 0x1D8 plus 4 times the loop index, plus
+    the byte at offset 0x94.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_onUpdate is the only listed caller, so this is most likely a per-frame update step that redraws
-    the list each frame.
+  detail: chatbox_onUpdate is the only listed caller, so this is most likely a per-frame update step that
+    redraws the list each frame.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040CD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrh r6,[r5,0x1D6], sub r6,#1, then the loop at loc_8040CDA runs until r6 is 0 after processing
+    it. There is no zero check before the first pass. ldrb r4,[r5,0x1EC+r6] is scaled by 4 to index off_8045DD4.
+    Entry words +0x8..+0x10 and +0x14..+0x1C are the arguments of two QueueEightWordAlignedGFXTransfer
+    calls. The byte at +0x1E8+i is multiplied by 0xE, CursorY is added and 4 is subtracted. The word at
+    +0x1D8+4i plus the byte at +0x94 is shifted left 16. Both are ORed with entry word +0. sprite_queueOamEntryThunk_802FE28
+    is called with that word in r0, entry word +4 in r1, r2 = 0 and r3 = 4.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The words at byte_8040D48 are 0x1D6, 0x1D8, 0x1E8 and 0x1EC. They give the chatbox offsets for
+    the count, X words, row bytes and entry index bytes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040CD0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each pass calls QueueEightWordAlignedGFXTransfer twice with entry words +8 to +0x1C. It then
+    calls sprite_queueOamEntryThunk_802FE28 with entry word 0 ORed with Y and X shifted left 16, and entry
+    word 4.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop ends after index 0. The function has no check for a zero count, and chatbox_onUpdate
+    is its listed caller.
 open_questions:
-- What the graphics in the descriptor table off_8045DD4 represent (item icons, choice icons, or something else)
-  is not shown here. The exact meaning of offsets 0x1D6, 0x1D8, and 0x1E8 needs the chatbox struct definition.
+- What the off_8045DD4 entries depict, what the list is used for, and the largest count it can hold are
+  not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +56,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Draws a list of up to three rows, each with
+  its own uploaded graphics and a sprite placed by row index and x position, likely the icons or entries
+  of a chatbox list.'

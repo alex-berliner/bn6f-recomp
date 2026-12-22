@@ -1,25 +1,50 @@
 name: sub_8144EF8
 address: '0x08144EF8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_startTransferToPlayerList_8144EF8. Starts a wireless transfer request for a list of
-  player ids, after checking the link role and setting the connection state.'
+status: probable
+summary: 'Proposed name: rfu_setStateWithHalfwordList_8144EF8. If the RFU state byte at eStruct200FE00+4
+  is 0 (or 8 with r0 equal to 1), rfu_getMasterSlave is nonzero and the halfword list in r3 has 0xFFFF
+  within its first 16 entries, stores the settings and list pointer, sets the state to 9 (r0 is 0) or
+  5 (otherwise) and returns 0. Otherwise it records error 1, 2 or 4 at +0x14, fires the connection callback
+  with (0xF3, 1) and returns that error.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Both callers are the RFU connection state machine steps, so this function is one of the state transitions
-    of that machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144EF8|rfu_startTransferToPlayerList_8144EF8' bn6f
-    | grep -v '// symdb:'
+  detail: Both callers are the RFU connection state machine steps, so this function is one of the state
+    transitions of that machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144EF8|rfu_startTransferToPlayerList_8144EF8'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls rfu_getMasterSlave and returns early on errors through rfu_fireConnCallbackAndClearState. Otherwise
-    it copies a 0xFFFF-terminated list of up to 16 halfword ids into the work area and stores a mode byte, a value,
-    a flag and a pointer.
+  detail: It calls rfu_getMasterSlave and returns early on errors through rfu_fireConnCallbackAndClearState.
+    Otherwise it copies a 0xFFFF-terminated list of up to 16 halfword ids into the work area and stores
+    a mode byte, a value, a flag and a pointer.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It continues only if byte +4 is 0, or is 8 with r0 equal to 1. Otherwise it writes 1 to +0x14
+    and returns 1. If rfu_getMasterSlave returns 0, it writes 2 and returns 2. It scans up to 16 halfwords
+    at r3 for 0xFFFF. If none is found, it writes 4 to +0x14 and returns 4. Each of the three error paths
+    calls rfu_fireConnCallbackAndClearState(0xF3, 1). An r0 above 1 sets byte +7 to 1, turns r0 into 1
+    and turns r1 into 0. Otherwise byte +7 is 0. It then stores r0 at +6, r1 at +0x1A, r2 at +0x26 and
+    the r3 pointer at +0x20. When r0 is 0 and byte +0xB is nonzero, it also writes 2 to +0xB.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A state byte other than 0, or 8 without r0 equal to 1, gives error 1. A zero result from rfu_getMasterSlave
+    gives error 2. A scan that reaches 16 entries without 0xFFFF gives error 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144EF8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: If r0 is above 1, it sets the byte at +7 to 1, replaces r0 with 1 and r1 with 0. Otherwise +7
+    is set to 0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It stores r0 at +6, r1 at +0x1A, r2 at +0x26 and the list pointer at +0x20. When the new state
+    is 9 and the byte at +0xB is nonzero, that byte becomes 2.
 open_questions:
-- The meaning of the id list and the exact transfer type are not clear from the context alone.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the list entries, the arguments or the state values 5, 8 and 9 stand
+  for.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +52,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Starts a wireless transfer request for a
+  list of player ids, after checking the link role and setting the connection state.'

@@ -1,24 +1,38 @@
 name: sub_80282C2
 address: '0x080282C2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_queueGfxChunkFromRomTable_80282C2. Queues one fixed 0x100-byte graphics block, taken
-  from a ROM table at offset 0x200, into the battle graphics transfer queue.'
+status: probable
+summary: 'Proposed name: battle_queueGfx86E79CCOffset200_80282C2. Queues a 0x100-byte graphics transfer
+  from byte_86E79CC + 0x200 through QueueEightWordAlignedGFXTransfer, with the destination taken from
+  the incoming r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the ROM address byte_86E79CC, adds 0x100 twice to get an offset of 0x200, and passes that source
-    with size 0x100 to QueueEightWordAlignedGFXTransfer.
+  detail: It loads the ROM address byte_86E79CC, adds 0x100 twice to get an offset of 0x200, and passes
+    that source with size 0x100 to QueueEightWordAlignedGFXTransfer.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_queueIndexedGfxChunk queues graphics chunks into the battle gfx queue, and this helper uses the
-    same queue call with a fixed source address.
+  detail: battle_queueIndexedGfxChunk queues graphics chunks into the battle gfx queue, and this helper
+    uses the same queue call with a fixed source address.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80282C2|battle_queueGfxChunkFromRomTable_80282C2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 = byte_86E79CC and r2 = 0x100. add r0,r0,r2 runs twice, so the source is +0x200 and r2 stays
+    0x100 as the size. r1 is not written before bl QueueEightWordAlignedGFXTransfer, so the destination
+    passes through. battle_queueIndexedGfxChunk refers to this function.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is byte_86E79CC with 0x100 added twice, r2 is 0x100, and r1 is not touched before the call.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80282C2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_queueIndexedGfxChunk refers to this function, which supports the battle graphics context.
+    The context does not show a direct call or what the graphics are.
 open_questions:
-- The contents of the table at byte_86E79CC and why this particular block is needed are not shown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the graphics at byte_86E79CC + 0x200 show.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +40,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Queues one fixed 0x100-byte graphics block,
+  taken from a ROM table at offset 0x200, into the battle graphics transfer queue.'

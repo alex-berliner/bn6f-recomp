@@ -2,20 +2,22 @@ name: sub_8015940
 address: '0x08015940'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_resetPlayerSlotsAndStoreObject_8015940. Resets the record at byte_203CED0 (marker
-  byte and dword at +4 set to 0xFF) and stores the value returned by sub_80103EC at +8.'
-interface: void initRecord_203CED0(void) /* r4, r5, r6, r10 pass through untouched; caller sees the c/v flags left
-  by sub_80103EC */
-details: 'Loads the base pointer byte_203CED0 into r5, then writes 0xFF to the first byte (offset 0) and to offset
-  4 (the low byte of dword_203CED4). It then calls sub_80103EC with no visible arguments and stores the returned
-  word at offset 8 (byte_203CED8). Setting both fields to 0xFF looks like marking entries as "unused/none" before
-  filling in the current value, so this is likely an initialization/reset of a small per-run state record — but
-  without knowing what sub_80103EC returns or who owns byte_203CED0, the game meaning is unresolved. The pointer
-  is kept in r5 across the call, so sub_80103EC must preserve it (or at least the callers of this function have
-  been observed not caring). r4, r6 and r10 are neither read nor written; the c and v flags reaching the caller
-  are whatever the callee left.
+summary: 'Proposed name: battle_resetRecord203CED0AndStorePlayerObject_8015940. Writes the byte 0xFF at
+  byte_203CED0 and at its offset 4, then calls battle_preUpdateAndGetPlayerObject_80103EC and stores the
+  returned word at offset 8 (byte_203CED8).'
+interface: void initRecord_203CED0(void) /* r4, r5, r6, r10 pass through untouched; caller sees the c/v
+  flags left by sub_80103EC */
+details: 'Loads the base pointer byte_203CED0 into r5, then writes 0xFF to the first byte (offset 0) and
+  to offset 4 (the low byte of dword_203CED4). It then calls sub_80103EC with no visible arguments and
+  stores the returned word at offset 8 (byte_203CED8). Setting both fields to 0xFF looks like marking
+  entries as "unused/none" before filling in the current value, so this is likely an initialization/reset
+  of a small per-run state record — but without knowing what sub_80103EC returns or who owns byte_203CED0,
+  the game meaning is unresolved. The pointer is kept in r5 across the call, so sub_80103EC must preserve
+  it (or at least the callers of this function have been observed not caring). r4, r6 and r10 are neither
+  read nor written; the c and v flags reaching the caller are whatever the callee left.
 
-  '
+  Earlier reading by a model, judged not quite right: Resets the record at byte_203CED0 (marker byte and
+  dword at +4 set to 0xFF) and stores the value returned by sub_80103EC at +8.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -23,15 +25,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_8015940
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
+    sub_8015940
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8015940
 
     ./wf verify --function sub_8015940 --snapshots build-snapshots'
-  result: 'captured calls: 13 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261008-231241-verify-11)'
+  result: 'captured calls: 13 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261008-231241-verify-11)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -52,8 +55,8 @@ evidence:
   reproduce: grep -l '^08015940 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller, battle_initCustomScreen_8026840, is a one-time-per-run init of the chip-select screen
-    that resets battle state words. This fits a reset of the player slot state at setup.
+  detail: Its only caller, battle_initCustomScreen_8026840, is a one-time-per-run init of the chip-select
+    screen that resets battle state words. This fits a reset of the player slot state at setup.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015940|battle_resetPlayerSlotsAndStoreObject_8015940'
@@ -67,15 +70,22 @@ evidence:
   - cport/src/game/asm00_2_8012BA2.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus (first executed at game frame 11143; null deterministic): return:0:
-    display_io@11145 x1176, sound_io@11145 x196; return:1: display_io@11145 x1176, sound_io@11145 x196; skip: display_io@11145
-    x924, sound_io@11145 x154. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers
-    differ for the skip patch, and the return patches change nothing on screen, so the packet says nothing about
-    resetting a record at byte_203CED0.'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11143; null deterministic):
+    return:0: display_io@11145 x1176, sound_io@11145 x196; return:1: display_io@11145 x1176, sound_io@11145
+    x196; skip: display_io@11145 x924, sound_io@11145 x154. Screenshots: no screenshots Verdict hypothesis:
+    Only display_io and sound_io registers differ for the skip patch, and the return patches change nothing
+    on screen, so the packet says nothing about resetting a record at byte_203CED0.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-134748 (spare)
-  reproduce: ./wf intervene --function sub_8015940 --intervention return:0 --route scn_battles1_virus --frames 120
+  reproduce: ./wf intervene --function sub_8015940 --intervention return:0 --route scn_battles1_virus
+    --frames 120
   result: 'return:0: display_io@11145 x1176, sound_io@11145 x196'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r1, #0xff; strb r1, [r5]; strb r1, [r5,#0x4]. Both are byte stores. bl battle_preUpdateAndGetPlayerObject_80103EC;
+    str r0, [r5,#0x8]. This is a word store of the returned value. The one caller listed is battle_initCustomScreen_8026840.'
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -86,14 +96,18 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_8012BA2.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_8012BA2.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm00_2_8012BA2.c
 coverage:
 - battle
@@ -107,9 +121,7 @@ coverage:
 related:
 - battle_preUpdateAndGetPlayerObject_80103EC
 open_questions:
-- what sub_80103EC computes and returns (its result is the only field filled in at +8)
-- which game system owns byte_203CED0 (nothing here identifies the record)
-- whether offset 4 is truly a byte flag or the low byte of a dword written byte-wise
+- The context does not show what the two 0xFF bytes mean or who reads the record.
 sources:
 - tools/wf run convert-20261008-231241
 - tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
@@ -126,8 +138,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:3daa704ace9829c1

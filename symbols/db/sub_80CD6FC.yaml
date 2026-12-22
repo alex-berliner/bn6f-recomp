@@ -1,30 +1,62 @@
 name: sub_80CD6FC
 address: '0x080CD6FC'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battleObject_nop_80CD6FC. Does nothing: it pushes lr and pops it into pc, so
+  it returns at once.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80CD6FC sits at 0x080CD6FC in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80CD6FC sits at 0x080CD6FC in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80CD6FC::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end battle_updateFallingToPanel /  / thumb_local_start / sub_80CD6FC:
-    / push {lr} / pop {pc}'
+  result: 'definition and lines around it: thumb_func_end battle_updateFallingToPanel /  / thumb_local_start
+    / sub_80CD6FC: / push {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from battle_objectFrameUpdate, battleObject_spawnBackColumnObjects_80CD4AC,
     sub_80CD6FC_nop.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD6FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr} then pop {pc}. The C version calls an empty function and returns
+    to the caller. battle_objectFrameUpdate refers to it.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The whole body is push {lr} then pop {pc}. The C version has an empty helper and then returns
+    to the caller.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD6FC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_objectFrameUpdate only refers to it. The context does not show what role this empty routine
+    plays there.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80CD6FC does; its entry would settle this label.
+- The context does not show which table slot or condition leads battle_objectFrameUpdate to this routine.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

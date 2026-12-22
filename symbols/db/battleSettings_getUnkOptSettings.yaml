@@ -2,21 +2,27 @@ name: battleSettings_getUnkOptSettings
 address: '0x0802D2A0'
 kind: function
 status: hypothesis
-summary: Returns the unknown optional settings word stored in the shared battle settings block at offset 0x8.
+summary: Returns the word at +0x8 of BattleSettings_200AF60 (the UnknownOptionalSettings field) in r0,
+  using r1 to hold the struct address.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads the address of BattleSettings_200AF60 from a literal pool, reads the word at offset 0x8 into r0,
-    and returns. It is a plain getter with no logic of its own.
+  detail: Loads the address of BattleSettings_200AF60 from a literal pool, reads the word at offset 0x8
+    into r0, and returns. It is a plain getter with no logic of its own.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is battleSettings_802D2B2, whose purpose is not documented, so the game-level role
-    of the field cannot be confirmed from the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battleSettings_getUnkOptSettings' bn6f | grep -v '//
-    symdb:'
+  detail: Its only listed caller is battleSettings_802D2B2, whose purpose is not documented, so the game-level
+    role of the field cannot be confirmed from the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battleSettings_getUnkOptSettings' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r1, =BattleSettings_200AF60; ldr r0, [r1,#0x8]; mov pc, lr. Nothing is written to memory.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 open_questions:
-- What the optional settings value controls in battle, and what battleSettings_802D2B2 does with it.
+- The context does not show what the word at +0x8 holds or how the caller uses it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -24,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Returns the unknown optional settings word
+  stored in the shared battle settings block at offset 0x8.'

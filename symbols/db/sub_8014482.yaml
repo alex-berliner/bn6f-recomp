@@ -1,25 +1,46 @@
 name: sub_8014482
 address: '0x08014482'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_clearPlayerStateField_8014482. Finds the player actor on the given side and clears
-  a halfword in its sub-struct.'
+status: probable
+summary: 'Proposed name: battle_clearPlayerHalfword36_8014482. Passes r0 (the side) to battle_findPlayer,
+  then writes 0 to the halfword at +0x36 of the block pointed to by +0x58 of the returned object, with
+  no NULL check.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine calls battle_findPlayer with an alliance argument, loads the pointer at offset 0x58 of the
-    returned object, and stores zero as a halfword at offset 0x36 of that sub-struct. It is the same write as sub_8014478,
-    but applied to the player object.
+  detail: The routine calls battle_findPlayer with an alliance argument, loads the pointer at offset 0x58
+    of the returned object, and stores zero as a halfword at offset 0x36 of that sub-struct. It is the
+    same write as sub_8014478, but applied to the player object.
 - method: caller-analysis
   date: '2026-12-15'
   detail: No callers are listed in the context, so the purpose rests on the body alone. Its sibling sub_8014478
     performs the same clear on the current object instead of the player.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014482|battle_clearPlayerStateField_8014482' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014482|battle_clearPlayerStateField_8014482'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl battle_findPlayer takes the incoming r0 unchanged. Then ldr r3, [r0,#0x58], mov r0, #0 and
+    strh r0, [r3,#0x36]. No compare or branch comes between the call and the load, although battle_findPlayer
+    can return NULL.'
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly calls battle_findPlayer with r0 untouched, loads r3 from [r0,#0x58], and stores
+    a zero halfword at [r3,#0x36]. There is no compare or branch on the returned pointer.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014482' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_findPlayer (status probable) returns the player actor on the given side, or NULL if none
+    matches. No callers were found, and nothing shows what the field at +0x36 is for.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- What the halfword at offset 0x36 of the player's sub-struct represents, and which code path calls this clear.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the halfword at +0x36 of that block holds is not shown. No caller was found.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +48,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Finds the player actor on the given side
+  and clears a halfword in its sub-struct.'

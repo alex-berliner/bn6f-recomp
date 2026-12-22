@@ -2,23 +2,38 @@ name: sub_810C544
 address: '0x0810C544'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: battle_startAttackSlideToChosenPanel_810C544. First attack step: if the object
+  can move and PanelChooseCallback returns a panel, plays sound 0xC8, sets an X velocity toward it, reserves
+  it (or the current panel if the column is the opposing side''s back column or the panel fails mask 0xF880080
+  as clear) and selects step 4 or 8; otherwise exits the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C544 sits at 0x0810C544 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810C544 sits at 0x0810C544 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C544::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C524 /  / thumb_local_start / sub_810C544:: / push
-    {r4,r6,r7,lr} / bl object_canMove'
+  result: 'definition and lines around it: thumb_func_end sub_810C524 /  / thumb_local_start / sub_810C544::
+    / push {r4,r6,r7,lr} / bl object_canMove'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C538, locret_810C602.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C544' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: A zero from object_canMove or from PanelChooseCallback goes to loc_810C5FA, which clears HasMoved
+    and calls object_exitAttackState. The sound and object_updateCollisionData(r1=0x35, r2=2, r3=3) come
+    before the callback. r2 = (Alliance^1)*5+1. If the chosen X equals it, or panel parameters & 0xF880080
+    is nonzero, FuturePanel is the current panel and the step is 8. Otherwise FuturePanel is the chosen
+    panel and the step is 4. Sets OBJECT_FLAGS_CANNOT_SLIDE, and if bit 0x20 of the future panel differs
+    from Alliance, calls object_setPanelAlliance and object_setPanelAllianceTimerLong. StepTimer = ScratchVar,
+    ChargeCycles = ScratchVar/2, XVelocity = ((40<<16)/ScratchVar via svc 6) * (TargetPanelX - PanelX),
+    CurAnim = 4.
 open_questions:
-- What sub_810C544 does; its entry would settle this label.
+- What PanelChooseCallback picks, what the bits in mask 0xF880080 mean, and who sets ScratchVar are not
+  shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

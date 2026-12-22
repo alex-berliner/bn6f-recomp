@@ -1,25 +1,42 @@
 name: sub_80271C2
 address: '0x080271C2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_showChipSelectTutorial_80271C2. Waits for the screen fade to finish, then
-  shows the first battle tutorial text for chip select and moves the object to its next state.'
+status: probable
+summary: 'Proposed name: custMenu_waitFadeThenCheckTutorial_80271C2. Does nothing while a screen fade
+  is active. Then sets state byte +1 to 4 and clears halfword +2. If byte +0xC is 3, it also runs script
+  10 of TextScriptFirstBattleTutorials[3], sets byte +0xD to 4, sets state byte +1 to 0x34 and clears
+  +2 again.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function returns early while IsScreenFadeActive reports a fade. Once the fade ends, it sets the state
-    fields and, when the state byte at +0xc equals 3, loads the TextScriptFirstBattleTutorials entry and runs script
-    0xa through chatbox_runScript.
+  detail: The function returns early while IsScreenFadeActive reports a fade. Once the fade ends, it sets
+    the state fields and, when the state byte at +0xc equals 3, loads the TextScriptFirstBattleTutorials
+    entry and runs script 0xa through chatbox_runScript.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_chipSelectStateTick dispatches this as one of its per-frame state handlers, which fits a
-    chip-select step that runs once the screen is ready.
+  detail: battleObject_chipSelectStateTick dispatches this as one of its per-frame state handlers, which
+    fits a chip-select step that runs once the screen is ready.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80271C2|battleObject_showChipSelectTutorial_80271C2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: IsScreenFadeActive is called first, and a nonzero result branches to the return. Otherwise 4
+    goes to [r5,#1] and 0 to [r5,#2]. ldrb r2,[r5,#0xc] and cmp r2,#3 gate the rest. The archive pointer
+    is loaded from TextScriptFirstBattleTutorials + r2*4 and passed to chatbox_runScript with r1 = 0xA.
+    After the script call, 4 goes to [r5,#0xd], 0x34 to [r5,#1] and 0 to [r5,#2].
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It returns early when IsScreenFadeActive leaves r0 nonzero. Otherwise it stores 4 to [r5,#1]
+    and 0 to [r5,#2].
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80271C2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Only when [r5,#0xc] is 3 does it load the archive at byte offset 0xC, call chatbox_runScript
+    with index 0xA, and store 4 to +0xD and 0x34 to +1.
 open_questions:
-- The exact meaning of state value 3 and of script index 0xa in the tutorial archive is not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What byte +0xC and byte +0xD stand for, and what script 10 says, are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +44,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Waits for the screen fade to finish, then
+  shows the first battle tutorial text for chip select and moves the object to its next state.'

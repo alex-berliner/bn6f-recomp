@@ -1,24 +1,51 @@
 name: sub_80E5368
 address: '0x080E5368'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnAllianceObjectType41_80E5368. Spawns a type 41 battle object, gives it the
-  alliance from its parameter, and clears its header flag 0x10.'
+status: probable
+summary: 'Proposed name: battle_spawnType4Obj41SetAllianceFromParam2_80E5368. Spawns a type 4 object with
+  index 0x41. If that succeeds, it copies the new object''s Param2 byte into its Alliance and clears header
+  flag bit 0x10. It returns the object pointer, or 0 if none.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with type 0x41. If the spawn succeeds, it copies Param2 into the object's Alliance
-    field and clears bit 0x10 in the header flags.
+  detail: It calls object_spawnType4 with type 0x41. If the spawn succeeds, it copies Param2 into the
+    object's Alliance field and clears bit 0x10 in the header flags.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80074C8, is itself unnamed, so the surrounding purpose is not known from the context.
+  detail: Its only caller, sub_80074C8, is itself unnamed, so the surrounding purpose is not known from
+    the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5368|battle_spawnAllianceObjectType41_80E5368'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x41 then bl object_spawnType4; mov r0, r5 and beq skip the writes when the pointer
+    is zero. ldrb r1, [r0,#oBattleObject_Param2] and strb r1, [r0,#oBattleObject_Alliance]; then the flags
+    byte is loaded, bic with 0x10, and stored back. The only listed caller is sub_80074C8, which builds
+    r4 from a setup record before the call.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 = 0x41 goes to object_spawnType4, then r0 = r5 and 'beq' skips the writes when it is 0.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5368' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Param2 is loaded from the new object and stored to its Alliance. The flags byte is then ANDed
+    with the inverse of 0x10.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_80074C8 is listed as a caller that builds r4 from the setup record. The C comment calls
+    this code unreachable.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The meaning of object type 0x41 and of the cleared header flag is unknown. The caller sub_80074C8 has no description,
-  so the game-level purpose is unclear.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What object 0x41 is and what header flag 0x10 controls are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +53,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 41 battle object, gives it
+  the alliance from its parameter, and clears its header flag 0x10.'

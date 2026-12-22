@@ -2,10 +2,10 @@ name: sub_8117A84
 address: '0x08117A84'
 kind: function
 status: hypothesis
-summary: 'Proposed name: folder_copyRecordAndAdvance_8117A84. Copies one 0x40-byte entry (selected by index) out
-  of a fixed table at unk_2031344 into a caller-provided buffer, then steps the buffer pointer to the next slot.'
-interface: void loadIndexedRecord64_8117A84(int index /*r0*/, u32 *dst /*r6, in/out*/); // r3 passed through untouched;
-  clobbers r0-r2, lr, flags; r6 += 0x40 on return
+summary: 'Proposed name: folder_copyTableEntryAndAdvance_8117A84. If r0 <= 0x1A (signed), copies the 0x40-byte
+  entry r0 of the table at unk_2031344 to the buffer at r6; adds 0x40 to r6 whether or not it copied.'
+interface: void loadIndexedRecord64_8117A84(int index /*r0*/, u32 *dst /*r6, in/out*/); // r3 passed through
+  untouched; clobbers r0-r2, lr, flags; r6 += 0x40 on return
 details: 'Takes a record index in r0 and a destination buffer pointer in r6. If the
 
   index is <= 0x1A (27 valid records, indices 0..0x1A), it computes
@@ -30,7 +30,9 @@ details: 'Takes a record index in r0 and a destination buffer pointer in r6. If 
 
   (likely a live pointer for the caller).
 
-  '
+  Earlier reading by a model, judged not quite right: Copies one 0x40-byte entry (selected by index) out
+  of a fixed table at unk_2031344 into a caller-provided buffer, then steps the buffer pointer to the
+  next slot.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -38,15 +40,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm32.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c sub_8117A84
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c
+    sub_8117A84
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8117A84
 
     ./wf verify --function sub_8117A84 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 66 out of
-    domain (verify run convert-20261009-003052-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    66 out of domain (verify run convert-20261009-003052-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -67,17 +70,24 @@ evidence:
   reproduce: grep -l '^08117a84 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: folder_DrawSelectedChipCodeCounts_8117A14 is a folder screen routine that fills a tile buffer, and this
-    function is used to walk that buffer one record at a time.
+  detail: folder_DrawSelectedChipCodeCounts_8117A14 is a folder screen routine that fills a tile buffer,
+    and this function is used to walk that buffer one record at a time.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117A84|folder_copyRecordAndAdvance_8117A84' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117A84|folder_copyRecordAndAdvance_8117A84'
+    bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: For an index up to 0x1A it computes unk_2031344 + index * 0x40 and calls CopyByEightWords with size 0x40,
-    then always adds 0x40 to r6, even when the index is out of range.
+  detail: For an index up to 0x1A it computes unk_2031344 + index * 0x40 and calls CopyByEightWords with
+    size 0x40, then always adds 0x40 to r6, even when the index is out of range.
+  refs:
+  - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'cmp r0, #0x1a / bgt skips the copy. Otherwise r0 = unk_2031344 + (r0 << 6), r1 = r6, r2 = 0x40,
+    then bl CopyByEightWords. add r6, #0x40 sits after the branch target, so both paths run it. The only
+    listed caller is folder_DrawSelectedChipCodeCounts_8117A14.'
   refs:
   - cport/src/game/asm32.c
 changes:
@@ -90,22 +100,23 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm32.c by tools/layout.py (the regroup of the
-    model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm32.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm32.c
 coverage:
 - story2
 open_questions:
-- What the table at unk_2031344 actually contains (27 records of 0x40 bytes) — needs cross-references to its writers
-  to give a game-term name (chip data, battle struct, message block, etc.)
-- Whether callers guarantee index >= 0, since negative indices would read before the table
-- What the caller uses the preserved r3 for
+- The contents of the entries at unk_2031344 are not shown. There is no check for a negative r0.
 sources:
 - tools/wf run convert-20261009-003052
 signature:
@@ -128,9 +139,10 @@ signature:
   - 'contract (lifter, refined): may read r0 r6; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r6'
   - 'r0: captures: 40 calls, int 0xb, 0xc, 0xd, 0x1a'
-  - 'r6: captures: 40 calls, ram unk_2016300, unk_2016300+0x40, unk_2016300+0x80, unk_2016300+0xc0 (stride 0x40)'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  - 'r6: captures: 40 calls, ram unk_2016300, unk_2016300+0x40, unk_2016300+0x80, unk_2016300+0xc0 (stride
+    0x40)'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:8ed08c054fdb7cd0

@@ -1157,6 +1157,10 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     neighbours, evidence present, a name that does not say Maybe/Unknown, and (without readable C) two probable
     neighbours that share a word with the meaning. A placeholder with a proposed name is queued for renaming
     (`queue.tsv`). Kept ones with reasons: `promote-functions-kept.tsv`; `promote-functions-tried.tsv` stops a rerun.
+  - `rewrite [NAME...|--names-file F] [--model sonnet]` (2026-12-22): a hypothesis entry that a judge called partly right gets
+    a new meaning and name written from the code; the status stays, the old reading moves to `details`. Then
+    `promote-functions NAMES --retry --model sonnet` judges it in a call of its own by the rules above. On 2,188 functions:
+    1,411 promoted, 32 of 32 checked by hand against the assembly were right. For data labels it was dropped (10 of 100).
   - Repro: `python3 tools/name_data.py functions --lifted --dry` and `promote-functions --dry`; `python3 tools/north_star.py`.
 - **Stale reads** (2026-12-21): `tools/abi/stale_regs.py` finds a register that the C reads as its caller left it
   where the original had set it itself (c67cb7547: no sound since batch 21). It runs inside `preserves.py`, so in the

@@ -1,27 +1,48 @@
 name: sub_80E8A80
 address: '0x080E8A80'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sunMoon_dispatchTimeFreezeStep_80E8A80. Runs the current step of the sun/moon time-freeze
-  effect by indexing a step table with the object''s current action.'
+status: probable
+summary: 'Proposed name: sunMoon_dispatchTimeFreezeAction_80E8A80. Calls one of four time-freeze handlers,
+  picked by CurAction used as a byte offset into a table: dim screen, draw chip name, spawn related object
+  then delete, undim screen. It is referred to by the sun/moon object''s controller and is marked unreachable.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sunMoonObject_80E8A60 is described as the per-state controller for the sun/moon object, running a begin,
-    middle, or end time-freeze step. This function dispatches to one of four handlers by CurAction, which matches
-    that role.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8A80|sunMoon_dispatchTimeFreezeStep_80E8A80' bn6f
-    | grep -v '// symdb:'
+  detail: sunMoonObject_80E8A60 is described as the per-state controller for the sun/moon object, running
+    a begin, middle, or end time-freeze step. This function dispatches to one of four handlers by CurAction,
+    which matches that role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8A80|sunMoon_dispatchTimeFreezeStep_80E8A80'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads CurAction (oBattleObject_CurAction) and uses it as an index into a four-entry pointer
-    table, then calls the selected handler through bx. The handlers are a screen dim, a chip-name banner, a related-object
-    spawn, and a screen undim, which together fit a time-freeze start, hold, and end sequence.
+  detail: The function loads CurAction (oBattleObject_CurAction) and uses it as an index into a four-entry
+    pointer table, then calls the selected handler through bx. The handlers are a screen dim, a chip-name
+    banner, a related-object spawn, and a screen undim, which together fit a time-freeze start, hold,
+    and end sequence.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0] with r1 = off_80E8A94; bx r1. The table
+    holds the four functions listed. sunMoonObject_80E8A60 refers to it. The C comment says symbols/coverage-exclude.tsv
+    marks it unreachable.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads CurAction from r5, reads a word at off_80E8A94 plus that value and branches
+    to it. The table holds the four named handlers in that order.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8A80' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sunMoonObject_80E8A60 refers to it and is described as running time freeze begin, middle and
+    end steps. The readable C comment says coverage-exclude.tsv marks it unreachable.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The exact time-freeze wording comes from the caller's description, not from the code itself. The meaning of each
-  table index is not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code here does not show which CurAction values the object actually takes.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +50,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the current step of the sun/moon time-freeze
+  effect by indexing a step table with the object''s current action.'

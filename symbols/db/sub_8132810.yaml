@@ -2,23 +2,27 @@ name: sub_8132810
 address: '0x08132810'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_customScreen_setupChipCursor_8132810. Sets up the chip cursor on the custom screen
-  by calling the cursor state routine with fixed arguments.'
+summary: 'Proposed name: battle_runChipCursorDA_8132810. Calls battleObject_setupCustomChipCursorState_803C59C
+  with r0 = 0xDA and r1 = 2, and does nothing else.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Its whole body is one call to battleObject_setupCustomChipCursorState_803C59C with arguments 0xda and
-    2, with no other logic.
+  detail: Its whole body is one call to battleObject_setupCustomChipCursorState_803C59C with arguments
+    0xda and 2, with no other logic.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only referrer is sub_8132764, the same caller as sub_81327E8, which suggests a one-shot setup path
-    beside the per-frame slide step.
+  detail: Its only referrer is sub_8132764, the same caller as sub_81327E8, which suggests a one-shot
+    setup path beside the per-frame slide step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132810|battle_customScreen_setupChipCursor_8132810'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is `mov r0, #0xda; mov r1, #2; bl battleObject_setupCustomChipCursorState_803C59C`,
+    then return. The callee''s known meaning is that it appends a cursor OAM entry and uploads the next
+    cursor tile each frame, gated on the cursor''s state.'
 open_questions:
-- What 0xda and 2 select, and whether this runs once on screen entry or on a state change.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the arguments 0xDA and 2 select.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets up the chip cursor on the custom screen
+  by calling the cursor state routine with fixed arguments.'

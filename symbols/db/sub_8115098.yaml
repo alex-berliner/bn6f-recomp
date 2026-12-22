@@ -2,28 +2,42 @@ name: sub_8115098
 address: '0x08115098'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: battle_noop_8115098. Empty routine: pushes r4-r7 and lr, then pops them and returns
+  without doing anything else.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8115098 sits at 0x08115098 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
+  detail: sub_8115098 sits at 0x08115098 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_8115098::?' bn6f/asm/asm32.s
-  result: 'definition and lines around it: thumb_func_end snakearmAI_8115074 /  / thumb_func_start sub_8115098 /
-    sub_8115098: / push {r4-r7,lr} / pop {r4-r7,pc}'
+  result: 'definition and lines around it: thumb_func_end snakearmAI_8115074 /  / thumb_func_start sub_8115098
+    / sub_8115098: / push {r4-r7,lr} / pop {r4-r7,pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 4 reference lines name it, from battle_8108F74, snakearmAI_8115074.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115098' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is only push {r4-r7,lr} and pop {r4-r7,pc}. The C is an empty noop_8115098. The words
+    and bytes that follow inside the func markers are data, not executed code.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- What sub_8115098 does; its entry would settle this label.
+- battle_8108F74 refers to it, but the context does not show which table or slot holds it.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

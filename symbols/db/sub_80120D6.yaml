@@ -1,28 +1,54 @@
 name: sub_80120D6
 address: '0x080120D6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_beastPwrAtk_initScaledDamageVars_80120D6. Resets the B+power attack AI variables
-  for difficulty tier 1 and sets its damage from a scaled base value.'
+status: probable
+summary: 'Proposed name: battle_initBPwrAtkVarsTier1_ret13_80120D6. B+power attack handler that sets the
+  AI attack variables at r7: tier 1, ExtraDamage = 0x94, Damage = battle_beastPwrAtk_addScaledBase_8012642(0x50,
+  0xA), clears InitFlag, ChargeReadyFlag, ChipUseDelay, AttackBoost and AttackBoost2, and returns 0x13.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler runs this as one of the per-step B+power attack handlers, so it is a setup
-    step for that attack.
+  detail: battle_dispatchBPwrAtkHandler runs this as one of the per-step B+power attack handlers, so it
+    is a setup step for that attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120D6|battle_beastPwrAtk_initScaledDamageVars_80120D6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It clears the init flag and charge flag, sets the difficulty tier to 1, and writes ExtraDamage and AttackBoost2
-    before computing Damage.
+  detail: It clears the init flag and charge flag, sets the difficulty tier to 1, and writes ExtraDamage
+    and AttackBoost2 before computing Damage.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_beastPwrAtk_addScaledBase_8012642 with base 0x50 and multiplier 0xa, so the damage is
-    a scaled base value.
+  detail: It calls battle_beastPwrAtk_addScaledBase_8012642 with base 0x50 and multiplier 0xa, so the
+    damage is a scaled base value.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'strb 1 to AiDifficultyTier, strh 0x94 to ExtraDamage, and zero stores to InitFlag, ChargeReadyFlag,
+    ChipUseDelay and AttackBoost. mov r0, #0x50; mov r1, #0xa; bl battle_beastPwrAtk_addScaledBase_8012642;
+    strh r0 to Damage. str 0 to AttackBoost2, then mov r0, #0x13 before pop {pc}.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C and assembly store exactly these values to the named fields and return 0x13.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120D6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Damage is the return value of the call with r0 = 0x50 and r1 = 0xA. The callee, marked probable,
+    is described as adding a base damage scaled by a Beast Out multiplier.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed dispatcher refers to it as one of its B+power attack handlers.
+  refs:
+  - cport/src/game/asm00_2.c
 open_questions:
-- The meaning of the 0x94 ExtraDamage value and the returned step id 0x13 is not known from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the caller does with the returned 0x13 or what 0x94 in ExtraDamage stands
+  for. The C file marks this function as unreachable dead code.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +56,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Resets the B+power attack AI variables for
+  difficulty tier 1 and sets its damage from a scaled base value.'

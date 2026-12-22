@@ -1,24 +1,43 @@
 name: sub_812CDF4
 address: '0x0812CDF4'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: eStruct200BC30_clearAndFadeIfFlag8_812CDF4. If chatbox flag 0x8 is set, clears
+  the struct at 0x200BC30 while keeping byte +0, writes the rfu_shouldRestartWirelessLink result to byte
+  +1, sets r5+0xC to 0xC and calls SetScreenFade(0xC, 0x10). Otherwise it does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812CDF4 sits at 0x0812CDF4 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
+  detail: sub_812CDF4 sits at 0x0812CDF4 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812CDF4::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812CDAC /  / thumb_local_start / sub_812CDF4:: / push
-    {r4-r7,lr} / mov r0, #8'
+  result: 'definition and lines around it: thumb_func_end sub_812CDAC /  / thumb_local_start / sub_812CDF4::
+    / push {r4-r7,lr} / mov r0, #8'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812CD9C, locret_812CE26.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CDF4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #8; bl chatbox_mask_eFlags2009F38; beq locret_812CE26 skips the whole body when the
+    flag is clear. The results of eStruct200BC30_getJumpOffset00 and rfu_shouldRestartWirelessLink are
+    held in r4 and r6 across clearStruct200BC30_803EBAC, then passed to setJumpOffset00 and setByte01.
+    strb #0xC to [r5,#0xC], then SetScreenFade with r0 = 0xC and r1 = 0x10.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The flag test with r0 = 8 is followed by beq to the return, so the whole body runs only when
+    the flag is set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CDF4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Byte +0 and the wireless restart value are saved in r4 and r6 before the clear and written back
+    after it. Then 0xC is stored at r5+0xC and SetScreenFade(0xC, 0x10) is called.
 open_questions:
-- What sub_812CDF4 does; its entry would settle this label.
+- The context does not show what struct r5 points to or what state value 0xC at +0xC selects.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +45,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions

@@ -2,30 +2,36 @@ name: sub_80FE958
 address: '0x080FE958'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_resetCollisionAndStatusSlot_80FE958. Resets a battle object''s collision record,
-  claims a status list slot for it, and copies its damage disabler values into the collision data.'
+summary: Clears object flag 0x40, claims a battle status list slot with arguments 0 and 0, updates the
+  collision data (r1=1, r2=2, r3=3), sets collision region 1, then copies the low halfword of the object's
+  damage/counter-disabler word to collision SelfDamage and its low byte to StaminaDamageCounterDisabler.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function clears flag 0x40 with object_clearFlag, claims a status slot with battle_statusListClaimSlot_801DC7C,
-    refreshes collision data with object_updateCollisionData, and sets collision region 1. Together these set up
-    collision and status state for a battle object.
+    refreshes collision data with object_updateCollisionData, and sets collision region 1. Together these
+    set up collision and status state for a battle object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads oBattleObject_DamageAndStaminaDamageCounterDisabler and stores its halfword and byte parts into
-    oCollisionData_SelfDamage and oCollisionData_StaminaDamageCounterDisabler, so it also syncs damage fields into
-    the collision record.
+  detail: It loads oBattleObject_DamageAndStaminaDamageCounterDisabler and stores its halfword and byte
+    parts into oCollisionData_SelfDamage and oCollisionData_StaminaDamageCounterDisabler, so it also syncs
+    damage fields into the collision record.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is battleObject_runTableDrivenAiTick_80F2354, a navi battle object dispatch routine.
-    The caller's role suggests a per-object setup step, but the exact trigger is not shown.
+  detail: The only listed caller is battleObject_runTableDrivenAiTick_80F2354, a navi battle object dispatch
+    routine. The caller's role suggests a per-object setup step, but the exact trigger is not shown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE958|battleObject_resetCollisionAndStatusSlot_80FE958'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The calls in order are object_clearFlag(0x40), battle_statusListClaimSlot_801DC7C(0, 0), object_updateCollisionData
+    with r1=1, r2=2, r3=3, and object_setCollisionRegion(1). strh r0 writes the low halfword to oCollisionData_SelfDamage.
+    lsr r1, r1, #0x10 extracts the high halfword, but the following strb stores r0, not r1. battleObject_runTableDrivenAiTick_80F2354
+    refers to this function.'
 open_questions:
-- The label loc_80FE95A marks a loop-like point with no visible branch back, so it is unclear whether this runs
-  once per object or repeatedly.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The high halfword is shifted into r1 and never stored; the context does not show whether storing r0
+  there is intended.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +39,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Resets a battle object''s collision record,
+  claims a status list slot for it, and copies its damage disabler values into the collision data.'

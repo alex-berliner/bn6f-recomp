@@ -1,25 +1,57 @@
 name: sub_80DAD84
 address: '0x080DAD84'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickCollisionAndAction_80DAD84. Per-frame update that handles a battle object''s
-  collision hit, spawns its hit effect, and runs its current action unless time is stopped.'
+status: probable
+summary: 'Proposed name: t3_0xab_update_80DAD84. Update state of the t3 0xab object: removes collision
+  data and calls the hit-effect spawner, then, if battle_isBattleOver returns nonzero, clears the collision
+  region and sets the destroy state. Otherwise it clears the region on an alliance-specific collision
+  flag, runs the current action unless time is stopped, and presents collision data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xab_80DACE4 calls it as the per-frame step for a state that is active, so it runs every frame.
+  detail: t3_0xab_80DACE4 calls it as the per-frame step for a state that is active, so it runs every
+    frame.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAD84|battleObject_tickCollisionAndAction_80DAD84'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It removes collision data and spawns a hit effect at the panel. If the battle is over it clears the collision
-    region and sets the destroy state. Otherwise it checks the collision flags against an alliance mask table and
-    clears the region on a match. When time is not stopped it calls the action handler chosen by the current action
-    index, then presents collision data again.
+  detail: It removes collision data and spawns a hit effect at the panel. If the battle is over it clears
+    the collision region and sets the destroy state. Otherwise it checks the collision flags against an
+    alliance mask table and clears the region on a match. When time is not stopped it calls the action
+    handler chosen by the current action index, then presents collision data again.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bne loc_80DADC0` after battle_isBattleOver leads to object_clearCollisionRegion and a byte
+    store of CUR_STATE_DESTROY to CurState. FlagsFromCollision is tested against byte_80DADD8 indexed
+    by Alliance*4, which holds 0x05800000 and 0x0A800000. A match calls object_clearCollisionRegion. When
+    battle_isTimeStop leaves Z set, it calls the pointer at off_80DADD0 + CurAction. The only entry shown
+    is sub_80DADE0. Both paths then call object_presentCollisionData.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: bne loc_80DADC0 after battle_isBattleOver goes to the path that clears the region and stores
+    CUR_STATE_DESTROY in CurState.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAD84' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: FlagsFromCollision is tested against a word chosen by Alliance (0x05800000 or 0x0A800000). The
+    action table holds sub_80DADE0, and it is skipped when battle_isTimeStop gives a nonzero flag result.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The neighbour description of battle_isBattleOver says 0 means the battle should end, which does
+    not fit this destroy-on-nonzero branch or the function's name. That callee description should be rechecked.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The contents of the action handler table at off_80DADD0 are not shown, so the specific actions are unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The known meaning of battle_isBattleOver says 0 means the battle is over, but here a nonzero return
+  destroys the object. One of the two readings needs checking.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +59,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame update that handles a battle object''s
+  collision hit, spawns its hit effect, and runs its current action unless time is stopped.'

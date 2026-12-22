@@ -1,24 +1,54 @@
 name: sub_80FD9AA
 address: '0x080FD9AA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_waitTimerThenSetHitElement_80FD9AA. On first entry starts a short pause with idle
-  animation, then after the timer expires sets the next hit element to 0x10.'
+status: probable
+summary: 'Proposed name: battle_attackWait20ThenSetPhase10_80FD9AA. Attack phase step: if the AttackElement
+  byte is 0, sets it to 4, CurAnim to 0 and StepTimer to 20. Otherwise it decrements StepTimer and, once
+  it is not above 0, stores halfword 0x10 at HitElement, which also clears AttackElement.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If AttackElement is zero, it sets AttackElement to 4, CurAnim to 0, and StepTimer to 0x14, then returns.
-    Otherwise it counts StepTimer down and, when it is no longer positive, writes 0x10 to HitElement.
+  detail: If AttackElement is zero, it sets AttackElement to 4, CurAnim to 0, and StepTimer to 0x14, then
+    returns. Otherwise it counts StepTimer down and, when it is no longer positive, writes 0x10 to HitElement.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from the same dispatcher sub_80FD8D4 as the other timed phases in this chain (sub_80FD960 and sub_80FD9CE),
-    which suggests a sequenced attack script.
+  detail: Called from the same dispatcher sub_80FD8D4 as the other timed phases in this chain (sub_80FD960
+    and sub_80FD9CE), which suggests a sequenced attack script.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD9AA|aiAttack_waitTimerThenSetHitElement_80FD9AA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`tst r0, r0` on AttackElement selects the setup path, which stores 4 to AttackElement, 0 to
+    oBattleObject_CurAnim and 0x14 to StepTimer. The other path does `sub r0, #1`, `strh`, `bgt`, then
+    `mov r0, #0x10` and `strh r0, [r7,#oAIAttackVars_HitElement]`. The C names that halfword HitElementAndAttackElement.
+    ai_attackRunHitElementPhase_80FD8D4 refers to this function, and it picks a handler by the HitElement
+    byte.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly tests AttackElement. On 0 it writes 4 there, 0 to CurAnim and 0x14 to StepTimer.
+    Otherwise it subtracts 1 and branches away with bgt while the result is above 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD9AA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The strh of 0x10 at HitElement also writes the next byte, which the C shows is AttackElement.
+    The caller ai_attackRunHitElementPhase_80FD8D4 uses HitElement as the jump table offset, so 0x10 selects
+    the next phase.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C constant name AI_ATTACK_STEP_MOVE is not supported by the context. Nothing shows what
+    phase 0x10 does.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of hit element value 0x10 and the purpose of the pause are not known from the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what phase 0x10 does or what animation 0 is.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +56,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: On first entry starts a short pause with
+  idle animation, then after the timer expires sets the next hit element to 0x10.'

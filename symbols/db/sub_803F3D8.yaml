@@ -2,25 +2,31 @@ name: sub_803F3D8
 address: '0x0803F3D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_getLinkRingSyncState_803F3D8. Returns a small state code, 0, 1 or 2, describing how
-  the link ring entries compare when the pending slot is checked.'
+summary: 'Proposed name: rfu_getRingBacklogState_803F3D8. Returns 0 if the byte at 0x200AC34 is 0. Otherwise
+  returns 1 if index 0x200AC33 is fewer than 3 slots ahead of index 0x200AC35 (mod 8), or if bytes +1
+  and +0xD of the word_200A010 slot before 0x200AC33 differ by exactly 1, and returns 2 if not.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_803EC54, which is in the same RFU code region, so the return value is likely a
-    status used by that caller.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F3D8|rfu_getLinkRingSyncState_803F3D8' bn6f |
-    grep -v '// symdb:'
+  detail: Its only caller is sub_803EC54, which is in the same RFU code region, so the return value is
+    likely a status used by that caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F3D8|rfu_getLinkRingSyncState_803F3D8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns 0 when the pending flag is clear and enters a ring-index comparison otherwise. It requires
-    a count of at least 3 slots, then compares the next entry's byte with the stored one and the byte differences
-    at offsets 1 and 0xC. The result is returned as 1 or 2 depending on whether the comparison matches.
+  detail: It returns 0 when the pending flag is clear and enters a ring-index comparison otherwise. It
+    requires a count of at least 3 slots, then compares the next entry's byte with the stored one and
+    the byte differences at offsets 1 and 0xC. The result is returned as 1 or 2 depending on whether the
+    comparison matches.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 starts at 0 and stays 0 when [r5,#4] is zero. It is set to 1 before r1 = [r5,#3] - [r5,#5]
+    (plus 8 if negative) is compared with 3. For slot ([r5,#3] - 1) & 7 it takes the absolute difference
+    of bytes +1 and +0xD. A value of 1 gives r4 = 1, anything else gives r4 = 2. A comparison using byte_200BC70
+    and slot 0x200AC35 sets r2, but r2 does not affect the value returned in r0.
 open_questions:
-- What sub_803EC54 does with the returned state code, and the meaning of the slot count threshold of 3, are not
-  shown in this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the caller does with each state, or why the r2 comparison is computed.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +34,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Returns a small state code, 0, 1 or 2, describing
+  how the link ring entries compare when the pending slot is checked.'

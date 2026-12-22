@@ -2,10 +2,11 @@ name: sub_8046696
 address: '0x08046696'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_clearScaleStateByIndex_8046696. clears the first byte of an entry in the eStructArr2008450
-  array and marks its sprite unscalable.'
-interface: void sub_8046696(u32 r0 index, ... r4 r5 r6 r7 preserved, returns r2 r3 from sprite_makeUnscalable; clobbers
-  nzcv r0 r1 lr)
+summary: 'Proposed name: sprite_clearEntryByte0AndMakeUnscalable_8046696. Takes an index in r0, writes
+  0 to the first byte of that 0x58-byte entry in eStructArr2008450, then calls sprite_makeUnscalable on
+  the entry (address in r5); r4-r7 are preserved.'
+interface: void sub_8046696(u32 r0 index, ... r4 r5 r6 r7 preserved, returns r2 r3 from sprite_makeUnscalable;
+  clobbers nzcv r0 r1 lr)
 details: 'Looks up an entry in the struct array at eStructArr2008450 (size 0x58) by `index = r0`,
 
   zeroes its byte 0, then calls sprite_makeUnscalable with the entry address in r5 (the standard
@@ -18,7 +19,8 @@ details: 'Looks up an entry in the struct array at eStructArr2008450 (size 0x58)
 
   sprite_makeUnscalable happens to need cleared.
 
-  '
+  Earlier reading by a model, judged not quite right: clears the first byte of an entry in the eStructArr2008450
+  array and marks its sprite unscalable.'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -26,15 +28,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file inbox_farm_93.c sub_8046696
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file inbox_farm_93.c
+    sub_8046696
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8046696
 
     ./wf verify --function sub_8046696 --snapshots build-snapshots'
-  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out of
-    domain (verify run convert-20261012-115808-verify-4)'
+  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    183 out of domain (verify run convert-20261012-115808-verify-4)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -55,20 +58,26 @@ evidence:
   reproduce: grep -l '^08046696 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine computes the address of entry index in the 0x58-byte struct array at eStructArr2008450, zeroes
-    its first byte, and then calls sprite_makeUnscalable with that entry in r5.
+  detail: The routine computes the address of entry index in the 0x58-byte struct array at eStructArr2008450,
+    zeroes its first byte, and then calls sprite_makeUnscalable with that entry in r5.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Callers include battle_beastOutTimerTick, which tears down scales when a beast-out state ends, and sub_80478B8,
-    which resets several slots during setup. Both fit a scale reset by index.
+  detail: Callers include battle_beastOutTimerTick, which tears down scales when a beast-out state ends,
+    and sub_80478B8, which resets several slots during setup. Both fit a scale reset by index.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046696|sprite_clearScaleStateByIndex_8046696' bn6f
-    | grep -v '// symdb:'
-  result: '17 lines in 5 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat34.s, and 1
-    more'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046696|sprite_clearScaleStateByIndex_8046696'
+    bn6f | grep -v '// symdb:'
+  result: '17 lines in 5 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat34.s,
+    and 1 more'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r5 = eStructArr2008450 + 0x58 * r0, then mov r0, #0 and strb r0, [r5]. bl sprite_makeUnscalable
+    follows with r5 still pointing at the entry, between push {r4-r7,lr} and pop {r4-r7,pc}.'
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -82,13 +91,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battles2
 open_questions:
-- What is the role/subsystem of the eStructArr2008450 array (0x58-byte entries)?
-- What does byte 0 of each entry actually represent (scale state vs. generic state byte)?
-- Why does sprite_makeUnscalable want this byte pre-zeroed?
+- The context does not show what byte 0 of an entry means.
 sources:
 - tools/wf run convert-20261012-115808
 - recomp a2b4e2c
@@ -110,8 +121,8 @@ signature:
   - 'contract (lifter, refined): may read r0; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 8 calls, int 0x0, 0x1, 0x2, 0x3'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:7eac1e4bb8d8822b

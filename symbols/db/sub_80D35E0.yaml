@@ -1,9 +1,10 @@
 name: sub_80D35E0
 address: '0x080D35E0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_beginRiseSequence_80D35E0. Sets up a battle object to start a rising sequence:
-  clears its animation, sets a 10-frame timer, plays sound 0x94, and selects the action that runs the rise.'
+status: probable
+summary: 'Proposed name: battleObject_setAnim0PlaySound94GotoAction8_80D35E0. Sets the battle object''s
+  animation to 0 and Timer2 to 10, plays sound effect 0x94, then sets CurAction to 8 and clears the phase
+  and phase-initialized bytes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,15 +12,30 @@ evidence:
     with 0x94. This reads as one-time setup before the object enters its per-frame phase loop.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The per-frame dispatcher loc_80D35FE calls battle_setAnim1PlaySoundA9GotoPhase4 for phase 0 and battle_objectRiseZUntilTimer
-    for phase 1, so the object moves upward in Z over a short timer. The init function sets up that sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D35E0|battleObject_beginRiseSequence_80D35E0' bn6f
-    | grep -v '// symdb:'
+  detail: The per-frame dispatcher loc_80D35FE calls battle_setAnim1PlaySoundA9GotoPhase4 for phase 0
+    and battle_objectRiseZUntilTimer for phase 1, so the object moves upward in Z over a short timer.
+    The init function sets up that sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D35E0|battleObject_beginRiseSequence_80D35E0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'strb 0 to CurAnim (done twice), then strh 0xa to Timer2. mov r0, #0x94; bl PlaySoundEffect.
+    strb 8 to CurAction, then strh 0 to CurPhaseAndPhaseInitialized, then return. The code at loc_80D35FE
+    comes after the return and is not run by this function.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly writes 0 to CurAnim (twice), 10 to Timer2, calls PlaySoundEffect with 0x94, writes
+    8 to CurAction and 0 to the CurPhaseAndPhaseInitialized halfword.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D35E0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code at loc_80D35FE and its jump table come after the return. They are a separate entry
+    and not part of what this function does.
 open_questions:
-- The meaning of CurAction 8 and the exact caller that triggers this init are not in the context. The name is inferred
-  from the Z rise in the callee.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what action 8 runs, so it is not shown that it leads to the rise steps in
+  jt_80D3618.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +43,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets up a battle object to start a rising
+  sequence: clears its animation, sets a 10-frame timer, plays sound 0x94, and selects the action that
+  runs the rise.'

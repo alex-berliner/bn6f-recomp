@@ -1,9 +1,12 @@
 name: chatbox_80424E0
 address: '0x080424E0'
 kind: function
-status: hypothesis
-summary: Runs a chatbox script action that either starts a chip trade, or plays a text script chosen by the script
-  bytes, depending on a Protected BugFrags check.
+status: probable
+summary: 'Script command for chip traders: if TextScriptState_04 is nonzero it sets flag 0x1 and returns
+  0. Else, if byte 2 is not 1, it tries to launch the chip trader and on success sets the state to 1,
+  sets flag 0x1 and returns 0. If the launch fails, or byte 2 is 1 with under 10 Protected BugFrags, it
+  starts script byte 3. With byte 3 equal to 0xFF, or byte 2 equal to 1 with at least 10 BugFrags, it
+  skips the 4-byte command. Both of those paths return 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -12,17 +15,44 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the script byte at offset 2 is not 1, it calls subsystem_launchChipTrader. If that call returns zero,
-    it sets the state byte, sets a chatbox flag, and returns 0. Otherwise it goes on to load the script ID from
-    byte 3 and plays it.
+  detail: When the script byte at offset 2 is not 1, it calls subsystem_launchChipTrader. If that call
+    returns zero, it sets the state byte, sets a chatbox flag, and returns 0. Otherwise it goes on to
+    load the script ID from byte 3 and plays it.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the byte at offset 2 is 1, it reads gameState_getProtectedBugfrags_803D0F4. If the count is 10 or
-    more, the script ID is set to 0xFF, which skips the entry by advancing the script pointer by 4. Otherwise byte
-    3 is played through chatbox_config_80408D0.
+  detail: When the byte at offset 2 is 1, it reads gameState_getProtectedBugfrags_803D0F4. If the count
+    is 10 or more, the script ID is set to 0xFF, which skips the entry by advancing the script pointer
+    by 4. Otherwise byte 3 is played through chatbox_config_80408D0.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r4,#2]; cmp r0,#1; beq loc_8042508. Only the other values reach bl subsystem_launchChipTrader,
+    and bne after it goes to the byte 3 fallback. At loc_8042508, r1=0xFF is kept if BugFrags >= 0xA,
+    else r1=[r4,#3]. If r1 is not 0xFF it calls chatbox_config_80408D0, else it does add r4,#4.
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero result from subsystem_launchChipTrader stores 1 in TextScriptState_04, sets flag 0x1
+    and returns 0. A nonzero result falls to loc_8042512, which loads byte 3.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80424E0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'When byte 2 is 1, r1 is preset to 0xFF and kept if BugFrags are at least 10, so the command
+    is skipped with add r4, #4. This path does not call the trader launcher.'
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Any r1 other than 0xFF is passed to chatbox_config_80408D0, which starts that script, and the
+    function returns 1.
+  refs:
+  - cport/src/game/chatbox.c
 open_questions:
-- The threshold of 10 Protected BugFrags and the meaning of the 0xFF skip are inferred from the code only. The meaning
-  of the return values 0 and 1 to the dispatcher is not known.
+- With byte 2 equal to 1 and enough BugFrags, this function launches no trader. The code shown does not
+  say where that trader is opened.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +60,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs a chatbox script action that either
+  starts a chip trade, or plays a text script chosen by the script bytes, depending on a Protected BugFrags
+  check.'

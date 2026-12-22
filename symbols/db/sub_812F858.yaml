@@ -2,23 +2,34 @@ name: sub_812F858
 address: '0x0812F858'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: link_waitBothSequenceMarkerThenAdvance_812F858. Writes 0x16 to r5+0x10 and runs
+  the link handler; when both 16-byte link records match this side and have 0xFED9 plus the counter at
+  r5+0x2E at +0xA, it adds 2 to the word at r5+0x40, increments that counter and calls npc_verifyCodePuzzleEntry
+  on the records.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F858 sits at 0x0812F858 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812F858 sits at 0x0812F858 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F858::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F7C8 /  / thumb_local_start / sub_812F858:: / push
-    {r4-r7,lr} / mov r0, #0x16'
+  result: 'definition and lines around it: thumb_func_end sub_812F7C8 /  / thumb_local_start / sub_812F858::
+    / push {r4-r7,lr} / mov r0, #0x16'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F0C0, dword_812F900.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F858' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'Link result 4 calls npc_startDialogScript and result 1 returns. With bit 0x10 clear it calls
+    camera_copyLinkStateToEnd. With bit 8 set it returns. Otherwise it calls sub_81306F0 and looks up
+    the records through sub_81323B0. The loop checks two records for +4 == [r6,#0x1C], +2 == [r6,#0xA]
+    and +0xA == 0xFED9 + halfword [r5,#0x2E]. On a match: word [r5,#0x40] += 2, halfword [r5,#0x2E] +=
+    1, then bl npc_verifyCodePuzzleEntry with r0 = r4.'
 open_questions:
-- What sub_812F858 does; its entry would settle this label.
+- What the counter at r5+0x2E and the word at r5+0x40 stand for is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,23 +2,28 @@ name: sub_8118D54
 address: '0x08118D54'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_getEntryPtrFromHeaderNibble_8118D54. Returns a pointer into the submenu context,
-  offset by the high nibble of the byte at +2, scaled to 16-byte steps.'
+summary: 'Proposed name: object_getSpriteOffsetPtr_8118D54. Returns r0 = r5 + (byte at r5+2 & 0xF0), a
+  pointer into the object at an offset taken from the high nibble of that byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the byte at r5+2, keeps only the high nibble (shift right 4, then left 4), adds the base pointer
-    in r5, and returns the result in r0. It is a pure address calculation with no side effects.
+  detail: Loads the byte at r5+2, keeps only the high nibble (shift right 4, then left 4), adds the base
+    pointer in r5, and returns the result in r0. It is a pure address calculation with no side effects.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller submenu_setSpriteXYFromCursorCell_8118CF4 uses a nibble-selected base pair from its context
-    struct to position a sprite, which fits a helper that locates a sub-entry from a header byte.
+  detail: The caller submenu_setSpriteXYFromCursorCell_8118CF4 uses a nibble-selected base pair from its
+    context struct to position a sprite, which fits a helper that locates a sub-entry from a header byte.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118D54|submenu_getEntryPtrFromHeaderNibble_8118D54'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0,[r5,#2], then lsr #4 and lsl #4, then add r0, r0, r5. It writes no memory. The readable
+    C names the byte at +2 SpriteOffset. The one caller listed is submenu_setSpriteXYFromCursorCell_8118CF4.'
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- Which struct and field the returned pointer refers to, and what the nibble selects, is not shown in this function.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- This function does not show what structure sits at the returned address.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +31,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Returns a pointer into the submenu context,
+  offset by the high nibble of the byte at +2, scaled to 16-byte steps.'

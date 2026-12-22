@@ -2,23 +2,27 @@ name: sub_80D8FB8
 address: '0x080D8FB8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setFlagIfKindTwo_80D8FB8. Sets a flag byte on a battle object when its byte
-  at offset 4 equals 2'
+summary: 'Proposed name: object_setByte5IfByte4Is2_80D8FB8. Sets byte +5 of the structure passed in r0
+  to 1 if its byte +4 equals 2; otherwise does nothing.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_phaseSpawnFrontPanelElement is the only known caller, so this small helper likely checks a state before
-    the spawn phase continues.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8FB8|battleObject_setFlagIfKindTwo_80D8FB8' bn6f
-    | grep -v '// symdb:'
+  detail: ai_phaseSpawnFrontPanelElement is the only known caller, so this small helper likely checks
+    a state before the spawn phase continues.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8FB8|battleObject_setFlagIfKindTwo_80D8FB8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the byte at offset 4 of the object in r0, and if it equals 2 it writes 1 to the byte
-    at offset 5, otherwise it does nothing.
+  detail: The function reads the byte at offset 4 of the object in r0, and if it equals 2 it writes 1
+    to the byte at offset 5, otherwise it does nothing.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r0,#4]; cmp r1,#2; bne to return; otherwise strb of 1 to [r0,#5]. Its one listed caller
+    is ai_phaseSpawnFrontPanelElement.
 open_questions:
-- The field at offset 4 and the flag at offset 5 are not named in this context, so the purpose of the flag is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Which structure r0 points to. If it is a battle object, +4 and +5 would be Param1 and Param2, which
+  sub_80D8F20 tests, but the caller's code is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets a flag byte on a battle object when
+  its byte at offset 4 equals 2'

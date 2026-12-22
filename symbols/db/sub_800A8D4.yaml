@@ -1,25 +1,45 @@
 name: sub_800A8D4
 address: '0x0800A8D4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_lookupNaviStatTableByte_800A8D4. Gets the current battle state byte, uses it with
-  the navi stat at offset 0x29 as an index, and returns a byte from a 12-entry table.'
+status: probable
+summary: 'Proposed name: battle_getNaviStat29TableByte_800A8D4. Reads navi stat byte 0x29 for the side
+  given by battle state byte 0x0D, uses it to index the 12-byte table byte_800A8EC, and returns that byte
+  in r0 (table address left in r1).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls battle_getStateByte0d_800A7E2, then GetBattleNaviStatsByte with offset 0x29. It uses
-    the result as an index into byte_800A8EC, a 12-entry table with values 0x38 to 0xB8 in steps of 4, and returns
-    that byte.
+  detail: The function calls battle_getStateByte0d_800A7E2, then GetBattleNaviStatsByte with offset 0x29.
+    It uses the result as an index into byte_800A8EC, a 12-entry table with values 0x38 to 0xB8 in steps
+    of 4, and returns that byte.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is battle_runVictorySequence_80081A4, the per-frame victory phase handler, so the lookup
-    probably supplies a value for the battle-end sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A8D4|battle_lookupNaviStatTableByte_800A8D4' bn6f
-    | grep -v '// symdb:'
+  detail: Its only caller is battle_runVictorySequence_80081A4, the per-frame victory phase handler, so
+    the lookup probably supplies a value for the battle-end sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A8D4|battle_lookupNaviStatTableByte_800A8D4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl battle_getStateByte0d_800A7E2, then mov r1,#0x29 and bl GetBattleNaviStatsByte. ldr r1,=byte_800A8EC
+    then ldrb r0,[r0,r1]. The table is 0x38, then 0x90 to 0xB8 in steps of 4. There is no bounds check.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The result of battle_getStateByte0d_800A7E2 goes into GetBattleNaviStatsByte with r1 = 0x29.
+    The returned value then indexes byte_800A8EC with ldrb.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A8D4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table has 12 bytes. The code does not check the index range, and the context does not show
+    what the table values mean.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 open_questions:
-- The exact purpose of the table values and the meaning of the navi stat at offset 0x29 are not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What navi stat 0x29 holds and what the returned byte is used for in battle_runVictorySequence_80081A4.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +47,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Gets the current battle state byte, uses
+  it with the navi stat at offset 0x29 as an index, and returns a byte from a 12-entry table.'

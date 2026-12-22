@@ -2,15 +2,17 @@ name: sub_811A1E8
 address: '0x0811A1E8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_skipTypeUpdate_811A1E8. Empty stub function that does nothing and immediately returns
-  to its caller.'
+summary: 'Proposed name: object_noOp_811A1E8. Empty function: pushes lr and pops it into pc, so it returns
+  at once without reading or writing any game state.'
 interface: void sub_811A1E8(void)
-details: 'Body is just `push {lr}` / `pop {pc}` — it preserves lr via the stack so it can return, but touches no
-  registers, memory, or game state. Since it is an actual call target (a hook point left empty in the final ROM),
-  it is kept as a symbol, but with no caller context there is nothing to say about which subsystem it belonged to;
-  it could be a disabled debug hook, a removed feature, or a placeholder in a table of callbacks.
+details: 'Body is just `push {lr}` / `pop {pc}` — it preserves lr via the stack so it can return, but
+  touches no registers, memory, or game state. Since it is an actual call target (a hook point left empty
+  in the final ROM), it is kept as a symbol, but with no caller context there is nothing to say about
+  which subsystem it belonged to; it could be a disabled debug hook, a removed feature, or a placeholder
+  in a table of callbacks.
 
-  '
+  Earlier reading by a model, judged not quite right: Empty stub function that does nothing and immediately
+  returns to its caller.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -18,15 +20,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_811A1E8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
+    sub_811A1E8
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_811A1E8
 
     ./wf verify --function sub_811A1E8 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
-    domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -47,16 +50,22 @@ evidence:
   reproduce: grep -l '^0811a1e8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_runTypeUpdateThenSpriteUpdate_811A0A4 dispatches on the object type byte to one of four update
-    handlers, and this stub is one of the possible targets of that dispatch.
+  detail: object_runTypeUpdateThenSpriteUpdate_811A0A4 dispatches on the object type byte to one of four
+    update handlers, and this stub is one of the possible targets of that dispatch.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A1E8|object_skipTypeUpdate_811A1E8' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A1E8|object_skipTypeUpdate_811A1E8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-15'
   detail: The body is only push {lr} followed by pop {pc}, so no register, memory or object field is written.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is `push {lr}` then `pop {pc}`, and the readable C only returns to the caller.
+    The only listed referrer is object_runTypeUpdateThenSpriteUpdate_811A0A4.
   refs:
   - cport/src/game/asm32_8119438.c
 changes:
@@ -69,20 +78,23 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_8119438.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_8119438.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-15'
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - story2
 open_questions:
-- which subsystems call this (call sites not analyzed here)
-- whether it was a debug/removed feature or an intentionally empty callback slot
+- The context does not show how 811A0A4 refers to it, for example which type value would select it.
 sources:
 - tools/wf run convert-20261008-230952
 signature:
@@ -96,8 +108,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:7879dbefe3b702bb

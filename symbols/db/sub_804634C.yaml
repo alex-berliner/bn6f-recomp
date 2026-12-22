@@ -2,8 +2,8 @@ name: sub_804634C
 address: '0x0804634C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_advanceColumnRevealStep_804634C. Thin trampoline that calls sub_8046356 and returns
-  with r3 forced to 0.'
+summary: 'Proposed name: sprite_bitmapRevealStepZeroR3_804634C. Calls bitmapRevealStep_8046356 (the column-reveal
+  bitmap step) with the incoming registers, then sets r3 to 0 and returns.'
 interface: void sub_804634C(void); // clobbers r0,r1,r2,r3,r4,r6,r7,lr; NZCV
 details: 'Only meaningful instructions are `bl sub_8046356` followed by `mov r3, #0`
 
@@ -20,7 +20,11 @@ details: 'Only meaningful instructions are `bl sub_8046356` followed by `mov r3,
   functionally the only output contract that matters to the caller is r3 = 0.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
+
+  Earlier reading by a model, judged not quite right: Thin trampoline that calls sub_8046356 and returns
+  with r3 forced to 0.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -36,8 +40,8 @@ evidence:
   reproduce: './wf capture --function sub_804634C
 
     ./wf verify --function sub_804634C --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261011-203740-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-203740-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,19 +62,27 @@ evidence:
   reproduce: grep -l '^0804634c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The body is only a call to sub_8046356 followed by mov r3, #0 and a return. The existing entry says that
-    sub_8046356 advances the byte_200A220 column-reveal effect, so this is a wrapper around that step.'
+  detail: 'The body is only a call to sub_8046356 followed by mov r3, #0 and a return. The existing entry
+    says that sub_8046356 advances the byte_200A220 column-reveal effect, so this is a wrapper around
+    that step.'
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sprite_queueTileGrid calls this entry point while drawing a grid of sprite metatiles, which suggests the
-    reveal step runs during tile grid drawing.
+  detail: sprite_queueTileGrid calls this entry point while drawing a grid of sprite metatiles, which
+    suggests the reveal step runs during tile grid drawing.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804634C|sprite_advanceColumnRevealStep_804634C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804634C|sprite_advanceColumnRevealStep_804634C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The whole body is push {lr}; bl bitmapRevealStep_8046356; mov r3, #0; pop {pc}. The callee''s
+    known meaning is one step of a column-reveal effect on a bitmap. sprite_queueTileGrid refers to this
+    function.'
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -88,16 +100,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battles2
 - maps
 - menus3
 open_questions:
-- Why does the caller need r3 explicitly zeroed when sub_8046356 would otherwise let it pass through unchanged?
-- Is this stub part of a small dispatch family (sibling trampolines that zero different registers), or a one-off?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
-  C (stages S3/S4)'
+- The context does not show why r3 is zeroed or how sprite_queueTileGrid uses this address.
 sources:
 - tools/wf run convert-20261011-203740
 - recomp d9d3211
@@ -119,8 +132,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 40 calls, int 0x2024a04, 0x2024a0c, 0x2024a14, 0x2024a1c'
   - 'result: captures at exit: r0 int 0x2024a0d, 0x2024a15, 0x2024a1d, 0x2024a25'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:084cefe4912766e8

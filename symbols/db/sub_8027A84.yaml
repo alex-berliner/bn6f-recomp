@@ -2,17 +2,19 @@ name: sub_8027A84
 address: '0x08027A84'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_resetTimerAndSetPhase4_8027A84. Resets a battle-actor work counter to 0 and
-  writes 4 into its halfword field at +2, likely a phase/state marker.'
+summary: 'Proposed name: battle_objectSetField2To4_8027A84. Clears the word at +0x40 of the object in
+  r5 and sets its halfword at +2 to 4.'
 interface: void sub_8027A84(void)  /* r5 = actor struct pointer; no return value, flags clobbered */
 details: 'Trivial two-store routine taking the actor/entity struct in r5 (not on the stack, so it is effectively
-  a caller-arranged "this" pointer). It stores 0 as a word at r5+0x40 — most likely a countdown/timer or repeated-action
-  counter used by the battle actor''s logic — and stores the halfword value 4 at r5+2, which in the battle entity
-  layout is typically a state/phase or step field; 4 therefore advances (or resets) the actor into a specific phase.
-  No other fields are touched and nothing is returned; callers only need r5 preserved, and nz flags plus r0 are
-  clobbered. The function immediately returns to the caller''s saved lr.
+  a caller-arranged "this" pointer). It stores 0 as a word at r5+0x40 — most likely a countdown/timer
+  or repeated-action counter used by the battle actor''s logic — and stores the halfword value 4 at r5+2,
+  which in the battle entity layout is typically a state/phase or step field; 4 therefore advances (or
+  resets) the actor into a specific phase. No other fields are touched and nothing is returned; callers
+  only need r5 preserved, and nz flags plus r0 are clobbered. The function immediately returns to the
+  caller''s saved lr.
 
-  '
+  Earlier reading by a model, judged not quite right: Resets a battle-actor work counter to 0 and writes
+  4 into its halfword field at +2, likely a phase/state marker.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -20,15 +22,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_8027A84
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c
+    sub_8027A84
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8027A84
 
     ./wf verify --function sub_8027A84 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 177 out of
-    domain (verify run convert-20261020-133908-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    177 out of domain (verify run convert-20261020-133908-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -49,8 +52,8 @@ evidence:
   reproduce: grep -l '^08027a84 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_tickPhaseDispatch_8027A58 is the per-frame dispatcher for the same custom-screen battle object,
-    so this routine is a phase transition helper called from it.
+  detail: battleObject_tickPhaseDispatch_8027A58 is the per-frame dispatcher for the same custom-screen
+    battle object, so this routine is a phase transition helper called from it.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027A84|battleObject_resetTimerAndSetPhase4_8027A84'
@@ -58,8 +61,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It stores 0 at +0x40 (the frame timer used by sub_802794A) and writes 4 as a halfword at +2 (the phase
-    byte checked by sub_802794A and sub_8027834).
+  detail: It stores 0 at +0x40 (the frame timer used by sub_802794A) and writes 4 as a halfword at +2
+    (the phase byte checked by sub_802794A and sub_8027834).
+  refs:
+  - cport/src/game/asm03_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: str of 0 to [r5,#0x40] and strh of 4 to [r5,#2]. The C writes XVelocity = 0 and a u16 over the
+    Type byte and the byte after it. The only referrer is battleObject_tickPhaseDispatch_8027A58, which
+    selects phase handlers for a custom-screen battle object.
   refs:
   - cport/src/game/asm03_0.c
 changes:
@@ -75,13 +85,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - beastsp
 open_questions:
-- exact meaning of the halfword at r5+2 (phase id vs. timer slot) and what state 4 selects
-- what the word counter at r5+0x40 counts (frames, hits, retries) in the caller's context
-- which actor types (player, enemies, custom cursor UI, etc.) use this routine
+- The context does not show what the word at +0x40 means for this object or what value 4 at +2 selects.
+  The C comment calls +0x40 a work counter, but this code only clears it.
 sources:
 - tools/wf run convert-20261020-133908
 - recomp 54e8932

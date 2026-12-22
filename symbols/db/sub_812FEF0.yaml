@@ -2,23 +2,35 @@ name: sub_812FEF0
 address: '0x0812FEF0'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: t4_linkMatchEntriesThenFade_812FEF0. Sets byte +0x10 to 0x13 and runs the link
+  mode handler (4 starts a dialog script); if two 0x10-byte entries both match the link state and flag
+  mask 8 is set, it calls chatbox_8040818, starts a screen fade, sets byte +2 to 0x14, clears bytes +3
+  and +0x14 and halfword +0x26, and sets +0x2A to 0xFEDC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812FEF0 sits at 0x0812FEF0 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812FEF0 sits at 0x0812FEF0 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812FEF0::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812FE10 /  / thumb_local_start / sub_812FEF0:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812FE10 /  / thumb_local_start / sub_812FEF0::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F0C0, byte_812FF98.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812FEF0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It stores 0x13 at r5+0x10. A handler result of 4 calls npc_startDialogScript and a result of
+    1 returns. If result bit 0x10 is clear, it writes +0x26 to +8 and 0x800 to +0x0A of the camera_copyLinkStateToEnd
+    result. Bit 8 set returns. sub_81323B0 returning -1 leaves. Any mismatch of entry +4 with link state
+    +0x1C, or entry +2 with +0x0A, also leaves. After chatbox_mask_eFlags2009F38(8) returns nonzero, it
+    calls chatbox_8040818 and SetScreenFade(0xC, 0x10). It also writes 0 and 0xFEDC to +8 and +0x0A of
+    the camera_copyLinkStateToEnd result.
 open_questions:
-- What sub_812FEF0 does; its entry would settle this label.
+- The context does not show what the two entries hold or what flag mask 8 stands for.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

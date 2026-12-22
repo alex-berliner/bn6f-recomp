@@ -2,26 +2,31 @@ name: sub_809FE7A
 address: '0x0809FE7A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_readParamsIfEventFlagSet_809FE7A. Tests a story event flag and, only if it is set, loads
-  three stored bytes into the return registers, otherwise leaves them unchanged.'
+summary: 'Proposed name: eventFlag1740_loadBytes_2000210_809FE7A. Tests event flag EVENT_1740 and, if
+  it is set, returns the bytes at 0x2000214, 0x2000215 and 0x2000212 in r1, r2 and r3; if it is clear,
+  returns without loading them.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls TestEventFlagFromImmediate with EVENT_1740, and if the flag is clear it branches straight to
-    the return without touching the data.
+  detail: It calls TestEventFlagFromImmediate with EVENT_1740, and if the flag is clear it branches straight
+    to the return without touching the data.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the flag is set it loads bytes at offsets 4, 5 and 2 of byte_2000210 into r1, r2 and r3, which is
-    the same block read by sub_809FE5E.
+  detail: When the flag is set it loads bytes at offsets 4, 5 and 2 of byte_2000210 into r1, r2 and r3,
+    which is the same block read by sub_809FE5E.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_809FE7A and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE7A|ow_readParamsIfEventFlagSet_809FE7A' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE7A|ow_readParamsIfEventFlagSet_809FE7A'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: movflag EVENT_1740, then bl TestEventFlagFromImmediate, then beq locret_809FE8E skips the loads.
+    r3 = byte_2000210, then ldrb r1,[r3,#4], ldrb r2,[r3,#5] and ldrb r3,[r3,#2].
 open_questions:
-- No callers are listed, so the purpose of EVENT_1740 and of the three stored bytes is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context shows no caller, so it does not show what the three bytes mean or what EVENT_1740 stands
+  for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +34,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Tests a story event flag and, only if it
+  is set, loads three stored bytes into the return registers, otherwise leaves them unchanged.'

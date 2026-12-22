@@ -1,27 +1,48 @@
 name: t3_0xaf_80DB570
 address: '0x080DB570'
 kind: function
-status: hypothesis
-summary: Per-frame state dispatcher for a battle object. It runs one of two state handlers picked by CurState, and
-  state 2 destroys the object.
+status: probable
+summary: 'State dispatcher for battle object type 3 #0xAF: uses CurState as a byte offset into jt_80DB584
+  and calls sub_80DB590 (0, collision init), sub_80DB5E8 (4, parent-linked collision update) or object_genericDestroy
+  (8).'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry jump table by CurState. State 0 goes to sub_80DB590, state 1 to sub_80DB5E8,
-    and state 2 to object_genericDestroy. It does not call the sprite updater.
+  detail: The function indexes a three-entry jump table by CurState. State 0 goes to sub_80DB590, state
+    1 to sub_80DB5E8, and state 2 to object_genericDestroy. It does not call the sprite updater.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The layout matches the t3_0xad and t3_0xae dispatchers, which also end in the generic destructor. That
-    suggests the same per-object lifecycle pattern.
+  detail: The layout matches the t3_0xad and t3_0xae dispatchers, which also end in the generic destructor.
+    That suggests the same per-object lifecycle pattern.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. The caller's description does
-    not match a per-object dispatcher, so it gives no extra detail about this function's role.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. The caller's description
+    does not match a per-object dispatcher, so it gives no extra detail about this function's role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xaf_80DB570' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with nothing else done after
+    the handler returns. jt_80DB584 holds sub_80DB590+1, sub_80DB5E8+1 and object_genericDestroy+1. The
+    roles of the first two come from their callee entries.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly reads CurState as a byte and uses it unscaled to load a handler from jt_80DB584,
+    then calls it.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xaf_80DB570' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds sub_80DB590, sub_80DB5E8 and object_genericDestroy. The roles of the first two
+    come from their neighbour descriptions, and sub_80DB5E8 is still a hypothesis.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- Both state handlers, sub_80DB590 and sub_80DB5E8, are unnamed and undescribed. The game role of this object type
-  is not known. The name t3_0xaf only records the table index.
+- The context does not show what in the game spawns object 0xAF.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +50,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle
+  object. It runs one of two state handlers picked by CurState, and state 2 destroys the object.'

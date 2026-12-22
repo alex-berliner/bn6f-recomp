@@ -1,24 +1,46 @@
 name: sub_812DD08
 address: '0x0812DD08'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: submenu_dispatchByJumpOffset03_812DD08. Calls the handler picked by the byte
+  at r5+3, used as a byte offset into off_812DD1C: 0 and 4 go to sub_812DD2C, 8 to sub_812DDE8, 0xC to
+  sub_812DF00.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812DD08 sits at 0x0812DD08 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
+  detail: sub_812DD08 sits at 0x0812DD08 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812DD08::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812DBE0 /  / thumb_local_start / sub_812DD08:: / push
-    {r4-r7,lr} / ldr r0, off_812DD18 // =off_812DD1C'
+  result: 'definition and lines around it: thumb_func_end sub_812DBE0 /  / thumb_local_start / sub_812DD08::
+    / push {r4-r7,lr} / ldr r0, off_812DD18 // =off_812DD1C'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812DB10, off_812DD1C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DD08' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1, [r5,#3]; ldr r0, [r0,r1]; mov lr, pc; bx r0. off_812DD1C holds sub_812DD2C+1 twice,
+    then sub_812DDE8+1 and sub_812DF00+1. The C version types the r5 object as SubMenu.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads r1 from r5+3, loads the word at off_812DD1C plus r1 and calls it with bx.
+    The readable C does the same.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DD08' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds sub_812DD2C twice, then sub_812DDE8 and sub_812DF00.
+  refs:
+  - cport/src/game/dat34.c
 open_questions:
-- What sub_812DD08 does; its entry would settle this label.
+- The context does not show which submenu screen this belongs to.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +48,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions

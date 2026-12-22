@@ -1,28 +1,31 @@
 name: sub_814D8F0
 address: '0x0814D8F0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: save_dispatchStackCopiedRoutine_814D8F0. Copies a block of its own code into a stack buffer,
-  slows the GamePak wait states, and runs the copy through the RFU callback dispatcher'
+status: probable
+summary: 'Proposed name: save_readSramViaStackCopy_814D8F0. Sets the GamePak SRAM wait bits (WAITCNT bits
+  0-1) to 3, copies the copyBytes code into a 0x80-byte stack buffer, and runs that copy to move r2 bytes
+  from r0 to r1.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/libs.c, installed by recomp 51c76471; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/libs.c, installed by recomp 51c76471; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/libs.c
   reproduce: git log -1 --format=%h -S'Next sub_814D8F0(' -- cport/src/game
   result: 51c76471
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine sets the low two bits of GamePakWaitstateControl to 3, copies a span of Thumb code to the
-    stack with a halfword loop, then branches to rfu_dispatchCallFromCallback with the stack copy address in r3.
+  detail: The routine sets the low two bits of GamePakWaitstateControl to 3, copies a span of Thumb code
+    to the stack with a halfword loop, then branches to rfu_dispatchCallFromCallback with the stack copy
+    address in r3.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are the save/toolkit work area initialiser and the title-screen data verifier, which both
-    deal with persistent save state. That fits a routine that runs flash or SRAM access code from RAM.
+  detail: Its callers are the save/toolkit work area initialiser and the title-screen data verifier, which
+    both deal with persistent save state. That fits a routine that runs flash or SRAM access code from
+    RAM.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814D8F0|save_dispatchStackCopiedRoutine_814D8F0'
@@ -30,26 +33,53 @@ evidence:
   result: '9 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Its sibling sub_814D9C4 uses the same copy-to-stack and waitstate pattern, so the two form a pair of helpers
-    for running code outside the cartridge.
+  detail: Its sibling sub_814D9C4 uses the same copy-to-stack and waitstate pattern, so the two form a
+    pair of helpers for running code outside the cartridge.
   refs:
   - cport/src/game/libs.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on title_mash_a (first executed at game frame 232; null deterministic): return:0: display_io@238
-    x444, sound_io@238 x74, screen@20 x17; return:1: display_io@238 x444, sound_io@238 x74, screen@20 x17; skip:
-    display_io@233 x924, sound_io@233 x154, screen@20 x17. Screenshots: Baseline and patched runs show the same
-    title logo at the same content; only the fade-in timing differs (the diff shows logo edges at frame 30). Verdict
-    hypothesis: A fade timing difference does not show the RFU callback dispatch or the GamePak wait-state change
-    that the meaning describes, so the screens say nothing specific about it.'
+  detail: 'interventions on title_mash_a (first executed at game frame 232; null deterministic): return:0:
+    display_io@238 x444, sound_io@238 x74, screen@20 x17; return:1: display_io@238 x444, sound_io@238
+    x74, screen@20 x17; skip: display_io@233 x924, sound_io@233 x154, screen@20 x17. Screenshots: Baseline
+    and patched runs show the same title logo at the same content; only the fade-in timing differs (the
+    diff shows logo edges at frame 30). Verdict hypothesis: A fade timing difference does not show the
+    RFU callback dispatch or the GamePak wait-state change that the meaning describes, so the screens
+    say nothing specific about it.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_814D8F0 --intervention skip --route title_mash_a --frames 120
   result: 'skip: display_io@233 x924, sound_io@233 x154, screen@20 x17'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrh/and 0xFFFC/orr 3/strh on GamePakWaitstateControl. The loop then copies (sub_814D8F0 - copyBytes)
+    / 2 halfwords from copyBytes to sp. r3 = sp+1 and r0-r2 are restored from r4-r6 before bl rfu_dispatchCallFromCallback_814DA6C,
+    which branches to r3. copyBytes copies r2 bytes from r0 to r1. sub_803F976 passes 0x0E007E00 (SRAM),
+    0x2006710 and 0x28.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly ORs 3 into WAITCNT, then copies (sub_814D8F0+1 minus copyBytes+1)/2 halfwords from
+    copyBytes to sp.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814D8F0' bn6f | grep -v '// symdb:'
+  result: '9 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s, bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It restores the original r0, r1 and r2, sets r3 to sp+1 and calls the helper that branches to
+    r3, so the stack copy of copyBytes runs.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller sub_803F976 passes 0x0E007E00, an SRAM address, as the source with destination 0x2006710
+    and length 0x28. This supports the SRAM read reading.
+  refs:
+  - cport/src/game/libs.c
 readable_c: cport/src/game/libs.c
-open_questions:
-- The callee rfu_dispatchCallFromCallback is named for RFU, so it is unclear which operation the copied block performs.
-  The exact save operation is not shown in the context.
+open_questions: []
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 - tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
@@ -58,3 +88,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Copies a block of its own code into a stack
+  buffer, slows the GamePak wait states, and runs the copy through the RFU callback dispatcher'

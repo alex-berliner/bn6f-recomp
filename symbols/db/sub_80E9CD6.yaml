@@ -2,28 +2,37 @@ name: sub_80E9CD6
 address: '0x080E9CD6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_runPanelTargetCountdown_80E9CD6. On its first frame, picks a target panel
-  and sets a countdown from the parameter; on later frames it counts down and removes the object when the main timer
-  runs out.'
+summary: When CurPhase is 0, sets it to 4, calls sub_80E9D2A (spawns an attack object on a panel if it
+  finds one), saves the returned r0 and r1 as FuturePanelX and Y, and loads Timer2 from Param2. Otherwise
+  it counts down Timer, destroying the object at 0 or less, else counts down Timer2 and clears CurPhase
+  at 0 or less so the spawn repeats.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the phase byte is zero, it sets the phase to 4, calls sub_80E9D2A to get a panel coordinate pair,
-    stores it into the future panel X and Y fields, and loads Timer2 from Param2.
+  detail: When the phase byte is zero, it sets the phase to 4, calls sub_80E9D2A to get a panel coordinate
+    pair, stores it into the future panel X and Y fields, and loads Timer2 from Param2.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later frames it decrements Timer and Timer2. When Timer reaches zero it writes CUR_STATE_DESTROY. When
-    Timer2 runs out it resets the phase to 0.
+  detail: On later frames it decrements Timer and Timer2. When Timer reaches zero it writes CUR_STATE_DESTROY.
+    When Timer2 runs out it resets the phase to 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_80E9CBA calls it only while the battle is running and not time-stopped, so it is the per-frame
-    body of the timed state.
+  detail: Its caller sub_80E9CBA calls it only while the battle is running and not time-stopped, so it
+    is the per-frame body of the timed state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9CD6|battleObject_runPanelTargetCountdown_80E9CD6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The CurPhase == 0 path stores 4 to CurPhase, calls sub_80E9D2A, stores r0 and r1 to FuturePanelX
+    and FuturePanelY, and copies the Param2 byte to Timer2. The other path decrements Timer and on ble
+    stores CUR_STATE_DESTROY to the state word. Otherwise it decrements Timer2 and, when not greater than
+    0, writes 0 to CurPhase. Its one caller is battleObject_tickTimedStateOrDestroy_80E9CBA. The C comment
+    marks this code as Gregar only.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The meaning of the phase values 0 and 4 is not known from this code.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Where Timer is initialised is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +40,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: On its first frame, picks a target panel
+  and sets a countdown from the parameter; on later frames it counts down and removes the object when
+  the main timer runs out.'

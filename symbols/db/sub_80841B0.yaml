@@ -1,48 +1,75 @@
 name: sub_80841B0
 address: '0x080841B0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_lookupObjectStateTableByte_80841B0. Returns a byte from one of three lookup tables,
-  chosen by a state byte, indexed by the object''s own byte'
+status: probable
+summary: 'Proposed name: ow_getTableByteByMapNumber_80841B0. Returns the byte at the index given by r5+4
+  from a table chosen by the current map number: byte_80841D8 for map 0, byte_80841DE for map 1, byte_80841E7
+  for any other.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_80841B0(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a state pointer from toolkit offset 0x3C, then reads state byte 5 and selects table
-    byte_80841D8, byte_80841DE, or byte_80841E7 for values 0, 1, or other. It returns table[object+4].
+  detail: The function reads a state pointer from toolkit offset 0x3C, then reads state byte 5 and selects
+    table byte_80841D8, byte_80841DE, or byte_80841E7 for values 0, 1, or other. It returns table[object+4].
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_8084180, which stores the returned byte as a previous choice and compares
-    it with a new random choice. That fits a lookup of a per-object value used during state changes.
+  detail: Its only listed caller is sub_8084180, which stores the returned byte as a previous choice and
+    compares it with a new random choice. That fits a lookup of a per-object value used during state changes.
   refs:
   - cport/src/game/dat21.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80841B0|ow_lookupObjectStateTableByte_80841B0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80841B0|ow_lookupObjectStateTableByte_80841B0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 9984; null deterministic): return:0: display_io@9987
-    x600, sound_io@9987 x100, screen@130 x57; return:1: display_io@9987 x600, sound_io@9987 x100, screen@130 x57;
-    skip: display_io@9986 x864, sound_io@9986 x144, screen@130 x57. Screenshots: Baseline and patched battle frames
-    look the same; the diff panels show scattered red dots over the grid. Verdict hypothesis: The changes are generic
-    dot-like sprite differences with no object state visibly changing, so nothing ties them to a state-byte table
-    lookup.'
+  detail: 'interventions on story6 (first executed at game frame 9984; null deterministic): return:0:
+    display_io@9987 x600, sound_io@9987 x100, screen@130 x57; return:1: display_io@9987 x600, sound_io@9987
+    x100, screen@130 x57; skip: display_io@9986 x864, sound_io@9986 x144, screen@130 x57. Screenshots:
+    Baseline and patched battle frames look the same; the diff panels show scattered red dots over the
+    grid. Verdict hypothesis: The changes are generic dot-like sprite differences with no object state
+    visibly changing, so nothing ties them to a state-byte table lookup.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_80841B0 --intervention skip --route story6 --frames 120
   result: 'skip: display_io@9986 x864, sound_io@9986 x144, screen@130 x57'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0,[r10,#0x3c]; ldrb r0,[r0,#5] reads GameState MapNumber, and the compares with 0 and 1
+    pick the table in r2. ldrb r1,[r5,#4]; ldrb r0,[r2,r1] returns the table entry. ow_pickNonRepeatingRandomChoice_8084180
+    calls it.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly reads MapNumber (byte +5 of the struct at r10+0x3c) and selects one of the three
+    tables by comparing it with 0 and 1.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80841B0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It returns ldrb from the chosen table at index [r5,#4]. The readable C does the same.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller ow_pickNonRepeatingRandomChoice_8084180 is described as using this result as the
+    previous choice to avoid.
+  refs:
+  - cport/src/game/dat21.c
 readable_c: cport/src/game/dat21.c
 open_questions:
-- The meaning of the three tables and of the object byte at offset 4 is not shown in the context.
+- The context does not show the table contents or what the index byte at r5+4 stands for.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -51,3 +78,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Returns a byte from one of three lookup
+  tables, chosen by a state byte, indexed by the object''s own byte'

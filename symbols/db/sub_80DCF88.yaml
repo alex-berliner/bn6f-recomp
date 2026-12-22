@@ -1,26 +1,61 @@
 name: sub_80DCF88
 address: '0x080DCF88'
 kind: function
-status: hypothesis
-summary: 'Proposed name: t3_0xbf_handleHitAndMaybeDestroy_80DCF88. Handles a collision hit on this object: applies
-  damage, runs its action handler if it survives, or spawns a hit effect and destroys it when it is killed.'
+status: probable
+summary: 'Proposed name: object_t3_0xbfCollideAndSlide_80DCF88. Per-frame collision update for the object:
+  removes its collision data and spawns any collision effect. If battle_isBattleOver returns nonzero it
+  is destroyed. If the damage handler returns negative or the collision flags hit its alliance''s mask,
+  it spawns effect 0xE at its position and is destroyed. Otherwise it runs the CurAction handler (the
+  one table entry is the X-velocity slide) unless time is stopped, then presents collision data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xbf_80DCEF4 runs this routine as one of its handler phases, and it ends by setting the state to CUR_STATE_DESTROY,
-    which matches a hit-then-destroy step.
+  detail: t3_0xbf_80DCEF4 runs this routine as one of its handler phases, and it ends by setting the state
+    to CUR_STATE_DESTROY, which matches a hit-then-destroy step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCF88|t3_0xbf_handleHitAndMaybeDestroy_80DCF88'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: The routine removes collision data, spawns a collision effect, calls basicHandleBattleObjectDamage_801156A,
-    and on a fatal result spawns an effect with spawn_t1_0x0_EffectObject. When the object survives and time is
-    not stopped, it calls a handler from a table indexed by CurAction.
+    and on a fatal result spawns an effect with spawn_t1_0x0_EffectObject. When the object survives and
+    time is not stopped, it calls a handler from a table indexed by CurAction.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It first calls object_removeCollisionData and object_spawnCollisionEffect. A nonzero battle_isBattleOver
+    result branches to object_clearCollisionRegion and CurState = CUR_STATE_DESTROY with no 0xE effect.
+    A negative basicHandleBattleObjectDamage_801156A result (r0 = 0), or FlagsFromCollision AND byte_80DCFEC[alliance]
+    (0x05800000 or 0x0A800000), reaches spawn_t1_0x0_EffectObject with r4 = 0xE and the words from +0x34,
+    then destroys the object. If battle_isTimeStop does not branch, it calls off_80DCFE4[CurAction], whose
+    entry is battle_slideObjectByXVelocity. Both paths then call object_presentCollisionData. t3_0xbf_80DCEF4
+    refers to this function.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A blt after the damage handler, or a tst of FlagsFromCollision against the per-alliance word
+    (0x05800000 or 0x0A800000), branches to the path that spawns effect 0xE at X/Y/Z, clears the collision
+    region and sets CurState to destroy.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCF88' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_isTimeStop gates only the CurAction jump table, whose single entry is battle_slideObjectByXVelocity.
+    object_presentCollisionData runs on both sides of that gate.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero result from battle_isBattleOver goes straight to the destroy path without effect 0xE.
+    The callee's description says 0 means the battle is over, which conflicts with its name and this branch,
+    so that description should be rechecked.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The contents of the action handler table off_80DCFE4 are not shown, so the surviving-hit behaviour is only partly
-  known.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the two collision flag masks or effect 0xE stand for. The description
+  of battle_isBattleOver's return value seems to conflict with its name.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +63,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Handles a collision hit on this object:
+  applies damage, runs its action handler if it survives, or spawns a hit effect and destroys it when
+  it is killed.'

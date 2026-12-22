@@ -2,23 +2,27 @@ name: sub_8039F10
 address: '0x08039F10'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_enableFlagAndStartAction_8039F10. Sets a flag to 1, then requests an action
-  from the main-loop handler using a base code of 0x50 plus a per-object byte.'
+summary: Calls sub_803C3B6 with 1 (adds one to a capped counter and 1 to a second one), then calls loc_8039578
+  with 0x50 plus the byte at r5+0x15.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_803C3B6 with r0 = 1 and then calls loc_8039578 with r0 = 0x50 plus the byte at
-    r5+0x15.
+  detail: The function calls sub_803C3B6 with r0 = 1 and then calls loc_8039578 with r0 = 0x50 plus the
+    byte at r5+0x15.
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is one of the state entries in the jump table of sub_8039ECC, so it runs as a per-state action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F10|battleObject_enableFlagAndStartAction_8039F10'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #1; bl sub_803C3B6. That callee is described as adding one to one 16-bit counter and
+    the given amount to a second, both capped at 999. mov r0, #0x50; ldrb r1, [r5,#0x15]; add r0, r0,
+    r1; bl loc_8039578.'
 open_questions:
-- The meaning of the flag set in sub_803C3B6 and the action code passed to loc_8039578 are not described in the
-  context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the two counters count, what loc_8039578 does with its argument, or what
+  the byte at r5+0x15 means.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets a flag to 1, then requests an action
+  from the main-loop handler using a base code of 0x50 plus a per-object byte.'

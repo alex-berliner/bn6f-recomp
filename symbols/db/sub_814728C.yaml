@@ -1,28 +1,47 @@
 name: sub_814728C
 address: '0x0814728C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_copyConnectedSlotRecords_814728C. Copies the data record of each connected link slot
-  into a buffer and bumps a counter when the connection is in the active state'
+status: probable
+summary: 'Proposed name: rfu_refreshRecord20101E0_814728C. Zero-fills the 12 bytes at byte_20101E0; if
+  uniConnectionState is 1, copies the same 12 bytes from byte_200DD10 there once for each set bit 1-4
+  of byte_2010292, then sets the first byte to its old value plus 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It clears a 4-byte temporary with SWI_CpuSet, then for each slot whose bit is set in byte_2010290 and
-    when uniConnectionState equals 1, it calls CopyWords to copy 12 bytes from byte_200DD10 into byte_20101E0.
+  detail: It clears a 4-byte temporary with SWI_CpuSet, then for each slot whose bit is set in byte_2010290
+    and when uniConnectionState equals 1, it calls CopyWords to copy 12 bytes from byte_200DD10 into byte_20101E0.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: At the end, if uniConnectionState is 1, it increments the byte at byte_20101E0, so the buffer also holds
-    a counter.
+  detail: At the end, if uniConnectionState is 1, it increments the byte at byte_20101E0, so the buffer
+    also holds a counter.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_81472F8, is a send-data state dispatcher, which suggests this routine prepares the
-    outgoing data before sending.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814728C|rfu_copyConnectedSlotRecords_814728C' bn6f
-    | grep -v '// symdb:'
+  detail: Its only caller, sub_81472F8, is a send-data state dispatcher, which suggests this routine prepares
+    the outgoing data before sending.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814728C|rfu_copyConnectedSlotRecords_814728C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The first byte of byte_20101E0 is saved in r5. SWI_CpuSet with 0x1000006 fills 6 halfwords at
+    byte_20101E0 from a zero on the stack. The loop tests byte_2010292 & (2<<i) and uniConnectionState
+    == 1. CopyWords(byte_200DD10, byte_20101E0, 0xC) uses the same source and destination for every i.
+    After the loop, if uniConnectionState is 1, r5+1 is stored to byte_20101E0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first byte is saved in r5. CpuSet with control 0x1000006 then fills 6 halfwords with zero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814728C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop tests 2<<r4 for r4 from 0 to 3. The CopyWords source and destination do not depend
+    on the slot.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the loop, the saved byte plus 1 is stored to byte_20101E0 only when uniConnectionState
+    is 1, even if no slot bit is set.
 open_questions:
-- The 12-byte record layout and the purpose of the counter at byte_20101E0 are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the 12-byte record holds. The first byte looks like a counter, but its reader is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Copies the data record of each connected
+  link slot into a buffer and bumps a counter when the connection is in the active state'

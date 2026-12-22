@@ -1,24 +1,39 @@
 name: sub_813802C
 address: '0x0813802C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_chipValueToBcdDisplay_813802C. Looks up a table entry by index, turns the chip value
-  into a rank or raw value, and returns it as packed BCD digits for display.'
+status: probable
+summary: 'Proposed name: chip_getTableEntryScaleOrRawBcd_813802C. Loads a halfword from table byte_8138040
+  at byte offset r0, passes it to getChipScaleOrRaw, and returns that result as packed BCD from memory_bcdConvert.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_renderGlyphStack7 queues stacked OAM rows of 2-byte entries, so this function supplies the per-row
-    value that gets drawn as digits.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813802C|sprite_chipValueToBcdDisplay_813802C' bn6f
-    | grep -v '// symdb:'
+  detail: sprite_renderGlyphStack7 queues stacked OAM rows of 2-byte entries, so this function supplies
+    the per-row value that gets drawn as digits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813802C|sprite_chipValueToBcdDisplay_813802C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a halfword from a table indexed by r0, passes it to getChipScaleOrRaw, then passes
-    the result to memory_bcdConvert, which packs it into BCD.
+  detail: The function reads a halfword from a table indexed by r0, passes it to getChipScaleOrRaw, then
+    passes the result to memory_bcdConvert, which packs it into BCD.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrh r0, [r3,r0] with r3 = byte_8138040, then bl getChipScaleOrRaw, then bl memory_bcdConvert,
+    then pop {pc}. The table holds 19 halfword values such as 0xE5, 0xE8 and 0x12D, each followed by two
+    zero bytes.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code does ldrh r0,[r3,r0] with r3 = byte_8138040, then calls getChipScaleOrRaw and memory_bcdConvert
+    in turn and returns.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813802C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds halfword values every 4 bytes (0xE5, 0xE8, and so on), and they are used as
+    the argument to the chip lookup.
 open_questions:
-- The meaning of the byte table at byte_8138040 and which display values use it are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The table values are presumably chip IDs, based on the callee. The code does not show what the list
+  of entries represents.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +41,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up a table entry by index, turns the
+  chip value into a rank or raw value, and returns it as packed BCD digits for display.'

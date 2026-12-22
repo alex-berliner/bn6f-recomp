@@ -2,29 +2,38 @@ name: sub_8147C20
 address: '0x08147C20'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_runLinkStateMachineTick_8147C20. Advances the wireless link state machine by one step,
-  dispatching on the current link state to connect, disconnect, or reset the link.'
+summary: 'Proposed name: rfu_runLinkStateMachineTick_8147C20. Runs one wireless link step: sets link command
+  0xF if byte_200AF81 is 2 or byte_200AF80 is 4, steps the connection, send and slot-status routines,
+  then on word_200BC58: 9 calls rfu_updateConnState(1) and sets 10; 0xB calls eStruct200FE00_setUnk04To15h
+  and sets 12; 0x10 disconnects and waits if byte_200FE02 is 0; 0x33 sets 0x10 and polls link loss if
+  byte +2 or +3 of *dword_2010CC0 is nonzero, else sets 5; 0x34 clears all slots and the connection flag.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a link state byte and a state word at eS200BC50+8, then runs a 55-entry jump table
-    on that state. Its branches call rfu_updateConnState, rfu_REQ_disconnect, rfu_waitREQComplete, rfu_pollLinkLossState,
-    rfu_clearAllSlot and rfu_clearConnFlag, which together describe a connect, disconnect and reset cycle.
+  detail: The function reads a link state byte and a state word at eS200BC50+8, then runs a 55-entry jump
+    table on that state. Its branches call rfu_updateConnState, rfu_REQ_disconnect, rfu_waitREQComplete,
+    rfu_pollLinkLossState, rfu_clearAllSlot and rfu_clearConnFlag, which together describe a connect,
+    disconnect and reset cycle.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It also calls rfu_setLinkCommand with command 0xF when the link is in a certain mode, and it calls sub_8147DE0
-    once per tick to handle slot status. This matches a per-frame link driver.
+  detail: It also calls rfu_setLinkCommand with command 0xF when the link is in a certain mode, and it
+    calls sub_8147DE0 once per tick to handle slot status. This matches a per-frame link driver.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8147B3C, which passes it two buffers and a length. The wrapper's role is
-    consistent with this tick being the main step of the link.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147C20|rfu_runLinkStateMachineTick_8147C20' bn6f
-    | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8147B3C, which passes it two buffers and a length. The wrapper's
+    role is consistent with this tick being the main step of the link.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147C20|rfu_runLinkStateMachineTick_8147C20'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It calls rfu_stepConnectionStateMachine_81453F0 with the halfword at Timer2Counter_Reload, then
+    sub_8147F50(byte_200AF80, arg0, arg2) and sub_8147DE0(byte_200AF80, arg1). The switch takes the halfword
+    at eS200BC50+8 minus 9. The non-default table entries are at indexes 0, 2, 7, 42 and 43, which are
+    values 9, 0xB, 0x10, 0x33 and 0x34. loc_8147D88 calls rfu_REQ_disconnect with the OR of bytes +2 and
+    +3 of the struct at dword_2010CC0, then rfu_waitREQComplete.
 open_questions:
-- The exact meaning of each state value in the jump table, and what sub_81453F0, sub_8147F50 and eStruct200FE00_setUnk04To15h
-  do.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not name the values of word_200BC58 or of the two bytes at byte_200AF80.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +41,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Advances the wireless link state machine
+  by one step, dispatching on the current link state to connect, disconnect, or reset the link.'

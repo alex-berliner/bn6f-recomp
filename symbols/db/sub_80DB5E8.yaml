@@ -2,25 +2,40 @@ name: sub_80DB5E8
 address: '0x080DB5E8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_resolveCollisionStep_80DB5E8. Per-frame step that removes a hit object''s
-  old collision, spawns its hit effect, re-syncs its panel position, and frees the object if its panel is no longer
-  valid.'
+summary: 'Proposed name: battle_updateParentLinkedCollision_80DB5E8. Type 0xAF object update: refreshes
+  its collision and follows its parent (RelatedObject1) while the parent''s CurAction matches 0x1A (0x56
+  if Param2 is nonzero) and the panel is valid, else frees itself; a collision hit clears its region and
+  records PanelXY.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xaf_80DB570 is the per-frame state dispatcher for this type 0xaf object, and it runs this function
-    as one of its state handlers. sub_80DB590 also calls it, so it is part of the object's update loop.
+  detail: t3_0xaf_80DB570 is the per-frame state dispatcher for this type 0xaf object, and it runs this
+    function as one of its state handlers. sub_80DB590 also calls it, so it is part of the object's update
+    loop.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB5E8|battleObject_resolveCollisionStep_80DB5E8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_removeCollisionData and object_spawnCollisionEffect first. It then rebuilds
-    the panel position and checks object_isCurrentPanelValid. If the panel is valid it calls object_presentCollisionData,
-    otherwise it clears the region, frees the collision data and frees the object memory.
+  detail: The function calls object_removeCollisionData and object_spawnCollisionEffect first. It then
+    rebuilds the panel position and checks object_isCurrentPanelValid. If the panel is valid it calls
+    object_presentCollisionData, otherwise it clears the region, frees the collision data and frees the
+    object memory.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It first calls object_removeCollisionData and object_spawnCollisionEffect. If the collision
+    Region is 0 and ExtraVars differs from PanelXY, it calls object_setCollisionRegion with 1 and jumps
+    past the 0x1A/0x56 load, so the CurAction compare uses the r0 that call left. If FlagsFromCollision
+    is nonzero it clears the region and stores PanelXY in ExtraVars. It then frees itself if Param2 is
+    nonzero. The keep path calls battleObject_placeRelativeToParent_80DB684, object_setPanelsFromCoordinates,
+    object_updateCollisionPanels, object_isCurrentPanelValid and object_presentCollisionData. The free
+    path writes 0 to the word pointed to by ExtraVars+4 if Param2 is nonzero, then clears the region and
+    calls object_freeCollisionData and object_freeMemory.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact game-side meaning of the Param2 flag and the 0x1a and 0x56 action codes is not clear from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The value of r0 after object_setCollisionRegion is not shown, so the outcome of the CurAction compare
+  on that branch is unknown. The meaning of parent actions 0x1A and 0x56 is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +43,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Per-frame step that removes a hit object''s
+  old collision, spawns its hit effect, re-syncs its panel position, and frees the object if its panel
+  is no longer valid.'

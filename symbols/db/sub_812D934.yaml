@@ -1,25 +1,47 @@
 name: sub_812D934
 address: '0x0812D934'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_expandStringFromTable_812D934. Looks up a chatbox string id from a small pointer
-  table by index and expands it into the chatbox font tile buffers.'
+status: probable
+summary: 'Proposed name: chatbox_expandStringFromRamTable_812D934. Calls chatbox_expandStringById with
+  r2 set to the RAM address that r1 selects from a two-entry table (0x0202DFA0 or 0x0202DFC0), r3 = 0xA
+  and r4 = the incoming r0, then restores the caller''s r4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine shifts the index r1 left by 2, loads a pointer from off_812D948 indexed by that offset, sets
-    r3 to 10 and tail-calls chatbox_expandStringById. It is a thin table-indexed wrapper around the string expander.
+  detail: The routine shifts the index r1 left by 2, loads a pointer from off_812D948 indexed by that
+    offset, sets r3 to 10 and tail-calls chatbox_expandStringById. It is a thin table-indexed wrapper
+    around the string expander.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers are the BG restore routine t4_restoreBgTilemapAfterBattle and several code labels inside the
-    sub_812C884, sub_812CC44 and sub_812D204 routines, which are screen and text drawing paths.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D934|chatbox_expandStringFromTable_812D934' bn6f
-    | grep -v '// symdb:'
+  detail: Its callers are the BG restore routine t4_restoreBgTilemapAfterBattle and several code labels
+    inside the sub_812C884, sub_812CC44 and sub_812D204 routines, which are screen and text drawing paths.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D934|chatbox_expandStringFromTable_812D934'
+    bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsl r1, r1, #2; ldr r2, =off_812D94C; ldr r2, [r2,r1]. The table holds .word unk_202DFA0 and
+    .word unk_202DFC0. mov r4, r0; mov r3, #0xa; bl chatbox_expandStringById; push and pop of r4 preserve
+    the caller''s value. Callers include t4_restoreBgTilemapAfterBattle and code in the routines sub_812C884,
+    sub_812CC44 and sub_812D204.'
+  refs:
+  - cport/src/game/asm34.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly shifts r1 left by 2, loads r2 from off_812D94C at that offset, sets r3 to 0xA and
+    copies r0 to r4 before the call.
+  refs:
+  - cport/src/game/asm34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D934' bn6f | grep -v '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds exactly unk_202DFA0 and unk_202DFC0. r4 is pushed on entry and popped on return.
+  refs:
+  - cport/src/game/asm34.c
 open_questions:
-- The meaning of each table entry (which string each index selects) and the role of the fixed value 10 are not known
-  from the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the two RAM buffers contain, or what the values passed in r3 and r4 mean
+  to the callee. The index r1 is not bounds-checked here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up a chatbox string id from a small
+  pointer table by index and expands it into the chatbox font tile buffers.'

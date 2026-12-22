@@ -2,30 +2,43 @@ name: sub_8114AF0
 address: '0x08114AF0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: snakearmAI_pickTargetPanelAndMove_8114AF0. Snake arm AI that finds the closest enemy, picks
-  a panel near it or a random panel, reserves that panel and moves the snake arm there.'
+summary: 'Proposed name: snakearm_chooseAttackPanelsAndMove_8114AF0. Snake arm step: moves to the closest
+  enemy''s panel as filtered by snakearmAI_panelTest, or to a random panel if that test fails or own flag
+  0x2000 is set. It reserves the old panel, saves it at +0x6A/+0x6B, stores a second panel at +0x62/+0x63,
+  and returns the new column or 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller snakearmAI_update_0x8_8114910 is described as starting a snakearm attack toward a target panel,
-    which matches the target selection and movement set up here.
+  detail: The caller snakearmAI_update_0x8_8114910 is described as starting a snakearm attack toward a
+    target panel, which matches the target selection and movement set up here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114AF0|snakearmAI_pickTargetPanelAndMove_8114AF0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first branch calls battleObject_findClosestEnemyBattleObject_80103F8, stores the result as the target
-    pointer, tests the panel with snakearmAI_panelTest_8114BB4, then reserves the panel and sets the object's panel
-    and pixel position. The second branch picks a random panel and a panel two tiles away, then moves there. Both
-    paths end by updating collision panels and facing.
+  detail: The first branch calls battleObject_findClosestEnemyBattleObject_80103F8, stores the result
+    as the target pointer, tests the panel with snakearmAI_panelTest_8114BB4, then reserves the panel
+    and sets the object's panel and pixel position. The second branch picks a random panel and a panel
+    two tiles away, then moves there. Both paths end by updating collision panels and facing.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callee snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E picks a landing panel two columns from
-    the arm, and its result is stored in the snake arm extra variables.
+  detail: The callee snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E picks a landing panel two columns
+    from the arm, and its result is stored in the snake arm extra variables.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: If object_getFlag has 0x2000 clear, the closest enemy is stored in TargetObjectPtr and its panel
+    and alliance go to snakearmAI_panelTest_8114BB4, whose r0 and r1 become the new PanelX and PanelY.
+    The fallback at loc_8114B54 moves to the panel from battle_pickRandomPanelByAllianceParam and stores
+    the result of ai_pickPanelTwoTilesHorizontal at +0x62/+0x63. The other path stores the result of snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E
+    there. Both moving paths call object_reservePanel on the old panel, object_setCoordinatesFromPanels,
+    object_updateCollisionPanels and the direction flip helper. No enemy, or a failed random pick, returns
+    with r0 = 0.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- The exact attack sequence after the move is not visible here, and the meaning of the two branches (targeted versus
-  random) is inferred from the callees.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what flag 0x2000 means or what the panels at +0x62/+0x63 are used for later,
+  beyond setting the direction flip. It also does not show exactly which panel snakearmAI_panelTest returns
+  relative to the enemy.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +46,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Snake arm AI that finds the closest enemy,
+  picks a panel near it or a random panel, reserves that panel and moves the snake arm there.'

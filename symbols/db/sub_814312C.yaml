@@ -1,29 +1,51 @@
 name: sub_814312C
 address: '0x0814312C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_crowLessonClearAreaFlags_814312C. Clears the bulletin-board request flag and the crow
-  lesson event flags for the lesson area the player is in.'
+status: probable
+summary: 'Proposed name: ow_crowLessonClearAreaFlags_814312C. Calls reqBBS_clearFlag_8140A0C, then walks
+  the current crow lesson area''s list of 8-byte records until a zero first byte n, zeroing word n of
+  unk_2011EA0 and clearing event flag 0x16F1+n-1 for each. Returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls ow_crowLessonGetAreaIndex to pick a per-area table, then walks that table. For each
-    non-zero entry it zeroes a 4-byte slot in unk_2011EA0 and calls ClearEventFlag on 0x16F1 plus the entry index
-    minus one.
+  detail: The function calls ow_crowLessonGetAreaIndex to pick a per-area table, then walks that table.
+    For each non-zero entry it zeroes a 4-byte slot in unk_2011EA0 and calls ClearEventFlag on 0x16F1
+    plus the entry index minus one.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first calls reqBBS_clearFlag, so the function resets both the bulletin-board request state and the
-    event flags tied to the crow lessons.
+  detail: It first calls reqBBS_clearFlag, so the function resets both the bulletin-board request state
+    and the event flags tied to the crow lessons.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_808BEFC refers to this function, but the context does not give that caller's purpose, so the reset
-    context is only partly confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814312C|ow_crowLessonClearAreaFlags_814312C' bn6f
-    | grep -v '// symdb:'
+  detail: sub_808BEFC refers to this function, but the context does not give that caller's purpose, so
+    the reset context is only partly confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814312C|ow_crowLessonClearAreaFlags_814312C'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm24.s, bn6f/asm/asm37_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ow_crowLessonGetAreaIndex_8143088 returns r0, which is scaled by 4 to load a list pointer from
+    off_8143168. The loop advances r4 by 8 and exits when ldrb [r4] is zero. str 0 to unk_2011EA0 + 4*n,
+    then ClearEventFlag(0x16F1 + n - 1). The two lists hold first bytes 2 and 12, and 1.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The area index selects a pointer from off_8143168. The loop reads byte n, stores 0 at unk_2011EA0
+    + n*4, calls ClearEventFlag(0x16F1 + n - 1) and advances by 8.
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814312C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm24.s, bn6f/asm/asm37_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The two lists hold first bytes 2 and 0xC for area 0, and 1 for area 1. The code does not check
+    for the 0xFF index that the area function can return.
+  refs:
+  - cport/src/game/asm37_1.c
 open_questions:
-- What sub_808BEFC does with this reset, and what the 0x16F1 event flags stand for in game terms.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the words in unk_2011EA0 hold is not shown. The code does not check for the 0xFF area index, and
+  off_8143168 has only two entries.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +53,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Clears the bulletin-board request flag and
+  the crow lesson event flags for the lesson area the player is in.'

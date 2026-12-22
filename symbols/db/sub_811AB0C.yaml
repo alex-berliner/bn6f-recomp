@@ -2,22 +2,27 @@ name: sub_811AB0C
 address: '0x0811AB0C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_makeSpriteUnscalable_811AB0C. Thin wrapper that clears a sprite''s scale counter
-  and marks the sprite as unscalable.'
+summary: 'Proposed name: sprite_callClearScaleAndMakeUnscalable_811AB0C. Only calls sprite_clearScaleCounterAndMakeUnscalable_804668A
+  and returns. It is referred to by sub_811A978, which runs state handlers from a table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The whole body is a single tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A wrapped in push
-    and pop of lr.
+  detail: The whole body is a single tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A wrapped
+    in push and pop of lr.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_811A978 refers to it, so it is likely a small helper used during a sprite setup step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AB0C|battle_makeSpriteUnscalable_811AB0C' bn6f
-    | grep -v '// symdb:'
+  detail: Its caller sub_811A978 refers to it, so it is likely a small helper used during a sprite setup
+    step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AB0C|battle_makeSpriteUnscalable_811AB0C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is push {lr}, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop {pc}. It has
+    no other reads, writes or tests. sub_811A978 is listed as a referrer, and its known meaning is a state-byte
+    dispatch through a table of routines.
 open_questions:
-- The caller sub_811A978 has no description, so the wider reason for resetting scale is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which state selects this routine or what kind of object it belongs to.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Thin wrapper that clears a sprite''s scale
+  counter and marks the sprite as unscalable.'

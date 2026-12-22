@@ -1,30 +1,62 @@
 name: sub_80FD9CE
 address: '0x080FD9CE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_runChargeWindupAndSetHit_80FD9CE. Runs a charge or windup phase: starts a windup
-  animation and counter, switches animation partway through the countdown, then sets the hit element to 0x14 when
-  it finishes.'
+status: probable
+summary: 'Proposed name: aiAttack_stepSpawnLinkedAndWait_80FD9CE. Timed attack step: on first run sets
+  the byte at +AttackElement to 4 and animation 0x0A, spawns a linked type 0x1A object (r4 = AttackBoost2),
+  sets counter time 0x12 and StepTimer to TimerOrCycles+9. Later runs count down, set animation 0x0C when
+  StepTimer equals TimerOrCycles, and otherwise at 0 or less write halfword 0x14 to +HitElement, which
+  moves to the next phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets AttackElement to 4, CurAnim to 0xA, calls sub_80E2244 with AttackBoost2, sets a
-    counter time of 0x12 through object_setCounterTime, and loads StepTimer from TimerOrCycles plus 9.
+  detail: On first entry it sets AttackElement to 4, CurAnim to 0xA, calls sub_80E2244 with AttackBoost2,
+    sets a counter time of 0x12 through object_setCounterTime, and loads StepTimer from TimerOrCycles
+    plus 9.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later ticks it counts StepTimer down. When the timer equals TimerOrCycles it sets CurAnim to 0xC, and
-    when it drops to zero or below it sets HitElement to 0x14.
+  detail: On later ticks it counts StepTimer down. When the timer equals TimerOrCycles it sets CurAnim
+    to 0xC, and when it drops to zero or below it sets HitElement to 0x14.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Same caller sub_80FD8D4 and same timer and element fields as the neighbouring phases sub_80FD960 and sub_80FD9AA,
-    so it is one step of a multi-phase attack.
+  detail: Same caller sub_80FD8D4 and same timer and element fields as the neighbouring phases sub_80FD960
+    and sub_80FD9AA, so it is one step of a multi-phase attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD9CE|aiAttack_runChargeWindupAndSetHit_80FD9CE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When the AttackElement byte is 0: stores 4 there and 0x0A to CurAnim, loads AttackBoost2 into
+    r4, calls battleObject_spawnLinkedType1A_80E2244, then object_setCounterTime with r0=0x12, then stores
+    TimerOrCycles+9 to StepTimer. Otherwise StepTimer is decremented. ''beq loc_80FDA08'' stores 0x0C
+    to CurAnim. If the value is not greater than 0, ''strh r0, [r7,#oAIAttackVars_HitElement]'' writes
+    0x14. The caller ai_attackRunHitElementPhase_80FD8D4 uses the HitElement byte as a jump table offset,
+    so the write of 0x14 selects another handler. The C names the halfword HitElementAndAttackElement,
+    so it also clears the AttackElement byte.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first-run path stores 4 and animation 0x0A, loads r4 from AttackBoost2, calls the spawn
+    function and object_setCounterTime with 0x12, then stores TimerOrCycles+9 in StepTimer.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD9CE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The later path decrements StepTimer and compares it with TimerOrCycles for animation 0x0C. At
+    0 or less it writes 0x14 to the HitElement offset.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ai_attackRunHitElementPhase_80FD8D4 uses the HitElement byte as a jump table offset, so writing
+    0x14 selects another handler.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of sub_80E2244, the counter, and hit element 0x14 is not established, so the charge or windup label
-  is an inference from the timed animation sequence.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the spawned type 0x1A object is, or which attack uses this step.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +64,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs a charge or windup phase: starts a
+  windup animation and counter, switches animation partway through the countdown, then sets the hit element
+  to 0x14 when it finishes.'

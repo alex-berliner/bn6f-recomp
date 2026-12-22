@@ -1,24 +1,50 @@
 name: sub_802B6EC
 address: '0x0802B6EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initOnceThenWaitStep_802B6EC. Sets a first-frame flag and enters the shared
-  step body, so setup runs once and later frames only wait.'
+status: probable
+summary: 'Proposed name: sub_802B6ECEnterWithR6Set_802B6EC. Saves r4-r7 and lr, sets r6 to 1, and branches
+  into the shared code at loc_802B6F6.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function pushes registers, sets r6 to 1, and branches into loc_802B6F6, so it is a thin entry that
-    selects a mode flag for a shared body.
+  detail: The function pushes registers, sets r6 to 1, and branches into loc_802B6F6, so it is a thin
+    entry that selects a mode flag for a shared body.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its caller sub_80E8E34 is described as running one-time setup on the first frame and then waiting for
-    the state update on later frames, which matches a first-frame flag of 1.
+  detail: Its caller sub_80E8E34 is described as running one-time setup on the first frame and then waiting
+    for the state update on later frames, which matches a first-frame flag of 1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B6EC|battleObject_initOnceThenWaitStep_802B6EC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The whole body is push {r4-r7,lr}, mov r6, #1, b loc_802B6F6. The C comment says symbols/coverage-exclude.tsv
+    marks it unreachable. sub_80E8E34 is listed as a caller.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is only push {r4-r7,lr}, mov r6, #1 and b loc_802B6F6, which is exactly what the
+    entry says.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B6EC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: loc_802B6F6 has no description, so the context does not show what r6 = 1 selects. The C header's
+    reading of a first-frame flag with one-time setup is not supported by this code.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C header marks this as unreachable dead code, but sub_80E8E34 is listed as calling it. That
+    is worth checking. sub_80E8E34 is only a hypothesis, and its proposed name should not be carried over
+    to this function.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 open_questions:
-- The body at loc_802B6F6 is not read here, so the exact setup and wait steps are unconfirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- loc_802B6F6 is not shown, so what r6 = 1 selects and what the shared code does are unknown.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +52,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets a first-frame flag and enters the shared
+  step body, so setup runs once and later frames only wait.'

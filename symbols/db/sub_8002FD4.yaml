@@ -2,28 +2,40 @@ name: sub_8002FD4
 address: '0x08002FD4'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: sprite_clearBitAt2C_8002FD4. Clears bit (0x80000000 >> r0) in the word at +0x2C
+  from the base r5 + (byte at r5+2 AND 0xF0).'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8002FD4 sits at 0x08002FD4 in bn6f/asm/sprite.s, at the start of a routine. It is a routine entry.
+  detail: sub_8002FD4 sits at 0x08002FD4 in bn6f/asm/sprite.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/sprite.s
   reproduce: grep -n -B3 -A6 -E '^sub_8002FD4::?' bn6f/asm/sprite.s
-  result: 'definition and lines around it: thumb_func_end sub_8002FBE /  / thumb_local_start / sub_8002FD4: / ldrb
-    r3, [r5,#2] / lsr r3, r3, #4'
+  result: 'definition and lines around it: thumb_func_end sub_8002FBE /  / thumb_local_start / sub_8002FD4:
+    / ldrb r3, [r5,#2] / lsr r3, r3, #4'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002FD4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/sprite.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The base is r5 + (byte at [r5,#2] with its low nibble cleared by lsr #4 and lsl #4). The mask
+    0x80000000 >> r0 is removed from [r3,#0x2c] with bic and the result is stored back.'
 open_questions:
-- What sub_8002FD4 does; its entry would settle this label.
+- What the r5 structure and the bits at +0x2C stand for. No callers are known.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

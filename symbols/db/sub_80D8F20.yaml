@@ -2,26 +2,31 @@ name: sub_80D8F20
 address: '0x080D8F20'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_phaseTimerHoldStep_80D8F20. Phase step that holds a battle object for a short
-  timer, clears a linked-object field when the object is in the right state, and then moves it to the next animation
-  and phase'
+summary: 'Proposed name: battle_objectPhaseSetListTimersThenAnim2_80D8F20. Object phase step: if Param1
+  is 2 and Param2 is nonzero, or Param1 is not 2 and the related object''s CurAction is not 0x45, sets
+  Timer to 5 and writes 2 to halfword +0x20 of each non-null pointer in the list at +0x60 (ended by -1);
+  then, if Timer is 5 or less, sets animation 2 and phase 8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_runObjectPhaseHandler dispatches this function as one entry of a 3-entry phase jump table for the
-    battle object in r5, so it is a per-phase state step.
+  detail: battle_runObjectPhaseHandler dispatches this function as one entry of a 3-entry phase jump table
+    for the battle object in r5, so it is a per-phase state step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8F20|battleObject_phaseTimerHoldStep_80D8F20'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code sets oBattleObject_Timer to 5, loops over a list of related object pointers at offset 0x60 and
-    writes a value to offset 0x20 of each, then if the timer is 5 or less sets CurAnim to 2 and CurPhase to 8, which
-    is a timed hold followed by a phase advance.
+  detail: The code sets oBattleObject_Timer to 5, loops over a list of related object pointers at offset
+    0x60 and writes a value to offset 0x20 of each, then if the timer is 5 or less sets CurAnim to 2 and
+    CurPhase to 8, which is a timed hold followed by a phase advance.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: With Param1 equal to 2, a zero Param2 jumps straight to the Timer check. Otherwise CurAction
+    0x45 in RelatedObject1Ptr does the same. At loc_80D8F38, Timer is set to 5 and r3 = r5+0x60 is walked
+    word by word. Zero entries are skipped, -1 ends the loop, and other entries get strh 2 at +0x20. At
+    loc_80D8F54, Timer <= 5 stores 2 in CurAnim and 8 in CurPhase. This function does not decrement Timer.
 open_questions:
-- The exact meaning of the linked-object list at offset 0x60 and of the value written at offset 0x20 is not clear
-  from this context, so the name only covers the timing and phase-advance behaviour.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the objects listed at +0x60 are, what their halfword +0x20 is used for, and what action 0x45 means.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +34,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Phase step that holds a battle object for
+  a short timer, clears a linked-object field when the object is in the right state, and then moves it
+  to the next animation and phase'

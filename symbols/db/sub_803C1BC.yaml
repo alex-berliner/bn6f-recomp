@@ -2,30 +2,36 @@ name: sub_803C1BC
 address: '0x0803C1BC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: textEntry_encodeCharCodes_803C1BC. Clears a four-word result block, then converts a run
-  of text character codes into per-character index bytes by searching the eCharCodeBuffer table, stopping at the
-  terminator codes.'
+summary: 'Proposed name: text_charCodesToTableIndices_803C1BC. Zeroes 16 bytes at r0, then for up to r2
+  halfwords at r1 (at least one) writes one byte each: the index of the matching halfword in the 8-byte-stride
+  table at eCharCodeBuffer+2, or 0x20 if the source low byte is 0 or no match comes before an entry starting
+  0xE6; stops early at a source low byte of 0xE5 or 0xE6.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function zeroes four words at r0, then loops over r2 input entries read from r1. For each entry it
-    scans eCharCodeBuffer (stride 8, halfword codes) for a match and stores the matching slot index minus 1 as a
-    byte at r0.
+  detail: The function zeroes four words at r0, then loops over r2 input entries read from r1. For each
+    entry it scans eCharCodeBuffer (stride 8, halfword codes) for a match and stores the matching slot
+    index minus 1 as a byte at r0.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Codes 0xE5, 0xE6 and 0x00 act as terminators or fallbacks. The fallback value 0x21 shifted by 3 gives
-    a default index, which suggests a character-entry or name-input keyboard table.
+  detail: Codes 0xE5, 0xE6 and 0x00 act as terminators or fallbacks. The fallback value 0x21 shifted by
+    3 gives a default index, which suggests a character-entry or name-input keyboard table.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its two callers sub_803C1A8 and sub_8049DA0 are unnamed, so the purpose is inferred only from the table
-    lookup and the byte output.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C1BC|textEntry_encodeCharCodes_803C1BC' bn6f |
-    grep -v '// symdb:'
+  detail: Its two callers sub_803C1A8 and sub_8049DA0 are unnamed, so the purpose is inferred only from
+    the table lookup and the byte output.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C1BC|textEntry_encodeCharCodes_803C1BC'
+    bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'Four str of 0 at r0+0 to r0+0xc. r7 = eCharCodeBuffer+2. ldrb [r1] is compared with 0xe6 and
+    0xe5, which exit, and with 0, which goes to loc_803C1EE. The search compares ldrh [r7,r4] with ldrh
+    [r1], stepping r4 by 8. lsr #3 then sub #1 gives the entry index, or 0x20 from 0x108. Then strb to
+    r0, r0 += 1, r1 += 2, r2 -= 1, bgt.'
 open_questions:
-- The exact meaning of the output bytes and the role of the callers are not confirmed. The name fits a name-entry
-  or text-to-index conversion.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the table at eCharCodeBuffer holds or what the output indices are used
+  for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +39,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Clears a four-word result block, then converts
+  a run of text character codes into per-character index bytes by searching the eCharCodeBuffer table,
+  stopping at the terminator codes.'

@@ -1,24 +1,48 @@
 name: sub_812E6CC
 address: '0x0812E6CC'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battle_stateInitSceneAfterFade_812E6CC. State handler that returns while the
+  first screen fade is running. Then it stops the wireless adapter if byte 0 of 0x200BC30 is nonzero,
+  runs battle scene setup and graphics loading, sets r5+3 to 0x10 and r5+0x1E to 0, zeroes 0x10 bytes
+  at 0x20251A0, loads background tiles and spawns records from byte_8129150.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E6CC sits at 0x0812E6CC in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
+  detail: sub_812E6CC sits at 0x0812E6CC in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E6CC::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E678 /  / thumb_local_start / sub_812E6CC:: / push
-    {lr} / bl IsScreenFadeActive // () -> zf'
+  result: 'definition and lines around it: thumb_func_end sub_812E678 /  / thumb_local_start / sub_812E6CC::
+    / push {lr} / bl IsScreenFadeActive // () -> zf'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 3 reference lines name it, from off_812E598, off_812E668, off_812E710.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E6CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl IsScreenFadeActive; beq locret_812E70A returns early while the fade check sets Z. cmp r0,
+    #0 after eStruct200BC30_getJumpOffset00 skips rfu_REQ_stopMode and rfu_waitREQComplete when the byte
+    is zero. Calls battle_initScene_8129248, loadEntityJumpOffset00Gfx_812B530, sub_8132614, ZeroFillByWord,
+    screens3_loadBackgroundTiles and battle_spawnEStructRecordsFromTable_80465A0; it is an entry in off_812E668.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: IsScreenFadeActive followed by beq to the return makes the body wait for the fade. The stop-mode
+    request and its wait run only when byte 0 is nonzero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E6CC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly then calls battle_initScene_8129248, loadEntityJumpOffset00Gfx_812B530 and sub_8132614,
+    writes the two r5 bytes, calls ZeroFillByWord and screens3_loadBackgroundTiles, and passes byte_8129150
+    to battle_spawnEStructRecordsFromTable_80465A0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It is an entry of the state table off_812E668, which supports calling it a state handler.
 open_questions:
-- What sub_812E6CC does; its entry would settle this label.
+- The context does not show what sub_8132614 does or what the bytes at r5+3 and r5+0x1E mean.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +50,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions

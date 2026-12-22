@@ -1,29 +1,65 @@
 name: sub_80EB254
 address: '0x080EB254'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_setupDashToTargetPanel_80EB254. Starts a dash attack by reserving the target panel,
-  setting the dash animation and velocity, then moving to the next dash step.'
+status: probable
+summary: 'Proposed name: aiAttack_setupDashToTargetPanel_80EB254. Dash setup step: if the object can move
+  and a target panel is found, it reserves that panel, sets animation 4, the cannot-slide flag, per-axis
+  deltas at +0x40/+0x44 and a 6-tick timer, and otherwise exits the attack. Later calls count the timer
+  down and then write 4 to the halfword at AIAttackVars+0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: aiAttack_dispatchDashAndDelayStep_80EB234 dispatches the steps of a Navi dash attack, and its notes describe
-    this function as the setup step.
+  detail: aiAttack_dispatchDashAndDelayStep_80EB234 dispatches the steps of a Navi dash attack, and its
+    notes describe this function as the setup step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EB254|aiAttack_setupDashToTargetPanel_80EB254'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It resolves a target panel with battle_getTargetPanelByMode, reserves it with object_reservePanel, sets
-    animation 4, and sets the cannot-slide flag.
+  detail: It resolves a target panel with battle_getTargetPanelByMode, reserves it with object_reservePanel,
+    sets animation 4, and sets the cannot-slide flag.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It computes per-axis velocity from the difference between target and current panel coordinates, sets a
-    6-frame timer, and advances the step to 4. If it cannot move, it calls object_exitAttackState.
+  detail: It computes per-axis velocity from the difference between target and current panel coordinates,
+    sets a 6-frame timer, and advances the step to 4. If it cannot move, it calls object_exitAttackState.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When byte r7+1 is 0 it clears flag 1<<22, then calls object_canMove and battle_getTargetPanelByMode(r7[0xC],
+    r7[3]). Either returning zero clears r7+0x1A and calls object_exitAttackState. The target goes to
+    object+0x14/+0x15 and object_reservePanel is called. +0x40 gets (targetX - PanelX) * 0x12492 and +0x44
+    gets (targetY - PanelY) * 0xAF8A. After the deltas, r7+0x16/+0x17 are overwritten with the current
+    panel, r7+0x1A was set to 1, timer r7+0x10 is 6 and byte r7+1 is 4. loc_80EB2BC decrements r7+0x10
+    and, when it is no longer positive, does strh 4 to [r7].
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The byte at r7+1 selects setup or countdown. Setup clears flag bit 22, then goes to object_exitAttackState
+    if object_canMove or battle_getTargetPanelByMode returns zero.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EB254' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The target is stored as the future panel and reserved. The differences between future and current
+    panel are multiplied by 0x12492 and 0xAF8A into +0x40 and +0x44.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The bytes at r7+0x16 and r7+0x17 first get the target and are then overwritten with the current
+    panel. The timer is set to 6 and the phase byte to 4.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the countdown expires, the halfword at r7+0 is set to 4.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The exact constants 0x12492 and 0xAF8A are not explained in the context, and the dash step order is inferred from
-  the caller notes.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what flag 1<<22 or the byte at r7+0x1A means. The code that applies the deltas
+  at +0x40/+0x44 is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +67,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Starts a dash attack by reserving the target
+  panel, setting the dash animation and velocity, then moving to the next dash step.'

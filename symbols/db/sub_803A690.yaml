@@ -2,28 +2,34 @@ name: sub_803A690
 address: '0x0803A690'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_dispatchStateHandlerByIndex_803A690. Runs the battle subsystem handler selected
-  by the state byte at offset 1 of the battle struct, using a function pointer table.'
+summary: 'Proposed name: submenu_dispatchStateHandler_803A690. Calls one of 16 state handlers from the
+  table at 0x803A6A4, using the byte at r5+1 as a byte offset into it (0, 4, ... 0x3C), with no bounds
+  check.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cb_80395A4 is described as a per-frame handler that runs the current battle subsystem state from a six-entry
-    jump table, which matches this dispatcher's role.
+  detail: cb_80395A4 is described as a per-frame handler that runs the current battle subsystem state
+    from a six-entry jump table, which matches this dispatcher's role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A690|battle_dispatchStateHandlerByIndex_803A690'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a byte from [r5,#1], uses it as an index into a table of 16 handler pointers, and calls
-    the selected one with a blx-style call. The handlers include init, fade, transition, and chip-select routines.
+  detail: The function loads a byte from [r5,#1], uses it as an index into a table of 16 handler pointers,
+    and calls the selected one with a blx-style call. The handlers include init, fade, transition, and
+    chip-select routines.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Callees such as battle_startTransitionStep, battle_startInit, and submenu_chipSelectFrameUpdate are the
-    state handlers this table jumps to.
+  detail: Callees such as battle_startTransitionStep, battle_startInit, and submenu_chipSelectFrameUpdate
+    are the state handlers this table jumps to.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r5,#1]; ldr r0,[r0,r1] with r0 = off_803A6A4, then mov lr,pc; bx r0. The index is not
+    shifted. The table holds 16 function pointers, including submenu_chipSelectFrameUpdate, submenu_guestLibraryFrameUpdate
+    and several battle_ init and fade steps.
 open_questions:
-- The exact count of states is unclear, since cb_80395A4 mentions six entries while the table here has more. The
-  meaning of each index is not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which screen or mode owns the r5 struct. The submenu prefix rests only on
+  two of the table's handlers.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +37,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Runs the battle subsystem handler selected
+  by the state byte at offset 1 of the battle struct, using a function pointer table.'

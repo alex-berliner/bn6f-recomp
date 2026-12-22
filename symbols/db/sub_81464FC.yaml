@@ -2,26 +2,32 @@ name: sub_81464FC
 address: '0x081464FC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_tickLinkSubstateByFlag_81464FC. Per-tick step that moves the wireless link substate
-  to its next value when a flag byte is set.'
+summary: 'Proposed name: rfu_stepStateByCode200FE04_81464FC. If byte +7 of eStruct200FE00 is nonzero,
+  acts on byte +4: 5 sets +7=3 and +4=9; 6 sets +7=2 and halfword +0x1A=1; 7 or 8 sets +7=2; 9 or 10 sets
+  +0x1A=40; 11 sets +0x1A=40 and +4=10; other values do nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It returns immediately unless the flag byte at eStruct200FE00+7 is nonzero. It then jump-tables on the
-    state byte at +4 (values 5 to 11) and writes new state, timer and counter values for each case.
+  detail: It returns immediately unless the flag byte at eStruct200FE00+7 is nonzero. It then jump-tables
+    on the state byte at +4 (values 5 to 11) and writes new state, timer and counter values for each case.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It works on the same eStruct200FE00 work area used by the RFU functions, and the states it writes are
-    the ones that sub_8144EF8 sets.
+  detail: It works on the same eStruct200FE00 work area used by the RFU functions, and the states it writes
+    are the ones that sub_8144EF8 sets.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_81464FC and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81464FC|rfu_tickLinkSubstateByFlag_81464FC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81464FC|rfu_tickLinkSubstateByFlag_81464FC'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r0,#7], then cmp r1,#0 and beq to the exit. r0 is eStruct200FE00. ldrb r0,[r2,#4],
+    sub r0,#5, cmp r0,#6, bhi to the exit. The seven jump table entries cover values 5 to 11. loc_8146540,
+    loc_8146548, loc_8146552, loc_8146558 and loc_814655E do the stores to +7, +4 and +0x1A.
 open_questions:
-- No callers are listed, so the trigger and the real meaning of each substate are unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- No caller is found. The meaning of bytes +4 and +7 and of halfword +0x1A is not shown. The rfu prefix
+  rests on the previous entry and the shared 200FE00 memory area, not on this code.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +35,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Per-tick step that moves the wireless link
+  substate to its next value when a flag byte is set.'

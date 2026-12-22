@@ -1,21 +1,35 @@
 name: STWI_send_VersionStatusREQ
 address: '0x0814C3F4'
 kind: function
-status: hypothesis
-summary: Sends a version status request (command 0x12) to the wireless link layer, using the same init and start
-  pattern as the other status requests.
+status: probable
+summary: Calls STWI_init(0x12) and, if the low halfword of the result is 0, clears byte +4 of the STWI
+  work block and starts the command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code is the same as the link and system status senders, except that it passes 0x12 to STWI_init. It
-    only starts the command when the init result is zero.
+  detail: The code is the same as the link and system status senders, except that it passes 0x12 to STWI_init.
+    It only starts the command when the init result is zero.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of STWI_send_VersionStatusREQ in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_VersionStatusREQ' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_VersionStatusREQ' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x12, bl STWI_init, then bne skips the rest if the low halfword is nonzero. strb r1
+    (which is 0) to [pSTWIWork,#4], then bl STWI_start_Command.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'mov r0, #0x12 then bl STWI_init. A nonzero low halfword branches straight to the return.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_VersionStatusREQ' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On the zero path, r1 (which is 0) is stored to work +4 and STWI_start_Command is called.
 open_questions:
-- No callers are listed, so it is not known when the game asks for version information or how the reply is used.
+- No caller was found. The reply to command 0x12 is not handled here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -23,3 +37,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sends a version status request (command
+  0x12) to the wireless link layer, using the same init and start pattern as the other status requests.'

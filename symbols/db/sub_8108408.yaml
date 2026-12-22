@@ -1,26 +1,55 @@
 name: sub_8108408
 address: '0x08108408'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_warnPanelRegionTick_8108408. Runs one attack step that first sets a timer, then
-  each frame highlights a shaped region of panels around the attacker as a warning, and advances the attack when
-  the timer ends.'
+status: probable
+summary: 'Proposed name: aiAttack_blinkPanelRegionThenAdvance_8108408. AI attack step: the first call
+  sets AttackElement to 4, StepTimer from TimerOrCycles and clears ChargeCycles. Later calls highlight
+  panel region 0x27 from (1,2) or (6,2) by alliance, blinking in 4-frame phases, and count the timer down,
+  then set HitElement to 8 and clear AttackElement.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_dispatchWindupStrikeByElement dispatches to one of four per-element attack-step handlers, and this
-    is one of them, so it is a step in the same attack sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108408|aiAttack_warnPanelRegionTick_8108408' bn6f
-    | grep -v '// symdb:'
+  detail: ai_dispatchWindupStrikeByElement dispatches to one of four per-element attack-step handlers,
+    and this is one of them, so it is a step in the same attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108408|aiAttack_warnPanelRegionTick_8108408'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function takes its timer from TimerOrCycles on the first call. On later calls it picks a region table
-    by the object's alliance and calls object_highlightPanelRegion with a fixed shape value, then sets HitElement
-    to 8 when the timer reaches zero.
+  detail: The function takes its timer from TimerOrCycles on the first call. On later calls it picks a
+    region table by the object's alliance and calls object_highlightPanelRegion with a fixed shape value,
+    then sets HitElement to 8 when the timer reaches zero.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When AttackElement is 0 it stores 4 there, copies TimerOrCycles to StepTimer, zeroes ChargeCycles
+    and returns. ChargeCycles is incremented; lsr #3 with bcs skips object_highlightPanelRegion while
+    bit 2 is set. dword_8108450 = 0x2060201 is indexed by Alliance*2, giving r0,r1 = (1,2) or (6,2). r2
+    = 0x27 and r3 = AllianceAndDirectionFlip. When StepTimer - 1 is not above 0, strh of 8 to HitElement
+    writes HitElement = 8 and AttackElement = 0.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When AttackElement is 0 it only does the setup and returns. Otherwise it increments ChargeCycles
+    and highlights only while bit 2 of that counter is clear.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108408' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: dword_8108450 is 0x02060201, which gives (1,2) for alliance 0 and (6,2) for alliance 1. The
+    shape argument is 0x27.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When StepTimer drops to 0 or below, the halfword 8 is stored at HitElement, which also clears
+    AttackElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the region shape table and the fixed shape value 0x27 is not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The panels that shape 0x27 covers and the attack this warns for are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +57,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one attack step that first sets a timer,
+  then each frame highlights a shaped region of panels around the attacker as a warning, and advances
+  the attack when the timer ends.'

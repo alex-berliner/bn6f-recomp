@@ -2,23 +2,36 @@ name: sub_812D0C0
 address: '0x0812D0C0'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: link_checkRecordsAndStartState14_812D0C0. Writes 0x13 to r5+0x10 and runs the
+  link mode handler (result 4 calls t4_transitionToTextState1C, 1 just returns). Otherwise it updates
+  the camera fields if bit 0x10 is clear, and, if bit 8 is clear, checks two 0x10-byte records against
+  eLinkState; when both match and chatbox flag 8 test is nonzero, it calls chatbox_8040818 and SetScreenFade(0xC,
+  0x10), sets r5+2 to 0x14, clears r5+3 and r5+0x14, and sets the camera pair to 0 and 0xDC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812D0C0 sits at 0x0812D0C0 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
+  detail: sub_812D0C0 sits at 0x0812D0C0 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812D0C0::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812CFD4 /  / thumb_local_start / sub_812D0C0:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812CFD4 /  / thumb_local_start / sub_812D0C0::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812C2EC, locret_812D162.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D0C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: With bit 0x10 clear, the halfword at r5+0x26 goes to +8 and 0x800 to +0xA of the pointer from
+    camera_copyLinkStateToEnd. The pointer from sub_81323B0 (0xFFFFFFFF returns early) is looped over
+    twice in steps of 0x10. Word +4 must equal eLinkState+0x1C and halfword +2 must equal eLinkState+0xA.
+    After chatbox_mask_eFlags2009F38(8) returns nonzero, 0 goes to r5+0x26 and camera +8, and 0xDC goes
+    to r5+0x2A and camera +0xA.
 open_questions:
-- What sub_812D0C0 does; its entry would settle this label.
+- What the two records returned by sub_81323B0 hold, and what flag 8 and state 0x14 stand for, are not
+  shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +39,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

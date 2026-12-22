@@ -2,24 +2,34 @@ name: sub_801D1F6
 address: '0x0801D1F6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_queueHudSpriteGroupOam_801D1F6. Queues a group of OAM sprite entries for a battle
-  HUD element, using counts and flags stored in a shared state block.'
+summary: 'Proposed name: battle_queueSegmentedSpriteStrip_801D1F6. Queues a left-to-right sprite strip
+  from the state at unk_2036850: +9 body sprites 8px apart; then, only if +0xA is nonzero, a first 32x8
+  bar showing +0xA 8px units, a second one if +0xB is nonzero, and a 16x16 end sprite if +0xC is nonzero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from runFlaggedCallbacks_801BF64, which runs per-bit update callbacks, so it is one of the
-    battle display update routines.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D1F6|battle_queueHudSpriteGroupOam_801D1F6' bn6f
-    | grep -v '// symdb:'
+  detail: It is called from runFlaggedCallbacks_801BF64, which runs per-bit update callbacks, so it is
+    one of the battle display update routines.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D1F6|battle_queueHudSpriteGroupOam_801D1F6'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: It reads a count byte and several flag bytes from the state at 0x2036850, then calls sprite_queueOamEntryThunk_802FE28
-    in a loop with stepped offsets, and conditionally queues extra sprites and a flagged final entry. This fits
-    drawing a row of HUD sprites with optional parts.
+    in a loop with stepped offsets, and conditionally queues extra sprites and a flagged final entry.
+    This fits drawing a row of HUD sprites with optional parts.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: X comes from +2 and Y from +3. The loop calls sprite_queueOamEntryThunk_802FE28 +9 times with
+    tile attribute from 0xB394 in steps of 2, moving X by 8. Each bar is shifted left by (4 - units)*8
+    before queueing and X then advances 32. The bars use attribute 0xB3A4 and 0xB3AC. beq locret_801D27A
+    on a zero +0xA skips both the second bar and the +0xC end sprite, which uses shape bits 0x40000000
+    and attribute 0xB390.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- The exact HUD element (gauge, counter, or icon row) is not identified by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which on-screen element this is. The loop does not guard against +9 being
+  0.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +37,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Queues a group of OAM sprite entries for
+  a battle HUD element, using counts and flags stored in a shared state block.'

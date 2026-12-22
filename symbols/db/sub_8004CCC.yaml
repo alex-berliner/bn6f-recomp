@@ -2,29 +2,38 @@ name: sub_8004CCC
 address: '0x08004CCC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: text_writeDigitGlyphsToBuffer_8004CCC. Writes a number as a run of digit glyph codes into
-  a text buffer, skipping leading zeros and stopping at the buffer limit.'
+summary: 'Proposed name: text_writeBinaryDigits_8004CCC. Writes the low r8 bits of r2 (all r6 bits if
+  r8 is 0 or at least r6) as binary 0/1 glyph halfwords (0x10/0x11) at r1, MSB first, dropping leading
+  zeros unless r3 bit 0 is set, always keeping the last bit, and stopping when r1 reaches r5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A 16-character table (byte_8004D34) holds the ASCII codes for '0' to '9' and 'A' to 'F'. Each entry is
-    written as a halfword minus 0x20, which looks like a tile index for a font. The routine stores output through
-    a moving pointer in r1 and stops when it reaches the limit in r5.
+  detail: A 16-character table (byte_8004D34) holds the ASCII codes for '0' to '9' and 'A' to 'F'. Each
+    entry is written as a halfword minus 0x20, which looks like a tile index for a font. The routine stores
+    output through a moving pointer in r1 and stops when it reaches the limit in r5.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A leading-zero flag (r7) suppresses output until a nonzero digit appears, and a width counter (r8) pads
-    or limits the output. These are typical of a number-to-text formatter.
+  detail: A leading-zero flag (r7) suppresses output until a nonzero digit appears, and a width counter
+    (r8) pads or limits the output. These are typical of a number-to-text formatter.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_8004CBE, which is unnamed, so the calling context is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CCC|text_writeDigitGlyphsToBuffer_8004CCC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CCC|text_writeDigitGlyphsToBuffer_8004CCC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r4 starts at 0x80000000 and shifts right once per step. tst r2, r4 and bic r2, r4 leave r3
+    as 0 or 1 for that bit. r8 becomes r6 minus the chosen width, and that many upper bit positions are
+    skipped before any output. ldrb from byte_8004D34 + r3 gives ''0'' or ''1''. sub r3, #0x20 then strh
+    [r1] writes 0x10 or 0x11, and r1 advances by 2. and r6, r7 tests the leading zero option and cmp r4,
+    #1 forces the last bit. After a write, orr r7, #1 keeps later zeros. cmp r1, r5 with bge returns at
+    the limit.'
+  refs:
+  - cport/src/game/asm00_1.c
 open_questions:
-- The place-value constants (starting at 0x80000000 and shifting right) do not match a plain decimal or hex split,
-  so the exact radix and the meaning of the width arguments are unknown. The function may also be a fixed-point
-  or bit-level converter.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The unit is marked as dead code, so no observed caller values show how it was meant to be used. Table
+  entries past '1' are never indexed here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +41,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Writes a number as a run of digit glyph
+  codes into a text buffer, skipping leading zeros and stopping at the buffer limit.'

@@ -1,27 +1,47 @@
 name: sub_80DB4B4
 address: '0x080DB4B4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnFacingAEEffect_80DB4B4. Spawns an AE-type effect object offset from the object''s
-  position, with the offset chosen by alliance side and facing direction'
+status: probable
+summary: 'Proposed name: battle_spawnObjAEByFacing_80DB4B4. Calls battle_initObjAE with r0 = 5 - 3 * (Alliance
+  XOR DirectionFlip) of the object in r5 (5 if they match, 2 if they differ), r1 = 2 and r2 = 0x10, passing
+  r3 to r6 through.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code XORs the Alliance and DirectionFlip bytes, multiplies by 3, negates, and adds 5 to get a value
-    passed as the first argument to battle_initObjAE. It then tail-calls battle_initObjAE with type-specific arguments
-    (1 and 0x10 in r1 and r2), so the function is a thin wrapper that picks a spawn parameter from facing.
+  detail: The code XORs the Alliance and DirectionFlip bytes, multiplies by 3, negates, and adds 5 to
+    get a value passed as the first argument to battle_initObjAE. It then tail-calls battle_initObjAE
+    with type-specific arguments (1 and 0x10 in r1 and r2), so the function is a thin wrapper that picks
+    a spawn parameter from facing.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is aiAttack_runTierHandlerStep_80EC39C, an attack-state step, which suggests this
-    spawns a visual effect during an attack. The callee battle_initObjAE is listed as spawning battle object type
-    0xAE.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB4B4|battle_spawnFacingAEEffect_80DB4B4' bn6f
-    | grep -v '// symdb:'
+  detail: The only listed caller is aiAttack_runTierHandlerStep_80EC39C, an attack-state step, which suggests
+    this spawns a visual effect during an attack. The callee battle_initObjAE is listed as spawning battle
+    object type 0xAE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB4B4|battle_spawnFacingAEEffect_80DB4B4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb Alliance, ldrb DirectionFlip, eor, mul by 3, neg, add #5 builds r0. mov r1,#2 and mov
+    r2,#0x10 come right before bl battle_initObjAE. No position offset is computed here.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly XORs Alliance with DirectionFlip, multiplies by 3, negates and adds 5. It then
+    sets r1 = 2 and r2 = 0x10 and calls battle_initObjAE.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB4B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_initObjAE is described as spawning and initializing a type 0xAE object. The one caller
+    listed only refers to this function, and its description does not show what the r0 values select.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact meaning of the computed value (a panel or position offset, or a pointer into a table) is not clear from
-  the context. The effect's visual purpose is also unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what r0 = 5 or 2, r1 = 2 and r2 = 0x10 select inside battle_initObjAE.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns an AE-type effect object offset from
+  the object''s position, with the offset chosen by alliance side and facing direction'

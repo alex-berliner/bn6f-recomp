@@ -1,25 +1,56 @@
 name: sub_80F5EDE
 address: '0x080F5EDE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_startAttackAndLoadStep_80F5EDE. Starts an attack on first entry by playing its
-  sound and animation, then loads the next attack step from the attack parameter or ends the attack if none is set.'
+status: probable
+summary: 'Proposed name: aiAttack_startThenSetNextStep_80F5EDE. AI attack step: on first entry sets AttackElement
+  to 4 and CurAnim to 0x11, plays sound 0x10E and calls aiAttack_dispatchAllianceParams_80F62EC. It then
+  exits the attack if the word at AiAttackParam is null, waits while byte +5 of that record is 0, and
+  otherwise copies bytes +0x12/+0x13 to SubStepIndex/AttackStepIndex and sets the next step offset in
+  HitElement (0x20 if byte +0x13 is 2, else 0x14).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is zero it sets it to 4, sets animation 0x11, plays a sound effect, and calls sub_80F62EC.
-    Otherwise it reads the AiAttackParam structure and copies its sub-step and attack-step indices.
+  detail: When AttackElement is zero it sets it to 4, sets animation 0x11, plays a sound effect, and calls
+    sub_80F62EC. Otherwise it reads the AiAttackParam structure and copies its sub-step and attack-step
+    indices.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: When the attack parameter pointer is null, the function calls object_exitAttackState, which ends the attack.
-    This confirms the function manages the attack lifecycle.
+  detail: When the attack parameter pointer is null, the function calls object_exitAttackState, which
+    ends the attack. This confirms the function manages the attack lifecycle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5EDE|aiAttack_startAttackAndLoadStep_80F5EDE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: tst AttackElement; bne loc_80F5EFA skips the writes of 4 and 0x11, PlaySoundEffect (0xf + 0xff
+    = 0x10E) and aiAttack_dispatchAllianceParams_80F62EC. ldr r2,[AiAttackParam]; ldr r2,[r2]; beq goes
+    to object_exitAttackState. ldrb [r2,#5] equal to 0 returns with no further writes. Bytes +0x12 and
+    +0x13 go to SubStepIndex and AttackStepIndex. cmp r1,#2 selects 0x20 or 0x14 for strh to HitElement,
+    which aiAttack_dispatchElementStep_80F5DD2 uses as a handler table offset.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'AttackElement equal to 0 gates the one-time setup: it stores 4 and animation 0x11, plays sound
+    0x10E and calls the alliance params dispatcher.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5EDE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A null pointer goes to object_exitAttackState and a zero byte +5 just returns. Otherwise the
+    two bytes are copied and HitElement gets 0x20 or 0x14.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller aiAttack_dispatchElementStep_80F5DD2 picks its handler by the HitElement byte offset,
+    so writing HitElement selects the next step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meanings of sub_80F62EC and the param byte at offset 5 are unknown, and the HitElement values 0x14 and 0x20
-  are not explained.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the structure behind AiAttackParam is, and who sets its byte +5.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +58,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Starts an attack on first entry by playing
+  its sound and animation, then loads the next attack step from the attack parameter or ends the attack
+  if none is set.'

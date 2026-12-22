@@ -1,23 +1,41 @@
 name: sub_813CE78
 address: '0x0813CE78'
 kind: function
-status: hypothesis
-summary: 'Proposed name: pet_bugCategoryNoOpHandler_813CE78. Empty handler that returns at once, used as a placeholder
-  effect for a NaviCust bug category'
+status: probable
+summary: 'Proposed name: pet_bugHandlerNoOp_813CE78. Does nothing and returns at once. The NaviCust bug
+  dispatch function refers to it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
   detail: The body is only push {lr} followed by pop {pc}, identical to its neighbours, so it does nothing.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: pet_processPETNaviStatSlots_813CBCC reaches this stub through the byte_813CC18 bug-category dispatch table
-    alongside the other no-op stubs.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE78|pet_bugCategoryNoOpHandler_813CE78' bn6f
-    | grep -v '// symdb:'
+  detail: pet_processPETNaviStatSlots_813CBCC reaches this stub through the byte_813CC18 bug-category
+    dispatch table alongside the other no-op stubs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE78|pet_bugCategoryNoOpHandler_813CE78'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is `push {lr}` followed by `pop {pc}`. Its only listed referrer is pet_processPETNaviStatSlots_813CBCC,
+    which is described as dispatching through the table byte_813CC18.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only push {lr} followed by pop {pc}, with no reads, writes or calls.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE78' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed referrer is pet_processPETNaviStatSlots_813CBCC, which is confirmed and is described
+    as a NaviCust bug dispatch that calls entries of byte_813CC18.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- Which bug category or table slot uses this stub, since the caller's referrer note is cut off.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which table slots point to it.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +43,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Empty handler that returns at once, used
+  as a placeholder effect for a NaviCust bug category'

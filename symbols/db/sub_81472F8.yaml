@@ -1,28 +1,50 @@
 name: sub_81472F8
 address: '0x081472F8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_dispatchSendDataState_81472F8. Runs one step of the link data send state machine, choosing
-  between preparing data, sending it, or closing the link'
+status: probable
+summary: 'Proposed name: rfu_dispatchSendDataState_81472F8. Switches on the state byte at r0+0. State
+  3 is reset to 0 and runs as state 0. State 0, only if byte r0+2 is nonzero, calls sub_814728C and then
+  rfu_requestSendData(r0, r2). State 1 calls rfu_requestSendData(r0, r2). State 2 calls rfu_processLinkClose(r0,
+  r1). Other values do nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It switches on the state byte at [r0] over five cases. State 0 falls into a branch that calls sub_814728C,
-    state 1 calls rfu_requestSendData, and state 2 calls rfu_processLinkClose. The default case returns.
+  detail: It switches on the state byte at [r0] over five cases. State 0 falls into a branch that calls
+    sub_814728C, state 1 calls rfu_requestSendData, and state 2 calls rfu_processLinkClose. The default
+    case returns.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_8146F90 is the same RFU routine that calls sub_814713C, so this is one step of the link
-    handling flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81472F8|rfu_dispatchSendDataState_81472F8' bn6f |
-    grep -v '// symdb:'
+  detail: Its caller sub_8146F90 is the same RFU routine that calls sub_814713C, so this is one step of
+    the link handling flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81472F8|rfu_dispatchSendDataState_81472F8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callees named rfu_requestSendData and rfu_processLinkClose match the send and close actions a state
-    machine of this kind would run.
+  detail: The callees named rfu_requestSendData and rfu_processLinkClose match the send and close actions
+    a state machine of this kind would run.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The entry saves r0, r1, r2 in r4, r3, r5, loads ldrb r0,[r4], and jumps through a 5-entry table.
+    Values above 4 and entry 4 go to the exit. loc_8147328 stores 0 to [r4] and falls into loc_814732C.
+    That tests [r4,#2], calls sub_814728C, and falls into the rfu_requestSendData call at loc_8147336.
+    loc_8147340 passes r4 and r3 to rfu_processLinkClose.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The jump table sends 0 to loc_814732C, 1 to loc_8147336, 2 to loc_8147340, 3 to loc_8147328
+    and 4 to the exit. Values above 4 also exit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81472F8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: loc_8147328 stores 0 and falls into the state 0 code. That code tests byte r4+2, calls sub_814728C
+    and falls into the rfu_requestSendData call.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r5 holds the original r2 and is passed to rfu_requestSendData. r3 holds the original r1 and
+    is passed to rfu_processLinkClose.
 open_questions:
-- The meaning of each numbered state is inferred from the callees. The state enum itself is not given.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the byte at +2 counts or flags, or what the state values stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +52,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one step of the link data send state
+  machine, choosing between preparing data, sending it, or closing the link'

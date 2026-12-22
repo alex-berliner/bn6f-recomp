@@ -2,23 +2,32 @@ name: sub_812E61C
 address: '0x0812E61C'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: If chatbox_mask_eFlags2009F38(8) is nonzero, clears the record at 0x200BC30 while keeping its
+  byte 0 and wireless-link flag (rewritten to byte 1), sets the byte at r5+0xC to 0xC and calls SetScreenFade(0xC,
+  0x10); otherwise does nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E61C sits at 0x0812E61C in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
+  detail: sub_812E61C sits at 0x0812E61C in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E61C::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E5A8 /  / thumb_local_start / sub_812E61C:: / push
-    {r4-r7,lr} / mov r0, #8'
+  result: 'definition and lines around it: thumb_func_end sub_812E5A8 /  / thumb_local_start / sub_812E61C::
+    / push {r4-r7,lr} / mov r0, #8'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812E598, locret_812E64E.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E61C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #8; bl chatbox_mask_eFlags2009F38; beq locret_812E64E skips the whole body when the
+    result is zero. r4 = eStruct200BC30_getJumpOffset00 and r6 = rfu_shouldRestartWirelessLink are saved
+    before clearStruct200BC30_803EBAC, then written back with setJumpOffset00 and setByte01. strb #0xc
+    to [r5,#0xc], then SetScreenFade with r0 = 0xc and r1 = 0x10.'
 open_questions:
-- What sub_812E61C does; its entry would settle this label.
+- The context does not show what flag bit 8 stands for or what structure r5 points to.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +35,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

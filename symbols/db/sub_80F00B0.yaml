@@ -1,29 +1,67 @@
 name: sub_80F00B0
 address: '0x080F00B0'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: aiAttack_spawnType46ObjectStep_80F00B0. Attack step: on first run it sets animation
+  0xC, the default counter time, object flag bit 22 and a timer of 15; when the timer reads 13 it calls
+  battle_spawnType46LinkedObject with AttackBoost2 and Damage, and when the timer drops below 0 it reloads
+  15 and sets HitElement to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80F00B0 sits at 0x080F00B0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80F00B0 sits at 0x080F00B0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80F00B0::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end aiAttack_dispatchOnHitElement /  / thumb_local_start /
-    sub_80F00B0: / push {r4,r6,r7,lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
+  result: 'definition and lines around it: thumb_func_end aiAttack_dispatchOnHitElement /  / thumb_local_start
+    / sub_80F00B0: / push {r4,r6,r7,lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from aiAttack_dispatchOnHitElement.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F00B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The setup is skipped when the AttackElement byte is nonzero, and it writes 4 to that byte after
+    StepTimer = 0xF. cmp StepTimer, #0xd guards ldr r4 AttackBoost2, ldr r6 Damage and bl battle_spawnType46LinkedObject.
+    After the decrement, a negative value writes 0xF to StepTimer and 4 to HitElement. The referrer aiAttack_dispatchOnHitElement
+    picks this handler or a timer tick by HitElement.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The setup is guarded by the AttackElement byte, which it then sets to 4. The spawn happens only
+    when StepTimer equals 0xD, with r4 loaded from AttackBoost2 and r6 from Damage.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F00B0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the decremented timer is negative it stores 0xF in StepTimer and 4 in HitElement. The dispatcher
+    uses HitElement to choose between this step and a timer tick. The readable C notes that this function
+    is marked unreachable in Falzar.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- What sub_80F00B0 does; its entry would settle this label.
+- The context does not show what the type 0x46 object is. The C file says the coverage list marks this
+  routine unreachable in Falzar.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

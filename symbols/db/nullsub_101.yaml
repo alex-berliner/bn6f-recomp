@@ -1,12 +1,13 @@
 name: nullsub_101
 address: '0x080C980C'
 kind: function
-status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+status: probable
+summary: Empty routine that returns at once and does nothing else.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_101 sits at 0x080C980C in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: nullsub_101 sits at 0x080C980C in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_101::?' bn6f/asm/asm31.s
@@ -17,13 +18,42 @@ evidence:
   detail: 2 reference lines name it, from scene_perFrame_paletteGroupRecordInit_8003E98.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_101' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is mov pc, lr. scene_perFrame_paletteGroupRecordInit_8003E98 refers to it, and
+    the cport comment says it is marked unreachable.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only mov pc, lr, and the readable C body only returns to lr.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_101' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: scene_perFrame_paletteGroupRecordInit_8003E98 refers to it but is not shown to call it. The
+    C comment says it is marked unreachable.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What nullsub_101 does; its entry would settle this label.
+- The context does not show how the referrer uses it or what it was meant to do.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
+  names by number; no meaning recorded yet.'

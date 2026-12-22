@@ -2,23 +2,30 @@ name: sub_8049DA0
 address: '0x08049DA0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_prepareLinkBufferPair_8049DA0. Prepares two link buffers in work RAM by calling the
-  same helper twice with different sizes (8 and 10).'
+summary: 'Proposed name: textEntry_encodeTwoStringsToBuffers_8049DA0. Calls sub_803C1BC twice: first on
+  the r0 input with destination unk_2001808 and count 8, then on the r1 input with destination unk_2001828
+  and count 10.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_initLinkSessionState calls this function while setting up the link session, and its description says
-    it prepares EWRAM link buffers before rfu_initLinkSession.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049DA0|rfu_prepareLinkBufferPair_8049DA0' bn6f |
-    grep -v '// symdb:'
+  detail: rfu_initLinkSessionState calls this function while setting up the link session, and its description
+    says it prepares EWRAM link buffers before rfu_initLinkSession.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049DA0|rfu_prepareLinkBufferPair_8049DA0'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads two fixed buffer addresses (unk_2001808 and unk_2001828), then calls sub_803C1BC once
-    with count 8 and once with count 10 on the pair, with no other logic.
+  detail: The function loads two fixed buffer addresses (unk_2001808 and unk_2001828), then calls sub_803C1BC
+    once with count 8 and once with count 10 on the pair, with no other logic.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r2, r1 then push {r2,r3} saves the second input and unk_2001828. The first bl runs with
+    r0 unchanged, r1 = unk_2001808 and r2 = 8. pop {r0,r1} makes the saved second input r0 and unk_2001828
+    r1. Then r2 = 0xa and sub_803C1BC is called again. The callee entry says it converts a run of text
+    character codes into per-character index bytes.
 open_questions:
-- Whether sub_803C1BC clears or copies the buffers is unknown, so the exact action is not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the two strings are. The roles of r0, r1 and r2 in sub_803C1BC come from
+  its entry and this call pattern, not from its code.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +33,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Prepares two link buffers in work RAM by
+  calling the same helper twice with different sizes (8 and 10).'

@@ -1,32 +1,54 @@
 name: sub_80A7160
 address: '0x080A7160'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_stepBoardRequestCutscene_80A7160. Steps a four-stage cutscene on an enemy
-  battle object: plays two animations with a sound effect, then clears the bulletin-board request flag and resets
-  the object.'
+status: probable
+summary: 'Proposed name: reqBBS_stepTwoAnimSequence_80A7160. Steps a sequence by the byte at r5+9: plays
+  animation [r5+0x2c]+10 until frame flag 0x80, copies three words from r6+0x7C to r5+0xC..0x14, plays
+  animation 9 with sound 0xE1, then on flag 0x80 calls reqBBS_clearFlag_8140A0C, resets the step and releases
+  the map object slot.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_updateAnimation_80A6F2C calls it every frame from the enemy battle object update, so it runs
-    as a per-frame state step.
+  detail: battleObject_updateAnimation_80A6F2C calls it every frame from the enemy battle object update,
+    so it runs as a per-frame state step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7160|battleObject_stepBoardRequestCutscene_80A7160'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The state byte at [r5,#9] selects four stages. Stage 0 sets animation 0x0A, stage 2 copies three words
-    from the map table into the object position and sets animation 9 with SFX 0xE1, and stage 3 waits for the animation
-    end flag before calling reqBBS_clearFlag_8140A0C and resetting the state.
+  detail: The state byte at [r5,#9] selects four stages. Stage 0 sets animation 0x0A, stage 2 copies three
+    words from the map table into the object position and sets animation 9 with SFX 0xE1, and stage 3
+    waits for the animation end flag before calling reqBBS_clearFlag_8140A0C and resetting the state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: reqBBS_clearFlag_8140A0C is a callee that completes a bulletin-board request, which fits the final stage
-    clearing the request flag. The same animation pair (0x0A then 9, SFX 0xE1, BBS clear) appears in req_stepBoardCutsceneAnim,
-    which suggests a matching board cutscene pattern.
+  detail: reqBBS_clearFlag_8140A0C is a callee that completes a bulletin-board request, which fits the
+    final stage clearing the request flag. The same animation pair (0x0A then 9, SFX 0xE1, BBS clear)
+    appears in req_stepBoardCutsceneAnim, which suggests a matching board cutscene pattern.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r4, [r5,#9] selects the branch. Step 0 sets animation [r5+0x2c]+0xa, loads it, calls sprite_noShadow
+    and stores step 1. Step 1 waits for bit 0x80 from sprite_getFrameParameters, then stores 2 and falls
+    through into step 2 in the same call. Step 2 copies [r6+0x7c], [r6+0x80] and [r6+0x84] to r5+0xc,
+    +0x10 and +0x14, sets animation 9, calls PlaySoundEffect(0xe1) and stores step 3. Step 3 writes 3
+    to [r6+7] and calls object_timerCountdownPlaySfx on every call. On flag 0x80 it writes 3 to [r6+5],
+    calls reqBBS_clearFlag_8140A0C with r0 = 3, zeroes [r5+9] and the word at [r5+0x34], writes 2 to [r6+9]
+    and calls battleObject_releaseMapObjectSlot_80A6F70.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Step 0 sets animation [r5+0x2c]+0xA. Step 1 waits for frame flag 0x80. Step 2 copies the words
+    at r6+0x7C, 0x80 and 0x84, sets animation 9 and plays sound 0xE1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7160' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The last step waits for flag 0x80, calls reqBBS_clearFlag_8140A0C, zeroes r5+9 and r5+0x34,
+    and releases the map object slot.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'Minor extras not in the meaning: the last step writes 3 to r6+7 and calls object_timerCountdownPlaySfx
+    each frame. On finish it also writes 3 to r6+5 and 2 to r6+9.'
 open_questions:
-- The role of sub_80A6F70 at the end of the sequence is unknown, and it is unclear whether this object is always
-  the enemy or whether the cutscene is tied only to a bulletin-board request.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what r6 points to or what the bytes at r6+5, r6+7 and r6+9 mean.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -34,3 +56,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Steps a four-stage cutscene on an enemy
+  battle object: plays two animations with a sound effect, then clears the bulletin-board request flag
+  and resets the object.'

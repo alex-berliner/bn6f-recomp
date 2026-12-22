@@ -2,37 +2,50 @@ name: sub_80C18B0
 address: '0x080C18B0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_pickTargetPanelXY_80C18B0. Picks the target panel for a battle object from
-  the panels in its alliance list and returns its X and Y coordinates.'
+summary: From up to 4 objects in an alliance-indexed BattleState list, keeps those whose panel ahead has
+  no 0x0F800000 flags and that are 2 or more columns ahead of RelatedObject1, narrows them by running
+  smallest column distance then lowest panel Y, and returns the X,Y ahead of the pick (r0 = 0 if none).
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C18B0(' -- cport/src/game
   result: 86fb34c85
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller, sub_80C1698, is documented as calling it and then keeping the carry and overflow
-    flags it sets, which fits a helper that returns a position for a later step.
+  detail: Its only listed caller, sub_80C1698, is documented as calling it and then keeping the carry
+    and overflow flags it sets, which fits a helper that returns a position for a later step.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C18B0|battleObject_pickTargetPanelXY_80C18B0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C18B0|battleObject_pickTargetPanelXY_80C18B0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the alliance-specific panel list from the toolkit battle state, filters entries with a panel
-    parameter check, and sorts candidates by a distance-like value using the object's front direction, then returns
-    the chosen panel's X and Y in r0 and r1.
+  detail: It reads the alliance-specific panel list from the toolkit battle state, filters entries with
+    a panel parameter check, and sorts candidates by a distance-like value using the object's front direction,
+    then returns the chosen panel's X and Y in r0 and r1.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It reads 4 words at BattleState +0x90 (alliance 0) or +0x80 (alliance 1) and keeps the nonzero
+    ones as object pointers. The panel ahead is PanelX plus the candidate's front direction, doubled when
+    enemy_getArmPosition_800F26C on halfword +0x28 returns (8, 0x14), with the same PanelY. object_getPanelParameters
+    is ANDed with 0x0F800000. (candidate PanelX - RelatedObject1 PanelX) * RelatedObject1 front direction
+    must be at least 2. A candidate is appended when its value is <= the best so far, and earlier farther
+    entries stay in the list. The loop at loc_80C19B0 picks the lowest PanelY in that list. The return
+    is that object's panel ahead and its PanelY.
   refs:
   - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact selection rule and the meaning of the arm position check (value 8 and 0x14) are not fully clear from
-  the context.
+- The context does not show whether the list holds allies or opponents, what the 0x0F800000 flags mean,
+  or what the (8, 0x14) case is. It is also unclear whether keeping farther entries for the Y comparison
+  is intended.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -40,3 +53,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Picks the target panel for a battle object
+  from the panels in its alliance list and returns its X and Y coordinates.'

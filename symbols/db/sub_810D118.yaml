@@ -2,11 +2,13 @@ name: sub_810D118
 address: '0x0810D118'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'State handler for the object in r5: if CurPhase is 0 and the ExtraVars word is nonzero, calls
+  entity_resetTimerAndCounter_80E5410; in all cases then calls battle_objectUpdateDispatchPhase_80165C2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D118 sits at 0x0810D118 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D118 sits at 0x0810D118 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D118::?' bn6f/data/dat31.s
@@ -17,8 +19,13 @@ evidence:
   detail: 2 reference lines name it, from battleObjectStateHandlerTable_810D0F4, loc_810D12A.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D118' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb CurPhase with bne to loc_810D12A, then ldr ExtraVars with beq to loc_810D12A, guard the
+    call to entity_resetTimerAndCounter_80E5410. loc_810D12A calls battle_objectUpdateDispatchPhase_80165C2
+    and returns. The routine is referred to by battleObjectStateHandlerTable_810D0F4.
 open_questions:
-- What sub_810D118 does; its entry would settle this label.
+- The context does not show what the ExtraVars word holds or which table state this handler serves.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +33,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

@@ -1,24 +1,41 @@
 name: sub_81380E0
 address: '0x081380E0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_tickExtraSummonFrame_81380E0. Runs one frame of the extra summon effect by queuing
-  the extra summon entry, stepping its animation, and queuing a second 32 by 32 OAM animation.'
+status: probable
+summary: 'Proposed name: sprite_tickExtraSummonAndQueueAnim_81380E0. Calls sprite_queueExtraSummon and
+  sub_81380B0, then steps an animation and queues its OAM through battleObject_animateStepQueueOam with
+  fixed arguments.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sprite_queueExtraSummon, then sub_81380B0, then battleObject_animateStepQueueOam with
-    a second animation table and 32 by 32 size arguments, so it is a per-frame tick for the summon effect.
+  detail: The function calls sprite_queueExtraSummon, then sub_81380B0, then battleObject_animateStepQueueOam
+    with a second animation table and 32 by 32 size arguments, so it is a per-frame tick for the summon
+    effect.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from submenu_runPromptFrameUpdate and sub_8137A7C, which fits a frame tick driven by the
-    menu or prompt update loop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81380E0|sprite_tickExtraSummonFrame_81380E0' bn6f
-    | grep -v '// symdb:'
+  detail: It is called from submenu_runPromptFrameUpdate and sub_8137A7C, which fits a frame tick driven
+    by the menu or prompt update loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81380E0|sprite_tickExtraSummonFrame_81380E0'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is bl sprite_queueExtraSummon, bl sub_81380B0, then the register loads and bl battleObject_animateStepQueueOam,
+    with no branch of its own. submenu_runPromptFrameUpdate and sub_8137A7C both call it, and both are
+    described as running updates from a menu or submenu.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly makes the two calls, then loads r0=4, r1=0x20, r2=0x20, r3=0xC, r4=byte_81378A4,
+    r6=0x40000000 and r7=dword_81378A0 before calling battleObject_animateStepQueueOam.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81380E0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both callers are update routines. submenu_runPromptFrameUpdate runs per frame, and sub_8137A7C
+    runs sprite and extra summon updates while the screen fade is active.
 open_questions:
-- The menu caller is unusual for a summon effect, so the exact role of the second OAM animation is unclear.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the animation at byte_81378A4 shows is not visible. sub_81380B0 is called here directly, and sprite_queueExtraSummon
+  is also described as reaching it; the reason for both is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +43,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one frame of the extra summon effect
+  by queuing the extra summon entry, stepping its animation, and queuing a second 32 by 32 OAM animation.'

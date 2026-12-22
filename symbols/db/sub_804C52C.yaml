@@ -2,24 +2,26 @@ name: sub_804C52C
 address: '0x0804C52C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: cutscene_clearFullscreenBackgroundFlag_804C52C. Clears the fullscreen background bit (0x800)
-  in the render info block, undoing the flag that the background draw routine sets.'
+summary: 'Proposed name: render_clearRenderInfoBit800_804C52C. Clears bit 0x800 of the halfword at offset
+  0 of the render info block (the block the toolkit points to) and stores it back.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the render info pointer from the toolkit slot, reads the halfword at offset 0, and
-    clears bit 0x800 with a bic before storing it back. It does nothing else.
+  detail: The function loads the render info pointer from the toolkit slot, reads the halfword at offset
+    0, and clears bit 0x800 with a bic before storing it back. It does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is cutscenescript_808DB30, a top-level cutscene script, so the clear is most likely a
-    cleanup step between cutscene scenes.
+  detail: Its only caller is cutscenescript_808DB30, a top-level cutscene script, so the clear is most
+    likely a cleanup step between cutscene scenes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C52C|cutscene_clearFullscreenBackgroundFlag_804C52C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/data/dat24.s, bn6f/maps/SeasideTown/data.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r1,[r10,#oToolkit_RenderInfoPtr]; ldrh r0,[r1]; bic r0,#0x800; strh r0,[r1]. drawFullscreenBackgroundTiles
+    is described as setting the same 0x800 bit in RenderInfo. The only listed referrer is cutscenescript_808DB30.
 open_questions:
-- The exact meaning of bit 0x800 is only inferred from the sibling routine drawFullscreenBackgroundTiles, which
-  sets it. The caller's exact timing is not visible here.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not name the field at RenderInfo offset 0 or what bit 0x800 controls.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +29,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Clears the fullscreen background bit (0x800)
+  in the render info block, undoing the flag that the background draw routine sets.'

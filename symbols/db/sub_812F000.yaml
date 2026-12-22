@@ -2,23 +2,33 @@ name: sub_812F000
 address: '0x0812F000'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: commMenu_runScript41AndSetState30_812F000. Stores the incoming r0 at r5+0x1F,
+  sets the state byte at r5+2 to 0x30, runs script 0x41 of text archive eTextScript201BA20, and sets the
+  halfword at r5+0x28 to 0xF0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F000 sits at 0x0812F000 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812F000 sits at 0x0812F000 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F000::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812EFE4 /  / thumb_func_start sub_812F000 / sub_812F000::
-    / push {lr} / strb r0, [r5,#0x1f]'
+  result: 'definition and lines around it: thumb_func_end sub_812EFE4 /  / thumb_func_start sub_812F000
+    / sub_812F000:: / push {lr} / strb r0, [r5,#0x1f]'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 7 reference lines name it, from loc_812DCE8, loc_812DDDE, loc_812DEF8, loc_812DF8E, loc_812E082, loc_812E250.
+  detail: 7 reference lines name it, from loc_812DCE8, loc_812DDDE, loc_812DEF8, loc_812DF8E, loc_812E082,
+    loc_812E250.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F000' bn6f | grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'strb r0, [r5,#0x1f]; mov r0, #0x30; strb r0, [r5,#2]; mov r0, #0x41; bl chatbox_runScript_803FD9C_on_eTextScript201BA20;
+    mov r0, #0xf0; strh r0, [r5,#0x28]. sub_812F094 uses the byte at r5+2 as a byte offset into off_812F0C0,
+    where offset 0x30 is sub_812F7C8. sub_812F094 is referred to by the comm-menu dispatcher HandleCommMenu81291E8.'
 open_questions:
-- What sub_812F000 does; its entry would settle this label.
+- What the values at r5+0x1F and r5+0x28 are used for, and what script 0x41 says, is not shown. That the
+  callers' r5 is the same struct that sub_812F094 dispatches on is inferred.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,11 +2,14 @@ name: sub_8086EEC
 address: '0x08086EEC'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: ow_spawnType7MapObjects_8086EEC. Calls SpawnOverworldMapObject 3 times, or 4
+  times if byte +5 of the struct at r10+0x3C is 2, with r0=7, r1 to r3 zero and r4 as the index counting
+  from 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8086EEC sits at 0x08086EEC in bn6f/data/dat21.s, at the start of a routine. It is a routine entry.
+  detail: sub_8086EEC sits at 0x08086EEC in bn6f/data/dat21.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^sub_8086EEC::?' bn6f/data/dat21.s
@@ -17,8 +20,12 @@ evidence:
   detail: 2 reference lines name it, from sub_8086DF8, loc_8086EFE.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086EEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 starts at 3 and becomes 4 when ldrb [[r10,#0x3c],#5] equals 2. The loop at loc_8086EFE passes
+    r0=7, r1=r2=r3=0 and r4=r6, and runs while r6 < r7. r5 is saved around the call.
 open_questions:
-- What sub_8086EEC does; its entry would settle this label.
+- What object type 7 is and what byte +5 stands for are not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +33,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite

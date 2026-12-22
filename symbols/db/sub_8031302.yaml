@@ -2,23 +2,30 @@ name: sub_8031302
 address: '0x08031302'
 kind: function
 status: hypothesis
-summary: 'Proposed name: camera_scrollHalfDeltaStep_8031302. Scrolls the camera by half of the computed scroll delta,
-  with the delta negated, using a fixed zero base offset'
+summary: 'Proposed name: camera_moveByHalfScrollDelta_8031302. Calls sub_8031122, then camera_computeScrollDelta_8030E8C
+  with r2=0, r3=0x20, r4=-0x20, r5=0, r6=1, halves the returned r0 and r1 (r1 keeps its sign if it was
+  zero or negative), passes them to camera_moveByDelta_80310B0, and sets bits 0 and 1 of r12.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is checkCollision_8030b6a, which works on the overworld player position and region table,
-    so this is a camera step used during overworld movement.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031302|camera_scrollHalfDeltaStep_8031302' bn6f
-    | grep -v '// symdb:'
+  detail: Its only caller is checkCollision_8030b6a, which works on the overworld player position and
+    region table, so this is a camera step used during overworld movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031302|camera_scrollHalfDeltaStep_8031302'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets a delta from camera_computeScrollDelta_8030E8C, shifts the X value right by one and negates and
-    shifts Y, then passes the result to camera_moveByDelta_80310B0 with r4 set to -0x20 and r5 set to 0.
+  detail: It gets a delta from camera_computeScrollDelta_8030E8C, shifts the X value right by one and
+    negates and shifts Y, then passes the result to camera_moveByDelta_80310B0 with r4 set to -0x20 and
+    r5 set to 0.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r0 gets lsr #1. r1 gets neg, lsr #1, neg, so it is halved through its negation and is not left
+    negated. After the move, r0 = r12, orr with 3, and r12 = r0. The pop then restores r0-r2 and r5. checkCollision_8030b6a
+    refers to this routine.'
 open_questions:
-- The exact direction and the reason for the half-step scaling are not clear from this context alone.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what bits 0 and 1 of r12 mean to the code that reads them, or why these fixed
+  arguments are used.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +33,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Scrolls the camera by half of the computed
+  scroll delta, with the delta negated, using a fixed zero base offset'

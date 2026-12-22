@@ -2,25 +2,31 @@ name: sub_800A29A
 address: '0x0800A29A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_getAllianceReadyMask_800A29A. For one alliance index, returns its bit (1 shifted
-  by the index) when a status halfword passes a threshold and a flag word has bits 0x300 set, otherwise 0.'
+summary: 'Proposed name: battle_getIndexBitIfField28AndFlags300_800A29A. For index r0, returns 1 << r0
+  if the halfword at +0x28 of 0x1D0-byte entry r0 (array at 0x2036120) is at least 0x2900 and the halfword
+  at 0x2036820 + 8*r0 + 4 has bit 0x100 or 0x200 set; otherwise returns 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_800A244 calls it with alliance 0 and alliance 1 and ORs the results together, which suggests it returns
-    a per-alliance bit mask.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A29A|battle_getAllianceReadyMask_800A29A' bn6f
-    | grep -v '// symdb:'
+  detail: sub_800A244 calls it with alliance 0 and alliance 1 and ORs the results together, which suggests
+    it returns a per-alliance bit mask.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A29A|battle_getAllianceReadyMask_800A29A'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the halfword at offset 0x28 of the 0x1D0-byte entry and compares it to 0x2900. It then reads
-    a halfword from dword_2036820 at index 8*alliance+4 and tests it against 0x300. The result is 1 shifted left
-    by the alliance index, or 0.
+  detail: It reads the halfword at offset 0x28 of the 0x1D0-byte entry and compares it to 0x2900. It then
+    reads a halfword from dword_2036820 at index 8*alliance+4 and tests it against 0x300. The result is
+    1 shifted left by the alliance index, or 0.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: getEntryPtr_2036120_1D0_802E070 is called with the index, then ldrh [r0,#0x28], cmp with 0x2900
+    and blt to the return-0 path. r1 = 8*r4 + 4, ldrh [dword_2036820,r1], tst with 0x300 and beq to return
+    0. Either bit is enough. The success path is mov r0,#1 and lsl r0,r4. The only listed caller is sub_800A244,
+    whose existing entry treats the result as a per-alliance check.
 open_questions:
-- The meanings of the 0x2900 threshold, the 0x300 flag mask, and the table at dword_2036820 are not stated in the
-  context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code does not show what the halfword at +0x28, the threshold 0x2900 or the 0x300 bits at 0x2036820
+  stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +34,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: For one alliance index, returns its bit
+  (1 shifted by the index) when a status halfword passes a threshold and a flag word has bits 0x300 set,
+  otherwise 0.'

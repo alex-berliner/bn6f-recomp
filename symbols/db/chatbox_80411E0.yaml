@@ -2,23 +2,26 @@ name: chatbox_80411E0
 address: '0x080411E0'
 kind: function
 status: hypothesis
-summary: Moves the script read pointer forward by 4 bytes, skipping a 4-byte payload in a chatbox or description
-  script.
+summary: Adds 4 to r4 and returns, doing nothing else.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function only does add r4, #4 and returns. It touches no other state and calls nothing, so its effect
-    is to advance the pointer in r4 past four bytes of stream data.'
+  detail: 'The function only does add r4, #4 and returns. It touches no other state and calls nothing,
+    so its effect is to advance the pointer in r4 past four bytes of stream data.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only known caller is Description, which refers to it. Its neighbours chatbox_80411E8 and chatbox_8041200
-    use the same r4 pointer and advance it by 5 bytes, which fits a bytecode-style reader where each command has
-    a fixed length.
+  detail: The only known caller is Description, which refers to it. Its neighbours chatbox_80411E8 and
+    chatbox_8041200 use the same r4 pointer and advance it by 5 bytes, which fits a bytecode-style reader
+    where each command has a fixed length.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80411E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is push {lr}, add r4,#4, pop {pc}. It makes no calls and accesses no game data. The
+    only listed referrer is Description, which refers to it and has no description.
 open_questions:
-- What the four skipped bytes hold, and which command uses this skip. The context does not show the command table
-  or the meaning of the payload.
+- What r4 points to and why 4 is added are not shown. It may be a script command handler that skips 4
+  bytes.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +29,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Moves the script read pointer forward by
+  4 bytes, skipping a 4-byte payload in a chatbox or description script.'

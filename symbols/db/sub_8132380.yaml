@@ -2,15 +2,21 @@ name: sub_8132380
 address: '0x08132380'
 kind: function
 status: hypothesis
-summary: Reads a byte from a struct (r5+0x12), uses it to index a halfword lookup table at "0x0:0x2:0x10:0x2:0x20:0x2:0x0:0x0",
-  and stores the resulting halfword into a destination (r2+0xA).
+summary: 'Proposed name: sub_8132380_setHalfwordFromTableByByte12_8132380. Uses the byte at r5+0x12 as
+  an unchecked index into the halfword table byte_8132390 (0x200, 0x210, 0x220, 0) and stores the entry
+  at r2+0xA.'
 interface: void sub_8132380(u32* dest /* r2 */, const void* src /* r5 */)
-details: 'This is a thin shim/trampoline — it indexes a 4-entry (8-byte) table by the lower 2 bits of a byte field
-  and writes the halfword result into the caller''s struct. Table values are small flags/IDs (0x0000, 0x0002, 0x0010,
-  0x0002, 0x0020, 0x0002, 0x0000, 0x0000). Without knowing what object owns +0x12 and what caller writes at +0xA,
-  its meaning can''t be pinned down.
+details: 'This is a thin shim/trampoline — it indexes a 4-entry (8-byte) table by the lower 2 bits of
+  a byte field and writes the halfword result into the caller''s struct. Table values are small flags/IDs
+  (0x0000, 0x0002, 0x0010, 0x0002, 0x0020, 0x0002, 0x0000, 0x0000). Without knowing what object owns +0x12
+  and what caller writes at +0xA, its meaning can''t be pinned down.
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
+
+  Earlier reading by a model, judged not quite right: Reads a byte from a struct (r5+0x12), uses it to
+  index a halfword lookup table at "0x0:0x2:0x10:0x2:0x20:0x2:0x0:0x0", and stores the resulting halfword
+  into a destination (r2+0xA).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -26,8 +32,8 @@ evidence:
   reproduce: './wf capture --function sub_8132380
 
     ./wf verify --function sub_8132380 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 257 out of
-    domain (verify run convert-20261011-205830-verify-2)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    257 out of domain (verify run convert-20261011-205830-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -48,14 +54,21 @@ evidence:
   reproduce: grep -l '^08132380 ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 10016; null deterministic): return:0: no difference;
-    return:1: no difference; skip: display_io@10018 x816, sound_io@10018 x136. Screenshots: no screenshots Verdict
-    hypothesis: return:0 and return:1 give no difference at all, and skip changes only display_io and sound_io,
-    so no visible effect ties to the halfword lookup.'
+  detail: 'interventions on menus3 (first executed at game frame 10016; null deterministic): return:0:
+    no difference; return:1: no difference; skip: display_io@10018 x816, sound_io@10018 x136. Screenshots:
+    no screenshots Verdict hypothesis: return:0 and return:1 give no difference at all, and skip changes
+    only display_io and sound_io, so no visible effect ties to the halfword lookup.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8132380 --intervention skip --route menus3 --frames 120
   result: 'skip: display_io@10018 x816, sound_io@10018 x136'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#0x12]; lsl r0,#1; ldrh r0,[r1,r0]; strh r0,[r2,#0xa]. No mask or bound check is
+    applied to the index. The table bytes 00 02 10 02 20 02 00 00 read as little-endian halfwords are
+    0x0200, 0x0210, 0x0220, 0x0000.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -65,16 +78,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3
 open_questions:
-- Which caller passes r2 (likely a battle/entity struct) and r5 (likely an object/buster part)?
-- What is the meaning of table value flags 0x10 vs 0x20?
-- Why is index 0 and 6 mapped to 0x0000 (a "none" sentinel)?
-- Is this an attack-attribute or buster-charge mapping?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
-  C (stages S3/S4)'
+- No callers are found. The structures at r5 and r2 and the use of the stored values are not shown.
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a
@@ -99,8 +111,8 @@ signature:
   - 'r2: captures: 2 calls, ram eLinkState'
   - 'r5: captures: 2 calls, struct sSubmenu'
   - 'model minimax/MiniMax-M3: Upper and lower bounds agree on r2 and r5; nothing to drop.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:4b45cbce856a7c59

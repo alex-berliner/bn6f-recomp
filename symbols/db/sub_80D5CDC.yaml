@@ -1,27 +1,51 @@
 name: sub_80D5CDC
 address: '0x080D5CDC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_highlightFrontPanelAndSpawnHit_80D5CDC. Highlights the panel in front of the
-  object and spawns a collision region there with the object''s element and damage'
+status: probable
+summary: 'Proposed name: battleObject_hitPanelAtOffset_80D5CDC. Takes an index in r0 into 8 (dx, dy) offsets
+  around the object, mirrors dx by its front direction, highlights that panel and spawns a collision region
+  there with the object''s Element and damage word; the last hit setting is 0x1180003, or 3 if Param1
+  is nonzero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets the front direction, uses a direction offset table to find a target panel from the object's panel
-    X and Y, and calls object_highlightPanel on that panel.
+  detail: It gets the front direction, uses a direction offset table to find a target panel from the object's
+    panel X and Y, and calls object_highlightPanel on that panel.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It then loads the object's element and damage counter disabler, chooses a collision region type value,
-    and calls object_spawnCollisionRegion.
+  detail: It then loads the object's element and damage counter disabler, chooses a collision region type
+    value, and calls object_spawnCollisionRegion.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_80D5C9A, which calls it on each early frame of the highlight phase.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5CDC|battleObject_highlightFrontPanelAndSpawnHit_80D5CDC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: byte_80D5D24 is indexed by r0*2 and holds (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1), (0,-1),
+    (1,-1). dx is multiplied by the object_getFrontDirection result, then PanelX and PanelY are added.
+    object_highlightPanel gets that position. object_spawnCollisionRegion then gets it with r2 = Element,
+    r3 = 0, r4 = 0x705FF01, r6 = the word at DamageAndStaminaDamageCounterDisabler, and r7 = 0x1180003,
+    replaced by 3 when Param1 is nonzero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 times 2 indexes byte_80D5D24, which holds the 8 neighbour offsets. Only dx is multiplied
+    by the front direction, and dx and dy are added to PanelX and PanelY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5CDC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The same panel goes to object_highlightPanel and then to object_spawnCollisionRegion with Element
+    in r2, the damage word in r6 and r7 set to 0x1180003, or 3 when Param1 is nonzero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact hit shape and the meaning of the fixed constants used for the collision region are not known.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meaning of the constants 0x705FF01, 0x1180003 and 3 is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +53,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Highlights the panel in front of the object
+  and spawns a collision region there with the object''s element and damage'

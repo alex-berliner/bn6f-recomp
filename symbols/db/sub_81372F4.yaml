@@ -1,24 +1,49 @@
 name: sub_81372F4
 address: '0x081372F4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_beastSpOfferDialogStep_81372F4. Beast SP dialog step: if the Beast SP event flag
-  is set and Beast Out uses pass the threshold, shows NaviCust dialog 0x1d and moves the dialog state to 0x5C'
+status: probable
+summary: 'Proposed name: battle_beastSpClearAndRunNaviCustDialog1D_81372F4. Beast SP state handler: if
+  EVENT_EE is set, calls sub_81375F4(byte5*20+4, byte6*20+26, 1). Then, if navicust_countBeastOutUses
+  returns nonzero and chatbox flag mask 0x80 is clear, calls clearBeastSpState, runs NaviCust dialog script
+  0x1d and stores 0x5c in the state byte at r5.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_runBeastSpFunction_8136DE0 dispatches this as one step of the Beast SP dialog state machine,
-    so it is a state handler in that machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81372F4|battle_beastSpOfferDialogStep_81372F4' bn6f
-    | grep -v '// symdb:'
+  detail: battleObject_runBeastSpFunction_8136DE0 dispatches this as one step of the Beast SP dialog state
+    machine, so it is a state handler in that machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81372F4|battle_beastSpOfferDialogStep_81372F4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It checks the EVENT_EE flag, counts Beast Out uses, waits until the chatbox mask bit is clear, clears
-    the Beast SP state, shows script 0x1d and sets the state byte to 0x5C. The meaning of script 0x1D is not known.
+  detail: It checks the EVENT_EE flag, counts Beast Out uses, waits until the chatbox mask bit is clear,
+    clears the Beast SP state, shows script 0x1d and sets the state byte to 0x5C. The meaning of script
+    0x1D is not known.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'movflag EVENT_EE; TestEventFlagFromImmediate; beq returns when the flag is not set. r0 = ldrb
+    [r5,#5] * 0x14 + 4, r1 = ldrb [r5,#6] * 0x14 + 0x1a, r2 = 1, then bl sub_81375F4 and bl navicust_countBeastOutUses
+    with beq to return. After bne on flag mask 0x80: bl clearBeastSpState, RunTextScriptNaviCustDialog
+    with r0 = 0x1d, then strb 0x5c to [r5].'
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The arguments are built from [r5,#5] times 0x14 plus 4 and [r5,#6] times 0x14 plus 0x1a, with
+    r2 set to 1, before the call to sub_81375F4.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81372F4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the count and chatbox gates, the code calls clearBeastSpState, then RunTextScriptNaviCustDialog
+    with 0x1d, then writes 0x5c to [r5].
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
-- What the dialog text at script 0x1D says, and which Beast Out condition the threshold check represents.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the bytes at +5 and +6 represent, what sub_81375F4 does with them, or
+  what dialog 0x1d says.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +51,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Beast SP dialog step: if the Beast SP event
+  flag is set and Beast Out uses pass the threshold, shows NaviCust dialog 0x1d and moves the dialog state
+  to 0x5C'

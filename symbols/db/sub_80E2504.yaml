@@ -1,24 +1,45 @@
 name: sub_80E2504
 address: '0x080E2504'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTimeFreezeAltState_80E2504. Runs the current step of a second time
-  freeze effect for a battle object, using the same state table layout as its sibling.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchDimScreenAction_80E2504. Runs the current step of the battle
+  object''s screen-dim sequence: CurAction is a byte offset into a 4-entry table (object_dimScreen, object_drawChipName,
+  battleObject_reserveAndReleasePanel_80E2528, object_undimScreen), and the chosen handler is called.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x1d_80E24E4 is described as the same three-state time freeze dispatcher as its sibling,
-    so this is the paired variant for another object type.
+  detail: The caller t4_0x1d_80E24E4 is described as the same three-state time freeze dispatcher as its
+    sibling, so this is the paired variant for another object type.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2504|battleObject_dispatchTimeFreezeAltState_80E2504'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a copy of sub_80E23C4 that dispatches on CurAction through a jump table, with the third
-    entry being sub_80E2528 instead of object_setHazeCoverGfx.
+  detail: The function is a copy of sub_80E23C4 that dispatches on CurAction through a jump table, with
+    the third entry being sub_80E2528 instead of object_setHazeCoverGfx.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0] with r1 = off_80E2518; mov lr, pc; bx
+    r1. off_80E2518 holds object_dimScreen, object_drawChipName, battleObject_reserveAndReleasePanel_80E2528
+    and object_undimScreen, in that order. t4_0x1d_80E24E4 refers to this function.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads CurAction from r5, uses it as a byte offset into off_80E2518 and calls that
+    address with bx.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2504' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds dim screen, draw chip name, the panel step and undim screen, in that order.
+    t4_0x1d_80E24E4 refers to this function as part of its state dispatch.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The third step sub_80E2528 is unnamed, so the middle step of this freeze variant is not known.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which chip or attack uses this sequence.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +47,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the current step of a second time freeze
+  effect for a battle object, using the same state table layout as its sibling.'

@@ -2,11 +2,11 @@ name: sub_80FEA08
 address: '0x080FEA08'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_calcObjectTimer_80FEA08. Computes a frame-count-like value for a battle object from
-  two lookup-table entries (the second scaled by an ExtraVars counter), plus 60 frames if certain object flags are
-  set.'
-interface: 'int battle_calcObjectTimer_80FEA08(BattleObject* obj)  // in: r5=obj; out: r0=computed value; clobbers
-  r1,r2,lr,NZCV; preserves r4'
+summary: 'Proposed name: ai_getTierValuePlusFlagBonus_80FEA08. Returns in r0 a tier-table byte from byte_80FEA34
+  (the four bytes are all 14), plus a tier-table byte from byte_80FEA34+4 (all 0) times the word at r5+0x6C,
+  plus 60 if the object''s flags have any bit of 0xA000 set.'
+interface: 'int battle_calcObjectTimer_80FEA08(BattleObject* obj)  // in: r5=obj; out: r0=computed value;
+  clobbers r1,r2,lr,NZCV; preserves r4'
 details: 'Takes a battle object pointer in r5. Looks up two entries through sub_800FE28 using
 
   indices from byte_80FEA34 (table bytes at +0 and +4 are both 0xE, so likely a
@@ -27,7 +27,9 @@ details: 'Takes a battle object pointer in r5. Looks up two entries through sub_
 
   flag word bits 0xA000.
 
-  '
+  Earlier reading by a model, judged not quite right: Computes a frame-count-like value for a battle object
+  from two lookup-table entries (the second scaled by an ExtraVars counter), plus 60 frames if certain
+  object flags are set.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -35,15 +37,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FEA08
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
+    sub_80FEA08
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FEA08
 
     ./wf verify --function sub_80FEA08 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
-    domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -64,19 +67,28 @@ evidence:
   reproduce: grep -l '^080fea08 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads two entries through sub_800FE28 from byte_80FEA34, multiplies the second by the object's
-    ExtraVars counter at +0xC, adds the first, and adds 0x3C when object_getFlag & 0xA000 is set.
+  detail: The function reads two entries through sub_800FE28 from byte_80FEA34, multiplies the second
+    by the object's ExtraVars counter at +0xC, adds the first, and adds 0x3C when object_getFlag & 0xA000
+    is set.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_80FEB64 is the CircusMan AI attack initialization, which fills the attack vars and enters
-    the attack state, so the returned value is plausibly an attack duration.
+  detail: The caller sub_80FEB64 is the CircusMan AI attack initialization, which fills the attack vars
+    and enters the attack state, so the returned value is plausibly an attack duration.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEA08|battle_calcObjectTimer_80FEA08' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEA08|battle_calcObjectTimer_80FEA08'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: sub_800FE28 is called with byte_80FEA34 and again with byte_80FEA34+4. The data is 0E 0E 0E
+    0E 00 00 00 00. ldr r1,[r5,#ExtraVars+0xc]; mul r0,r1; add r4,r4,r0 adds the second byte times that
+    word to the first byte. object_getFlag, then tst with 0xA000 and beq skips add r4,#0x3c. So either
+    bit is enough.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -90,15 +102,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- Exact meaning of the two sub_800FE28 lookups (indices 0xE in two adjacent tables) — element/type-dependent stat?
-- What the counter at ExtraVars+0xC counts (hits taken, stacks, repeats?) and what the computed value is used for
-  (timer, damage, weight?).
-- Which game states correspond to flag bits 0x8000 and 0x2000 that trigger the +60 bonus.
+- What the result is used for, what the word at +0x6C counts, and what flag bits 0x8000 and 0x2000 mean.
 sources:
 - tools/wf run convert-20261020-142756
 - recomp de04b2a

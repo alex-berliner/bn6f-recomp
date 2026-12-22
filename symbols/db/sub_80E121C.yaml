@@ -2,28 +2,37 @@ name: sub_80E121C
 address: '0x080E121C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initNaviSpriteAndPalette_80E121C. Initializes a navi battle object''s sprite,
-  flags it as having a shadow, copies stats into its header, sets palette, flip and animation, then advances to
-  the update state.'
+summary: 'Proposed name: battle_initType4Obj0CSprite_80E121C. State 0 of type 4 object 0x0C: if the related
+  object''s NameID unpacks to r0 = 2, loads a sprite chosen from its NaviStats bytes 0x29 and 0x2C, adds
+  a shadow, copies its three words at +0x34, and sets palette, flip and animation 3 + Param4. In all cases
+  it then sets the update state and calls sub_80E12BA.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code loads a sprite, loads its animation data, enables the shadow, and sets the palette from battle_pickPaletteIndexForNavi_801002C,
-    which are all setup steps for a sprite.
+  detail: The code loads a sprite, loads its animation data, enables the shadow, and sets the palette
+    from battle_pickPaletteIndexForNavi_801002C, which are all setup steps for a sprite.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads navi stats via GetBattleNaviStatsByte_AllianceFromBattleObject, writes CUR_STATE_UPDATE into
-    the state field, and sets the flip and current animation, which are initialization steps.
+  detail: It reads navi stats via GetBattleNaviStatsByte_AllianceFromBattleObject, writes CUR_STATE_UPDATE
+    into the state field, and sets the flip and current animation, which are initialization steps.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0xc_80E11FC runs it as the state 0 handler for battle object type 4 subtype 12, which is the first-frame
-    setup state.
+  detail: t4_0xc_80E11FC runs it as the state 0 handler for battle object type 4 subtype 12, which is
+    the first-frame setup state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E121C|battleObject_initNaviSpriteAndPalette_80E121C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 't4_0xc_80E11FC runs this on state 0. cmp r0, #2; bne loc_80E12B0 skips the whole sprite setup.
+    The NaviStats bytes go to chip_class_lookup_800FC9E, followed by sprite_load with r0 = 0x80, sprite_loadAnimationData,
+    sprite_hasShadow and header flag 0x02. The palette comes from battle_pickPaletteIndexForNavi_801002C
+    run on the related object. A second NameID check for 2 guards a call to sub_8011420 with the same
+    two bytes and r2 = 1. CurAnim = 3 + Param4 and CurAnimCopy = 0xFF. At loc_80E12B0 it stores CUR_STATE_UPDATE
+    and calls sub_80E12BA.'
 open_questions:
-- The exact role of the second navi check that calls sub_8011420 is not fully clear.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the value 2 from the NameID unpack stands for, what NaviStats bytes 0x29 and 0x2C hold, and what
+  this object looks like in game.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +40,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Initializes a navi battle object''s sprite,
+  flags it as having a shadow, copies stats into its header, sets palette, flip and animation, then advances
+  to the update state.'

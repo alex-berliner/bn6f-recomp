@@ -2,34 +2,40 @@ name: rfu_MBOOT_CHILD_inheritanceLinkStatus
 address: '0x081495CC'
 kind: function
 status: hypothesis
-summary: Checks a table of bytes against a RAM buffer, then verifies a 90-halfword block by checksum, copies it,
-  and sets a flag bit when the checksum matches.
+summary: If the string at 0x030000F0 matches the ROM string byte_81C03D8 and the sum of 90 halfwords at
+  0x03000000 equals the halfword at 0x030000FA, copies them to the link work area, sets flag bit 0x80
+  and returns 0; else returns 1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function walks a zero-terminated table at byte_81C03D8 and compares each entry with the bytes at byte_30000F0.
-    Any mismatch returns 1.
+  detail: The function walks a zero-terminated table at byte_81C03D8 and compares each entry with the
+    bytes at byte_30000F0. Any mismatch returns 1.
 - method: assembly-reading
   date: '2026-12-09'
   detail: It sums 0x5A halfwords starting at 0x0C000000 and compares the sum with the halfword at byte_30000FA.
     On a match it calls SWI_CpuSet to copy 0x5A words into the buffer at dword_2010CC0.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the copy, it sets bit 0x80 in the byte pointed to by dword_2010CC4 and returns 0. A mismatch at
-    any check returns 1.
+  detail: After the copy, it sets bit 0x80 in the byte pointed to by dword_2010CC4 and returns 0. A mismatch
+    at any check returns 1.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: No callers are listed, so the name is judged from the code alone. The MBOOT_CHILD part of the name suggests
-    a multiboot child link, which the table check and checksum are consistent with.
+  detail: No callers are listed, so the name is judged from the code alone. The MBOOT_CHILD part of the
+    name suggests a multiboot child link, which the table check and checksum are consistent with.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of rfu_MBOOT_CHILD_inheritanceLinkStatus in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_MBOOT_CHILD_inheritanceLinkStatus' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_MBOOT_CHILD_inheritanceLinkStatus' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The first loop compares bytes of byte_81C03D8 with byte_30000F0 until the ROM byte is 0. A mismatch
+    returns 1. The second loop adds 0x5A halfwords from 0x03000000 (0xC0 << 18) into a 16-bit sum, which
+    is compared with the halfword at byte_30000FA. On a match, SWI_CpuSet copies 0x5A halfwords to the
+    address in dword_2010CC0, then ORs 0x80 into the byte pointed to by dword_2010CC4 and returns 0.
 open_questions:
-- The source of the data at 0x0C000000, the contents of the byte table, and what the 0x80 flag controls are not
-  shown here. The multiboot reading is not confirmed by any caller.
+- No caller is known. The code does not show who places the data at 0x03000000 or what flag bit 0x80 means.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -37,3 +43,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Checks a table of bytes against a RAM buffer,
+  then verifies a 90-halfword block by checksum, copies it, and sets a flag bit when the checksum matches.'

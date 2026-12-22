@@ -1,25 +1,59 @@
 name: sub_80FA81E
 address: '0x080FA81E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_slideForwardAcrossPanels_80FA81E. Launches the object forward in its facing direction
-  with a set velocity, then keeps moving it and updating its panel position until a timer runs out.'
+status: probable
+summary: 'Proposed name: battle_aiAttackDashForwardStep_80FA81E. AI attack step for a forward dash: the
+  first tick sets up collision, damage, X velocity and two spawned objects, and times the run by the columns
+  left. Later ticks move the object and update its panels until the timer ends, then write 0x14 to the
+  step halfword of the attack vars.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackCallElementHandler calls this as a per-element attack handler, so it is a movement phase of an
-    attack.
+  detail: ai_attackCallElementHandler calls this as a per-element attack handler, so it is a movement
+    phase of an attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA81E|aiAttack_slideForwardAcrossPanels_80FA81E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first pass sets XVelocity to a constant times object_getFrontDirection and sets the cannot-slide flag.
-    The timer is set from a distance computed from PanelX and the alliance side. Later passes add XVelocity to X,
-    refresh the panels and collision region, and on timeout play a sound and set HitElement to 0x14.
+  detail: The first pass sets XVelocity to a constant times object_getFrontDirection and sets the cannot-slide
+    flag. The timer is set from a distance computed from PanelX and the alliance side. Later passes add
+    XVelocity to X, refresh the panels and collision region, and on timeout play a sound and set HitElement
+    to 0x14.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The first tick (AttackElement byte is 0) stores 4 in that byte, plays sound 0x1C1, calls object_updateCollisionData
+    with 0x35, 2, 3, splits the Damage word into SelfDamage and the stamina-disabler byte, and sets XVelocity
+    to front direction times 0x120000. It also sets two ObjectFlags1 bits (CANNOT_SLIDE and bit 22), calls
+    aiAttack_spawnLinkedHitObject_80D4C0A and battleObject_spawnLinkedChildObject_80E7896, and stores
+    the latter's result in AiAttackParam. StepTimer is 0x280000 times (PanelX-1 if Alliance is nonzero,
+    else 6-PanelX), divided by 0x120000 with svc 6. Later ticks add XVelocity to X, call object_clearCollisionRegion
+    if the collision flags match an alliance-indexed mask, call object_setCollisionRegion(1) when PanelX
+    changes, and at timer end play sound 0xE5 and write 0x14.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first tick sets XVelocity to the front direction times 0x120000. StepTimer is 0x280000 times
+    the columns ahead (6 - PanelX, or PanelX - 1 for the other alliance), divided by 0x120000.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA81E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Later ticks add XVelocity to X and recompute panels and collision panels. They clear the collision
+    region on certain collision flags and set it to 1 again when PanelX changes.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When StepTimer runs out it plays sound 0xE5 and stores 0x14 with strh at oAIAttackVars_HitElement.
+    The write of 0x18 after the branch is never reached.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- Whether the object is the attacker itself or a projectile is not shown by this code alone.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The mask values in byte_80FA960 and the meaning of step value 0x14 are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +61,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Launches the object forward in its facing
+  direction with a set velocity, then keeps moving it and updating its panel position until a timer runs
+  out.'

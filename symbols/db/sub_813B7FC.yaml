@@ -1,24 +1,52 @@
 name: sub_813B7FC
 address: '0x0813B7FC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_loadMask7x7ColumnMajor_813B7FC. Copies 49 bytes from a source stream into a 7x7
-  grid, writing them in a flipped order.'
+status: probable
+summary: 'Proposed name: battle_copy7x7ColumnsLastFirst_813B7FC. Copies 49 consecutive bytes from r7 into
+  a 7x7 byte grid at r4, filling column 6 first down to column 0, each column top to bottom, and leaves
+  r7 advanced by 49.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The outer loop runs r5 from 6 down to 0 and the inner loop steps r6 by 7 up to 0x31. Each source byte
-    goes to index r5+r6, which fills a 7x7 block (49 bytes) with stride 7 and reversed row order.
+  detail: The outer loop runs r5 from 6 down to 0 and the inner loop steps r6 by 7 up to 0x31. Each source
+    byte goes to index r5+r6, which fills a 7x7 block (49 bytes) with stride 7 and reversed row order.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is the battle AI dispatcher, which picks one of several AIData fields and then
-    calls one of four thunks. This copy is probably one of the orientation variants of a 7x7 pattern.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B7FC|battle_loadMask7x7ColumnMajor_813B7FC' bn6f
-    | grep -v '// symdb:'
+  detail: The only listed caller is the battle AI dispatcher, which picks one of several AIData fields
+    and then calls one of four thunks. This copy is probably one of the orientation variants of a 7x7
+    pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B7FC|battle_loadMask7x7ColumnMajor_813B7FC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r5 counts from 6 down to 0. r6 steps 0, 7, ... 42 while below 0x31. The byte is stored at r4
+    + r5 + r6. ldrb r0,[r7] is followed by add r7,#1 on each step, and r7 is not saved or restored. The
+    only listed referrer is battleObject_runAIDispatchTable_813B7A0.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r5 counts from 6 down to 0 and r6 steps 0, 7, up to 42. Each pass stores the next byte from
+    r7 at r4 + r5 + r6.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B7FC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r7 is incremented once per byte and is not restored by the pop. The C rewrite does not write
+    the advanced value back to R7, so that detail rests on the assembly.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The battle prefix rests only on a reference from battleObject_runAIDispatchTable_813B7A0. The
+    code does not show what the grid is used for.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- The exact meaning of the 7x7 pattern and the source data is not visible in this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the 49 bytes represent or what r4 points to.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +54,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Copies 49 bytes from a source stream into
+  a 7x7 grid, writing them in a flipped order.'

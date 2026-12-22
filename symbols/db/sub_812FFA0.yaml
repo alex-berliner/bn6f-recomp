@@ -2,23 +2,35 @@ name: sub_812FFA0
 address: '0x0812FFA0'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: menu_storeHalfwordPairByLinkCheck_812FFA0. Stores the halfwords at r4+0xA and
+  r4+0x1A into r5+0x2A and +0x2C (swapped if sub_803DD60 returns nonzero), writes 0xFEDB to +0xA of the
+  record from camera_copyLinkStateToEnd, clears fields and sets r5 state byte +2 to 0x30. If both stored
+  values are 0, it instead ends with state 0x28, runs script 0x3C, calls sub_8046696(6), and sets r5+0x2A
+  and record+0xA to 0xFEDC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812FFA0 sits at 0x0812FFA0 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812FFA0 sits at 0x0812FFA0 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812FFA0::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812FEF0 /  / thumb_local_start / sub_812FFA0:: / push
-    {r4-r7,lr} / mov r0, r4'
+  result: 'definition and lines around it: thumb_func_end sub_812FEF0 /  / thumb_local_start / sub_812FFA0::
+    / push {r4-r7,lr} / mov r0, r4'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from loc_812F456, dword_813001C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812FFA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrh r6,[r4,#0xa] and ldrh r7 from r4+0x1a. After bl sub_803DD60, a nonzero result stores r7
+    to +0x2a and r6 to +0x2c. Zero stores them the other way round. Both paths write 0xFEDB to record+0xa,
+    zero r5+0x26, record+8, r5+0x15, r5+3 and r5+0x2e, and set r5+2 to 0x30. When r5+0x2a equals r5+0x2c
+    and is 0: e_setEntryValue0CWrap(0,1), state 0x28, chatbox_runScript_803FD9C_on_eTextScript201BA20(0x3c),
+    sub_8046696(6), r5+0x14=0, then 0xFEDC is written.'
 open_questions:
-- What sub_812FFA0 does; its entry would settle this label.
+- What r4 and r5 point to, and what the two halfwords and the values 0xFEDB and 0xFEDC stand for.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

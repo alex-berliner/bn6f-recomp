@@ -1,22 +1,42 @@
 name: assign_flags32_20093A4
 address: '0x080071AE'
 kind: function
-status: hypothesis
-summary: Stores the value it is given into the global 32-bit flags word at flags32_20093A4.
+status: probable
+summary: 'Unused: stores r0 into the 32-bit word at flags32_20093A4 and returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the address of flags32_20093A4 from a literal pool, stores r0 into that address, and
-    returns. It is a plain setter with no logic of its own. The caller initBattleStructsAndVram_80071D4 calls it
-    as set_flags32_20093A4 with the value 1, which fits a setter, though that caller is not listed in the callers
-    for this function.
+  detail: The function loads the address of flags32_20093A4 from a literal pool, stores r0 into that address,
+    and returns. It is a plain setter with no logic of its own. The caller initBattleStructsAndVram_80071D4
+    calls it as set_flags32_20093A4 with the value 1, which fits a setter, though that caller is not listed
+    in the callers for this function.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of assign_flags32_20093A4 in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'assign_flags32_20093A4' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'assign_flags32_20093A4' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`ldr r1, =flags32_20093A4`, `str r0, [r1]`, `mov pc, lr`. No callers or referrers are found,
+    and the C comment says it is marked unused.'
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The body is ldr r1, =flags32_20093A4, then str r0, [r1], then mov pc, lr.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'assign_flags32_20093A4' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers or referrers were found, and the C header says the coverage list marks it unused.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
 open_questions:
-- What the individual bits of flags32_20093A4 mean, and which other code reads them, is not in the context.
+- The context does not show what the flag bits mean.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -24,3 +44,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Stores the value it is given into the global
+  32-bit flags word at flags32_20093A4.'

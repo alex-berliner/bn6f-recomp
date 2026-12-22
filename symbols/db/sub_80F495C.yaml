@@ -1,29 +1,62 @@
 name: sub_80F495C
 address: '0x080F495C'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: sub_80F495C_emptyStub_80F495C. Empty routine: it pushes lr and pops it straight
+  into pc, changing no game state. A second identical push and pop pair follows within the same function
+  bounds.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80F495C sits at 0x080F495C in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80F495C sits at 0x080F495C in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80F495C::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end sub_80F48E8 /  / thumb_local_start / sub_80F495C: / push
-    {lr} / pop {pc}'
+  result: 'definition and lines around it: thumb_func_end sub_80F48E8 /  / thumb_local_start / sub_80F495C:
+    / push {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F495C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The assembly is `push {lr}` then `pop {pc}`, followed by another `push {lr}` and `pop {pc}`
+    before thumb_func_end. No callers or referrers were found and there are no callees. The C comment
+    says symbols/coverage-exclude.tsv marks it unused.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only push {lr} then pop {pc}, repeated once before thumb_func_end. The C lifts
+    the first pair and marks the routine as unused dead code.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F495C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers or referrers were found and there are no callees, so nothing shows any further role.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- What sub_80F495C does; its entry would settle this label.
+- The context does not show why the stub exists or what the second push and pop pair is for.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

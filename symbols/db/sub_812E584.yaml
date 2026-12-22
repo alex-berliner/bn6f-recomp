@@ -2,23 +2,33 @@ name: sub_812E584
 address: '0x0812E584'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: naviCustTrade_dispatchState_812E584. State dispatcher: uses the byte at r5+0xC
+  as a byte offset into off_812E598 and calls that handler (0: sub_812AC14, 4: sub_812E5A8, 8: sub_812E61C,
+  12: sub_812E6CC).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E584 sits at 0x0812E584 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
+  detail: sub_812E584 sits at 0x0812E584 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E584::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E440 /  / thumb_local_start / sub_812E584:: / push
-    {lr} / ldr r0, stateDispatchTablePtr_812E594 // =off_812E'
+  result: 'definition and lines around it: thumb_func_end sub_812E440 /  / thumb_local_start / sub_812E584::
+    / push {lr} / ldr r0, stateDispatchTablePtr_812E594 // =off_812E'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812DB10, off_812E598.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E584' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r5,#0xc]; ldr r0,[r0,r1]; bx r0, with r0 loaded from off_812E598. The handler at offset
+    4, sub_812E5A8, takes one NaviCust program, gives another, and then stores 8 to +0xC.
+  refs:
+  - cport/src/game/dat34.c
 open_questions:
-- What sub_812E584 does; its entry would settle this label.
+- The other three handlers are not in the context, so the trade reading of the whole state machine rests
+  on sub_812E5A8. off_812DB10 refers to this function, but how it is used there is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

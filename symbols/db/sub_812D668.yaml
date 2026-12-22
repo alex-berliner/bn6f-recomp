@@ -1,24 +1,40 @@
 name: sub_812D668
 address: '0x0812D668'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_queueChipPackOamFrame_812D668. Queues one OAM frame for a chip-pack screen object
-  at a fixed position using a fixed frame table.'
+status: probable
+summary: 'Proposed name: submenu_queueFixedOamFrame_812D668. Calls battleObject_queueOamFrameAndAdvanceAnim
+  with the submenu work struct in r5, r0=0xA4, r1=0x20, r2=0x34, r3=0x15, table byte_8129178 in r4, r6=0x40000000
+  and r7=2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads fixed position and size arguments and the OAM table byte_8129178, then calls battleObject_queueOamFrameAndAdvanceAnim,
-    which queues an OAM entry from a frame row table and advances the animation.
+  detail: The function loads fixed position and size arguments and the OAM table byte_8129178, then calls
+    battleObject_queueOamFrameAndAdvanceAnim, which queues an OAM entry from a frame row table and advances
+    the animation.
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from submenu_updateCursorAndTiles, a per-frame menu cursor handler, and from battle_renderChipPackScreenTiles,
     which refreshes the chip-pack screen, so it draws a screen-level sprite for that menu.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D668|battle_queueChipPackOamFrame_812D668' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D668|battle_queueChipPackOamFrame_812D668'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl submenu_getWork` then `mov r5, r0` makes the work struct the object the callee reads. All
+    the other registers are loaded with constants before `bl battleObject_queueOamFrameAndAdvanceAnim`.
+    Its callers are submenu_updateCursorAndTiles and battle_renderChipPackScreenTiles.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The result of submenu_getWork is moved to r5. All other arguments are immediates or literal
+    pool words that match the listed values.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D668' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm34.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee queues one OAM entry from a frame row table and advances the animation only in one
+    state. Both callers are menu screen update or render routines.
 open_questions:
-- Whether the drawn object is the cursor or another chip-pack element is not confirmed by the code shown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the drawn sprite is, or what each constant argument means to the callee.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +42,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Queues one OAM frame for a chip-pack screen
+  object at a fixed position using a fixed frame table.'

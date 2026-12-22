@@ -1,25 +1,47 @@
 name: sub_80EE840
 address: '0x080EE840'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchWoodElementStep_80EE840. Dispatches the current AI attack step by the
-  hit element byte, with the wood windup animation as the first entry and the wood strike and shared handler as
-  the others.'
+status: probable
+summary: 'Proposed name: aiAttack_runWoodAttackStep_80EE840. Calls one of three attack step handlers from
+  off_80EE854, using the byte at attack vars +0 as a byte offset: 0 is the wood attack animation step,
+  4 is sub_80EE89C (proposed as the wood strike), 8 ticks the step timer and exits.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Same table dispatch pattern as sub_80EE7D0 on oAIAttackVars_HitElement, but with three entries instead
-    of two.
+  detail: Same table dispatch pattern as sub_80EE7D0 on oAIAttackVars_HitElement, but with three entries
+    instead of two.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its first entry is ai_stepWoodAttackAnim, which plays the wood windup and sets the wood hit element, and
-    its second entry sub_80EE89C is the wood strike step, so the table is a wood attack sequence.
+  detail: Its first entry is ai_stepWoodAttackAnim, which plays the wood windup and sets the wood hit
+    element, and its second entry sub_80EE89C is the wood strike step, so the table is a wood attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE840|aiAttack_dispatchWoodElementStep_80EE840'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; bx r1. The lifted C reads LD8(r7),
+    so the offset is 0. The table holds ai_stepWoodAttackAnim, sub_80EE89C and aiAttack_tickStepTimerAndExit_80ED998.
+    The C comment says symbols/coverage-exclude.tsv marks this function gregar, so no Falzar player runs
+    it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the byte at [r7], reads a word from off_80EE854 at that byte offset and calls
+    it with bx. It does nothing else apart from saving and restoring lr.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE840' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds ai_stepWoodAttackAnim, sub_80EE89C and aiAttack_tickStepTimerAndExit_80ED998
+    in that order. The disassembly labels offset 0 as HitElement, but here it serves as the step index.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- Whether the dispatcher is only used for wood attacks is not shown by the listed callers.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The disassembly names the byte at [r7] HitElement, but here it selects the step. Its real role as a
+  field is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +49,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Dispatches the current AI attack step by
+  the hit element byte, with the wood windup animation as the first entry and the wood strike and shared
+  handler as the others.'

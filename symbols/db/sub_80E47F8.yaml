@@ -1,25 +1,56 @@
 name: sub_80E47F8
 address: '0x080E47F8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_customScreenChipHoldTick_80E47F8. Runs one frame of the custom screen chip display:
-  on first entry it starts a 60 frame hold timer, then ends the action once the param flag clears.'
+status: probable
+summary: 'Proposed name: object_customScreenSpawnAndWaitParam2Clear_80E47F8. Custom screen object action
+  (marked unreachable): on first entry it calls sub_80CFCD6 with a pointer to its own Param2, sets Param2
+  to 1 and Timer to 60 and marks the phase initialized; once Param2 is 0 it sets CurAction to 0xC and
+  clears the phase fields.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_customScreenRunAction is described as the per-frame action dispatcher that dims the screen and
-    draws the chip name during the custom screen sequence, and this function is one of its action steps.
+  detail: object_customScreenRunAction is described as the per-frame action dispatcher that dims the screen
+    and draws the chip name during the custom screen sequence, and this function is one of its action
+    steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E47F8|object_customScreenChipHoldTick_80E47F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first run it sets PhaseInitialized to 4 and Timer to 0x3c (60 frames), and sets a flag byte at offset
-    5. When Param2 is zero it switches CurAction to 0xc and resets the phase, which looks like a timed hold that
-    then hands off to the next action.
+  detail: On first run it sets PhaseInitialized to 4 and Timer to 0x3c (60 frames), and sets a flag byte
+    at offset 5. When Param2 is zero it switches CurAction to 0xc and resets the phase, which looks like
+    a timed hold that then hands off to the next action.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When PhaseInitialized is 0, it sets r7 = r5+5, calls sub_80CFCD6, stores 1 at [r7] and 60 in
+    Timer, then sets PhaseInitialized to 4. Offset +5 is Param2. If Param2 is 0, it writes 0xC to CurAction
+    and 0 to the CurPhaseAndPhaseInitialized halfword. This function never reads or counts down Timer.
+    sub_80CFCD6 spawns type 3 object 0x5A and stores r7 in its ExtraVars. The referrer is object_customScreenRunAction,
+    and the C comment says the code is excluded as unreachable.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r7 = r5 + 5 is passed to sub_80CFCD6, which stores r7 in the spawned type 3 object. Then 1 is
+    written through r7, Timer gets 0x3C and PhaseInitialized gets 4.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E47F8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: While Param2 is not 0 it just returns. When it is 0, CurAction becomes 0xC and the phase halfword
+    becomes 0. This function never counts Timer down.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: object_customScreenRunAction refers to it, and the readable C comment says the coverage list
+    marks it unreachable.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The meaning of sub_80CFCD6 and the exact role of action 0xc are not known from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what clears Param2, presumably the spawned object, or what reads Timer.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +58,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one frame of the custom screen chip
+  display: on first entry it starts a 60 frame hold timer, then ends the action once the param flag clears.'

@@ -2,23 +2,27 @@ name: sub_8123200
 address: '0x08123200'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setNaviStatUpdateFlag_8123200. Sets a halfword flag in the battle state block to
-  1, most likely to mark navi stats as needing a refresh.'
+summary: 'Proposed name: sub_8123200_setWord200DCF0Field14_8123200. Stores the halfword value 1 at word_200DCF0
+  + 0x14.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function stores the value 1 into a halfword at offset 0x14 of the global word_200DCF0 block and returns.
-    It is a one-shot flag write with no other logic.
+  detail: The function stores the value 1 into a halfword at offset 0x14 of the global word_200DCF0 block
+    and returns. It is a one-shot flag write with no other logic.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only listed caller, battle_getCurNaviStatDelta_8121198, computes a navi stat delta for the selected
-    navi, which fits a flag that tells later code to recompute or refresh those values.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123200|battle_setNaviStatUpdateFlag_8123200' bn6f
-    | grep -v '// symdb:'
+  detail: Its only listed caller, battle_getCurNaviStatDelta_8121198, computes a navi stat delta for the
+    selected navi, which fits a flag that tells later code to recompute or refresh those values.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123200|battle_setNaviStatUpdateFlag_8123200'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x14]; then it returns with mov pc, lr. It
+    reads no input and calls nothing.'
 open_questions:
-- The exact meaning of the flag at offset 0x14 and whether it is cleared elsewhere are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the field at +0x14 means or who reads it. The listed referrer, battle_getCurNaviStatDelta_8121198,
+  is only marked as referring to this function, and no call is shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag in the battle state
+  block to 1, most likely to mark navi stats as needing a refresh.'

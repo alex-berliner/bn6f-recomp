@@ -1,17 +1,21 @@
 name: sub_810D8EA
 address: '0x0810D8EA'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: aiAttack_countdownThenSpawnOwnedObject_810D8EA. AI attack step that decrements
+  the step timer and the charge cycle count. When the count reaches 0 it sets animation 0, writes 1 to
+  the word pointed to by ScratchVar, spawns the owned object once and writes 12 to the HitElement halfword
+  of the attack vars.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D8EA sits at 0x0810D8EA in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D8EA sits at 0x0810D8EA in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D8EA::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end battleAiAttackTick /  / thumb_local_start / sub_810D8EA::
-    / push {lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
+  result: 'definition and lines around it: thumb_func_end battleAiAttackTick /  / thumb_local_start /
+    sub_810D8EA:: / push {lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 3 reference lines name it, from off_810D7F8, battleObjectStateHandlerTable_810D910, sub_810D168.
@@ -19,20 +23,41 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story4 (first executed at game frame 14546; null deterministic): return:0: oam@14569
-    x97, vram_bg@14569 x97, vram_obj@14569 x97, display_io@14553 x756, sound_io@14553 x126, screen@106 x49; return:1:
-    oam@14569 x97, vram_bg@14569 x97, vram_obj@14569 x97, display_io@14553 x756, sound_io@14553 x126, screen@106
-    x49; skip: oam@14569 x97, vram_bg@14569 x97, vram_obj@14569 x97, display_io@14548 x852, sound_io@14548 x142,
-    screen@106 x49. Screenshots: Baseline and patched show the same battle panels with a fire effect; the patched
-    runs differ only in small regions on the right-hand enemy panel, marked in the diff. Verdict hypothesis: No
-    meaning is recorded for this function, so the visible effects have nothing to test against.'
+  detail: 'interventions on story4 (first executed at game frame 14546; null deterministic): return:0:
+    oam@14569 x97, vram_bg@14569 x97, vram_obj@14569 x97, display_io@14553 x756, sound_io@14553 x126,
+    screen@106 x49; return:1: oam@14569 x97, vram_bg@14569 x97, vram_obj@14569 x97, display_io@14553 x756,
+    sound_io@14553 x126, screen@106 x49; skip: oam@14569 x97, vram_bg@14569 x97, vram_obj@14569 x97, display_io@14548
+    x852, sound_io@14548 x142, screen@106 x49. Screenshots: Baseline and patched show the same battle
+    panels with a fire effect; the patched runs differ only in small regions on the right-hand enemy panel,
+    marked in the diff. Verdict hypothesis: No meaning is recorded for this function, so the visible effects
+    have nothing to test against.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_810D8EA --intervention skip --route story4 --frames 120
-  result: 'skip: oam@14569 x97, vram_bg@14569 x97, vram_obj@14569 x97, display_io@14548 x852, sound_io@14548 x142,
-    screen@106 x49'
+  result: 'skip: oam@14569 x97, vram_bg@14569 x97, vram_obj@14569 x97, display_io@14548 x852, sound_io@14548
+    x142, screen@106 x49'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'StepTimer and ChargeCycles are each reduced by 1 and stored. bne after the ChargeCycles subtraction
+    returns early while it is not 0. At 0: strb 0 to CurAnim, str 1 through the pointer in ScratchVar,
+    bl battleObject_spawnOwnedObjectOnce_810DCCE, strh 0xC to oAIAttackVars_HitElement.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: StepTimer and ChargeCycles are each reduced by 1. Only the ChargeCycles result is tested, by
+    the bne to the exit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D8EA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On zero it stores 0 to CurAnim and 1 through ScratchVar, calls battleObject_spawnOwnedObjectOnce_810DCCE,
+    then stores 0xC to oAIAttackVars_HitElement.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The listed battleObjectStateHandlerTable_810D910 reference does not show a use of this function.
+    The table follows the code and none of its entries is sub_810D8EA.
 open_questions:
-- What sub_810D8EA does; its entry would settle this label.
+- The context does not show what the word behind ScratchVar controls, what the value 12 is used for, or
+  which attack uses this step.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 - tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
@@ -41,3 +66,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions

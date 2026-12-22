@@ -2,23 +2,36 @@ name: sub_812C50C
 address: '0x0812C50C'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: submenu_linkFadeStep_812C50C. Handler for states 0 and 4 at r5+3: sets +0x10
+  to 0x13 and polls the link handler; in state 0 it draws a submenu element and, when the screen fade
+  check passes, restores the BG tilemap, starts a fade and sets state 4; in state 4 it then sets state
+  8 and +0x26 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812C50C sits at 0x0812C50C in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
+  detail: sub_812C50C sits at 0x0812C50C in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812C50C::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812C4E8 /  / thumb_local_start / sub_812C50C:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812C4E8 /  / thumb_local_start / sub_812C50C::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 3 reference lines name it, from off_812C4FC, locret_812C5CE.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C50C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x13; strb r0, [r5,#0x10]; bl link_dispatchModeHandler_803EAE4. A result of 1 returns,
+    and 4 calls t4_transitionToTextState1C and goes straight to the restore and fade at loc_812C5B6. loc_812C596
+    calls submenu_drawScreenElement only when +3 is 0, then returns if IsScreenFadeActive leaves Z set.
+    State 4 writes 8 to +3 and 4 to +0x26; otherwise it calls t4_restoreBgTilemapAfterBattle, writes 4
+    to +3 and calls SetScreenFade(8, 0x10). On other results it may write +0x26 and +0x2A into a link
+    record and checks two records against the link state. Both a failed and a passed check branch to loc_812C596.'
 open_questions:
-- What sub_812C50C does; its entry would settle this label.
+- The end of the listing is cut, including the targets used when bit 8 of the link result is set. The
+  purpose of the record checks is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +39,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,26 +2,36 @@ name: sub_8039F78
 address: '0x08039F78'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_pollLinkHandshakeTick_8039F78. Runs one frame of the wireless link handshake wait:
-  when the link status flags show a connection, it clears link state, starts the battle music and sound, and moves
-  the task state on; otherwise it shows a network script and advances the state byte.'
+summary: 'Proposed name: battle_linkPhaseWaitStatusBit10_8039F78. Link phase step: if status bit 0x10
+  is set, resets link state, starts a screen fade, plays the battle start sound and sets [r5+1] to 0x3C;
+  else if t4_dispatchWaitStep returned nonzero, shows network script 0xF, 0x10 or 0x11 (by bits 0x80 and
+  0x20) and sets [r5+1] to 0x4C; always ends by drawing the connected player entries.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function polls a wait step (t4_dispatchWaitStep), tests RFU status flags with rfu_testStatusFlags,
-    and branches. One branch plays SOUND_BATTLE_START, calls rfu_initCommStateCall, and writes a new state byte
-    to [r5,#1]. The other branch plays SOUND_UNSELECT, selects a script ID, and writes another state byte.
+    and branches. One branch plays SOUND_BATTLE_START, calls rfu_initCommStateCall, and writes a new state
+    byte to [r5,#1]. The other branch plays SOUND_UNSELECT, selects a script ID, and writes another state
+    byte.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_80399CE, and it ends by calling rfu_drawConnectedPlayerEntries, which draws the
-    connection list each frame. This fits a per-frame link-state tick.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F78|rfu_pollLinkHandshakeTick_8039F78' bn6f |
-    grep -v '// symdb:'
+  detail: Its only caller is sub_80399CE, and it ends by calling rfu_drawConnectedPlayerEntries, which
+    draws the connection list each frame. This fits a per-frame link-state tick.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F78|rfu_pollLinkHandshakeTick_8039F78'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl t4_dispatchWaitStep; push {r0}`, then `rfu_testStatusFlags(0x10); pop {r0}; bne loc_8039FBA`.
+    The bit 0x10 branch is taken first, and `tst r0, r0; beq loc_8039FE6` then tests the wait step result.
+    loc_8039FBA calls clearStatusBits(0x100), the shared block clear, init_tableEntry(0), rfu_initCommStateCall,
+    SetScreenFade(0x2C, 0x10), musicGameState_8000784 and PlaySoundEffect(SOUND_BATTLE_START), then stores
+    0x3C at [r5,#1]. The other path calls sub_803A25C and plays SOUND_UNSELECT_68. It picks r4 = 0xF if
+    bit 0x80 is set, else 0x10 if bit 0x20 is set, else 0x11, calls chatbox_dispatchNetworkScript_803BB2C
+    and stores 0x4C at [r5,#1]. Both paths reach loc_8039FE6, which calls rfu_drawConnectedPlayerEntries.
+    The caller is sub_80399CE, the link battle phase dispatcher.'
 open_questions:
-- The exact meaning of the 0x10, 0x20, and 0x80 status bits, and whether the battle start branch is a link-up or
-  a link-cancel path, is not confirmed by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What status bits 0x10, 0x80 and 0x20 stand for is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +39,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Runs one frame of the wireless link handshake
+  wait: when the link status flags show a connection, it clears link state, starts the battle music and
+  sound, and moves the task state on; otherwise it shows a network script and advances the state byte.'

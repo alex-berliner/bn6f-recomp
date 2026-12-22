@@ -2,27 +2,32 @@ name: chatbox_8042EC8
 address: '0x08042EC8'
 kind: function
 status: hypothesis
-summary: Adds two chatbox text parameters together, saves the sum back into the first one, and returns 1 only when
-  the sum is exactly 7.
+summary: Adds TextParam2 to TextParam1, stores the sum in TextParam1 whatever its value, and returns 1
+  if the sum is 7, otherwise 0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads oChatbox_TextParam1 and oChatbox_TextParam2, adds them into r4, and stores the total
-    back to oChatbox_TextParam1. It then compares the total with 7 and returns 1 on equality, 0 otherwise. The loads
-    into r1 are overwritten before use and do nothing.
+  detail: The function loads oChatbox_TextParam1 and oChatbox_TextParam2, adds them into r4, and stores
+    the total back to oChatbox_TextParam1. It then compares the total with 7 and returns 1 on equality,
+    0 otherwise. The loads into r1 are overwritten before use and do nothing.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Three callers in the chatbox code (chatbox_8042D68, chatbox_804330C, chatbox_80436E8) use the same pattern.
-    Since the sum is stored in the shared text parameter and checked against a fixed value, it likely tracks a step
-    or length in the chat box text flow.
+  detail: Three callers in the chatbox code (chatbox_8042D68, chatbox_804330C, chatbox_80436E8) use the
+    same pattern. Since the sum is stored in the shared text parameter and checked against a fixed value,
+    it likely tracks a step or length in the chat box text flow.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042EC8' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each call adds to the stored total, so the value accumulates between calls. The check for 7 is a completion
-    or threshold test, but the exact game meaning of 7 is not shown in the context.
+  detail: Each call adds to the stored total, so the value accumulates between calls. The check for 7
+    is a completion or threshold test, but the exact game meaning of 7 is not shown in the context.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r4 starts at 0, adds oChatbox_TextParam1 and oChatbox_TextParam2, and is stored to oChatbox_TextParam1
+    before the compare. mov r0, #0, then cmp r4, #7 and mov r0, #1 only when equal. The loads of ParamC,
+    TextParam4 and the values 2 and 3 are never used, and r1-r7 are restored by the pop.'
 open_questions:
-- What the value 7 stands for in the chat box flow, and which text parameters the callers set before calling.
+- What the two parameters hold and why the sum is tested against 7 are not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +35,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Adds two chatbox text parameters together,
+  saves the sum back into the first one, and returns 1 only when the sum is exactly 7.'

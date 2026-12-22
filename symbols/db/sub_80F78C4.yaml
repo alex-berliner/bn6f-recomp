@@ -1,28 +1,50 @@
 name: sub_80F78C4
 address: '0x080F78C4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_startChargeAtPanel_80F78C4. Stores a target panel from the x and y arguments,
-  sets a charge attack duration and boost, then starts attack state 12.'
+status: probable
+summary: 'Proposed name: aiAttack_startAttack0CAtPanel_80F78C4. Stores r0/r1 as the AI attack''s target
+  panel X/Y, fills the difficulty tier, init flag 2, damage pair (argument 2), charge attack duration,
+  AttackBoost2 and the opposing player object, then calls object_setAttack0 with 0xC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80F7690 calls this function, so it is one of the SpoutMan attack starters.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F78C4|aiAttack_startChargeAtPanel_80F78C4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F78C4|aiAttack_startChargeAtPanel_80F78C4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: It writes the r0 and r1 arguments into TargetPanelX and TargetPanelY, which makes it a panel-targeted
-    attack. It fetches a charge duration through battle_getChargeAttackDuration and a second boost value through
-    sub_80F77D4.
+    attack. It fetches a charge duration through battle_getChargeAttackDuration and a second boost value
+    through sub_80F77D4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Its structure matches sub_80F7856 closely, with the same difficulty, damage, target player, and object_setAttack0
-    steps, but it uses a charge duration and attack state 12.
+  detail: Its structure matches sub_80F7856 closely, with the same difficulty, damage, target player,
+    and object_setAttack0 steps, but it uses a charge duration and attack state 12.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'strb r0 and r1 go to TargetPanelX and TargetPanelY through r7. The results of battle_getAiDifficultyTier_800FE36,
+    battle_getChargeAttackDuration and sub_80F77D4 are stored to AiDifficultyTier, AttackDuration and
+    AttackBoost2. It eors the Alliance of r5 with 1, calls battle_findPlayer, stores the result to TargetObjectPtr,
+    then does mov r0, #0xc and bl object_setAttack0. The listed caller is aiSpoutMan_chooseTurnAction_80F7690.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly stores r0 and r1 to TargetPanelX and TargetPanelY, then writes the tier, InitFlag
+    = 2, AttackDuration and AttackBoost2 from the callee results.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F78C4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It flips the Alliance bit of r5, stores the battle_findPlayer result in TargetObjectPtr, and
+    calls object_setAttack0 with 0xC. The SpoutMan turn action calls it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of attack state 12 and the exact role of the AttackBoost2 value are not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which SpoutMan attack action 0xC is.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +52,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Stores a target panel from the x and y arguments,
+  sets a charge attack duration and boost, then starts attack state 12.'

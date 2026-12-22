@@ -1,29 +1,55 @@
 name: sub_80E3242
 address: '0x080E3242'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnLinkedCopyFromRelated_80E3242. Spawns a type 0x27 battle object and copies
-  panel position, element, alliance flip and related-object links from a source object into it.'
+status: probable
+summary: 'Proposed name: battle_spawnType4Object27WithParent_80E3242. Spawns type 4 object 0x27. If one
+  is created, sets its panel X, panel Y and element from the incoming r0-r2, links it to the r5 object,
+  copies that object''s alliance and flip, stores r6 and r7 in its damage and chip ID words, and returns
+  it in r0 (0 if none).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType4 with type 0x27, and if the spawn succeeds it stores PanelX, PanelY
-    and Element from the saved registers into the new object. It also stores the source object pointer in RelatedObject1Ptr
-    and copies the source AllianceAndDirectionFlip halfword.
+  detail: The function calls object_spawnType4 with type 0x27, and if the spawn succeeds it stores PanelX,
+    PanelY and Element from the saved registers into the new object. It also stores the source object
+    pointer in RelatedObject1Ptr and copies the source AllianceAndDirectionFlip halfword.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It also writes the DamageAndStaminaDamageCounterDisabler and ChipID fields from r6 and r7, so the new
-    object inherits the source object's state and chip data.
+  detail: It also writes the DamageAndStaminaDamageCounterDisabler and ChipID fields from r6 and r7, so
+    the new object inherits the source object's state and chip data.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_802CCAE, which has no description, so the exact gameplay context of the
-    spawn is not confirmed.
+  detail: The only listed caller is sub_802CCAE, which has no description, so the exact gameplay context
+    of the spawn is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3242|battleObject_spawnLinkedCopyFromRelated_80E3242'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x27 then bl object_spawnType4. After the call, mov r0, r5 takes the new object and
+    beq skips all the writes if it is 0. pop {r1-r3,r5} restores the caller''s r0, r1, r2 into r1, r2,
+    r3, which are stored to PanelX, PanelY and Element. r5 goes to RelatedObject1Ptr and its halfword
+    AllianceAndDirectionFlip is copied. str r6 to DamageAndStaminaDamageCounterDisabler and str r7 to
+    the ChipID word of the new object.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code puts 0x27 in r0, calls object_spawnType4 and takes the new object from r5. The pop
+    restores the saved r0-r2 into r1-r3 and the parent into r5 without changing the flags, so beq skips
+    the writes when no object was made.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3242' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It writes PanelX, PanelY, Element and RelatedObject1Ptr, copies the halfword AllianceAndDirectionFlip
+    from r5, and stores r6 and r7 as words at the damage and ChipID fields. The readable C does the same.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- Which gameplay event sub_802CCAE is spawning this linked object for, and what the type 0x27 object represents.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what object 0x27 is or who calls this. The one listed referrer does not explain
+  its use.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +57,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x27 battle object and copies
+  panel position, element, alliance flip and related-object links from a source object into it.'

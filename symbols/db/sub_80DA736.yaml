@@ -1,25 +1,60 @@
 name: sub_80DA736
 address: '0x080DA736'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initLobVelocityToPanel_80DA736. Sets the launch velocities of a lobbed battle
-  object so it arcs toward a target panel, with flight time taken from the distance.'
+status: probable
+summary: 'Proposed name: battleObject_initVelocityToTargetPanel_80DA736. Sets a battle object''s X, Y
+  and Z velocities and its Timer to travel to panel (Param2, Param3). X sets the flight time at a Param1-indexed
+  speed unless the X panels match (then Y does), and Z velocity is -(Z / Timer).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_lobbedObjectUpdate handles an airborne object that moves toward a target panel, and this function
-    is its velocity source for that trajectory.
+  detail: object_lobbedObjectUpdate handles an airborne object that moves toward a target panel, and this
+    function is its velocity source for that trajectory.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA736|battleObject_initLobVelocityToPanel_80DA736'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function compares the object's current panel X and Y against target fields Param2 and Param3, then
-    writes XVelocity, YVelocity and ZVelocity. It also stores a timer from the distance and a Z-based vertical velocity.
-    This is a launch setup for an arc, not a per-frame step.
+  detail: The function compares the object's current panel X and Y against target fields Param2 and Param3,
+    then writes XVelocity, YVelocity and ZVelocity. It also stores a timer from the distance and a Z-based
+    vertical velocity. This is a launch setup for an arc, not a per-frame step.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r4 is the word at byte_80DA7DC + Param1*4. The four entries shown are all 0x00140000. If PanelX
+    differs from Param2: XVelocity is +r4 or -r4, Timer = |dX|*0x280000 / r4, and YVelocity = signed (|dY|*0x180000
+    / Timer). If PanelX equals Param2: XVelocity = 0, YVelocity is +r4 or -r4, and Timer = |dY|*0x180000
+    / r4. Both paths store ZVelocity = -(Z / Timer).'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When PanelX differs from Param2, XVelocity is plus or minus the table speed, Timer is |dx| *
+    0x280000 / speed, and YVelocity is the signed |dy| * 0x180000 / Timer.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA736' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the X panels match, XVelocity is 0, YVelocity is plus or minus the speed and Timer is |dy|
+    * 0x180000 / speed. Both paths set ZVelocity to -(Z / Timer).
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: All four words in the table at byte_80DA7DC are 0x00140000, so the four listed Param1 values
+    give the same speed.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller object_lobbedObjectUpdate is described as integrating velocity toward a target panel,
+    which agrees with this setup.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- Whether this runs once at launch or is re-run each frame is not visible from the context alone.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- No gravity is applied here, so the code does not show whether the path is an arc. It also does not show
+  what happens when both panel coordinates already match, which gives Timer 0 as a divisor.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +62,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets the launch velocities of a lobbed battle
+  object so it arcs toward a target panel, with flight time taken from the distance.'

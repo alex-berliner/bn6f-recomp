@@ -1,33 +1,52 @@
 name: SongTitleScreen_818EB20
 address: '0x0818EB20'
 kind: data
-status: hypothesis
-summary: A short song track record with a track count of 7 and a list of word pointers to track data blocks, used
-  as the song title screen music entry.
+status: probable
+summary: 'Song header for song 0x01 (title screen): 7 tracks, block count 0, priority 0x14, reverb byte
+  0xB2, voice group dword_81568BC, then 7 track pointers.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with a NumToProcess byte of 0x07, then a few bytes and seven word pointers to byte_ labels.
-    This is a track list for one song, so the name fits the song part but the Title Screen part is only from the
-    song number.
+  detail: The body starts with a NumToProcess byte of 0x07, then a few bytes and seven word pointers to
+    byte_ labels. This is a track list for one song, so the name fits the song part but the Title Screen
+    part is only from the song number.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^SongTitleScreen_818EB20::?' bn6f/data/dat37.s
-  result: 'definition and first lines: SongTitleScreen_818EB20:: // RomStructLike81B820C / .byte 0x07 // NumToProcess
-    / .byte 0x00 / .byte 0x14 / .byte 0xb2'
+  result: 'definition and first lines: SongTitleScreen_818EB20:: // RomStructLike81B820C / .byte 0x07
+    // NumToProcess / .byte 0x00 / .byte 0x14 / .byte 0xb2'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sound_MusicTable lists SongTitleScreen_818EB20 as the header for SONG_TITLE_SCREEN (0x08, index 0x01),
-    so the label is the song header for the title screen music.
+  detail: sound_MusicTable lists SongTitleScreen_818EB20 as the header for SONG_TITLE_SCREEN (0x08, index
+    0x01), so the label is the song header for the title screen music.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SongTitleScreen_818EB20' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SongTitleScreen_818EB20' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The symdb note proposes songTrackStreamLong_818EB44 as the name. The data here is a header with a track count
-  and pointers, so the name could be too specific to the title screen or the label could fit better as a generic
-  song header.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The bytes are 0x07, 0x00, 0x14, 0xB2, then .word dword_81568BC and seven .word track pointers
+    (byte_818D968 to byte_818EA63), 36 bytes in all. sound_MusicTable entry 0x01, commented SONG_TITLE_SCREEN,
+    is .word SongTitleScreen_818EB20, 0x001F001F.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sound_MusicTable, a data table and not code, holds this address in the entry for song 0x01 (SONG_TITLE_SCREEN),
+    with player word 0x001F001F.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SongTitleScreen_818EB20' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The label holds a count byte of 7, the voice group and exactly 7 pointers, filling 36 bytes.
+    The targets are probable entries described as the voice group and tracks 1 to 7 of song 0x01.
+  refs:
+  - bn6f/data/dat37.s
+open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +54,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261222-025422)
+  tool: tools/name_data.py promote-data
+details: 'Earlier reading by a model, judged not quite right: A short song track record with a track count
+  of 7 and a list of word pointers to track data blocks, used as the song title screen music entry.'

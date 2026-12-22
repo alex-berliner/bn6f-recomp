@@ -2,23 +2,25 @@ name: sub_81231F0
 address: '0x081231F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setNaviStatFlag10_81231F0. Sets a halfword flag at offset 0x10 of the battle stat
-  block to 1.'
+summary: 'Proposed name: setWord200DCF0Halfword10_81231F0. Writes 1 to the halfword at word_200DCF0+0x10.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads the address of word_200DCF0, stores 1 as a halfword at offset 0x10, and returns. It has no other
-    effects.
+  detail: It loads the address of word_200DCF0, stores 1 as a halfword at offset 0x10, and returns. It
+    has no other effects.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_getCurNaviStatDelta_8121198 is the only referrer. Its note says it reads a toolkit value at offset
-    0x30, which suggests word_200DCF0 is the same battle stat block, though that link is inferred.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F0|battle_setNaviStatFlag10_81231F0' bn6f |
-    grep -v '// symdb:'
+  detail: battle_getCurNaviStatDelta_8121198 is the only referrer. Its note says it reads a toolkit value
+    at offset 0x30, which suggests word_200DCF0 is the same battle stat block, though that link is inferred.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F0|battle_setNaviStatFlag10_81231F0'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x10]; mov pc, lr.'
 open_questions:
-- What the flag at 0x10 means and what reads it. The name only describes the write.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the +0x10 field is for or who reads it. The one listed referrer is marked
+  only as 'refers to', so no call is shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +28,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x10 of the
+  battle stat block to 1.'

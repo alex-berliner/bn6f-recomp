@@ -1,30 +1,53 @@
 name: sub_80A5EC8
 address: '0x080A5EC8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_beastOutUnlockAndLogoutTick_80A5EC8. Per-frame check that gates Beast Out on its
-  unlock flag, then handles the logout event and restores the normal animation.'
+status: probable
+summary: 'Proposed name: battle_beastOutLogoutAnimStep_80A5EC8. Unless flag 0x5F1 is set: if the Beast
+  Out unlock check returns 0, only calls e_setFlagFromIndexTable. Otherwise, while r5+7 is 0, it once
+  sets flag 0x5E0, spawns the logout object and starts animation [r5+5]+0x19, waits for 0x5E0 to clear,
+  then restores animation [r5+5], sets r5+7 and clears a table flag. Once r5+7 is set, it copies byte
+  7 of the Beast Out map entry to r5+6.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_beastOutTick_80A5B70 is the per-frame Beast Out state machine and calls this function, so this
-    function is one step of that machine.
+  detail: battle_beastOutTick_80A5B70 is the per-frame Beast Out state machine and calls this function,
+    so this function is one step of that machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5EC8|battle_beastOutUnlockAndLogoutTick_80A5EC8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It returns early if EVENT_5F1 is set. If battle_beastOutCheckUnlockFlag fails, it sets a flag from the
-    index table. Otherwise, when the state byte at +7 is zero, it sets EVENT_5E0, spawns the logout object, sets
-    state 3, and changes the animation. Once EVENT_5E0 is clear, it restores the animation, resets the counter,
-    and clears the table flag. Finally it copies a map entry byte into +6.
+  detail: It returns early if EVENT_5F1 is set. If battle_beastOutCheckUnlockFlag fails, it sets a flag
+    from the index table. Otherwise, when the state byte at +7 is zero, it sets EVENT_5E0, spawns the
+    logout object, sets state 3, and changes the animation. Once EVENT_5E0 is clear, it restores the animation,
+    resets the counter, and clears the table flag. Finally it copies a map entry byte into +6.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The spawn of ow_spawnLogoutObject and the log-out flag suggest the exit path of Beast Out ends the transformation
-    the way the jack-out sequence does.
+  detail: The spawn of ow_spawnLogoutObject and the log-out flag suggest the exit path of Beast Out ends
+    the transformation the way the jack-out sequence does.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When r5+0xB is 0, it sets EVENT_5E0, calls ow_spawnLogoutObject, writes 3 to [r5], sets animation
+    [r5+5]+0x19 with no shadow, and increments r5+0xB. Once EVENT_5E0 tests clear, it stores [r5+5] to
+    r5+0x34, sets that animation, clears r5+0xB and r6+5, writes 1 to r5+7 and calls clearFlagFromTable.
+    It falls through to loc_80A5F3C, which writes entry byte 7 to r5+6.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The bne after testing flag 0x5F1 returns at once. A zero result from the unlock check leads
+    only to e_setFlagFromIndexTable and then the return.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5EC8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'r5+0xB guards the one-time start: set flag 0x5E0, ow_spawnLogoutObject, [r5]=3, animation [r5+5]+0x19.
+    The function returns early while 0x5E0 is still set.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the flag clears it restores animation [r5+5], writes r5+0x34, clears r5+0xB and [r6+5],
+    sets r5+7 to 1 and calls clearFlagFromTable. It then falls through to store map entry byte 7 at r5+6.
 open_questions:
-- The exact meaning of EVENT_5F1 and EVENT_5E0 and the role of the byte at +6 are not described in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what event flags 0x5F1 and 0x5E0 stand for, who clears 0x5E0, or what the
+  map entry byte means.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +55,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame check that gates Beast Out on
+  its unlock flag, then handles the logout event and restores the normal animation.'

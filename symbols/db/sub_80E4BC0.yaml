@@ -1,24 +1,39 @@
 name: sub_80E4BC0
 address: '0x080E4BC0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_startBeepCountdown_80E4BC0. Starts a countdown that beeps at fixed intervals
-  and then hands off to the countdown tick.'
+status: probable
+summary: 'Proposed name: battleObject_startBeepCountdown_80E4BC0. Starts the beep countdown: sets the
+  halfword at +0x22 to 11, the halfword at +0x20 to 20 and the halfword at +0xA to 4 (sub-type byte 4,
+  the byte at +0xB 0), then runs battleObject_tickBeepCountdownStep_80E4BD4 at once.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Sets a repeat counter at +0x22 to 11, a frame timer at +0x20 to 20, and the state word at +0xA to 4, then
-    calls sub_80E4BD4 to run the tick.
+  detail: Sets a repeat counter at +0x22 to 11, a frame timer at +0x20 to 20, and the state word at +0xA
+    to 4, then calls sub_80E4BD4 to run the tick.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchObjectSubHandler dispatches to this routine, and sub_80E4BD4 is the countdown tick it calls,
-    which decrements these same fields and plays a beep sound.
+  detail: battle_dispatchObjectSubHandler dispatches to this routine, and sub_80E4BD4 is the countdown
+    tick it calls, which decrements these same fields and plays a beep sound.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4BC0|battleObject_startBeepCountdown_80E4BC0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: strh 0xb to [r5,#0x22], strh 0x14 to [r5,#0x20], strh 4 to [r5,#0xa]. bl battleObject_tickBeepCountdownStep_80E4BD4,
+    whose entry describes a beeping countdown. It is referred to from battle_dispatchObjectSubHandler.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly stores 0xB, 0x14 and 4 with strh at +0x22, +0x20 and +0xA, then calls the tick
+    step directly.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4BC0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The beeping behaviour comes from the callee's description, which has status probable. The dispatcher
+    refers to this function and reads its sub-type from +0xA.
 open_questions:
-- The meaning of the count of 11 and the interval of 20 frames in game terms is not stated.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- This function alone does not show which of +0x20 and +0x22 is the frame timer and which is the step
+  count.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +41,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Starts a countdown that beeps at fixed intervals
+  and then hands off to the countdown tick.'

@@ -1,32 +1,60 @@
 name: TextScriptShukoCrossTut
 address: '0x086F53CC'
 kind: data
-status: hypothesis
-summary: A text archive of cross tutorial scripts, shown here explaining that activating a Cross lets you use a
-  linked Navi's power.
+status: probable
+summary: Text archive with tutorial dialogue about Crosses. A battle sub-phase step runs script 3 from
+  it, and a table used by the tutorial Custom Screen tick also lists it.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is text-script macros and strings about Cross activation and linked Navi power, but the visible
-    lines do not mention Shuko.
+  detail: The body is text-script macros and strings about Cross activation and linked Navi power, but
+    the visible lines do not mention Shuko.
   refs:
   - bn6f/data/textscript/TextScriptShukoCrossTut.s
   reproduce: grep -n -A8 -E '^TextScriptShukoCrossTut::?' bn6f/data/textscript/TextScriptShukoCrossTut.s
-  result: 'definition and first lines: TextScriptShukoCrossTut:: / text_archive_start /  / def_text_script TextScriptShukoCrossTut_unk0
-    / '
+  result: 'definition and first lines: TextScriptShukoCrossTut:: / text_archive_start /  / def_text_script
+    TextScriptShukoCrossTut_unk0 / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_playShukoTutorialThenAdvance_8009594 loads this archive and calls chatbox_runScript with script
-    index 3, so it is the cross tutorial used in that Shuko step.
+  detail: battle_playShukoTutorialThenAdvance_8009594 loads this archive and calls chatbox_runScript with
+    script index 3, so it is the cross tutorial used in that Shuko step.
   refs:
   - bn6f/data/textscript/TextScriptShukoCrossTut.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptShukoCrossTut' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptShukoCrossTut' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/data.s, bn6f/data/textscript/TextScriptShukoCrossTut.s;
     referenced from battle_playShukoTutorialThenAdvance_8009594, battle_sub_phase_init, battle_tickTutorialCustomScreen'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'Script unk1 reads: When you activate a Cross, you can use a linked Navi''s power. battle_playShukoTutorialThenAdvance_8009594
+    loads r0 with TextScriptShukoCrossTut and r1 with 3, then calls chatbox_runScript. A .word TextScriptShukoCrossTut
+    also appears in a pointer table after two TextScriptDadCybeastTut entries.'
+  refs:
+  - bn6f/data/textscript/TextScriptShukoCrossTut.s
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_playShukoTutorialThenAdvance_8009594 loads the label into r0, sets r1 to 3 and calls
+    chatbox_runScript, so it is passed as the text archive. The C entry battle_sub_phase_init reflects
+    the same code and is not an independent use.
+  refs:
+  - bn6f/data/textscript/TextScriptShukoCrossTut.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptShukoCrossTut' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/data.s, bn6f/data/textscript/TextScriptShukoCrossTut.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_tickTutorialCustomScreen refers to a word table that lists TextScriptShukoCrossTut after
+    two TextScriptDadCybeastTut entries. The function queues tutorial scripts through chatbox_runScript.
+  refs:
+  - bn6f/data/textscript/TextScriptShukoCrossTut.s
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The visible script text explains that activating a Cross lets you use a linked Navi's power.
+  refs:
+  - bn6f/data/textscript/TextScriptShukoCrossTut.s
 open_questions:
-- 'Whether the name fits: the check said partly.'
-- Whether the Shuko part of the name is specific to this archive or only comes from the calling function, since
-  the visible text is general about Crosses. The 116 remaining lines were not shown.
+- Script 3 and most of the archive are not shown. The context does not show what Shuko in the name refers
+  to, or which code picks this entry from the pointer table.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +62,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261222-025422)
+  tool: tools/name_data.py promote-data
+details: 'Earlier reading by a model, judged not quite right: A text archive of cross tutorial scripts,
+  shown here explaining that activating a Cross lets you use a linked Navi''s power.'

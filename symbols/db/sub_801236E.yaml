@@ -1,23 +1,43 @@
 name: sub_801236E
 address: '0x0801236E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_bpwrAtkRunStep1F_801236E. Runs the shared B+power attack step routine with step
-  code 0x1F for a battle object.'
+status: probable
+summary: 'Proposed name: battle_bpwrAtkCall80126EAWith1F_801236E. Sets r0 to 0x1F, calls loc_80126EA and
+  returns; referred to by battle_dispatchBPwrAtkHandler. What 0x1F and loc_80126EA mean is not shown.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler reaches this function through its step id jump table for B+power attacks.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801236E|battle_bpwrAtkRunStep1F_801236E' bn6f | grep
-    -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler reaches this function through its step id jump table for B+power
+    attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801236E|battle_bpwrAtkRunStep1F_801236E'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function sets r0 to 0x1F and tail-calls loc_80126EA, matching the wrapper pattern of the other two
-    functions.
+  detail: The function sets r0 to 0x1F and tail-calls loc_80126EA, matching the wrapper pattern of the
+    other two functions.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is push {lr}, mov r0, #0x1f, bl loc_80126EA, pop {pc}. battle_dispatchBPwrAtkHandler
+    is listed as a referrer. The C comment says the function is marked unreachable.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is push lr, mov r0 #0x1f, bl loc_80126EA, pop pc. It does nothing else.'
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801236E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed dispatcher battle_dispatchBPwrAtkHandler refers to it. loc_80126EA has no entry,
+    so the older wording about a step routine and step code is not supported. The C comment says the function
+    is marked unreachable.
+  refs:
+  - cport/src/game/asm00_2.c
 open_questions:
-- The purpose of loc_80126EA and what step 0x1F does in game are not in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- loc_80126EA has no description, so what 0x1F selects or means is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +45,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the shared B+power attack step routine
+  with step code 0x1F for a battle object.'

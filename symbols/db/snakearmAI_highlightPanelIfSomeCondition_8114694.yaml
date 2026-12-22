@@ -1,30 +1,59 @@
 name: snakearmAI_highlightPanelIfSomeCondition_8114694
 address: '0x08114694'
 kind: function
-status: hypothesis
-summary: Highlights three panels in a straight row in front of the snake arm, stepping away from its own panel in
-  its facing direction.
+status: probable
+summary: Gets the object's front direction (+1 or -1) and calls the panel highlight routine three times
+  on row PanelY, with base columns PanelX + direction * 0, 1 and 2, each with r2 = 1 and r3 = Alliance
+  XOR DirectionFlip.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function gets the facing multiplier from object_getFrontDirection, then loops three times (r4 = 0,
-    1, 2). Each pass passes the object's PanelX plus facing times the loop index, and its PanelY, to highlightPanelIfSomeCondition_8109660.
-    This makes a row of three panels ahead of the object.
+  detail: The function gets the facing multiplier from object_getFrontDirection, then loops three times
+    (r4 = 0, 1, 2). Each pass passes the object's PanelX plus facing times the loop index, and its PanelY,
+    to highlightPanelIfSomeCondition_8109660. This makes a row of three panels ahead of the object.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The side flag passed to the highlight is Alliance XOR DirectionFlip, and r2 is set to 1 on each call.
-    This selects which side or mode the highlight uses, but the context does not say what the value means.
+  detail: The side flag passed to the highlight is Alliance XOR DirectionFlip, and r2 is set to 1 on each
+    call. This selects which side or mode the highlight uses, but the context does not say what the value
+    means.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: snakearmAI_attack0xa_0x0_81144E8 calls this function, so it runs as part of the attack 0xa setup path.
-    That fits a telegraph or target highlight before the attack lands.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_highlightPanelIfSomeCondition_8114694' bn6f
-    | grep -v '// symdb:'
+  detail: snakearmAI_attack0xa_0x0_81144E8 calls this function, so it runs as part of the attack 0xa setup
+    path. That fits a telegraph or target highlight before the attack lands.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_highlightPanelIfSomeCondition_8114694'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r6 holds the result of object_getFrontDirection. The loop runs r4 from 0 to 2 and passes r0
+    = PanelX + r6*r4 and r1 = PanelY. Before each bl highlightPanelIfSomeCondition_8109660, r3 = Alliance
+    eor DirectionFlip and r2 = 1.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop runs r4 from 0 to 2 with r0 = PanelX + front direction * r4, r1 = PanelY, r2 = 1 and
+    r3 = Alliance eor DirectionFlip, then calls highlightPanelIfSomeCondition_8109660.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_highlightPanelIfSomeCondition_8114694'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee highlights an offset list around a base panel, only on the grid. The context does
+    not show which list these arguments select, so three calls may not mean exactly three panels.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller snakearmAI_attack0xa_0x0_81144E8 highlights panels while a timer counts down, which
+    fits this use.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- The callee description talks about a list of (dx,dy) offsets, but this call passes a single panel and a flag of
-  1. The meaning of the flag and what the highlight marks (a target, a warning, or a danger zone) are not established.
-  The 'IfSomeCondition' part of the name is not visible in this function, since the condition lives in the callee.
+- The context does not show what r2=1 selects in the highlight routine. The routine walks a panel offset
+  list, so the exact set of panels lit per call is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +61,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Highlights three panels in a straight row
+  in front of the snake arm, stepping away from its own panel in its facing direction.'

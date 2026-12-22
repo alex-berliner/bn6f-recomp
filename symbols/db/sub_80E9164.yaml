@@ -1,30 +1,66 @@
 name: sub_80E9164
 address: '0x080E9164'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnFrontPanelLinkedIfClear_80E9164. On its first phase, checks the panel
-  in front of the object and, if no blocking panel flags are set, spawns a linked sub-type 0x32 object there; otherwise
-  or later it ends the action.'
+status: probable
+summary: 'Proposed name: battle_timeFreezeSpawnObjectInFront_80E9164. Time-freeze step: on first entry,
+  if the panel in front has none of flags 0xF800010, spawns a linked sub-type 0x32 object there and waits.
+  It sets CurAction to 0xC (undim) and clears the phase bytes if a flag is set, or later once the word
+  at ExtraVars+4 is zero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from sub_80E9140, which is a referrer with no description, so the caller gives little extra context.
+  detail: Called from sub_80E9140, which is a referrer with no description, so the caller gives little
+    extra context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9164|battleObject_spawnFrontPanelLinkedIfClear_80E9164'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: On the first phase it looks up the front panel with object_getFrontDirection and object_getPanelParameters,
-    tests the flags against mask 0xF800010, and when clear calls battle_spawnLinkedSubType32Object and sets PhaseInitialized
-    to 4.
+    tests the flags against mask 0xF800010, and when clear calls battle_spawnLinkedSubType32Object and
+    sets PhaseInitialized to 4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the flags are set, or on a later phase when ExtraVars+4 is zero, it sets CurAction to 0xC and resets
-    the phase word, which ends the action.
+  detail: When the flags are set, or on a later phase when ExtraVars+4 is zero, it sets CurAction to 0xC
+    and resets the phase word, which ends the action.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The x coordinate is object_getFrontDirection plus PanelX. The result of object_getPanelParameters
+    is ANDed with 0xF800010, and a nonzero result branches to loc_80E91AE. After battle_spawnLinkedSubType32Object,
+    4 is stored in PhaseInitialized. Later calls return while the word at ExtraVars+4 is nonzero, otherwise
+    store 0xC in CurAction and clear the phase halfword. r7 = r5 + 0x64 is passed to the spawn call. Entry
+    0xC of off_80E9154 is object_undimScreen.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When PhaseInitialized is 0, the code adds the front direction to PanelX, reads that panel's
+    flags and tests them against 0xF800010. If none are set, it spawns at the same front panel and writes
+    4 to PhaseInitialized.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9164' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On later entries it returns while the word at ExtraVars+4 is non-zero. Otherwise, as on a blocked
+    panel, it writes 0xC to CurAction and 0 to the phase halfword.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The spawn receives r7 = r5+0x64, which looks like the address of the waited-on word. The context
+    does not show what clears it.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: In the table used by sub_80E9140 this is the step at offset 8, and offset 0xC is object_undimScreen.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- What the 0x32 sub-type object is in game terms, and what the mask 0xF800010 panel flags mean, are not shown in
-  the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code that sets or clears the word at ExtraVars+4 is not shown. The spawn receives the address object+0x64,
+  but what the spawned object does with it is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +68,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: On its first phase, checks the panel in
+  front of the object and, if no blocking panel flags are set, spawns a linked sub-type 0x32 object there;
+  otherwise or later it ends the action.'

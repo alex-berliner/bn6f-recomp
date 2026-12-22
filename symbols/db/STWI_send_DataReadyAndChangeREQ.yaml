@@ -1,29 +1,50 @@
 name: STWI_send_DataReadyAndChangeREQ
 address: '0x0814C744'
 kind: function
-status: hypothesis
-summary: Sends the combined data-ready and role-change command (code 0x28). When its argument is nonzero, it also
-  writes a 4-byte payload into the command buffer, with the argument byte first and three zero bytes after it.
+status: probable
+summary: Calls STWI_init with 0x28 and, if that returns 0, sets pSTWIWork byte +4 to 0 when the argument
+  byte is 0, or else sets it to 1 and writes the argument byte and three zeros at offsets 4 to 7 of the
+  buffer at pSTWIWork+0x24, then calls STWI_start_Command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'It takes one byte argument and loads command code 0x28, then calls STWI_init and checks the status. If
-    the argument is zero, it clears the byte at work offset 4 and starts the command. If the argument is nonzero,
-    it sets that byte to 1 and writes the argument byte, then three zero bytes, into the buffer pointed to by work
-    offset 0x24 plus 4 before starting the command. The name fits the two parts: a data-ready flag and a change
-    request.'
+  detail: 'It takes one byte argument and loads command code 0x28, then calls STWI_init and checks the
+    status. If the argument is zero, it clears the byte at work offset 4 and starts the command. If the
+    argument is nonzero, it sets that byte to 1 and writes the argument byte, then three zero bytes, into
+    the buffer pointed to by work offset 0x24 plus 4 before starting the command. The name fits the two
+    parts: a data-ready flag and a change request.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The shared pattern with the two sibling functions (codes 0x26 and 0x27) suggests this is one more link
-    request wrapper, but this is inferred from the structure rather than from any caller.
+  detail: The shared pattern with the two sibling functions (codes 0x26 and 0x27) suggests this is one
+    more link request wrapper, but this is inferred from the structure rather than from any caller.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of STWI_send_DataReadyAndChangeREQ in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_DataReadyAndChangeREQ' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_DataReadyAndChangeREQ' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x28; bl STWI_init; a nonzero low halfword branches to loc_814C78A, past the send.
+    When r4 is 0, strb r3 (0) to [work,#4]. Otherwise 1 goes to [work,#4], and r5, 0, 0, 0 go to the pointer
+    at [work,#0x24] plus 4 to 7. Both paths reach bl STWI_start_Command at loc_814C786.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is set to 0x28 before the call to STWI_init, and a nonzero halfword result skips straight
+    to the exit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_DataReadyAndChangeREQ' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero argument stores 0 at byte +4. A nonzero argument stores 1 there and writes the argument,
+    0, 0, 0 at buffer offsets 4 to 7.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both paths reach the call to STWI_start_Command at loc_814C786.
 open_questions:
-- No callers are listed, so it is unknown when this request is used, and what the argument value means in the game
-  is not documented.
+- No callers were found. The data-ready and role-change sense of command 0x28 comes only from the label,
+  and the role of byte +4 is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +52,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sends the combined data-ready and role-change
+  command (code 0x28). When its argument is nonzero, it also writes a 4-byte payload into the command
+  buffer, with the argument byte first and three zero bytes after it.'

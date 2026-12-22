@@ -1,29 +1,60 @@
 name: sub_80F3546
 address: '0x080F3546'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_chargeRowHighlightTick_80F3546. Per-frame tick of a charge-up attack that sets
-  up a timer and animation on first call, counts down, and highlights a row of panels every eight cycles.'
+status: probable
+summary: 'Proposed name: aiAttack_chargeRowHighlightStep_80F3546. Attack step: the first call (AttackElement
+  0) sets AttackElement=4, CurAnim=0xF, StepTimer=30 and ChargeCycles=0. Later calls count StepTimer down
+  and at 0 or below write halfword 0x14 to HitElement, which also clears AttackElement. Every call adds
+  1 to ChargeCycles and highlights row panels while bit 2 of it is clear (4 calls in every 8).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call (attack element zero) it sets the element to 4, plays animation 0x0F, sets a step timer
-    of 0x1E and clears the charge cycle counter. Later calls count the timer down and, on expiry, set hit element
-    0x14.
+  detail: On the first call (attack element zero) it sets the element to 4, plays animation 0x0F, sets
+    a step timer of 0x1E and clears the charge cycle counter. Later calls count the timer down and, on
+    expiry, set hit element 0x14.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Every call increments the charge cycle counter and calls battle_highlightRowPanels3 when the shifted counter
-    has no carry, which is every eighth cycle.
+  detail: Every call increments the charge cycle counter and calls battle_highlightRowPanels3 when the
+    shifted counter has no carry, which is every eighth cycle.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_80F3428 is unnamed, and this function is one of two sibling tick routines, so the attack
-    variant is only partly confirmed.
+  detail: The caller sub_80F3428 is unnamed, and this function is one of two sibling tick routines, so
+    the attack variant is only partly confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3546|aiAttack_chargeRowHighlightTick_80F3546'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When AttackElement is 0 it stores 4 there, 0xF to CurAnim, 0x1E to StepTimer and 0 to ChargeCycles.
+    Otherwise it subtracts 1 from StepTimer, and if the result is not above 0 it does strh 0x14 to HitElement.
+    ChargeCycles is incremented, then lsr r0,#3 followed by bcs skips battle_highlightRowPanels3 when
+    bit 2 is set. aiAttack_dispatchHitElementHandler_80F3428 refers to this function and reads HitElement
+    as a byte offset into its handler table. The halfword write also clears AttackElement, the byte above
+    HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly sets 4, 0xF, 0x1E and 0 on the first path. The other path decrements StepTimer
+    and, when bgt fails, stores halfword 0x14 at HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3546' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'After incrementing ChargeCycles, lsr #3 with bcs skips battle_highlightRowPanels3 when bit
+    2 is set.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The dispatcher refers to this function and reads HitElement as a byte offset into a handler
+    table, so writing 0x14 selects the next step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- Which attack this is and what the animation numbers and hit element 0x14 correspond to in the game.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which attack uses this step or what the handler at offset 0x14 does.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +62,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame tick of a charge-up attack that
+  sets up a timer and animation on first call, counts down, and highlights a row of panels every eight
+  cycles.'

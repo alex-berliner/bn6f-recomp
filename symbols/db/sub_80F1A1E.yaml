@@ -2,23 +2,30 @@ name: sub_80F1A1E
 address: '0x080F1A1E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_playAnimThenExitTick_80F1A1E. Plays a short attack animation for a fixed number
-  of frames, then ends the battle object''s attack state.'
+summary: 'Proposed name: battle_playAnim7ThenExitAttackStep_80F1A1E. Attack step: on the first tick (attack-vars
+  byte AttackElement is 0) sets that byte to 4, the object''s animation to 7 and StepTimer to 20; later
+  ticks count the timer down, and at 0 or below set animation 0 and call object_exitAttackState.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80F19D4 calls this function as the second entry of its step table, so it is a per-frame step of an
-    attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1A1E|aiAttack_playAnimThenExitTick_80F1A1E' bn6f
-    | grep -v '// symdb:'
+  detail: sub_80F19D4 calls this function as the second entry of its step table, so it is a per-frame
+    step of an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1A1E|aiAttack_playAnimThenExitTick_80F1A1E'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets AttackElement to 4, sets the animation to 7 and loads a 20 frame StepTimer. Each
-    later frame it counts the timer down and, when it is no longer positive, clears the animation and calls object_exitAttackState.
+  detail: On first entry it sets AttackElement to 4, sets the animation to 7 and loads a 20 frame StepTimer.
+    Each later frame it counts the timer down and, when it is no longer positive, clears the animation
+    and calls object_exitAttackState.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb AttackElement and tst; when zero it stores 4 there, 7 to CurAnim and 0x14 to StepTimer,
+    then returns. At loc_80F1A34 it decrements StepTimer, returns while the result is greater than 0,
+    otherwise stores 0 to CurAnim and calls object_exitAttackState.
 open_questions:
-- The meaning of animation 7 and the reason for the 20 frame delay are not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The field is labelled AttackElement but is only used here as a first-tick flag. The context does not
+  show what animation 7 depicts.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +33,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Plays a short attack animation for a fixed
+  number of frames, then ends the battle object''s attack state.'

@@ -2,16 +2,22 @@ name: sub_810CC0A
 address: '0x0810CC0A'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: aiAttack_updateFrontRegionByTier_810CC0A. Two-step AI attack handler. While the
+  flag byte at r7 AttackElement is 0: if AiDifficultyTier is above 1, it sets the flag, sets animation
+  4, zeroes StepTimer and returns. Once the flag is set, it counts StepTimer up, at 5 calls aiAttack_spawnFrontPanelRegion_810CD38(3)
+  and plays sound 0xEE, and waits for frame flag 0x80. On that flag, or at once at tier 1 or below, it
+  sets animation 0, copies AttackDuration into StepTimer and writes 0x1C to the halfword at the HitElement
+  offset.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810CC0A sits at 0x0810CC0A in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810CC0A sits at 0x0810CC0A in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810CC0A::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810CB78 /  / thumb_local_start / sub_810CC0A:: / push
-    {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
+  result: 'definition and lines around it: thumb_func_end sub_810CB78 /  / thumb_local_start / sub_810CC0A::
+    / push {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C9CC, locret_810CC52.
@@ -19,20 +25,29 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 17987; null deterministic): return:0: oam@17989
-    x118, palette@18029 x78, vram_bg@17989 x104, vram_obj@17989 x104, display_io@17990 x768, sound_io@17990 x128,
-    screen@70 x59; return:1: oam@17989 x118, palette@18029 x78, vram_bg@17989 x104, vram_obj@17989 x104, display_io@17990
-    x768, sound_io@17990 x128, screen@70 x59; skip: oam@17989 x118, palette@18029 x78, vram_bg@17989 x104, vram_obj@17989
-    x104, display_io@17989 x732, sound_io@17989 x122, screen@70 x59. Screenshots: Baseline and patched frames show
-    the same fire effect with a red diff over the flame and the Cannon40 label. Verdict hypothesis: No meaning is
-    recorded for this function, so no visible change can be checked against one.'
+  detail: 'interventions on story6 (first executed at game frame 17987; null deterministic): return:0:
+    oam@17989 x118, palette@18029 x78, vram_bg@17989 x104, vram_obj@17989 x104, display_io@17990 x768,
+    sound_io@17990 x128, screen@70 x59; return:1: oam@17989 x118, palette@18029 x78, vram_bg@17989 x104,
+    vram_obj@17989 x104, display_io@17990 x768, sound_io@17990 x128, screen@70 x59; skip: oam@17989 x118,
+    palette@18029 x78, vram_bg@17989 x104, vram_obj@17989 x104, display_io@17989 x732, sound_io@17989
+    x122, screen@70 x59. Screenshots: Baseline and patched frames show the same fire effect with a red
+    diff over the flame and the Cannon40 label. Verdict hypothesis: No meaning is recorded for this function,
+    so no visible change can be checked against one.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_810CC0A --intervention return:0 --route story6 --frames 120
   result: 'return:0: oam@17989 x118, palette@18029 x78, vram_bg@17989 x104, vram_obj@17989 x104, display_io@17990
     x768, sound_io@17990 x128, screen@70 x59'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb AttackElement; cmp #0; bne loc_810CC26. Otherwise AiDifficultyTier cmp #1; ble loc_810CC46.
+    Else it stores 1 to AttackElement, 4 to CurAnim and 0 to StepTimer. loc_810CC26 increments StepTimer.
+    At 5 it does mov r0,#3; bl aiAttack_spawnFrontPanelRegion_810CD38, then PlaySoundEffect with 0xee.
+    sprite_getFrameParameters is tested with 0x80. loc_810CC46 stores 0 to CurAnim, AttackDuration to
+    StepTimer and 0x1c with strh at oAIAttackVars_HitElement.'
 open_questions:
-- What sub_810CC0A does; its entry would settle this label.
+- What the value 0x1C written at the HitElement offset selects, and what the argument 3 to the spawn function
+  means.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -41,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

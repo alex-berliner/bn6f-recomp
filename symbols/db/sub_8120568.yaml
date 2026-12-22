@@ -1,26 +1,54 @@
 name: sub_8120568
 address: '0x08120568'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_queueTopBottomOamPair_8120568. Queues a pair of sprite OAM entries, one for the
-  top half and one for the bottom half, using a shared blended extent.'
+status: probable
+summary: 'Proposed name: sprite_queueTwoOamPairsWithTails_8120568. Calls sprite_queueTwoOamEntries_81205C0
+  twice, first with r0 to r2 and then with r0 set to the input r3 and a position from the first result
+  with 7 added to its high half. Each non-negative result also queues one more OAM entry.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sprite_queueTwoOamEntries_81205C0 twice, once for the first entry and once with a packed
-    coordinate built from the first result, and then queues each result through sprite_queueOamEntryThunk_802FE28
+  detail: The function calls sprite_queueTwoOamEntries_81205C0 twice, once for the first entry and once
+    with a packed coordinate built from the first result, and then queues each result through sprite_queueOamEntryThunk_802FE28
     with a fixed offset of 0xB and 0xC added to r4.
 - method: caller-analysis
   date: '2026-12-11'
   detail: No callers are listed, so the purpose rests on the callee descriptions. The callee sprite_queueTwoOamEntries_81205C0
     is described as queuing a top and bottom tile pair, which matches this wrapper.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120568|sprite_queueTopBottomOamPair_8120568' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120568|sprite_queueTopBottomOamPair_8120568'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The first call passes r3 = 0. If its result is not negative, sprite_queueOamEntryThunk_802FE28
+    gets that result, r1 input + 0xB, 0 and 1. The second r2 is the low halfword of the first result,
+    with the signed high halfword plus 7 in the top half. It is built even if the first result was negative.
+    If the second result is not negative, it is ORed with 0x4000 and passed to the thunk with r1 input
+    + 0xC, 0 and 1. No caller or referrer was found, and the C comment says the function is marked unused.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first call has r3 = 0. The second has r0 = input r3, r1 = input r1, r3 = 0, and r2 built
+    from the first result with 7 added to the high half.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120568' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A non-negative first result is queued with r1 = input r1 + 0xB. A non-negative second result
+    gets bit 0x4000 set and is queued with r1 = input r1 + 0xC. Both use r2 = 0 and r3 = 1.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers were found, and the C comment says the coverage exclusion list marks the function
+    as unused.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 open_questions:
-- The meaning of the r4 base and the 0x4000 flag ORed into the second entry is not known from this context, and
-  no caller shows where the pair is used.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meaning of the inputs and of the offsets 0xB and 0xC from r1 is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +56,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Queues a pair of sprite OAM entries, one
+  for the top half and one for the bottom half, using a shared blended extent.'

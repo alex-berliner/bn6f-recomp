@@ -1,24 +1,48 @@
 name: sub_80DC4B8
 address: '0x080DC4B8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnStepEffectAtPanel_80DC4B8. Spawns a step-effect attack object at a given
-  panel, copying the element, alliance and facing from the spawning object.'
+status: probable
+summary: 'Proposed name: battleObject_spawnType3ObjectB8_80DC4B8. Spawns type 3 object 0xB8 and, if that
+  succeeds, gives it panel X r0, panel Y r1, element r2, damage word r6, the alliance and direction flip
+  of the object in r5, and flag 0x10 (update during timestop); returns the new object or 0 in r0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectSpawnStepEffect spawns a step-effect attack object in front of the object, and this function
-    is the code that does that spawn.
+  detail: battle_objectSpawnStepEffect spawns a step-effect attack object in front of the object, and
+    this function is the code that does that spawn.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC4B8|battleObject_spawnStepEffectAtPanel_80DC4B8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3 with type 0xB8, then copies panel X and Y, element, the damage counter disabler,
-    and the alliance and direction flip word from the spawner, and sets flag bit 0x10.
+  detail: It calls object_spawnType3 with type 0xB8, then copies panel X and Y, element, the damage counter
+    disabler, and the alliance and direction flip word from the spawner, and sets flag bit 0x10.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0-r2 and r5 are pushed, r0 = 0xB8, object_spawnType3 is called, then r0 = r5 (new object) and
+    the saved values are popped into r1-r3 and r5. beq skips the setup when the result is 0. strb r1,
+    r2, r3 go to PanelX, PanelY and Element. str r6 goes to DamageAndStaminaDamageCounterDisabler. The
+    halfword AllianceAndDirectionFlip is copied from r5 to the new object, and 0x10 is ORed into its ObjectHeader
+    Flags.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It saves r0 to r2 and r5, calls object_spawnType3 with r0 = 0xB8, moves the new object into
+    r0, and pops the saved arguments into r1 to r3. It skips all writes if the object is 0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC4B8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It stores PanelX, PanelY, Element and the damage word from r6, copies AllianceAndDirectionFlip
+    from the object in r5, and ORs 0x10 into the header Flags.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of r6 as the damage counter disabler value is taken from the field name only.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What object 0xB8 does is not shown. The caller battle_objectSpawnStepEffect suggests a step effect,
+  but this function does not show it.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +50,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a step-effect attack object at a
+  given panel, copying the element, alliance and facing from the spawning object.'

@@ -1,26 +1,47 @@
 name: sub_80D98E8
 address: '0x080D98E8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickCollisionOrExplode_80D98E8. Per-frame tick for a battle object that runs
-  its collision state, presents collision data while it sits on a valid panel, and otherwise clears its collision
-  region and self-destructs.'
+status: probable
+summary: 'Proposed name: battleObject_updateType3A3_80D98E8. Update for type 3 object 0xA3: removes collision
+  data, spawns any hit effect, runs the CurAction handler, then presents collision data if on a valid
+  panel, else clears the collision region and explodes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function removes old collision data, spawns a collision effect, then tests the collision flags. Without
-    a match it clears the collision region and calls battle_explodeAndSelfDestruct. With a match it runs a state
-    handler from a table and presents collision data only if the current panel is valid.
+  detail: The function removes old collision data, spawns a collision effect, then tests the collision
+    flags. Without a match it clears the collision region and calls battle_explodeAndSelfDestruct. With
+    a match it runs a state handler from a table and presents collision data only if the current panel
+    is valid.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from the per-frame state dispatcher t3_0xa3_80D984C for a second object kind, which is consistent
-    with a per-frame tick routine.
+  detail: It is called from the per-frame state dispatcher t3_0xa3_80D984C for a second object kind, which
+    is consistent with a per-frame tick routine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D98E8|battleObject_tickCollisionOrExplode_80D98E8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The table off_80D9924, indexed by CurAction, holds battle_latchAnimFlagAndHitInterrupt, battleObject_advanceXAndDestroyOnBadPanel_80D995C
+    and battle_explodeAndSelfDestruct. object_isCurrentPanelValid returning 0 branches to loc_80D9914,
+    which calls object_clearCollisionRegion and battle_explodeAndSelfDestruct. FlagsFromCollision is also
+    tested against the word at byte_80D9A14, annotated 0x0, so that early branch to loc_80D9914 is never
+    taken. t3_0xa3_80D984C refers to this function as one of its CurState handlers.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The code calls remove collision data and spawn collision effect, then dispatches on CurAction
+    through a three entry table: latch anim and hit interrupt, advance X, and explode.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D98E8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the handler, a valid current panel leads to object_presentCollisionData. An invalid one
+    leads to clearing the collision region and battle_explodeAndSelfDestruct.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: There is also an early test of FlagsFromCollision against a loaded mask noted as 0x0. With that
+    mask the early branch to the explode path is never taken.
 open_questions:
-- The meaning of the collision flag mask at byte_80D9A14 and the contents of the state handler table are not known.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What attack object 0xA3 represents in game is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +49,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame tick for a battle object that
+  runs its collision state, presents collision data while it sits on a valid panel, and otherwise clears
+  its collision region and self-destructs.'

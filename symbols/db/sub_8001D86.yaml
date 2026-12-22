@@ -2,24 +2,31 @@ name: sub_8001D86
 address: '0x08001D86'
 kind: function
 status: hypothesis
-summary: 'Proposed name: gfx_transpose8x8Tile4bpp_8001D86. Rearranges the 4bpp pixel nibbles of one 8x8 tile block
-  by swapping nibbles and bytes, which flips or rotates the tile.'
+summary: 'Proposed name: gfx_flipTile4bppHorizontal_8001D86. Copies eight words (one 8x8 4bpp tile) from
+  r4 to r5, reversing the order of the 8 nibbles in each word, which mirrors the tile horizontally.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: gfx_renderAnimTileSheet_8001C94 decodes tile descriptors into a scratch buffer and calls this routine
-    to process the pixel data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001D86|gfx_transpose8x8Tile4bpp_8001D86' bn6f |
-    grep -v '// symdb:'
+  detail: gfx_renderAnimTileSheet_8001C94 decodes tile descriptors into a scratch buffer and calls this
+    routine to process the pixel data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001D86|gfx_transpose8x8Tile4bpp_8001D86'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads eight words from the source, applies masks 0xFF00FF00 and 0xF0F0F0F0 with shifts by 8 and 4 and
-    a rotate by 16, and stores eight transformed words. That is the classic nibble transpose of an 8x8 4bpp tile.
+  detail: It loads eight words from the source, applies masks 0xFF00FF00 and 0xF0F0F0F0 with shifts by
+    8 and 4 and a rotate by 16, and stores eight transformed words. That is the classic nibble transpose
+    of an 8x8 4bpp tile.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'Each word has its bytes swapped within halfwords (mask 0xff00ff00 and its shift by 8), its
+    halfwords swapped (ror #16), and its nibbles swapped within bytes (mask 0xf0f0f0f0 and its shift by
+    4). Words are loaded from [r4,#0] to [r4,#0x1c] and each is stored at the same offset from r5, so
+    row order is unchanged. It overwrites r0, r2, r3, r8 and r9 without saving them and returns with mov
+    pc, lr.'
 open_questions:
-- Whether the routine is meant as a transpose, a flip, or a rotation depends on the calling descriptor, which is
-  not shown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context lists gfx_renderAnimTileSheet_8001C94 as a referrer but does not show what makes it choose
+  this routine.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +34,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Rearranges the 4bpp pixel nibbles of one
+  8x8 tile block by swapping nibbles and bytes, which flips or rotates the tile.'

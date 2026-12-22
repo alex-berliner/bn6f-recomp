@@ -2,26 +2,32 @@ name: sub_80D4C3A
 address: '0x080D4C3A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_stepPanelFromVelocity_80D4C3A. Moves this object one panel in X and one panel
-  in Y, in the direction of the related object''s velocity, by copying that object''s panel position and adding
-  the velocity sign.'
+summary: 'Proposed name: object_setPanelAheadOfRelatedObject_80D4C3A. Sets this object''s PanelX and PanelY
+  to those of RelatedObject1, each offset by the sign (-1, 0 or +1) of the related object''s XVelocity
+  or YVelocity on that axis.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the related object pointer, then for X and Y takes the sign of the related object's velocity (0
-    if zero, +1 if positive, -1 if negative) and adds it to that object's panel coordinate, storing the result in
-    this object's PanelX and PanelY.
+  detail: Reads the related object pointer, then for X and Y takes the sign of the related object's velocity
+    (0 if zero, +1 if positive, -1 if negative) and adds it to that object's panel coordinate, storing
+    the result in this object's PanelX and PanelY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers are a spawn-state handler that gives a new object its collision data and a per-frame projectile
-    update that moves the object one step and refreshes collision, which matches stepping a projectile across panels.
+  detail: Its callers are a spawn-state handler that gives a new object its collision data and a per-frame
+    projectile update that moves the object one step and refreshes collision, which matches stepping a
+    projectile across panels.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C3A|battleObject_stepPanelFromVelocity_80D4C3A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r3, [r5,#oBattleObject_RelatedObject1Ptr]. For each axis, r1 is 0 if the velocity is zero,
+    1 if positive and -1 if negative. ldrb from [r3] PanelX or PanelY, add r0, r0, r1, then strb to [r5]
+    PanelX or PanelY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The panel grid and the velocity units are not defined in the context, so the exact step size is only inferred
-  from the sign logic.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the related object is.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +35,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Moves this object one panel in X and one
+  panel in Y, in the direction of the related object''s velocity, by copying that object''s panel position
+  and adding the velocity sign.'

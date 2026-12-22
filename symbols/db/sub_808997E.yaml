@@ -1,26 +1,42 @@
 name: sub_808997E
 address: '0x0808997E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_waitFadeThenSetState_808997E. While a screen fade is running, restarts fade
-  0 and sets the object state to 0x50. Otherwise it returns 1 and does nothing.'
+status: probable
+summary: 'Proposed name: cutscene_startFade0AndSetState50AfterFadeCheck_808997E. State handler: if IsScreenFadeActive
+  returns with Z clear (by its description, the first fade slot is not running), it calls SetScreenFade(0,
+  0x10), stores 5 in AIData+0x18 and writes 0x50 to the state byte at [r5]. It always returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls IsScreenFadeActive and branches to the return path when no fade is active. When a fade is active,
-    it calls SetScreenFade with fade id 0 and parameter 0x10, stores 5 through ai_setAIDataUnk18_8089CB0, and writes
-    0x50 to [r5].
+  detail: It calls IsScreenFadeActive and branches to the return path when no fade is active. When a fade
+    is active, it calls SetScreenFade with fade id 0 and parameter 0x10, stores 5 through ai_setAIDataUnk18_8089CB0,
+    and writes 0x50 to [r5].
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_runUpdateJumpTable_80895A8 dispatches to this function by state byte, so it is one step in
-    a state machine driven by the object state.
+  detail: battleObject_runUpdateJumpTable_80895A8 dispatches to this function by state byte, so it is
+    one step in a state machine driven by the object state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808997E|battleObject_waitFadeThenSetState_808997E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl IsScreenFadeActive; beq loc_8089998 skips the whole body when Z is set. mov r0,#0; mov r1,#0x10;
+    bl SetScreenFade. Then mov r0,#5; bl ai_setAIDataUnk18_8089CB0. Then mov r0,#0x50; strb r0,[r5]. The
+    callee note says IsScreenFadeActive compares the first fade slot's active flag with 1. So Z set should
+    mean the flag is 1, and the body runs when it is not.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: beq skips the whole body when Z is set. IsScreenFadeActive compares the slot's active flag with
+    1, so the body runs when the flag is not 1, which reads as waiting for the fade to end.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808997E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The body passes 0 and 0x10 to SetScreenFade, passes 5 to ai_setAIDataUnk18_8089CB0, and stores
+    0x50 to [r5]. Both paths return 1.
 open_questions:
-- The branch logic looks inverted for a plain wait, so the exact intent of the fade restart and the value 5 for
-  AIData unk18 is unclear.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The body of IsScreenFadeActive is not shown, so it is inferred from its note that this waits for the
+  running fade to end. The meaning of the value 5 in AIData+0x18 is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +44,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: While a screen fade is running, restarts
+  fade 0 and sets the object state to 0x50. Otherwise it returns 1 and does nothing.'

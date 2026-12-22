@@ -2,21 +2,26 @@ name: sprite_setAnimationAlt
 address: '0x08002D98'
 kind: function
 status: hypothesis
-summary: Writes an animation index into the sprite block of a battle object, using the same sprite lookup as the
-  other sprite helpers.
+summary: Stores the low byte of r0 as the animation index in the sprite block at r5 plus the object header's
+  TypeAndSpriteOffset byte with its low 4 bits cleared.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It computes the sprite block address the same way as sprite_disableAlpha (high nibble of the header byte,
-    added to the object base) and then stores r0 into the AnimationIndex field of that block.
+  detail: It computes the sprite block address the same way as sprite_disableAlpha (high nibble of the
+    header byte, added to the object base) and then stores r0 into the AnimationIndex field of that block.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of sprite_setAnimationAlt in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_setAnimationAlt' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_setAnimationAlt' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/asm/sprite.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r3, [r5,#oObjectHeader_TypeAndSpriteOffset], then lsr #4 and lsl #4 clear the low nibble,
+    and add r3, r3, r5 forms the sprite block address. strb r0, [r3,#oObjectSprite_AnimationIndex] is
+    the only write, then mov pc, lr returns.'
 open_questions:
-- No callers are listed, so it is unclear when it runs. The Alt part of the name is not explained by the code, and
-  it may be called through a table or another path not in the context.
+- No callers or referrers are found. The code does not show how this differs from other animation setters.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -24,3 +29,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Writes an animation index into the sprite
+  block of a battle object, using the same sprite lookup as the other sprite helpers.'

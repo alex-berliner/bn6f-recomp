@@ -1,25 +1,42 @@
 name: sub_8007F4E
 address: '0x08007F4E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_runFrameDispatchAndRender_8007F4E. Runs one battle frame: calls the current phase
-  handler from a jump table, then runs the sprite, panel, callback and OAM render pipeline.'
+status: probable
+summary: 'Proposed name: battle_runPhaseHandlerAndDraw_8007F4E. Battle frame routine: resets the FIFO
+  write counter, calls the StatePhase handler (offset 0 pause and fade out, offset 4 request state transition),
+  runs the sprite, battle object, panel, flagged callback, cust gauge and OAM calls, then writes 2 to
+  byte +1 of eStruct203F7D8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: Indexes a jump table by the StatePhase byte and calls battle_pauseAndFadeOut or battle_requestStateTransition.
-    Afterwards it calls the sprite projection, sprite render, sprite update, panel update, flagged callbacks, cust
-    gauge update and OAM queueing routines in order.
+    Afterwards it calls the sprite projection, sprite render, sprite update, panel update, flagged callbacks,
+    cust gauge update and OAM queueing routines in order.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_main_8007800 is the per-frame battle tick that calls this function, so this is the per-frame body
-    that wraps the state handler and the render pipeline together.
+  detail: battle_main_8007800 is the per-frame battle tick that calls this function, so this is the per-frame
+    body that wraps the state handler and the render pipeline together.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8007F4E|battle_runFrameDispatchAndRender_8007F4E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#oBattleState_StatePhase]; ldr r1,[r1,r0]; bx r1 calls through off_8007F9C, which
+    holds battle_pauseAndFadeOut and battle_requestStateTransition. After the handler it calls battleObject_projectAndQueueSprites,
+    updateBattlePanels, runFlaggedCallbacks, battle_updateCustGaugeFromAI and battle_queueAllOamEntries,
+    among others. The last store is mov r0,#2; strb r0,[r1,#0x1] with r1 = eStruct203F7D8.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads BattleState StatePhase, uses it as a byte offset into off_8007F9C and calls
+    the entry. That table holds battle_pauseAndFadeOut and battle_requestStateTransition.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8007F4E' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the handler it makes the sprite, object, panel, callback, cust gauge and OAM calls in
+    a fixed order, then stores 2 at eStruct203F7D8 + 1.
 open_questions:
-- The function ends by writing 2 to a byte in eStruct203F7D8+1, whose purpose is not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what reads eStruct203F7D8+1 or what the value 2 means there.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +44,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one battle frame: calls the current
+  phase handler from a jump table, then runs the sprite, panel, callback and OAM render pipeline.'

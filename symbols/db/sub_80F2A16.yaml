@@ -2,23 +2,26 @@ name: sub_80F2A16
 address: '0x080F2A16'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_clearActiveScriptId_80F2A16. Clears the active AI script ID so the AI state stops running
-  its current script.'
+summary: 'Proposed name: ai_clearScriptId_80F2A16. Stores 0 in the ScriptId byte of the AI state pointed
+  to by r6.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores zero into the oAIState_ScriptId field of the AI state object in r6 and returns. It
-    does nothing else.
+  detail: The function stores zero into the oAIState_ScriptId field of the AI state object in r6 and returns.
+    It does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is ai_runScriptStepAttack, which dispatches one AI attack script step, so this
-    is probably the end-of-script reset.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2A16|ai_clearActiveScriptId_80F2A16' bn6f | grep
-    -v '// symdb:'
+  detail: Its only listed caller is ai_runScriptStepAttack, which dispatches one AI attack script step,
+    so this is probably the end-of-script reset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2A16|ai_clearActiveScriptId_80F2A16'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0 then strb r0, [r6,#oAIState_ScriptId]. There are no other reads, writes or calls.
+    ai_runScriptStepAttack refers to this function.'
 open_questions:
-- Whether zero means no script or a specific idle script is not confirmed by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code does not show what a ScriptId of 0 selects.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +29,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Clears the active AI script ID so the AI
+  state stops running its current script.'

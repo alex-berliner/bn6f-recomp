@@ -1,36 +1,64 @@
 name: sub_8118104
 address: '0x08118104'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_updateEntryState_8118104. Sets one submenu entry''s state byte to show it or hide
-  it, depending on whether its position falls inside the submenu''s visible window.'
+status: probable
+summary: 'Proposed name: submenu_updateEntryState_8118104. Sets byte r5+0 to 0x23 if min(sSubmenu.unk_24,
+  1) + byte[r5+4] is at least 2 and sSubmenu.unk_24 + byte[r5+4] - 2 is below sSubmenu.unk_1E, else to
+  1.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm32.c
   reproduce: git log -1 --format=%h -S'Next sub_8118104(' -- cport/src/game
   result: 21a582d5
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are submenu_entryDelayTick and submenu_reset, which both handle submenu entries, so the function
-    belongs to the submenu subsystem.
+  detail: Its callers are submenu_entryDelayTick and submenu_reset, which both handle submenu entries,
+    so the function belongs to the submenu subsystem.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118104|submenu_updateEntryState_8118104' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118104|submenu_updateEntryState_8118104'
+    bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the submenu scroll or position value at sSubmenu+0x24 and compares it against a limit at sSubmenu+0x1E.
-    It writes either 0x23 or 1 to the entry's state byte, which reads as a visible or hidden flag.
+  detail: It reads the submenu scroll or position value at sSubmenu+0x24 and compares it against a limit
+    at sSubmenu+0x1E. It writes either 0x23 or 1 to the entry's state byte, which reads as a visible or
+    hidden flag.
+  refs:
+  - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrh r0,[r2,#0x24] is clamped to at most 1, then byte [r5,#4] is added and 2 subtracted. A negative
+    result branches to loc_811812C, which stores 1. Otherwise the unclamped unk_24 + byte[r5,#4] - 2 is
+    compared with the halfword at sSubmenu+0x1E. bge stores 1, and falling through stores 0x23.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly clamps unk_24 to at most 1, adds byte r5+4, subtracts 2 and branches to store 1
+    if the result is negative.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118104' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then recomputes with the full unk_24 and stores 1 if the result is at least unk_1E, else
+    0x23. The readable C matches.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callers are submenu routines, which supports the submenu prefix.
   refs:
   - cport/src/game/asm32.c
 readable_c: cport/src/game/asm32.c
 open_questions:
-- The exact meaning of states 0x23 and 1 and of the limit at sSubmenu+0x1E is inferred, not confirmed.
+- The context does not show what states 0x23 and 1 do, for example whether they show or hide the entry.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -38,3 +66,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets one submenu entry''s state byte to
+  show it or hide it, depending on whether its position falls inside the submenu''s visible window.'

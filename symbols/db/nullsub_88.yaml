@@ -2,12 +2,13 @@ name: nullsub_88
 address: '0x0807EE8C'
 kind: function
 status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+summary: Empty routine that returns at once through lr and changes nothing; the Graveyard Immortal Area
+  per-map hook at 0x0807EE68 refers to it.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_88 sits at 0x0807EE8C in bn6f/maps/GraveyardImmortalArea/loader.s, at the start of a routine.
-    It is a routine entry.
+  detail: nullsub_88 sits at 0x0807EE8C in bn6f/maps/GraveyardImmortalArea/loader.s, at the start of a
+    routine. It is a routine entry.
   refs:
   - bn6f/maps/GraveyardImmortalArea/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_88::?' bn6f/maps/GraveyardImmortalArea/loader.s
@@ -18,13 +19,23 @@ evidence:
   detail: 2 reference lines name it, from GraveyardImmortalArea_UnkFunction_807ee68.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/GraveyardImmortalArea/loader.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is `mov pc, lr`. The only listed referrer is GraveyardImmortalArea_UnkFunction_807ee68,
+    described as calling a routine from a three-entry table by the current map number.
 open_questions:
-- What nullsub_88 does; its entry would settle this label.
+- The context does not show which map numbers select this routine.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
+  names by number; no meaning recorded yet.'

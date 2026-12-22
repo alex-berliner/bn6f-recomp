@@ -1,25 +1,54 @@
 name: sub_810222C
 address: '0x0810222C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_isPanelInPatternList_810222C. Checks whether a given panel position is one of
-  the offsets in an attack pattern list, mirrored by the object''s facing direction, and returns 1 on a match.'
+status: probable
+summary: 'Proposed name: battle_isPanelInOffsetList_810222C. Returns 1 if the panel at bytes +0x12/+0x13
+  of the struct in r2 matches a signed (x, y) pair in the 0x7F-terminated list at r3, else 0. If r0 is
+  nonzero, each pair is read as (x * front direction of the r5 object + r0, y + r1). If r0 is zero, the
+  raw pair is compared.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_advanceAIActionCounters calls it on the active turn to test panels, so it is a panel test used by the
-    enemy AI scheduler and not a movement routine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810222C|aiAttack_isPanelInPatternList_810222C' bn6f
-    | grep -v '// symdb:'
+  detail: ai_advanceAIActionCounters calls it on the active turn to test panels, so it is a panel test
+    used by the enemy AI scheduler and not a movement routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810222C|aiAttack_isPanelInPatternList_810222C'
+    bn6f | grep -v '// symdb:'
   result: '11 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It walks a table of signed byte (x, y) pairs until the 0x7F terminator, scales x by the facing multiplier
-    from object_getFrontDirection, and compares the sum with the target coordinates stored at offsets 0x12 and 0x13
-    of the caller data. A match returns 1, otherwise 0.
+  detail: It walks a table of signed byte (x, y) pairs until the 0x7F terminator, scales x by the facing
+    multiplier from object_getFrontDirection, and compares the sum with the target coordinates stored
+    at offsets 0x12 and 0x13 of the caller data. A match returns 1, otherwise 0.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb [r2,#0x12] and ldrb [r2,#0x13] are saved on the stack and compared with the computed x
+    and y. A match sets r0 = 1, and reaching an x byte of 0x7F sets r0 = 0. tst r1, r1 on the saved r0
+    picks the path. The nonzero path does mul r0, r4 (r4 is the object_getFrontDirection result), then
+    adds the saved r0 to x and the saved r1 to y. The list advances by 2 per entry.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop reads signed bytes from r6 (copied from r3), stops with 0 on 0x7F, and advances by
+    2. It returns 1 only when both values equal the bytes saved from r2+0x12 and r2+0x13.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810222C' bn6f | grep -v '// symdb:'
+  result: '11 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the saved r0 is nonzero, x is multiplied by the result of object_getFrontDirection and
+    r0 is added, and y gets r1 added. When it is zero, the raw bytes are compared and r1 is not used.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The listed callers are AI routines, and ai_advanceAIActionCounters is described as calling it
+    to test panels.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact meaning of the offset table (attack range shape or hit pattern) is not visible from this function alone.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code does not show what the lists represent, or why some callers would pass r0 = 0.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +56,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Checks whether a given panel position is
+  one of the offsets in an attack pattern list, mirrored by the object''s facing direction, and returns
+  1 on a match.'

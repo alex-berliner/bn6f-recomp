@@ -1,24 +1,47 @@
 name: sub_80E02AC
 address: '0x080E02AC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_checkPanelOpposingTargetValid_80E02AC. Checks whether a panel holds a valid opposing-side
-  object that the battle object can target, returning 1 if so.'
+status: probable
+summary: 'Proposed name: battle_checkPanelForOpposingObject_80E02AC. Returns 1 if panel (r0, r1) has a
+  flag from the caller''s alliance mask and the opposite alliance''s list has an object there whose first
+  flag word has mask 6 clear. Otherwise returns 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers are landing, per-frame panel action selection, and front-panel offset logic, which all make
-    panel-based decisions about what the object can act on.
+  detail: Its callers are landing, per-frame panel action selection, and front-panel offset logic, which
+    all make panel-based decisions about what the object can act on.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E02AC|object_checkPanelOpposingTargetValid_80E02AC'
     bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the panel status flags, tests them against an alliance-indexed mask, then looks up a state entry
-    on the opposing alliance and returns 0 if that entry has object flag bits 0x6 set, otherwise 1.
+  detail: It reads the panel status flags, tests them against an alliance-indexed mask, then looks up
+    a state entry on the opposing alliance and returns 0 if that entry has object flag bits 0x6 set, otherwise
+    1.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'object_getPanelParameters is tested against byte_80E02EC indexed by alliance: 0x05800000 or
+    0x0A800000. A zero result returns 0. battle_findStateEntryByTagBytes_800AE54 is called with r0, r1
+    and Alliance eor 1. A zero result returns 0. object_getFlag runs with r5 set to the found object.
+    `tst r0, #6` returns 0 if either bit is set, else 1.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The panel flags are tested against 0x05800000 or 0x0A800000, chosen by the caller's alliance.
+    No common bit returns 0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E02AC' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The lookup uses the panel coordinates and alliance XOR 1. A missing object, or any bit of mask
+    6 in its flag word, returns 0, and otherwise the result is 1.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of the panel flag mask and the exact role of flag bits 0x6 are not confirmed by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the panel mask bits or the object flag bits 0x2 and 0x4 mean.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Checks whether a panel holds a valid opposing-side
+  object that the battle object can target, returning 1 if so.'

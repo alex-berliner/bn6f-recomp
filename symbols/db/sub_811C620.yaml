@@ -1,9 +1,9 @@
 name: sub_811C620
 address: '0x0811C620'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_setCoordsFromOffsetTable_811C620. Moves a sprite to a preset screen position picked
-  from a small coordinate table by index, with a fixed 0x80 offset added to both axes.'
+status: probable
+summary: 'Proposed name: sprite_setCoordinatesFromTable_811C620. Sets the sprite''s x and y to the signed
+  halfword pair at index r0 of a small table, adding 0x80 to each.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -11,15 +11,33 @@ evidence:
     Both values get 0x80 added before the call to sprite_setCoordinates.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only known caller is sub_811C554, which is unnamed, so the purpose of the table is only inferred from
-    the callee's behavior of setting sprite x/y fields.
+  detail: The only known caller is sub_811C554, which is unnamed, so the purpose of the table is only
+    inferred from the callee's behavior of setting sprite x/y fields.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C620|sprite_setCoordsFromOffsetTable_811C620'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0*4 indexes byte_811C640. ldrsh reads x at offset 0 and y at offset 2, 0x80 is added to both,
+    then sprite_setCoordinates is called. The five table pairs are (0,0), (-128,0), (128,0), (128,0),
+    (-128,0). The only caller shown is sub_811C554, which passes its table index.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 times 4 indexes byte_811C640. Two ldrsh loads read the pair, 0x80 is added to both, and the
+    results go to sprite_setCoordinates.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C620' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_811C554 calls it last in its sprite setup, passing its table index.
+  refs:
+  - cport/src/game/asm32_8119438.c
 open_questions:
-- Which caller-side event selects the index, and what the table entries represent in game terms (for example a fixed
-  anchor point for a battle element).
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the coordinates correspond to on screen.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +45,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Moves a sprite to a preset screen position
+  picked from a small coordinate table by index, with a fixed 0x80 offset added to both axes.'

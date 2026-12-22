@@ -2,8 +2,9 @@ name: sub_8038FB4
 address: '0x08038FB4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_emotionTableInitEntries_8038FB4. Fills the emotion table entries for one index by
-  calling the table init routine for each slot from per-index data.'
+summary: 'Proposed name: battle_initEmotionEntries0To2ByIndex_8038FB4. Uses the index in r0 to call battle_initEmotionTableEntry
+  three times with r0=0x3A: for r1=1 and then r1=0 with words from the 8-byte row of byte_8038FE4, and
+  for r1=2 with a word from byte_8039010.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +12,18 @@ evidence:
     with fixed type 0x3A and a per-slot value from byte_8038FE4 and byte_8039010.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_8038BEC calls it directly, which fits a setup routine that initializes a group of emotion
-    entries before the window is used.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038FB4|battle_emotionTableInitEntries_8038FB4' bn6f
-    | grep -v '// symdb:'
+  detail: Its caller sub_8038BEC calls it directly, which fits a setup routine that initializes a group
+    of emotion entries before the window is used.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038FB4|battle_emotionTableInitEntries_8038FB4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: lsl r7,r0,#3 then a loop with r4 = 1 down to 0 loads r2 from byte_8038FE4 + index*8 + r4*4 and
+    calls the init routine with r0=0x3a, r1=r4. After the loop, r1=2 and lsr r7,r7,#1 gives index*4, which
+    selects the r2 word from byte_8039010.
 open_questions:
-- The meaning of the type and flag bytes in the two data tables is not known.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the index in r0 stands for or what the table words mean.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +31,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Fills the emotion table entries for one
+  index by calling the table init routine for each slot from per-index data.'

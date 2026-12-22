@@ -1,23 +1,42 @@
 name: object_panel_setPoison
 address: '0x0800CBA0'
 kind: function
-status: hypothesis
-summary: Turns a flagged battle panel into a poison panel by changing its state and playing sound 0x90, returning
-  1; returns 0 if the panel is missing or not flagged with bit 0x10.
+status: probable
+summary: If the panel's data exists and has bit 0x10 set at +0x14, clears the 0x3F5F bits there, sets
+  0x114, writes 4 (poison, going by the label) to bytes +2 and +6, plays sound 0x90 and returns 1. Otherwise
+  returns 0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It fetches the panel data, requires bit 0x10 in the flags word at offset 0x14, clears the 0x3F5F bits,
-    ORs in 0x114, sets the Type and Animation bytes to 4, and plays sound 0x90.
+  detail: It fetches the panel data, requires bit 0x10 in the flags word at offset 0x14, clears the 0x3F5F
+    bits, ORs in 0x114, sets the Type and Animation bytes to 4, and plays sound 0x90.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is sub_80E2566, which refers to it. Its purpose is not described in the context,
-    so the poison meaning rests on the name and the code shape only.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_panel_setPoison' bn6f | grep -v '// symdb:'
+  detail: The only caller listed is sub_80E2566, which refers to it. Its purpose is not described in the
+    context, so the poison meaning rests on the name and the code shape only.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_panel_setPoison' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'A zero result from object_getPanelDataOffset, or a clear bit in ''tst r1, r2'' with r2 = 0x10,
+    branches to loc_800CBCC, which returns 0. ''bic r1, r2'' with 0x3F5F, ''orr r1, r2'' with 0x114, then
+    ''str r1, [r0,#0x14]''. ''strb r2, [r0,#2]'' and ''strb r2, [r0,#6]'' with r2 = 4, then PlaySoundEffect(0x90)
+    and ''mov r0, #1''.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly returns 0 on a null data pointer or a clear bit 0x10. Otherwise it updates the
+    word at +0x14, stores 4 at +2 and +6, plays sound 0x90 and returns 1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_panel_setPoison' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Nothing in the shown code or neighbours confirms that the value 4 means poison. That reading
+    rests on the label alone.
 open_questions:
-- The meaning of the 0x114 flag value and Type 4 is not in the context. Whether the caller applies poison to a panel
-  is not confirmed.
+- The context does not show what bit 0x10 means or what bytes +2 and +6 hold. 'Poison' comes only from
+  the label.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -25,3 +44,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Turns a flagged battle panel into a poison
+  panel by changing its state and playing sound 0x90, returning 1; returns 0 if the panel is missing or
+  not flagged with bit 0x10.'

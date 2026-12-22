@@ -2,23 +2,31 @@ name: sub_810D41E
 address: '0x0810D41E'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'AI difficulty table handler: adds 1 to the ChargeCycles halfword, starts a camera shake (arguments
+  3, 0x12) when it becomes 1, resets it to 0 once it reaches 0x16, and on every call calls sub_810D476
+  with r0 = 0x43.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D41E sits at 0x0810D41E in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D41E sits at 0x0810D41E in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D41E::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D414 /  / thumb_local_start / sub_810D41E:: / push
-    {lr} / ldrh r0, [r7,#oAIAttackVars_ChargeCycles]'
+  result: 'definition and lines around it: thumb_func_end sub_810D414 /  / thumb_local_start / sub_810D41E::
+    / push {lr} / ldrh r0, [r7,#oAIAttackVars_ChargeCycles]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from aiDifficultyAttackHandlers_810D3B8, loc_810D43C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D41E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrh, add #1 and strh on ChargeCycles. If the result is 1, it calls camera_initShakeEffect_80302a8
+    with r0 = 3 and r1 = 0x12. loc_810D434 stores 0 to ChargeCycles when the value is 0x16 or more. All
+    paths reach loc_810D43C, which does mov r0, #0x43 and bl sub_810D476.'
 open_questions:
-- What sub_810D41E does; its entry would settle this label.
+- What sub_810D476 does and what the value 0x43 means to it.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +34,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

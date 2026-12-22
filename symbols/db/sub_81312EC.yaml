@@ -2,24 +2,29 @@ name: sub_81312EC
 address: '0x081312EC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: cutscene_getStateRecordPtr_81312EC. Returns a pointer to the fixed RAM record at 0x2037780,
-  which cutscene and chatbox code uses as its state block.'
+summary: 'Proposed name: unk2037780_getAddress_81312EC. Returns the address of the RAM variable unk_2037780
+  and does nothing else.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a two-instruction leaf that loads the constant address unk_2037780 into r0 and returns,
-    so it is a plain pointer getter for a fixed RAM block.
+  detail: The function is a two-instruction leaf that loads the constant address unk_2037780 into r0 and
+    returns, so it is a plain pointer getter for a fixed RAM block.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its callers are chatbox_threeChoiceMenuUpdate, init_cutsceneSceneState and init_loadCutsceneTextGlyphs,
-    which place it in the cutscene and chatbox code paths. sub_8131458 also calls it and then passes the result
-    on to sub_8131480.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312EC|cutscene_getStateRecordPtr_81312EC' bn6f
-    | grep -v '// symdb:'
+    which place it in the cutscene and chatbox code paths. sub_8131458 also calls it and then passes the
+    result on to sub_8131480.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312EC|cutscene_getStateRecordPtr_81312EC'
+    bn6f | grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =unk_2037780 followed by mov pc, lr. Callers come from chatbox, cutscene, pet and link
+    code.
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
-- The exact contents of the block at 0x2037780 are not known, and the cutscene naming rests only on the callers.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show the layout or overall purpose of the record at 0x2037780.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +32,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Returns a pointer to the fixed RAM record
+  at 0x2037780, which cutscene and chatbox code uses as its state block.'

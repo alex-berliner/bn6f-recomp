@@ -2,18 +2,21 @@ name: sub_81375CC
 address: '0x081375CC'
 kind: function
 status: hypothesis
-summary: No-op stub that reads the byte at r5 and writes it back unchanged, most likely a leftover patch/breakpoint
-  site.
-interface: void sub_81375CC(void)  /* r5 = pointer to a byte; returns nothing (r0 and flags clobbered) */
-details: 'Takes an address in r5, loads the byte there with ldrb, performs an add r0,#0 (which sets flags but never
-  changes the value), then stores the same byte back to [r5]. Net effect on game state: none — the byte is round-tripped
-  through the CPU. The flags set by the add #0 are discarded on return, and no caller reads them. Since the call
-  has no observable effect, it is most plausibly a hook/patch site that was neutralized (e.g. a debug breakpoint
-  or a removed cheat/feature stub), or a deliberate compiler-emitted read-modify-write of a volatile byte (which
-  would refresh an mmapped/I/O register read side effect, though no such region is identifiable from the callers
-  seen so far). Uses r5 as its only input; clobbers r0 and the nzcv flags.
+summary: 'Proposed name: battle_beastSpNoOp_81375CC. Loads the byte at r5, adds 0 and stores it back,
+  so the byte is left unchanged.'
+interface: void sub_81375CC(void)  /* r5 = pointer to a byte; returns nothing (r0 and flags clobbered)
+  */
+details: 'Takes an address in r5, loads the byte there with ldrb, performs an add r0,#0 (which sets flags
+  but never changes the value), then stores the same byte back to [r5]. Net effect on game state: none
+  — the byte is round-tripped through the CPU. The flags set by the add #0 are discarded on return, and
+  no caller reads them. Since the call has no observable effect, it is most plausibly a hook/patch site
+  that was neutralized (e.g. a debug breakpoint or a removed cheat/feature stub), or a deliberate compiler-emitted
+  read-modify-write of a volatile byte (which would refresh an mmapped/I/O register read side effect,
+  though no such region is identifiable from the callers seen so far). Uses r5 as its only input; clobbers
+  r0 and the nzcv flags.
 
-  '
+  Earlier reading by a model, judged not quite right: No-op stub that reads the byte at r5 and writes
+  it back unchanged, most likely a leftover patch/breakpoint site.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -21,15 +24,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm36.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 101' --file leaves_farm_101.c sub_81375CC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 101' --file leaves_farm_101.c
+    sub_81375CC
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81375CC
 
     ./wf verify --function sub_81375CC --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 187 out
-    of domain (verify run convert-20261020-154316-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    187 out of domain (verify run convert-20261020-154316-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -48,6 +52,13 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^081375cc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r5]; add r0, #0; strb r0, [r5]; then return. There are no calls or other writes to
+    memory besides the stack push. The only listed referrer is battleObject_runBeastSpFunction_8136DE0,
+    the Beast SP state machine.'
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm36.c
@@ -57,16 +68,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d8f3bb10
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm36.c
 coverage:
 - beastsp
 open_questions:
-- Which struct or memory region does r5 point into at each call site? Identifying the callers would reveal the byte's
-  purpose.
-- 'Whether the add #0 was once a different instruction (a real increment or flag-setting op) patched down, or an
-  intentional volatile read.'
-- If r5 targets I/O space, the byte read itself may be the side effect (e.g. acknowledging a register); no evidence
-  found yet.
+- The context does not show why this function exists.
 sources:
 - tools/wf run convert-20261020-154316
 - recomp 78cacb4

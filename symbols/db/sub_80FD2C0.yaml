@@ -2,8 +2,9 @@ name: sub_80FD2C0
 address: '0x080FD2C0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiBlastMan_getFlaggedTableBase_80FD2C0. Returns the base pointer of the calling object''s
-  handler table, with a +0x3C variant when the object flag mask 0xA000 is set.'
+summary: 'Proposed name: ai_getTierValueWithFlagBonus_80FD2C0. Returns a number picked by AI difficulty
+  tier from the bytes 80, 70, 60, 50 (dword_80FD2E0), plus 60 if the object''s flags have any bit of 0xA000
+  set.'
 interface: '// r5 = current object; returns r0 = pointer into the object''s handler table
 
   void* sub_80FD2C0(void);
@@ -18,7 +19,11 @@ details: 'Loads a constant selector (dword_80FD2E0 = 0x323C4650) and calls sub_8
   0x3C is added to the base, yielding an alternate table entry. Preserves r4 only.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
+
+  Earlier reading by a model, judged not quite right: Returns the base pointer of the calling object''s
+  handler table, with a +0x3C variant when the object flag mask 0xA000 is set.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -26,16 +31,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file inbox_farm_old_6.c
-    sub_80FD2C0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file
+    inbox_farm_old_6.c sub_80FD2C0
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FD2C0
 
     ./wf verify --function sub_80FD2C0 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
-    domain (verify run convert-20261011-095723-verify-2)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-095723-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -57,19 +62,26 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: Loads the constant 0x323C4650, passes it to sub_800FE28 with the object in r5, then calls object_getFlag
-    and tests mask 0xA000. When the mask matches it adds 0x3C to the base pointer, so the function returns one of
-    two table entries for the object.
+    and tests mask 0xA000. When the mask matches it adds 0x3C to the base pointer, so the function returns
+    one of two table entries for the object.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_80FD158, the BlastMan AI step, so the returned table pointer is most likely
-    used for BlastMan's own AI state lookup.
+  detail: Its only listed caller is sub_80FD158, the BlastMan AI step, so the returned table pointer is
+    most likely used for BlastMan's own AI state lookup.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD2C0|aiBlastMan_getFlaggedTableBase_80FD2C0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD2C0|aiBlastMan_getFlaggedTableBase_80FD2C0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r0 = address of dword_80FD2E0 (0x323C4650, bytes 0x50 0x46 0x3C 0x32), then bl sub_800FE28,
+    which returns the table byte at the difficulty tier. The result is kept in r4. bl object_getFlag;
+    tst r0, 0xA000; if not zero, add r4, #0x3C. r4 is returned in r0.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -83,16 +95,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - story7
 open_questions:
-- What is the selector constant 0x323C4650 and what does sub_800FE28 actually resolve?
-- Which bits in 0xA000 correspond to which game state, and what does the +0x3C offset point to?
-- Is r5 actually treated as the current object by sub_800FE28, or does the selector alone suffice?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
-  C (stages S3/S4)'
+- The context does not show what the caller sub_80FD158 uses the number for, or what the 0xA000 flag bits
+  mean.
 sources:
 - tools/wf run convert-20261011-095723
 - recomp e6190af
@@ -113,8 +126,8 @@ signature:
   - 'r5: captures: 2 calls, struct eT1BattleObject1'
   - 'result: captures at exit: r0 int 0x50'
   - 'model minimax/MiniMax-M3: Upper bound r5 matches lower; r0 is computed from ROM table + flag offset.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:19a884e06c4a74cc

@@ -1,14 +1,16 @@
 name: sub_80F5E18
 address: '0x080F5E18'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_selectPanelAndReserve_80F5E18. Asks the panel chooser callback for a target panel,
-  reserves it for the attacker, and starts the attack animation, or ends the attack if no panel is found.'
+status: probable
+summary: 'Proposed name: aiAttack_chooseAndReserveMovePanel_80F5E18. AI attack step: if the object can
+  move and the panel-choose callback returns a nonzero X, stores and reserves that future panel, sets
+  CANNOT_SLIDE, animation 4, step timer 3 and step offset 4; otherwise clears HasMoved and exits the attack
+  state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function first checks object_canMove. It then calls the AI panel choose callback, using a per-alliance
-    table, and tests the returned panel coordinates.
+  detail: The function first checks object_canMove. It then calls the AI panel choose callback, using
+    a per-alliance table, and tests the returned panel coordinates.
 - method: assembly-reading
   date: '2026-12-11'
   detail: On success it stores the chosen panel as FuturePanel, calls object_reservePanel, sets the cannot-slide
@@ -18,14 +20,43 @@ evidence:
   detail: On failure it clears HasMoved and calls object_exitAttackState, which ends the attack.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the first entry in the dispatch table in sub_80F5DD2, so it runs as the opening step of the attack
-    sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E18|aiAttack_selectPanelAndReserve_80F5E18' bn6f
-    | grep -v '// symdb:'
+  detail: It is the first entry in the dispatch table in sub_80F5DD2, so it runs as the opening step of
+    the attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E18|aiAttack_selectPanelAndReserve_80F5E18'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: object_canMove followed by beq, and tst r0, r0 followed by beq after the callback, both go to
+    loc_80F5E52, which clears HasMoved and calls object_exitAttackState. The callback at oAIAttackVars_PanelChooseCallback
+    gets r2 and r3 from an 8-byte entry of byte_80F5E60 indexed by Alliance. Its r0 and r1 go to FuturePanelX
+    and FuturePanelY before object_reservePanel. After object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE) it stores
+    CurAnim = 4, StepTimer = 3 and HitElement = 4. The dispatcher aiAttack_dispatchElementStep_80F5DD2
+    uses HitElement as the handler byte offset.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After object_canMove, it calls PanelChooseCallback with r2 and r3 taken from an entry of byte_80F5E60
+    picked by Alliance. A nonzero r0 is stored with r1 as FuturePanelX and FuturePanelY, then object_reservePanel
+    is called.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E18' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The success path sets CANNOT_SLIDE, CurAnim 4, StepTimer 3 and HitElement 4. Both failure branches
+    reach loc_80F5E52, which clears HasMoved and calls object_exitAttackState.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The dispatcher uses the HitElement value as the byte offset of the next step handler.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the alliance table byte_80F5E60 and the exact panel selection rule are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The callback is set elsewhere, so the rule it uses to pick a panel is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +64,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Asks the panel chooser callback for a target
+  panel, reserves it for the attacker, and starts the attack animation, or ends the attack if no panel
+  is found.'

@@ -2,11 +2,12 @@ name: nullsub_801471C
 address: '0x0801471C'
 kind: function
 status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+summary: 'Empty routine: it returns to the caller at once and reads, writes and calls nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_801471C sits at 0x0801471C in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
+  detail: nullsub_801471C sits at 0x0801471C in bn6f/asm/asm00_2.s, at the start of a routine. It is a
+    routine entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_801471C::?' bn6f/asm/asm00_2.s
@@ -17,13 +18,23 @@ evidence:
   detail: 2 reference lines name it, from sub_801469C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_801471C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is `mov pc, lr`. sub_801469C refers to it. That function is described as running
+    a handler from a 25-entry jump table chosen by the player navi's transformation state.
 open_questions:
-- What nullsub_801471C does; its entry would settle this label.
+- The context does not show the jump table, so it does not show which entries, if any, point here.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
+  names by number; no meaning recorded yet.'

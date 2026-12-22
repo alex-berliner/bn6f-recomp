@@ -1,25 +1,54 @@
 name: sub_80FB76A
 address: '0x080FB76A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_findClosestValidPanelRow_80FB76A. Searches for the nearest panel row that matches
-  the attack''s panel rules and returns that row, or 0 if the panel fails the parameter check.'
+status: probable
+summary: 'Proposed name: aiAttack_findCheckedPanelInRow_80FB76A. Runs object_getClosestPanelMatchingRowFiltered
+  with r5''s alliance, the byte at r0+0x13 and a per-alliance word pair (0/0x20 or 0x20/0). Returns that
+  result only if it is nonzero and also passes object_checkPanelParameters with the caller''s r2 and r3,
+  else 0. r1 keeps the search''s r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_getClosestPanelMatchingRowFiltered to find a row from a table indexed by the object's
-    element. It then calls object_checkPanelParameters on that panel with the flag masks from the stack arguments
-    and returns 0 when the check fails.
+  detail: It calls object_getClosestPanelMatchingRowFiltered to find a row from a table indexed by the
+    object's element. It then calls object_checkPanelParameters on that panel with the flag masks from
+    the stack arguments and returns 0 when the check fails.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both callers, sub_80FAFB4 and sub_80FB062, are unnamed AI routines that use this to pick a panel, which
-    fits a search-for-target role.
+  detail: Both callers, sub_80FAFB4 and sub_80FB062, are unnamed AI routines that use this to pick a panel,
+    which fits a search-for-target role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB76A|aiAttack_findClosestValidPanelRow_80FB76A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r1 = [r0+0x13], r0 = [r5+0x16] (alliance), and r2/r3 are loaded from byte_80FB7A4 + alliance*8.
+    The table holds (0, 0x20) and (0x20, 0). After the search, the pushed r0 and r1 are passed to object_checkPanelParameters
+    with the saved r2 and r3. bne keeps the popped r0, otherwise mov r0, #0.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r1 comes from [r0,#0x13] and r0 from [r5,#0x16]. r2 and r3 are loaded from byte_80FB7A4 at alliance*8,
+    which holds (0, 0x20) and (0x20, 0).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB76A' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero search result branches straight out. Otherwise r0 and r1 are saved around object_checkPanelParameters,
+    and r0 is set to 0 if the check returns 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Only the one panel the search found is checked. There is no retry, so the C comment that says
+    it finds the closest panel that passes the check overstates it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the flag masks passed in r2 and r3 is not known, and the callers are not yet named.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The type of the object in r0 is not shown; +0x13 would be PanelY if it is a battle object. The meaning
+  of the 0x20 flag and of the caller's two check words is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +56,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Searches for the nearest panel row that
+  matches the attack''s panel rules and returns that row, or 0 if the panel fails the parameter check.'

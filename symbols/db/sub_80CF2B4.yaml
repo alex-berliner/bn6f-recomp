@@ -2,25 +2,35 @@ name: sub_80CF2B4
 address: '0x080CF2B4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_enemyObjectSpawnHitRegionTick_80CF2B4. Runs each frame for a live enemy object:
-  ends it when the battle is over, otherwise counts down a timer and periodically spawns a hit collision region
-  on its panel, with the region type chosen by alliance.'
+summary: 'Battle object update: if battle_isBattleOver leaves Z clear, sets CurAction to 2 and zeroes
+  phase; else every 0x10 calls spawns an effect on a random other panel (if found), and each time Timer2
+  runs out spawns a collision region on its own panel.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateEnemyObjectFrame calls this function as part of its per-frame update, so it is the active-phase
-    handler for the object.
+  detail: battle_updateEnemyObjectFrame calls this function as part of its per-frame update, so it is
+    the active-phase handler for the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF2B4|battle_enemyObjectSpawnHitRegionTick_80CF2B4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If battle_isBattleOver returns false, the function counts down a timer. At zero it reloads the timer and
-    calls sub_80CF332 to decide on an effect. It then counts Timer2 down and, at zero, reloads it and calls object_spawnCollisionRegion
-    using a table indexed by Alliance. When the battle is over it sets action 2.
+  detail: If battle_isBattleOver returns false, the function counts down a timer. At zero it reloads the
+    timer and calls sub_80CF332 to decide on an effect. It then counts Timer2 down and, at zero, reloads
+    it and calls object_spawnCollisionRegion using a table indexed by Alliance. When the battle is over
+    it sets action 2.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl battle_isBattleOver; bne loc_80CF30C, which stores 2 to CurAction and 0 to the CurPhaseAndPhaseInitialized
+    halfword. The word at ExtraVars+4 counts down and reloads to 0x10. Then battleObject_pickRandomOtherPanel_80CF332,
+    and if r0 is nonzero, object_getCoordinatesForPanels and sub_80E1D7A with r3=0, r4=1. Timer2 is decremented.
+    At <= 0 it reloads from byte 2 of the record at ExtraVars and calls object_spawnCollisionRegion with
+    PanelX, PanelY, r2=5, r3=Z, r4=byte_80CF31C[Alliance], r6=0x00810001, r7=0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80CF332 checks and what the spawned region represents in game terms are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meaning of the region arguments is not shown. The battle_isBattleOver entry says 0 means the battle
+  should end, which seems to disagree with how this branch and sub_80CF658 use its result.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +38,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Runs each frame for a live enemy object:
+  ends it when the battle is over, otherwise counts down a timer and periodically spawns a hit collision
+  region on its panel, with the region type chosen by alliance.'

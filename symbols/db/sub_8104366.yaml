@@ -1,32 +1,56 @@
 name: sub_8104366
 address: '0x08104366'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_pickPanelAndRelocate_8104366. When its step timer expires, asks the target-panel
-  callback for a panel, moves the object onto it, or ends the attack if no panel is found.'
+status: probable
+summary: 'Proposed name: aiAttack_pickPanelAndRelocate_8104366. Attack step: counts down the step timer,
+  then calls the panel choose callback with the target object and two words picked by alliance. On a nonzero
+  X it moves the object to that panel, writes 0xFF to Z16, clears its collision region, releases its status
+  list slot and writes 8 to HitElement. Otherwise it clears HasMoved and exits the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After the timer expires it calls the PanelChooseCallback with TargetObjectPtr and reads back a panel X
-    and Y. A zero result takes the failure branch.
+  detail: After the timer expires it calls the PanelChooseCallback with TargetObjectPtr and reads back
+    a panel X and Y. A zero result takes the failure branch.
 - method: assembly-reading
   date: '2026-12-11'
   detail: On success it writes the future and current panel fields, then calls object_setCoordinatesFromPanels,
-    object_updateCollisionPanels and object_clearCollisionRegion, sets Z16 to 0xFF, releases a status slot, and
-    sets HitElement to 8.
+    object_updateCollisionPanels and object_clearCollisionRegion, sets Z16 to 0xFF, releases a status
+    slot, and sets HitElement to 8.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On failure it clears HasMoved and calls object_exitAttackState_801171C, which fits an abort path.
+  detail: On failure it clears HasMoved and calls object_exitAttackState_801171C, which fits an abort
+    path.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810430E dispatches on HitElement and includes this function as one of its steps, so it is one stage
-    of the attack state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104366|aiAttack_pickPanelAndRelocate_8104366' bn6f
-    | grep -v '// symdb:'
+  detail: sub_810430E dispatches on HitElement and includes this function as one of its steps, so it is
+    one stage of the attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104366|aiAttack_pickPanelAndRelocate_8104366'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bgt returns while the timer is positive. r2 and r3 are loaded from byte_81043B8 + Alliance*8,
+    r0 from TargetObjectPtr, and bx r1 calls PanelChooseCallback. A nonzero r0 is stored with r1 into
+    FuturePanelX/Y and PanelX/Y, followed by the coordinate and collision calls, Z16 = 0xFF and HitElement
+    = 8. loc_81043AA stores 0 to HasMoved and calls object_exitAttackState_801171C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: While the decremented StepTimer is above 0 it returns. After that, Alliance times 8 indexes
+    byte_81043B8 into r2 and r3, r0 gets TargetObjectPtr, and it calls PanelChooseCallback.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104366' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero r0 is stored with r1 as both the future and current panel, followed by the coordinate,
+    collision and status slot calls and HitElement = 8. A zero r0 clears HasMoved and calls object_exitAttackState_801171C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact meaning of the per-alliance byte table at byte_81043B8 is not clear from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the two per-alliance words mean to the callback, and which attack uses this step, are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -34,3 +58,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: When its step timer expires, asks the target-panel
+  callback for a panel, moves the object onto it, or ends the attack if no panel is found.'

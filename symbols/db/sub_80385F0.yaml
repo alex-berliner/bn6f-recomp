@@ -1,24 +1,38 @@
 name: sub_80385F0
 address: '0x080385F0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_clearStateBlockAndSetMainJump_80385F0. Clears a 16 byte state block and sets the
-  main jumptable index to 0xC, which moves the toolkit to a new main state.'
+status: probable
+summary: 'Proposed name: sub_80385F0_clearByte2011E40AndSetMainIndexC_80385F0. Zero-fills 0x10 bytes at
+  byte_2011E40, then writes 0xC to the byte pointed to by the toolkit''s main jumptable index pointer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function zero fills 0x10 bytes at byte_2011E40 with ZeroFillByWord. It then writes 0xC into the byte
-    that oToolkit_MainJumptableIndexPtr points to, which selects the next main state.
+  detail: The function zero fills 0x10 bytes at byte_2011E40 with ZeroFillByWord. It then writes 0xC into
+    the byte that oToolkit_MainJumptableIndexPtr points to, which selects the next main state.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller is sub_8005D88, which has no description in the context. This gives little support for
-    the battle label, so the prefix is a guess.
+  detail: The only caller is sub_8005D88, which has no description in the context. This gives little support
+    for the battle label, so the prefix is a guess.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80385F0|battle_clearStateBlockAndSetMainJump_80385F0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 = byte_2011E40 and r1 = 0x10 are passed to ZeroFillByWord. It loads oToolkit_MainJumptableIndexPtr
+    through r10 and does strb of 0xc to it. The listed caller is scene_resetAllStateForNewScene_8005D88.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly passes r0 = byte_2011E40 and r1 = 0x10 to ZeroFillByWord, which is confirmed to
+    zero-fill a buffer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80385F0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then loads oToolkit_MainJumptableIndexPtr through r10 and stores 0xC with strb. The caller
+    scene_resetAllStateForNewScene_8005D88 (probable) calls it, but the context does not show what state
+    0xC is.
 open_questions:
-- The meaning of the cleared block and of jumptable state 0xC is unknown, and the battle prefix is not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the block at byte_2011E40 holds, or which main state index 0xC is.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +40,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Clears a 16 byte state block and sets the
+  main jumptable index to 0xC, which moves the toolkit to a new main state.'

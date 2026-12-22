@@ -1,30 +1,52 @@
 name: riskyHoneyObject_update_0x0_sub_80D3342
 address: '0x080D3342'
 kind: function
-status: hypothesis
-summary: Picks a sideways target for the honey object. It tries the square one step in the facing direction and,
-  if that is blocked, the square one step the other way, returning a column and a row value.
+status: probable
+summary: 'Returns a column and row for the Risky Honey object: it searches from the related object''s
+  column plus the front direction, then from the related object''s column itself in the opposite direction,
+  and if both return 0 it gives column 7 (alliance 0) or 0 (alliance 1) and row 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function gets a +1 or -1 facing multiplier from object_getFrontDirection and adds it to the PanelX
-    of RelatedObject1. It passes that column to sub_80D3374, and if the result is nonzero it returns that result
-    directly.
+  detail: The function gets a +1 or -1 facing multiplier from object_getFrontDirection and adds it to
+    the PanelX of RelatedObject1. It passes that column to sub_80D3374, and if the result is nonzero it
+    returns that result directly.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the first column fails, the code negates the direction and checks the other side. If both checks return
-    zero, it falls through and returns a value built from the alliance (flipped and multiplied by 7) and a constant
-    2.
+  detail: If the first column fails, the code negates the direction and checks the other side. If both
+    checks return zero, it falls through and returns a value built from the alliance (flipped and multiplied
+    by 7) and a constant 2.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is riskyHoneyObject_update_0x0_sub_80D3326, and the context does not show how it uses
-    the returned column and row.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3342' bn6f | grep
-    -v '// symdb:'
+  detail: The only caller is riskyHoneyObject_update_0x0_sub_80D3326, and the context does not show how
+    it uses the returned column and row.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3342' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 = object_getFrontDirection, r0 = RelatedObject1Ptr PanelX + r4, then bl battle_findNearestPanelInColumns_80D3374.
+    A nonzero r0 returns at once. The second call loads PanelX again without adding the step and negates
+    r4. If it also returns 0, r0 = (Alliance eor 1) * 7 and r1 = 2.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first search starts at RelatedObject1Ptr PanelX plus the front direction in r4. The second
+    starts at that same object's PanelX with r4 negated.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3342' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: If both return 0, the code computes (Alliance eor 1) times 7 for r0 and sets r1 to 2.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80D3374 checks (probably whether a panel is free or walkable), and what the returned pair means to the
-  caller. The 7 and 2 constants are not explained in the context.
+- The panel filter used by the search is inside battle_findNearestPanelInColumns_80D3374 and is not shown
+  here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +54,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Picks a sideways target for the honey object.
+  It tries the square one step in the facing direction and, if that is blocked, the square one step the
+  other way, returning a column and a row value.'

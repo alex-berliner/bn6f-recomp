@@ -1,21 +1,41 @@
 name: dead_8007696
 address: '0x08007696'
 kind: function
-status: hypothesis
-summary: Probably an unused entry point that sets a local flag to 1 and then jumps into a shared body at loc_80076A8.
+status: probable
+summary: Alternate entry that pushes r4-r7 and lr, reserves 0x14 bytes of stack, stores 1 in the stack
+  slot stack_800768C_unk_10 and branches to the shared body at loc_80076A8. No caller is listed.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function saves registers and reserves 0x14 bytes of stack, stores 1 into a stack slot named stack_800768C_unk_10,
-    then branches to loc_80076A8 without returning here.
+  detail: The function saves registers and reserves 0x14 bytes of stack, stores 1 into a stack slot named
+    stack_800768C_unk_10, then branches to loc_80076A8 without returning here.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The name prefix dead_ matches the fact that no callers were found, so the label is probably not reached
-    from elsewhere in the code.
+  detail: The name prefix dead_ matches the fact that no callers were found, so the label is probably
+    not reached from elsewhere in the code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_8007696' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'push {r4-r7,lr} and sub sp, sp, #0x14 build the frame before the branch. mov r4, #1 then str
+    r4, [sp,#stack_800768C_unk_10], followed by b loc_80076A8.'
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does exactly the push, the sub sp of 0x14, the store of 1 and the branch to loc_80076A8.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_8007696' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The slot name refers to 800768C, which suggests a sibling entry that uses the same frame. That
+    sibling and the body at loc_80076A8 are not shown.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
 open_questions:
-- What loc_80076A8 does and what the stack flag means are not in the context, so the purpose of this entry is unknown.
+- What loc_80076A8 does and what the stored 1 selects are not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -23,3 +43,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Probably an unused entry point that sets
+  a local flag to 1 and then jumps into a shared body at loc_80076A8.'

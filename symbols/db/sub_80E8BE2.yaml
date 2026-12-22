@@ -2,27 +2,35 @@ name: sub_80E8BE2
 address: '0x080E8BE2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setPanelEffectFlagForElement_80E8BE2. Marks a panel-effect target with the
-  effect flag, using the object''s element and a saved position offset.'
+summary: Calls battle_setObjectFlag10Param24 with r0 and r1 passed through, r2 = the r5 battle object's
+  Element, r3 = 0x780000, r4 = the incoming r2, and r6 = its damage word plus its Z16Save halfword. Preserves
+  r4 and r6.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The only callee, battle_setObjectFlag10Param24, marks an object found by lookup with flag 0x10 and sets
-    its Param2 to 4. The function prepares the lookup arguments for that call.
+  detail: The only callee, battle_setObjectFlag10Param24, marks an object found by lookup with flag 0x10
+    and sets its Param2 to 4. The function prepares the lookup arguments for that call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E8B70 calls this function on the odd-timer steps of the panel-effect spread. The argument it passes
-    is the timer parity, which suggests it applies the effect to one panel per step.
+  detail: sub_80E8B70 calls this function on the odd-timer steps of the panel-effect spread. The argument
+    it passes is the timer parity, which suggests it applies the effect to one panel per step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8BE2|battleObject_setPanelEffectFlagForElement_80E8BE2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the object's element byte, the Z16Save offset and a fixed 0x780000 value, and passes them along.
-    The element argument is what makes the name specific to the element.
+  detail: It loads the object's element byte, the Z16Save offset and a fixed 0x780000 value, and passes
+    them along. The element argument is what makes the name specific to the element.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r4, r2; ldrh r3 from Z16Save; ldr r6 from DamageAndStaminaDamageCounterDisabler; add r6,
+    r6, r3. mov r3, #0x78; lsl r3, #0x10; ldrb r2 from Element; bl battle_setObjectFlag10Param24. push
+    and pop {r4,r6,r7} restore those registers.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The exact meaning of the 0x780000 constant and of the lookup offset is not known from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show how the callee uses the position, element, 0x780000, r4 or r6 values. The
+  readable C calls 0x780000 a height of 120.0 in 16.16 fixed point.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +38,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Marks a panel-effect target with the effect
+  flag, using the object''s element and a saved position offset.'

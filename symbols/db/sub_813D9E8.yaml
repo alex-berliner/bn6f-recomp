@@ -2,24 +2,29 @@ name: sub_813D9E8
 address: '0x0813D9E8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_tickShutdownAndLatchInput_813D9E8. Runs one step of the link shutdown state machine
-  and then latches the joypad keys.'
+summary: 'Proposed name: link_tickShutdownAndLatchKeys_813D9E8. Runs one step of the link shutdown state
+  machine (sub_8148FC0), then calls sub_813DAF4, which copies the current joypad keys into a fixed struct.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: 'The body is two calls in sequence: sub_8148FC0 first, then sub_813DAF4. Nothing else happens in the function.'
+  detail: 'The body is two calls in sequence: sub_8148FC0 first, then sub_813DAF4. Nothing else happens
+    in the function.'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_8148FC0 is described as one step of the link shutdown or teardown state machine. sub_813DAF4 copies
-    the joypad state into an input struct. e_stepState dispatches to this function through its handler table, so
-    it is one per-step handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D9E8|link_tickShutdownAndLatchInput_813D9E8' bn6f
-    | grep -v '// symdb:'
+  detail: sub_8148FC0 is described as one step of the link shutdown or teardown state machine. sub_813DAF4
+    copies the joypad state into an input struct. e_stepState dispatches to this function through its
+    handler table, so it is one per-step handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D9E8|link_tickShutdownAndLatchInput_813D9E8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is push {lr}; bl sub_8148FC0; bl sub_813DAF4; pop {pc}. e_stepState refers to it, and
+    that function dispatches through a 2-entry handler table indexed by the byte at eS200BC50+1.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- Whether the input latch is meant for the shutdown step or simply runs alongside it each frame is not clear from
-  the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which table index selects it. The C file marks it as unreachable dead code.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +32,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Runs one step of the link shutdown state
+  machine and then latches the joypad keys.'

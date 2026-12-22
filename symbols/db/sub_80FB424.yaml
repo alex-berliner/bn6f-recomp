@@ -2,30 +2,41 @@ name: sub_80FB424
 address: '0x080FB424'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chooseAndReserveTargetPanel_80FB424. On its first run, picks a target panel through
-  the panel choose callback, reserves that panel for this object, and starts the move-in step, or sets a fallback
-  timer if no panel is found.'
+summary: 'Proposed name: ai_attackStepReservePanel_80FB424. First step of the off_80FB40C attack table:
+  on first run, if the object can move and the PanelChooseCallback returns a nonzero panel X, reserves
+  that panel, sets the cannot-slide flag, CurAnim 4 and StepTimer 4 (otherwise sets AttackDuration 0x50
+  and goes to the wait step 0x14); later runs count StepTimer down, then go to the commit-move step 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code checks object_canMove, calls a callback from oAIAttackVars_PanelChooseCallback with the target
-    object, stores the returned panel into FuturePanelX and FuturePanelY, and calls object_reservePanel. It then
-    sets CANNOT_SLIDE, CurAnim 4, and a 4-frame step timer.
+  detail: The code checks object_canMove, calls a callback from oAIAttackVars_PanelChooseCallback with
+    the target object, stores the returned panel into FuturePanelX and FuturePanelY, and calls object_reservePanel.
+    It then sets CANNOT_SLIDE, CurAnim 4, and a 4-frame step timer.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The failure path sets AttackDuration to 0x50 and HitElement to 0x14. The later non-zero AttackElement
     path counts down the step timer, which matches a short wait before the next phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80FB3F8 calls this function through the HitElement table, so it is the first phase that selects a
-    panel before the commit and charge phases run.
+  detail: sub_80FB3F8 calls this function through the HitElement table, so it is the first phase that
+    selects a panel before the commit and charge phases run.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB424|aiAttack_chooseAndReserveTargetPanel_80FB424'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It is entry 0 of off_80FB40C. Offset 4 of that table is ai_attackStepCommitMove and offset 0x14
+    is ai_attackWaitState. A nonzero AttackElement branches to loc_80FB466, which decrements StepTimer
+    and, when the result is not above 0, stores halfword 4 at HitElement. Otherwise AttackElement is set
+    to 4. The callback gets r0 = TargetObjectPtr and r2, r3 from byte_80FB484 indexed by Alliance. Its
+    r0, r1 go to FuturePanelX and FuturePanelY, then object_reservePanel and object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE)
+    are called, and CurAnim and StepTimer are set to 4. If object_canMove gives zero or the callback returns
+    r0 = 0, loc_80FB474 stores AttackDuration = 0x50 and halfword 0x14 at HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the panel choose callback and the table at byte_80FB484 is not shown in the context, so the exact
-  panel rule is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meaning of the two words passed from byte_80FB484 to the callback is not shown. What CurAnim 4 looks
+  like is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +44,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: On its first run, picks a target panel through
+  the panel choose callback, reserves that panel for this object, and starts the move-in step, or sets
+  a fallback timer if no panel is found.'

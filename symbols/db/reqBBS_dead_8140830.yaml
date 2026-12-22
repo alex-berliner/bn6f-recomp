@@ -2,21 +2,25 @@ name: reqBBS_dead_8140830
 address: '0x08140830'
 kind: function
 status: hypothesis
-summary: Tests one story flag whose number is the input plus a base taken from the textual pointer table at offset
-  0x10. Returns 1 if the flag is set, otherwise 0.
+summary: Adds the word at reqBBS_textualPointers+0x10 to r0, tests the event flag with that number, and
+  returns 1 if it is set, otherwise 0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads a word from reqBBS_textualPointers at offset 0x10, adds it to r0, and calls TestEventFlag. It
-    returns 1 when the flag is set and 0 when it is clear.
+  detail: It loads a word from reqBBS_textualPointers at offset 0x10, adds it to r0, and calls TestEventFlag.
+    It returns 1 when the flag is set and 0 when it is clear.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers were found, which fits the dead_ prefix. The routine appears to be unused in this build.
+  detail: No callers were found, which fits the dead_ prefix. The routine appears to be unused in this
+    build.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_dead_8140830' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r1, [reqBBS_textualPointers, #0x10], then add r0, r0, r1, then bl TestEventFlag. beq goes
+    to mov r0, #0. The other path does mov r0, #1.'
 open_questions:
-- Whether this routine is truly unused or only unreferenced in this disassembly is unknown. Its exact purpose depends
-  on what the textual pointer table entry at 0x10 holds.
+- No caller or referrer was found. The context does not show what this group of flags stands for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -24,3 +28,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Tests one story flag whose number is the
+  input plus a base taken from the textual pointer table at offset 0x10. Returns 1 if the flag is set,
+  otherwise 0.'

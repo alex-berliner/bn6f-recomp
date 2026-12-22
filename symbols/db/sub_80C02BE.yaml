@@ -1,12 +1,14 @@
 name: sub_80C02BE
 address: '0x080C02BE'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: setWord8To8IfNonNullSaveRegs_80C02BE. If r0 is not zero, stores the word 8 at
+  r0+8, else does nothing. It also saves and restores r4-r7 without using them.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80C02BE sits at 0x080C02BE in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80C02BE sits at 0x080C02BE in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80C02BE::?' bn6f/asm/asm31.s
@@ -17,13 +19,44 @@ evidence:
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C02BE' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`tst r0, r0` and `beq` skip the `mov r1, #8` and `str r1, [r0,#8]` when r0 is 0. `push {r4-r7,lr}`
+    and `pop {r4-r7,pc}` wrap the body, which touches only r0 and r1. No callers or referrers were found,
+    and the C comment says symbols/coverage-exclude.tsv marks it unused.'
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Between push {r4-r7,lr} and pop {r4-r7,pc} the code only tests r0, sets r1 to 8 and stores it
+    at r0+8 when r0 is not zero. r4-r7 are never used.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C02BE' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers were found and the C comment marks it as unused dead code, so the context does not
+    show what the field at offset 8 means.
+  refs:
+  - cport/src/game/asm31.c
 open_questions:
-- What sub_80C02BE does; its entry would settle this label.
+- The context does not show what structure r0 points to or what the value 8 at +8 means.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

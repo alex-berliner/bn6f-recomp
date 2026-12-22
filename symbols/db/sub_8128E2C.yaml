@@ -2,29 +2,40 @@ name: sub_8128E2C
 address: '0x08128E2C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_chipSelectCursorTick_8128E2C. Per-frame state handler that moves the chip selection
-  cursor with the D-pad, refreshes names and the preview sprite when the cursor changes, and returns on B.'
+summary: 'Proposed name: subMenu_enemyListCursorState_8128E2C. State step: moves a list cursor ([r5+0x24]
+  plus [r5+0x20]) from joypad input and on a change redraws the list and loads that entry''s enemy sprite
+  (0xFFFF loads none). If the adjust call returns 0 and B is pressed, starts a screen fade and sets state
+  [r5+2] to 8. Always draws the chatbox window and an OAM piece.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It passes the joypad low-sensitivity held value to menu_adjustCursorOrValue_811F7F8. If the cursor moved,
-    it calls battle_renderChipSelectNames when the position changed, then loads the sprite for the new entry through
-    sub_811C2A8 and battle_loadEnemySprite.
+  detail: It passes the joypad low-sensitivity held value to menu_adjustCursorOrValue_811F7F8. If the
+    cursor moved, it calls battle_renderChipSelectNames when the position changed, then loads the sprite
+    for the new entry through sub_811C2A8 and battle_loadEnemySprite.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the cursor did not move and JOYPAD_B is pressed, it starts a screen fade with SetScreenFade and sets
-    state 8 at [r5,#2], which is a back or exit path.
+  detail: When the cursor did not move and JOYPAD_B is pressed, it starts a screen fade with SetScreenFade
+    and sets state 8 at [r5,#2], which is a back or exit path.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_renderChipSelectNames draws the chip names for the chip selection screen, which matches the cursor-driven
-    list in this function. It is dispatched from battle_tickStateAndEntities.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128E2C|battle_chipSelectCursorTick_8128E2C' bn6f
-    | grep -v '// symdb:'
+  detail: battle_renderChipSelectNames draws the chip names for the chip selection screen, which matches
+    the cursor-driven list in this function. It is dispatched from battle_tickStateAndEntities.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128E2C|battle_chipSelectCursorTick_8128E2C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '[r5,#0x24] and [r5,#0x20] are saved to +0x26 and +0x22, then menu_adjustCursorOrValue_811F7F8
+    is called with the joypad low sensitivity held value, 5, 0, 0. battle_renderChipSelectNames runs only
+    if +0x24 changed. queueBcdDigitTiles and sub_81290A4 run if +0x24 or +0x20 changed. The halfword at
+    byte_201BDB8 + 2*([r5+0x24]+[r5+0x20]) is passed to sub_811C2A8 and battle_loadEnemySprite. If it
+    is 0xFFFF, e_resetEntryStatus(0) and e_setStructEntryActive(1) are called instead. When the adjust
+    call returns 0, IsButtonPressed(JOYPAD_B) leads to SetScreenFade(0xc, 0x10) and strb 8 to [r5,#2].'
+  refs:
+  - cport/src/game/asm33_81263D0.c
 open_questions:
-- Whether state 8 is a return to the previous menu or a close of the screen is not shown. The meaning of the 0xFFFF
-  sentinel in the name table is not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The list values are used as enemy sprite indices, while the name drawing callee is described as drawing
+  chip names. The context does not settle what the list represents.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +43,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Per-frame state handler that moves the chip
+  selection cursor with the D-pad, refreshes names and the preview sprite when the cursor changes, and
+  returns on B.'

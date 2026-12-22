@@ -1,24 +1,52 @@
 name: sub_813CD22
 address: '0x0813CD22'
 kind: function
-status: hypothesis
-summary: 'Proposed name: pet_resetCurNaviRoundState_813CD22. Clears the selected navi''s round control and round-related
-  stats bytes before a PET round.'
+status: probable
+summary: 'Proposed name: pet_initRoundControlAndClearByte19_813CD22. Calls pet_initCurNaviStatsRoundControl,
+  then sets r2 to 3 and calls pet_clearCurNaviStatsByte19, which is described as zeroing byte +0x13 of
+  the selected navi''s NaviStats.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls pet_initCurNaviStatsRoundControl first, then pet_clearCurNaviStatsByte19 with r2 set to 3, which
-    clears two adjacent state bytes in sequence.
+  detail: It calls pet_initCurNaviStatsRoundControl first, then pet_clearCurNaviStatsByte19 with r2 set
+    to 3, which clears two adjacent state bytes in sequence.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee names describe round control and clearing of the selected navi's stats, and the caller is the
-    PET bug dispatch.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD22|pet_resetCurNaviRoundState_813CD22' bn6f
-    | grep -v '// symdb:'
+  detail: The callee names describe round control and clearing of the selected navi's stats, and the caller
+    is the PET bug dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD22|pet_resetCurNaviRoundState_813CD22'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The assembly is `bl pet_initCurNaviStatsRoundControl`, `mov r2, #3`, `bl pet_clearCurNaviStatsByte19`,
+    then `pop {pc}`. The callee meanings say the first call initializes the round-control data at NaviStats
+    +0x12 to 0, and the second writes 0 to +0x13.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is bl pet_initCurNaviStatsRoundControl, mov r2, #3, bl pet_clearCurNaviStatsByte19,
+    then return. This matches the entry step for step.'
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD22' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The effect on byte +0x13 rests on the callee's meaning, which is only probable. The context
+    does not show what r2 = 3 controls.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The comment in the readable C says stats byte 0x19, but the offset is 19 decimal, which is 0x13.
+    That comment is wrong.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- The exact meaning of r2 = 3 in the second call and the precise round state are not confirmed by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show whether pet_clearCurNaviStatsByte19 reads the 3 in r2. It also does not make
+  clear how many bytes the first call's '3-byte write' covers.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +54,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Clears the selected navi''s round control
+  and round-related stats bytes before a PET round.'

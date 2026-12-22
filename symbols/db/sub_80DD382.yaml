@@ -1,27 +1,56 @@
 name: sub_80DD382
 address: '0x080DD382'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initLaunchedAttack_80DD382. Sets up a launched attack object: places it at
-  the front panel, gives it X and Y velocities based on facing, loads its sprite and collision, plays a sound and
-  switches it to the update state.'
+status: probable
+summary: 'Proposed name: battle_initMovingAttackObject_80DD382. Init state of a moving attack object:
+  places it from its panel, shifts X by 0x18 toward its front, sets X velocity the opposite way (0x38000)
+  and Y velocity to 0xC000 times the signed byte at +5, then sets up sprite and collision (frees itself
+  if no collision slot). It sets Timer to 0x20 and Timer2 to 0x1C + 2 * Param1, plays sound 0x140 and
+  enters the update state. Param1 = 3 doubles Y velocity and halves Timer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from t3_0xc1_80DD34C, a per-frame state handler that runs the routine chosen by the object's
-    state byte, so this is one of the state routines and most likely the initial setup step for the object.
+  detail: It is called from t3_0xc1_80DD34C, a per-frame state handler that runs the routine chosen by
+    the object's state byte, so this is one of the state routines and most likely the initial setup step
+    for the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD382|battleObject_initLaunchedAttack_80DD382'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It computes XVelocity as 0x38000 times the facing direction (negated), YVelocity from a signed byte and
-    0xC000 (doubled when Param1 is 3), and sets Timer and Timer2 values. Together with the sprite load, collision
-    setup and sound effect, this reads as a thrown or launched attack being started.
+  detail: It computes XVelocity as 0x38000 times the facing direction (negated), YVelocity from a signed
+    byte and 0xC000 (doubled when Param1 is 3), and sets Timer and Timer2 values. Together with the sprite
+    load, collision setup and sound effect, this reads as a thrown or launched attack being started.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: X16 += 0x18 * object_getFrontDirection; XVelocity = -(0x38000 * direction); YVelocity = 0xC000
+    * signed byte [r5+5], shifted left 1 if Param1 == 3. sprite_load(0x80, 0x10, 0xD), then object_createCollisionData;
+    a zero result calls object_freeMemory and returns. Timer = 0x20 (0x10 if Param1 == 3), Timer2 = 0x1C
+    + 2 * Param1, ExtraVars+4 = Param3, PlaySoundEffect(0x140), state word = CUR_STATE_UPDATE.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: X16 gets 0x18 times the front direction added. XVelocity is 0x38000 times the front direction,
+    negated. YVelocity is 0xC000 times the signed byte at +5, shifted left once when Param1 is 3.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD382' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It loads the sprite, sets flag bit 2 and creates and sets up collision data with a hit effect,
+    freeing the object if creation returns 0. It then sets both timers, plays 0x41 + 0xFF and stores CUR_STATE_UPDATE.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: t3_0xc1_80DD34C is a per-object state handler that refers to this routine, which fits an init
+    state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact attack type is not visible from this function alone. The name 'launched' is inferred from the velocity
-  setup and the state change to update, and the caller only shows it as one state routine among others.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Which attack or chip this object belongs to is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +58,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets up a launched attack object: places
+  it at the front panel, gives it X and Y velocities based on facing, loads its sprite and collision,
+  plays a sound and switches it to the update state.'

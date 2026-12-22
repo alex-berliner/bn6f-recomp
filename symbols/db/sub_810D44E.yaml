@@ -2,23 +2,32 @@ name: sub_810D44E
 address: '0x0810D44E'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: battle_aiCallSub810D516AtTimer19_810D44E. If the AI attack byte at the AttackElement
+  offset is 0 and StepTimer equals 0x19, stores 1 to the object''s PhaseInitialized byte and calls sub_810D516;
+  otherwise does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D44E sits at 0x0810D44E in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D44E sits at 0x0810D44E in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D44E::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D444 /  / thumb_local_start / sub_810D44E:: / push
-    {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
+  result: 'definition and lines around it: thumb_func_end sub_810D444 /  / thumb_local_start / sub_810D44E::
+    / push {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from aiDifficultyAttackHandlers_810D3B8, locret_810D464.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D44E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`ldrb r0, [r7,#oAIAttackVars_AttackElement]` then `bne locret_810D464` exits when the byte
+    is not 0. `ldrh r0, [r7,#oAIAttackVars_StepTimer]`, `cmp r0, #0x19`, `bne` exits on any other timer
+    value. On a match it runs `strb r0, [r5,#oBattleObject_PhaseInitialized]` with r0 = 1, then `bl sub_810D516`.'
 open_questions:
-- What sub_810D44E does; its entry would settle this label.
+- The context does not show what sub_810D516 does, whether it reads r0 = 1 as an argument, or what the
+  tested byte means in this attack.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +35,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

@@ -1,23 +1,44 @@
 name: sub_80D8242
 address: '0x080D8242'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnMirrorCopyAndFlag_80D8242. Spawns a mirror copy of the current object
-  and sets bit 0x10 on the copy''s flags.'
+status: probable
+summary: 'Proposed name: battle_spawnObjectCopyAndSetFlag10_80D8242. Calls spawnType3CopyOfObject and,
+  if it returns non-zero, sets bit 0x10 in the first (flags) byte of the returned object. The code is
+  marked unused and no callers are known.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls spawnType3CopyOfObject, and if it returns a non-null object it ORs 0x10 into that object's
-    first flag byte. The callee description says it spawns a type 0x96 mirror linked back to the source.
+  detail: The function calls spawnType3CopyOfObject, and if it returns a non-null object it ORs 0x10 into
+    that object's first flag byte. The callee description says it spawns a type 0x96 mirror linked back
+    to the source.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80D8242 and its callers and callees in bn6f.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8242|battleObject_spawnMirrorCopyAndFlag_80D8242'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl spawnType3CopyOfObject; cmp r0, #0; beq skips the rest. ldrb r1, [r0]; orr r1 with 0x10;
+    strb r1, [r0] sets bit 0x10 in byte 0 of the returned object.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does bl spawnType3CopyOfObject, skips on r0 == 0, then loads byte [r0], ORs it
+    with 0x10 and stores it back.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8242' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The type 0x96 and the copied panel, element and alliance come from the callee's entry, which
+    is only probable. The C comment says the function is dead code, and no callers or referrers were found.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- No caller is listed, so the reason for setting the 0x10 flag on the copy is not known.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What flag bit 0x10 does is not shown. No caller was found, and the C comment says it is marked unused.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +46,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a mirror copy of the current object
+  and sets bit 0x10 on the copy''s flags.'

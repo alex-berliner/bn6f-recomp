@@ -2,28 +2,42 @@ name: sub_8003018
 address: '0x08003018'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: sprite_clearByte3Bit20_8003018. Clears bit 0x20 of the byte at +3 in the sprite
+  struct of the object in r5. The struct is at r5 plus 16 times the high nibble of the object''s byte
+  +2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8003018 sits at 0x08003018 in bn6f/asm/sprite.s, at the start of a routine. It is a routine entry.
+  detail: sub_8003018 sits at 0x08003018 in bn6f/asm/sprite.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/sprite.s
   reproduce: grep -n -B3 -A6 -E '^sub_8003018::?' bn6f/asm/sprite.s
-  result: 'definition and lines around it: thumb_func_end sprite_setField0x3Bit5 /  / thumb_local_start / sub_8003018:
-    / ldrb r3, [r5,#2] / lsr r3, r3, #4'
+  result: 'definition and lines around it: thumb_func_end sprite_setField0x3Bit5 /  / thumb_local_start
+    / sub_8003018: / ldrb r3, [r5,#2] / lsr r3, r3, #4'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8003018' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/sprite.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r3,[r5,#2], then lsr #4, lsl #4 and add r3,r3,r5 form the pointer. sub_800302A does the
+    same with oObjectHeader_TypeAndSpriteOffset to reach the oObjectSprite fields. ldrb r0,[r3,#3], mov
+    r1,#0x20, bic r0,r1 and strb r0,[r3,#3] clear only that bit.'
 open_questions:
-- What sub_8003018 does; its entry would settle this label.
+- The context does not name the field at sprite +3 or say what bit 0x20 controls. No callers were found.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

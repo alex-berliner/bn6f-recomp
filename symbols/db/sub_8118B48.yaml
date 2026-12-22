@@ -1,28 +1,59 @@
 name: sub_8118B48
 address: '0x08118B48'
 kind: function
-status: hypothesis
-summary: 'Proposed name: actor_easeRecordPosTowardTarget_8118B48. Per-frame step that eases two halfword fields
-  of the next linked record toward target values and returns how many of them have reached their targets.'
+status: probable
+summary: 'Proposed name: submenu_easeNextRecordToCursorRow_8118B48. Eases the x (+0xC) and y (+0xE) halfwords
+  of the next linked record after r5 toward x 0x88 and y 27 + 18 * (halfword at r6+0x20). Returns in r0
+  how many axes have arrived, with Z set when both have.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It fetches the next linked record, then calls calc_stepHalfwayToTarget on the halfword at +0xc against
-    the fixed target 0x88 and on the halfword at +0xe against a target computed from a value at r6+0x20 times 0x12
-    plus 0x1b. It counts how many reached their target and returns that count, compared to 2 at the end.
+  detail: It fetches the next linked record, then calls calc_stepHalfwayToTarget on the halfword at +0xc
+    against the fixed target 0x88 and on the halfword at +0xe against a target computed from a value at
+    r6+0x20 times 0x12 plus 0x1b. It counts how many reached their target and returns that count, compared
+    to 2 at the end.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_setupActorVariant stores this function as a behavior callback for an actor, so it runs repeatedly
-    to move the actor toward its place.
+  detail: object_setupActorVariant stores this function as a behavior callback for an actor, so it runs
+    repeatedly to move the actor toward its place.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118B48|actor_easeRecordPosTowardTarget_8118B48'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-15'
   detail: calc_stepHalfwayToTarget_8118320 is the easing helper, which confirms the easing role.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r7 = table_getNextLinkedRecord_8118B98. calc_stepHalfwayToTarget_8118320 runs with r0 = target
+    and r1 = the current halfword. The result is stored back to [r7,#0xc] and then [r7,#0xe]. The y target
+    is ldrh [r6,#0x20] times 0x12 plus 0x1b. The readable C names that field SubMenu CursorA. A stack
+    counter goes up once for each result equal to its target. It is loaded into r0 and followed by cmp
+    r0, #2.'
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The record from table_getNextLinkedRecord_8118B98 has +0xC stepped toward 0x88 and +0xE toward
+    0x1B + 0x12 * [r6+0x20], both through calc_stepHalfwayToTarget_8118320, and each result is stored
+    back.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118B48' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'A stack counter goes up once for each result that equals its target. The function ends with
+    that count in r0 after cmp r0, #2.'
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C reads r6+0x20 as SubMenu CursorA, which supports the cursor row reading. object_setupActorVariant
+    refers to this function.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- Whether the two halfwords are screen x and y, and what the 0x12 stride and 0x1b offset map to in the game's grid.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the moved record draws.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +61,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame step that eases two halfword fields
+  of the next linked record toward target values and returns how many of them have reached their targets.'

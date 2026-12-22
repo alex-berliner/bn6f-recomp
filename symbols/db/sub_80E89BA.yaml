@@ -1,29 +1,62 @@
 name: sub_80E89BA
 address: '0x080E89BA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_mirrorRelatedSpriteOrDestroy_80E89BA. Copies the position, palette, flip,
-  mosaic and alpha of a related object onto this one, or destroys this object when the battle is over or its state
-  has changed.'
+status: probable
+summary: 'Proposed name: battleObject_mirrorRelatedObjectOrDestroy_80E89BA. If battle_isBattleOver returns
+  0, copies RelatedObject1''s 12 bytes at +0x34, flag bit 0x02, palette, other sprite settings and direction
+  flip to this object; if it returns nonzero, or the related object''s CurAction then differs from this
+  Param2, clears the word ExtraVars points to (if set) and sets this object to destroy.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x74_80E8938 is described as making a battle object copy the sprite of its related object, run one
-    more state, and then free the object, which matches the copy-then-destroy path in this function.
+  detail: t4_0x74_80E8938 is described as making a battle object copy the sprite of its related object,
+    run one more state, and then free the object, which matches the copy-then-destroy path in this function.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E89BA|battleObject_mirrorRelatedSpriteOrDestroy_80E89BA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function copies a 0x34-byte block from RelatedObject1Ptr, copies the final palette, flip and alpha/mosaic
-    values, and then either returns when CurAction matches Param2 or sets the state to CUR_STATE_DESTROY.
+  detail: The function copies a 0x34-byte block from RelatedObject1Ptr, copies the final palette, flip
+    and alpha/mosaic values, and then either returns when CurAction matches Param2 or sets the state to
+    CUR_STATE_DESTROY.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first checks battle_isBattleOver, and if the battle has ended it skips the copy and goes straight to
-    clearing ExtraVars and setting the destroy state.
+  detail: It first checks battle_isBattleOver, and if the battle has ended it skips the copy and goes
+    straight to clearing ExtraVars and setting the destroy state.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl battle_isBattleOver, tst r0, r0, bne loc_80E8A1A goes straight to the destroy path on a nonzero
+    result. ldmia/stmia copy three words at +0x34. The flags byte has bit 0x02 cleared and then ORed with
+    the related object's bit 0x02. The sprite calls copy the palette, pass the result of obj_getSpriteFlag10AndRenderInfoHigh_8002F3E
+    to loc_8002F02, set the flip from object_getFlip, and pass the related object's mosaic parameters
+    to sprite_setAlpha. cmp of the related object's CurAction with this Param2; beq returns. Otherwise
+    str 0 to [ExtraVars] if nonzero, then str CUR_STATE_DESTROY to the state word.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: bne after battle_isBattleOver goes straight to loc_80E8A1A. The other path does the ldmia/stmia
+    copy at +0x34, merges flag bit 0x02, and copies palette, sprite settings, DirectionFlip and alpha.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E89BA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It returns early only if the related CurAction equals Param2. Otherwise it falls into the clear
+    of [ExtraVars] and the store of CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The battle_isBattleOver description says 0 means the battle should end. That conflicts with
+    the older wording 'destroys when the battle is over', so the meaning is stated by return value and
+    that callee's polarity should be rechecked.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The exact meaning of the 0x34-byte block and of the Param2 comparison is not clear from the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The description of battle_isBattleOver says 0 means the battle should end, which does not fit this branch,
+  so its return polarity needs checking. loc_8002F02 has no description.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +64,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Copies the position, palette, flip, mosaic
+  and alpha of a related object onto this one, or destroys this object when the battle is over or its
+  state has changed.'

@@ -2,28 +2,32 @@ name: sub_80C34B8
 address: '0x080C34B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnAlliedLinkedChild_80C34B8. Spawns a type 1 child object that inherits
-  this object''s alliance, links back to a pointer passed in r7, and sets a flag on that linked object.'
+summary: 'Proposed name: battleObject_spawnType1Obj4BLinkedToR7_80C34B8. Spawns type 1 object 0x4B; if
+  that succeeds, copies the caller''s Alliance to it, stores r7 as its RelatedObject1Ptr, writes 1 to
+  the byte at r7 and sets bit 0x10 in the new object''s header flags.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType1 with object index 0x4b. On success it copies the alliance byte from the current
-    object to the new object.
+  detail: It calls object_spawnType1 with object index 0x4b. On success it copies the alliance byte from
+    the current object to the new object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores r7 into the new object's RelatedObject1Ptr and writes 1 to the byte at r7. It also sets bit
-    0x10 in the new object's header flags.
+  detail: It stores r7 into the new object's RelatedObject1Ptr and writes 1 to the byte at r7. It also
+    sets bit 0x10 in the new object's header flags.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80E9074, which has no description, so the calling context that supplies
-    r7 is not known.
+  detail: Its only listed caller is sub_80E9074, which has no description, so the calling context that
+    supplies r7 is not known.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C34B8|battleObject_spawnAlliedLinkedChild_80C34B8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 = 0x4B goes to object_spawnType1. The new pointer is moved from r5 to r0, the caller's r5
+    is restored, and a zero result branches to the return. ldrb/strb copies oBattleObject_Alliance from
+    r5 to the child. str r7 sets RelatedObject1Ptr, strb writes 1 to [r7], and 0x10 is ORed into oObjectHeader_Flags.
 open_questions:
-- What r7 points to and what the spawned object 0x4b does are not stated in the context. The name is based only
-  on the alliance copy and the link setup.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what object 0x4B is, what r7 points to, or what flag bit 0x10 means.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +35,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 1 child object that inherits
+  this object''s alliance, links back to a pointer passed in r7, and sets a flag on that linked object.'

@@ -2,23 +2,25 @@ name: sub_80D9F84
 address: '0x080D9F84'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_clearCollisionAndDestroy_80D9F84. Removes the battle object from its collision
-  region and moves it to the destroy state.'
+summary: 'Proposed name: battle_destroyBombObjectAction_80D9F84. Clears the object''s collision region
+  and sets its state word to destroy; it is the third entry in sub_80D9E24''s action table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine calls object_clearCollisionRegion and then stores CUR_STATE_DESTROY into the object's current
-    state field, and nothing else.
+  detail: The routine calls object_clearCollisionRegion and then stores CUR_STATE_DESTROY into the object's
+    current state field, and nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80D9E24, uses it as a destroy action in the same state table, so it is the destroy
-    step for this object.
+  detail: Its only caller, sub_80D9E24, uses it as a destroy action in the same state table, so it is
+    the destroy step for this object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9F84|battleObject_clearCollisionAndDestroy_80D9F84'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-open_questions:
-- None significant.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl object_clearCollisionRegion`, then CUR_STATE_DESTROY is stored to CurStateActionPhaseAndPhaseInitialized.
+    It is listed as the third word of off_80D9E88, after object_landFlightOnTargetPanel and battle_bombImpactStep.'
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +28,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Removes the battle object from its collision
+  region and moves it to the destroy state.'

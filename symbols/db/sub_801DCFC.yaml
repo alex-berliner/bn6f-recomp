@@ -2,27 +2,35 @@ name: sub_801DCFC
 address: '0x0801DCFC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_storeTwoBytesInMatchingSlot_801DCFC. Scans four active entries for one whose key
-  matches a register value, stores two byte arguments in it, and flags it, returning 0 on success or 1 if none matched.'
+summary: 'Proposed name: battle_setSlotBytesByOwner_801DCFC. Searches four 0x14-byte entries at byte_203EB50
+  for the first with bit 0 of byte 0 set and word +0xC equal to r5. It stores the low bytes of r0 and
+  r1 at +4 and +5, sets bit 2 of byte 0 and returns 0, or returns 1 if no entry matches.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loops over four 0x14-byte records starting at byte_203EB50, skips records whose low flag
-    bit is clear, compares the word at offset 0xc with r5, and on a match writes the two stack arguments to offsets
-    4 and 5 and sets bit 2 of the flag byte.
+  detail: The function loops over four 0x14-byte records starting at byte_203EB50, skips records whose
+    low flag bit is clear, compares the word at offset 0xc with r5, and on a match writes the two stack
+    arguments to offsets 4 and 5 and sets bit 2 of the flag byte.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It returns 0 when a record is stored and 1 when the loop finishes without a match, which suggests a slot-claim
-    or parameter-store operation.
+  detail: It returns 0 when a record is stored and 1 when the loop finishes without a match, which suggests
+    a slot-claim or parameter-store operation.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_801DCFC and its callers and callees in bn6f.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DCFC|battle_storeTwoBytesInMatchingSlot_801DCFC'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r3 starts at 4 and r2 advances by 0x14. Each entry is tested with tst against 1, then [r2,#0xc]
+    is compared with r5. On a match: strb to [r2,#4] and [r2,#5], orr byte 0 with 4, r0 = 0. When the
+    loop ends without a match, r0 = 1.'
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- No callers are listed, so the meaning of the key in r5 and of the two stored bytes is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- No callers were found and the C marks it unreachable. The meaning of the two bytes and of flag bit 2
+  is not shown, nor is it shown that r5 is an owner object or that the table belongs to battle.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +38,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Scans four active entries for one whose
+  key matches a register value, stores two byte arguments in it, and flags it, returning 0 on success
+  or 1 if none matched.'

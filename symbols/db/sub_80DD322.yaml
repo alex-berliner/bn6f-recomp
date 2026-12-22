@@ -1,27 +1,47 @@
 name: sub_80DD322
 address: '0x080DD322'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_checkPanelMoveAllowed_80DD322. Checks whether a moving battle object is still
-  on a panel where its slide or vertical move may continue, returning 1 if it is and 0 if not.'
+status: probable
+summary: 'Proposed name: battle_isObjectOnBorderPanel_80DD322. Returns 1 if the object''s PanelX equals
+  7 times its Alliance (column 0 or 7), or its PanelY is 0 or 4, else 0. It also leaves PanelX in r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It compares PanelX with 7 times the object's Alliance value, which is the object's home column. It also
-    checks whether PanelY is 0 or 4, and returns 1 if either matches, otherwise 0.
+  detail: It compares PanelX with 7 times the object's Alliance value, which is the object's home column.
+    It also checks whether PanelY is 0 or 4, and returns 1 if either matches, otherwise 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both callers, battle_updateSlideMovement and battle_objectMoveYStep, are per-frame movement steps that
-    end a move when a condition clears, which fits a boolean range check.
+  detail: Both callers, battle_updateSlideMovement and battle_objectMoveYStep, are per-frame movement
+    steps that end a move when a condition clears, which fits a boolean range check.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD322|battleObject_checkPanelMoveAllowed_80DD322'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callee loc_80DD33E is the shared return-1 path, so the function is a pure predicate with no side effects.
+  detail: The callee loc_80DD33E is the shared return-1 path, so the function is a pure predicate with
+    no side effects.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #7; mul r0, Alliance; cmp with PanelX; beq to mov r0, #1. PanelY is compared with 0
+    and 4; either match returns 1, otherwise r0 = 0. r1 still holds PanelX at return, and the C adapter
+    returns it as a second result.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly compares 7 * Alliance with PanelX, then tests PanelY against 0 and 4. It returns
+    1 on any match and 0 otherwise, and r1 still holds PanelX on every path.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD322' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both callers are movement step routines, which fits a check for reaching a border panel.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of rows 0 and 4 as edge or valid rows is not stated in the context, so the exact game rule is inferred.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the two movement callers do with the result.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Checks whether a moving battle object is
+  still on a panel where its slide or vertical move may continue, returning 1 if it is and 0 if not.'

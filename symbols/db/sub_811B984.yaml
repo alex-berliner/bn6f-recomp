@@ -1,26 +1,46 @@
 name: sub_811B984
 address: '0x0811B984'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_locateSubRecordFromHighNibble_811B984. Returns the address of an object''s sub-record,
-  found by taking the high nibble of its byte at offset 2 and adding it to the object base.'
+status: probable
+summary: 'Proposed name: object_getSubRecordFromByte2_811B984. Returns in r0 the address r5 + (byte at
+  r5+2 & 0xF0), which is the object base plus the high nibble of that byte counted in 16-byte steps.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine reads byte [r5+2], keeps only its high nibble, shifts it back to a multiple of 16, and adds
-    r5. The result is a 16-byte-aligned record pointer inside the object, returned in r0.
+  detail: The routine reads byte [r5+2], keeps only its high nibble, shifts it back to a multiple of 16,
+    and adds r5. The result is a 16-byte-aligned record pointer inside the object, returned in r0.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_811B5C0 uses the sub-state handler and then copies a stored halfword offset into the sprite record,
-    which fits a lookup of a sub-record. sprite_applyStateSpriteTransform applies a state-byte-driven transform
-    to the sprite, so it likely needs the same record.
+  detail: sub_811B5C0 uses the sub-state handler and then copies a stored halfword offset into the sprite
+    record, which fits a lookup of a sub-record. sprite_applyStateSpriteTransform applies a state-byte-driven
+    transform to the sprite, so it likely needs the same record.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B984|sprite_locateSubRecordFromHighNibble_811B984'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0,[r5,#2]; lsr #4; lsl #4; add r0,r0,r5; then returns with mov pc, lr. The readable C
+    calls byte +2 the sprite offset byte, and the caller sub_811B5C0 is described as writing into a sprite
+    record.'
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'ldrb [r5,#2], lsr #4, lsl #4, then add r5. This is exactly the masked byte plus the object
+    base.'
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B984' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The readable C calls this byte the sprite offset and the result a sub-record. sub_811B5C0 calls
+    it just before storing a halfword.
+  refs:
+  - cport/src/game/asm32_8119438.c
 open_questions:
-- The exact meaning of the sub-record and of the nibble index is not visible in the context. The name is based only
-  on the call pattern.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code itself does not show what is stored at the returned address. Reading it as the object's sprite
+  record rests on the field name and the caller descriptions.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +48,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Returns the address of an object''s sub-record,
+  found by taking the high nibble of its byte at offset 2 and adding it to the object base.'

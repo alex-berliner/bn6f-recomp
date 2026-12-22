@@ -1,27 +1,42 @@
 name: rfu_getRFUStatus
 address: '0x08149590'
 kind: function
-status: hypothesis
-summary: Reports the wireless adapter status byte to the caller through a pointer, or returns 0x10 when the adapter
-  is not in the expected state.
+status: probable
+summary: Returns 0x10 if the first byte of the buffer pointed to at +0xDC of *dword_2010CC8 is not 0x93.
+  Otherwise it waits for the STWI command to end, writes buffer byte +7 (or 0xFF if the STWI status is
+  nonzero) through r0, and returns 0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the RFU work pointer at dword_2010CC8, follows the pointer at offset 0xdc, and checks
-    the byte there against 0x93. If the byte does not match, it returns 0x10 and writes nothing.
+  detail: The function loads the RFU work pointer at dword_2010CC8, follows the pointer at offset 0xdc,
+    and checks the byte there against 0x93. If the byte does not match, it returns 0x10 and writes nothing.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the byte matches, it calls STWI_poll_CommandEnd. If that returns zero, it reads byte 7 of the same
-    sub-structure and stores it through the output pointer in r0. If the poll fails, it stores 0xff instead.
+  detail: When the byte matches, it calls STWI_poll_CommandEnd. If that returns zero, it reads byte 7
+    of the same sub-structure and stores it through the output pointer in r0. If the poll fails, it stores
+    0xff instead.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_handleConnectionEvent is the only listed caller. It runs the wireless connection state machine, which
-    fits a function that reads the link status for that machine.
+  detail: rfu_handleConnectionEvent is the only listed caller. It runs the wireless connection state machine,
+    which fits a function that reads the link status for that machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_getRFUStatus' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb from the pointer at +0xDC; cmp r0,#0x93. On mismatch it returns 0x10 without writing through
+    r4. bl STWI_poll_CommandEnd; a nonzero halfword result gives 0xFF, else ldrb [r0,#7]. Then strb r0,[r4]
+    and return 0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A first byte other than 0x93 gives an early return of 0x10 and writes nothing through the pointer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_getRFUStatus' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After STWI_poll_CommandEnd, a zero status stores buffer byte +7 through r4 and a nonzero status
+    stores 0xFF. Both paths return 0.
 open_questions:
-- The meaning of the 0x93 state value, the field at offset 0xdc, and the status byte at offset 7 are not known from
-  this context.
+- The context does not show what fills the buffer or what the 0x93 marker and byte +7 mean.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +44,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Reports the wireless adapter status byte
+  to the caller through a pointer, or returns 0x10 when the adapter is not in the expected state.'

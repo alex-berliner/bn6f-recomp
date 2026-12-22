@@ -1,9 +1,10 @@
 name: sub_80D7A0E
 address: '0x080D7A0E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_releaseFuturePanelAndDestroy_80D7A0E. Releases the future panel reserved by
-  a battle object, clears its reserved flag bit, sets its state to destroy, and frees its status list slot.'
+status: probable
+summary: 'Proposed name: battle_releaseFuturePanelHideAndSetDestroy_80D7A0E. Releases the panel reservation
+  at the object''s FuturePanelX/Y, clears bit 0x02 (visible) of its Flags, sets its state word to CUR_STATE_DESTROY,
+  then releases its status-list slot.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -13,11 +14,31 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the future panel X and Y, calls object_removePanelReserve, clears bit 2 of the object flags,
-    writes the CUR_STATE_DESTROY state, and calls battle_statusListReleaseSlot_801DD34.
+  detail: It reads the future panel X and Y, calls object_removePanelReserve, clears bit 2 of the object
+    flags, writes the CUR_STATE_DESTROY state, and calls battle_statusListReleaseSlot_801DD34.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb FuturePanelX and FuturePanelY into r0 and r1, then bl object_removePanelReserve. bic r0,
+    #2 on oObjectHeader_Flags. The readable C names this bit OBJECT_VISIBLE_BIT. str CUR_STATE_DESTROY
+    to oBattleObject_CurStateActionPhaseAndPhaseInitialized, then bl battle_statusListReleaseSlot_801DD34.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads FuturePanelX and FuturePanelY into r0 and r1 and calls object_removePanelReserve.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7A0E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It clears bit 0x02 of Flags, which the C names the visible bit. It stores CUR_STATE_DESTROY
+    over the state, action and phase word, then calls battle_statusListReleaseSlot_801DD34.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- Whether this step is only used on destruction or also on other cancel paths is not shown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which object type uses this or what leads to the call. object_runPhaseHandler
+  is listed as referring to it.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +46,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Releases the future panel reserved by a
+  battle object, clears its reserved flag bit, sets its state to destroy, and frees its status list slot.'

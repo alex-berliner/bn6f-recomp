@@ -1,25 +1,46 @@
 name: sub_80F0FD4
 address: '0x080F0FD4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_hitElementAnimStep_80F0FD4. On its first tick, sets the attack element, starts
-  a hit animation (0x13) and arms a short timer. When the timer runs out it sets the hit element, which moves the
-  attack on to its hit handling.'
+status: probable
+summary: 'Proposed name: aiAttack_anim13ThenNextStep_80F0FD4. AI attack step: on the first call it sets
+  the AttackElement byte (used as a started flag) to 4, sets animation 0x13 and a 20-tick timer. Later
+  calls count the timer down, and when it runs out it stores 4 in the HitElement halfword (step index).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchHitElement calls this function as one of three handlers selected by the current AI attack's
-    hit element, so it is a hit-element step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0FD4|aiAttack_hitElementAnimStep_80F0FD4' bn6f
-    | grep -v '// symdb:'
+  detail: battle_dispatchHitElement calls this function as one of three handlers selected by the current
+    AI attack's hit element, so it is a hit-element step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0FD4|aiAttack_hitElementAnimStep_80F0FD4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It has the same structure as sub_80F0CD4 but does not change damage. It sets the animation to 0x13, sets
-    StepTimer to 0x14, then writes HitElement to 4 when the timer expires.
+  detail: It has the same structure as sub_80F0CD4 but does not change damage. It sets the animation to
+    0x13, sets StepTimer to 0x14, then writes HitElement to 4 when the timer expires.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb AttackElement; tst; bne. The zero path stores 4 to AttackElement, 0x13 to CurAnim and
+    0x14 to StepTimer. The other path does sub #1 on StepTimer and, once it is not greater than 0, strh
+    4 to HitElement. sub_80F1056 uses that byte as a jump table offset.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero AttackElement leads to writing 4 to it, 0x13 to CurAnim and 0x14 to StepTimer. Otherwise
+    StepTimer is decremented, and once it is no longer above zero the halfword 4 is stored at HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0FD4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_dispatchHitElement refers to this function and picks handlers by HitElement, which supports
+    reading that field as a step index. Its table is not shown, so which handler step 4 runs is not confirmed.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- Which attack uses animation 0x13 and which of the three hit element handlers this is are not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Which table reaches this function is not shown. What animation 0x13 depicts is not shown. The coverage
+  list marks it as Gregar code that Falzar does not run.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +48,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: On its first tick, sets the attack element,
+  starts a hit animation (0x13) and arms a short timer. When the timer runs out it sets the hit element,
+  which moves the attack on to its hit handling.'

@@ -1,26 +1,53 @@
 name: sub_8118E24
 address: '0x08118E24'
 kind: function
-status: hypothesis
-summary: 'Proposed name: npc_updateGridScreenPosition_8118E24. Writes an object''s on-screen x and y position from
-  a small lookup table and its grid cell indices, with a vertical offset applied when the second index is 5 or more.'
+status: probable
+summary: 'Proposed name: submenu_setAttachedRecordPosFromGridCell_8118E24. Sets the x and y halfwords
+  (+0xC, +0xE) of the r5 object''s attached sub-record from a grid cell in the r6 struct: x = column (+0x28,
+  clamped to 1..5) * 20 + table x offset; y = row (+0x2C) * 20 + table y offset + 20, or - 30 when row
+  is 5 or more. The byte at r6+0xF picks the offset pair.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads two grid-cell values from the object at r6 (halfwords at +0x28 and +0x2c), multiplies each by
-    0x14 (20), adds a base offset from byte_8118E70, and stores the results at +0xc and +0xe of the output block
-    in r7. A -0x1e adjustment applies when the second cell value is 5 or more.
+  detail: It reads two grid-cell values from the object at r6 (halfwords at +0x28 and +0x2c), multiplies
+    each by 0x14 (20), adds a base offset from byte_8118E70, and stores the results at +0xc and +0xe of
+    the output block in r7. A -0x1e adjustment applies when the second cell value is 5 or more.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8118DFC calls it. sub_8118E78 supplies the output block pointer in r7, which is the position record
-    being written.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118E24|npc_updateGridScreenPosition_8118E24' bn6f
-    | grep -v '// symdb:'
+  detail: sub_8118DFC calls it. sub_8118E78 supplies the output block pointer in r7, which is the position
+    record being written.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118E24|npc_updateGridScreenPosition_8118E24'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl npc_getAttachedSubRecordPtr_8118E78 then mov r7, r0. The results are stored with strh to
+    [r7,#0xc] and [r7,#0xe]. ldrh [r6,#0x28] gives 1 if it is 0 and 5 if it is 6 or more, then mul by
+    0x14 and add byte [r4]. r4 is byte_8118E70 + 2 * byte [r6,#0xf]. ldrh [r6,#0x2c]: r2 is 0x14 if the
+    value is below 5, else -0x1e. It is added to value * 0x14 + byte [r4,#1].'
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The pointer from npc_getAttachedSubRecordPtr_8118E78 is kept in r7. The results are stored with
+    strh at r7+0xC and r7+0xE.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118E24' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The halfword at r6+0x28 becomes 1 if zero and 5 if 6 or more, then is multiplied by 20. The
+    table byte_8118E70 is indexed by r6[0xF]*2.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The row at r6+0x2C is multiplied by 20. The extra term is 20 below 5 and -30 otherwise.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- The meaning of the grid cells and the object type at r6 are not visible in the context. The sub_8118DFC caller's
-  purpose is also unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Which menu and grid the r6 struct describes, and what the attached sub-record draws, are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +55,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Writes an object''s on-screen x and y position
+  from a small lookup table and its grid cell indices, with a vertical offset applied when the second
+  index is 5 or more.'

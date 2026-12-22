@@ -1,31 +1,58 @@
 name: sub_80F55D4
 address: '0x080F55D4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnChildAtMatchingPanels_80F55D4. Walks a fixed table of panel offsets for
-  the given index, mirrors them for the object''s alliance, and spawns a child object on each panel that passes
-  the panel flag check.'
+status: probable
+summary: 'Proposed name: battle_spawnType43OnPanelPattern_80F55D4. For an index from 0 to 7, reads three
+  (column, row) pairs from byte_80F562C, mirroring the column to 7 minus x when the byte at r5+0x16 is
+  nonzero. On each panel that passes object_checkPanelParameters with masks 0x10000 and 0x0F800000, it
+  spawns child object 0x43 with parameters from r7. It is marked as unused code.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The index in r0 is bounded to 0 to 7 and selects a 6-byte row from byte_80F562C. The loop reads three
-    (x, y) pairs from that row and mirrors x as 7 - x when the byte at offset 0x16 of the object is set, which matches
-    an alliance flip.
+  detail: The index in r0 is bounded to 0 to 7 and selects a 6-byte row from byte_80F562C. The loop reads
+    three (x, y) pairs from that row and mirrors x as 7 - x when the byte at offset 0x16 of the object
+    is set, which matches an alliance flip.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Each pair is tested with object_checkPanelParameters using the mask pair in dword_80F5660. When the test
-    succeeds, the function calls battleObject_spawnChildType43_80CC918 with the object's fields in r7 as arguments,
-    so it spawns a child on that panel.
+  detail: Each pair is tested with object_checkPanelParameters using the mask pair in dword_80F5660. When
+    the test succeeds, the function calls battleObject_spawnChildType43_80CC918 with the object's fields
+    in r7 as arguments, so it spawns a child on that panel.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80F55D4 and its callers and callees in bn6f.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F55D4|battleObject_spawnChildAtMatchingPanels_80F55D4'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`cmp r0,#7; bgt` and `cmp r0,#0; blt` bound the index. The entry is at 6*r0 and r4 steps by
+    2 while below 6. `ldrb r3,[r5,#0x16]; tst; beq` skips `sub r0, r3, r0` with r3 = 7 when the byte is
+    zero. Before the spawn call, r2 is the byte at r7+2, r4 is the byte at r7+3 ORed with the word at
+    r7+0x30 shifted left 8, and r6 is the word at r7+8.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The index is range checked, multiplied by 6 to find the table row, and the loop steps r4 by
+    2 while it is below 6.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F55D4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A passing check leads to battleObject_spawnChildType43_80CC918 with r2 from r7+2, r4 built from
+    r7+3 and r7+0x30, and r6 from r7+8.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers or referrers were found, and the readable C header says coverage-exclude.tsv marks
+    it unused. Several table rows end in a (0,0) pair, which still goes through the panel check.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the table rows and the mask pair is unknown, and the callers are not found, so the attack or effect
-  that uses this function is not identified.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- No caller was found, so what the index and the r7 fields stand for is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +60,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Walks a fixed table of panel offsets for
+  the given index, mirrors them for the object''s alliance, and spawns a child object on each panel that
+  passes the panel flag check.'

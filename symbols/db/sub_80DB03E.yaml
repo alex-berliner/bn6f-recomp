@@ -1,24 +1,43 @@
 name: sub_80DB03E
 address: '0x080DB03E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_playRemovalEffectSetState8_80DB03E. Plays the self effect at the object''s
-  position and sets its state byte to 8, which looks like a removal or exit step.'
+status: probable
+summary: 'Proposed name: battle_spawnEffect0AndSetObjectState8_80DB03E. For the battle object passed in
+  r0, spawns battle effect 0 at its position and then writes 8 to its byte at +8 (CurState).'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sub_80F1500 is proposed as aiAttack_releaseTrackedChildObjects, which walks tracked child slots
-    to release or clean them up, so this routine likely runs on the way out.
+  detail: The caller sub_80F1500 is proposed as aiAttack_releaseTrackedChildObjects, which walks tracked
+    child slots to release or clean them up, so this routine likely runs on the way out.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB03E|battleObject_playRemovalEffectSetState8_80DB03E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls battle_spawnEffect0AtSelf and then writes 8 to the object's byte at offset 8, a state change
-    that follows the effect.
+  detail: It calls battle_spawnEffect0AtSelf and then writes 8 to the object's byte at offset 8, a state
+    change that follows the effect.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r5, r0` then `bl battle_spawnEffect0AtSelf`, so r0 is the object the effect is placed
+    on. `mov r0, #8` and `strb r0, [r5,#8]` set the state byte to 8.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The object in r0 is moved to r5, battle_spawnEffect0AtSelf is called, and then 8 is stored as
+    a byte at r5 + 8.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB03E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller sub_80F1500 is only a hypothesis. It walks tracked child object slots, which fits
+    a per-object step but does not prove what state 8 means.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of state value 8 is not known from the context, so the removal reading is a guess.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What state 8 does for this object is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +45,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Plays the self effect at the object''s position
+  and sets its state byte to 8, which looks like a removal or exit step.'

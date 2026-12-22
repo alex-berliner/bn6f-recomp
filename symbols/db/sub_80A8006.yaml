@@ -2,28 +2,40 @@ name: sub_80A8006
 address: '0x080A8006'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: battleObject_noop_80A8006. Does nothing: pushes r4-r7 and lr, then pops them
+  straight back and returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80A8006 sits at 0x080A8006 in bn6f/asm/asm29.s, at the start of a routine. It is a routine entry.
+  detail: sub_80A8006 sits at 0x080A8006 in bn6f/asm/asm29.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm29.s
   reproduce: grep -n -B3 -A6 -E '^sub_80A8006::?' bn6f/asm/asm29.s
-  result: 'definition and lines around it: thumb_func_end sub_80A7FD4 /  / thumb_local_start / sub_80A8006: / push
-    {r4-r7,lr} / pop {r4-r7,pc}'
+  result: 'definition and lines around it: thumb_func_end sub_80A7FD4 /  / thumb_local_start / sub_80A8006:
+    / push {r4-r7,lr} / pop {r4-r7,pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from battleObject_beastSP_battlerUpdate_80A7E14.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8006' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. battleObject_beastSP_battlerUpdate_80A7E14
+    refers to it, and that function is a state dispatcher using an inline table.
 open_questions:
-- What sub_80A8006 does; its entry would settle this label.
+- The context does not show which table slot or state points to it.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

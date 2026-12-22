@@ -1,27 +1,51 @@
 name: sub_80DA3EC
 address: '0x080DA3EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_bombObjectTickTimer_80DA3EC. Counts down a bomb object''s fuse timer and reports
-  when it reaches zero'
+status: probable
+summary: 'Proposed name: battle_objectBlinkTimer_80DA3EC. Starts a 20 frame timer on the first call, blinks
+  the object in r5 by timer bit 1 through header flag 0x02, counts down, and returns 1 once the timer
+  reaches zero or less, else 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is battle_bombObjectUpdate, described as waiting on a timer before playing the bomb hit
-    sound and spawning an explosion. This function initialises a timer to 0x14 on first call, decrements it each
-    call, and returns 1 when it runs out.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA3EC|battle_bombObjectTickTimer_80DA3EC' bn6f
-    | grep -v '// symdb:'
+  detail: The only caller is battle_bombObjectUpdate, described as waiting on a timer before playing the
+    bomb hit sound and spawning an explosion. This function initialises a timer to 0x14 on first call,
+    decrements it each call, and returns 1 when it runs out.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA3EC|battle_bombObjectTickTimer_80DA3EC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the PhaseInitialized flag and loads Timer with 0x14. Each call it sets a flag bit
-    on the object header, clears that bit again when the timer's bit 1 is clear, decrements Timer, and returns 1
-    once the timer is no longer positive, otherwise 0.
-open_questions:
-- The bit 1 toggling on the header flags is not clearly explained by the context; it may be a blink or visibility
-  effect.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+  detail: On first entry it sets the PhaseInitialized flag and loads Timer with 0x14. Each call it sets
+    a flag bit on the object header, clears that bit again when the timer's bit 1 is clear, decrements
+    Timer, and returns 1 once the timer is no longer positive, otherwise 0.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When PhaseInitialized is 0, it stores 1 there and 0x14 in Timer. orr Flags with 2, then bic
+    it again when Timer AND 2 is zero. The readable C names this bit the visible flag. sub r0,#1, strh
+    Timer, bgt skips mov r4,#1. r4 is returned in r0. The only listed caller is battle_bombObjectUpdate.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When PhaseInitialized is zero it is set to 1 and Timer is set to 0x14.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA3EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each call sets header flag 0x02 and clears it again when Timer bit 0x02 is clear. It then decrements
+    Timer and returns 1 if the bgt branch is not taken.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller battle_bombObjectUpdate is described as waiting on a timer before it explodes and
+    cleans up the object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +53,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Counts down a bomb object''s fuse timer
+  and reports when it reaches zero'

@@ -1,18 +1,19 @@
 name: sub_8097654
 address: '0x08097654'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_resetGameStateStep_8097654. Code label at the start of a routine; no meaning recorded
-  yet.'
+status: probable
+summary: 'Proposed name: cutscene_resetGameStateReturnZero_8097654. Calls init_resetGameState and returns
+  0, with the Z flag set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8097654 sits at 0x08097654 in bn6f/data/dat27.s, at the start of a routine. It is a routine entry.
+  detail: sub_8097654 sits at 0x08097654 in bn6f/data/dat27.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -B3 -A6 -E '^sub_8097654::?' bn6f/data/dat27.s
-  result: 'definition and lines around it: cs_end_for_map_reload_maybe_8037c64 /  / thumb_local_start / sub_8097654:
-    / push {lr} / bl init_resetGameState'
+  result: 'definition and lines around it: cs_end_for_map_reload_maybe_8037c64 /  / thumb_local_start
+    / sub_8097654: / push {lr} / bl init_resetGameState'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 5 reference lines name it, from cutscenescript_8097602, sub_8097580, reset_game_state_and_return_zero.
@@ -20,21 +21,40 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine calls init_resetGameState and then sets r0 to 0, so its only effect is the reset and a zero
-    result.
+  detail: The routine calls init_resetGameState and then sets r0 to 0, so its only effect is the reset
+    and a zero result.
   refs:
   - cport/src/game/dat27.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: cutscenescript_8097602 is a cutscene script that runs sound, fade, and movement commands, so this wrapper
-    is one of its steps and resets state as part of that sequence.
+  detail: cutscenescript_8097602 is a cutscene script that runs sound, fade, and movement commands, so
+    this wrapper is one of its steps and resets state as part of that sequence.
   refs:
   - cport/src/game/dat27.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8097654|cutscene_resetGameStateStep_8097654' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8097654|cutscene_resetGameStateStep_8097654'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is push {lr}, bl init_resetGameState, mov r0, #0, pop {pc}. cutscenescript_8097602
+    refers to this routine.'
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is only push lr, bl init_resetGameState, mov r0 #0 and pop pc. The readable C
+    does the same and sets the flags from the zero result.'
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8097654' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: cutscenescript_8097602 refers to this function, which supports the cutscene prefix in the name.
+  refs:
+  - cport/src/game/dat27.c
 open_questions:
-- What sub_8097654 does; its entry would settle this label.
+- The context does not show how the caller uses the returned 0.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -46,3 +66,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions

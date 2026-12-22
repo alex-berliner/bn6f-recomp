@@ -2,23 +2,37 @@ name: sub_812F920
 address: '0x0812F920'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: link_checkRecordsAndOpenFolderScreen_812F920. Handler 0: sets r5+0x10 to 0x13,
+  runs the link mode handler and checks two 0x10-byte link records; on marker 0xFEDB in both it may set
+  r5+2 to 0x18 and r5+0x28 to 0x3C, and on 0xFEDC in the selected one it may start a screen fade, set
+  r5+3 to 4 and load and draw the folder screen.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F920 sits at 0x0812F920 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812F920 sits at 0x0812F920 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F920::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F904 /  / thumb_local_start / sub_812F920:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812F904 /  / thumb_local_start / sub_812F920::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F918, dword_812FA08.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F920' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: A result of 4 from link_dispatchModeHandler_803EAE4 calls npc_startDialogScript and 1 returns.
+    Otherwise, with bit 0x10 clear, r5+0x26 and r5+0x2a are copied to +8 and +0xA of the camera_copyLinkStateToEnd
+    pointer, and bit 8 set returns. sub_81323B0 returns the record pointer, and -1 exits. Both records
+    must have word +4 equal to link state +0x1C and halfword +2 equal to link state +0xA. If both records
+    have 0xFEDB at +0xA, e_compareLinkStates must return 4 before r5+2=0x18, r5+0x14=0 and r5+0x28=0x3C.
+    Otherwise sub_803DD60 nonzero selects the second record. With 0xFEDC at +0xA and Z clear after IsScreenFadeActive,
+    it calls SetScreenFade(8,0x10), sets r5+3=4 and calls the loaders and battle_drawFolderScreen.
 open_questions:
-- What sub_812F920 does; its entry would settle this label.
+- The meaning of markers 0xFEDB and 0xFEDC, of the link handler's result bits, and of state value 0x18
+  is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

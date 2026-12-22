@@ -1,26 +1,47 @@
 name: sub_8130020
 address: '0x08130020'
 kind: function
-status: hypothesis
-summary: 'Proposed name: npc_resetCodePuzzleState_8130020. Resets the state of the two-part code-entry puzzle: clears
-  its counters, hides the chatbox, and sets the entry value and sprite attributes back to their starting values.'
+status: probable
+summary: 'Proposed name: menu_resetToState10_8130020. Writes 0xFEDB to +0xA and 0 to +8 of the record
+  from camera_copyLinkStateToEnd, clears r5+0x26, +0x15 and +3, sets state r5+2 to 0x10, hides the chatbox,
+  then calls e_setEntryValue0CWrap(halfword at r5+0x2C, 1), loc_81304AA and battle_applyObjOamAttrByIndex(0,
+  6).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: npc_verifyCodePuzzleEntry handles each pick in the code-entry puzzle, so a routine that clears puzzle
-    fields and hides the chatbox fits a reset or setup step for that puzzle.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130020|npc_resetCodePuzzleState_8130020' bn6f |
-    grep -v '// symdb:'
+  detail: npc_verifyCodePuzzleEntry handles each pick in the code-entry puzzle, so a routine that clears
+    puzzle fields and hides the chatbox fits a reset or setup step for that puzzle.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130020|npc_resetCodePuzzleState_8130020'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It zeroes several fields of the NPC object (offsets 0x26, 0x15, 0x03 and the 0x08 word), writes 0x10 to
-    offset 0x02, hides the chatbox, and reapplies OAM attributes, which reads as returning the object to an idle
-    start state.
+  detail: It zeroes several fields of the NPC object (offsets 0x26, 0x15, 0x03 and the 0x08 word), writes
+    0x10 to offset 0x02, hides the chatbox, and reapplies OAM attributes, which reads as returning the
+    object to an idle start state.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: strh of the word 0xFEDB to [r0,#0xa] and of 0 to [r0,#8] after bl camera_copyLinkStateToEnd.
+    strb 0x10 to [r5,#2], strb 0 to [r5,#0x15] and [r5,#3], strh 0 to [r5,#0x26]. bl chatbox_8040818,
+    then ldrh r0,[r5,#0x2c] with r1=1, loc_81304AA, and r0=0, r1=6 for the OAM attribute call. The only
+    caller is npc_verifyCodePuzzleEntry.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C and the assembly show the same stores, with state byte +2 set to 0x10, followed by the
+    four calls in this order.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130020' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The literal bytes DB FE 00 00 load as 0xFEDB, so the '=0xdb' comment in the assembly is incomplete.
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
-- The exact puzzle stage that calls this routine is not shown, so whether it runs at start, on failure, or on success
-  is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What loc_81304AA does, what state 0x10 means, and what 0xFEDB stands for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +49,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Resets the state of the two-part code-entry
+  puzzle: clears its counters, hides the chatbox, and sets the entry value and sprite attributes back
+  to their starting values.'

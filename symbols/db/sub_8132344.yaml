@@ -2,16 +2,21 @@ name: sub_8132344
 address: '0x08132344'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_copyTableHalfwordToField_8132344. Looks up an entry in a 4-element u16 table indexed
-  by r5+0x13 (a state/phase byte) and writes it as a u16 to r2+0xA.'
-interface: void sub_8132344(u16* dst /* r2 */, const struct* state_src /* r5 */); clobbers r0, r1; uses lr.
-details: 'Reads a byte field at offset 0x13 from a struct in r5, scales it by 2 to index into byte_8132354, and
-  stores the resulting u16 at offset 0xA of the struct pointed to by r2. The table holds the constant pairs "0x10,0x0"
-  and "0x11,0x0", interpreted as little-endian u16s (0x0010 and 0x0011). r5+0x13 likely holds a 2-bit field (only
-  indices 0 and 1 appear meaningful given the duplicate zero entries). Likely a state/phase copy helper used by
-  the battle or chip subsystem.
+summary: 'Proposed name: writeR2Halfword0aByR5Byte13Base10_8132344. Uses the byte at r5+0x13 to index
+  the halfword table {0x10, 0x11} and stores the selected halfword at r2+0xA.'
+interface: void sub_8132344(u16* dst /* r2 */, const struct* state_src /* r5 */); clobbers r0, r1; uses
+  lr.
+details: 'Reads a byte field at offset 0x13 from a struct in r5, scales it by 2 to index into byte_8132354,
+  and stores the resulting u16 at offset 0xA of the struct pointed to by r2. The table holds the constant
+  pairs "0x10,0x0" and "0x11,0x0", interpreted as little-endian u16s (0x0010 and 0x0011). r5+0x13 likely
+  holds a 2-bit field (only indices 0 and 1 appear meaningful given the duplicate zero entries). Likely
+  a state/phase copy helper used by the battle or chip subsystem.
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
+
+  Earlier reading by a model, judged not quite right: Looks up an entry in a 4-element u16 table indexed
+  by r5+0x13 (a state/phase byte) and writes it as a u16 to r2+0xA.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -27,8 +32,8 @@ evidence:
   reproduce: './wf capture --function sub_8132344
 
     ./wf verify --function sub_8132344 --snapshots build-snapshots'
-  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 257 out of
-    domain (verify run convert-20261011-205830-verify-2)'
+  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    257 out of domain (verify run convert-20261011-205830-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -49,29 +54,38 @@ evidence:
   reproduce: grep -l '^08132344 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the byte at r5+0x13, doubles it to index the halfword table at byte_8132354, and stores
-    the value at r2+0xA. The code is nearly identical to sub_8132330, differing only in the table.
+  detail: The routine reads the byte at r5+0x13, doubles it to index the halfword table at byte_8132354,
+    and stores the value at r2+0xA. The code is nearly identical to sub_8132330, differing only in the
+    table.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached through the same state dispatcher sub_8132310 as sub_8132330, so it is one of the state
-    handlers in this menu or object code.
+  detail: It is reached through the same state dispatcher sub_8132310 as sub_8132330, so it is one of
+    the state handlers in this menu or object code.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132344|menu_copyTableHalfwordToField_8132344' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132344|menu_copyTableHalfwordToField_8132344'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 9319; null deterministic): return:0: no difference;
-    return:1: no difference; skip: display_io@9320 x948, sound_io@9320 x158. Screenshots: no screenshots Verdict
-    hypothesis: return:0 and return:1 show no difference at all, and skip changes only display_io and sound_io registers,
-    so the screen is not affected and the packet says nothing about the proposed table copy.'
+  detail: 'interventions on menus3 (first executed at game frame 9319; null deterministic): return:0:
+    no difference; return:1: no difference; skip: display_io@9320 x948, sound_io@9320 x158. Screenshots:
+    no screenshots Verdict hypothesis: return:0 and return:1 show no difference at all, and skip changes
+    only display_io and sound_io registers, so the screen is not affected and the packet says nothing
+    about the proposed table copy.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8132344 --intervention skip --route menus3 --frames 120
   result: 'skip: display_io@9320 x948, sound_io@9320 x158'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r5,#0x13], lsl r0, r0, #1 and ldrh r0, [r1,r0] read a u16 from byte_8132354, whose
+    bytes are 0x10, 0x0, 0x11, 0x0. strh r0, [r2,#0xa] is the only store. There is no bounds check on
+    the index.'
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -85,17 +99,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3
 open_questions:
-- Where is the source struct (r5) layout defined (offset 0x13 field type/range)?
-- Where is the destination struct (r2) layout defined (offset 0xA field meaning)?
-- Why does the table have four entries with two duplicates of 0 and two values 0x10/0x11 — are the extra rows padding
-  or unused cases?
-- Is r2 actually a different struct from r5 (likely) or the same one?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
-  C (stages S3/S4)'
+- What r2 points to, what the byte at r5+0x13 means, and what the values 0x10 and 0x11 stand for. The
+  C types both pointers as BattleObject, but the assembly does not show that.
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a
@@ -119,8 +132,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r2 r5'
   - 'r2: captures: 3 calls, ram eLinkState'
   - 'r5: captures: 3 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:bbc164a33d366ee8

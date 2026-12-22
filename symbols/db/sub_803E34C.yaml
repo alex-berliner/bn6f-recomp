@@ -2,27 +2,38 @@ name: sub_803E34C
 address: '0x0803E34C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_parseStateRecordB_803E34C. Parses a second link state record format, copying two 32-bit
-  words into the state block and advancing the state byte by 4.'
+summary: 'Proposed name: link_checkRecordStage4_803E34C. Checks r7 columns of halfwords at r5 in rows
+  8 bytes apart: row 0 all 0x60, row 1 has a bit of 0x1010, rows 2 and 3 form words equal to [r6+0x1C]
+  or 0x4252424A. On success it copies column 1 of rows 4/5 to [r6+0x20] and of rows 6/7 to [r6+0x40],
+  adds 4 to [r6+1], copies that byte to [r6], sets [r6+0xE] to 2 and returns 0; a 0x62 in row 0 writes
+  8 to [r6], resets the link and returns 0; a mismatch returns 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from sub_803E268 alongside sub_803E288, so it is an alternative parser tried on the same link data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E34C|link_parseStateRecordB_803E34C' bn6f | grep
-    -v '// symdb:'
+  detail: Called from sub_803E268 alongside sub_803E288, so it is an alternative parser tried on the same
+    link data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E34C|link_parseStateRecordB_803E34C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Uses the same 0x62 and 0x60 marker scan and the same 0x4252424A pattern check as sub_803E288. On success
-    it stores two 32-bit values at offsets +0x20 and +0x40, adds 4 to the byte at +1 and the byte at +0, and sets
-    the halfword at +0xe to 2.
+  detail: Uses the same 0x62 and 0x60 marker scan and the same 0x4252424A pattern check as sub_803E288.
+    On success it stores two 32-bit values at offsets +0x20 and +0x40, adds 4 to the byte at +1 and the
+    byte at +0, and sets the halfword at +0xe to 2.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Tests the mask 0x1010 in a separate scan loop, which differs from the 0x2000 and 0x1000 tests in sub_803E288.
-    The 0x62 branch also calls sub_803E89C.
+  detail: Tests the mask 0x1010 in a separate scan loop, which differs from the 0x2000 and 0x1000 tests
+    in sub_803E288. The 0x62 branch also calls sub_803E89C.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'loc_803E366 tests for 0x62 and 0x60. loc_803E37E does and r0, 0x1010 and fails on zero. loc_803E396
+    compares the joined words with [r6,#0x1c] and 0x4252424A. After add r4, #2, the halfwords at row offsets
+    32 and 40 are joined into [r6,#0x20], and those at 48 and 56 into [r6,#0x40]. ldrb r0, [r6,#1]; add
+    r0, #4; strb to [r6,#1] and [r6]; strh 2 to [r6,#0xe]. loc_803E3F4 does strb 8 to [r6], calls link_resetStateAndInit_803E89C
+    and returns 0. loc_803E3FE returns 1.'
 open_questions:
-- The meaning of the two stored 32-bit values at +0x20 and +0x40 and of the 0x1010 mask is not clear from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meaning of the copied words and of the compared values is not shown. The code does not show whether
+  r6 points to the same struct as eStruct200F360.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +41,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Parses a second link state record format,
+  copying two 32-bit words into the state block and advancing the state byte by 4.'

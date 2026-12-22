@@ -1,30 +1,65 @@
 name: sub_80C5176
 address: '0x080C5176'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battle_spawnType3Object1_80C5176. Spawns type 3 object number 1 and, if the spawn
+  succeeds, runs BasicBattleObjectInitialize on it with the caller''s r0, r1, r2 as panel X, panel Y and
+  element, and the caller''s r5 as related object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80C5176 sits at 0x080C5176 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80C5176 sits at 0x080C5176 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80C5176::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end object_panelSlideStep /  / thumb_local_start / sub_80C5176:
-    / push {lr} / push {r0-r2,r5}'
+  result: 'definition and lines around it: thumb_func_end object_panelSlideStep /  / thumb_local_start
+    / sub_80C5176: / push {lr} / push {r0-r2,r5}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 7 reference lines name it, from ai_stepMultishotAttack, object_panelSlideStep, spawn_child_object_sub_80C5176,
     call_object_getFrontDirection_ai_stepMultishotAttack, call_sub_80C5176.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5176' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: push {r0-r2,r5}; mov r0,#1; bl object_spawnType3; mov r0,r5; pop {r1-r3,r5}; beq skips BasicBattleObjectInitialize
+    when the new object pointer is 0. The pop moves the saved r0, r1, r2 into r1, r2, r3, which the typed
+    basic_battle_object_initialize takes as panelX, panelY and element. r5 is restored as relatedObject.
+    The listed caller is ai_stepMultishotAttack.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It saves r0 to r2 and r5, calls object_spawnType3 with r0 = 1, moves the new object from r5
+    to r0, and restores the saved values into r1, r2, r3 and r5.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5176' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It skips BasicBattleObjectInitialize when the zero flag shows that no object was spawned. ai_stepMultishotAttack
+    calls this routine.
+  refs:
+  - cport/src/game/asm31.c
 open_questions:
-- What sub_80C5176 does; its entry would settle this label.
+- The context does not show what type 3 object number 1 is.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

@@ -37,3 +37,13 @@ def test_a_pointer_no_walk_follows_blocks_the_label() -> None:
 
 def test_unreached_label() -> None:
     assert d.verdict(d.elf()["SpritePointersList"]) == "no walk reaches it"
+
+
+def test_nothing_outside_points_into_the_unused_songs() -> None:
+    import numpy as np
+    w, s = d.walk(), d.elf()
+    lo, hi = s["LibInfoText_aSramV113_0"], d.next_symbol(s["off_81CA450"])
+    v = np.frombuffer(w.rom, dtype="<u4")
+    tracks = {a for a, us in w.uses.items() if "unused song" in us[0].text}
+    at = [d.BASE + 4 * int(i) for i in np.nonzero(np.isin(v, np.array(sorted(tracks), dtype=np.uint32)))[0]]
+    assert len(tracks) > 100 and all(lo <= p < hi for p in at)

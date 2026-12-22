@@ -1,24 +1,44 @@
 name: sub_811EF8C
 address: '0x0811EF8C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_loadTileSetsToVram_811EF8C. Loads two sprite tile sets from ROM into VRAM at fixed
-  tile addresses using a table-driven decompression copy.'
+status: probable
+summary: 'Proposed name: sprite_loadTwoBlocksToObjVram_811EF8C. Passes a fixed list to decompAndCopyData
+  that loads sprite_86CBB7C to VRAM 0x6015000 and sprite_86CC13C to VRAM 0x60155C0. No caller is found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function passes a small reference table to decompAndCopyData. The table holds two source data pointers
-    and two VRAM destinations (0x6015000 and 0x60155C0) with sizes 0x5C0 and 0x12D4, terminated by NULL.
+  detail: The function passes a small reference table to decompAndCopyData. The table holds two source
+    data pointers and two VRAM destinations (0x6015000 and 0x60155C0) with sizes 0x5C0 and 0x12D4, terminated
+    by NULL.
 - method: caller-analysis
   date: '2026-12-11'
   detail: No callers are listed, so the purpose is inferred only from the data loaded and the VRAM targets.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811EF8C|sprite_loadTileSetsToVram_811EF8C' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811EF8C|sprite_loadTileSetsToVram_811EF8C'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 is loaded with off_811EF9C, then bl decompAndCopyData. The list holds (sprite_86CBB7C, 0x6015000,
+    0x5C0), (sprite_86CC13C, 0x60155C0, 0x12D4) and then NULL. No callers or referrers are listed, and
+    the C comment says symbols/coverage-exclude.tsv marks it unused.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is loaded with off_811EF9C and passed to decompAndCopyData. The list holds two source, destination
+    and size entries, then NULL.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811EF8C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both destinations are in object VRAM. No caller or referrer is found, and the C comment says
+    it is marked unused.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 open_questions:
-- Which sprite or battle screen these tile sets belong to, and when this loader runs, is unknown because there are
-  no callers.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the two sprite blocks depict.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +46,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Loads two sprite tile sets from ROM into
+  VRAM at fixed tile addresses using a table-driven decompression copy.'

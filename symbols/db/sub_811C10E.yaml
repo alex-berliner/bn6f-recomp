@@ -1,24 +1,45 @@
 name: sub_811C10E
 address: '0x0811C10E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_resetSpriteScaleOnState_811C10E. Runs a state-related call and then clears the sprite
-  scale counter for an object.'
+status: probable
+summary: 'Proposed name: sprite_call8002676ThenMakeUnscalable_811C10E. Calls call_8002676 (its effect
+  is not shown here), then sprite_clearScaleCounterAndMakeUnscalable_804668A, without changing r5 itself.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls call_8002676 first, then sprite_clearScaleCounterAndMakeUnscalable_804668A, and returns.
-    The first call's purpose is not in the context.
+  detail: The function calls call_8002676 first, then sprite_clearScaleCounterAndMakeUnscalable_804668A,
+    and returns. The first call's purpose is not in the context.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached through object_dispatchStateHandler, which jumps to per-state handlers chosen by the object
-    state byte. So this is one state handler that resets sprite scale.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C10E|object_resetSpriteScaleOnState_811C10E' bn6f
-    | grep -v '// symdb:'
+  detail: It is reached through object_dispatchStateHandler, which jumps to per-state handlers chosen
+    by the object state byte. So this is one state handler that resets sprite scale.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C10E|object_resetSpriteScaleOnState_811C10E'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is bl call_8002676, then bl sprite_clearScaleCounterAndMakeUnscalable_804668A, with
+    no other instructions between push {lr} and pop {pc}. The callee's known meaning says it zeros a sprite's
+    scale/cycle counter byte and rebuilds the sprite as unscalable.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only push, bl call_8002676, bl sprite_clearScaleCounterAndMakeUnscalable_804668A,
+    pop. It sets no registers between the calls.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C10E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The second callee is confirmed to zero the scale counter and rebuild the sprite as unscalable.
+    object_dispatchStateHandler refers to this function, which suggests it is a state handler. The C comment
+    that call_8002676 works on the sprite is not shown by this context.
+  refs:
+  - cport/src/game/asm32_8119438.c
 open_questions:
-- What call_8002676 does and which object states use this handler.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what call_8002676 does.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +47,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs a state-related call and then clears
+  the sprite scale counter for an object.'

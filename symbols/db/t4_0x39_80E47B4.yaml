@@ -1,22 +1,51 @@
 name: t4_0x39_80E47B4
 address: '0x080E47B4'
 kind: function
-status: hypothesis
-summary: Per-state dispatcher for a battle object. It runs the time-freeze start handler, the custom screen action,
-  or the time-freeze end handler, based on the object's current state.
+status: probable
+summary: 'Handler for battle object t4 0x39: uses the CurState byte as a byte offset into a table and
+  calls object_timefreezeBegin (0), object_customScreenRunAction (4) or object_timefreezeEnd (8). The
+  readable C marks it as unreachable dead code.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from the object in r5, indexes a three-entry pointer table, and
-    calls the selected handler. The handlers are object_timefreezeBegin (state 0), object_customScreenRunAction
+  detail: The routine loads oBattleObject_CurState from the object in r5, indexes a three-entry pointer
+    table, and calls the selected handler. The handlers are object_timefreezeBegin (state 0), object_customScreenRunAction
     (state 1), and object_timefreezeEnd (state 2).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_80042A6, which has no description, so the calling context is not confirmed.
+  detail: The only listed caller is sub_80042A6, which has no description, so the calling context is not
+    confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x39_80E47B4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with r1 = off_80E47C8. off_80E47C8
+    holds object_timefreezeBegin, object_customScreenRunAction and object_timefreezeEnd, in that order.
+    The C header says symbols/coverage-exclude.tsv marks the function unreachable.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads CurState with ldrb, uses it unscaled in ldr r1, [r1,r0] on off_80E47C8, and
+    branches to the result.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x39_80E47B4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds exactly object_timefreezeBegin, object_customScreenRunAction and object_timefreezeEnd,
+    in that order.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The readable C header says symbols/coverage-exclude.tsv marks it unreachable, so only its interface
+    is typed.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- What sets the object's state to 1 for the custom screen step, and what the caller sub_80042A6 does with this object.
+- The function is marked as dead code. The context does not show what object t4 0x39 was meant to be.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -24,3 +53,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-state dispatcher for a battle object.
+  It runs the time-freeze start handler, the custom screen action, or the time-freeze end handler, based
+  on the object''s current state.'

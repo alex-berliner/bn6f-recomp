@@ -1,26 +1,43 @@
 name: MapScriptCmd_jump_if_game_state_44_not_equal
 address: '0x08035C4A'
 kind: function
-status: hypothesis
-summary: 'Map script command: jumps to a given script when the saved real world map id does not equal a value read
-  from the script.'
+status: probable
+summary: 'Map script command: if the word at GameState +0x44 (SavedRealWorldMapId) differs from the halfword
+  at script offset 1, sets r7 to the word at offset 3, otherwise adds 7 to r7; returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: This is the mirror of the equals command. It reads the same halfword operand and compares it with oGameState_SavedRealWorldMapId.
-    When the values differ, it reads a word destination and jumps to it. When they match, it skips past the operand.
+  detail: This is the mirror of the equals command. It reads the same halfword operand and compares it
+    with oGameState_SavedRealWorldMapId. When the values differ, it reads a word destination and jumps
+    to it. When they match, it skips past the operand.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The shared structure with the equals command, and the same callees, suggest the two are a pair of conditional
-    jumps in the map script interpreter.
+  detail: The shared structure with the equals command, and the same callees, suggest the two are a pair
+    of conditional jumps in the map script interpreter.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of MapScriptCmd_jump_if_game_state_44_not_equal in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_game_state_44_not_equal' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_game_state_44_not_equal'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0, [r0,#oGameState_SavedRealWorldMapId]; mov r6, #1; bl ReadMapScriptHalfword; cmp r0,
+    r4; beq .equals. The fall-through path does mov r6, #3; bl ReadMapScriptWord; mov r7, r4. The .equals
+    path does add r7, #7. Both set r0 to 1.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code loads the word at oGameState_SavedRealWorldMapId, reads a halfword with r6 = 1, and
+    does cmp r0, r4 with beq to the equal path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_game_state_44_not_equal'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the values differ it reads a word with r6 = 3 and moves it into r7. When they are equal
+    it adds 7 to r7. Both paths set r0 = 1.
 open_questions:
-- 'No callers are known. The same label mismatch applies: the comment says eGameState_Unk_44, the code uses oGameState_SavedRealWorldMapId.'
+- The context does not show what writes the saved real world map id.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -28,3 +45,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Map script command: jumps to a given script
+  when the saved real world map id does not equal a value read from the script.'

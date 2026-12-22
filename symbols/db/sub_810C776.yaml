@@ -2,23 +2,34 @@ name: sub_810C776
 address: '0x0810C776'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Attack init: clears ExtraVars and tries battle_useSelectedChip; if that returns 0, sets sub_810C850
+  as panel choose callback, stores a per-version value (doubled if object flags have a 0xA000 bit) in
+  ScratchVar, calls object_setAttack0(0xA) and sets the AI script id to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C776 sits at 0x0810C776 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810C776 sits at 0x0810C776 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C776::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end object_initSniperAttack /  / thumb_local_start / sub_810C776::
-    / push {lr} / mov r0, #0'
+  result: 'definition and lines around it: thumb_func_end object_initSniperAttack /  / thumb_local_start
+    / sub_810C776:: / push {lr} / mov r0, #0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C748, byte_810C7B0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C776' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'str 0 to ExtraVars, bl battle_useSelectedChip, and bne returns at once if r0 is not 0. Otherwise
+    sub_810C850+1 goes to PanelChooseCallback. object_getFlag & 0xA000 selects a left shift of 1 or 0.
+    It is applied to byte_810C7B0[AIData Version_16] (180, 60, 60, 60, 30, 30) and stored in ScratchVar.
+    mov r0, #0xa; bl object_setAttack0; then 8 is stored to oAIState_ScriptId through r6. The caller entry
+    off_810C748 refers to this routine.'
 open_questions:
-- What sub_810C776 does; its entry would settle this label.
+- The context does not show which enemy or attack this is, what the stored value counts, or what the 0xA000
+  flag bits mean.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

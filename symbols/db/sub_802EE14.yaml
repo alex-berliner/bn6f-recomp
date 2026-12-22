@@ -1,12 +1,14 @@
 name: sub_802EE14
 address: '0x0802EE14'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: nullsub_802EE14. Empty function that returns at once. No caller or reference
+  is found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_802EE14 sits at 0x0802EE14 in bn6f/asm/asm03_0.s, at the start of a routine. It is a routine entry.
+  detail: sub_802EE14 sits at 0x0802EE14 in bn6f/asm/asm03_0.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm03_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_802EE14::?' bn6f/asm/asm03_0.s
@@ -17,13 +19,41 @@ evidence:
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EE14' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr}; pop {pc}. The callers and referrers list is empty, and the C header
+    marks it as unused dead code.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The whole body is push {lr} and pop {pc}.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EE14' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The context lists no callers, referrers or callees, and the C notes mark it as unused dead code.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 open_questions:
-- What sub_802EE14 does; its entry would settle this label.
+- The context does not show what it was meant for or which subsystem it belongs to.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

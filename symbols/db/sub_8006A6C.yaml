@@ -1,29 +1,68 @@
 name: sub_8006A6C
 address: '0x08006A6C'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: win_buildCircleEdgeTable_8006A6C. Builds the screen edge table for a circle at
+  center x (r0), center y (r1) and radius (r2): each on-screen circle scanline gets a left<<8|right halfword
+  (x clipped to 0..240, or 0xFF00 if off screen in x), and the lines above and below are filled by win_buildDiagonalEdgeTable.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8006A6C sits at 0x08006A6C in bn6f/asm/asm00_1.s, at the start of a routine. It is a routine entry.
+  detail: sub_8006A6C sits at 0x08006A6C in bn6f/asm/asm00_1.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm00_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_8006A6C::?' bn6f/asm/asm00_1.s
-  result: 'definition and lines around it: thumb_func_end sub_8006A5C /  / thumb_local_start / sub_8006A6C: / push
-    {r5,r7,lr} / sub sp, sp, #8'
+  result: 'definition and lines around it: thumb_func_end sub_8006A5C /  / thumb_local_start / sub_8006A6C:
+    / push {r5,r7,lr} / sub sp, sp, #8'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 6 reference lines name it, from ow_updateMarkerProj, chatbox_initWindowReqAndEnqueue, sub_8006A5C, build_circle_edge_table.
+  detail: 6 reference lines name it, from ow_updateMarkerProj, chatbox_initWindowReqAndEnqueue, sub_8006A5C,
+    build_circle_edge_table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006A6C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The loop computes r2*r2 - r9*r9 and calls svc 8 (square root), then forms right = r0 + root
+    clipped to 0xF0 and left = r0 - root clipped to 0. A line fully off screen gets 0xFF00. strh r0,[r5,r1]
+    stores at an upper offset (line*8) and a mirrored lower offset that starts at (cy+r)*8-8 and steps
+    down by 8. Each store happens only if the offset is below 0x500. win_buildDiagonalEdgeTable is called
+    for the lines before cy-r and from cy+r up to 0xA0. If cy-r is 160 or more, it fills the whole table
+    and the function returns.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop takes the BIOS square root (svc 8) of radius^2 - dy^2, forms center x plus and minus
+    that value, clips both, and stores the halfword with strh into chatboxDiagonalEdgeTable at 8 bytes
+    per line, for the upper and mirrored lower line.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006A6C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: win_buildDiagonalEdgeTable is called for the lines above the circle and for the lines from center
+    y + radius to 160. If the circle top is at line 160 or lower, it fills the whole table and returns.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
 open_questions:
-- What sub_8006A6C does; its entry would settle this label.
+- The code does not show what the circle is used for on screen. The only listed caller is ow_updateMarkerProj.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

@@ -1,30 +1,58 @@
 name: sub_8131824
 address: '0x08131824'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_storeRecordWordAndVerifySum_8131824. Stores an incoming halfword from link data into
-  a buffer, and once the buffer is full, checks its sum against a stored value to decide the next link step.'
+status: probable
+summary: 'Proposed name: link_appendHalfwordAndVerifySum_8131824. Appends the halfword at r0+8 to the
+  buffer at unk_202527C at the byte count in r5+0x3C. Once the count reaches the size at r5+0x34, it checks
+  the sum of the first 0x3C bytes (as halfwords) against the word at +0x3C: a match calls t3_setStateAndFadeScreen,
+  a mismatch calls npc_eventShowDialogState24.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It writes a halfword from [r0+8] into a buffer at unk_202527C, advancing an offset until it reaches the
-    length in r5+0x34. It then sums the 30 halfwords and compares the sum with the value stored at the end of the
-    buffer (offset 0x3c).
+  detail: It writes a halfword from [r0+8] into a buffer at unk_202527C, advancing an offset until it
+    reaches the length in r5+0x34. It then sums the 30 halfwords and compares the sum with the value stored
+    at the end of the buffer (offset 0x3c).
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On a sum match it calls t3_setStateAndFadeScreen. On a mismatch it calls npc_eventShowDialogState24, which
-    opens a chatbox script. This is a verify-and-branch step.
+  detail: On a sum match it calls t3_setStateAndFadeScreen. On a mismatch it calls npc_eventShowDialogState24,
+    which opens a chatbox script. This is a verify-and-branch step.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only caller is link_syncStateTickMatchRecord_8130C98, a per-frame link state tick that scans link
-    records, so this function is one step of that link record handling.
+  detail: Its only caller is link_syncStateTickMatchRecord_8130C98, a per-frame link state tick that scans
+    link records, so this function is one step of that link record handling.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131824|link_storeRecordWordAndVerifySum_8131824'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrh r1,[r0,#8]; strh r1,[r4,r2]; add r2,#2; str r2,[r5,#0x3c], then blt returns while r2 is
+    below [r5,#0x34]. The loop adds halfwords at offsets 0 to 0x3A. cmp r1,r2 with beq goes to t3_setStateAndFadeScreen,
+    and the fall-through calls npc_eventShowDialogState24. The only listed caller is link_syncStateTickMatchRecord_8130C98.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does ldrh from [r0,#8], strh to unk_202527C at the offset in [r5,#0x3c], adds 2,
+    and returns early while the count is below [r5,#0x34].
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131824' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop adds halfwords for offsets 0 to 0x3A and compares the total with the word at 0x3C.
+    beq leads to t3_setStateAndFadeScreen, and the fall through calls npc_eventShowDialogState24. The
+    readable C agrees.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed caller is a per-frame link state tick, which supports the link_ prefix.
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
-- Whether the buffer contents are really received link data, and what the stored sum at the end represents, is inferred
-  from the code shape and not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the received block holds. unk_20252BC is loaded into r7, but this function does not use it, and
+  the context does not show whether a callee does.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +60,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Stores an incoming halfword from link data
+  into a buffer, and once the buffer is full, checks its sum against a stored value to decide the next
+  link step.'

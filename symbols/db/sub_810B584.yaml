@@ -2,29 +2,40 @@ name: sub_810B584
 address: '0x0810B584'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: battle_return3_810B584. Returns the constant 3 in r0 and does nothing else.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_810B584 sits at 0x0810B584 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810B584 sits at 0x0810B584 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810B584::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end battle_tryUseSelectedChip /  / thumb_local_start / sub_810B584:
-    / push {r4,r6,lr} / mov r0, #3'
+  result: 'definition and lines around it: thumb_func_end battle_tryUseSelectedChip /  / thumb_local_start
+    / sub_810B584: / push {r4,r6,lr} / mov r0, #3'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 4 reference lines name it, from battle_tryUseSelectedChip, call_battle_getStateUnk40_800A704_battle_tryUseSelectedChip,
     call_sub_810B584.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B584' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is push {r4,r6,lr}, mov r0, #3, pop {r4,r6,pc}. It has no memory accesses other than
+    the stack and no calls. battle_tryUseSelectedChip is listed as its only caller.'
 open_questions:
-- What sub_810B584 does; its entry would settle this label.
+- The context does not show how the caller uses the value 3.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

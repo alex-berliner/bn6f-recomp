@@ -1,30 +1,60 @@
 name: sub_80F5484
 address: '0x080F5484'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_pickRandomFrontPanel_80F5484. Picks one random valid panel from the three panels
-  in front of the attacker''s column, mirrored by facing direction.'
+status: probable
+summary: 'Proposed name: battle_pickPanelInOffsetColumn_80F5484. Picks a panel in the column at the r0
+  object''s PanelX minus the front direction of the r5 object, using the flag masks in r2 and r3. It returns
+  column (r0) and row (r1) on the r0 object''s row if that panel passes, else a random passing panel from
+  the rows above and below, else 0 in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function negates the result of object_getFrontDirection and adds it to the object's column, so the
-    target column is mirrored by facing. It then tests the panel at row, row minus 1 and row plus 1 with object_checkPanelParameters,
-    storing each passing panel in a small list.
+  detail: The function negates the result of object_getFrontDirection and adds it to the object's column,
+    so the target column is mirrored by facing. It then tests the panel at row, row minus 1 and row plus
+    1 with object_checkPanelParameters, storing each passing panel in a small list.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When at least one panel passes, it draws a random index with GetPositiveSignedRNG and returns the packed
-    row and column of that panel. When none pass, it returns 0.
+  detail: When at least one panel passes, it draws a random index with GetPositiveSignedRNG and returns
+    the packed row and column of that panel. When none pass, it returns 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is referenced by battle_aiLoadAttackDamage and battle_startAiAttackA, which both set up AI attack variables
-    and a panel target, which fits choosing a target panel for an attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5484|aiAttack_pickRandomFrontPanel_80F5484' bn6f
-    | grep -v '// symdb:'
+  detail: It is referenced by battle_aiLoadAttackDamage and battle_startAiAttackA, which both set up AI
+    attack variables and a panel target, which fits choosing a target panel for an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5484|aiAttack_pickRandomFrontPanel_80F5484'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`ldrb r1,[r0,#0x12]`, `bl object_getFrontDirection`, `neg r0,r0; add r0,r0,r1` gives the column.
+    The row is the byte at +0x13. `tst r0, r0; pop {r0,r1}; bne loc_80F5514` returns the same-row panel
+    at once when object_checkPanelParameters returns nonzero. Passing panels at row-1 and row+1 are packed
+    as column | row<<4. GetPositiveSignedRNG modulo the count (`svc 6`) picks one, and `mov r0, #0` covers
+    the empty case.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The front direction is negated and added to PanelX. PanelY is used unchanged for the first check,
+    and a nonzero result exits with that column and row.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5484' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Otherwise rows minus 1 and plus 1 are checked and passing panels are stored as bytes. The remainder
+    of the RNG value divided by the count picks one, and an empty list gives r0 = 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The comment in the readable C says a blocked own panel is returned, but a nonzero check result
+    means the panel passed the parameter test. The entry's wording agrees with the assembly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact flag masks tested by object_checkPanelParameters are not visible here, so the precise panel condition
-  (for example walkable or unoccupied) is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The callers are listed only as references, so which object is passed in r0 and which masks are passed
+  in r2 and r3 are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +62,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Picks one random valid panel from the three
+  panels in front of the attacker''s column, mirrored by facing direction.'

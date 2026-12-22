@@ -1,26 +1,44 @@
 name: sub_80E0DD0
 address: '0x080E0DD0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_clearDeleteFlagAndSetState_80E0DD0. Marks a battle object''s state byte at
-  offset 0xC as 1, a teardown step used when a linked object is being removed.'
+status: probable
+summary: 'Proposed name: object_setByte0CTo1_80E0DD0. Writes 1 to the byte at +0x0C of the object in r0
+  and returns.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: Both callers are object teardown routines (battle_killObjectWithDependents and battle_flagSelfAndRelatedForRemoval)
-    that call it on a subordinate object while flagging objects for deletion, so it acts as a removal-related step
-    on a linked object.
+    that call it on a subordinate object while flagging objects for deletion, so it acts as a removal-related
+    step on a linked object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0DD0|battleObject_clearDeleteFlagAndSetState_80E0DD0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only writes the value 1 to byte offset 0xC of its argument and returns. The rest of the body
-    is literal pool data, so the exact field is unknown.
+  detail: The function only writes the value 1 to byte offset 0xC of its argument and returns. The rest
+    of the body is literal pool data, so the exact field is unknown.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r1, #1; strb r1, [r0,#0xc]; mov pc, lr. battle_killObjectWithDependents and battle_flagSelfAndRelatedForRemoval
+    call it during teardown, the latter on a subordinate object.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The body is only mov r1, #1, then strb r1, [r0,#0xc], then return. The words that follow are
+    data and not part of its logic.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0DD0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both callers are removal routines. The function itself does not show what the byte controls,
+    and the C labels it DirectionAngle, which sub_80E0D98 also sets to 1 on a newly spawned object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of offset 0xC is not known. The name is a guess based on the callers, and the function could instead
-  be setting a dying or removal state.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the byte at +0x0C means to the object that receives it.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +46,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Marks a battle object''s state byte at offset
+  0xC as 1, a teardown step used when a linked object is being removed.'

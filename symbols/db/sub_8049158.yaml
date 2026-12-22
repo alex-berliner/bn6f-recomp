@@ -2,23 +2,25 @@ name: sub_8049158
 address: '0x08049158'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_setStateEightAndStepFrame_8049158. Sets the link scene state byte to 8 and runs one
-  battle frame.'
+summary: 'Proposed name: rfu_setSceneStateIdMatch_8049158. State handler at offset 4: sets the state byte
+  at r5+1 to 8, which selects rfu_idMatchAdvanceState in the dispatch table, then calls battle_stepFrame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores the constant 8 into the state byte at [r5,#1] and then calls battle_stepFrame, with
-    no other logic.
+  detail: The function stores the constant 8 into the state byte at [r5,#1] and then calls battle_stepFrame,
+    with no other logic.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is one entry of the state table dispatched by sub_8049080, so it is a state step that advances the
-    link scene and hands control to the battle frame tick.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049158|rfu_setStateEightAndStepFrame_8049158' bn6f
-    | grep -v '// symdb:'
+  detail: It is one entry of the state table dispatched by sub_8049080, so it is a state step that advances
+    the link scene and hands control to the battle frame tick.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049158|rfu_setStateEightAndStepFrame_8049158'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
-open_questions:
-- The meaning of state 8 in the link scene is not known from the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#8; strb r0,[r5,#1]; bl battle_stepFrame. In off_8049098, sub_8049158 is the second entry
+    (offset 4) and offset 8 is rfu_idMatchAdvanceState.
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +28,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets the link scene state byte to 8 and
+  runs one battle frame.'

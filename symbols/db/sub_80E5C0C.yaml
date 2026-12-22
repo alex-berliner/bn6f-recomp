@@ -2,26 +2,34 @@ name: sub_80E5C0C
 address: '0x080E5C0C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_unpackParam2RecordNibbles_80E5C0C. Looks up the current object''s Param2 record
-  and splits one of its packed bytes into a signed high nibble and an unsigned low nibble.'
+summary: 'Proposed name: battle_loadParam2RecordNibblePair_80E5C0C. Reads the byte at r4 + 4 + the byte
+  at r5+5 (Param2) after calling battle_getParam2RecordPtr, and returns its low nibble (0 to 15) in r0
+  and its high nibble, sign extended (-8 to 7), in r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls battle_getParam2RecordPtr to get the record base, then reads a byte at record offset (object byte
-    5 plus 4).
+  detail: Calls battle_getParam2RecordPtr to get the record base, then reads a byte at record offset (object
+    byte 5 plus 4).
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Masks the byte with 0xF0 and arithmetic-shifts it into a signed value in r1, and masks the low nibble
-    with 0xF in r0, so it returns two 4-bit fields.
+  detail: Masks the byte with 0xF0 and arithmetic-shifts it into a signed value in r1, and masks the low
+    nibble with 0xF in r0, so it returns two 4-bit fields.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80E5C0C and its callers and callees in bn6f.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5C0C|battle_unpackParam2RecordNibbles_80E5C0C'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r5,#5]; add r0, #4; ldrb r0, [r4,r0] loads the byte. and r1 with 0xF0, then lsl #0x18
+    and asr #0x1c gives the signed high nibble. and r0 with 0xF keeps the low nibble. pop {r4,r6,pc} restores
+    only r4 and r6, so r0 and r1 keep the results (r2 is left as 0xF).'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The meaning of the two nibbles and the callers are not in the context, so the field semantics are unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The helper's known meaning says it leaves the record address in r6, but this code uses r4 as the base.
+  No caller is found, so the use of the two values is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +37,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Looks up the current object''s Param2 record
+  and splits one of its packed bytes into a signed high nibble and an unsigned low nibble.'

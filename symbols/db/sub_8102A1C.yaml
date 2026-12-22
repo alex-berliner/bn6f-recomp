@@ -1,26 +1,47 @@
 name: sub_8102A1C
 address: '0x08102A1C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_fireShotAndWaitStepTick_8102A1C. Runs the firing phase of an enemy attack: sets
-  the fire animation, plays a sound chosen by difficulty, then keeps ticking until a timed count is reached.'
+status: probable
+summary: 'Proposed name: aiAttack_highlightPanelsAndWaitStep_8102A1C. AI attack step: on first run sets
+  animation 0x10, gives TempAttackObject animation 0x29 with sound 0x191 (0x2C and 0x193 if difficulty
+  tier is nonzero); from tick 5 calls sub_8102B34 (proposed panel highlight) on ticks with bit 1 set,
+  and sets HitElement to 0x10 once the incremented timer reaches AiAttackParam+5.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from the unnamed dispatcher sub_8102962 alongside sub_81029AA and sub_8102A6E, which suggests it
-    is one stage of an enemy attack sequence.
+  detail: Called from the unnamed dispatcher sub_8102962 alongside sub_81029AA and sub_8102A6E, which
+    suggests it is one stage of an enemy attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102A1C|aiAttack_fireShotAndWaitStepTick_8102A1C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets animation 0x10, calls battle_setObjectAnim on the temp attack object (animation
-    0x29 or 0x2C depending on AiDifficultyTier), and plays sound 0x191 or 0x193 through PlaySoundEffect. It then
-    calls sub_8102B34 on some timer steps and sets HitElement 0x10 when the timer passes AiAttackParam plus 5.
-open_questions:
-- What sub_8102B34 does is not known from this context, so the shot wording is inferred from the animation and sound
-  calls.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+  detail: On first entry it sets animation 0x10, calls battle_setObjectAnim on the temp attack object
+    (animation 0x29 or 0x2C depending on AiDifficultyTier), and plays sound 0x191 or 0x193 through PlaySoundEffect.
+    It then calls sub_8102B34 on some timer steps and sets HitElement 0x10 when the timer passes AiAttackParam
+    plus 5.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When AttackElement is 0: CurAnim = 0x10, battle_setObjectAnim on AIData TempAttackObjectPtr,
+    PlaySoundEffect, StepTimer = 0, AttackElement = 4. AiDifficultyTier selects the animation and sound
+    pair. sub_8102B34 is called when StepTimer >= 5 and the carry from lsr #2 (bit 1 of StepTimer) is
+    set. That callee highlights panels from an offset table. StepTimer is incremented, and when it is
+    >= AiAttackParam + 5, HitElement = 0x10.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first-run block picks the animation and sound by AiDifficultyTier, clears StepTimer and
+    stores 4 in AttackElement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102A1C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The call to sub_8102B34 is gated by StepTimer >= 5 and by the carry from lsr #2, which is bit
+    1. HitElement gets 0x10 when the new timer is not less than AiAttackParam+5.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The highlight role rests on the callee description, which is still a hypothesis and says it
+    calls object_highlightPanel over a set of offsets.
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +49,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the firing phase of an enemy attack:
+  sets the fire animation, plays a sound chosen by difficulty, then keeps ticking until a timed count
+  is reached.'

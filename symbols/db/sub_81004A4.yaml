@@ -1,24 +1,42 @@
 name: sub_81004A4
 address: '0x081004A4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_readDifficultyTierPair_81004A4. Reads two consecutive AI difficulty tier bytes and returns
-  both, the second in r1.'
+status: probable
+summary: 'Proposed name: ai_getTierBytePair_81004A4. Looks up two bytes by the r5 object''s AI difficulty
+  tier: r0 from the table at byte_81004C0 (10,10,10,10) and r1 from the table 4 bytes later (20,16,12,10).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_800FE28 once with the table base, saves the result, then calls it again with the
-    table pointer advanced by 4 and returns the second result in r1 and the first in r0.
+  detail: The function calls sub_800FE28 once with the table base, saves the result, then calls it again
+    with the table pointer advanced by 4 and returns the second result in r1 and the first in r0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8100614, which is unnamed, so the use of the two returned values is not
-    confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004A4|ai_readDifficultyTierPair_81004A4' bn6f |
-    grep -v '// symdb:'
+  detail: Its only listed caller is sub_8100614, which is unnamed, so the use of the two returned values
+    is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004A4|ai_readDifficultyTierPair_81004A4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-open_questions:
-- What the two returned tier values control, and what sub_8100614 does with them.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: sub_800FE28 is called with byte_81004C0 and then with byte_81004C0+4. The first result is pushed
+    and popped back into r0, and the second is moved to r1. The data bytes are 0xA,0xA,0xA,0xA,0x14,0x10,0xC,0xA.
+    The caller sub_8100614 stores r0 to AttackBoost2 and r1 to TimerOrCycles.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800FE28 is called with byte_81004C0 and again with byte_81004C0+4. The first result is saved
+    on the stack and restored to r0, and the second is moved to r1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004A4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller sub_8100614 stores r0 in AttackBoost2 and r1 in TimerOrCycles.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +44,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Reads two consecutive AI difficulty tier
+  bytes and returns both, the second in r1.'

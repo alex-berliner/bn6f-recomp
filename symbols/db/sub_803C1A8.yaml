@@ -2,8 +2,9 @@ name: sub_803C1A8
 address: '0x0803C1A8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_convertPairOfNameStrings_803C1A8. Runs a two-step name conversion over the pair
-  of fields at offsets 0x24 and 0x26, delegating each step to sub_803C1BC.'
+summary: 'Proposed name: text_convertTwoCodeListsToIndices_803C1A8. Calls sub_803C1BC twice: first with
+  the incoming r0 and r1 and a count from halfword [r5+0x24], then with the incoming r2 and r3 as r0 and
+  r1 and a count from halfword [r5+0x26], turning two halfword lists into byte index lists.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +12,18 @@ evidence:
     once for each, instead of convertByteStringToCharCodes.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both callers are scene initialisers, battle_initScene and initPostBattleScene. This suggests the same
-    name-pair conversion is run when the battle scene is set up.
+  detail: Both callers are scene initialisers, battle_initScene and initPostBattleScene. This suggests
+    the same name-pair conversion is run when the battle scene is set up.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C1A8|battle_convertPairOfNameStrings_803C1A8'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: push {r2,r3}; ldrh r2,[r5,#0x24]; bl sub_803C1BC; pop {r0,r1}; ldrh r2,[r5,#0x26]; bl sub_803C1BC.
+    sub_803C1BC zeroes 16 bytes at r0, then for up to r2 halfwords at r1 (at least one) writes the index
+    of the matching halfword as a byte.
 open_questions:
-- The behaviour of sub_803C1BC is not described, so the exact conversion performed here is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the two lists or the counts at +0x24 and +0x26 represent.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +31,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Runs a two-step name conversion over the
+  pair of fields at offsets 0x24 and 0x26, delegating each step to sub_803C1BC.'

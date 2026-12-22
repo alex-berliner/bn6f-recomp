@@ -1,29 +1,51 @@
 name: sub_8104BEA
 address: '0x08104BEA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchChargeStateByElement_8104BEA. Runs the charge attack step that matches
-  the attacker''s current hit element, using a jump table of six charge handlers.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchChargeStep_8104BEA. AI attack step dispatcher: uses the byte
+  at +0 of the attack vars (r7), named HitElement, as a byte offset into the seven-entry table off_8104BFC
+  and calls that step handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the byte at oAIAttackVars_HitElement, indexes a table of function pointers with it,
-    and calls the selected handler. This is a per-element state dispatcher.
+  detail: The function loads the byte at oAIAttackVars_HitElement, indexes a table of function pointers
+    with it, and calls the selected handler. This is a per-element state dispatcher.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table entries include ai_chargeAttackUpdateShakeAndSfx and ai_attackStartChargedPulse, both of which
-    are described as charge-up attack routines, so the table is the charge attack sequence.
+  detail: The table entries include ai_chargeAttackUpdateShakeAndSfx and ai_attackStartChargedPulse, both
+    of which are described as charge-up attack routines, so the table is the charge attack sequence.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8103B20, and the callees are all charge-related step handlers, which supports
-    a charge-attack dispatch role.
+  detail: Its only listed caller is sub_8103B20, and the callees are all charge-related step handlers,
+    which supports a charge-attack dispatch role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104BEA|aiAttack_dispatchChargeStateByElement_8104BEA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; mov lr,pc; bx r1. The byte is used directly
+    as the table offset. off_8104BFC holds seven words, from ai_chargeAttackUpdateShakeAndSfx to ai_attackStartChargedPulse.
+    sub_8104C70 stores 8 and sub_8104C94 stores 0xc at +0, which are offsets into this table, so the byte
+    acts as a step index.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code loads the byte at [r7+0], reads a word from off_8104BFC at that offset and calls it
+    with mov lr, pc and bx r1. The table holds seven handlers.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104BEA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_8104C70 stores 8 and sub_8104C94 stores 0xC at +0, which select the next table entries.
+    So the byte acts as a step offset, not an element.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact content of the unnamed handlers sub_8104CC6, sub_8104D5E and sub_8104DC8 is not in the context, and
-  the caller sub_8103B20 is not described.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The one listed referrer, sub_8103B20, does not show how this dispatcher is reached. The C header marks
+  it as Gregar code that Falzar does not run.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +53,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the charge attack step that matches
+  the attacker''s current hit element, using a jump table of six charge handlers.'

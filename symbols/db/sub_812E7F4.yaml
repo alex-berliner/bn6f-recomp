@@ -2,23 +2,35 @@ name: sub_812E7F4
 address: '0x0812E7F4'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: link_checkRecordsThenFadeToState14_812E7F4. Link step: sets r5+0x10 to 0x13 and,
+  if two 0x10-byte records match the link state and the flag test for 8 passes, calls chatbox_8040818,
+  starts a screen fade, sets r5+2 to 0x14, clears r5+3, r5+0x14 and r5+0x26, and sets r5+0x2A to 0xDC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E7F4 sits at 0x0812E7F4 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
+  detail: sub_812E7F4 sits at 0x0812E7F4 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E7F4::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E718 /  / thumb_local_start / sub_812E7F4:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812E718 /  / thumb_local_start / sub_812E7F4::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812DB10, locret_812E896.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E7F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Stores 0x13 at r5+0x10, then calls link_dispatchModeHandler_803EAE4. Result 4 calls sub_812ED58
+    and returns, and result 1 returns. With bit 0x10 clear, writes r5+0x26 to +8 and 0x800 to +0xA of
+    the pointer from camera_copyLinkStateToEnd. With bit 8 set, it returns. Both records from sub_81323B0
+    must match link state +0x1C and +0xA, then chatbox_mask_eFlags2009F38(8) must be nonzero. It then
+    calls SetScreenFade(0xC, 0x10), writes the r5 fields, and stores 0 and 0xDC at +8 and +0xA of the
+    camera_copyLinkStateToEnd pointer.
 open_questions:
-- What sub_812E7F4 does; its entry would settle this label.
+- The context does not show what the two records hold, what flag 8 stands for, or what states 0x13 and
+  0x14 are.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

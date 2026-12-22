@@ -2,24 +2,38 @@ name: sub_8135404
 address: '0x08135404'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_moveTableRowToIndex_8135404. Moves one 0x20-byte row to a new index in a table by
-  shifting the rows between the old and new positions, and adjusts the related index and scroll-like fields.'
+summary: 'Proposed name: menu_moveRowToTargetIndex_8135404. Unless the index at r5+0x60 is 0xFFFF, moves
+  that 0x20-byte row of word_202A020 to index [r5+0x5C] (or [r5+0x5C]+1 when the target is below the source),
+  shifting the rows between, then updates the indices at +0x60 and +0x1C and the halfwords at +0x20 and
+  +0x24.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It copies 0x20-byte rows from the table at word_202A020 through the temp buffer unk_203768C, shifting
-    rows up or down one step at a time between the indices stored at offsets 0x5c and 0x60, and then updates the
-    fields at offsets 0x1c, 0x20 and 0x24.
+  detail: It copies 0x20-byte rows from the table at word_202A020 through the temp buffer unk_203768C,
+    shifting rows up or down one step at a time between the indices stored at offsets 0x5c and 0x60, and
+    then updates the fields at offsets 0x1c, 0x20 and 0x24.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_8133648, which is unnamed, so the calling context does not confirm the game purpose.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135404|battle_moveTableRowToIndex_8135404' bn6f
-    | grep -v '// symdb:'
+  detail: Its only caller is sub_8133648, which is unnamed, so the calling context does not confirm the
+    game purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135404|battle_moveTableRowToIndex_8135404'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The row at [r5+0x60] is copied to unk_203768C, neighbouring rows are copied over by one place
+    with CopyByEightWords, and the saved row is written at the final index. If [r5+0x5C] >= [r5+0x60],
+    rows shift toward lower indices, +0x60 gets the old +0x5C and +0x5C drops by 1. If the two are equal,
+    the row swaps with the next one. Otherwise +0x60 gets [r5+0x5C]+1 and +0x5C is unchanged. The halfword
+    at +0x1C, if not 0xFFFF and inside the range between the two indices (inclusive), is decremented in
+    the first case and incremented in the second. With n = new +0x60 and t = halfword +0x24: if t < n
+    < t+7, +0x20 = n-t. Otherwise +0x24 = n-1 and +0x20 = 1, or +0x24 = 0x17 and +0x20 = 6 when n-1 >
+    0x17.'
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
-- Which menu or list this table belongs to, and whether the moved row is a cursor or a dragged item, are not shown
-  in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the rows of word_202A020 hold and which screen uses this list are not shown. The +0x20 and +0x24
+  pair looks like a cursor row and scroll top for 7 visible rows, but no drawing code is shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +41,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Moves one 0x20-byte row to a new index in
+  a table by shifting the rows between the old and new positions, and adjusts the related index and scroll-like
+  fields.'

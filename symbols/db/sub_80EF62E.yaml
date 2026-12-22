@@ -1,28 +1,48 @@
 name: sub_80EF62E
 address: '0x080EF62E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_dispatchChipPickByElement_80EF62E. Dispatches to the chip-pick handler that matches
-  the attack''s hit element index, using a two-entry jump table.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchVarSwrdsSelectStep_80EF62E. Runs the current VarSwrds chip-select
+  step. The attack vars HitElement byte is a byte offset into off_80EF640, which calls ai_setupVarSwrdsChipSelect_80EF648
+  (0) or ai_pickAttackChip (4).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the byte oAIAttackVars_HitElement from the AI attack vars, indexes a table of two handler pointers
-    with it, and calls the selected handler through a bx call.
+  detail: Loads the byte oAIAttackVars_HitElement from the AI attack vars, indexes a table of two handler
+    pointers with it, and calls the selected handler through a bx call.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The table entries are sub_80EF648 and ai_pickAttackChip, so the dispatcher routes to a chip-selection
     setup or directly to the chip picker.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: nullsub_105 sits at the start of the AI attack jumptable region, which fits this function being one of
-    the attack-state handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF62E|ai_dispatchChipPickByElement_80EF62E' bn6f
-    | grep -v '// symdb:'
+  detail: nullsub_105 sits at the start of the AI attack jumptable region, which fits this function being
+    one of the attack-state handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF62E|ai_dispatchChipPickByElement_80EF62E'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; bx r1. off_80EF640 holds exactly
+    two entries: ai_setupVarSwrdsChipSelect_80EF648 and ai_pickAttackChip.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code loads HitElement, reads a word from off_80EF640 at that offset and calls it. The readable
+    C does the same.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF62E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds exactly those two handlers. Their descriptions show a VarSwrds selection setup
+    and input step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact meaning of the hit element index values 0 and 1 is not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The only listed referrer is nullsub_105, so the context does not show how this dispatcher is reached.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +50,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Dispatches to the chip-pick handler that
+  matches the attack''s hit element index, using a two-entry jump table.'

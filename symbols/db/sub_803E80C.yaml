@@ -2,27 +2,34 @@ name: sub_803E80C
 address: '0x0803E80C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_tryAdvanceStateWhenIdle_803E80C. Moves the battle state byte to 0xC when the battle
-  state is 4 and the current subsystem is not busy.'
+summary: 'Proposed name: battle_setR6ByteToCIfSubsystemInUse_803E80C. If IsCurSubsystemInUse returns true,
+  the first byte of the BattleState is 4 and r2 is 0 after that call, writes 0xC to the byte at r6. Otherwise
+  does nothing. r0-r7 are preserved.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls IsCurSubsystemInUse and returns if the subsystem is busy. It then loads the battle state pointer
-    from oToolkit_BattleStatePtr, returns unless the state byte equals 4, and returns unless r2 is zero. Otherwise
-    it stores 0xC to the byte at [r6].
+  detail: Calls IsCurSubsystemInUse and returns if the subsystem is busy. It then loads the battle state
+    pointer from oToolkit_BattleStatePtr, returns unless the state byte equals 4, and returns unless r2
+    is zero. Otherwise it stores 0xC to the byte at [r6].
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The function is a conditional state transition: it only writes the new state when the subsystem is idle
-    and the current state is 4.'
+  detail: 'The function is a conditional state transition: it only writes the new state when the subsystem
+    is idle and the current state is 4.'
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_803E80C and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E80C|battle_tryAdvanceStateWhenIdle_803E80C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E80C|battle_tryAdvanceStateWhenIdle_803E80C'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl IsCurSubsystemInUse, documented as (bool, !zf), then beq locret_803E826. It returns when
+    the result is false, so it continues only when the subsystem is in use. ldr r0,[r0,#oToolkit_BattleStatePtr]
+    / ldrb r0,[r0] / cmp r0,#4 only reads the battle state byte. tst r2,r2 / bne return, then mov r2,#0xc
+    / strb r2,[r6] writes through r6, not through the BattleState pointer.
 open_questions:
-- No callers are listed, so the game meaning of states 4 and 0xC and of the r2 check is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- No callers are known, so what r6 points to is not shown. The context also does not show whether r2 comes
+  from the caller or is set by IsCurSubsystemInUse.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +37,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Moves the battle state byte to 0xC when
+  the battle state is 4 and the current subsystem is not busy.'

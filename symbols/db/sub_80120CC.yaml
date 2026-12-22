@@ -1,25 +1,43 @@
 name: sub_80120CC
 address: '0x080120CC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_requestBPwrAtkStep2b_80120CC. Hands the B+power attack flow to a shared helper
-  with step id 0x2b'
+status: probable
+summary: 'Proposed name: battle_callBPwrAtk80126EAWith2B_80120CC. B+power attack handler that only calls
+  loc_80126EA with r0 = 0x2B and then returns.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler lists this as one of its step handlers, so it is a dispatch target within
-    the B+power attack sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120CC|aiAttack_requestBPwrAtkStep2b_80120CC' bn6f
-    | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler lists this as one of its step handlers, so it is a dispatch target
+    within the B+power attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120CC|aiAttack_requestBPwrAtkStep2b_80120CC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing except load 0x2b into r0 and call loc_80126EA, and sub_80120A6 also returns
-    0x2b, which suggests 0x2b is a step id.
+  detail: The function does nothing except load 0x2b into r0 and call loc_80126EA, and sub_80120A6 also
+    returns 0x2b, which suggests 0x2b is a step id.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is push {lr}; mov r0, #0x2b; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
+    refers to it in its jump table.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is push, mov r0 #0x2B, bl loc_80126EA, pop. It does nothing else.'
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The dispatcher refers to it. loc_80126EA has no description, so the code does not show what
+    0x2B means to it. The older wording that calls it a step id is not established.
+  refs:
+  - cport/src/game/asm00_2.c
 open_questions:
-- loc_80126EA has no description, so the actual effect of the call and whether 0x2b is a step id or a state value
-  are unconfirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- loc_80126EA has no description, so its effect and the role of 0x2B are not shown. The C file marks this
+  function as unreachable dead code.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +45,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Hands the B+power attack flow to a shared
+  helper with step id 0x2b'

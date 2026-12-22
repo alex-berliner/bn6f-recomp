@@ -1,33 +1,55 @@
 name: sub_8101F2A
 address: '0x08101F2A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_initVarsFromTierTables_8101F2A. Fills the enemy AI attack variables from difficulty
-  tier tables, clears the init flag and sets the attack state to 0x0A.'
+status: probable
+summary: 'Proposed name: aiAttack_loadVarsAndSetAttack0A_8101F2A. Fills the AI attack vars at r7 with
+  five bytes (AttackDuration, AttackBoost2, TimerOrCycles, SubStepIndex, AttackStepIndex) by difficulty
+  tier and with Damage and ExtraDamage by AI version, then clears InitFlag and calls object_setAttack0(0x0A).'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only caller is ai_chooseActionScript, an enemy AI decision routine, so this is setup run as part of
-    AI decision making.
+  detail: Its only caller is ai_chooseActionScript, an enemy AI decision routine, so this is setup run
+    as part of AI decision making.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101F2A|aiAttack_initVarsFromTierTables_8101F2A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls sub_800FE28 five times, each time storing the byte result into an oAIAttackVars field (AttackDuration,
-    AttackBoost2, TimerOrCycles, SubStepIndex, AttackStepIndex). It also stores two halfword results from battle_aiGetVersionedTableEntry_800FE12
-    into Damage and ExtraDamage.
+  detail: It calls sub_800FE28 five times, each time storing the byte result into an oAIAttackVars field
+    (AttackDuration, AttackBoost2, TimerOrCycles, SubStepIndex, AttackStepIndex). It also stores two halfword
+    results from battle_aiGetVersionedTableEntry_800FE12 into Damage and ExtraDamage.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It ends by clearing InitFlag and calling object_setAttack0 with 0x0A, which matches the callee description
-    of putting the object into a chosen action state and clearing the attack slot.
+  detail: It ends by clearing InitFlag and calling object_setAttack0 with 0x0A, which matches the callee
+    description of putting the object into a chosen action state and clearing the attack slot.
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee sub_800FE28 is described as a difficulty tier table lookup, and battle_aiGetVersionedTableEntry_800FE12
     as a versioned AI parameter lookup, so the function fills attack parameters from those tables.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Five calls to sub_800FE28 with dword_8101980 through dword_8101990 are each followed by a strb
+    into one of the named fields of r7. Two calls to battle_aiGetVersionedTableEntry_800FE12 with byte_8101994
+    and byte_810199C are stored with strh into Damage and ExtraDamage. It writes 0 to InitFlag, then moves
+    0x0A into r0 and calls object_setAttack0. It is called from ai_chooseActionScript.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly and C show five sub_800FE28 lookups stored as bytes into the named fields, then
+    two versioned halfword lookups stored into Damage and ExtraDamage.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101F2A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then stores 0 to InitFlag and calls object_setAttack0 with 0x0A. ai_chooseActionScript calls
+    it when it queues an attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact meaning of each table field and of the 0x0A action state is not in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Which attack action 0x0A stands for is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -35,3 +57,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Fills the enemy AI attack variables from
+  difficulty tier tables, clears the init flag and sets the attack state to 0x0A.'

@@ -2,28 +2,43 @@ name: sub_803F090
 address: '0x0803F090'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: link_decByte200AC22Mod8_803F090. Subtracts 1 from the byte at 0x200AC22 (+2 of
+  the struct at byte_200AC20), keeps only the low 3 bits so 0 wraps to 7, and stores it back.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_803F090 sits at 0x0803F090 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine entry.
+  detail: sub_803F090 sits at 0x0803F090 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_803F090::?' bn6f/asm/asm03_1_1.s
-  result: 'definition and lines around it: thumb_func_end rfu_getRecvQueueFillState /  / thumb_local_start / sub_803F090:
-    / push {r5,lr} / ldr r0, off_803F260 // =unk_2009AC0'
+  result: 'definition and lines around it: thumb_func_end rfu_getRecvQueueFillState /  / thumb_local_start
+    / sub_803F090: / push {r5,lr} / ldr r0, off_803F260 // =unk_2009AC0'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F090' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r2, [r5,#0x2]; sub r2, #1; mov r1, #7; and r2, r1; strb r2, [r5,#0x2], with r5 = byte_200AC20.
+    The byte read from [r5] into r1 is overwritten by mov r1, #7 without being used. r0 is loaded with
+    unk_2009AC0 and is not used inside the function.'
 open_questions:
-- What sub_803F090 does; its entry would settle this label.
+- No callers or referrers were found, so what the counter at +2 indexes is not shown, nor whether the
+  address left in r0 is meant as a return value. The link_ prefix comes only from the struct shared with
+  sub_803EFFC.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

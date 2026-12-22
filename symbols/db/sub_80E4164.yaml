@@ -1,27 +1,54 @@
 name: sub_80E4164
 address: '0x080E4164'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnTimeFreezeFromRelated_80E4164. Spawns a type 0x33 time-freeze battle
-  object and copies the panel position, element, alliance flip and related object link from the source object.'
+status: probable
+summary: 'Proposed name: battle_spawnType4Object33FromParent_80E4164. Spawns type 4 object 0x33. On success
+  it sets panel X, panel Y and element from r0-r2, links it to the r5 object, copies that object''s alliance
+  and flip, and stores r6 as damage and r7 as the chip ID word. Returns the object in r0, or 0 with Z
+  set on failure.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function calls object_spawnType4 with type 0x33, then copies PanelX, PanelY, Element, RelatedObject1Ptr
-    and AllianceAndDirectionFlip from the source object in r5 into the new object. It also stores two caller-supplied
-    values into the damage counter disabler and ChipID fields.
+    and AllianceAndDirectionFlip from the source object in r5 into the new object. It also stores two
+    caller-supplied values into the damage counter disabler and ChipID fields.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The sibling description for t4_0x34_80E4188 calls the 0x33 type a time-freeze object, so this spawner
-    most likely creates that time-freeze object. The caller sub_802CCAE is listed but its purpose is not described
-    in the context.
+  detail: The sibling description for t4_0x34_80E4188 calls the 0x33 type a time-freeze object, so this
+    spawner most likely creates that time-freeze object. The caller sub_802CCAE is listed but its purpose
+    is not described in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4164|battleObject_spawnTimeFreezeFromRelated_80E4164'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x33 then bl object_spawnType4. mov r0, r5 takes the new object, and beq skips all
+    the writes if it is zero. The popped r1-r3 are the entry r0-r2 and go to PanelX, PanelY and Element.
+    r5 goes to RelatedObject1Ptr, its AllianceAndDirectionFlip halfword is copied, and r6 and r7 are stored
+    as words.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is set to 0x33 before object_spawnType4. The saved r0-r2 are popped into r1-r3 and stored
+    to PanelX, PanelY and Element.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4164' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The parent r5 is stored to RelatedObject1Ptr, its AllianceAndDirectionFlip is copied, and r6
+    and r7 are stored as words. mov r0, r5 sets the flags that beq tests.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Nothing shown supports the time-freeze wording in the entry's details.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The exact role of sub_802CCAE and what the r6 and r7 parameters mean for a time-freeze object are not shown in
-  the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What object 0x33 does and who calls this function with which values are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +56,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x33 time-freeze battle object
+  and copies the panel position, element, alliance flip and related object link from the source object.'

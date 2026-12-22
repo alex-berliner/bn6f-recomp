@@ -2,23 +2,27 @@ name: sub_812E714
 address: '0x0812E714'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: noop_812E714. Does nothing: saves lr and returns at once.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E714 sits at 0x0812E714 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
+  detail: sub_812E714 sits at 0x0812E714 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E714::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E6CC /  / thumb_local_start / sub_812E714:: / push
-    {lr} / pop {pc}'
+  result: 'definition and lines around it: thumb_func_end sub_812E6CC /  / thumb_local_start / sub_812E714::
+    / push {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812E668.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E714' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr} then pop {pc}. The data block off_812E668 refers to it.
 open_questions:
-- What sub_812E714 does; its entry would settle this label.
+- The context does not show which slot of off_812E668 points here or what selects it.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +30,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

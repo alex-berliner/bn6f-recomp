@@ -1,25 +1,47 @@
 name: sub_80EC0E6
 address: '0x080EC0E6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80EC0E6. Jump-table dispatcher that picks one of three
-  attack handlers by the attack hit element byte and calls it.'
+status: probable
+summary: 'Proposed name: battle_aiRunMultishotAttackStep_80EC0E6. Runs the current step of a multishot
+  AI attack. The byte in AIAttackVars HitElement is a byte offset into a 3-entry handler table: 0 sets
+  the attack charge, 4 steps the multishot attack, 8 waits out the recovery.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads oAIAttackVars_HitElement, indexes a three-entry table of handler pointers, and calls the selected
-    one with mov lr, pc and bx r1.
+  detail: Loads oAIAttackVars_HitElement, indexes a three-entry table of handler pointers, and calls the
+    selected one with mov lr, pc and bx r1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The three handlers are the charge setup, the multishot attack and the recover wait, which together form
-    the phases of one attack cycle. nullsub_105 is listed as a referrer, but it is an empty stub and gives little
-    support.
+  detail: The three handlers are the charge setup, the multishot attack and the recover wait, which together
+    form the phases of one attack cycle. nullsub_105 is listed as a referrer, but it is an empty stub
+    and gives little support.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC0E6|aiAttack_dispatchHitElementHandler_80EC0E6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1 calls the word at
+    off_80EC0F8 plus that byte. The table holds battle_aiSetAttackCharge, ai_stepMultishotAttack and ai_attackRecoverWait,
+    in that order.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the byte at oAIAttackVars_HitElement, uses it as an offset into off_80EC0F8
+    and calls that entry with mov lr, pc and bx r1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC0E6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds battle_aiSetAttackCharge, ai_stepMultishotAttack and ai_attackRecoverWait in
+    that order. Their probable meanings match charge, firing and wind-down.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- Which caller invokes this dispatcher is not confirmed, since the only listed referrer is a no-op stub.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The only listed referrer is nullsub_105, so the context does not show which attack state reaches this
+  dispatcher.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Jump-table dispatcher that picks one of
+  three attack handlers by the attack hit element byte and calls it.'

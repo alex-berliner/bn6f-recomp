@@ -1,12 +1,15 @@
 name: sub_80C1698
 address: '0x080C1698'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battleObject_chooseTargetPanelAction_80C1698. Calls sub_80C18B0. If it returns
+  a nonzero panel X, stores X and Y at battle object +0x65 and +0x66 and sets CurAction to 4, otherwise
+  sets CurAction to 8. Both paths clear CurPhaseAndPhaseInitialized.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80C1698 sits at 0x080C1698 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80C1698 sits at 0x080C1698 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80C1698::?' bn6f/asm/asm31.s
@@ -18,13 +21,50 @@ evidence:
     battle_waitFlaggedFrameThenPlayAnim4, choose_next_action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1698' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: After bl sub_80C18B0, tst r0, r0 and beq loc_80C16B4 pick the branch. The nonzero path does
+    strb r0 at r5+0x65, strb r1 at r5+0x66 and CurAction = 4. loc_80C16B4 sets CurAction = 8. Both paths
+    store halfword 0 to CurPhaseAndPhaseInitialized. battleObject_runCurPhaseHandler_80C1610 refers to
+    this routine.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After bl sub_80C18B0, tst r0, r0 selects the path. The nonzero path stores r0 and r1 at r5+0x65
+    and r5+0x66 and writes 4 to CurAction.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1698' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The zero path writes 8 to CurAction. Both paths store a zero halfword at CurPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_80C18B0 returns a panel position in r0 and r1, or r0 = 0 when it has no candidate. battleObject_runCurPhaseHandler_80C1610
+    refers to this routine.
+  refs:
+  - cport/src/game/asm31.c
 open_questions:
-- What sub_80C1698 does; its entry would settle this label.
+- The context does not show what actions 4 and 8 do, or which object type uses this.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

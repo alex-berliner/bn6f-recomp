@@ -1,12 +1,14 @@
 name: sub_80D90AE
 address: '0x080D90AE'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battle_runPanelAuraPhase_80D90AE. Runs the battle object''s current phase handler,
+  picked by the CurPhase byte offset: 0 is battle_panelAuraPhase, 4 is battle_timerWaitThenResetPhase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80D90AE sits at 0x080D90AE in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80D90AE sits at 0x080D90AE in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80D90AE::?' bn6f/asm/asm31.s
@@ -14,16 +16,47 @@ evidence:
     / sub_80D90AE: / push {lr} / ldr r1, off_80D90BC // =off_80D90C0'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 5 reference lines name it, from sub_80D9024, battleObject_moveByVelocityDestroyOffPanel_80D907C, run_panel_aura_phase.
+  detail: 5 reference lines name it, from sub_80D9024, battleObject_moveByVelocityDestroyOffPanel_80D907C,
+    run_panel_aura_phase.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D90AE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; ldr r1,[r1,r0] with r1 = off_80D90C0; then mov lr,pc
+    and bx r1. off_80D90C0 holds two words: battle_panelAuraPhase+1 and battle_timerWaitThenResetPhase+1.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads CurPhase from r5, uses it as a byte offset into off_80D90C0 and branches
+    to that entry with bx.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D90AE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds battle_panelAuraPhase+1 at offset 0 and battle_timerWaitThenResetPhase+1 at
+    offset 4. sub_80D9024 refers to this routine.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80D90AE does; its entry would settle this label.
+- The context does not show which in-game object uses these two phases.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

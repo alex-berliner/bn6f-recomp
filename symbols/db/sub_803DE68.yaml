@@ -2,28 +2,38 @@ name: sub_803DE68
 address: '0x0803DE68'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: clearWord200A284_803DE68. Sets the word at unk_200A284 to 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_803DE68 sits at 0x0803DE68 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine entry.
+  detail: sub_803DE68 sits at 0x0803DE68 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_803DE68::?' bn6f/asm/asm03_1_1.s
-  result: 'definition and lines around it: thumb_func_end setFlag_200A284_803DE5C /  / thumb_local_start / sub_803DE68:
-    / push {lr} / ldr r0, =unk_200A284'
+  result: 'definition and lines around it: thumb_func_end setFlag_200A284_803DE5C /  / thumb_local_start
+    / sub_803DE68: / push {lr} / ldr r0, =unk_200A284'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DE68' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0, =unk_200A284; mov r1, #0; str r1, [r0]; then it returns. There are no calls.'
 open_questions:
-- What sub_803DE68 does; its entry would settle this label.
+- The context does not show what the word at unk_200A284 holds. No caller or referrer was found.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

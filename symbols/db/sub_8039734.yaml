@@ -2,25 +2,34 @@ name: sub_8039734
 address: '0x08039734'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_tickChoiceResultAndFade_8039734. Handles the result of a menu choice: plays a select
-  or cancel sound, starts a screen fade, and sets the next menu state.'
+summary: 'Proposed name: submenu_handleInputResultAndDraw_8039734. Unless the screen fade check reports
+  active, acts on sub_803995C''s result: 1 plays the unselect sound and sets byte r5+1 to 0x18, while
+  2 or 3 plays the select sound and sets it to 0x10, 0x14 or 0xC when byte r5+4 is 1, 2 or another value,
+  each starting fade 0xC; it then always draws the submenu numbers and cursor and calls chatbox_dispatchNetworkScript_803BB2C
+  with r5+4 if it differs from r5+6.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is called from battle_dispatchModeAndRunUpdates, a per-frame mode dispatcher, so it runs as one state
-    of a frame-driven menu or battle mode.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039734|menu_tickChoiceResultAndFade_8039734' bn6f
-    | grep -v '// symdb:'
+  detail: It is called from battle_dispatchModeAndRunUpdates, a per-frame mode dispatcher, so it runs
+    as one state of a frame-driven menu or battle mode.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039734|menu_tickChoiceResultAndFade_8039734'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It returns early while a screen fade is active. It then calls sub_803995C, which moves a menu cursor and
-    returns a result code. Code 1 plays an unselect sound and fades out with state 0x18. Codes 2 and 3 play a select
-    sound, fade, and pick one of three next states. Otherwise it draws the menu and forwards a changed selection
-    to chatbox_dispatchNetworkScript_803BB2C.
+  detail: It returns early while a screen fade is active. It then calls sub_803995C, which moves a menu
+    cursor and returns a result code. Code 1 plays an unselect sound and fades out with state 0x18. Codes
+    2 and 3 play a select sound, fade, and pick one of three next states. Otherwise it draws the menu
+    and forwards a changed selection to chatbox_dispatchNetworkScript_803BB2C.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: IsScreenFadeActive then beq loc_80397A8 skips the input handling. sub_803995C results 1, 2 and
+    3 are the only ones that branch to an action. Each action calls SetScreenFade(0xC, 0x10) and stores
+    0x18, 0x10, 0x14 or 0xC to [r5,#1]. The cases where r5+4 is 1 or 2 play SOUND_SELECT_67 a second time.
+    At loc_80397A8 it calls submenu_drawNumbersAndCursor, then compares [r5,#4] with [r5,#6] and calls
+    chatbox_dispatchNetworkScript_803BB2C when they differ.
 open_questions:
-- The exact menus and the meaning of each next state (0x10, 0x14, 0x18, 0x0C) are not known from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the menu is for, what the next state values do, or where r5+6 is updated.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +37,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Handles the result of a menu choice: plays
+  a select or cancel sound, starts a screen fade, and sets the next menu state.'

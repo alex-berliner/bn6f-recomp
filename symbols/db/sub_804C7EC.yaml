@@ -1,24 +1,44 @@
 name: sub_804C7EC
 address: '0x0804C7EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleBg_queuePacketAndFireEvent_804C7EC. Queues a background packet from a fixed table,
-  then fires the pending event callback unless a flag byte is set.'
+status: probable
+summary: 'Proposed name: battle_queuePacketFirstByteFallingThenCallback_804C7EC. Calls e_queuePacketEntry
+  with 8 byte pairs from (14,2) to (0,16), then calls run_eStruct200a6a0_Callback_8002484 if the byte
+  at r5+0xD is zero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller battleObject_initBattleFieldTilesAndSfxTimer_804C770 runs the per-frame battlefield background
-    setup, which matches a periodic packet and event step like this one.
+  detail: The caller battleObject_initBattleFieldTilesAndSfxTimer_804C770 runs the per-frame battlefield
+    background setup, which matches a periodic packet and event step like this one.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C7EC|battleBg_queuePacketAndFireEvent_804C7EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls e_queuePacketEntry with a fixed table, then reads the byte at offset 0xD of r5. If that byte
-    is zero, it calls run_eStruct200a6a0_Callback_8002484, which fires and clears the event block.
+  detail: It calls e_queuePacketEntry with a fixed table, then reads the byte at offset 0xD of r5. If
+    that byte is zero, it calls run_eStruct200a6a0_Callback_8002484, which fires and clears the event
+    block.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =off_804C804, which points to dword_804C808, then bl e_queuePacketEntry. The four little-endian
+    words give the pairs 0E 02, 0C 04, 0A 06, 08 08, 06 0A, 04 0C, 02 0E, 00 10. ldrb r0, [r5,#0xd]; tst
+    r0, r0; bne skips the call, so the callback runs only when the byte is zero.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The words at dword_804C808 decode as (14,2), (12,4), (10,6), (8,8), (6,10), (4,12), (2,14),
+    (0,16). The first byte falls and each pair sums to 16.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C7EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the call, ldrb r0,[r5,#0xd] and tst are followed by bne over the callback. The callback
+    therefore runs only when the byte is zero.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed callee fires the installed callback only if it is armed, then clears its block.
+    What the byte at r5+0xD means is not shown.
 open_questions:
-- The meaning of the byte at offset 0xD of r5 and the contents of the packet table are not known from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code here does not show what the two bytes of each pair control, or what the byte at r5+0xD means.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +46,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Queues a background packet from a fixed
+  table, then fires the pending event callback unless a flag byte is set.'

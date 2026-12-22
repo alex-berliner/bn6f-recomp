@@ -1,25 +1,43 @@
 name: sub_811FFC0
 address: '0x0811FFC0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_giveAllChipsToPack_811FFC0. Loops over the chip database and grants a set number
-  of copies of each eligible chip, skipping some ID ranges, into the player''s chip pack.'
+status: probable
+summary: 'Proposed name: chip_giveFlaggedChipsAllCodes_811FFC0. For each chip ID from 1 to 0x136 whose
+  data byte +9 has bit 0x20 or 0x40 set, calls GiveChips with a count of 90 for each of the four code
+  bytes at data +0 to +3 that is not 0xFF.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8041DF4 handles a chips sub-command for giving chips, and this routine is called from that handler,
-    so it is the bulk give path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811FFC0|battle_giveAllChipsToPack_811FFC0' bn6f |
-    grep -v '// symdb:'
+  detail: chatbox_8041DF4 handles a chips sub-command for giving chips, and this routine is called from
+    that handler, so it is the bulk give path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811FFC0|battle_giveAllChipsToPack_811FFC0'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It iterates chip IDs from 1 to 0x13F, checks a flag bit in the chip record for most IDs, and calls GiveChips
-    with a count of 0x5A for each non-0xFF code entry.
+  detail: It iterates chip IDs from 1 to 0x13F, checks a flag bit in the chip record for most IDs, and
+    calls GiveChips with a count of 0x5A for each non-0xFF code entry.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 starts at 1 and the loop repeats while r7+1 < 0x140. cmp r7, 0x136 with bgt skips every higher
+    ID. ldrb r0, [r5,#9] with tst 0x60 gates the give. The later beq tests for 0x137 and 0x138 can never
+    be taken, because those IDs already left through bgt. The inner loop runs r6 from 3 down to 0 with
+    r1 = [r5+r6], skips 0xFF, and calls GiveChips with r0 = ID and r2 = 0x5A.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop takes each ID to getChip8021DA8, skips IDs above 0x136, and tests byte +9 against 0x60.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811FFC0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: An inner loop runs r6 from 3 down to 0, skips code 0xFF, and calls GiveChips with r0 = ID, r1
+    = code and r2 = 0x5A (90).
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The later compares with 0x137 and 0x138 can never match, because IDs above 0x136 have already
+    branched away. They do not change the meaning.
 open_questions:
-- Whether the flag test is an unlock check or a debug filter is not clear from the context, and the exact purpose
-  of the 0x5A count is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What bits 0x20 and 0x40 of chip data byte +9 stand for is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +45,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Loops over the chip database and grants
+  a set number of copies of each eligible chip, skipping some ID ranges, into the player''s chip pack.'

@@ -2,25 +2,32 @@ name: sub_811BA88
 address: '0x0811BA88'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_resetStateAndSprite_811BA88. Picks the object''s next state byte, then clears
-  its alpha, color shader and palette and runs a follow-up step.'
+summary: Writes byte +0 of the r5 struct as 0x23 if event flag 0x80 is clear, r6 byte +0xC is not 0xC,
+  and the sum of r6 halfwords +0x20 and +0x24 is neither 0 nor halfword +0x1E, else as 1. Then writes
+  6 to r5 byte +0xC, turns off sprite alpha, zeroes the color shader, sets the palette from the object
+  and calls sub_811BB64.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateStateAndSprite runs this from a per-frame state jump table, so it is one of the object's
-    state handlers.
+  detail: object_updateStateAndSprite runs this from a per-frame state jump table, so it is one of the
+    object's state handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BA88|battleObject_resetStateAndSprite_811BA88'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It writes 1 or 0x23 into the state byte depending on a chatbox flag, the object's state at offset 0xc,
-    and some halfword sums, then sets a fixed value 6 at offset 0xc. It then calls sprite_disableAlpha, sprite_zeroColorShader
-    and sprite_setPaletteFromObject to restore the sprite's default look.
+  detail: It writes 1 or 0x23 into the state byte depending on a chatbox flag, the object's state at offset
+    0xc, and some halfword sums, then sets a fixed value 6 at offset 0xc. It then calls sprite_disableAlpha,
+    sprite_zeroColorShader and sprite_setPaletteFromObject to restore the sprite's default look.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r4,#1; chatbox_mask_eFlags2009F38(0x80); bne loc_811BAAC. mov r4,#0x23 is reached only if
+    all the later beq tests on r6 fall through. strb r4,[r5]; mov r0,#6; strb r0,[r5,#0xc]; then bl sprite_disableAlpha,
+    sprite_zeroColorShader, sprite_setPaletteFromObject and sub_811BB64.
+  refs:
+  - cport/src/game/asm32_8119438.c
 open_questions:
-- The exact game meaning of states 1 and 0x23 and of the halfword checks at offsets 0x1e, 0x20 and 0x24 is not known
-  from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what r5 bytes +0 and +0xC or r6 fields +0xC, +0x1E, +0x20 and +0x24 mean.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +35,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Picks the object''s next state byte, then
+  clears its alpha, color shader and palette and runs a follow-up step.'

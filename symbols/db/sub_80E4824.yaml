@@ -1,25 +1,47 @@
 name: sub_80E4824
 address: '0x080E4824'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnLinkedType4Child_80E4824. Spawns a type 4 child battle object and copies
-  the caller''s parameters, parent link and two state values into it.'
+status: probable
+summary: 'Proposed name: battle_spawnType4Index39LinkedToCaller_80E4824. Unused helper: spawns type 4
+  object 0x39 and, if that succeeds, stores the caller''s r0, r1 and r2 at +0x12, +0x13 and +0xE, the
+  caller object r5 at +0x4C, a copy of the caller''s halfword +0x16, and r6 and r7 at +0x2C and +0x30.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with type 0x39, then, if the spawn succeeded, stores r1 to r3 into the new
-    object's fields at offsets 0x12, 0x13 and 0xe, stores the parent object pointer (r5) at 0x4c, copies the halfword
-    at 0x16, and stores r6 and r7 at 0x2c and 0x30.
+  detail: It calls object_spawnType4 with type 0x39, then, if the spawn succeeded, stores r1 to r3 into
+    the new object's fields at offsets 0x12, 0x13 and 0xe, stores the parent object pointer (r5) at 0x4c,
+    copies the halfword at 0x16, and stores r6 and r7 at 0x2c and 0x30.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_spawnType4 is the only listed callee, and the function has no listed callers, so the parent link
-    and parameter copying are the main clues to its role.
+  detail: object_spawnType4 is the only listed callee, and the function has no listed callers, so the
+    parent link and parameter copying are the main clues to its role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4824|battleObject_spawnLinkedType4Child_80E4824'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It loads r0 = 0x39 and calls object_spawnType4. The new pointer is moved from r5 to r0, and
+    beq skips all the stores if it is 0. pop {r1-r3,r5} puts the caller's r0, r1, r2 into r1, r2, r3 and
+    restores the caller's r5, which are then stored into the new object. No callers or referrers are found,
+    and the C comment says it is excluded as unused.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 to r2 and r5 are pushed, object_spawnType4 is called with 0x39, the new r5 moves to r0, and
+    the saved values are popped into r1 to r3 and r5. A zero result skips all the stores.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4824' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The stores match the listed offsets. No callers are found, and the readable C comment says the
+    coverage list marks it unused.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The meaning of the type 0x39 object and the parameters r1 to r3, r6 and r7 are not given in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what type 4 object 0x39 is or what the copied values mean to it.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 child battle object and
+  copies the caller''s parameters, parent link and two state values into it.'

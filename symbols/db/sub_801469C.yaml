@@ -1,30 +1,47 @@
 name: sub_801469C
 address: '0x0801469C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_applyNaviTransformEffect_801469C. Looks up the player navi''s transformation state
-  and runs the matching effect handler from a 25-entry jump table.'
+status: probable
+summary: 'Proposed name: battle_runTransformationHandler_801469C. Reads NaviStats byte 0x2C (Transformation)
+  for the battle object''s side and calls the matching handler in the 25-entry table off_80146B8, with
+  r6 set to the object''s collision data pointer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads NaviStats byte 0x2C for the object's alliance, shifts it by 2, and indexes a table
-    of handler pointers, then calls the selected handler. This is a classic jump-table dispatch on a state byte.
+  detail: The function reads NaviStats byte 0x2C for the object's alliance, shifts it by 2, and indexes
+    a table of handler pointers, then calls the selected handler. This is a classic jump-table dispatch
+    on a state byte.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_applyStatusEffectOnTurnEnd_80139F6 calls it during per-turn effect processing, so it runs
-    as part of the battle turn flow for the navi.
+  detail: battleObject_applyStatusEffectOnTurnEnd_80139F6 calls it during per-turn effect processing,
+    so it runs as part of the battle turn flow for the navi.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801469C|battle_applyNaviTransformEffect_801469C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table entries call flag setters, super armor, invulnerability, and collision setup helpers, which
-    all change how the navi is affected. The symbol database entry describes the index as the NaviStats Transformation
-    value.
+  detail: The table entries call flag setters, super armor, invulnerability, and collision setup helpers,
+    which all change how the navi is affected. The symbol database entry describes the index as the NaviStats
+    Transformation value.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r6, [r5,#oBattleObject_CollisionDataPtr]; mov r1, #0x2c; bl GetBattleNaviStatsByte_AllianceFromBattleObject.
+    lsl r0, r0, #2 then ldr r0, [r1,r0] through off_80146B4, and bx r0 with lr set from pc, so the table
+    entry is called and returns here. The table comment says it is indexed by NaviStats.Transformation
+    and has 25 handlers. Entries 0 to 6 and 10 are empty routines. Others include battle_setAirshoeFlag
+    and battle_grantSuperArmor.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads r6 from CollisionDataPtr, reads stats byte 0x2C, scales it by 4, loads a
+    pointer from off_80146B8 and calls it with bx.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801469C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table has 25 entries. They are empty routines or handlers that set up flags such as AirShoe
+    and Super Armor. The Transformation name for byte 0x2C comes from the table's symdb comment.
 open_questions:
-- The exact transformation value for each table slot is only described by the symbol database note, not verified
-  in this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Several table targets, such as sub_8014754, are not described in the context.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up the player navi''s transformation
+  state and runs the matching effect handler from a 25-entry jump table.'

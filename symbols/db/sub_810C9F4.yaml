@@ -2,11 +2,15 @@ name: sub_810C9F4
 address: '0x0810C9F4'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: Exits the attack state if the object cannot move; otherwise sets two object flags (cannot slide
+  and bit 22), reserves its current panel, spawns an effect (r4 = 0x14) at its position raised by 0x100000,
+  clears its collision region, calls battle_statusListReleaseSlot_801DD34, and sets StepTimer to TimerOrCycles
+  minus 10 (at least 1) and the HitElement field to 4.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C9F4 sits at 0x0810C9F4 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810C9F4 sits at 0x0810C9F4 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C9F4::?' bn6f/data/dat31.s
@@ -19,20 +23,29 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 17923; null deterministic): return:0: oam@17925
-    x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17925 x744, sound_io@17925 x196,
-    screen@134 x59; return:1: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17925
-    x744, sound_io@17925 x196, screen@134 x59; skip: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925
-    x118, display_io@17924 x804, sound_io@17924 x206, screen@134 x59. Screenshots: At frames 134 and 194 the airshot
-    cloud in the baseline is replaced by a fire effect in the patched run, and the diff marks that area. Verdict
-    hypothesis: The packet records no proposed meaning, so the visible change cannot fit or contradict a named meaning.'
+  detail: 'interventions on story6 (first executed at game frame 17923; null deterministic): return:0:
+    oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17925 x744,
+    sound_io@17925 x196, screen@134 x59; return:1: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118,
+    vram_obj@17925 x118, display_io@17925 x744, sound_io@17925 x196, screen@134 x59; skip: oam@17925 x118,
+    palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17924 x804, sound_io@17924
+    x206, screen@134 x59. Screenshots: At frames 134 and 194 the airshot cloud in the baseline is replaced
+    by a fire effect in the patched run, and the diff marks that area. Verdict hypothesis: The packet
+    records no proposed meaning, so the visible change cannot fit or contradict a named meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_810C9F4 --intervention skip --route story6 --frames 120
-  result: 'skip: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17924 x804,
-    sound_io@17924 x206, screen@134 x59'
+  result: 'skip: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17924
+    x804, sound_io@17924 x206, screen@134 x59'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: A zero result from object_canMove leads to object_exitAttackState and a return. It stores 1
+    in the AttackElement byte, copies PanelX and PanelY to FuturePanelX and FuturePanelY, and calls object_reservePanel.
+    It then loads three words from +0x34, adds 0x100000 to the third and calls spawn_t1_0x0_EffectObject.
+    After object_clearCollisionRegion and the release call, it subtracts 10 from the TimerOrCycles byte,
+    replaces a result <= 0 with 1, stores it in StepTimer and stores 4 at the HitElement offset.
 open_questions:
-- What sub_810C9F4 does; its entry would settle this label.
+- What effect 0x14 looks like and what the values written to the AttackElement and HitElement fields mean
+  in this attack are not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -41,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

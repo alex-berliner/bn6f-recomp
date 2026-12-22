@@ -2,24 +2,29 @@ name: sub_803E1AC
 address: '0x0803E1AC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ho_copy16ByteBlockSecond_803E1AC. Copies a second 16-byte block from the source pointer
-  at r7 offset 0x34 into the buffer at r5, a duplicate of sub_803E198.'
+summary: 'Proposed name: link_copy16BytesFromPtr34Dup_803E1AC. Same code as sub_803E198: copies 16 bytes,
+  as 8 halfwords, from the buffer pointed to by the word at r7+0x34 into the buffer at r5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code is the same as sub_803E198 apart from the loop label. It copies 16 bytes from [r7,#0x34] to [r5]
-    one halfword at a time.
+  detail: The code is the same as sub_803E198 apart from the loop label. It copies 16 bytes from [r7,#0x34]
+    to [r5] one halfword at a time.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The same caller, sub_803E16C, calls both copy routines, which suggests two copies made in sequence or
-    for two branches.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E1AC|ho_copy16ByteBlockSecond_803E1AC' bn6f |
-    grep -v '// symdb:'
+  detail: The same caller, sub_803E16C, calls both copy routines, which suggests two copies made in sequence
+    or for two branches.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E1AC|ho_copy16ByteBlockSecond_803E1AC'
+    bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, [r7,#0x34], then an ldrh/strh loop with r2 stepping by 2 up to 0x10. The instructions
+    match sub_803E198. It is entries 1 to 4 of the table off_803E180 used by sub_803E16C. It copies the
+    same range as sub_803E198, not a second block.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- Whether the two copies use different source or destination buffers, and what the caller does with them. The name
-  is a placeholder until sub_803E16C is understood.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the 16 bytes contain, and why this duplicate of sub_803E198 exists.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +32,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Copies a second 16-byte block from the source
+  pointer at r7 offset 0x34 into the buffer at r5, a duplicate of sub_803E198.'

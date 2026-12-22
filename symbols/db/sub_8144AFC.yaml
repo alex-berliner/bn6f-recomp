@@ -1,25 +1,50 @@
 name: sub_8144AFC
 address: '0x08144AFC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sio_advanceCommStateSendWord_8144AFC. Advances the serial comm state by one step and loads
-  the next outgoing halfword into the SIO data register.'
+status: probable
+summary: 'Proposed name: sio_sendNextWord_8144AFC. Writes the next halfword to the SIO send register.
+  In state 8 it sends the halfword at block+0x16, then clears byte_2006DFE if set, else decrements block+0x211
+  and advances the index at +0x210 (0 to 29). In other states it sends 0 if byte_2006DFE is set (state
+  0 sets it when +0x211 is 0), else a table halfword picked by state and index, and adds 1 to the state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sio_linkStateUpdate is a per-frame SIO state machine that calls this function. The caller's description
-    matches advancing a comm state and moving data out.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144AFC|sio_advanceCommStateSendWord_8144AFC' bn6f
-    | grep -v '// symdb:'
+  detail: sio_linkStateUpdate is a per-frame SIO state machine that calls this function. The caller's
+    description matches advancing a comm state and moving data out.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144AFC|sio_advanceCommStateSendWord_8144AFC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function checks the comm state at +0x28. In state 8 it copies a halfword from +0x16 into SIOData_Normal_8bitandUARTMode_.
-    Otherwise it may set or read the flag at byte_2006DFE, and it either writes zero to SIOData or loads a halfword
-    from a table indexed by the state and writes it to SIOData. It then increments the state byte at +0x28.
+  detail: The function checks the comm state at +0x28. In state 8 it copies a halfword from +0x16 into
+    SIOData_Normal_8bitandUARTMode_. Otherwise it may set or read the flag at byte_2006DFE, and it either
+    writes zero to SIOData or loads a halfword from a table indexed by the state and writes it to SIOData.
+    It then increments the state byte at +0x28.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The state byte is at eTimerEnable200F460+0x28. The state 8 path does not increment it, and loc_8144B50
+    stores 0 to byte_2006DFE through r1. The table halfword is at block+0x30 + state*60 + index*2. The
+    index is reset to 0 when it goes above 0x1D. The block base is left in r12.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: In state 8, the halfword at +0x16 goes to the SIO data register. A set byte_2006DFE is cleared
+    through loc_8144B50 and loc_8144BB0. Otherwise +0x211 is decremented and +0x210 is incremented, wrapping
+    to 0 above 0x1D.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144AFC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: In other states, the halfword is 0 or is read from block+0x30 + index*2 + state*60, and the
+    state byte at +0x28 is then incremented. The listed callees are local labels inside this routine.
+  refs:
+  - cport/src/game/libs.c
 open_questions:
-- The protocol behind the flag at byte_2006DFE and the meaning of the counter at 0x211 are not established here.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the table data, the countdown at +0x211 and byte_2006DFE stand for, and what resets the state from
+  8.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +52,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Advances the serial comm state by one step
+  and loads the next outgoing halfword into the SIO data register.'

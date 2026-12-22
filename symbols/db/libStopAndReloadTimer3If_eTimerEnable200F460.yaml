@@ -1,24 +1,46 @@
 name: libStopAndReloadTimer3If_eTimerEnable200F460
 address: '0x08144BBC'
 kind: function
-status: hypothesis
-summary: If the timer enable flag at eTimerEnable200F460 is set, it stops Timer3 and loads its reload counter with
-  0xFF7C.
+status: probable
+summary: If the byte at eTimerEnable200F460 is nonzero, clears the enable bit (0x80) of Timer3 control
+  and writes 0xFF7C to the Timer3 reload register, leaving the timer stopped.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads a byte flag and returns early if it is zero. Otherwise it clears bit 7 of Timer3Control
-    (mask 0xFF7F), which is the start/stop bit of the GBA timer control register, and then writes 0xFF7C to Timer3Counter_Reload.
+  detail: The routine reads a byte flag and returns early if it is zero. Otherwise it clears bit 7 of
+    Timer3Control (mask 0xFF7F), which is the start/stop bit of the GBA timer control register, and then
+    writes 0xFF7C to Timer3Counter_Reload.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is libSIO814469C, which suggests it belongs to the serial (SIO) link code. The
-    caller has no description, so the game-level role is only a guess.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'libStopAndReloadTimer3If_eTimerEnable200F460' bn6f |
-    grep -v '// symdb:'
+  detail: The only listed caller is libSIO814469C, which suggests it belongs to the serial (SIO) link
+    code. The caller has no description, so the game-level role is only a guess.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'libStopAndReloadTimer3If_eTimerEnable200F460'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r0]; cmp r0, #FALSE; beq .timerDisabled skips both writes when the byte is zero.
+    Timer3Control is ANDed with 0xFF7F and stored back, then 0xFF7C is stored to Timer3Counter_Reload.
+    Nothing sets the enable bit again here. The only caller listed is libSIO814469C.'
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the byte is nonzero, the code reads Timer3Control, ANDs it with 0xFF7F and stores it back,
+    which clears bit 0x80.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'libStopAndReloadTimer3If_eTimerEnable200F460'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then stores 0xFF7C to Timer3Counter_Reload and does not set the enable bit again. The caller
+    libSIO814469C runs it before starting the link transfer.
+  refs:
+  - cport/src/game/libs.c
 open_questions:
-- What the enable flag and the 0xFF7C reload value control in the game, and what the caller does with Timer3 around
-  this call.
+- The context does not show who sets eTimerEnable200F460.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +48,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: If the timer enable flag at eTimerEnable200F460
+  is set, it stops Timer3 and loads its reload counter with 0xFF7C.'

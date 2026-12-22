@@ -2,23 +2,32 @@ name: sub_80CFCA8
 address: '0x080CFCA8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnRandomOffsetEffect_80CFCA8. Picks a random horizontal offset from the
-  RNG, mirrors it by facing, and spawns an effect at that point near the object'
+summary: 'Proposed name: battleObject_spawnRandomSideChild_80CFCA8. Calls sub_80E48F8 to spawn a type
+  0x3A child object at a random point: X is -152 to -121, or 120 to 151 if alliance XOR direction flip
+  is nonzero, Y is -64 to 63 and Z is 40 (16.16 fixed point, not added to the parent''s position).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectTimedDestroyHandler runs this every 8 frames through oBattleObject_Timer2 while an object
-    is expiring, so it is a periodic visual or effect spawn during the destroy phase.
+  detail: battle_objectTimedDestroyHandler runs this every 8 frames through oBattleObject_Timer2 while
+    an object is expiring, so it is a periodic visual or effect spawn during the destroy phase.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFCA8|battleObject_spawnRandomOffsetEffect_80CFCA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls GetRNG, masks the low 5 bits into a horizontal offset, and flips that offset when alliance XOR
-    direction flip is set. It then passes the result as a position with a fixed Y value of 0x28 to sub_80E48F8.
+  detail: It calls GetRNG, masks the low 5 bits into a horizontal offset, and flips that offset when alliance
+    XOR direction flip is set. It then passes the result as a position with a fixed Y value of 0x28 to
+    sub_80E48F8.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r1 = ((rng & 0x1F) - 0x98), plus 0x110 when Alliance XOR DirectionFlip is nonzero, then shifted
+    left 16. r2 = ((rng >> 25) - 0x40) << 16, r3 = 0x28 << 16 and r4 = 0 go to sub_80E48F8. No position
+    field of r5 is read. battle_objectTimedDestroyHandler calls it every 8 frames.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80E48F8 does with the position arguments, so the effect type is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the spawned object looks like or does. The readable C marks this routine
+  as unreachable dead code.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +35,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Picks a random horizontal offset from the
+  RNG, mirrors it by facing, and spawns an effect at that point near the object'

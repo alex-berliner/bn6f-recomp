@@ -2,24 +2,28 @@ name: sub_80494D6
 address: '0x080494D6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_runTutorialChipCheckStep_80494D6. Runs one tick of the tutorial chip-selection check
-  by forwarding to the tutorial check routine.'
+summary: 'Proposed name: rfu_callSub81291D8_80494D6. Calls sub_81291D8 and returns, doing nothing else
+  itself; it is referred to by the scene state dispatcher sub_8049080.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sub_8049080 is the link-battle scene state dispatcher, and this function is one of its state
-    handlers. Its only callee, sub_81291D8, is described as the tutorial chip-selection check run each tick.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80494D6|rfu_runTutorialChipCheckStep_80494D6' bn6f
-    | grep -v '// symdb:'
+  detail: The caller sub_8049080 is the link-battle scene state dispatcher, and this function is one of
+    its state handlers. Its only callee, sub_81291D8, is described as the tutorial chip-selection check
+    run each tick.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80494D6|rfu_runTutorialChipCheckStep_80494D6'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The body is a bare push, call to sub_81291D8, and pop. It does nothing except forward the call, so it
-    is a thin wrapper.
+  detail: The body is a bare push, call to sub_81291D8, and pop. It does nothing except forward the call,
+    so it is a thin wrapper.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is push {r4-r7,lr}, bl sub_81291D8, pop {r4-r7,pc}. sub_8049080 refers to it and is
+    described as running a handler selected by the state byte at offset 1.
 open_questions:
-- Why a link-scene handler forwards to a tutorial routine, and whether the tutorial check is shared with the link
-  flow.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What sub_81291D8 does in this link scene. Its current entry calls it a tutorial chip-selection check,
+  which this function's code does not show.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +31,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Runs one tick of the tutorial chip-selection
+  check by forwarding to the tutorial check routine.'

@@ -1,30 +1,61 @@
 name: sub_8004BFC
 address: '0x08004BFC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: text_formatNumberDigits_8004BFC. Splits a value into decimal digits by repeated subtraction
-  and writes each digit as a glyph halfword into an output buffer, with width padding.'
+status: probable
+summary: 'Proposed name: text_formatNumberDigits_8004BFC. Writes r2 as digits using the place value table
+  at r0 (r6 places, ending at 1). Each digit is stored at r1 as halfword byte_8004D34[digit] - 0x20. It
+  keeps the lowest r8 places (all if r8 is 0 or not below r6), skips leading zeros unless bit 0 of r3
+  is set, writes a final zero in the ones place, and stops when r1 reaches r5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop counts how many times the divisor in r4 fits into r2 by repeated subtraction, which is how a
-    number is split into digits. Each digit is used as an index into a byte table at byte_8004D34, and the result
-    minus 0x20 is stored with strh into the buffer at r1, advancing by 2 bytes.
+  detail: The loop counts how many times the divisor in r4 fits into r2 by repeated subtraction, which
+    is how a number is split into digits. Each digit is used as an index into a byte table at byte_8004D34,
+    and the result minus 0x20 is stored with strh into the buffer at r1, advancing by 2 bytes.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A width counter in r6 and r8 controls leading or trailing skipped digits, and the buffer end limit in
-    r5 is checked before each write, which fits a bounded text or number formatter.
+  detail: A width counter in r6 and r8 controls leading or trailing skipped digits, and the buffer end
+    limit in r5 is checked before each write, which fits a bounded text or number formatter.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called by sub_8004B72 and sub_8004BC8, which are unnamed, so the exact caller role is not known
-    from context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004BFC|text_formatNumberDigits_8004BFC' bn6f | grep
-    -v '// symdb:'
+  detail: It is called by sub_8004B72 and sub_8004BC8, which are unnamed, so the exact caller role is
+    not known from context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004BFC|text_formatNumberDigits_8004BFC'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 takes r8, or r6 if r8 is 0 or r8 >= r6. r8 then becomes r6 - r7, and that many leading places
+    are reduced out of r2 without being written. A digit is written if bit 0 of r7 (copied from r3) is
+    set, or the place value r4 is 1, or the digit is nonzero. Writing sets bit 0, so later zeros are written.
+    cmp r1, r5 with bge returns before the strh. After each place r0 advances by 4, and the loop ends
+    after the place value 1. The branch at loc_8004C20 keeps subtracting while a negative r2 is below
+    the place value, so an r2 with the top bit set is also reduced.
+  refs:
+  - cport/src/game/asm00_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r8 becomes r6 minus the kept places and counts down the skipped high places. Their values are
+    still subtracted from r2.
+  refs:
+  - cport/src/game/asm00_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004BFC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each digit is counted by repeatedly subtracting the table word, with a separate branch for r2
+    with the top bit set. A digit is written if the flag in r7 is set, the place value is 1, or the digit
+    is not zero.
+  refs:
+  - cport/src/game/asm00_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Before each store, r1 >= r5 returns. The loop otherwise ends after the place value 1. The callers
+    pass decimal and hexadecimal tables.
+  refs:
+  - cport/src/game/asm00_1.c
 open_questions:
-- The callers are unnamed, so it is not confirmed that the output is on-screen text rather than another buffer.
-  The meaning of the byte table and the 0x20 offset is also unverified.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The contents of byte_8004D34 are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,3 +63,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Splits a value into decimal digits by repeated
+  subtraction and writes each digit as a glyph halfword into an output buffer, with width padding.'

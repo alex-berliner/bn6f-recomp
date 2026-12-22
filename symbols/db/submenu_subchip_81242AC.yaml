@@ -1,22 +1,55 @@
 name: submenu_subchip_81242AC
 address: '0x081242AC'
 kind: function
-status: hypothesis
-summary: Sub-chip folder menu step that plays its chatbox text, then starts a screen fade for a map change.
+status: probable
+summary: 'Sub-chip submenu step: sets event flag 0x1708 and the state byte at +2 to 0x14, runs chatbox
+  script 0xA with TextParam1 taken from state+0x10, then sets the map-enter fade params to 0xC and 0xFF,
+  leaving 0xFF in r0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The dispatcher submenu_subchip_dispatch_8124144 calls this as a mode step, so it is one of the sub-chip
-    folder actions.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_81242AC' bn6f | grep -v '// symdb:'
+  detail: The dispatcher submenu_subchip_dispatch_8124144 calls this as a mode step, so it is one of the
+    sub-chip folder actions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_81242AC' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sets EVENT_1708, moves the menu state to 0x14 instead of 0x10, runs chatbox script 0x0A, then writes
-    0x0C and 0xFF to the GameState fade fields (EnterMapFadeParam1 and EnterMapFadeParam2), which looks like a set-up
-    for leaving to another map.
+  detail: It sets EVENT_1708, moves the menu state to 0x14 instead of 0x10, runs chatbox script 0x0A,
+    then writes 0x0C and 0xFF to the GameState fade fields (EnterMapFadeParam1 and EnterMapFadeParam2),
+    which looks like a set-up for leaving to another map.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: movflag EVENT_1708 then bl SetEventFlagFromImmediate. mov r0,#0x14; strb r0,[r5,#2]. The halfword
+    at r5+0x10 is stored at chatbox+0x4c (TextParam1), then chatbox_runScript201C100_812474C is called
+    with r0=0xA. GameState EnterMapFadeParam1 is set to 0xC and EnterMapFadeParam2 to 0xFF. r0 still holds
+    0xFF at return.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly calls SetEventFlagFromImmediate for EVENT_1708, stores 0x14 at r5+2, copies the
+    halfword at r5+0x10 to chatbox+0x4C and calls chatbox_runScript201C100_812474C with r0 = 0xA.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_81242AC' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then stores 0xC and 0xFF to EnterMapFadeParam1 and EnterMapFadeParam2 in GameState. The code
+    only sets these params and does not show a fade or map change starting here.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is submenu_subchip_dispatch_8124144 (confirmed), which selects the sub-chip
+    submenu step handlers.
+  refs:
+  - cport/src/game/asm33.c
 open_questions:
-- The exact destination of the fade and the meaning of the 0x0C and 0xFF fade values are not confirmed here.
+- The context does not show what event flag 0x1708 means, what text script 0xA says, or what later reads
+  the fade params.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -24,3 +57,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sub-chip folder menu step that plays its
+  chatbox text, then starts a screen fade for a map change.'

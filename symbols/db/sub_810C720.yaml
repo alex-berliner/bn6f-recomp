@@ -2,23 +2,33 @@ name: sub_810C720
 address: '0x0810C720'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: Writes 0xA to the battle object's stamina damage counter disabler in its collision data, then
+  resets its action state (action 8, phase cleared).
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C720 sits at 0x0810C720 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810C720 sits at 0x0810C720 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C720::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C686 /  / thumb_local_start / sub_810C720:: / push
-    {lr} / ldr r0, [r5,#oBattleObject_CollisionDataPtr]'
+  result: 'definition and lines around it: thumb_func_end sub_810C686 /  / thumb_local_start / sub_810C720::
+    / push {lr} / ldr r0, [r5,#oBattleObject_CollisionDataPtr]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C6F0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C720' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r1, #0xa; strb r1 to CollisionDataPtr->StaminaDamageCounterDisabler, then bl battle_ResetObjectActionState_80165B8.
+    It is the second entry of the handler table off_810C6F0. The C version also returns the written value
+    0xA in r1.'
+  refs:
+  - cport/src/game/dat31.c
 open_questions:
-- What sub_810C720 does; its entry would settle this label.
+- The context does not show what the value 0xA means to the disabler field, or when the table selects
+  this entry.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

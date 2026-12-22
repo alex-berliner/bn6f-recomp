@@ -1,12 +1,14 @@
 name: sub_80D6BB0
 address: '0x080D6BB0'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: loadFieldsFromR5_80D6BB0. Loads r0 = byte r5+0x12, r1 = byte r5+0x13, r2 = byte
+  r5+0xE and r3 = word r5+0x3C, then returns. It calls nothing and writes only its stack save.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80D6BB0 sits at 0x080D6BB0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80D6BB0 sits at 0x080D6BB0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80D6BB0::?' bn6f/asm/asm31.s
@@ -17,13 +19,44 @@ evidence:
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6BB0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#0x12]; ldrb r1,[r5,#0x13]; ldrb r2,[r5,#0xe]; ldr r3,[r5,#0x3c]; then pop {r4,r6,r7,pc}.
+    r7 = r5+0x64 and r6 = 0 are set, but both registers are restored by the pop before anything uses them.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly has three ldrb and one ldr from r5 into r0 to r3, and no other store than the push
+    of r4, r6, r7 and lr.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6BB0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r6 = 0 and r7 = r5+0x64 are both discarded by the pop. No callers or referrers were found, so
+    the purpose of the loaded values is not shown.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80D6BB0 does; its entry would settle this label.
+- No callers or referrers are found, and the C comment says it is marked unused. The context does not
+  show what r5 points to or what the loaded values are for.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

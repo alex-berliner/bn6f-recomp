@@ -1,29 +1,53 @@
 name: sub_80D0E9E
 address: '0x080D0E9E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickPanelAttackCountdown_80D0E9E. Runs a panel attack object: on its first
-  tick it sets a collision region, plays a sound, cracks the panel under it, optionally spawns the surrounding ring
-  of panel hits, then counts down two timers and destroys the object when they expire.'
+status: probable
+summary: 'Proposed name: battleObject_tickPanelHit_80D0E9E. Update for a panel hit object. The first run
+  (CurPhase 0) sets phase 4 and collision region 1, plays sound 0x12E, sets Timer=30 and Timer2=20, then
+  cracks its panel if Param1 is 0 or calls sub_80D0F32 if Param1 is 2. Later runs clear the collision
+  region on a collision or when Timer2 runs out, and set the destroy state when Timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first tick (CurPhase 0) it sets CurPhase to 4, sets a collision region, plays a sound, and sets
-    Timer and Timer2. It calls object_crackPanel on its own panel when Param1 is 0, and calls sub_80D0F32 when Param1
-    is 2.
+  detail: On the first tick (CurPhase 0) it sets CurPhase to 4, sets a collision region, plays a sound,
+    and sets Timer and Timer2. It calls object_crackPanel on its own panel when Param1 is 0, and calls
+    sub_80D0F32 when Param1 is 2.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Later ticks decrement Timer2 and Timer, clear the collision region as each runs out, and when Timer reaches
-    zero it writes CUR_STATE_DESTROY to the current state field.
+  detail: Later ticks decrement Timer2 and Timer, clear the collision region as each runs out, and when
+    Timer reaches zero it writes CUR_STATE_DESTROY to the current state field.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is the unnamed sub_80D0E14, so the wider role is not confirmed by the context.
+  detail: Its only listed caller is the unnamed sub_80D0E14, so the wider role is not confirmed by the
+    context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0E9E|battleObject_tickPanelAttackCountdown_80D0E9E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When CurPhase is 0 it stores 4, calls object_setCollisionRegion with 1, sets Z16=0 and CurAnimCopy=0xFF,
+    calls PlaySoundEffect with 0x2F+0xFF, and sets Timer=0x1E and Timer2=0x14. Param1==0 calls object_crackPanel(PanelX,
+    PanelY) and Param1==2 calls sub_80D0F32. Otherwise a nonzero FlagsFromCollision or a decremented Timer2
+    <= 0 calls object_clearCollisionRegion. A decremented Timer <= 0 also clears it and writes CUR_STATE_DESTROY
+    to the state word.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When CurPhase is 0 it stores 4, calls object_setCollisionRegion with 1, plays 0x2F+0xFF = 0x12E
+    and sets the timers to 0x1E and 0x14. Param1 0 leads to object_crackPanel and Param1 2 leads to sub_80D0F32.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0E9E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On later runs, nonzero FlagsFromCollision or an expired Timer2 calls object_clearCollisionRegion.
+    An expired Timer also writes CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80D0E14 does and which attack uses Param1 values 0 and 2 is not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which attack or chip uses this object.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +55,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs a panel attack object: on its first
+  tick it sets a collision region, plays a sound, cracks the panel under it, optionally spawns the surrounding
+  ring of panel hits, then counts down two timers and destroys the object when they expire.'

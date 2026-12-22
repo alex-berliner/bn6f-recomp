@@ -2,28 +2,41 @@ name: sub_8143F48
 address: '0x08143F48'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: setByte2001018_8143F48. Stores the low byte of r0 at 0x2001018 (eStruct2001010
+  +0x8) and returns; an unlabelled routine right after it, inside the same bounds, loads that byte into
+  r0 and returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8143F48 sits at 0x08143F48 in bn6f/asm/asm37_1.s, at the start of a routine. It is a routine entry.
+  detail: sub_8143F48 sits at 0x08143F48 in bn6f/asm/asm37_1.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm37_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_8143F48::?' bn6f/asm/asm37_1.s
-  result: 'definition and lines around it: thumb_func_end e_setCutsceneActive /  / thumb_local_start / sub_8143F48:
-    / push {r4-r7,lr} / ldr r5, off_81440D4 // =eStruct2001010'
+  result: 'definition and lines around it: thumb_func_end e_setCutsceneActive /  / thumb_local_start /
+    sub_8143F48: / push {r4-r7,lr} / ldr r5, off_81440D4 // =eStruct2001010'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F48' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm37_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r5, =eStruct2001010, then strb r0, [r5,#0x8], then pop {r4-r7,pc}. A second push/pop sequence
+    follows that does ldrb r0, [r5,#0x8] on the same address.
 open_questions:
-- What sub_8143F48 does; its entry would settle this label.
+- The context does not show what the byte at 0x2001018 means. No callers were found for either entry.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

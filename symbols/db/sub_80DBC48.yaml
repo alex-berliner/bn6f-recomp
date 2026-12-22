@@ -1,27 +1,47 @@
 name: sub_80DBC48
 address: '0x080DBC48'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickHorizontalTravel_80DBC48. Per-frame step that moves a battle object sideways
-  across panels by its X velocity until its timer runs out or it hits something, then destroys it.'
+status: probable
+summary: 'Proposed name: battleObject_tickHorizontalTravel_80DBC48. Moves the object along X by its X
+  velocity each frame, initializing the travel on the first call. When the timer runs out or a collision
+  flag is set, it clears the collision region and sets the destroy state. On an invalid panel it only
+  clears the collision region.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80DBC0A calls this function through the CurAction table on each frame of the middle state. sub_80DBCBA
-    sets up its velocity and timer, and sub_80DBC48 calls sub_80DBCBA on its first phase.
+  detail: sub_80DBC0A calls this function through the CurAction table on each frame of the middle state.
+    sub_80DBCBA sets up its velocity and timer, and sub_80DBC48 calls sub_80DBCBA on its first phase.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBC48|battleObject_tickHorizontalTravel_80DBC48'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first phase it calls sub_80DBCBA and sets the phase to 4. Each frame it decrements Timer, adds
-    XVelocity to X, and refreshes the panel position and collision panels. When the timer expires or a collision
-    flag is set, it clears the collision region and sets the state to destroy. If the current panel is invalid,
-    it clears the collision region and returns.
-open_questions:
-- The meaning of the velocity and timer units, and whether the object is a projectile or a sliding effect, is not
-  confirmed by the code shown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+  detail: On the first phase it calls sub_80DBCBA and sets the phase to 4. Each frame it decrements Timer,
+    adds XVelocity to X, and refreshes the panel position and collision panels. When the timer expires
+    or a collision flag is set, it clears the collision region and sets the state to destroy. If the current
+    panel is invalid, it clears the collision region and returns.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When CurPhase is 0 it sets CurPhase to 4 and calls battleObject_initHorizontalTravel_80DBCBA.
+    Timer is decremented and ble goes to loc_80DBC86. Otherwise XVelocity is added to X, then object_setPanelsFromCoordinates
+    and object_updateCollisionPanels run. Nonzero FlagsFromCollision goes to loc_80DBC86, which stores
+    CUR_STATE_DESTROY. A zero result from object_isCurrentPanelValid calls only object_clearCollisionRegion
+    and returns.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When CurPhase is 0, it sets CurPhase to 4 and calls the travel initializer. It then decrements
+    Timer and branches to the destroy path on ble.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBC48' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It adds XVelocity to X, updates the panels, and branches to the destroy path if FlagsFromCollision
+    is nonzero.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When object_isCurrentPanelValid returns 0, it calls object_clearCollisionRegion and returns
+    without setting the destroy state.
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +49,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame step that moves a battle object
+  sideways across panels by its X velocity until its timer runs out or it hits something, then destroys
+  it.'

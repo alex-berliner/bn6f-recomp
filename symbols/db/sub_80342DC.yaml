@@ -2,13 +2,16 @@ name: sub_80342DC
 address: '0x080342DC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ho_jackIn_setStepPhase4_80342DC. Sets a state byte pointed to by r5 to 4, likely advancing
-  a state machine to its fourth phase.'
+summary: 'Proposed name: jackIn_setR5ByteTo4_80342DC. Stores 4 in the byte at r5 and returns with r0 =
+  4. It is one of the handlers referred to by the jack-in cutscene step dispatcher.'
 interface: void sub_80342DC(u8* state /* r5 */) -> returns r0 = 4 with NZ flags set
-details: Trivial helper that stores the constant 4 into the byte at [r5] and returns r0 = 4 with the NZ flags reflecting
-  the nonzero value. The structure at r5 is unknown; the value 4 is presumably a phase/step/state identifier consumed
-  by whatever state machine owns this byte. Callers pass the target object's state field pointer in r5 and apparently
-  ignore the return value beyond incidental flag use.
+details: 'Trivial helper that stores the constant 4 into the byte at [r5] and returns r0 = 4 with the
+  NZ flags reflecting the nonzero value. The structure at r5 is unknown; the value 4 is presumably a phase/step/state
+  identifier consumed by whatever state machine owns this byte. Callers pass the target object''s state
+  field pointer in r5 and apparently ignore the return value beyond incidental flag use.
+
+  Earlier reading by a model, judged not quite right: Sets a state byte pointed to by r5 to 4, likely
+  advancing a state machine to its fourth phase.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -16,16 +19,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
-    10 more bn6f files)' --file leaves_farm_1.c sub_80342DC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
+    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_80342DC
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80342DC
 
     ./wf verify --function sub_80342DC --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 168 out of
-    domain (verify run convert-20261008-220911-verify-6)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    168 out of domain (verify run convert-20261008-220911-verify-6)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -46,19 +49,25 @@ evidence:
   reproduce: grep -l '^080342dc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function stores the constant 4 into the byte at [r5] and returns r0 = 4 with nonzero flags, with no
-    other work.
+  detail: The function stores the constant 4 into the byte at [r5] and returns r0 = 4 with nonzero flags,
+    with no other work.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ho_jackIn_80341B6 is the jack-in cutscene step dispatcher that reads a step byte to choose a handler,
-    so this helper most likely advances that step to phase 4.
+  detail: ho_jackIn_80341B6 is the jack-in cutscene step dispatcher that reads a step byte to choose a
+    handler, so this helper most likely advances that step to phase 4.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342DC|ho_jackIn_setStepPhase4_80342DC' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342DC|ho_jackIn_setStepPhase4_80342DC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #4 then strb r0, [r5], followed by pop {pc}. The only referrer is ho_jackIn_80341B6,
+    described as the jack-in cutscene step dispatcher.'
+  refs:
+  - cport/src/game/asm03_1_0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -69,24 +78,25 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm03_1_0.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm03_1_0.c by tools/layout.py (the
+    regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm03_1_0.c
 coverage:
 - maps
 - menus2
 - story2
 open_questions:
-- What object or structure owns the state byte in r5, and what does state 4 mean in its state machine (e.g. a dialogue,
-  cutscene, or battle phase)?
-- Whether sibling setters (writing other constants to the same field) exist elsewhere and would confirm the state-machine
-  interpretation.
+- The context does not show what r5 points to on entry, or what the value 4 selects.
 sources:
 - tools/wf run convert-20261008-220911
 signature:
@@ -105,8 +115,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 2 calls, ram byte_2011A40'
   - 'model minimax/MiniMax-M3: Only r5 is read/written by the body.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:f96133ac44c1403c

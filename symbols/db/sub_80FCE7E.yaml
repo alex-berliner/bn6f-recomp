@@ -2,24 +2,31 @@ name: sub_80FCE7E
 address: '0x080FCE7E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_chargeSetVelocityToTargetPanel_80FCE7E. Sets the charge velocity and step timer so the
-  object slides toward its target panel, moving along X, along Y, or both'
+summary: 'Proposed name: ai_setVelocityAndTimerToTargetPanel_80FCE7E. Sets X and Y velocity and the step
+  timer to move the object from its panel to the AI target panel: 0x90000 per step on X (timer = X distance
+  * 0x280000 / 0x90000, Y scaled to that timer), or, if the X panels match, X velocity 0 and 0x90000 per
+  step on Y (timer = Y distance * 0x180000 / 0x90000).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, ai_chargeAttackStep, is described as an AI attack state that slides the attacking object
-    toward a reserved target panel, which matches the code here.
+  detail: Its only caller, ai_chargeAttackStep, is described as an AI attack state that slides the attacking
+    object toward a reserved target panel, which matches the code here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCE7E|ai_chargeSetVelocityToTargetPanel_80FCE7E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It compares the object's current panel X and Y with the target panel X and Y. It sets XVelocity and YVelocity
-    to a fixed speed in the right direction, and it sets StepTimer from the panel distance multiplied by a constant.
-    When the X values match, it zeroes XVelocity and only moves along Y.
-open_questions:
-- The units of the speed constant 0x90000 and of the timer scale are not labelled in the code.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+  detail: It compares the object's current panel X and Y with the target panel X and Y. It sets XVelocity
+    and YVelocity to a fixed speed in the right direction, and it sets StepTimer from the panel distance
+    multiplied by a constant. When the X values match, it zeroes XVelocity and only moves along Y.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 is 0x90000. When PanelX differs from TargetPanelX, XVelocity is r4 signed toward the target,
+    and svc 6 (BIOS Div) of |dX| * 0x280000 by r4 is stored to StepTimer. In that branch, YVelocity is
+    |dY| * 0x180000 divided by StepTimer, with the sign toward TargetPanelY. At loc_80FCED6, XVelocity
+    is 0, YVelocity is r4 signed toward TargetPanelY, and StepTimer is |dY| * 0x180000 / r4. The caller
+    ai_chargeAttackStep is described as sliding the attacking object toward a reserved target panel.
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +34,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets the charge velocity and step timer
+  so the object slides toward its target panel, moving along X, along Y, or both'

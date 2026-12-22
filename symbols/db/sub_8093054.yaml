@@ -1,24 +1,43 @@
 name: sub_8093054
 address: '0x08093054'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: owPlayer_startMoveToTileAheadOnTimer_8093054. When the countdown at [r5,#0x18]
+  expires, starts the player''s motion to the tile ahead, turns off wall collision, plays sound 0x1C7
+  and stores 0x24 in the byte at [r5]. It always returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8093054 sits at 0x08093054 in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
+  detail: sub_8093054 sits at 0x08093054 in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_8093054::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end sub_8093026 /  / thumb_local_start / sub_8093054:: / push
-    {r4-r7,lr} / bl e_countdownExpired'
+  result: 'definition and lines around it: thumb_func_end sub_8093026 /  / thumb_local_start / sub_8093054::
+    / push {r4-r7,lr} / bl e_countdownExpired'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_8092E90, loc_8093070.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093054' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: beq loc_8093070 skips the body while e_countdownExpired returns 0. bl sub_8093074 and bl owPlayer_disableWallCollision_809e254.
+    The known meaning of sub_8093074 is that it records the tile one step ahead and starts a 10-step motion.
+    mov r0,#0xc8; add r0,#0xff gives 0x1C7 for PlaySoundEffect. Then mov r0,#0x24; strb r0,[r5].
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the expiry check it calls sub_8093074, described as starting a 10-step motion to the tile
+    one step ahead, and then the wall collision disable routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093054' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is 0xC8 plus 0xFF, which is 0x1C7, for PlaySoundEffect. It then writes 0x24 to [r5], and
+    both paths return 1.
 open_questions:
-- What sub_8093054 does; its entry would settle this label.
+- The context does not show which scene or minigame this step belongs to, what sound 0x1C7 is, or what
+  state 0x24 does.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +45,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions

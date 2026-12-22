@@ -2,8 +2,9 @@ name: sub_8127FE4
 address: '0x08127FE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_queueOamFromFields_8127FE4. Thin wrapper that sets up registers (object pointer
-  fields, table base, count) and forwards an object''s initialization/dispatch to the large sub_811FA98 helper.'
+summary: 'Proposed name: sprite_queueOamFromStateHalfwords_8127FE4. Calls object_computeAndQueueOamEntry_811FA98
+  with fixed arguments (r0=0xE10014, r1=0x20002, r4=4, r6=0x30CA4C, r7=0x35) and the halfwords at r5+0x1E
+  and r5+0x24 in r2 and r3, keeping r4 to r7 unchanged for the caller.'
 interface: 'void sub_8127FE4(struct Object *obj /* r5 */);
 
   // inputs:  r5 = object pointer, r4/r6/r7 carried in by caller and not consumed
@@ -32,7 +33,12 @@ details: 'Loads the 16-bit field at obj->0x1E into r2 and obj->0x24 into r3, the
   battle field.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
+
+  Earlier reading by a model, judged not quite right: Thin wrapper that sets up registers (object pointer
+  fields, table base, count) and forwards an object''s initialization/dispatch to the large sub_811FA98
+  helper.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -40,16 +46,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
-    sub_8127FE4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file
+    inbox_farm_old_5.c sub_8127FE4
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8127FE4
 
     ./wf verify --function sub_8127FE4 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 203 out
-    of domain (verify run convert-20261011-053938-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    203 out of domain (verify run convert-20261011-053938-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -70,19 +76,27 @@ evidence:
   reproduce: grep -l '^08127fe4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The wrapper reads the halfword fields at obj+0x1E and obj+0x24, sets fixed values for r0, r1, r4, r6 and
-    r7, then tail-calls object_computeAndQueueOamEntry_811FA98. Its only real input is the object pointer.
+  detail: The wrapper reads the halfword fields at obj+0x1E and obj+0x24, sets fixed values for r0, r1,
+    r4, r6 and r7, then tail-calls object_computeAndQueueOamEntry_811FA98. Its only real input is the
+    object pointer.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are sub_8127ACC (email menu state) and scene_updateClosing_8127C64 (ending cutscene), so it
-    is a small presentation helper used by menu and cutscene code, not by the battle core.
+  detail: Its callers are sub_8127ACC (email menu state) and scene_updateClosing_8127C64 (ending cutscene),
+    so it is a small presentation helper used by menu and cutscene code, not by the battle core.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127FE4|object_queueOamFromFields_8127FE4' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127FE4|object_queueOamFromFields_8127FE4'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov and lsl and orr build r0=0xE10014. r1, r6 come from literals 0x20002 and 0x30CA4C. r4=4
+    and r7=0x35 are immediates. ldrh r2,[r5,#0x1e] and ldrh r3,[r5,#0x24] come before the bl. push {r4-r7,lr}
+    and pop {r4-r7,pc} surround the call. Callers are emailMenu_runSubStateTick_8127ACC and scene_updateClosing_8127C64.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -100,6 +114,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
@@ -107,11 +125,7 @@ coverage:
 - story2
 - story8
 open_questions:
-- Confirm what 0xE10014 and 0x20002 encode (likely a tag/ID pair for sub_811FA98).
-- Identify the struct fields at offsets 0x1E and 0x24 (probably state/anim or tile pointers).
-- Identify the table at 0x30CA4C and the meaning of r7 = 0x35.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
-  C (stages S3/S4)'
+- The context does not show what is drawn, or what the constants and the two halfwords mean to the callee.
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
@@ -130,8 +144,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:cd86af54c8ca9528

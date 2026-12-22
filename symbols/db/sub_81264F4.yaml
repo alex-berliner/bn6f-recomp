@@ -2,23 +2,26 @@ name: sub_81264F4
 address: '0x081264F4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_queueFixedAnimOamSize20_81264F4. Parameterless wrapper that tail-calls sub_8126570
-  with a fixed set of screen coordinates, sizes, and table pointers, apparently to draw or update one fixed on-screen
-  element.'
-interface: void sub_81264F4(void); // called with r5 and r10 already holding caller state; forwards both untouched
-  to sub_8126570; returns callee's r2/r3 results
-details: 'Sets up a constant argument set and calls sub_8126570: r0=0x5A (90), r1=0x20 (32), r2=0x14 (20), r3=0x0C
-  (12) - plausibly an x/y position (90,32) and width/height (20,12) or two coordinate/size pairs for a screen-space
-  rectangle. Also passes r4=byte_8124A84 (a data table), r6=0x40000000 (an I/O-register-mirror value or base, e.g.
-  a hardware register address/flag in the 0x04000000 region), and r7=dword_8124A94 (a second table). r5 and r10
-  are forwarded untouched from the caller, so this routine only makes sense in a context where those registers already
-  carry state into sub_8126570. It pushes r4-r7, overwrites them for the call, then pops them before returning,
-  so r4-r7 are preserved from the caller''s perspective; only the callee''s results in r2/r3 escape. The fixed constant
-  arguments (small rect-like numbers) suggest a specific hardcoded UI element - window, menu frame, HUD piece, or
-  text region - rather than a general routine. No other callers'' context is visible, so the exact game meaning
-  of the tables at byte_8124A84 and dword_8124A94 and of the 0x40000000 value is unresolved.
+summary: 'Proposed name: battle_queueFixedAnimatedOam_81264F4. Calls battle_queueAnimatedOamEntry with
+  fixed arguments r0=0x5A, r1=0x20, r2=0x14, r3=0x0C, r4=byte_8124A84, r6=0x40000000 and r7=dword_8124A94,
+  keeping the caller''s r5 and restoring r4 to r7.'
+interface: void sub_81264F4(void); // called with r5 and r10 already holding caller state; forwards both
+  untouched to sub_8126570; returns callee's r2/r3 results
+details: 'Sets up a constant argument set and calls sub_8126570: r0=0x5A (90), r1=0x20 (32), r2=0x14 (20),
+  r3=0x0C (12) - plausibly an x/y position (90,32) and width/height (20,12) or two coordinate/size pairs
+  for a screen-space rectangle. Also passes r4=byte_8124A84 (a data table), r6=0x40000000 (an I/O-register-mirror
+  value or base, e.g. a hardware register address/flag in the 0x04000000 region), and r7=dword_8124A94
+  (a second table). r5 and r10 are forwarded untouched from the caller, so this routine only makes sense
+  in a context where those registers already carry state into sub_8126570. It pushes r4-r7, overwrites
+  them for the call, then pops them before returning, so r4-r7 are preserved from the caller''s perspective;
+  only the callee''s results in r2/r3 escape. The fixed constant arguments (small rect-like numbers) suggest
+  a specific hardcoded UI element - window, menu frame, HUD piece, or text region - rather than a general
+  routine. No other callers'' context is visible, so the exact game meaning of the tables at byte_8124A84
+  and dword_8124A94 and of the 0x40000000 value is unresolved.
 
-  '
+  Earlier reading by a model, judged not quite right: Parameterless wrapper that tail-calls sub_8126570
+  with a fixed set of screen coordinates, sizes, and table pointers, apparently to draw or update one
+  fixed on-screen element.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -26,15 +29,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_81264F4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c
+    sub_81264F4
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81264F4
 
     ./wf verify --function sub_81264F4 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 205 out
-    of domain (verify run convert-20261009-003921-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    205 out of domain (verify run convert-20261009-003921-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -55,20 +59,29 @@ evidence:
   reproduce: grep -l '^081264f4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads r0-r3 with 0x5A, 0x20, 0x14, 0x0C, then sets r4, r6 and r7 to fixed table and flag values
-    and calls battle_queueAnimatedOamEntry. Its only job is building one fixed argument set for that callee.
+  detail: The routine loads r0-r3 with 0x5A, 0x20, 0x14, 0x0C, then sets r4, r6 and r7 to fixed table
+    and flag values and calls battle_queueAnimatedOamEntry. Its only job is building one fixed argument
+    set for that callee.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from a menu per-frame update (sub_8124C94) and from the battle scene update (battle_runUpdatesAndCheckFade_81250E0),
-    both of which call it as a plain per-frame step, consistent with a routine that queues one overlay sprite each
-    frame.
+    both of which call it as a plain per-frame step, consistent with a routine that queues one overlay
+    sprite each frame.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81264F4|battle_queueFixedAnimOamSize20_81264F4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81264F4|battle_queueFixedAnimOamSize20_81264F4'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is seven constant loads followed by bl battle_queueAnimatedOamEntry, between push {r4-r7,lr}
+    and pop {r4-r7,pc}. r5 is not written. The callee is described as queueing one sprite OAM entry for
+    an animated overlay element, using an animation state byte and a 0xFF-terminated animation table.
+    Called by sub_8124C94 and battle_runUpdatesAndCheckFade_81250E0.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c
@@ -79,23 +92,24 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33_81263D0.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33_81263D0.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - maps
 - story2
 open_questions:
-- what sub_8126570 does with the coordinates/sizes (blit, window fill, palette/blend setup?)
-- what data byte_8124A84 and dword_8124A94 contain
-- why 0x40000000 is passed in r6 (hardware register mirror base vs. flag bitmask)
-- which screen/UI context calls this and what r5/r10 carry into it
+- Which on-screen element this is, and the role of each constant argument, are not shown.
 sources:
 - tools/wf run convert-20261009-003921
 signature:
@@ -117,8 +131,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:0dc1b5ac2ca07152

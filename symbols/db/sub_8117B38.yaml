@@ -1,9 +1,10 @@
 name: sub_8117B38
 address: '0x08117B38'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_drawTwoDigitCounterSlot_8117B38. Draws one two-digit number into a counter slot
-  in the tile buffer when the value is nonzero.'
+status: probable
+summary: 'Proposed name: gfx_drawKeyItemCountIfNonzero_8117B38. If r1 is nonzero, calls the key item check
+  trampoline with id r0 + 0x90 (r1 passed along) and draws the returned value as two digit tiles at r6;
+  if r1 is zero, does nothing and leaves r6 unchanged.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,15 +12,35 @@ evidence:
     which splits a 0-99 value into tile data.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8117AB4 calls it four times, once for each object slot, passing the slot's byte value, so it draws
-    one counter per slot.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117B38|battle_drawTwoDigitCounterSlot_8117B38' bn6f
-    | grep -v '// symdb:'
+  detail: sub_8117AB4 calls it four times, once for each object slot, passing the slot's byte value, so
+    it draws one counter per slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117B38|battle_drawTwoDigitCounterSlot_8117B38'
+    bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'cmp r1, #0 / beq returns at once. add r0, #0x90, bl npc_checkKeyItemTrampoline_803D138, then
+    bl copyTwoDigitNumberTiles_8117B94 on its result. The readable C shows the digit copy advancing the
+    destination in r6, which is returned to the caller.'
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: cmp r1,#0 with beq returns at once. Otherwise r0 gets 0x90 added, then the trampoline and the
+    two-digit tile copy are called in turn.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117B38' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The test is on r1, not on the returned value, so a returned count of zero is still drawn. The
+    caller passes byte +3 of an entry as r1.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- The callee npc_checkKeyItemTrampoline_803D138 is called with the r0 value after the 0x90 offset. Its name looks
-  like a misattribution, so the call may not be a key item check. What the 0x90 offset points to is also unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- How the trampoline and CheckKeyItem use r1 and r2 is not shown. The caller passes byte +3 of an entry
+  as r1.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +48,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Draws one two-digit number into a counter
+  slot in the tile buffer when the value is nonzero.'

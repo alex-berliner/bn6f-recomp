@@ -2,23 +2,29 @@ name: sub_812CA68
 address: '0x0812CA68'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: submenu_dispatchByByte3_812CA68. Calls a handler from the table at off_812CA7C,
+  using the byte at +3 of the r5 struct as the byte offset: 0 gives sub_812CA84 and 4 gives sub_812CB74.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812CA68 sits at 0x0812CA68 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
+  detail: sub_812CA68 sits at 0x0812CA68 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812CA68::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812C884 /  / thumb_local_start / sub_812CA68:: / push
-    {r4-r7,lr} / ldr r0, off_812CA78 // =off_812CA7C'
+  result: 'definition and lines around it: thumb_func_end sub_812C884 /  / thumb_local_start / sub_812CA68::
+    / push {r4-r7,lr} / ldr r0, off_812CA78 // =off_812CA7C'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812C2EC, off_812CA7C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CA68' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0,off_812CA78; ldrb r1,[r5,#3]; ldr r0,[r0,r1]; bx r0. off_812CA7C holds the two words
+    sub_812CA84+1 and sub_812CB74+1.
 open_questions:
-- What sub_812CA68 does; its entry would settle this label.
+- Which screen or mode owns this r5 struct is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +32,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,24 +2,27 @@ name: sub_802E1B4
 address: '0x0802E1B4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_validateChipIdOrZero_802E1B4. Returns the chip id unchanged if it is 313 or lower,
-  otherwise returns 0 as an invalid result.'
+summary: 'Proposed name: battle_zeroIfAbove313_802E1B4. Returns r0 unchanged if it is at most 0x139 (313)
+  in a signed compare, otherwise returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function compares r0 against the constant 0x139 (313) and returns r0 if it is less than or equal,
-    otherwise it zeroes r0. This is a range check that maps out-of-range values to 0.
+  detail: The function compares r0 against the constant 0x139 (313) and returns r0 if it is less than
+    or equal, otherwise it zeroes r0. This is a range check that maps out-of-range values to 0.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only caller sub_802E558 is proposed as battle_checkChipEntryCanFire, which checks whether a selected
-    chip entry is valid. That fits a validity filter on the chip index.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E1B4|battle_validateChipIdOrZero_802E1B4' bn6f
-    | grep -v '// symdb:'
+  detail: Its only caller sub_802E558 is proposed as battle_checkChipEntryCanFire, which checks whether
+    a selected chip entry is valid. That fits a validity filter on the chip index.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E1B4|battle_validateChipIdOrZero_802E1B4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r2,=0x139; cmp r0,r2; ble to return; otherwise mov r0,#0. The only listed caller is sub_802E558,
+    whose current entry, still a hypothesis, describes it as checking a chip entry.
 open_questions:
-- The meaning of the 313 limit and whether r0 is really a chip id are not shown in the context. The caller's proposed
-  name is not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The function itself does not show what the value is. A chip ID is only suggested by the caller's unconfirmed
+  entry.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Returns the chip id unchanged if it is 313
+  or lower, otherwise returns 0 as an invalid result.'

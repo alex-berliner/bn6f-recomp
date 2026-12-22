@@ -2,23 +2,33 @@ name: sub_812C708
 address: '0x0812C708'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: link_waitRecordPairInLimit_812C708. Link step: sets r5+0x10 to 0x13, writes r5+0x26
+  and r5+0x2A (bit 15 cleared) to a link record if status bit 0x10 is clear, then sets r5+3 to 8 once
+  two 0x10-byte records both match the link state and have +0xA <= 0xB560.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812C708 sits at 0x0812C708 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
+  detail: sub_812C708 sits at 0x0812C708 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812C708::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812C5D0 /  / thumb_local_start / sub_812C708:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812C5D0 /  / thumb_local_start / sub_812C708::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812C4FC, dword_812C7B0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C708' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The loop compares record +4 with link state +0x1C and +2 with +0xA, rejects +0xA > 0xB560, and
+    does strb 8 to r5+3 only when both entries pass. Status 1 returns and status 4 calls t4_transitionToTextState1C.
+    With bit 8 set and eStruct200BC30_getJumpOffset00 returning 0, it calls npc_runDialog41 with 8 and
+    returns; a nonzero result goes on to the record check.
 open_questions:
-- What sub_812C708 does; its entry would settle this label.
+- The context does not show what the values at r5+0x26 and r5+0x2A stand for, or what state 8 in r5+3
+  does.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

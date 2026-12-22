@@ -1,25 +1,45 @@
 name: sub_80E7774
 address: '0x080E7774'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnType60Effect_80E7774. Spawns a child battle object of type 0x60 from
-  the current object.'
+status: probable
+summary: 'Proposed name: battle_spawnType4Object0x60_80E7774. Spawns a type 4 battle object with id 0x60,
+  passing r1 to r4 through to object_spawnType4, returns in r0 the r5 value that call leaves (the new
+  object), and restores the caller''s r5.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80E72C8, which calls it, so it is a small helper used during that routine's
-    work.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7774|battleObject_spawnType60Effect_80E7774' bn6f
-    | grep -v '// symdb:'
+  detail: Its only listed caller is sub_80E72C8, which calls it, so it is a small helper used during that
+    routine's work.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7774|battleObject_spawnType60Effect_80E7774'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads 0x60 into r0 and calls object_spawnType4, then branches on the result. The spawn call is the
-    whole purpose of the function.
+  detail: It loads 0x60 into r0 and calls object_spawnType4, then branches on the result. The spawn call
+    is the whole purpose of the function.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x60 then bl object_spawnType4. r1 to r4 are not touched before the call. mov r0,
+    r5 then pop {r5} returns the spawner''s r5 result and restores the caller''s r5. The beq to the next
+    instruction has no effect.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly saves r5, sets r0 to 0x60, calls object_spawnType4 without touching r1 to r4, moves
+    r5 to r0 and pops r5. The beq targets the next instruction, so it has no effect.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7774' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: object_spawnType4 is a confirmed type 4 spawner. The caller entry for sub_80E72C8 (a hypothesis)
+    also describes it as spawning a type 0x60 object.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- 'The assembly is a partial lift: r5 is read after it is popped and the branch target is the next instruction,
-  so the exact return handling and what the type 0x60 object does are unknown.'
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what type 4 object 0x60 does or looks like.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +47,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a child battle object of type 0x60
+  from the current object.'

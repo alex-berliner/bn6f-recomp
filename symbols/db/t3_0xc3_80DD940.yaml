@@ -1,29 +1,51 @@
 name: t3_0xc3_80DD940
 address: '0x080DD940'
 kind: function
-status: hypothesis
-summary: 'Per-frame state handler for one battle object. It runs the routine picked by the state byte, then updates
-  the sprite in one of two ways. The choice depends on Param3: a nonzero value uses the time stop immune sprite
-  update, and zero uses the time stop frozen update.'
+status: probable
+summary: 'Main routine of battle object t3_0xc3: calls the CurState handler from off_80DD964 (battleObject_initSpriteAndCollision_80DD970,
+  sub_80DDA08 or object_genericDestroy), then calls object_updateSpritePaused if Param3 is nonzero, else
+  object_updateSpriteTimestop.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'The function indexes a 3-entry table by oBattleObject_CurState: sub_80DD970, sub_80DDA08, object_genericDestroy.
-    Afterward it reads oBattleObject_Param3. If that is zero it calls object_updateSpriteTimestop, otherwise object_updateSpritePaused.'
+    Afterward it reads oBattleObject_Param3. If that is zero it calls object_updateSpriteTimestop, otherwise
+    object_updateSpritePaused.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee descriptions say object_updateSpritePaused steps the sprite of an object whose logic is time
-    stop immune, and object_updateSpriteTimestop freezes the sprite during a time stop. This matches the Param3
-    branch.
+  detail: The callee descriptions say object_updateSpritePaused steps the sprite of an object whose logic
+    is time stop immune, and object_updateSpriteTimestop freezes the sprite during a time stop. This matches
+    the Param3 branch.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description does not match
-    a per-object routine, so the caller adds little support.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description does
+    not match a per-object routine, so the caller adds little support.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc3_80DD940' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The table off_80DD964 holds battleObject_initSpriteAndCollision_80DD970, sub_80DDA08 and object_genericDestroy,
+    indexed by the CurState byte offset. After the handler, ldrb r0, [r5,#oBattleObject_Param3]; cmp r0,
+    #0; beq selects object_updateSpriteTimestop for zero and falls through to object_updateSpritePaused
+    otherwise.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly calls the word at byte offset CurState in off_80DD964, which holds the init routine,
+    sub_80DDA08 and object_genericDestroy.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc3_80DD940' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then reads Param3 and compares it with 0. Zero branches to object_updateSpriteTimestop, and
+    nonzero falls through to object_updateSpritePaused.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What Param3 means in game terms (for example a flag that marks time stop immune objects) and what sub_80DD970
-  and sub_80DDA08 do. The meaning of Param3 is inferred from the callee names and descriptions only.
+- The context does not show what this object is in the game or what sets Param3.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +53,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame state handler for one battle object.
+  It runs the routine picked by the state byte, then updates the sprite in one of two ways. The choice
+  depends on Param3: a nonzero value uses the time stop immune sprite update, and zero uses the time stop
+  frozen update.'

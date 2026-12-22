@@ -1,28 +1,47 @@
 name: sub_8147E98
 address: '0x08147E98'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_handleLinkSlotState_8147E98. Checks the wireless link slot state codes 0x26 and 0x27,
-  clears the slot, and updates the link state and lobby flag bit to match.'
+status: probable
+summary: 'Proposed name: rfu_handleSlotState26And27_8147E98. Reads the first halfword of the current RFU
+  slot''s struct. On 0x26 it calls rfu_clearSlot(4, slot), sets byte r0+0 to 3 and byte r0+2 to 0, and
+  sets the flag bit for index byte r1+1 in table entry 0. On 0x27 it makes the same clear and sets byte
+  r0+0 to 4 only if the halfword at eS200BC50+8 is 0x31.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the slot id and the peer state word at eS200BC50, compares it with 0x26 and 0x27, and on a match
-    calls rfu_clearSlot for slot 4. It then writes a new state value (3 or 4) to the caller's struct.
+  detail: Reads the slot id and the peer state word at eS200BC50, compares it with 0x26 and 0x27, and
+    on a match calls rfu_clearSlot for slot 4. It then writes a new state value (3 or 4) to the caller's
+    struct.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the 0x26 path it fetches a lobby entry with getTableEntryPtr32_802D064 and sets a bit with rfu_setEntryFlagBit,
-    so it updates the lobby entry as well as the slot.
+  detail: On the 0x26 path it fetches a lobby entry with getTableEntryPtr32_802D064 and sets a bit with
+    rfu_setEntryFlagBit, so it updates the lobby entry as well as the slot.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8147F50, which invokes it as state case 2 of a send state machine, so it
-    acts as a link state handler inside that machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147E98|rfu_handleLinkSlotState_8147E98' bn6f | grep
-    -v '// symdb:'
+  detail: Its only listed caller is sub_8147F50, which invokes it as state case 2 of a send state machine,
+    so it acts as a link state handler inside that machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147E98|rfu_handleLinkSlotState_8147E98'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrh r0,[r0] on rfuConnectionSlots[rfuSlotId], compared with 0x26 and then 0x27. Both paths
+    call rfu_clearSlot with r0=4. On 0x26: strb 3 to [r4], strb 0 to [r4,#2], then getTableEntryPtr32_802D064(0)
+    and rfu_setEntryFlagBit with r0=[r5,#1] and r1=the returned pointer. On 0x27: strb 4 to [r4] only
+    when ldrh [eS200BC50+8] equals 0x31.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The 0x26 path clears with mask 4, stores 3 at [r4] and 0 at [r4,#2], then passes [r5,#1] and
+    getTableEntryPtr32_802D064(0) to rfu_setEntryFlagBit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147E98' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The 0x27 path clears the same way and stores 4 at [r4] only when eS200BC50+8 equals 0x31. The
+    caller sub_8147F50 switches on the byte at r0+0.
 open_questions:
-- The exact meaning of codes 0x26 and 0x27 and of the state values 3 and 4 is not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code does not name the state codes 0x26 and 0x27 or the value 0x31. 0x26 and 0x27 may be librfu
+  send result states.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Checks the wireless link slot state codes
+  0x26 and 0x27, clears the slot, and updates the link state and lobby flag bit to match.'

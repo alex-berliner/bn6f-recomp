@@ -1,24 +1,42 @@
 name: sub_809332C
 address: '0x0809332C'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: ow_spawnMapObjectAbovePlayer_809332C. Spawns an overworld map object (r0=2, r4=0x7C1C0000)
+  at the player''s position with 0x80000 added to X and Y and 0x240000 added to Z, plays sound effect
+  0xA5 and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_809332C sits at 0x0809332C in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
+  detail: sub_809332C sits at 0x0809332C in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_809332C::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end sub_8093258 /  / thumb_local_start / sub_809332C:: / push
-    {r4-r7,lr} / bl ow_getPlayerPosition'
+  result: 'definition and lines around it: thumb_func_end sub_8093258 /  / thumb_local_start / sub_809332C::
+    / push {r4-r7,lr} / bl ow_getPlayerPosition'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from dword_8093298, unk_80946B4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809332C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl ow_getPlayerPosition; add r1, r1, r4 and add r2, r2, r4 with r4 = 8<<16; add r3, r3, r4
+    with r4 = 0x24<<16. mov r0, #2; ldr r4, =0x7c1c0000; bl SpawnOverworldMapObject; mov r0, #0xa5; bl
+    PlaySoundEffect; mov r0, #0.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After ow_getPlayerPosition, 0x80000 is added to r1 and r2 and 0x240000 to r3. SpawnOverworldMapObject
+    is then called with r0=2 and r4=0x7C1C0000.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809332C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then calls PlaySoundEffect with 0xA5 and returns 0. The listed referrers do not show what
+    the object is used for.
 open_questions:
-- What sub_809332C does; its entry would settle this label.
+- Which object 0x7C1C0000 selects and what sound 0xA5 is are not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +44,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions

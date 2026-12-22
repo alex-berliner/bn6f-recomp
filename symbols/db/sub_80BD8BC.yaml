@@ -2,44 +2,53 @@ name: sub_80BD8BC
 address: '0x080BD8BC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_startPanelAttackImpact_80BD8BC. Starts a panel attack impact: spawns the attack
-  object and dimming regions on the target panels, plays impact effects and sound, shakes the camera, and sets a
-  30 frame timer before the next phase.'
+summary: 'Once Param3 is 0xC: sets anim 5, spawns a temp attack object, two dimming collision regions
+  at a panel found forward and two effects there, plays sound 0xC7, shakes the camera and spawns an extra-vars
+  object; 30-frame timer, then phase 4.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BD8BC(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets PhaseInitialized to 4 and CurAnim to 5, then spawns an attack object and finds
-    a matching panel forward. It spawns two dimming collision regions and two effect objects at panel coordinates,
-    plays sound 0xC7, and starts a camera shake with magnitude 3 and duration 0x23.
+  detail: On the first call it sets PhaseInitialized to 4 and CurAnim to 5, then spawns an attack object
+    and finds a matching panel forward. It spawns two dimming collision regions and two effect objects
+    at panel coordinates, plays sound 0xC7, and starts a camera shake with magnitude 3 and duration 0x23.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later calls it counts Timer down and moves CurPhase to 4 when the timer expires, which matches a short
-    delayed phase after the initial burst.
+  detail: On later calls it counts Timer down and moves CurPhase to 4 when the timer expires, which matches
+    a short delayed phase after the initial burst.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80BD89C, whose description says only that results come from the callees,
-    so the wider role is not clear from the context.
+  detail: Its only listed caller is sub_80BD89C, whose description says only that results come from the
+    callees, so the wider role is not clear from the context.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD8BC|battleObject_startPanelAttackImpact_80BD8BC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: With PhaseInitialized 0 it returns unless Param3 is 0xC, then stores 4 to PhaseInitialized and
+    5 to CurAnim and calls spawn_t1_0x5_tempAttackObject_80B8E30. The r0,r1 from battle_findMatchingPanelForward
+    feed two object_spawnDimmingCollisionRegion calls and, through object_getCoordinatesForPanels, two
+    spawn_t1_0x0_EffectObject calls with low bytes 0x36 and 0x37. It then calls PlaySoundEffect(0xC7),
+    camera_initShakeEffect_80302a8(3, 0x23) and battle_spawnExtraVarsObject, and sets Timer to 0x1E. When
+    the count reaches 0 or below it stores halfword 4 to CurPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
-- Which attack this belongs to and what sub_80BD89C does are not shown, so the impact description is a guess from
-  the effects and shake it triggers.
+- The code does not show which attack or chip this is, or what sets Param3 to 0xC.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -47,3 +56,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Starts a panel attack impact: spawns the
+  attack object and dimming regions on the target panels, plays impact effects and sound, shakes the camera,
+  and sets a 30 frame timer before the next phase.'

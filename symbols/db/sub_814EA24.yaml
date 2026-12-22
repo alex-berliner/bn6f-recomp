@@ -2,25 +2,30 @@ name: sub_814EA24
 address: '0x0814EA24'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sound_resumeMusicIfTrackMatches_814EA24. Resumes the music player for a music table entry,
-  but only if the player''s current track matches that entry.'
+summary: 'Proposed name: sound_continueSongIfCurrent_814EA24. Takes a song number in r0 and, if the music
+  player listed for it in sound_MusicTable currently holds that song''s header pointer, calls sound_m4aMPlayContinue
+  on that player.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It indexes sound_MusicTable with the high bits of r0 and then finds the matching MPlay entry in gMPlayTable.
-    It compares the first word of the player data with the first word of the table entry, and calls sound_m4aMPlayContinue
-    only when they are equal.
+  detail: It indexes sound_MusicTable with the high bits of r0 and then finds the matching MPlay entry
+    in gMPlayTable. It compares the first word of the player data with the first word of the table entry,
+    and calls sound_m4aMPlayContinue only when they are equal.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callee sound_m4aMPlayContinue resumes a stopped music player by clearing its stop flag. That fits
-    a function that resumes music only when the expected track is the one playing.
+  detail: Its callee sound_m4aMPlayContinue resumes a stopped music player by clearing its stop flag.
+    That fits a function that resumes music only when the expected track is the one playing.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EA24|sound_resumeMusicIfTrackMatches_814EA24'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsl #0x10 then lsr #0xd gives (r0 & 0xFFFF) * 8 as the offset into sound_MusicTable. The halfword
+    at entry+4, times 12, indexes gMPlayTable. The first word there is the player pointer. It compares
+    the player''s first word with the entry''s first word and calls sound_m4aMPlayContinue only if they
+    are equal.'
 open_questions:
-- No callers are listed, so the trigger for this resume check is unknown. The meaning of the first word compared
-  is also not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- No callers are listed.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +33,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Resumes the music player for a music table
+  entry, but only if the player''s current track matches that entry.'

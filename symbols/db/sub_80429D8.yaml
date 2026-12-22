@@ -2,11 +2,11 @@ name: sub_80429D8
 address: '0x080429D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_advanceTextScriptStep_80429D8. Advances the chatbox''s script cursor by a row-aligned
-  half-width offset, bumps an internal data pointer by an 8-byte aligned slot, and steps the caller''s row iterator
-  forward by 3; returns 1.'
-interface: void sub_80429D8(u8* r4_rowIter, ChatboxState* r5_chatbox); /* returns 1 in r0, nz/c/v clobbered, r6/r7
-  preserved; passes r2=step, r3=half+cursor, r4+=3, r8=half */
+summary: 'Proposed name: chatbox_applyHalfRemainderOffset_80429D8. Computes h = (172 - (11 * (n - 1) +
+  16)) >> 1, where n is the byte at r4+2; stores the low byte of h + TextScriptCharIdx at chatbox+0x94,
+  adds 8 * (h >> 1) to the word Unk_7C, leaves h in r8, advances r4 by 3 and returns 1.'
+interface: void sub_80429D8(u8* r4_rowIter, ChatboxState* r5_chatbox); /* returns 1 in r0, nz/c/v clobbered,
+  r6/r7 preserved; passes r2=step, r3=half+cursor, r4+=3, r8=half */
 details: 'Operates entirely on a chatbox-state struct passed in r5. Reads the 0-based
 
   line index from [r4+2]-1 and uses a hard-coded vertical region of 0xAC
@@ -38,7 +38,12 @@ details: 'Operates entirely on a chatbox-state struct passed in r5. Reads the 0-
   pinned down by this function alone.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
+
+  Earlier reading by a model, judged not quite right: Advances the chatbox''s script cursor by a row-aligned
+  half-width offset, bumps an internal data pointer by an 8-byte aligned slot, and steps the caller''s
+  row iterator forward by 3; returns 1.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -46,16 +51,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/chatbox.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file inbox_farm_old_2.c
-    sub_80429D8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file
+    inbox_farm_old_2.c sub_80429D8
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80429D8
 
     ./wf verify --function sub_80429D8 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 258 out of
-    domain (verify run convert-20261011-003240-verify-3)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    258 out of domain (verify run convert-20261011-003240-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -76,18 +81,26 @@ evidence:
   reproduce: grep -l '^080429d8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is chatbox_F7_move, the chatbox state-machine dispatcher, so it runs as one state step
-    of the chatbox text flow.
+  detail: Its only caller is chatbox_F7_move, the chatbox state-machine dispatcher, so it runs as one
+    state step of the chatbox text flow.
   refs:
   - cport/src/game/chatbox.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80429D8|chatbox_advanceTextScriptStep_80429D8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80429D8|chatbox_advanceTextScriptStep_80429D8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a line-count byte from the script pointer at +2, computes a half-width offset from that line
-    index, stores the result plus the current character index into the chatbox slot at +0x94, and advances the script
-    pointer by 3 bytes.
+  detail: It reads a line-count byte from the script pointer at +2, computes a half-width offset from
+    that line index, stores the result plus the current character index into the chatbox slot at +0x94,
+    and advances the script pointer by 3 bytes.
+  refs:
+  - cport/src/game/chatbox.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r7 = 0x79 + 0x33 = 0xAC. r0 = 0xB * ([r4,#2] - 1) + 8 * 2, then r2 = (r7 - r0) >> 1 and mov
+    r8, r2. add r3, r2, r1 with r1 = TextScriptCharIdx, then strb r3 to r5+0x94. lsr #1, lsl #1, lsl #2
+    on r2 is added to oChatbox_Unk_7C. add r4, #3 and mov r0, #1 come before the return. chatbox_F7_move
+    refers to this function.'
   refs:
   - cport/src/game/chatbox.c
 changes:
@@ -103,21 +116,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/chatbox.c
 coverage:
 - fuzz
 - menus3
 open_questions:
-- What is the precise meaning of chatbox+0x94 vs oChatbox_TextScriptCharIdx; are they two views of the same cursor
-  or distinct fields (active vs next line)?
-- What does oChatbox_Unk_7C point at (sprite slots, OAM entries, per-row data) such that a floor(half/2)*8 byte
-  stride makes sense?
-- Why does r4 advance by exactly 3 each call — is the caller iterating a fixed-stride record (idx, row, attr/u8)
-  over a chatbox build script?
-- How is the 0xAC region constant (0x79+0x33) derived — total chatbox height, line count, or screen-box pixel budget?
-- Is sub_80429D8 specific to one chatbox mode (battle vs overworld) or shared, given the hard-coded constants?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
-  C (stages S3/S4)'
+- The context does not show what the byte at r4+2 counts, or how chatbox+0x94, Unk_7C and r8 are used
+  afterwards.
 sources:
 - tools/wf run convert-20261011-003240
 - recomp 9b76b4c
@@ -146,10 +155,10 @@ signature:
   - 'r4: captures: 1 calls, ram unk_201C1B0+0x38'
   - 'r5: captures: 1 calls, struct eChatbox'
   - 'result: captures at exit: r0 int 0x1'
-  - 'model minimax/MiniMax-M3: Upper and lower bounds both list only r4 and r5; r6 and r8 are written before being
-    read.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Upper and lower bounds both list only r4 and r5; r6 and r8 are written
+    before being read.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:9ee1d46b27aa5432

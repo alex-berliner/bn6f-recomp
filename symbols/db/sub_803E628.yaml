@@ -2,28 +2,38 @@ name: sub_803E628
 address: '0x0803E628'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_receiveChecksumBlockByMode_803E628. Receives a checksummed data block like its sibling,
-  but picks the expected checksum slot from the current link mode.'
+summary: 'Proposed name: link_receiveChecksummedBlock_803E628. Takes the halfwords of the slot picked
+  by sub_803E8B4 from r5 (one every 8 bytes) and, once a 0x61 marker has been seen, copies 14 bytes per
+  call into the buffer at r6+0x38 (mode selector 0) or r6+0x3C; when the offset at r6+0x28 reaches r6+0x20
+  it sets r6+1 to 8 and r6+0xE to 4 and returns 0x20 if the checksum differs from r6+0x40, else returns
+  0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first calls sub_803E8B4 to convert r5 into a source pointer, then checks the same 0x61 start marker
-    and the shared state struct eStruct200F360 as sub_803E598 does.
+  detail: It first calls sub_803E8B4 to convert r5 into a source pointer, then checks the same 0x61 start
+    marker and the shared state struct eStruct200F360 as sub_803E598 does.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls link_getModeSelector_803DD30 and uses its zero flag to choose between offsets 0x38 and 0x3c for
-    the expected checksum, which is the main difference from sub_803E598. The copy loop then runs through e_updateChecksumCopy2
-    in the same way.
+  detail: It calls link_getModeSelector_803DD30 and uses its zero flag to choose between offsets 0x38
+    and 0x3c for the expected checksum, which is the main difference from sub_803E598. The copy loop then
+    runs through e_updateChecksumCopy2 in the same way.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_803E564, the same caller as sub_803E598, so the two functions are probably
-    alternate receive paths chosen by the caller.
+  detail: Its only listed caller is sub_803E564, the same caller as sub_803E598, so the two functions
+    are probably alternate receive paths chosen by the caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E628|link_receiveChecksumBlockByMode_803E628'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: If byte eStruct200F360+2 is 0, a first halfword other than 0x61 returns 0. A 0x61 sets that
+    byte to 1 and clears the checksum at +8 and the offset at r6+0x28, then falls into the copy. link_getModeSelector_803DD30
+    only chooses the destination pointer, r6+0x38 or r6+0x3C. The source is advanced by 8 before the first
+    copy and after each of the 7 e_updateChecksumCopy2 calls. After the offset reaches r6+0x20, ldr r0,[r6,#0x40]
+    is compared with the word at eStruct200F360+8, and r2=0x20 on mismatch. Before that point r2 stays
+    0.
 open_questions:
-- What sub_803E8B4 computes, and what the mode selector values 0 and nonzero stand for in the link protocol.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code does not show what the block holds, or what the values written to r6+1 and r6+0xE mean.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +41,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Receives a checksummed data block like its
+  sibling, but picks the expected checksum slot from the current link mode.'

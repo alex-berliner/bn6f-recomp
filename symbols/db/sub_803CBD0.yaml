@@ -1,25 +1,42 @@
 name: sub_803CBD0
 address: '0x0803CBD0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: screen_resetGraphicsAndFadeIn_803CBD0. Resets the graphics state, loads the screen background
-  and music, starts a fade in, and moves the screen to its next state.'
+status: probable
+summary: 'Proposed name: screen_resetGraphicsAndStartFadeState_803CBD0. State handler that hides the chatbox,
+  applies overlay palette 0x15, sets LCD control to 0x1F40, resets graphics, loads this screen''s graphics,
+  starts music 0x63 and screen fade 8 (argument 8), then sets the state byte at r5 to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cb_803CBA6 is a per-frame mode dispatcher that runs this routine as one of its screen handlers, so it
-    is a one-time screen setup step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CBD0|screen_resetGraphicsAndFadeIn_803CBD0' bn6f
-    | grep -v '// symdb:'
+  detail: cb_803CBA6 is a per-frame mode dispatcher that runs this routine as one of its screen handlers,
+    so it is a one-time screen setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CBD0|screen_resetGraphicsAndFadeIn_803CBD0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It clears the chatbox, applies a palette, resets render info and graphics state, runs the setup step,
-    calls copyData_803CC60 to load graphics, starts music track 0x63, and calls SetScreenFade with slot 8. It then
-    writes state 4 to the mode byte.
+  detail: It clears the chatbox, applies a palette, resets render info and graphics state, runs the setup
+    step, calls copyData_803CC60 to load graphics, starts music track 0x63, and calls SetScreenFade with
+    slot 8. It then writes state 4 to the mode byte.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The code calls chatbox_8040818, toolkit_applyOverlayPalette_80015FC with 0x15, SetRenderInfoLCDControl
+    with 0x1F40, two renderInfo clears, resetAllGraphicsState_8005F40, runSetupStepAndClearWorkArea_8005F6C,
+    sprite_initBattleFadeGfxState_80027C4 and copyData_803CC60. It then calls music_80005F2 with 0x63
+    and SetScreenFade with r0=8, r1=8, and does strb 4 to [r5]. The caller cb_803CBA6 uses the byte r5
+    points to as an offset into a four-entry handler table.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly makes these calls in order, with 0x15, 0x1F40, music id 0x63 and SetScreenFade(8,
+    8), then stores 4 at [r5].
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CBD0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: cb_803CBA6 calls handlers from a table with r5 pointing to the state byte, so the store moves
+    to the next state. The context does not show the direction of fade 8.
 open_questions:
-- The exact screen it belongs to (title, comm, or other overlay screen) is not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which screen this is, what fade id 8 looks like, or what music id 0x63 plays.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +44,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Resets the graphics state, loads the screen
+  background and music, starts a fade in, and moves the screen to its next state.'

@@ -1,9 +1,10 @@
 name: sub_8108964
 address: '0x08108964'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_tickThenStartMoving_8108964. Counts down a step timer, then clears the non-moving
-  flag, sets the currently-moving flag, and arms the next hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_waitThenSetMovingFlag_8108964. AI attack step: counts StepTimer down,
+  and when it runs out sets CurAnim to 0, clears object flag 0x40, sets the CURRENTLY_MOVING_1 flag, sets
+  HitElement to 0x20 and clears AttackElement.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,15 +12,33 @@ evidence:
     sets the OBJECT_FLAGS_CURRENTLY_MOVING_1 bit with object_setFlag1, and writes 0x20 to oAIAttackVars_HitElement.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is referenced from the same dispatcher sub_810874A as the two warp steps, so it likely follows them
-    as the movement or resume phase of the attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108964|aiAttack_tickThenStartMoving_8108964' bn6f
-    | grep -v '// symdb:'
+  detail: It is referenced from the same dispatcher sub_810874A as the two warp steps, so it likely follows
+    them as the movement or resume phase of the attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108964|aiAttack_tickThenStartMoving_8108964'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: StepTimer is decremented and stored; bgt returns while the result is above 0. Stores 0 to CurAnim,
+    calls object_clearFlag(0x40), then object_setFlag1(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT). strh
+    of 0x20 to oAIAttackVars_HitElement also writes 0 to the AttackElement byte.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: StepTimer is decremented and the function returns while the result is above 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108964' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On expiry it stores 0 to CurAnim, calls object_clearFlag with 0x40 and object_setFlag1 with
+    the CURRENTLY_MOVING_1 bit, then stores the halfword 0x20 at HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of flag bit 0x40 and hit element 0x20 is not given in the context, so the moving-state reading is
-  a guess.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meaning of flag 0x40 and the attack that uses this step are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +46,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Counts down a step timer, then clears the
+  non-moving flag, sets the currently-moving flag, and arms the next hit element.'

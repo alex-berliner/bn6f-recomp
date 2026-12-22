@@ -2,20 +2,25 @@ name: chatbox_804228C
 address: '0x0804228C'
 kind: function
 status: hypothesis
-summary: Empty chatbox script handler that does nothing and returns. It only saves and restores the registers.
+summary: 'Does nothing: it pushes r7 and lr and pops them straight back; chatbox_FA_print refers to it
+  as a handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The whole body is push {r7,lr} followed by pop {r7,pc}. It changes no registers, memory, or script cursor.
+  detail: The whole body is push {r7,lr} followed by pop {r7,pc}. It changes no registers, memory, or
+    script cursor.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FA_print dispatches command bytes to handlers, so this may be an unused or placeholder entry in
-    that dispatch table.
+  detail: chatbox_FA_print dispatches command bytes to handlers, so this may be an unused or placeholder
+    entry in that dispatch table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804228C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is `push {r7,lr}` and `pop {r7,pc}`. The only listed referrer is chatbox_FA_print,
+    which dispatches FA sub-commands through a jump table.
 open_questions:
-- It may be a placeholder for an opcode that was never implemented, or a stub the dispatch table uses for a reserved
-  command byte. The table is not in the context, so this cannot be checked.
+- The context does not show which FA sub-command numbers map to this entry.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -23,3 +28,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Empty chatbox script handler that does nothing
+  and returns. It only saves and restores the registers.'

@@ -2,18 +2,19 @@ name: sub_80062D0
 address: '0x080062D0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: screenFade_runSharedStepZero_80062D0. Zero-argument entry stub that sets r0 = 0 and tail-branches
-  into the shared routine at loc_80062DA.'
-interface: (u32 arg3 in r3, u32 arg5 in r5) -> (u32 out r3, u32 out r5); clobbers r0-r2, lr and flags, preserves
-  r3
-details: 'Two-instruction stub: pushes {r5, lr} so the shared epilogue at the end of loc_80062DA (pop {r5, pc})
-  restores r5 and returns directly to this stub''s caller, then sets r0 = 0 and branches into loc_80062DA. r3 and
-  r5 pass through untouched (the contract lists r3 as preserved and both as outputs), so this is one of several
-  alternate entry points into the shared body, distinguished by passing 0 in r0 instead of a real first argument.
-  The actual behavior is entirely determined by loc_80062DA, which was not part of this excerpt, so no game-level
-  meaning could be confirmed.
+summary: 'Proposed name: screenFade_enterSub80062DAWithZero_80062D0. Entry stub that pushes {r5,lr}, sets
+  r0 to 0 and branches into the body at loc_80062DA.'
+interface: (u32 arg3 in r3, u32 arg5 in r5) -> (u32 out r3, u32 out r5); clobbers r0-r2, lr and flags,
+  preserves r3
+details: 'Two-instruction stub: pushes {r5, lr} so the shared epilogue at the end of loc_80062DA (pop
+  {r5, pc}) restores r5 and returns directly to this stub''s caller, then sets r0 = 0 and branches into
+  loc_80062DA. r3 and r5 pass through untouched (the contract lists r3 as preserved and both as outputs),
+  so this is one of several alternate entry points into the shared body, distinguished by passing 0 in
+  r0 instead of a real first argument. The actual behavior is entirely determined by loc_80062DA, which
+  was not part of this excerpt, so no game-level meaning could be confirmed.
 
-  '
+  Earlier reading by a model, judged not quite right: Zero-argument entry stub that sets r0 = 0 and tail-branches
+  into the shared routine at loc_80062DA.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -21,15 +22,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_80062D0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
+    sub_80062D0
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80062D0
 
     ./wf verify --function sub_80062D0 --snapshots build-snapshots'
-  result: 'captured calls: 14 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
-    domain (verify run convert-20261008-231241-verify-11)'
+  result: 'captured calls: 14 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-231241-verify-11)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -50,17 +52,23 @@ evidence:
   reproduce: grep -l '^080062d0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_80062EC is a tiny sequencer that runs this stub and sub_80062D6 back to back, and it is
-    proposed as screenFade_resetSecondSlot_80062EC, so this stub is one fade step.
+  detail: The caller sub_80062EC is a tiny sequencer that runs this stub and sub_80062D6 back to back,
+    and it is proposed as screenFade_resetSecondSlot_80062EC, so this stub is one fade step.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062D0|screenFade_runSharedStepZero_80062D0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062D0|screenFade_runSharedStepZero_80062D0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The stub pushes r5 and lr, sets r0 to 0, and branches into loc_80062DA, so it is an alternate entry into
-    a shared body selected by a mode value.
+  detail: The stub pushes r5 and lr, sets r0 to 0, and branches into loc_80062DA, so it is an alternate
+    entry into a shared body selected by a mode value.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The assembly is push {r5,lr}, mov r0, #0, b loc_80062DA. The listed caller is screenFade_resetSecondSlot_80062EC,
+    which calls this and then sub_80062D6.'
   refs:
   - cport/src/game/asm00_1_8005C04.c
 changes:
@@ -73,14 +81,18 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:
 - battle
@@ -96,9 +108,7 @@ coverage:
 related:
 - sub_80062EC
 open_questions:
-- What does the shared body at loc_80062DA do with r0 = 0 (mode/flag/selectors argument)?
-- What do the preserved-through arguments r3 and r5 point to or select?
-- Which other entry stubs branch into loc_80062DA with nonzero r0, and how do their call sites differ in game terms?
+- The body at loc_80062DA is not shown, so what it does and what the 0 selects are unknown.
 sources:
 - tools/wf run convert-20261008-231241
 signature:
@@ -115,8 +125,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:308c3055fed31772

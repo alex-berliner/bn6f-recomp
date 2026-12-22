@@ -1,24 +1,38 @@
 name: sub_80AAE36
 address: '0x080AAE36'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_hasUnrecordedDropChip_80AAE36. Returns 1 if any droppable chip (flag 0x08 in its
-  data) is missing from the recorded chip bitmap, otherwise 0.'
+status: probable
+summary: 'Proposed name: chip_hasNoMarkedFlag8Chip_80AAE36. Returns 0 as soon as a chip id from 1 to 0x13F
+  has bit 0x08 in data byte +9 and its bit set in the bitmap at 0x2036750. Returns 1 if no chip has both.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_rollRandomChipDrop returns 0xFFFF when this function returns 0, so a return of 1 means a drop candidate
-    still exists.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAE36|battle_hasUnrecordedDropChip_80AAE36' bn6f
-    | grep -v '// symdb:'
+  detail: battle_rollRandomChipDrop returns 0xFFFF when this function returns 0, so a return of 1 means
+    a drop candidate still exists.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAE36|battle_hasUnrecordedDropChip_80AAE36'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop runs over chip IDs 1 to 0x13F, calls getChip8021DA8 for each, tests flag bit 0x08 at offset 9,
-    then tests the matching bit in the unk_2036750 bitmap and returns 1 on the first flagged chip whose bit is clear.
+  detail: The loop runs over chip IDs 1 to 0x13F, calls getChip8021DA8 for each, tests flag bit 0x08 at
+    offset 9, then tests the matching bit in the unk_2036750 bitmap and returns 1 on the first flagged
+    chip whose bit is clear.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'After the flag test, tst r0, r2 / bne loc_80AAE66 returns 0 when the chip''s bitmap bit is
+    set. A clear bit falls through to the next id. When r4 reaches 0x140 the loop ends with mov r0, #1.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r4 runs from 1 while below 0x140. A chip with byte +9 bit 0x08 whose bitmap bit is set branches
+    to loc_80AAE66, which returns 0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAE36' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Falling out of the loop returns 1. The caller returns 0xFFFF on a low RNG byte only when this
+    result is 0.
 open_questions:
-- The exact meaning of the bitmap at unk_2036750 (owned, seen, or already dropped) is not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the bitmap at 0x2036750 or flag 0x08 mean.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +40,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Returns 1 if any droppable chip (flag 0x08
+  in its data) is missing from the recorded chip bitmap, otherwise 0.'

@@ -1,37 +1,65 @@
 name: HandleEmailMenu81279F8
 address: '0x081279F8'
 kind: function
-status: hypothesis
-summary: Dispatcher for the email submenu. It reads a byte from sSubmenu+1 and calls the matching screen handler
-  from a three-entry table.
+status: probable
+summary: 'Email menu state dispatcher: uses the byte at sSubmenu+1 as a byte offset into the three-entry
+  table off_8127A10 and calls that handler with r5 pointing to sSubmenu.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads sSubmenu into r5, reads the byte at sSubmenu+1, and uses it to index the off_8127A10
-    table. It then calls the selected handler with mov lr, pc and bx r0, and restores r5 and the return address
-    on the way out.
+  detail: The function loads sSubmenu into r5, reads the byte at sSubmenu+1, and uses it to index the
+    off_8127A10 table. It then calls the selected handler with mov lr, pc and bx r0, and restores r5 and
+    the return address on the way out.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SubMenuControl, the per-frame pause menu dispatcher, is listed as a caller, so this function is one of
-    the sub-screen handlers that the pause menu runs each frame.
+  detail: SubMenuControl, the per-frame pause menu dispatcher, is listed as a caller, so this function
+    is one of the sub-screen handlers that the pause menu runs each frame.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandleEmailMenu81279F8' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandleEmailMenu81279F8' bn6f | grep -v '//
+    symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/main.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table entries are battle_sceneReset_8127A1C, sub_8127ACC and scene_updateClosing_8127C64. Only sub_8127ACC
-    carries an email menu label. The other two look like a battle scene reset and a closing cutscene, which do not
-    fit an email menu.
+  detail: The table entries are battle_sceneReset_8127A1C, sub_8127ACC and scene_updateClosing_8127C64.
+    Only sub_8127ACC carries an email menu label. The other two look like a battle scene reset and a closing
+    cutscene, which do not fit an email menu.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r5,#0x1] is followed by ldr r0,[r0,r1] with no shift, so the byte is a byte offset
+    and not an entry number. The call is mov lr, pc and bx r0. r5 is loaded with sSubmenu before the call
+    and is restored by pop {r5,pc}. The table entries are battle_sceneReset_8127A1C, emailMenu_runSubStateTick_8127ACC
+    and scene_updateClosing_8127C64.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly sets r5 to sSubmenu, loads the byte at offset 1 into r1, reads the word at off_8127A10
+    plus r1 with no shift, and calls it.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandleEmailMenu81279F8' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/main.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds battle_sceneReset_8127A1C, emailMenu_runSubStateTick_8127ACC and scene_updateClosing_8127C64.
+    SubMenuControl, the pause menu dispatcher, refers to this function.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The email link rests on the existing name and on the probable entry for emailMenu_runSubStateTick_8127ACC,
+    which itself points back to this table. The dispatch code alone does not show it.
   refs:
   - cport/src/game/asm33_81263D0.c
 readable_c: cport/src/game/asm33_81263D0.c
 open_questions:
-- The table targets do not all look like email screens, so either the menu state is misread or the table is shared
-  with other screens. The lifter also does not set r1 to the index, which the handler may need. Check how sSubmenu+1
-  is written and what the other table entries do.
+- The handler names suggest setup, per-frame update and closing, but their bodies are not shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -39,3 +67,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Dispatcher for the email submenu. It reads
+  a byte from sSubmenu+1 and calls the matching screen handler from a three-entry table.'

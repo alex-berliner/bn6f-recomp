@@ -1,30 +1,58 @@
 name: MapScriptCmd_call_native_function
 address: '0x08035E74'
 kind: function
-status: hypothesis
-summary: Reads a 32-bit argument and a function address from the map script, then calls that native function with
-  the argument in r0.
+status: probable
+summary: Map script command that calls the function whose address is at script offset 1, passing the word
+  at offset 5 in r0, then adds 9 to r7 as the function left it and returns 1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a word at offset 5 into r0, then reads a word at offset 1 into r4, then branches to
-    r4 with lr set to return. This matches a call to a function pointer with one argument.
+  detail: The function reads a word at offset 5 into r0, then reads a word at offset 1 into r4, then branches
+    to r4 with lr set to return. This matches a call to a function pointer with one argument.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It advances the script cursor by 9 bytes (opcode plus two 32-bit words) and returns 1, which matches the
-    two words read.
+  detail: It advances the script cursor by 9 bytes (opcode plus two 32-bit words) and returns 1, which
+    matches the two words read.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The header comment describes the same layout: a native function pointer followed by a parameter word.'
+  detail: 'The header comment describes the same layout: a native function pointer followed by a parameter
+    word.'
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of MapScriptCmd_call_native_function in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_call_native_function' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_call_native_function' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r6, #5; bl ReadMapScriptWord; mov r0, r4 takes the argument from offset 5. mov r6, #1;
+    bl ReadMapScriptWord; mov lr, pc; bx r4 calls the address from offset 1. add r7, #9; mov r0, #1 follows
+    the call. The C comment says the native function can change the script cursor in r7.'
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ReadMapScriptWord is called with r6 = 5 and the result is moved to r0. It is then called with
+    r6 = 1, and the code does bx r4 with lr set, so it calls that address with the argument in r0.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_call_native_function' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'After the call the code does add r7, #9 and mov r0, #1. The readable C keeps any change the
+    native function makes to r7 before adding 9.'
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The ReadMapScriptWord meaning says it advances the cursor. The offsets 1 and 5 and the explicit
+    add of 9 suggest r7 is not moved by these reads, so that neighbour wording may be worth checking.
+  refs:
+  - cport/src/game/map_script_cutscene.c
 open_questions:
-- No callers are known, so it is unclear which native functions the map scripts invoke or what they do in game.
-  The name fits the mechanism but the game-level purpose is unknown.
+- No callers or referrers are shown, so which functions scripts call this way is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +60,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Reads a 32-bit argument and a function address
+  from the map script, then calls that native function with the argument in r0.'

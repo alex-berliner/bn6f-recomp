@@ -1,26 +1,47 @@
 name: sub_8146C20
 address: '0x08146C20'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_dispatchLinkStateStep_8146C20. Runs one step of the wireless link state machine by
-  dispatching on the current state byte to the matching send, data, or disconnect handler.'
+status: probable
+summary: 'Proposed name: rfu_stepSendState_8146C20. Runs one step on the state byte at +0 of the RFU work
+  block. State 3 is reset to 0 and handled as state 0. State 0 does nothing if byte +2 is zero, else it
+  calls sub_8146CE4 and then sub_8146C60. State 1 calls only sub_8146C60. State 2 calls rfu_handleDisconnectMsg.
+  Other values do nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a state byte from its argument and branches over values 0 to 3. State 1 calls sub_8146C60,
-    state 2 calls rfu_handleDisconnectMsg, and state 0 calls sub_8146CE4 when a flag byte at offset 2 is set. State
-    3 resets the byte to 0.
+  detail: The function reads a state byte from its argument and branches over values 0 to 3. State 1 calls
+    sub_8146C60, state 2 calls rfu_handleDisconnectMsg, and state 0 calls sub_8146CE4 when a flag byte
+    at offset 2 is set. State 3 resets the byte to 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_endLinkConnection, which tears down the wireless link, calls this function. sub_803CA10 also calls
-    it. The callee rfu_handleDisconnectMsg is described as a step of the RFU state machine, which supports this
-    reading.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146C20|rfu_dispatchLinkStateStep_8146C20' bn6f |
-    grep -v '// symdb:'
+  detail: rfu_endLinkConnection, which tears down the wireless link, calls this function. sub_803CA10
+    also calls it. The callee rfu_handleDisconnectMsg is described as a step of the RFU state machine,
+    which supports this reading.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146C20|rfu_dispatchLinkStateStep_8146C20'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: State 3 does strb 0 to [r4] and falls into loc_8146C40, which tests byte [r4,#2] and skips to
+    the exit if it is zero. After bl sub_8146CE4 the code falls into loc_8146C4C, which calls sub_8146C60.
+    State 1 branches straight there, and state 2 branches to the rfu_handleDisconnectMsg call.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The compare chain sends 0 to loc_8146C40, 1 to loc_8146C4C and 2 to loc_8146C54. State 3 stores
+    0 and falls through into the state 0 path, and all other values exit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146C20' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The state 0 path tests byte +2, calls sub_8146CE4 to fill the buffer, and falls through to sub_8146C60,
+    which starts the send and writes state 2 or 4.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: State 2 follows a successful send start, so the callee name rfu_handleDisconnectMsg may be worth
+    a separate check. From outside knowledge of librfu, not from this context, 0x26 and 0x27 look like
+    send success and send failed slot states.
 open_questions:
-- The meaning of states 0 and 3 and the function behind sub_8146CE4 are not known from the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The meaning of byte +2 and of the individual state values is not shown here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one step of the wireless link state
+  machine by dispatching on the current state byte to the matching send, data, or disconnect handler.'

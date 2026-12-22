@@ -1,12 +1,15 @@
 name: sub_8086854
 address: '0x08086854'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: cutscene_tickRepeatingSfxWhileFlag80_8086854. Returns 0 if flag mask 0x80 of
+  eFlags2009F38 is clear. Otherwise it decrements the byte at unk_2011A90+3, plays sound effect 0xCD and
+  reloads the byte with 0x40 when it reaches 0, and returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8086854 sits at 0x08086854 in bn6f/data/dat21.s, at the start of a routine. It is a routine entry.
+  detail: sub_8086854 sits at 0x08086854 in bn6f/data/dat21.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^sub_8086854::?' bn6f/data/dat21.s
@@ -17,8 +20,27 @@ evidence:
   detail: 2 reference lines name it, from cutsceneSharedEpilogueScript_80867E7, loc_8086876.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086854' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x80; bl chatbox_mask_eFlags2009F38; bne loc_8086862. The fall-through path returns
+    r0 = 0. ldrb r0, [r3, #3]; sub r0, #1; strb; bne. At zero it calls PlaySoundEffect with 0xCD and stores
+    0x40 to [r3, #3]. Both paths then return 1. cutsceneSharedEpilogueScript_80867E7 refers to this routine.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code calls chatbox_mask_eFlags2009F38 with r0 = 0x80 and returns 0 on the zero result.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086854' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On the other path it decrements byte +3 of unk_2011A90. At zero it calls PlaySoundEffect with
+    0xCD and stores 0x40 back, and it returns 1 whether or not the sound played.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only outside referrer listed is a shared cutscene epilogue script, which supports the cutscene
+    context.
 open_questions:
-- What sub_8086854 does; its entry would settle this label.
+- The context does not show what flag 0x80 stands for, what sound 0xCD is, or how often the script calls
+  this.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +48,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions

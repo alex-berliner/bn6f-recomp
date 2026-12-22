@@ -1,24 +1,47 @@
 name: sub_810C7B6
 address: '0x0810C7B6'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battle_aiSetAttackBOrAttack9_810C7B6. If ExtraVars is 0 and the actor search
+  (0x60, 0x25, 0x2A) counts none, sets Damage from a per-version table, ExtraDamage to 10, attack 0xB
+  and ExtraVars to 1. Otherwise sets CurAnim to 0, StepTimer to 120 (240 if object flags & 0xA000), attack
+  9 and AI ScriptId 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C7B6 sits at 0x0810C7B6 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810C7B6 sits at 0x0810C7B6 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C7B6::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C776 /  / thumb_local_start / sub_810C7B6:: / push
-    {lr} / ldr r0, [r5,#oBattleObject_ExtraVars]'
+  result: 'definition and lines around it: thumb_func_end sub_810C776 /  / thumb_local_start / sub_810C7B6::
+    / push {lr} / ldr r0, [r5,#oBattleObject_ExtraVars]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C748, byte_810C81A.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C7B6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Both the ExtraVars test and the call result branch to loc_810C7E4 when nonzero. The fall-through
+    path reads byte_810C81A[Version] into Damage, stores 10 in ExtraDamage, calls object_setAttack0(0xB),
+    stores 1 in ExtraVars and returns. loc_810C7E4 turns the result of flags & 0xA000 into a shift of
+    0 or 1, applies it to byte_810C814[Version] (all 0x78), then calls object_setAttack0(9) and stores
+    4 in ScriptId.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero ExtraVars or a nonzero count both branch to loc_810C7E4. The fall-through loads byte_810C81A
+    by AI version into Damage, stores 10 in ExtraDamage, calls object_setAttack0 with 0xB and writes 1
+    to ExtraVars.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C7B6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: At loc_810C7E4, r2 becomes 1 if flags & 0xA000 is nonzero. StepTimer is the byte_810C814 value
+    (0x78 for all six entries) shifted left by r2, followed by attack 9 and ScriptId 4.
 open_questions:
-- What sub_810C7B6 does; its entry would settle this label.
+- What attacks 0xB and 9 do, what the call's arguments select, and where ExtraVars is cleared are not
+  shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +49,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions

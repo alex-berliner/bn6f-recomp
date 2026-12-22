@@ -1,25 +1,44 @@
 name: sub_80F2D88
 address: '0x080F2D88'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_lookupTierValueByLowHp_80F2D88. Picks a tier value from a byte table, shifted by four
-  entries when the battle object is at or below half of max HP'
+status: probable
+summary: 'Proposed name: ai_lookupByteByLowHp_80F2D88. Returns the byte at index r0 of the table {2,3,4,5,4,5,6,7},
+  adding 4 to the index when the object''s HP is strictly below half of MaxHP (rounded down).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Compares HP with half of MaxHP (MaxHP shifted right by 1) on the battle object in r5. If HP is at or below
-    that, r3 becomes 4, then the routine returns the byte at index r0 plus r3 from an eight-byte table (0x02 to
-    0x07).
+  detail: Compares HP with half of MaxHP (MaxHP shifted right by 1) on the battle object in r5. If HP
+    is at or below that, r3 becomes 4, then the routine returns the byte at index r0 plus r3 from an eight-byte
+    table (0x02 to 0x07).
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_initAttackSelection is the only listed caller, and it uses this routine as one of several tier-based
-    value lookups when it sets up an attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D88|ai_lookupTierValueByLowHp_80F2D88' bn6f |
-    grep -v '// symdb:'
+  detail: ai_initAttackSelection is the only listed caller, and it uses this routine as one of several
+    tier-based value lookups when it sets up an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D88|ai_lookupTierValueByLowHp_80F2D88'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r1 = MaxHP >> 1 and r2 = HP. ''cmp r1, r2; ble'' skips ''mov r3, #4'' when half of MaxHP is
+    less than or equal to HP. ldrb r0, [byte_80F2DA4, r0 + r3] returns the table byte.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r1 is MaxHP shifted right by 1. ble skips the offset when that is less than or equal to HP,
+    so 4 is added only when HP is below it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D88' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C gives the same test (half_max_hp > hp), and the table bytes in the assembly match the
+    listed values.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the eight table bytes and what r0 holds on entry are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the returned value is used for is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +46,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Picks a tier value from a byte table, shifted
+  by four entries when the battle object is at or below half of max HP'

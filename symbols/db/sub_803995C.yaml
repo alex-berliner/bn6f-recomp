@@ -2,27 +2,36 @@ name: sub_803995C
 address: '0x0803995C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_tickChoiceCursorInput_803995C. Moves a menu cursor up or down with the D-pad wrapping
-  inside its range, plays a sound on each move, and returns a code for the held confirm, cancel or start button.'
+summary: 'Proposed name: menu_readChoiceCursorInput_803995C. Saves the cursor byte r5+4 to r5+6, then
+  returns 1 for B, 2 for A or 3 for Start; otherwise returns 0, and Up or Down moves the cursor with wrap
+  over the count at r5+5 and plays sound 0x66.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads held buttons from the joypad struct and returns 1, 2 or 3 depending on which of three
-    button bits is held. Otherwise it reads newly pressed buttons (offset 4) and checks bits 0x40 and 0x80, adjusting
-    the cursor byte at [r5+4] up or down. The cursor wraps against the limit at [r5+5].
+  detail: The function reads held buttons from the joypad struct and returns 1, 2 or 3 depending on which
+    of three button bits is held. Otherwise it reads newly pressed buttons (offset 4) and checks bits
+    0x40 and 0x80, adjusting the cursor byte at [r5+4] up or down. The cursor wraps against the limit
+    at [r5+5].
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each cursor move calls PlaySoundEffect with the same sound ID, which fits a menu navigation tick.
+  detail: Each cursor move calls PlaySoundEffect with the same sound ID, which fits a menu navigation
+    tick.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_8039734, which is unnamed, so the calling context is not confirmed. The
-    function's own behaviour is the main evidence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803995C|menu_tickChoiceCursorInput_803995C' bn6f
-    | grep -v '// symdb:'
+  detail: The only listed caller is sub_8039734, which is unnamed, so the calling context is not confirmed.
+    The function's own behaviour is the main evidence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803995C|menu_tickChoiceCursorInput_803995C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb [r5,#4] then strb [r5,#6]. The joypad halfword at +2 is tested for bits 2, 1 and 8, setting
+    r4 to 1, 2 or 3 and skipping the cursor movement. The joypad halfword at +4 is tested for 0x40 and
+    0x80. Both paths call PlaySoundEffect with SOUND_UNK_66. Going below 0 stores [r5+5]-1, and reaching
+    [r5+5] stores 0. r4 is moved to r0 and tested with tst before returning, so the flags also reflect
+    the result.
 open_questions:
-- The exact button-to-return-code mapping and the menu that sub_8039734 drives are not confirmed by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show how the joypad halfwords at +2 and +4 differ, such as new press versus repeat.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +39,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Moves a menu cursor up or down with the
+  D-pad wrapping inside its range, plays a sound on each move, and returns a code for the held confirm,
+  cancel or start button.'

@@ -1,25 +1,40 @@
 name: sub_80319B6
 address: '0x080319B6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_layerRegionKindRelPosStep_80319B6. Runs one step of a layer region handler by working
-  out the relative position and then the actor count for an AI sub-state.'
+status: probable
+summary: 'Proposed name: layerRegion_handlerArgs8_8_0_16_80319B6. Calls battle_calcRelPosToTarget_803172E,
+  then sub_80315B8 with r2=8, r3=8, r4=0, r5=0x10, then sub_8031980, and returns what the last call leaves
+  in r0. checkLayerPriority_80318b0 refers to it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: checkLayerPriority_80318b0 finds the layer-region record for an object's cell and height and runs its
-    kinds handler, and this function is one of those handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80319B6|ow_layerRegionKindRelPosStep_80319B6' bn6f
-    | grep -v '// symdb:'
+  detail: checkLayerPriority_80318b0 finds the layer-region record for an object's cell and height and
+    runs its kinds handler, and this function is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80319B6|ow_layerRegionKindRelPosStep_80319B6'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_calcRelPosToTarget_803172E first, then a routine with fixed arguments (8, 0, 8, 0x10),
-    then battle_aiIndexToActorCount_8031980 and returns.
+  detail: It calls battle_calcRelPosToTarget_803172E first, then a routine with fixed arguments (8, 0,
+    8, 0x10), then battle_aiIndexToActorCount_8031980 and returns.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'After the first bl it does mov r2, #8, mov r4, #0, mov r3, #8, mov r5, #0x10, then bl to 80315B8.
+    It then does bl battle_aiIndexToActorCount_8031980 and pop {pc}, with no write to r0 of its own. checkLayerPriority_80318b0
+    refers to it, and that function''s entry says it runs a handler chosen by the region record''s kind.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly makes the three calls in that order, sets r2=8, r4=0, r3=8, r5=0x10 before the
+    second call, and then returns with pop {pc} without changing r0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80319B6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: checkLayerPriority_80318b0 refers to it and is described as running a layer region kind's handler,
+    which supports the handler role in the name.
 open_questions:
-- The callee named textbox_computeCursorBlinkAdvance_80315B8 looks misnamed for this use, so the real purpose of
-  the middle call and the handler's effect are unclear.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show how sub_80315B8 uses the four constants, or whether its result reaches the
+  caller through sub_8031980. The callee's cursor blink name does not clearly fit this use.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +42,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one step of a layer region handler
+  by working out the relative position and then the actor count for an AI sub-state.'

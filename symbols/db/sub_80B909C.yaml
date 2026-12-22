@@ -1,29 +1,66 @@
 name: sub_80B909C
 address: '0x080B909C'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndShadow_80B909C. Battle object init: sets position from
+  its panel, zeroes Z16, loads sprite (0x80, 8, 1) with shadow, animation 0, palette 0 and facing flip,
+  calls battle_dispatchSpawnHelperByKind_8010DF6(2, 1, 1), then writes CUR_STATE_UPDATE to the state word.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80B909C sits at 0x080B909C in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80B909C sits at 0x080B909C in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80B909C::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end t1_0x7_80B9078 /  / thumb_local_start / sub_80B909C: /
-    push {lr} / bl object_setCoordinatesFromPanels // () -> void'
+  result: 'definition and lines around it: thumb_func_end t1_0x7_80B9078 /  / thumb_local_start / sub_80B909C:
+    / push {lr} / bl object_setCoordinatesFromPanels // () -> void'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 6 reference lines name it, from t1_0x7_80B9078, call_state_handler_t1_0x7_80B9078, init_object_sprite.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B909C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl object_setCoordinatesFromPanels, strh 0 to oBattleObject_Z16, then sprite_load with r0=0x80,
+    r1=8, r2=1, followed by sprite_loadAnimationData and sprite_hasShadow. Writes 0 to CurAnim and CurAnimCopy,
+    calls sprite_setAnimation and sprite_setPalette with 0, and passes the object_getFlip result to sprite_setFlip.
+    Ends with battle_dispatchSpawnHelperByKind_8010DF6 (r0=2, r1=1, r2=1) and str CUR_STATE_UPDATE to
+    CurStateActionPhaseAndPhaseInitialized. The only referrer is the state dispatcher t1_0x7_80B9078.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly calls object_setCoordinatesFromPanels, stores 0 to Z16, calls sprite_load with
+    r0=0x80, r1=8, r2=1, then sprite_hasShadow. It sets CurAnim and CurAnimCopy to 0, palette 0, and passes
+    object_getFlip into sprite_setFlip.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B909C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It ends by calling the spawn helper with 2, 1, 1 and storing CUR_STATE_UPDATE to the state word.
+    The state dispatcher t1_0x7_80B9078 refers to it, which fits an init handler.
+  refs:
+  - cport/src/game/asm31.c
 open_questions:
-- What sub_80B909C does; its entry would settle this label.
+- The context does not show which object this is, or what the helper selected by (2, 1) creates.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

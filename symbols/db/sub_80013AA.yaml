@@ -2,30 +2,39 @@ name: sub_80013AA
 address: '0x080013AA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_buildFrameOamEntries_80013AA. Writes the sprite parts of one animation frame into
-  an output list, applying flip flags from the camera state, and returns the part count.'
+summary: 'Proposed name: sprite_buildFrameOamEntries_80013AA. Looks up entry (r1 & 0xFF) in the sprite
+  data at r0 and turns its 5-byte part list into 8-byte OAM entries at r2, offset by x=r3, y=r4, palette
+  r5 and tile base r6, with flips from r1 bits 8-9 (bit 8 XORed with the byte at eCamera+0x4C), within
+  a budget of r7 bytes; returns two data pointers from the entry in r0,r1 and the part count in r2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a flip-related byte from eCamera+76 and XORs it with the frame's flip bits before storing per-part
-    values.
+  detail: It reads a flip-related byte from eCamera+76 and XORs it with the frame's flip bits before storing
+    per-part values.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It walks a frame part list of 5-byte records until a 0xFF terminator, with a counter limited by the value
-    in r3 that decrements by 8 each step.
+  detail: It walks a frame part list of 5-byte records until a 0xFF terminator, with a counter limited
+    by the value in r3 that decrements by 8 each step.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It writes 8-byte entries into the output buffer, adds an x and y offset per part, and returns the total
-    count in r2 with two pointers in r0 and r1.
+  detail: It writes 8-byte entries into the output buffer, adds an x and y offset per part, and returns
+    the total count in r2 with two pointers in r0 and r1.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80013AA and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80013AA|sprite_buildFrameOamEntries_80013AA' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80013AA|sprite_buildFrameOamEntries_80013AA'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The loop at loc_8001418 reads records until the first byte is 0xFF, subtracts 8 from the saved
+    r7 per part and stops if it goes negative, then advances r2 by 8 and r3 by 5. Each record gives a
+    tile number, signed x and y offsets, a size and flip byte, and a shape byte. byte_80014BC supplies
+    width and height, which are subtracted from the position on a flipped axis. `lsl r5, r5, #0xc` places
+    r5 in the palette bits of the third attribute. At loc_80014A8 it returns r0 = base+[entry], r1 = base+[entry+4]
+    and r2 = the count.'
 open_questions:
-- No callers are listed, so it is unclear which object or draw path calls it and what the output buffer is.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- No callers are shown. The context does not show what the two returned data pointers point to.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +42,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Writes the sprite parts of one animation
+  frame into an output list, applying flip flags from the camera state, and returns the part count.'

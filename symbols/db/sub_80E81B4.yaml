@@ -1,26 +1,57 @@
 name: sub_80E81B4
 address: '0x080E81B4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnType6CChildAtPanel_80E81B4. Spawns a type 0x6C child object and copies
-  the panel X and Y, element, related object pointer, alliance and two extra fields into it from the caller''s values.'
+status: probable
+summary: 'Proposed name: battle_spawnType4Object6CAtPanel_80E81B4. Spawns type-4 object 0x6C and, if the
+  spawn succeeds, sets its panel X, panel Y and element from the caller''s r0, r1, r2, its related object
+  1 to the caller''s r5 (copying that object''s alliance), and its words at +0x2C and +0x30 from r6 and
+  r7.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads type 0x6C, calls object_spawnType4, and on success stores r1 to PanelX, r2 to PanelY,
-    r3 to Element, r5 to RelatedObject1Ptr, and copies Alliance from r5. This is a child spawn that places the new
-    object on a panel with an element and a parent link.
+  detail: The function loads type 0x6C, calls object_spawnType4, and on success stores r1 to PanelX, r2
+    to PanelY, r3 to Element, r5 to RelatedObject1Ptr, and copies Alliance from r5. This is a child spawn
+    that places the new object on a panel with an element and a parent link.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only referrer, battle_clearPhaseFlagByte4_802CCAE, is listed with a proposed name but gives no further
-    detail on the spawn. The name therefore rests mainly on the stores in the code.
+  detail: The only referrer, battle_clearPhaseFlagByte4_802CCAE, is listed with a proposed name but gives
+    no further detail on the spawn. The name therefore rests mainly on the stores in the code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E81B4|battleObject_spawnType6CChildAtPanel_80E81B4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x6c then bl object_spawnType4. mov r0, r5 then beq skips every store when the returned
+    r5 is zero. push {r0-r2,r5} then pop {r1-r3,r5} shifts the caller''s r0, r1, r2 into r1, r2, r3. These
+    are stored to PanelX, PanelY and Element. str r5 to RelatedObject1Ptr, Alliance copied from [r5] to
+    the new object, str r6 and str r7 to the fields named DamageAndStaminaDamageCounterDisabler (+0x2C)
+    and ChipID (+0x30).'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is set to 0x6C before bl object_spawnType4. The new r5 is moved to r0, and beq skips every
+    write when it is zero.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E81B4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: pop {r1-r3,r5} restores the caller's r0, r1, r2 into r1, r2, r3. These go to PanelX, PanelY
+    and Element, then r5 goes to RelatedObject1Ptr, its Alliance byte is copied, and r6 and r7 are stored
+    at the next two word fields.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The readable C marks this as unreachable dead code. The one listed referrer does not show how
+    it is used.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The meaning of object type 0x6C and the purpose of the DamageAndStaminaDamageCounterDisabler and ChipID fields
-  are not in the context. No caller shows which attack or effect spawns it.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What object 0x6C is. The only listed referrer is battle_clearPhaseFlagByte4_802CCAE, and the context
+  does not show how it refers to this function.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +59,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x6C child object and copies
+  the panel X and Y, element, related object pointer, alliance and two extra fields into it from the caller''s
+  values.'

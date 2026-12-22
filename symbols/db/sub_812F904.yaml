@@ -2,23 +2,30 @@ name: sub_812F904
 address: '0x0812F904'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: link_dispatchByStateByte3_812F904. Calls the handler in the table at off_812F918
+  selected by the byte at r5+3, used as a byte offset (0 = sub_812F920, 4 = sub_812FA0C).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F904 sits at 0x0812F904 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812F904 sits at 0x0812F904 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F904::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F858 /  / thumb_local_start / sub_812F904:: / push
-    {r4-r7,lr} / ldr r0, off_812F914 // =off_812F918'
+  result: 'definition and lines around it: thumb_func_end sub_812F858 /  / thumb_local_start / sub_812F904::
+    / push {r4-r7,lr} / ldr r0, off_812F914 // =off_812F918'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F0C0, off_812F918.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F904' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =off_812F918; ldrb r1, [r5,#3]; ldr r0, [r0,r1]; mov lr, pc; bx r0. off_812F918 holds
+    sub_812F920+1 and sub_812FA0C+1. sub_812F920 writes 4 to r5+3.
 open_questions:
-- What sub_812F904 does; its entry would settle this label.
+- The context does not show what screen or mode owns the r5 struct. The link_ prefix comes from the link
+  calls in the two handlers.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +33,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

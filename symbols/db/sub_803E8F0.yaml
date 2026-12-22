@@ -2,28 +2,39 @@ name: sub_803E8F0
 address: '0x0803E8F0'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: sub_returnZeroWithZFlag_803E8F0. Sets r0 to 0, runs tst r0, r0 (which sets the
+  Z flag) and returns. It reads and writes no memory and calls nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_803E8F0 sits at 0x0803E8F0 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine entry.
+  detail: sub_803E8F0 sits at 0x0803E8F0 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_803E8F0::?' bn6f/asm/asm03_1_1.s
-  result: 'definition and lines around it: thumb_func_end getLinkState /  / thumb_local_start / sub_803E8F0: / push
-    {lr} / mov r0, #0'
+  result: 'definition and lines around it: thumb_func_end getLinkState /  / thumb_local_start / sub_803E8F0:
+    / push {lr} / mov r0, #0'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E8F0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is `mov r0, #0` then `tst r0, r0` between `push {lr}` and `pop {pc}`.'
 open_questions:
-- What sub_803E8F0 does; its entry would settle this label.
+- No caller or referrer is found, so it is not shown whether anything uses the returned 0 or the Z flag.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

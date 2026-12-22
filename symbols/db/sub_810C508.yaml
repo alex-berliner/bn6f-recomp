@@ -1,24 +1,38 @@
 name: sub_810C508
 address: '0x0810C508'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battle_attackEndOnFrameFlag_810C508. Attack step that does nothing until sprite
+  frame parameter bit 0x80 is set, then sets animation 0, clears ObjectFlags1 mask 0x40 and exits the
+  attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C508 sits at 0x0810C508 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810C508 sits at 0x0810C508 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C508::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C4EE /  / thumb_local_start / sub_810C508:: / push
-    {lr} / bl sprite_getFrameParameters'
+  result: 'definition and lines around it: thumb_func_end sub_810C4EE /  / thumb_local_start / sub_810C508::
+    / push {lr} / bl sprite_getFrameParameters'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C45C, locret_810C522.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C508' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: sprite_getFrameParameters, then tst r0 with 0x80 and beq to the return. strb 0 to [r5,#oBattleObject_CurAnim],
+    object_clearFlag(0x40), then object_exitAttackState. off_810C45C, a 4-word data block, refers to this
+    routine.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the 0x80 test it stores 0 to CurAnim, calls object_clearFlag with 0x40 and then calls
+    object_exitAttackState. A clear bit skips all of these.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C508' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
-- What sub_810C508 does; its entry would settle this label.
+- Which attack this is, what flag 0x40 stands for, and what frame parameter bit 0x80 means.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +40,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions

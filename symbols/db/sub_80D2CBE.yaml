@@ -1,26 +1,59 @@
 name: sub_80D2CBE
 address: '0x080D2CBE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_seekFlaggedPanelAhead_80D2CBE. Searches the panels ahead of a battle object,
-  row by row, for one whose flags match its alliance, and records the nearest match.'
+status: probable
+summary: 'Proposed name: battle_scanColumnsBackwardForPanel_80D2CBE. Scans panels from the cursor (Param3
+  = column, Param4 = row), rows up to 3 and then the next column opposite the object''s front direction,
+  for one passing its alliance''s flag masks. On a match it calls battle_findNearestFlaggedPanelAhead
+  with that panel and returns the matched panel''s X in r0 and Y in r1. Otherwise r0 = 0xFF. The cursor
+  is left advanced.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the object's facing direction, then loops over panel rows and columns, testing each
-    panel with object_checkPanelParameters using masks chosen by the object's alliance. When a panel matches, it
-    calls battle_findNearestFlaggedPanelAhead to pick the closest one.
+  detail: The function reads the object's facing direction, then loops over panel rows and columns, testing
+    each panel with object_checkPanelParameters using masks chosen by the object's alliance. When a panel
+    matches, it calls battle_findNearestFlaggedPanelAhead to pick the closest one.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_midRowFlagUpdate calls this function from a battle-object update that walks the middle arena row
-    and flags visited panels, so this function is the search step that finds the next flagged panel ahead along
-    that path.
+  detail: battle_midRowFlagUpdate calls this function from a battle-object update that walks the middle
+    arena row and flags visited panels, so this function is the search step that finds the next flagged
+    panel ahead along that path.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2CBE|battleObject_seekFlaggedPanelAhead_80D2CBE'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r4 = -object_getFrontDirection(). Param4 is incremented each pass. Above 3 it resets to 1 and
+    Param3 gets r4 added. The scan ends when Param3+1 is above 7 (unsigned). byte_80D2D30 + Alliance*8
+    gives the two masks for object_checkPanelParameters: 0 and 0x0F8800B0 for alliance 0, 0x20 and 0x0F880090
+    for alliance 1. A match saves Param3 and Param4 on the stack. The cursor still advances before the
+    loop exits. loc_80D2D1C then calls battle_findNearestFlaggedPanelAhead and reloads the saved X and
+    Y into r0 and r1.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r4 is the negated result of object_getFrontDirection and is added to Param3 each time Param4
+    passes 3 and resets to 1. The loop ends when Param3 + 1 is above 7 as an unsigned value.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2CBE' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The two mask words come from byte_80D2D30 indexed by Alliance and go to object_checkPanelParameters.
+    A match saves X and Y on the stack, and the cursor still advances once before the loop exits.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the call to battle_findNearestFlaggedPanelAhead, r0 and r1 are reloaded from the saved
+    match, so they are the matched panel and not the callee's result. The no-match path returns 0xFF in
+    r0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact game-level purpose of the flagged panel (which mechanic uses it) is not visible in this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the masked panel flags mean, and how the caller uses the result and the registers left by battle_findNearestFlaggedPanelAhead.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +61,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Searches the panels ahead of a battle object,
+  row by row, for one whose flags match its alliance, and records the nearest match.'

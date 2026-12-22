@@ -2,8 +2,9 @@ name: sub_80E91B8
 address: '0x080E91B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnLinkedType4Child_80E91B8. Spawns a type-4 child object at given panel
-  coordinates and copies alliance, damage counter, chip id and parameter from the parent object.'
+summary: 'Proposed name: battle_spawnTimeFreezeObject_80E91B8. Spawns type-4 object 0x7C (the time-freeze
+  object) with panel X, Y and element from r0-r2; sets its parent to r5, copies the parent''s alliance,
+  stores r6 and r7 in its damage and chip ID words, copies Param1 to +0x60, and returns it or 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,17 +12,26 @@ evidence:
     on the new object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Copies AllianceAndDirectionFlip, DamageAndStaminaDamageCounterDisabler, ChipID and Param1 from the parent
-    into the new object, so it works as a linked child spawner.
+  detail: Copies AllianceAndDirectionFlip, DamageAndStaminaDamageCounterDisabler, ChipID and Param1 from
+    the parent into the new object, so it works as a linked child spawner.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller sub_802CCAE is a referrer with no description, so the caller adds little detail.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E91B8|battleObject_spawnLinkedType4Child_80E91B8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x7c; bl object_spawnType4; mov r0, r5; beq skips all the writes when no object was
+    spawned. It stores PanelX, PanelY, Element, RelatedObject1Ptr = r5, the parent''s AllianceAndDirectionFlip,
+    r6 at DamageAndStaminaDamageCounterDisabler and r7 at ChipID, then copies the byte at Param1 to offset
+    0x60. The handler t4_0x7c_80E9120 is described as the dispatcher for a time-freeze battle object,
+    which matches type 4 and id 0x7C.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The exact game role of the type-4 child object is not shown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The listed referrer, battle_clearPhaseFlagByte4_802CCAE, is described as only clearing a byte, so the
+  real call site is not shown. The meaning of r3 and r4, passed on to object_spawnType4, is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +39,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Spawns a type-4 child object at given panel
+  coordinates and copies alliance, damage counter, chip id and parameter from the parent object.'

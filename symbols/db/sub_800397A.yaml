@@ -2,11 +2,13 @@ name: sub_800397A
 address: '0x0800397A'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: sub_800397ASetScenarioEffectStateByte3_800397A. Writes 1 to the byte at 0x2000783,
+  which is +3 in eScenarioEffectState2000780. No caller was found and the project marks it as unused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_800397A sits at 0x0800397A in bn6f/asm/asm00_1.s, at the start of a routine. It is a routine entry.
+  detail: sub_800397A sits at 0x0800397A in bn6f/asm/asm00_1.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm00_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_800397A::?' bn6f/asm/asm00_1.s
@@ -17,13 +19,26 @@ evidence:
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800397A' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r5 =eScenarioEffectState2000780, mov r0,#1, strb r0,[r5,#0x3]. r4-r7 are pushed and popped
+    around the store. The C comment says symbols/coverage-exclude.tsv marks it unused. The callers list
+    is empty.
+  refs:
+  - cport/src/game/asm00_1.c
 open_questions:
-- What sub_800397A does; its entry would settle this label.
+- The context does not show what the byte at 0x2000783 is used for.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

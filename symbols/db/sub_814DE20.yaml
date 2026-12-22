@@ -2,24 +2,34 @@ name: sub_814DE20
 address: '0x0814DE20'
 kind: function
 status: hypothesis
-summary: 'Proposed name: audio_mixSampleIntoStereoBuffer_814DE20. Reads signed 8-bit samples and adds them scaled
-  by left and right volume into the two stereo mix buffers.'
+summary: 'Proposed name: audio_mixChannelSamples_814DE20. Sound mixer channel step: mixes the channel''s
+  signed 8-bit samples into the buffer at r5 (volume byte r4+0xA) and the buffer 0x630 bytes above it
+  (volume byte r4+0xB), copying one sample per output if bit 3 of r4+1 is set and otherwise resampling
+  with linear interpolation; at sample end it loops or zeroes the channel''s first byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_814DCE8 is the only listed referrer, and it is the voice mixer that would call a sample-mixing inner
-    loop.
+  detail: sub_814DCE8 is the only listed referrer, and it is the voice mixer that would call a sample-mixing
+    inner loop.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814DE20|audio_mixSampleIntoStereoBuffer_814DE20'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop reads signed bytes with ldrsb from the sample pointer, multiplies them by two volume values (r10
-    and r11), masks the products, and accumulates them into two buffers offset by 0x630 bytes. The buffer offset
-    suggests a left and right pair. There is also a separate path that handles a per-sample volume ramp.
+  detail: The loop reads signed bytes with ldrsb from the sample pointer, multiplies them by two volume
+    values (r10 and r11), masks the products, and accumulates them into two buffers offset by 0x630 bytes.
+    The buffer offset suggests a left and right pair. There is also a separate path that handles a per-sample
+    volume ramp.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r10,[r4,#0xa] and ldrb r11,[r4,#0xb] are multiplied by ldrsb samples and added into r6
+    (stored at [r5]) and r7 (stored at [r5,#0x630]), four bytes packed per word by ror #8. tst r0,#8 on
+    byte r4+1 picks the path. The beq path keeps a fraction from [r4,#0x1c], a step of r12 * [r4,#0x20],
+    and interpolates with r0 + (lr*r1)>>23. At loc_814DF28 a nonzero loop length on the stack reloads
+    r2 and r3. Otherwise strb r2,[r4] writes 0 and branches to loc_814DFFC.'
 open_questions:
-- The buffer layout and the exact role of the ramp path are not confirmed by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The listing stops at loc_814DFC4, so the end of the resampling loop is not shown. Which buffer is left
+  or right is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +37,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Reads signed 8-bit samples and adds them
+  scaled by left and right volume into the two stereo mix buffers.'

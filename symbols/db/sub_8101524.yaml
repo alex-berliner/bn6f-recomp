@@ -1,24 +1,44 @@
 name: sub_8101524
 address: '0x08101524'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_lookupColonelAttackTierByte_8101524. Looks up one tier byte from the AI difficulty table
-  with a third fixed preset, used when setting up the Colonel attack.'
+status: probable
+summary: 'Proposed name: ai_getColonelAttackTierByte_8101524. Calls sub_800FE28 with the byte table 80,
+  70, 66, 60 and returns the entry for the r5 object''s AI difficulty tier, for the Colonel attack setup.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body follows the same wrapper pattern as the other two, passing a distinct constant word (0x3C424650)
-    to sub_800FE28 and returning its result.
+  detail: The body follows the same wrapper pattern as the other two, passing a distinct constant word
+    (0x3C424650) to sub_800FE28 and returning its result.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is ai_initColonelAttack, which resets per-attack variables and selects attack id
-    12 for the Colonel, so this table byte is probably read during that attack setup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101524|ai_lookupColonelAttackTierByte_8101524' bn6f
-    | grep -v '// symdb:'
+  detail: The only listed caller is ai_initColonelAttack, which resets per-attack variables and selects
+    attack id 12 for the Colonel, so this table byte is probably read during that attack setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101524|ai_lookupColonelAttackTierByte_8101524'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =dword_8101534; bl sub_800FE28. The word 0x3C424650 is the bytes 0x50, 0x46, 0x42, 0x3C
+    in memory order. sub_800FE28 returns the table byte at the difficulty tier of r5. The only listed
+    caller is ai_initColonelAttack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The word 0x3C424650 at dword_8101534 is the little-endian bytes 80, 70, 66, 60. Its address
+    is passed in r0 to sub_800FE28 and the result is returned unchanged.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101524' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed caller is ai_initColonelAttack (probable). The context does not show what the
+    returned byte is used for.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The table values and whether the byte is a timing, panel, or damage parameter are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the returned value controls.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +46,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up one tier byte from the AI difficulty
+  table with a third fixed preset, used when setting up the Colonel attack.'

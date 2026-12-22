@@ -2,23 +2,30 @@ name: sub_810D590
 address: '0x0810D590'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: If the battle object's CurPhase byte is 0, clears the invulnerability set on objects recorded
+  by its AI attack and zeroes its ExtraVars word; then always runs battle_objectUpdateDispatchPhase_80165C2.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D590 sits at 0x0810D590 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D590 sits at 0x0810D590 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D590::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D516 /  / thumb_local_start / sub_810D590:: / push
-    {lr} / ldrb r0, [r5,#oBattleObject_CurPhase]'
+  result: 'definition and lines around it: thumb_func_end sub_810D516 /  / thumb_local_start / sub_810D590::
+    / push {lr} / ldrb r0, [r5,#oBattleObject_CurPhase]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810D554, loc_810D5A0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D590' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb CurPhase, cmp #0, bne loc_810D5A0. The zero path calls object_clearAiAttackInvulnerables
+    and then stores 0 to ExtraVars. Both paths reach loc_810D5A0, which does bl battle_objectUpdateDispatchPhase_80165C2
+    and returns. off_810D554 refers to this routine.'
 open_questions:
-- What sub_810D590 does; its entry would settle this label.
+- The context does not show what ExtraVars holds for this object.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +33,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite

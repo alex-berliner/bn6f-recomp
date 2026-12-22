@@ -1,24 +1,43 @@
 name: sub_808A174
 address: '0x0808A174'
 kind: function
-status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: cutscene_loadField18BytesSetEvent702_808A174. Saves the e_getField18Ptr pointer
+  at r5+0x34, copies its bytes +0x10 and +0x11 to r5+6 and r5+7, and +0x12 and +0x13 to +0x16 and +0x17
+  of the struct pointed to by [r10+0x3C], then sets EVENT_702 and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_808A174 sits at 0x0808A174 in bn6f/data/dat23.s, at the start of a routine. It is a routine entry.
+  detail: sub_808A174 sits at 0x0808A174 in bn6f/data/dat23.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -B3 -A6 -E '^sub_808A174::?' bn6f/data/dat23.s
-  result: 'definition and lines around it: .balign 4, 0 /  / thumb_local_start / sub_808A174: / push {r4-r7, lr}
-    / bl e_getField18Ptr'
+  result: 'definition and lines around it: .balign 4, 0 /  / thumb_local_start / sub_808A174: / push {r4-r7,
+    lr} / bl e_getField18Ptr'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from beastSpEvolveCutscene_808A128.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A174' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl e_getField18Ptr; str r0, [r5, #0x34]; ldrb/strb copy offsets 0x10 and 0x11 to r5+6 and r5+7.
+    ldr r2, [r10, #0x3c] via mov r2, r10; offsets 0x12 and 0x13 are stored to r2+0x16 and r2+0x17. movflag
+    EVENT_702; bl SetEventFlagFromImmediate; mov r0, #0. beastSpEvolveCutscene_808A128 refers to this
+    routine.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The returned pointer is stored at [r5,#0x34], and the four byte loads and stores match the stated
+    offsets.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A174' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It passes EVENT_702 to SetEventFlagFromImmediate and returns 0. The referrer is the Beast+ evolution
+    cutscene.
 open_questions:
-- What sub_808A174 does; its entry would settle this label.
+- The context does not show what the four copied bytes mean or which struct [r10+0x3C] points to.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +45,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions

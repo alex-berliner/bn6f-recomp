@@ -1,29 +1,62 @@
 name: sub_801EBC8
 address: '0x0801EBC8'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: battle_setByte1AClearHalf30_801EBC8. Stores the low byte of r0 at eStruct2035280+0x1A
+  and zeroes the halfword at eStruct2035280+0x30.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_801EBC8 sits at 0x0801EBC8 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
+  detail: sub_801EBC8 sits at 0x0801EBC8 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^sub_801EBC8::?' bn6f/asm/asm00_2.s
-  result: 'definition and lines around it: thumb_func_end sub_801EB9C /  / thumb_local_start / sub_801EBC8: / ldr
-    r1, off_801ECB0 // =eStruct2035280 / strb r0, [r1,#0x1a] // (byte_203529A - 0x2035280)'
+  result: 'definition and lines around it: thumb_func_end sub_801EB9C /  / thumb_local_start / sub_801EBC8:
+    / ldr r1, off_801ECB0 // =eStruct2035280 / strb r0, [r1,#0x1a] // (byte_203529A - 0x2035280)'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EBC8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`strb r0, [r1,#0x1a]` with r1=eStruct2035280 stores the argument. `mov r0, #0` then `strh r0,
+    [r1,#0x30]` clears the halfword, and `mov pc, lr` returns. No callers were found, and the C comment
+    says it is marked unused.'
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does strb r0 at offset 0x1A, then sets r0 to 0 and does strh at offset 0x30, then
+    returns.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EBC8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers or callees are listed, and the C comment says the function is marked unused. The
+    purpose of the two fields is not shown.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- What sub_801EBC8 does; its entry would settle this label.
+- The context does not show what the fields at +0x1A and +0x30 mean.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

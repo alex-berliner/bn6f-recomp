@@ -2,28 +2,38 @@ name: sub_80EF14A
 address: '0x080EF14A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnImpactEffectsAndRelease_80EF14A. Runs the finish step of an attack: it clears
-  the temporary attack object, spawns effects at the object and its target panel, then releases the object''s collision
-  and attack link.'
+summary: 'Attack step: on first entry sets the temp attack object''s animation to 0 and a 10-tick timer;
+  on expiry spawns effect 0x12 at the object (Z+0x10) and effect 0x13 at its future panel, sets step 0x10
+  and timer 3, clears the collision region, sets X to 0xB40000 and zeroes RelatedObject1Ptr and TempAttackObjectPtr.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On its first tick it sets the temporary attack object's animation to 0 and starts a 0xa step timer. When
-    the timer runs out it spawns two effect objects, one at the object and one at the future panel's coordinates.
+  detail: On its first tick it sets the temporary attack object's animation to 0 and starts a 0xa step
+    timer. When the timer runs out it spawns two effect objects, one at the object and one at the future
+    panel's coordinates.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It then sets a hit element of 0x10, clears the collision region, moves the object's X off-screen to 0xb40000,
-    and clears the related object and temporary attack object pointers.
+  detail: It then sets a hit element of 0x10, clears the collision region, moves the object's X off-screen
+    to 0xb40000, and clears the related object and temporary attack object pointers.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80EEFDC, the same dispatcher as sub_80EF004. The pair looks like consecutive
-    stages of one attack.
+  detail: Its only listed caller is sub_80EEFDC, the same dispatcher as sub_80EF004. The pair looks like
+    consecutive stages of one attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF14A|aiAttack_spawnImpactEffectsAndRelease_80EF14A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: While the byte AttackElement is 0, it calls `battle_setObjectAnim(AIData->TempAttackObjectPtr,
+    0)`, stores 0xA to StepTimer and 8 to AttackElement. StepTimer is then decremented and `bgt` returns
+    while it is positive. `ldmia` from r5+0x34 loads r1-r3, 0x100000 is added to r3, and `spawn_t1_0x0_EffectObject`
+    is called with r4=0x12. It is called again with r4=0x13, at the coordinates of FuturePanelX/Y and
+    r3=0x100000. It then stores 0x10 to HitElement and 3 to StepTimer, calls `object_clearCollisionRegion`,
+    writes 0xB40000 to oBattleObject_X, and writes 0 to RelatedObject1Ptr and AIData TempAttackObjectPtr.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The game-level attack name and the exact effect types are not given in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what effects 0x12 and 0x13 look like or why X is set to 0xB40000.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +41,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Runs the finish step of an attack: it clears
+  the temporary attack object, spawns effects at the object and its target panel, then releases the object''s
+  collision and attack link.'

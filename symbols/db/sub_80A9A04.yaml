@@ -1,24 +1,36 @@
 name: sub_80A9A04
 address: '0x080A9A04'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_storyExplosionFreeMapObject_80A9A04. Frees the overworld map object used by a story
-  explosion when its state handler ends it.'
+status: probable
+summary: 'Proposed name: owMapObject_storyExplosionFree_80A9A04. Wrapper that only calls FreeOverworldMapObject.
+  The story explosion update dispatcher object_storyExplosionUpdate refers to it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only saves lr, calls FreeOverworldMapObject, and returns, so it is a thin release wrapper
-    with no other logic.
+  detail: The function only saves lr, calls FreeOverworldMapObject, and returns, so it is a thin release
+    wrapper with no other logic.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_storyExplosionUpdate is a per-frame dispatcher for a story-script explosion object that tail-calls
-    a state handler selected from a table, so this wrapper is one of those handlers.
+  detail: object_storyExplosionUpdate is a per-frame dispatcher for a story-script explosion object that
+    tail-calls a state handler selected from a table, so this wrapper is one of those handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9A04|object_storyExplosionFreeMapObject_80A9A04'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is push {lr}; bl FreeOverworldMapObject; pop {pc}. object_storyExplosionUpdate refers
+    to it. That caller is described as picking a handler from off_80A98E8 by the state byte at +0x08.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only push {lr}, bl FreeOverworldMapObject, pop {pc}.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9A04' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed referrer is object_storyExplosionUpdate, which picks a handler from off_80A98E8
+    by a state byte. The table contents and the state that selects this entry are not shown.
 open_questions:
-- Which explosion state triggers this release, and whether the table entry is reached only at end of effect.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The contents of off_80A98E8 are not shown, so the state value that selects this function is unknown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +38,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Frees the overworld map object used by a
+  story explosion when its state handler ends it.'

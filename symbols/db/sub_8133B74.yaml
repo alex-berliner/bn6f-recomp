@@ -1,23 +1,39 @@
 name: sub_8133B74
 address: '0x08133B74'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_beastSpConfirmTextTick_8133B74. Per-frame tick for a beast-SP submenu state that
-  picks and plays a confirmation text script based on a stored choice, then runs the shared submenu update chain.'
+status: probable
+summary: 'Proposed name: submenu_runScriptIfUnk02Is18AndUpdate_8133B74. If submenu_getUnk02 returns 0x18,
+  copies byte r5+0xD to r5+2 and runs text script 0x18 if that byte is 4, else script 0x17. In every case
+  it then calls nine fixed update and drawing routines.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: submenu_dispatchStateDraw calls it as a submenu state handler, the same way it calls its sibling sub_8133B18.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133B74|submenu_beastSpConfirmTextTick_8133B74' bn6f
-    | grep -v '// symdb:'
+  detail: submenu_dispatchStateDraw calls it as a submenu state handler, the same way it calls its sibling
+    sub_8133B18.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133B74|submenu_beastSpConfirmTextTick_8133B74'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When submenu_getUnk02 returns 0x18, it copies the saved byte at r5+0xd into r5+2 and runs text script
-    0x17, or 0x18 when that byte is 4. The tail is the same shared update chain as sub_8133B18.
+  detail: When submenu_getUnk02 returns 0x18, it copies the saved byte at r5+0xd into r5+2 and runs text
+    script 0x17, or 0x18 when that byte is 4. The tail is the same shared update chain as sub_8133B18.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`cmp r0, #0x18` / `bne loc_8133B8E` guards the block that does `ldrb r1, [r5,#0xd]`, `strb
+    r1, [r5,#2]` and `cmp r1, #4` to pick 0x17 or 0x18 for chatbox_runScript_803FD9C_on_eTextScript2028A20.
+    From loc_8133B8E there are nine unconditional `bl` calls, from battle_setFieldsFromObj_81340FC to
+    object_resolveTableEntryWrapper_8134548, then return.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'cmp r0, #0x18 guards the byte copy and the script call. r0 starts at 0x17 and becomes 0x18
+    only when the copied byte equals 4.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133B74' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both paths reach loc_8133B8E, which makes nine bl calls before returning.
 open_questions:
-- The meaning of states 0x17 and 0x18 and of the stored value at r5+0xd is not stated in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the value 0x18 from submenu_getUnk02 stands for and what scripts 0x17 and 0x18 say.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +41,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame tick for a beast-SP submenu state
+  that picks and plays a confirmation text script based on a stored choice, then runs the shared submenu
+  update chain.'

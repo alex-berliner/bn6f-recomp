@@ -1,25 +1,37 @@
 name: sub_8089B7E
 address: '0x08089B7E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_runChatScriptAfterLockout_8089B7E. Waits for the chip lockout timer to expire,
-  then runs the AI entity''s dialogue script 0 and moves the object to its next state.'
+status: probable
+summary: 'Proposed name: battleObject_runChatScript0AfterLockout_8089B7E. State handler: when the chip
+  lockout tick passes, runs AI chat script 0 and sets state [r5] to 0x78. Always returns 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The dispatcher battleObject_runUpdateJumpTable_80895A8 selects this handler by state, which places it
-    in the object's state machine.
+  detail: The dispatcher battleObject_runUpdateJumpTable_80895A8 selects this handler by state, which
+    places it in the object's state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089B7E|battleObject_runChatScriptAfterLockout_8089B7E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_tickChipLockout_8089CB4 and, on expiry, calls ai_runChatScript with argument 0, then writes
-    state 0x78. ai_runChatScript is documented as queuing the AI entity's dialogue script, which matches the chat
-    action.
+  detail: It calls battle_tickChipLockout_8089CB4 and, on expiry, calls ai_runChatScript with argument
+    0, then writes state 0x78. ai_runChatScript is documented as queuing the AI entity's dialogue script,
+    which matches the chat action.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl battle_tickChipLockout_8089CB4; beq loc_8089B90 skips the script and the state write. mov
+    r0, #0; bl ai_runChatScript; mov r0, #0x78; strb r0, [r5]. loc_8089B90 does mov r0, #1 and returns.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: If the tick check passes, r0 = 0 goes to ai_runChatScript and 0x78 is stored to [r5]. Otherwise
+    it branches straight to the return.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089B7E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both paths set r0 = 1 before returning.
 open_questions:
-- Why script index 0 is used and what state 0x78 represents are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what script 0 says.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +39,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Waits for the chip lockout timer to expire,
+  then runs the AI entity''s dialogue script 0 and moves the object to its next state.'

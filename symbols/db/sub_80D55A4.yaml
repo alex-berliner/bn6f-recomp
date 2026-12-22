@@ -1,24 +1,55 @@
 name: sub_80D55A4
 address: '0x080D55A4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initHighlightLineObject_80D55A4. Sets up a panel highlight object on spawn:
-  loads its sprite, sets animation and facing, places it on its panel, then switches it to the update state.'
+status: probable
+summary: 'Proposed name: battleObject_initPanelLineHighlight_80D55A4. Init state of a panel line highlight
+  battle object: loads sprite (0x80, 0x10, 0x44) with no shadow, sets flag bit 0x2, sets the animation
+  from Param4, applies facing flip and palette 0, sets Timer from Param3, places it on its panel (plus
+  a facing-signed X offset whose constant is 0), switches to the update state and runs the highlight tick
+  once.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x81_80D5580 is a per-frame state machine that has a panel highlight line state. This function is the
-    setup step that runs before that state's tick routine, and it ends by calling battle_tickHighlightPanelLine.
+  detail: t3_0x81_80D5580 is a per-frame state machine that has a panel highlight line state. This function
+    is the setup step that runs before that state's tick routine, and it ends by calling battle_tickHighlightPanelLine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D55A4|battleObject_initHighlightLineObject_80D55A4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads a sprite, disables its shadow, sets the animation and flip, copies Param3 into Timer, places
-    the object from its panel coordinates, offsets X by the front direction, and writes the CUR_STATE_UPDATE state.
+  detail: It loads a sprite, disables its shadow, sets the animation and flip, copies Param3 into Timer,
+    places the object from its panel coordinates, offsets X by the front direction, and writes the CUR_STATE_UPDATE
+    state.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: sprite_load gets r0=0x80, r1=0x10, r2=0x44, then sprite_noShadow. Flags is ORed with 2, and
+    Param4 is stored to CurAnim and CurAnimCopy. Param3 goes to Timer, then object_setCoordinatesFromPanels
+    runs. X gets front direction times the constant at byte_80D5738 (commented 0x0), the state word is
+    set to CUR_STATE_UPDATE and battle_tickHighlightPanelLine is called.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly calls sprite_load with 0x80, 0x10 and 0x44, then sprite_noShadow, ORs 0x2 into
+    Flags, copies Param4 to CurAnim and Param3 to Timer, and calls sprite_setPalette with 0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D55A4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After object_setCoordinatesFromPanels it adds front direction times the word at byte_80D5738
+    (shown as 0x0) to X, writes CUR_STATE_UPDATE and calls battle_tickHighlightPanelLine.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The referrer t3_0x81_80D5580 is a state machine with a state that ticks a panel highlight line
+    and a final destroy state, which fits this being its setup.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact sprite id 0x80 and the animation source are not documented in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which attack or effect spawns this object.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +57,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets up a panel highlight object on spawn:
+  loads its sprite, sets animation and facing, places it on its panel, then switches it to the update
+  state.'

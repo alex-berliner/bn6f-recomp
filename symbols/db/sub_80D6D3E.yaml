@@ -1,26 +1,48 @@
 name: sub_80D6D3E
 address: '0x080D6D3E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnPanelTrailRegion_80D6D3E. Spawns a collision region on the object''s
-  current panel to mark a slide trail, or a dimming region when Param1 is 1.'
+status: probable
+summary: 'Proposed name: battle_spawnObjectCollisionRegions_80D6D3E. Spawns a collision region on the
+  object''s panel with its element and damage, and if that call returns with Z clear, also a dimming collision
+  region. If Param1 is 1, spawns only the dimming region.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller battle_slidingObjectStateUpdate is a state handler for an object sliding across panels while
-    leaving a highlighted trail, which matches a trail-spawning helper.
+  detail: The caller battle_slidingObjectStateUpdate is a state handler for an object sliding across panels
+    while leaving a highlighted trail, which matches a trail-spawning helper.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6D3E|battleObject_spawnPanelTrailRegion_80D6D3E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: When Param1 is not 1, it reads PanelX, PanelY and Element from the object and calls object_spawnCollisionRegion
-    with a fixed flags word. If that call fails (zero flag set), it falls through to loc_80D6D5A, which calls object_spawnDimmingCollisionRegion
-    with the same panel and element values.
+    with a fixed flags word. If that call fails (zero flag set), it falls through to loc_80D6D5A, which
+    calls object_spawnDimmingCollisionRegion with the same panel and element values.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'cmp r0, #1; beq loc_80D6D5A skips object_spawnCollisionRegion when Param1 is 1. After bl object_spawnCollisionRegion,
+    beq locret_80D6D6C returns if Z is set. Otherwise it falls through to bl object_spawnDimmingCollisionRegion.
+    Both calls pass PanelX, PanelY, Element, r3=0, r4=0x0A050101, r6=DamageAndStaminaDamageCounterDisabler
+    and r7=3.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Param1 == 1 branches straight to the object_spawnDimmingCollisionRegion call. Otherwise object_spawnCollisionRegion
+    runs first, and beq returns early if Z is set.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6D3E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both calls take PanelX, PanelY, Element and the damage word from the object in r5, with the
+    constants 0x0A050101 and 3.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact meaning of Param1 being 1 and the return convention of object_spawnCollisionRegion, which the code only
-  tests through the zero flag.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the Z flag from object_spawnCollisionRegion means, or what 0x0A050101
+  and 3 encode.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +50,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a collision region on the object''s
+  current panel to mark a slide trail, or a dimming region when Param1 is 1.'

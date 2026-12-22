@@ -1,23 +1,37 @@
 name: sub_8104AA2
 address: '0x08104AA2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_runHitStepJumpTable_8104AA2. Dispatches the current attack hit step by indexing
-  a small jump table with the hit element and calling the matching step routine.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8104AA2. Calls one of four AI attack step functions
+  from a jump table, using the HitElement byte as the byte offset: sub_8104AC4, sub_8104B04, ai_attackStepSpawnEffectLoop
+  or sub_8104BC2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads HitElement, uses it as an index into a four-entry table of step routines, and calls the selected
-    routine through a register branch. The table includes ai_attackStepSpawnEffectLoop.
+  detail: It reads HitElement, uses it as an index into a four-entry table of step routines, and calls
+    the selected routine through a register branch. The table includes ai_attackStepSpawnEffectLoop.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_8103B20, which is unnamed, so the wider attack flow is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104AA2|aiAttack_runHitStepJumpTable_8104AA2' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104AA2|aiAttack_runHitStepJumpTable_8104AA2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0 from HitElement, ldr r1,[off_8104AB4 + r0], then bx r1 with lr set, and return. off_8104AB4
+    holds the four function pointers. There is no bounds check.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It loads the byte at HitElement, reads the word at off_8104AB4 plus that byte, and calls it
+    with mov lr, pc and bx r1. The table holds exactly those four functions.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104AA2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The purposes of the other three table entries (sub_8104AC4, sub_8104B04, sub_8104BC2) are unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Which attack uses this table.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +39,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Dispatches the current attack hit step by
+  indexing a small jump table with the hit element and calling the matching step routine.'

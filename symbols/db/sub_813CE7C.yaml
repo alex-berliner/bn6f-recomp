@@ -2,23 +2,30 @@ name: sub_813CE7C
 address: '0x0813CE7C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_setNaviStatByteTo0x1a_813CE7C. Writes the fixed value 0x1a, with a second argument
-  of 9, into one NaviStats byte of the selected navi in the PET.'
+summary: 'Proposed name: pet_setCurNaviStatsByte1aTo9_813CE7C. Calls SetCurPETNaviStatsByte with r0=0,
+  r1=0x1a, r2=9, which writes 9 to byte 0x1a of the current PET navi''s NaviStats.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 0, 0x1a and 9 into r0, r1 and r2, then tail-calls SetCurPETNaviStatsByte. It is the
-    same shape as sub_813CE6A with a different constant and an extra argument.
+  detail: The function loads 0, 0x1a and 9 into r0, r1 and r2, then tail-calls SetCurPETNaviStatsByte.
+    It is the same shape as sub_813CE6A with a different constant and an extra argument.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller pet_processPETNaviStatSlots_813CBCC handles NaviCust bug categories and applies stat effects
-    by category, which fits a stat-setting helper.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE7C|pet_setNaviStatByteTo0x1a_813CE7C' bn6f |
-    grep -v '// symdb:'
+  detail: Its caller pet_processPETNaviStatSlots_813CBCC handles NaviCust bug categories and applies stat
+    effects by category, which fits a stat-setting helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE7C|pet_setNaviStatByteTo0x1a_813CE7C'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The assembly is mov r0,#0; mov r1,#0x1a; mov r2,#9; bl SetCurPETNaviStatsByte; pop {pc}. r1
+    is read as the byte offset and r2 as the value. This matches sub_813CEF8, which passes r1=0x12 and
+    r2=3 and is described as setting byte 0x12. pet_processPETNaviStatSlots_813CBCC refers to this function.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- The roles of the values 0x1a and 9 and the reason this path is chosen are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The body of SetCurPETNaviStatsByte is not shown, so the order of offset (r1) and value (r2) is inferred.
+  The readable C comment takes 0x1a as the value instead. What byte 0x1a means is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +33,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Writes the fixed value 0x1a, with a second
+  argument of 9, into one NaviStats byte of the selected navi in the PET.'

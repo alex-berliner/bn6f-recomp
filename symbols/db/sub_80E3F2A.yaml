@@ -1,29 +1,50 @@
 name: sub_80E3F2A
 address: '0x080E3F2A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_mirrorParentAndDestroyWhenDone_80E3F2A. Copies the related parent object''s
-  data block and visibility flag each frame, and removes this object when the parent finishes or time stop ends'
+status: probable
+summary: 'Proposed name: battleObject_followRelatedUnlessActionEnded_80E3F2A. Sets own HP to 1 during
+  time stop. Otherwise sets it to 0 and also enters the destroy state unless RelatedObject1''s CurAction
+  is 0xA. In every case it then copies that object''s three words at +0x34 and its flag bit 0x02 to itself.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Only caller is battle_objectRunState, the state dispatcher, so this is a per-state handler for a battle
-    object linked to another object.
+  detail: Only caller is battle_objectRunState, the state dispatcher, so this is a per-state handler for
+    a battle object linked to another object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3F2A|battleObject_mirrorParentAndDestroyWhenDone_80E3F2A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets HP to 1 and then, if battle_isTimeStop is false, sets HP to 0 and switches to the destroy state
-    unless the related object's CurAction is 0xA. Then it copies three words from offset 0x34 of the related object
-    into this object at the same offset, and copies bit 0x02 of the header flags from the related object.
+  detail: It sets HP to 1 and then, if battle_isTimeStop is false, sets HP to 0 and switches to the destroy
+    state unless the related object's CurAction is 0xA. Then it copies three words from offset 0x34 of
+    the related object into this object at the same offset, and copies bit 0x02 of the header flags from
+    the related object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The HP flag acts as a time-stop-aware liveness check. The copied block at offset 0x34 is likely a position
-    or display record that the linked object shares.
+  detail: The HP flag acts as a time-stop-aware liveness check. The copied block at offset 0x34 is likely
+    a position or display record that the linked object shares.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: strh 1 to HP, then bl battle_isTimeStop and bne to loc_80E3F48 keeps the 1. Otherwise HP is
+    set to 0, and if RelatedObject1 CurAction is not 0xA, CUR_STATE_DESTROY is stored to self's state
+    word. At loc_80E3F48, ldmia and stmia copy 12 bytes from RelatedObject1 +0x34 to self +0x34. Self's
+    oObjectHeader_Flags bit 0x02 is then replaced by the related object's bit.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: HP is set to 1 before battle_isTimeStop, and bne skips to the copy. On the other path HP becomes
+    0, and CUR_STATE_DESTROY is stored unless the related object's CurAction equals 0xA.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3F2A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: At loc_80E3F48, ldmia and stmia copy three words from related+0x34 to self+0x34. Bit 0x02 of
+    self Flags is then cleared and replaced with the related object's bit.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_objectRunState refers to this routine as part of its handler dispatch. loc_80E3F48 is
+    a label inside this routine, not a separate callee.
 open_questions:
-- The contents of the 0x34 block and the meaning of CurAction value 0xA on the parent are not shown in this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What action 0xA of the related object is, and what reads the HP value of 1 or 0, are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +52,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Copies the related parent object''s data
+  block and visibility flag each frame, and removes this object when the parent finishes or time stop
+  ends'

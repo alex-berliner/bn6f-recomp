@@ -1,24 +1,35 @@
 name: sub_811C07C
 address: '0x0811C07C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_updateObjectType23_811C07C. Per-frame update for a type 0x23 sprite object by forwarding
-  to the shared sprite update'
+status: probable
+summary: 'Proposed name: sprite_callUpdate_811C07C. Thin wrapper that calls sprite_update and returns.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_spawnObjectType23 spawns a sprite tagged with type 0x23, and this function is one of the two callers
-    that reference it, which suggests it is the update tick for that spawned object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C07C|sprite_updateObjectType23_811C07C' bn6f |
-    grep -v '// symdb:'
+  detail: sprite_spawnObjectType23 spawns a sprite tagged with type 0x23, and this function is one of
+    the two callers that reference it, which suggests it is the update tick for that spawned object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C07C|sprite_updateObjectType23_811C07C'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body only pushes lr, calls sprite_update, and returns, so it adds no type-specific behaviour beyond
-    the generic update.
+  detail: The body only pushes lr, calls sprite_update, and returns, so it adds no type-specific behaviour
+    beyond the generic update.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr}, bl sprite_update, pop {pc}. sprite_spawnObjectType23 calls it,
+    and struct_setRecordStatusByKind_811BED4 refers to it.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only push {lr}, bl sprite_update, pop {pc}.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C07C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed callee sprite_update updates the object's sprite struct. The context lists sprite_spawnObjectType23
+    as calling this wrapper and struct_setRecordStatusByKind_811BED4 as referring to it.
 open_questions:
-- Whether this is the true update routine for type 0x23 or only a shared wrapper used by several objects.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show how the reference from struct_setRecordStatusByKind_811BED4 is used.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +37,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame update for a type 0x23 sprite
+  object by forwarding to the shared sprite update'

@@ -2,23 +2,31 @@ name: sub_8092FBE
 address: '0x08092FBE'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: groundmanMinigame_setByte8OnTimerExpiry_8092FBE. Calls e_countdownExpired on
+  the timer at [r5,#0x18]. If it has expired, stores 1 to the byte at [r5,#8] and returns 0. Otherwise
+  returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8092FBE sits at 0x08092FBE in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
+  detail: sub_8092FBE sits at 0x08092FBE in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_8092FBE::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end sub_8092F76 /  / thumb_local_start / sub_8092FBE:: / push
-    {r4-r7,lr} / bl e_countdownExpired'
+  result: 'definition and lines around it: thumb_func_end sub_8092F76 /  / thumb_local_start / sub_8092FBE::
+    / push {r4-r7,lr} / bl e_countdownExpired'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_8092E90, loc_8092FCE.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092FBE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: beq loc_8092FCE after the call skips the store when the result is zero, and loc_8092FCE returns
+    1. The fall-through path does mov r0,#1, strb r0,[r5,#8], mov r0,#0 and returns.
 open_questions:
-- What sub_8092FBE does; its entry would settle this label.
+- What the byte at [r5,#8] controls is not shown. The reading of beq assumes e_countdownExpired leaves
+  the flags matching its return value.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +34,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite

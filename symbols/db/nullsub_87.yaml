@@ -2,29 +2,40 @@ name: nullsub_87
 address: '0x0807CFFA'
 kind: function
 status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+summary: Empty routine that returns at once through lr and changes nothing; the Undernet per-map handler
+  dispatcher at 0x0807CFCC refers to it.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_87 sits at 0x0807CFFA in bn6f/maps/Undernet/loader.s, at the start of a routine. It is a branch
-    or entry label of that routine.
+  detail: nullsub_87 sits at 0x0807CFFA in bn6f/maps/Undernet/loader.s, at the start of a routine. It
+    is a branch or entry label of that routine.
   refs:
   - bn6f/maps/Undernet/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_87::?' bn6f/maps/Undernet/loader.s
-  result: 'definition and lines around it: thumb_func_end nullsub_86 /  / thumb_local_start / nullsub_87: / mov
-    pc, lr / thumb_func_end nullsub_87'
+  result: 'definition and lines around it: thumb_func_end nullsub_86 /  / thumb_local_start / nullsub_87:
+    / mov pc, lr / thumb_func_end nullsub_87'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from Undernet_UnkFunction_807cfcc.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_87' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/Undernet/loader.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is `mov pc, lr`. The only listed referrer is Undernet_UnkFunction_807cfcc, described
+    as calling a handler from a four-entry table by the current map number.
 open_questions:
-- What nullsub_87 does; its entry would settle this label.
+- The context does not show which map numbers select this routine.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
+  names by number; no meaning recorded yet.'

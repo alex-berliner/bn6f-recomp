@@ -1,28 +1,52 @@
 name: sub_3006DC8
 address: '0x03006DC8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_copyEntryToBufferSlot_3006DC8. Copies a data block selected by a table index into
-  the next free buffer slot and records the source and destination pointers.'
+status: probable
+summary: 'Proposed name: copyTableBlockToNextSlot_3006DC8. Adds 1 to the word at 0x200A250 and copies
+  the block chosen by byte 2 of the data at r0 (source and length from byte_8043B54) into the 64-byte-stride
+  slot of byte_200DD20 indexed by the word at 0x200A254. It then increments that index, stores the slot
+  address at 0x200A248 and r0+3 at 0x200A24C, and returns the slot address.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a byte from the argument at offset 2, scales it by 8 to index a static table, and loads a source
-    pointer and length. It then calls CopyBytes into byte_200DD20 offset by a counter shifted left 6, which looks
-    like a fixed-size slot buffer.
+  detail: It reads a byte from the argument at offset 2, scales it by 8 to index a static table, and loads
+    a source pointer and length. It then calls CopyBytes into byte_200DD20 offset by a counter shifted
+    left 6, which looks like a fixed-size slot buffer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It increments a counter at byte_200A220+0x30 and another at +0x34, then stores the source pointer at +0x28
-    and the advanced argument pointer at +0x2c, then returns the source pointer.
+  detail: It increments a counter at byte_200A220+0x30 and another at +0x34, then stores the source pointer
+    at +0x28 and the advanced argument pointer at +0x2c, then returns the source pointer.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_3006DA4, which has no description, so the wider role is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006DC8|sprite_copyEntryToBufferSlot_3006DC8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006DC8|sprite_copyEntryToBufferSlot_3006DC8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`ldrb r2, [r0,#2]; lsl r2, r2, #3` indexes byte_8043B54. +4 gives the length and +0 the source
+    passed to CopyBytes. The destination is byte_200DD20 + ([0x200A220+0x34] << 6). After the copy, +0x34
+    is incremented, r6 (the slot) is stored at +0x28, r0+3 at +0x2C, and r0 returns the slot. +0x30 of
+    byte_200A220 is incremented at entry. The code shows no bounds check on the slot index or the length.'
+  refs:
+  - cport/src/game/asm38.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Byte 2 times 8 indexes byte_8043B54, giving the source at +0 and the length at +4. The destination
+    is byte_200DD20 plus the value at byte_200A220+0x34 shifted left by 6, and CopyBytes is called with
+    source, destination and length.
+  refs:
+  - cport/src/game/asm38.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006DC8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The counter at +0x30 is incremented before the copy and the one at +0x34 after it. The slot
+    goes to +0x28, r0+3 goes to +0x2C, r0 returns the slot, and r1 to r7 are restored.
+  refs:
+  - cport/src/game/asm38.c
 open_questions:
-- What the data in the table and the 64-byte slots represent, and what sub_3006DA4 does with the returned pointer.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the copied blocks contain or who reads the stored slot and r0+3 pointers.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +54,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Copies a data block selected by a table
+  index into the next free buffer slot and records the source and destination pointers.'

@@ -1,29 +1,62 @@
 name: sub_80DF880
 address: '0x080DF880'
 kind: function
-status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+status: probable
+summary: 'Proposed name: setBytes10And11IfNonNull_80DF880. If r0 is not zero, stores the low byte of r1
+  at r0+0x10 and 0xFF at r0+0x11; otherwise does nothing. No callers are found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80DF880 sits at 0x080DF880 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80DF880 sits at 0x080DF880 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80DF880::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end sub_80DF876 /  / thumb_local_start / sub_80DF880: / tst
-    r0, r0 / beq locret_80DF88A'
+  result: 'definition and lines around it: thumb_func_end sub_80DF876 /  / thumb_local_start / sub_80DF880:
+    / tst r0, r0 / beq locret_80DF88A'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF880' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'tst r0, r0 and beq skip both stores when r0 is zero. strb r1, [r0,#0x10], then mov r1, #0xff
+    and strb r1, [r0,#0x11]. No callers or referrers are listed, and the C comment says the coverage list
+    marks it unused.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly tests r0 and branches to the return if it is zero. Otherwise it does strb r1 at
+    [r0,#0x10], sets r1 to 0xFF and does strb at [r0,#0x11].
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF880' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The lifted C does the same two byte stores. The context lists no callers and marks the code
+    as unused, so the purpose of the fields is not shown.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80DF880 does; its entry would settle this label.
+- What structure r0 points to and what the bytes at +0x10 and +0x11 mean is not shown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

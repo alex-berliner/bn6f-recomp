@@ -1,41 +1,73 @@
 name: sub_80D9298
 address: '0x080D9298'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tryStepToNextPanel_80D9298. Plays a sound and tries to move the object one
-  panel step, using its facing direction and a per-type vertical offset table. It reports blocked when the target
-  panel is unusable and otherwise updates the panel coordinates and pixel position.'
+status: probable
+summary: 'Proposed name: battle_tryStepToNextPanel_80D9298. Plays sound 0x10E and steps the object one
+  column in its front direction, with a row step of -1, 0 or +1 picked by Param1. Returns 1 if the column
+  or row limit is hit, or if Param2 is set and the current or target panel has a flag that blocks its
+  alliance (PanelX may already be updated); otherwise sets pixel coordinates, zeroes Z and returns 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_releaseAfterPanelExit calls this function, so it runs as part of the panel exit path that moves
-    an object off its panel.
+  detail: object_releaseAfterPanelExit calls this function, so it runs as part of the panel exit path
+    that moves an object off its panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9298|battleObject_tryStepToNextPanel_80D9298'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It plays a sound effect first. It then checks the target panel flags, computes the next X from object_getFrontDirection
-    and the alliance side, and adds a Y offset looked up from a table by Param1. It rejects edge rows 0 and 4 and
-    blocked panels, returning 1.
+  detail: It plays a sound effect first. It then checks the target panel flags, computes the next X from
+    object_getFrontDirection and the alliance side, and adds a Y offset looked up from a table by Param1.
+    It rejects edge rows 0 and 4 and blocked panels, returning 1.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On success it stores the new panel X and Y, rechecks the panel flags when Param2 is set, calls object_setCoordinatesFromPanels
-    to update the pixel position, clears Z16, and returns 0.
+  detail: On success it stores the new panel X and Y, rechecks the panel flags when Param2 is set, calls
+    object_setCoordinatesFromPanels to update the pixel position, clears Z16, and returns 0.
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4972; null deterministic): return:0:
-    display_io@4973 x924, sound_io@4973 x234; return:1: display_io@4973 x588, sound_io@4973 x178; skip: display_io@4973
-    x588, sound_io@4973 x178. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
-    anchors differ, with no screen change, which the judge rule maps to hypothesis.'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4972; null deterministic):
+    return:0: display_io@4973 x924, sound_io@4973 x234; return:1: display_io@4973 x588, sound_io@4973
+    x178; skip: display_io@4973 x588, sound_io@4973 x178. Screenshots: no screenshots Verdict hypothesis:
+    Only display_io and sound_io register anchors differ, with no screen change, which the judge rule
+    maps to hypothesis.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
-  reproduce: ./wf intervene --function sub_80D9298 --intervention return:0 --route scn_battles1_virus2 --frames
-    120
+  reproduce: ./wf intervene --function sub_80D9298 --intervention return:0 --route scn_battles1_virus2
+    --frames 120
   result: 'return:0: display_io@4973 x924, sound_io@4973 x234'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: PlaySoundEffect is called with r0 = 0xF + 0xFF. If Param2 is nonzero, the panel flags are tested
+    against 0x1800000 (Alliance 0) or 0x2800000 (otherwise), both before the step and on the new panel.
+    newX = PanelX + object_getFrontDirection() fails if it equals (Alliance^1)*5+1+direction. off_80D9328[Param1]
+    points to the signed bytes -1, 0 or 1, and a new PanelY of 0 or 4 fails. PanelX is stored before the
+    row and new-panel checks, so it stays changed when they fail. On success it calls object_setCoordinatesFromPanels
+    and stores 0 to Z16.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is 0xF + 0xFF = 0x10E for PlaySoundEffect. The new column is PanelX plus the front direction,
+    compared with (Alliance^1)*5+1+direction.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9298' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The row step is a signed byte read through off_80D9328[Param1], giving -1, 0 or 1. Rows 0 and
+    4 return 1 after PanelX has been stored.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: With Param2 nonzero, panel flags are tested against 0x1800000 or 0x2800000 by Alliance, both
+    before and after the step. On success it calls object_setCoordinatesFromPanels, clears Z16 and returns
+    0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact game meaning of the Param1 and Param2 values and the panel flag bits is not in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what object this moves or what the tested panel flag bits stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -44,3 +76,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Plays a sound and tries to move the object
+  one panel step, using its facing direction and a per-type vertical offset table. It reports blocked
+  when the target panel is unusable and otherwise updates the panel coordinates and pixel position.'

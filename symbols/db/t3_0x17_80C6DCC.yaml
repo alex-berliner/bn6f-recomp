@@ -2,27 +2,35 @@ name: t3_0x17_80C6DCC
 address: '0x080C6DCC'
 kind: function
 status: hypothesis
-summary: Per-frame state dispatcher for battle object type 3, ID 0x17. It runs the handler for the current state,
-  then advances the sprite, using a time-stop-aware update unless Param1 is 4.
+summary: 'Type 3 battle object 0x17 main routine: runs the CurState handler (shadowless init, destroy-or-run-action
+  update, generic destroy), then calls object_updateSpriteTimestop if Param1 is 4, else object_updateSpritePaused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine picks a handler from a three-entry table by CurState: battle_initShadowlessObject (init without
-    shadow), sub_80C6E50 (update or destroy), and object_genericDestroy. After the handler returns, it compares
-    Param1 with 4. On a match it calls object_updateSpriteTimestop, otherwise object_updateSpritePaused.'
+  detail: 'The routine picks a handler from a three-entry table by CurState: battle_initShadowlessObject
+    (init without shadow), sub_80C6E50 (update or destroy), and object_genericDestroy. After the handler
+    returns, it compares Param1 with 4. On a match it calls object_updateSpriteTimestop, otherwise object_updateSpritePaused.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The sprite update choice depends on Param1, so the object type may switch between time-stop-affected and
-    time-stop-immune animation. Both sprite routines are listed as callees.
+  detail: The sprite update choice depends on Param1, so the object type may switch between time-stop-affected
+    and time-stop-immune animation. Both sprite routines are listed as callees.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as recording a palette
-    count, which does not match a battle object dispatcher. This is the same mismatch as for t3_0x12_80C6946.
+  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as recording
+    a palette count, which does not match a battle object dispatcher. This is the same mismatch as for
+    t3_0x12_80C6946.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x17_80C6DCC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'off_80C6DF0 holds battle_initShadowlessObject, battle_objectUpdateDestroyOrRunAction_80C6E50
+    and object_genericDestroy, indexed by CurState. cmp r0, #4; beq loc_80C6DE4 sends Param1 == 4 to object_updateSpriteTimestop.
+    Its known meaning is that a time stop can freeze the animation, while object_updateSpritePaused is
+    time-stop immune.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of Param1 value 4 and the object's gameplay role are not described in the context. The caller mismatch
-  is also unresolved.
+- The context does not show which in-game object ID 0x17 is, or what Param1 value 4 stands for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +38,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for battle object
+  type 3, ID 0x17. It runs the handler for the current state, then advances the sprite, using a time-stop-aware
+  update unless Param1 is 4.'

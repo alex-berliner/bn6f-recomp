@@ -2,28 +2,40 @@ name: sub_811D2C4
 address: '0x0811D2C4'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: object_emptyStateHandler_811D2C4. Empty state handler that does nothing and returns;
+  object_runStateHandler refers to it for its state dispatch on the byte at [r5,#4].'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_811D2C4 sits at 0x0811D2C4 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
+  detail: sub_811D2C4 sits at 0x0811D2C4 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_811D2C4::?' bn6f/asm/asm32.s
-  result: 'definition and lines around it: thumb_func_end sub_811D2C0 /  / thumb_local_start / sub_811D2C4: / push
-    {lr} / pop {pc}'
+  result: 'definition and lines around it: thumb_func_end sub_811D2C0 /  / thumb_local_start / sub_811D2C4:
+    / push {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from object_runStateHandler.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D2C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is only push {lr} and pop {pc}. object_runStateHandler refers to it and dispatches
+    through a 14-entry table at 0x811CD28 indexed by [r5,#4].
 open_questions:
-- What sub_811D2C4 does; its entry would settle this label.
+- The context does not show which state index selects it or what kind of object this is.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

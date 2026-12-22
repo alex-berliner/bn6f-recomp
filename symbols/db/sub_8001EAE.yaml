@@ -2,23 +2,27 @@ name: sub_8001EAE
 address: '0x08001EAE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: gfx_reverseTileRowWords_8001EAE. Copies eight tile row words in reverse order, which mirrors
-  the tile vertically.'
+summary: 'Proposed name: gfx_flipTile4bppVertical_8001EAE. Copies eight words (one 8x8 4bpp tile) from
+  r4 to r5 in reverse word order, which mirrors the tile vertically.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: gfx_renderAnimTileSheet_8001C94 calls this routine while it builds animated tile sheet frames, next to
-    the nibble-transform routine sub_8001D86.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001EAE|gfx_reverseTileRowWords_8001EAE' bn6f | grep
-    -v '// symdb:'
+  detail: gfx_renderAnimTileSheet_8001C94 calls this routine while it builds animated tile sheet frames,
+    next to the nibble-transform routine sub_8001D86.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001EAE|gfx_reverseTileRowWords_8001EAE'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine copies words 0 to 7 from the source to offsets 0x1C down to 0 in the destination, so the eight
-    32-bit rows are written in reverse order.
+  detail: The routine copies words 0 to 7 from the source to offsets 0x1C down to 0 in the destination,
+    so the eight 32-bit rows are written in reverse order.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The word at [r4,#0] is stored to [r5,#0x1c], [r4,#4] to [r5,#0x18], and so on down to [r4,#0x1c]
+    to [r5,#0]. The words themselves are not changed. The routine returns with mov pc, lr.
 open_questions:
-- It is not shown whether the flip is used for a mirrored frame or for a different purpose.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context lists gfx_renderAnimTileSheet_8001C94 as a referrer but does not show what makes it choose
+  this routine.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Copies eight tile row words in reverse order,
+  which mirrors the tile vertically.'

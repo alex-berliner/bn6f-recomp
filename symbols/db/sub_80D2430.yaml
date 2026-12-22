@@ -1,24 +1,46 @@
 name: sub_80D2430
 address: '0x080D2430'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnRockAtPanel_80D2430. Spawns a rock object with the given type 0x6E, places
-  it on a panel and copies in its owner, element, alliance and extra data.'
+status: probable
+summary: 'Proposed name: battle_spawnRockObject_80D2430. Spawns type 3 object 0x6E (the rock) and, if
+  that succeeds, sets PanelX=r0, PanelY=r1, Element=r2, Alliance=r4, the damage word=r6 and ExtraVars=r7,
+  then sets Flags to the byte read from address r0 (the PanelX value, not the object) ORed with 0x14.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spawnRock_8007450 spawns a rock for an enemy setup entry on the panel given by the entry's position byte,
-    and this function is listed as called by it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2430|battleObject_spawnRockAtPanel_80D2430' bn6f
-    | grep -v '// symdb:'
+  detail: spawnRock_8007450 spawns a rock for an enemy setup entry on the panel given by the entry's position
+    byte, and this function is listed as called by it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2430|battleObject_spawnRockAtPanel_80D2430'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3 with type 0x6E. If the spawn succeeds, it stores the panel X and Y, a damage-disabler
-    word, element, alliance and an extra variable, then sets flag 0x14 on the object header.
+  detail: It calls object_spawnType3 with type 0x6E. If the spawn succeeds, it stores the panel X and
+    Y, a damage-disabler word, element, alliance and an extra variable, then sets flag 0x14 on the object
+    header.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r0, #0x6e` then `bl object_spawnType3`. The caller spawnRock_8007450 uses this to place
+    rocks. `push {r0-r2,r5}` and `pop {r1-r3,r5}` move the incoming r0, r1, r2 into r1, r2, r3, which
+    are stored to PanelX, PanelY and Element. `beq` skips all stores when the spawned pointer is zero.
+    `ldrb r2, [r1]` uses r1, which still holds the incoming r0, as an address. The result ORed with 0x14
+    is stored at the object''s Flags.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is set to 0x6E for object_spawnType3. The new object in r5 is moved to r0, and the saved
+    inputs are popped into r1 to r3 before the fields are stored.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2430' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ldrb r2, [r1] reads from the original r0 value, which was just stored as PanelX. The result
+    is ORed with 0x14 and written to Flags.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed caller, spawnRock_8007450, uses it to spawn a rock on a panel.
 open_questions:
-- The exact meaning of object type 0x6E and of the header flag 0x14 is not known from this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The load from [r1] looks like it was meant to read the object's Flags through r0, but the code does
+  not show the intent.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +48,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a rock object with the given type
+  0x6E, places it on a panel and copies in its owner, element, alliance and extra data.'

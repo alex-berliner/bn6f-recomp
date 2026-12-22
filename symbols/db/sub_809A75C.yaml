@@ -1,9 +1,10 @@
 name: sub_809A75C
 address: '0x0809A75C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: mysteryData_runDialogScriptStep_809A75C. Runs the text script whose index is stored in
-  the work area, then sets a state byte that is cleared unless the index equals 0x37.'
+status: probable
+summary: 'Proposed name: chipTrader_drawAndRunScript_809A75C. Calls the chip trader tile and text draw
+  routine with the word at r5+0x74, runs the TextScriptChipTrader86C580C script indexed by the word at
+  r5+0x8C, sets byte r5+9 to 1 if that index is 0x37 (else 0), and returns 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -15,9 +16,24 @@ evidence:
   date: '2026-12-11'
   detail: Loads the script index from offset 0x8c and passes it to chatbox_runScript with the TextScriptChipTrader
     archive, then writes a flag byte at offset 9 depending on whether the index is 0x37.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0, [r5,#0x74] then bl menu_drawTraderTilesAndText_809A80C. chatbox_runScript gets r0 =
+    TextScriptChipTrader86C580C and r1 = [r5+0x8C]. r1 = 1, then cmp [r5+0x8C], #0x37; beq skips mov r1,
+    #0. strb r1, [r5,#9] is followed by mov r0, #0.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads r0 from r5+0x74 before calling menu_drawTraderTilesAndText_809A80C. It then
+    passes TextScriptChipTrader86C580C and the word at r5+0x8C to chatbox_runScript.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A75C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the call it reads r5+0x8C again and compares it with 0x37. It stores 1 or 0 to the byte
+    at r5+9 and returns r0 = 0.
 open_questions:
-- What script index 0x37 represents and where the value at offset 0x8c is set are not shown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what script 0x37 says or what reads byte r5+9. The listed referrer mysteryData_gatherForNavi
+  does not show how it uses this routine.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +41,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the text script whose index is stored
+  in the work area, then sets a state byte that is cleared unless the index equals 0x37.'

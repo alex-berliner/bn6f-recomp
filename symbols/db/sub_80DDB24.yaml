@@ -1,9 +1,11 @@
 name: sub_80DDB24
 address: '0x080DDB24'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_updateLaunchedHitStep_80DDB24. Per-frame update that runs the object''s current
-  action routine, moves it, and destroys it when its panel is no longer valid.'
+status: probable
+summary: 'Proposed name: battleObject_updateMovingCollision_80DDB24. Moving collision object update: on
+  a hit it clears its region, saves its panel and spawns effect 0x53. It applies X velocity, ticks afterimages,
+  and sets region 1 again once on a different panel if the region is 0. It is destroyed if battle_isBattleOver
+  returns nonzero or its panel is invalid, and otherwise presents its collision.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,18 +13,48 @@ evidence:
     so the action moves the object by its velocity.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the object is not on a valid panel (object_isCurrentPanelValid fails), it clears the collision region
-    and sets the state to CUR_STATE_DESTROY. When collision flags are set, it spawns an effect at the object position
-    via spawn_t1_0x0_EffectObject.
+  detail: When the object is not on a valid panel (object_isCurrentPanelValid fails), it clears the collision
+    region and sets the state to CUR_STATE_DESTROY. When collision flags are set, it spawns an effect
+    at the object position via spawn_t1_0x0_EffectObject.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80DDAA8 tail-calls this routine after setup, and both are driven by the per-frame dispatcher t3_0xc4_80DDA84.
+  detail: sub_80DDAA8 tail-calls this routine after setup, and both are driven by the per-frame dispatcher
+    t3_0xc4_80DDA84.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDB24|battleObject_updateLaunchedHitStep_80DDB24'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'If FlagsFromCollision is nonzero: object_clearCollisionRegion, PanelXY stored to ExtraVars,
+    then spawn_t1_0x0_EffectObject with r4=0x53 and r1-r3 loaded from object offset 0x34. It dispatches
+    through off_80DDB94 by CurAction, and the one entry shown is object_applyXVelocity. It then calls
+    sub_80DDBCA. If the collision Region is 0 and PanelXY differs from ExtraVars, it calls object_setCollisionRegion
+    with 1. A nonzero battle_isBattleOver result, or a zero result from object_isCurrentPanelValid, leads
+    to loc_80DDB84, which clears the region and sets CUR_STATE_DESTROY. Otherwise it calls object_presentCollisionData.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When FlagsFromCollision is nonzero, the code clears the region, stores PanelXY in ExtraVars
+    and spawns an effect with r4 = 0x53 at the object's coordinates.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDB24' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The action table has one entry, object_applyXVelocity. sub_80DDBCA runs after it, and region
+    1 is set only if Region is 0 and PanelXY differs from ExtraVars.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero battle-over result or an invalid panel leads to loc_80DDB84, which clears the region
+    and sets the destroy state. The C file marks this as Gregar-only dead code in Falzar.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact effect spawned on a hit and the specific action at table index 0 are not fully identified.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- Which attack uses this object is not shown. The C comment marks it as Gregar-only.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +62,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame update that runs the object''s
+  current action routine, moves it, and destroys it when its panel is no longer valid.'

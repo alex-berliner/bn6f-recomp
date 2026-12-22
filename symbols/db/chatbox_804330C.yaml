@@ -1,9 +1,11 @@
 name: chatbox_804330C
 address: '0x0804330C'
 kind: function
-status: hypothesis
-summary: Runs one frame of a second number entry variant. It moves the cursor up and down within a row count taken
-  from offset 0x80, changes the selected digit, and redraws the lines.
+status: probable
+summary: 'Per-frame digit entry input: the D-pad moves the cursor using per-position neighbor nibbles,
+  held Up or Down cycles the digit 0 to 9 (not at position count-1 or count, count at +0x80), digits are
+  redrawn, Start jumps to position count-1, and B (unless script byte 1 is 5) or A on count-1 takes an
+  exit path.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -13,15 +15,38 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The cursor is limited by the value at offset 0x80 minus 1. Up and Down move the cursor and clear the flags
-    on confirm, and held Down or Up change the digit at offset 0x4C plus the cursor.
+  detail: The cursor is limited by the value at offset 0x80 minus 1. Up and Down move the cursor and clear
+    the flags on confirm, and held Down or Up change the digit at offset 0x4C plus the cursor.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It uses a different button table at byte_80434D8 and branches on the byte at r4+1 equal to 5, which points
-    to a separate input mode.
+  detail: It uses a different button table at byte_80434D8 and branches on the byte at r4+1 equal to 5,
+    which points to a separate input mode.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: A halfword at r5+0xA4+0x10*cursor is shifted by 12, 8, 4 or 0 according to the key masks at
+    byte_80434D8, and its low nibble becomes ChoiceCursorPos. LowSensitivityHeld bit 0x40 adds 1 to byte
+    r5+0x4c+cursor and bit 0x80 subtracts 1, wrapping within 0 to 9. PlaySoundEffect is called on a change.
+    The loop at loc_80433C4 walks count-1 entries of the list at +0x154 and calls chatbox_renderLineSubtitleGfx
+    with each digit plus 1. Before reading the exit buttons it counts BoxYX down to 0 and sets TextScriptState_04
+    to 1, returning 0 during those frames. JoypadUp bit 2 plays the sound at +0x6A and branches to loc_80434A6.
+    Bit 8 moves the cursor to count-1.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A table loop matches the D-pad bits and shifts the per-position halfword by 12, 8, 4 or 0 to
+    pick the new cursor position. A sound plays if the position changes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804330C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Held bits 0x40 and 0x80 raise or lower the byte at r5+0x4C+cursor with wrap between 0 and 9.
+    This is skipped when the cursor equals count-1 or count.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A loop over the list at +0x154 renders each digit. After a short wait on +BoxYX and state byte
+    04, the B, A and Start checks follow as described. The end of the exit path is cut from the listing.
 open_questions:
-- What the count at offset 0x80 represents, and where the B button branch at loc_80434A6 leads, are not shown in
-  this context.
+- The assembly is cut off after the A confirm branch starts, so what the confirm and B exit paths write
+  and return is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +54,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one frame of a second number entry
+  variant. It moves the cursor up and down within a row count taken from offset 0x80, changes the selected
+  digit, and redraws the lines.'

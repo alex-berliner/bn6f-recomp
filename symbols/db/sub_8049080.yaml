@@ -1,26 +1,40 @@
 name: sub_8049080
 address: '0x08049080'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_dispatchLinkSceneState_8049080. Runs the link-battle scene state handler selected by
-  the state byte at offset 1 of the scene object, then calls sub_803CB78.'
+status: probable
+summary: 'Proposed name: rfu_dispatchSceneState_8049080. Runs the handler picked from a 27-entry table
+  by the byte at r5+1 (a byte offset, so states step by 4), then calls sub_803CB78.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a jump table indexed by the byte at [r5,#1] and calls the selected handler with mov
-    lr, pc and bx r0, then calls sub_803CB78 before returning.
+  detail: The function loads a jump table indexed by the byte at [r5,#1] and calls the selected handler
+    with mov lr, pc and bx r0, then calls sub_803CB78 before returning.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cb_8048FD4 ticks this subsystem from a state byte, and the table entries include RFU link handlers (rfu_idMatchAdvanceState,
-    rfu_linkMenuStateStep, rfu_wirelessConnectStep) and the post-battle scene init, so this is the top-level dispatcher
-    for the link scene.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049080|rfu_dispatchLinkSceneState_8049080' bn6f
-    | grep -v '// symdb:'
+  detail: cb_8048FD4 ticks this subsystem from a state byte, and the table entries include RFU link handlers
+    (rfu_idMatchAdvanceState, rfu_linkMenuStateStep, rfu_wirelessConnectStep) and the post-battle scene
+    init, so this is the top-level dispatcher for the link scene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049080|rfu_dispatchLinkSceneState_8049080'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r5,#1]; ldr r0,[r0,r1]; bx r0 jumps through off_8049098, which lists 27 handlers from
+    initPostBattleScene to sub_8049636. After the handler returns, bl sub_803CB78 runs. The only referrer
+    is cb_8048FD4.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the byte at r5+1, uses it unscaled to index off_8049098, calls that entry,
+    then does bl sub_803CB78.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049080' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table has 27 words. Several are RFU link handlers such as rfu_idMatchAdvanceState, rfu_linkMenuStateStep
+    and rfu_wirelessConnectStep, which supports the rfu prefix.
 open_questions:
-- The exact role of sub_803CB78 after the handler call is unknown, and several table entries (sub_8049158, sub_804918A
-  and others) are still unnamed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show which screen this state table drives. The rfu prefix rests on the RFU handlers
+  among the table entries.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +42,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs the link-battle scene state handler
+  selected by the state byte at offset 1 of the scene object, then calls sub_803CB78.'

@@ -2,23 +2,36 @@ name: sub_812FC50
 address: '0x0812FC50'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: subMenu_replaceChipList_812FC50. If the low 15 bits of r5+0x2C are nonzero, replaces
+  a 30-entry chip list: takes the old chips if isFolderSlotInUse_81377EC(0x22) finds a slot (else uses
+  a new one), copies in 0x3C bytes from a RAM buffer and gives those chips. In all cases it then plays
+  a sound, runs script 0x3D and sets r5+0x0C to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812FC50 sits at 0x0812FC50 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812FC50 sits at 0x0812FC50 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812FC50::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812FC2C /  / thumb_local_start / sub_812FC50:: / push
-    {r4-r7,lr} / ldrh r0, [r5,#0x2c]'
+  result: 'definition and lines around it: thumb_func_end sub_812FC2C /  / thumb_local_start / sub_812FC50::
+    / push {r4-r7,lr} / ldrh r0, [r5,#0x2c]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812FC40, off_812FD0C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812FC50' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The slot index picks a 0x3C-byte block at the toolkit Chip_2002178 pointer, and unk_20018EC[index]
+    is set to 0x26. A result of 3 takes the index from byte +5 of the S2001c04 struct, increments that
+    byte and skips the TakeChips loop. The source is unk_202714C, or unk_20270EC if sub_803DD60 returns
+    nonzero. CopyWords moves 0x3C bytes from source+0x20 into the block, and 0x20 bytes from the source
+    to the pointer returned by chatbox_getTextScriptPointerByIndex_804A24C(2). Both loops pass each of
+    the 30 halfwords through split9BitsFromBitfield_8021AE0 to TakeChips or GiveChips with r2=1. loc_812FCEC
+    calls sub_803F798, PlaySoundEffect(SOUND_UNK_73), runs script 0x3D and stores 8 at r5+0x0C.
 open_questions:
-- What sub_812FC50 does; its entry would settle this label.
+- Where the RAM buffer contents come from, what the value 0x26 means and what r5+0x2C holds are not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -26,3 +39,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite

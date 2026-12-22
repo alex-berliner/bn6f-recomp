@@ -2,10 +2,11 @@ name: sub_81375F4
 address: '0x081375F4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: dispatchSelectedParam_81375F4. Selects one of two u32 values (0x40000000 or 0x50000000)
-  by index and passes them, plus fixed constants 0x2E40/1/2, to the common handler at loc_8001048.'
-interface: void dispatchSelectedParam_81375F4(u32 arg0, u32 arg1, u32 tableIndex /*0|1*/); /* r0,r1 passed through
-  to callee; r10 preserved */
+summary: 'Proposed name: navicust_call8001048WithIndexedWord_81375F4. Calls loc_8001048 with r0 and r1
+  unchanged, r2 = 0x40000000 (input r2 = 0) or 0x50000000 (input r2 = 1), r3 = 0x2E40, r4 = 1 and r5 =
+  2, then restores r4 and r5.'
+interface: void dispatchSelectedParam_81375F4(u32 arg0, u32 arg1, u32 tableIndex /*0|1*/); /* r0,r1 passed
+  through to callee; r10 preserved */
 details: 'r2 is used as a 0-based index into a 2-entry u32 array at byte_813760C
 
   (entry 0 = 0x40000000, entry 1 = 0x50000000). The selected value becomes
@@ -20,7 +21,8 @@ details: 'r2 is used as a 0-based index into a 2-entry u32 array at byte_813760C
 
   passed through. The nzcv/v flags are clobbered by the callee.
 
-  '
+  Earlier reading by a model, judged not quite right: Selects one of two u32 values (0x40000000 or 0x50000000)
+  by index and passes them, plus fixed constants 0x2E40/1/2, to the common handler at loc_8001048.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -28,15 +30,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm36.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c sub_81375F4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c
+    sub_81375F4
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81375F4
 
     ./wf verify --function sub_81375F4 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261020-180724-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261020-180724-verify-3)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -57,19 +60,28 @@ evidence:
   reproduce: grep -l '^081375f4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function shifts r2 left by 2, loads a word from the table at byte_813760C (0x40000000 or 0x50000000),
-    and sets r3 to 0x2E40, r4 to 1, and r5 to 2. It then branches to loc_8001048 and restores r4 and r5 on return.
+  detail: The function shifts r2 left by 2, loads a word from the table at byte_813760C (0x40000000 or
+    0x50000000), and sets r3 to 0x2E40, r4 to 1, and r5 to 2. It then branches to loc_8001048 and restores
+    r4 and r5 on return.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are the NaviCust dialog routines navicust_advanceBeastEventDialog, navicust_runOnceDialog,
-    and navicust_queueBeastOutDialog, so it serves as a thin dialog-side wrapper that selects one parameter set.
+    and navicust_queueBeastOutDialog, so it serves as a thin dialog-side wrapper that selects one parameter
+    set.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375F4|dispatchSelectedParam_81375F4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375F4|dispatchSelectedParam_81375F4'
+    bn6f | grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsl r2, r2, #2 then ldr r2, [r3,r2] with r3 = byte_813760C, whose two words are 0x40000000
+    and 0x50000000. There is no bounds check. ldr r3 = 0x2E40, mov r4, #1, mov r5, #2, bl loc_8001048,
+    between push {r4,r5,lr} and pop {r4,r5,pc}.'
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm36.c
@@ -83,14 +95,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm36.c
 coverage:
 - beastsp
 open_questions:
-- What does loc_8001048 actually do with the (0x40000000|0x50000000, 0x2E40, 1, 2) tuple – is it a DMA setup, OAM
-  copy, or scene-effect trigger?
-- Are the two source addresses in byte_813760C pointers into ROM data, or are they literal flag/mask values?
-- Is this wrapper duplicated elsewhere with a different pair of constants?
+- What loc_8001048 does is not shown, so the role of the selected word and the constants is unknown. The
+  navicust subsystem comes only from the callers.
 sources:
 - tools/wf run convert-20261020-180724
 - recomp 2971caf

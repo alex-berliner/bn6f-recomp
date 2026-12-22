@@ -1,21 +1,23 @@
 name: sub_80BA02C
 address: '0x080BA02C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_runTenFrameCountdown_80BA02C. Resets the animation, counts a 10-frame timer
-  down on the object, then moves the object to action 8.'
+status: probable
+summary: 'Proposed name: battleObject_runTenFrameCountdown_80BA02C. Battle object action step: when CurPhase
+  is 0, sets CurPhase to 4, CurAnim to 0 and a 10 frame timer. On later calls it decrements the timer,
+  and once it is 0 or less sets CurAction to 8 and clears the phase and phase-initialized bytes.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BA02C(' -- cport/src/game
   result: b2e7974f5
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objDispatchCurAction calls this routine as one per-action handler of the object state machine.
+  detail: battle_objDispatchCurAction calls this routine as one per-action handler of the object state
+    machine.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BA02C|battleObject_runTenFrameCountdown_80BA02C'
@@ -23,15 +25,40 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first frame it sets the phase to 4, clears the animation, and stores 0xA in the timer. On later
-    frames it decrements the timer, and when it is no longer positive it sets the action to 8 and clears the phase-initialized
-    field.
+  detail: On the first frame it sets the phase to 4, clears the animation, and stores 0xA in the timer.
+    On later frames it decrements the timer, and when it is no longer positive it sets the action to 8
+    and clears the phase-initialized field.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'First path: strb 4 to CurPhase, strb 0 to CurAnim, str 0xA to TimerAndTimer2, then returns
+    without decrementing. loc_80BA042: ldrh Timer, sub 1, strh, bgt exits; otherwise strb 8 to CurAction
+    and strh 0 to CurPhaseAndPhaseInitialized. Referred to by battle_objDispatchCurAction, the per-action
+    handler dispatcher.'
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first branch stores 4 to CurPhase, 0 to CurAnim and the word 0xA to TimerAndTimer2.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BA02C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The other branch decrements the Timer halfword. When the result is not greater than 0 it stores
+    8 to CurAction and a zero halfword to CurPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_objDispatchCurAction refers to it, which fits a per-action handler.
   refs:
   - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The game meaning of action 8 and of the countdown is not in the context. The name only describes the timing and
-  the transition.
+- The context does not show which object uses this or what action 8 does.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -39,3 +66,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Resets the animation, counts a 10-frame
+  timer down on the object, then moves the object to action 8.'

@@ -1,29 +1,54 @@
 name: sub_80E8D92
 address: '0x080E8D92'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_pickRandomPanelForEffect_80E8D92. Scans the panel grid for panels that pass the
-  flag and ownership checks, then picks one at random and returns its row and column.'
+status: probable
+summary: 'Proposed name: battle_pickRandomFlaggedPanelFromMap_80E8D92. Scans panels x=7..1, y=4..1 for
+  those with none of the r3 flags, all of the r2 flags and a nonzero byte at r5+0x64+6*y+x, then picks
+  one at random and returns x in r0 and y in r1 (both 0 if none qualify).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_stepPanelEffectSpread clears one marked panel and then needs the next panel position to process.
-    This function returns that position through r0 and r1.
+  detail: battle_stepPanelEffectSpread clears one marked panel and then needs the next panel position
+    to process. This function returns that position through r0 and r1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8D92|battle_pickRandomPanelForEffect_80E8D92'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loops over panel coordinates, calls object_getPanelParameters for each one, and tests the
-    flag masks in r3 and r2. It packs each qualifying row and column into a byte list on the stack.
+  detail: The function loops over panel coordinates, calls object_getPanelParameters for each one, and
+    tests the flag masks in r3 and r2. It packs each qualifying row and column into a byte list on the
+    stack.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls GetPositiveSignedRNG and takes a modulo by the count of candidates (svc 6), then reads one packed
-    entry. This is a random choice among eligible panels.
+  detail: It calls GetPositiveSignedRNG and takes a modulo by the count of candidates (svc 6), then reads
+    one packed entry. This is a random choice among eligible panels.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: object_getPanelParameters is called with r0 = 7..1 and r1 = 4..1. tst r4, r3 rejects excluded
+    bits, and and/cmp with r2 requires all of those bits. ldrb r2, [r5, 0x64+6*r1+r0] must be nonzero.
+    Each match is stored on the stack as (r1<<4)|r0. GetPositiveSignedRNG then svc 6 by the count selects
+    the entry at the remainder. r1 = byte>>4 and r0 = byte&7. With a zero count, r0 = 0 and r1 is 0 from
+    the finished loop.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loops count r1 from 4 and r0 from 7 down to 1. The tests are tst with r3, the and/cmp with
+    r2, and a nonzero byte at r5+0x64+6*r1+r0.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8D92' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each candidate is stored as (y << 4) | x. The remainder of the random number divided by the
+    count selects one, which is split into x (low 3 bits) and y (upper bits). With no candidates, r0 and
+    r1 are both 0.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The caller describes a 6x6 flag map, but the loop counts look like 4 rows by 6 columns. The table checked at r5
-  plus an offset is not identified, and the exact meaning of the flag masks is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the byte map at r5+0x64 stands for. The stack list holds 24 bytes while
+  the scan covers 28 positions.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +56,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Scans the panel grid for panels that pass
+  the flag and ownership checks, then picks one at random and returns its row and column.'

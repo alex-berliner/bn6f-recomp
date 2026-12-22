@@ -1,27 +1,50 @@
 name: sub_80F9B4C
 address: '0x080F9B4C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_lookupAllianceMirroredEntry_80F9B4C. Searches a small 3-byte entry table for a matching
-  pair of position bytes, mirroring the first byte when the object is on the other alliance, and returns the matched
-  entry''s values.'
+status: probable
+summary: 'Proposed name: aiAttack_pickPositionForTargetPanel_80F9B4C. Picks one of four (x,y) byte pairs
+  from the panel of the object in r0. With r1=0 it uses entry 3 if PanelY is 3, else entry 0. Otherwise
+  it searches a 7 entry (x,y,index) table and keeps the last entry''s index (2) if none match. Table x
+  values are mirrored (7-x) when r5''s alliance is nonzero. It returns x, y, index and the pair''s address.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads two bytes at offsets 0x12 and 0x13 of the input object and stores them on the stack.
-    It then loops over byte_80F9BB8 in 3-byte steps, flips the first byte to 7 minus its value when oBattleObject_Alliance
-    is nonzero, and stops on a match of both bytes. A fallback table at byte_80F9BD4 is read with 2-byte steps.
+  detail: The function reads two bytes at offsets 0x12 and 0x13 of the input object and stores them on
+    the stack. It then loops over byte_80F9BB8 in 3-byte steps, flips the first byte to 7 minus its value
+    when oBattleObject_Alliance is nonzero, and stops on a match of both bytes. A fallback table at byte_80F9BD4
+    is read with 2-byte steps.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80F9716, which is unnamed, so the purpose of the table lookup is not confirmed
-    by a named caller.
+  detail: The only listed caller is sub_80F9716, which is unnamed, so the purpose of the table lookup
+    is not confirmed by a named caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9B4C|battle_lookupAllianceMirroredEntry_80F9B4C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb [r0,#0x12] and [r0,#0x13] read PanelX and PanelY. With r1 == 0, r6 is 0, or 3 when PanelY
+    == 3. The loop runs r4 = 0..6 over byte_80F9BB8 with stride 3, mirrors the table x if r5 Alliance
+    != 0, and stops on an x and y match. r6 otherwise keeps the last entry's third byte, which is 2. r3
+    = byte_80F9BD4 + r6*2, r0 and r1 are loaded from it, r0 becomes 7-r0 if Alliance != 0, and r2 = r6.
+    The pairs are (0,1), (2,4), (2,0), (0,3).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly reads PanelX and PanelY from r0 at offsets 0x12 and 0x13. It branches on r1 between
+    the PanelY==3 test and a loop over indices 0 to 6 of byte_80F9BB8.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9B4C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The chosen index times 2 addresses byte_80F9BD4. x is mirrored by alliance, and r0 to r3 return
+    x, y, index and the entry address.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- What the two stored bytes represent (likely a panel or grid position) and what the returned values are used for
-  are not shown in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the returned pair is used for. Whether it is a panel position is not shown here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -29,3 +52,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Searches a small 3-byte entry table for
+  a matching pair of position bytes, mirroring the first byte when the object is on the other alliance,
+  and returns the matched entry''s values.'

@@ -1,31 +1,49 @@
 name: sub_807A9FE
 address: '0x0807A9FE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: map_loadBgScrollAndTilesForMap_807A9FE. Sets up the background scroll callbacks, enables
-  BG layer bits in the LCD control, and decompresses the background tiles for the current map.'
+status: probable
+summary: 'Proposed name: map_loadSkyAcdcBackground_807A9FE. Background setup in the SkyACDCArea map file:
+  by map number, installs BG scroll callbacks (BG3 diagonal scroll), ORs 0x800 (BG3 enable) into the LCD
+  control value, and passes that map''s background descriptor to bg_decompressAndQueueTiles.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the map number from the game state and uses it to index a per-map table of scroll callback
-    pointers. It passes those pointers to SetBGScrollCallbacks.
+  detail: The function reads the map number from the game state and uses it to index a per-map table of
+    scroll callback pointers. It passes those pointers to SetBGScrollCallbacks.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ORs a value from the table into the current LCD control word, then uses a second per-map table to pick
-    a background tileset and calls bg_decompressAndQueueTiles.
+  detail: It ORs a value from the table into the current LCD control word, then uses a second per-map
+    table to pick a background tileset and calls bg_decompressAndQueueTiles.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table entries include BGScrollCB_BG3Diagonal3to2Scroll, which confirms that the function installs
-    map background scrolling.
+  detail: The table entries include BGScrollCB_BG3Diagonal3to2Scroll, which confirms that the function
+    installs map background scrolling.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_807A9FE and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_807A9FE|map_loadBgScrollAndTilesForMap_807A9FE' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_807A9FE|map_loadBgScrollAndTilesForMap_807A9FE'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/maps/SkyACDCArea/loader.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: MapNumber shifted left by 4 indexes off_807AA34. Words 0 to 2 go to SetBGScrollCallbacks and
+    word 3 is ORed into the value from GetRenderInfoLCDControl before SetRenderInfoLCDControl. All three
+    table entries are nullsub_39, BGScrollCB_BG3Diagonal3to2Scroll, nullsub_38 and 0x800. MapNumber shifted
+    left by 2 indexes off_807AA68 for bg_decompressAndQueueTiles. Maps 0 and 1 use off_807AA74, map 2
+    uses off_807AA90.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: MapNumber times 16 selects three callback pointers for SetBGScrollCallbacks and a fourth word,
+    0x800, that is ORed into the LCD control value. All three table entries are identical, with nullsub_39,
+    the BG3 diagonal scroll and nullsub_38.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_807A9FE' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/maps/SkyACDCArea/loader.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: MapNumber times 4 selects the descriptor for bg_decompressAndQueueTiles. Maps 0 and 1 share
+    off_807AA74, and map 2 uses off_807AA90, which differs in one data pointer.
 open_questions:
-- No callers are listed, so the trigger for this map background setup is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- No caller is shown, so when this runs is not known.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,3 +51,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets up the background scroll callbacks,
+  enables BG layer bits in the LCD control, and decompresses the background tiles for the current map.'

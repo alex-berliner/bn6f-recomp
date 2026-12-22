@@ -1,24 +1,44 @@
 name: sub_813CDF4
 address: '0x0813CDF4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: pet_clearNaviStatSlot_813CDF4. Clears the stat byte at offset 0x0D of the currently selected
-  navi by writing 0xFF to it.'
+status: probable
+summary: 'Proposed name: pet_setCurNaviStatByte0DToFF_813CDF4. Calls SetCurPETNaviStatsByte with r0=0,
+  r1=0x0D and r2=0xFF, to write 0xFF into stats byte 0x0D of the navi currently selected in the PET.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls SetCurPETNaviStatsByte with r0 = 0, r1 = 0x0D and r2 = 0xFF, which writes 0xFF into
-    one navi stats byte.
+  detail: The function calls SetCurPETNaviStatsByte with r0 = 0, r1 = 0x0D and r2 = 0xFF, which writes
+    0xFF into one navi stats byte.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller pet_processPETNaviStatSlots_813CBCC handles NaviCust bug categories, so this write likely resets
-    a slot used for bug data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDF4|pet_clearNaviStatSlot_813CDF4' bn6f | grep
-    -v '// symdb:'
+  detail: The caller pet_processPETNaviStatSlots_813CBCC handles NaviCust bug categories, so this write
+    likely resets a slot used for bug data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDF4|pet_clearNaviStatSlot_813CDF4'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r0, #0`, `mov r1, #0xd`, `mov r2, #0xff`, then `bl SetCurPETNaviStatsByte`. The callee''s
+    entry says it writes one byte into the NaviStats record of the currently selected navi. The readable
+    C names 0x0D as the byte offset and 0xFF as the value.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly sets r0=0, r1=0xd and r2=0xff, then calls SetCurPETNaviStatsByte and returns.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDF4' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed callee writes one byte into the NaviStats record of the currently selected navi.
+    The context does not show what byte 0x0D stands for or what r0=0 selects.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- The meaning of offset 0x0D and whether 0xFF means empty or cleared are not confirmed by the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what stats byte 0x0D means, what the r0=0 argument does, or which table slot
+  holds this function.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +46,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Clears the stat byte at offset 0x0D of the
+  currently selected navi by writing 0xFF to it.'

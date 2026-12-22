@@ -1,24 +1,51 @@
 name: sub_80D5874
 address: '0x080D5874'
 kind: function
-status: hypothesis
-summary: 'Proposed name: dollThunderObject_armPanelTarget_80D5874. Looks up the object on a given panel that matches
-  this object''s element and damage state, and if one is found, copies Param2 into its timer.'
+status: probable
+summary: 'Proposed name: battleObject_spawnOnRowWithTimer_80D5874. Calls sub_80D69E2 to spawn an object
+  at panel column r0 on the caller''s row, passing the caller''s element and damage word, r3 = 0x100000
+  and r4 = 0. If an object is returned, copies the caller''s Param2 into its Timer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D584E calls this once per panel along a row, so this is the per-panel step of marking that row.
+  detail: sub_80D584E calls this once per panel along a row, so this is the per-panel step of marking
+    that row.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5874|dollThunderObject_armPanelTarget_80D5874'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It passes the panel Y, element and a damage counter field to sub_80D69E2, and if the returned pointer
-    is non-null it stores Param2 into that object's Timer halfword.
+  detail: It passes the panel Y, element and a damage counter field to sub_80D69E2, and if the returned
+    pointer is non-null it stores Param2 into that object's Timer halfword.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r1 is loaded from PanelY, r2 from Element, r6 from DamageAndStaminaDamageCounterDisabler, r3
+    is 0x10 shifted left by 16 and r4 is 0, then bl sub_80D69E2. If r0 is not 0, the byte at Param2 of
+    r5 is stored with strh to Timer of the returned object. r0, r4 and r6 are restored on return.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads r1 from PanelY, r2 from Element and r6 from the damage word, sets r3 to 0x10
+    shifted left 16 and r4 to 0, then calls sub_80D69E2 with r0 unchanged.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5874' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When r0 is not zero it stores the byte at the caller's Param2 into the returned object's Timer.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller dollThunderObject_markPanelRow_80D584E calls it while sweeping along its row. The
+    callee, still a hypothesis, is described as spawning type 3 object 0x8B at the panel given in r0 and
+    r1.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80D69E2 searches for and what the returned object is are not in the context, so the target object's role
-  is unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the spawned object does or what the r3 value means.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +53,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up the object on a given panel that
+  matches this object''s element and damage state, and if one is found, copies Param2 into its timer.'

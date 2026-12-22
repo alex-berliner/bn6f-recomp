@@ -1,25 +1,46 @@
 name: sub_80D981C
 address: '0x080D981C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnStrikeObjectFromOwner_80D981C. Spawns a strike object with type id 0xA1 that
-  copies the owner''s alliance and direction flip and takes the owner''s damage counter setting.'
+status: probable
+summary: 'Proposed name: battleObject_spawnType3A1_80D981C. Spawns type 3 object 0xA1 (passing r1-r4 on).
+  On success it copies the caller object''s alliance and facing, sets element to 0x40 and the damage word
+  to r6. Returns the new object in r0, or 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sub_80EE89C is proposed as aiAttack_fireWoodStrikeAtPanel, which spawns a strike at a target
-    panel, so this function is the spawn step for that strike.
+  detail: The caller sub_80EE89C is proposed as aiAttack_fireWoodStrikeAtPanel, which spawns a strike
+    at a target panel, so this function is the spawn step for that strike.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D981C|aiAttack_spawnStrikeObjectFromOwner_80D981C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls object_spawnType3 with id 0xA1, then copies the owner's AllianceAndDirectionFlip, writes Element
-    0x40, and sets the damage counter disabler from r6 on the new object.
+  detail: It calls object_spawnType3 with id 0xA1, then copies the owner's AllianceAndDirectionFlip, writes
+    Element 0x40, and sets the damage counter disabler from r6 on the new object.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0xa1; bl object_spawnType3; mov r0, r5 sets Z from the new object, and beq skips the
+    writes when it is 0. ldrh/strh copies AllianceAndDirectionFlip from the restored r5. mov r1, #0x40;
+    strb writes Element. str r6 writes DamageAndStaminaDamageCounterDisabler. The C file comment says
+    coverage-exclude.tsv marks this as Gregar code that no Falzar player runs.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly sets r0 to 0xA1, calls object_spawnType3, moves the new r5 to r0, restores the
+    caller's r5 and skips all writes if the result is zero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D981C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On success it copies AllianceAndDirectionFlip from the caller, stores 0x40 to Element and stores
+    r6 to the damage word. The C marks this as Gregar-only dead code in Falzar.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of element value 0x40 and of the 0xA1 object type is not stated in the context. The caller's wood
-  label is not verified here.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What object 0xA1 is and what element value 0x40 means are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +48,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Spawns a strike object with type id 0xA1
+  that copies the owner''s alliance and direction flip and takes the owner''s damage counter setting.'

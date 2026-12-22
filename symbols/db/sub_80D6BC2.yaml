@@ -1,28 +1,50 @@
 name: sub_80D6BC2
 address: '0x080D6BC2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_copyFieldToLinkedObject_80D6BC2. Looks up a related object and, if one is
-  found, copies a byte field from the current battle object into it.'
+status: probable
+summary: 'Proposed name: battleObject_spawnAndSetHalfword20_80D6BC2. Calls the spawner sub_80D69E2 and,
+  if it returns nonzero, stores the byte at r5+6 as a halfword at +0x20 of the returned pointer. r0 to
+  r3 are restored before returning.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_80D69E2, returns early when r0 is zero, and otherwise stores the byte at offset
-    6 of the current object (r5) into offset 0x20 of the object returned in r0. This is a small copy from one object
-    to a linked one.
+  detail: The function calls sub_80D69E2, returns early when r0 is zero, and otherwise stores the byte
+    at offset 6 of the current object (r5) into offset 0x20 of the object returned in r0. This is a small
+    copy from one object to a linked one.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It saves and restores r0-r3 and lr, so it works as a helper called from a larger battle object routine.
+  detail: It saves and restores r0-r3 and lr, so it works as a helper called from a larger battle object
+    routine.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80D6BC2 and its callers and callees in bn6f.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6BC2|battleObject_copyFieldToLinkedObject_80D6BC2'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl sub_80D69E2; cmp r0,#0; beq to the exit; ldrb r1,[r5,#6]; strh r1,[r0,#0x20]. push {r0-r3,lr}
+    and pop {r0-r3,pc} mean the returned pointer is not passed on to the caller. The known meaning of
+    callee sub_80D69E2 is that it spawns a battle object at a given panel and element.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly pushes r0 to r3, calls sub_80D69E2, skips on r0 == 0, otherwise does ldrb r1, [r5,#6]
+    and strh r1, [r0,#0x20], then pops r0 to r3.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6BC2' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: That the callee spawns a type 3 object 0x8B rests on its own entry, which is still a hypothesis.
+    No callers of sub_80D6BC2 were found.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What sub_80D69E2 looks up, what the byte at offset 6 and the field at 0x20 represent, and which caller uses this
-  helper.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- No callers are found, and the C comment says it is marked unused. The context does not show what the
+  byte at +6 or the halfword at +0x20 means.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +52,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up a related object and, if one is
+  found, copies a byte field from the current battle object into it.'

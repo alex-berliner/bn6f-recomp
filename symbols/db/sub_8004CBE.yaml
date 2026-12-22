@@ -1,25 +1,48 @@
 name: sub_8004CBE
 address: '0x08004CBE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: text_writeDigitsSpacePadded_8004CBE. Writes a number''s digits into the text buffer, using
-  a space glyph in place of leading zeros.'
+status: probable
+summary: 'Proposed name: text_writeBinary32_8004CBE. Calls sub_8004CCC with r6 = 32 and r3 lowered by
+  0x11 to write r2 (or its low r8 bits) as binary digit glyphs at r1, up to the limit r5. Leading zeros
+  are dropped only if the lowered r3 is even. Then sets r4 to 1, with r0 and r5-r7 preserved.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller text_formatStringToTileStream_80049FC writes formatted strings into the font tile stream, so
-    this is a number-formatting step inside string output.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CBE|text_writeDigitsSpacePadded_8004CBE' bn6f
-    | grep -v '// symdb:'
+  detail: The caller text_formatStringToTileStream_80049FC writes formatted strings into the font tile
+    stream, so this is a number-formatting step inside string output.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CBE|text_writeDigitsSpacePadded_8004CBE'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function sets r6 to 0x20 (the ASCII space code) and then calls sub_8004CCC, which is named text_writeDigitGlyphsToBuffer_8004CCC
-    and skips leading zeros. The space value looks like the padding glyph used in place of the skipped zeros.
+  detail: The function sets r6 to 0x20 (the ASCII space code) and then calls sub_8004CCC, which is named
+    text_writeDigitGlyphsToBuffer_8004CCC and skips leading zeros. The space value looks like the padding
+    glyph used in place of the skipped zeros.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'sub r3, #0x11; mov r6, #0x20; bl sub_8004CCC. In the callee, r6 is the total bit count and
+    is matched by a mask that starts at bit 31. It is not a space glyph. The callee copies r3 to r7 and
+    tests bit 0: if set, zeros are written from the first position. If clear, zeros are skipped until
+    a 1 bit or the last bit. push {r0,r5-r7,lr} and pop {r0,r5-r7,pc} preserve those registers. mov r4,
+    #1 follows the call.'
+  refs:
+  - cport/src/game/asm00_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly pushes r0 and r5-r7, does sub r3,#0x11 and mov r6,#0x20, calls sub_8004CCC, sets
+    r4 to 1 and pops.
+  refs:
+  - cport/src/game/asm00_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CBE' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_8004CCC writes a zero before the first one bit only if bit 0 of r3 is set or it is the last
+    bit. It writes no space glyph, so the 'space padded' comment in the readable C is not supported.
+  refs:
+  - cport/src/game/asm00_1.c
 open_questions:
-- Whether 0x20 is really the padding glyph, and how r3 (adjusted by 0x11) sets the field width. The exact width
-  semantics are not confirmed.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The code does not show why r3 is offset by 0x11. The unit is marked as dead code in the readable C.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +50,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Writes a number''s digits into the text
+  buffer, using a space glyph in place of leading zeros.'

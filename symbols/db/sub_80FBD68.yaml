@@ -1,24 +1,45 @@
 name: sub_80FBD68
 address: '0x080FBD68'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_protoManReadDifficultyParamB_80FBD68. Reads a second difficulty-scaled value for a ProtoMan
-  attack from a different fixed table entry during attack setup.'
+status: probable
+summary: 'Proposed name: ai_getProtoManInitAttackTierByte_80FBD68. Calls sub_800FE28 with the byte table
+  20, 16, 14, 12 (dword_80FBD78) and returns in r0 the byte picked by the AI difficulty tier of the object
+  in r5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is the same four-instruction wrapper as its siblings. It loads a different fixed data word
-    (dword_80FBD78, value 0xC0E1014) and tail-calls sub_800FE28.
+  detail: The function is the same four-instruction wrapper as its siblings. It loads a different fixed
+    data word (dword_80FBD78, value 0xC0E1014) and tail-calls sub_800FE28.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_protoManInitAttack calls it during ProtoMan attack setup, alongside the other table lookups, and the
-    callee is the difficulty tier table lookup.
+  detail: ai_protoManInitAttack calls it during ProtoMan attack setup, alongside the other table lookups,
+    and the callee is the difficulty tier table lookup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBD68|ai_protoManReadDifficultyParamB_80FBD68'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =dword_80FBD78; bl sub_800FE28; pop {pc}. The word 0x0C0E1014 is the little-endian bytes
+    0x14, 0x10, 0x0E, 0x0C. sub_800FE28 gets the difficulty tier for r5 and returns the table byte at
+    that tier. The only listed caller is ai_protoManInitAttack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the address of dword_80FBD78 (0x0C0E1014, bytes 20, 16, 14, 12) into r0,
+    calls sub_800FE28 and returns its result.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBD68' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only caller is ai_protoManInitAttack, which supports the ProtoMan init attack part of the
+    name. The code does not show what the byte is used for.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact parameter this entry supplies is unknown. The B suffix only separates it from the other wrappers.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- This function does not show what the returned byte is used for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -26,3 +47,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Reads a second difficulty-scaled value for
+  a ProtoMan attack from a different fixed table entry during attack setup.'

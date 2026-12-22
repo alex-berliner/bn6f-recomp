@@ -2,28 +2,35 @@ name: sub_800C878
 address: '0x0800C878'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_resetPanelGridState_800C878. Clears and rebuilds the battle panel grid state, setting
-  flags from a bitmask and copying each panel''s entry byte into its panel data for all 8 by 5 panels.'
+summary: For each set bit n >= 1 of r0, writes r1 to byte 0, 1 to byte 1 and 0 to halfword 6 of 8-byte
+  entry n at unk_2034010; then for all 8 by 5 panels copies byte 0 of the column's entry into panel data
+  byte +4 and calls object_updatePanelParameters.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first loop walks the bits of r0 and, for each set bit, writes a flag and a value byte into an 8-byte
-    entry of unk_2034010, which looks like a reset or setup of pending panel records.
+  detail: The first loop walks the bits of r0 and, for each set bit, writes a flag and a value byte into
+    an 8-byte entry of unk_2034010, which looks like a reset or setup of pending panel records.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The nested loop runs over 8 columns and 5 rows. For each panel it gets the panel data pointer, copies
-    a byte from the panel entry into offset 4, then calls object_updatePanelParameters, so it refreshes every panel.
+  detail: The nested loop runs over 8 columns and 5 rows. For each panel it gets the panel data pointer,
+    copies a byte from the panel entry into offset 4, then calls object_updatePanelParameters, so it refreshes
+    every panel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees are all panel helpers, which places this function in the battle panel subsystem. It has no
-    listed callers, so its trigger is unknown.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C878|battle_resetPanelGridState_800C878' bn6f
-    | grep -v '// symdb:'
+  detail: The callees are all panel helpers, which places this function in the battle panel subsystem.
+    It has no listed callers, so its trigger is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C878|battle_resetPanelGridState_800C878'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 = r0 >> 1 and r6 advances by 8 before each bit test, so bit n selects entry n. A set bit
+    does strb 1 at [r6,#1], strh 0 at [r6,#6] and strb r1 at [r6]. In the nested loop (r4 < 8, r5 < 5),
+    battle_getPanelEntry_800C8C2 is called with r0 = r4, the column. Its byte 0 is stored at offset 4
+    of the pointer from battle_getPanelDataPtr_800C6E0. object_updatePanelParameters is then called with
+    r0 = r4 and r1 = r5.
 open_questions:
-- The exact meaning of the bitmask in r0 and of the value in r1 is not clear, and the trigger for this reset is
-  unknown.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- No caller is listed, and the context does not show what entry byte 0 or panel data byte +4 means.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -31,3 +38,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Clears and rebuilds the battle panel grid
+  state, setting flags from a bitmask and copying each panel''s entry byte into its panel data for all
+  8 by 5 panels.'
