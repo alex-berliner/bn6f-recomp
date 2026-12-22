@@ -24,7 +24,9 @@ Checks, each only when the commit touches what it checks:
            In hook mode only the readable functions of the .c files the commit changes are checked
            (`--files`); when the tool (with asm_sim.py) or its fixtures change, its tests
            (`--test`) run too and every other hit is shown as a warning. No waivers: a real hit is
-           fixed in the C, a false one in the analysis
+           fixed in the C, a false one in the analysis. The same run finds stale reads
+           (tools/abi/stale_regs.py): a register the C reads as its caller left it where the original
+           had set it itself (the bug of c67cb7547: no sound)
   golden   tools/lifter/golden.py check (about 40 s), when tools/lifter changes: the lifter still
            writes the recorded output, or the commit re-records it (`golden.py update`)
   layout   tools/layout.py: cport/src/game is laid out (each function converted on its own in the
@@ -65,6 +67,8 @@ LINT = "tools/abi/lint.py"
 LEFTOVERS = "tools/abi/leftovers.py"
 PRESERVES = "tools/abi/preserves.py"
 PRESERVES_TESTS = "tools/abi/tests/preserves/"
+STALE = "tools/abi/stale_regs.py"
+STALE_TESTS = "tools/abi/tests/stale/"
 ASM_SIM = "tools/abi/asm_sim.py"
 LIFTER = "tools/lifter/"
 GOLDEN = "tools/lifter/golden.py"
@@ -267,15 +271,16 @@ def check_leftovers(hook: bool, changed: list[str]) -> Result:
 
 def check_preserves(hook: bool, changed: list[str]) -> Result:
     res = Result("preserves")
-    tool_changed = not hook or any(p in (PRESERVES, ASM_SIM) or p.startswith(PRESERVES_TESTS) for p in changed)
-    if tool_changed:
-        done = subprocess.run([sys.executable, os.path.join(ROOT, PRESERVES), "--test"], capture_output=True,
+    tool_changed = not hook or any(p in (PRESERVES, ASM_SIM, STALE) or p.startswith((PRESERVES_TESTS, STALE_TESTS))
+                                       for p in changed)
+    for tool in (PRESERVES, STALE) if tool_changed else ():
+        done = subprocess.run([sys.executable, os.path.join(ROOT, tool), "--test"], capture_output=True,
                               text=True)
         last = ((done.stdout + done.stderr).strip().splitlines() or ["(no output)"])[-1]
         if done.returncode != 0:
-            res.failures.append(f"{PRESERVES} --test: {last}\n" + (done.stdout + done.stderr)[-1500:])
+            res.failures.append(f"{tool} --test: {last}\n" + (done.stdout + done.stderr)[-1500:])
         else:
-            res.notes.append(f"{PRESERVES} --test: {last}")
+            res.notes.append(f"{tool} --test: {last}")
     mine = {os.path.basename(p) for p in changed if p.startswith(GAME) and p.endswith(".c")}
     if hook and not mine and not tool_changed:
         return res
@@ -302,6 +307,11 @@ def check_preserves(hook: bool, changed: list[str]) -> Result:
             where = f"{GAME}{os.path.basename(v['file'])}:{v['line']}"
             text = (f"{where} {v['function']}: may leave {v['reg']} changed ({v['why']}). Restore it as the "
                     f"original does (python3 {PRESERVES} --function {v['function']} shows how it changes)")
+            (res.failures if not hook or name in mine else res.warnings).append(text)
+        for r in report["stale"]:
+            name = os.path.basename(r["defined_in"] or r["file"])
+            where = f"{GAME}{os.path.basename(r['file'])}:{r['line']}"
+            text = f"{where} {r['function']}: {r['message']} ({STALE})"
             (res.failures if not hook or name in mine else res.warnings).append(text)
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -474,7 +484,7 @@ def main() -> int:
         jobs.append(("lint", lambda: check_lint(hook, changed)))
     if touches(GAME, LEFTOVERS, "tools/abi/lint.py"):
         jobs.append(("leftovers", lambda: check_leftovers(hook, changed)))
-    if touches(GAME, PRESERVES, PRESERVES_TESTS, ASM_SIM, LEFTOVERS, "tools/abi/lint.py"):
+    if touches(GAME, PRESERVES, PRESERVES_TESTS, STALE, STALE_TESTS, ASM_SIM, LEFTOVERS, "tools/abi/lint.py"):
         jobs.append(("preserves", lambda: check_preserves(hook, changed)))
     if touches(LIFTER):
         jobs.append(("golden", lambda: check_golden(hook)))

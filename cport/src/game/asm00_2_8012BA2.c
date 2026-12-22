@@ -1017,7 +1017,6 @@ void update_power_attack_charge(BattleObject *battleObject) {
     call_DeterminePowerAttackChargeTime_result charge =
         call_DeterminePowerAttackChargeTime(G(AIData, aiData)->PwrAtkButton, (u32)(uintptr_t)battleObject);
     u32 maxChargeTime = charge.r0;
-    aiData = charge.r4;
 
     u32 flags = call_GetAIData_Unk_44_Flag_battle_ai_updatePowerAttackCharge_8012EBC((u32)(uintptr_t)battleObject).r0;
 
@@ -1595,7 +1594,7 @@ static inline call_getCurChipInBattleHand_8010004_result call_getCurChipInBattle
     return (call_getCurChipInBattleHand_8010004_result){ R0, R2 };
 }
 
-typedef struct { u32 scratch2, scratch3, ctx4, ctx6, ctx7; bool z, n, c, v; } call_ai_tryUseChipFromHand_8013236_result;
+typedef struct { u32 ctx4, ctx6, ctx7; bool z, n; } call_ai_tryUseChipFromHand_8013236_result;
 /* register form: generated wrapper: ai_tryUseChipFromHand_8013236 has no typed C interface yet */
 static inline call_ai_tryUseChipFromHand_8013236_result call_ai_tryUseChipFromHand_8013236(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -1605,7 +1604,7 @@ static inline call_ai_tryUseChipFromHand_8013236_result call_ai_tryUseChipFromHa
     R6 = r6;
     R7 = r7;
     GUEST_CALL(ai_tryUseChipFromHand_8013236);
-    return (call_ai_tryUseChipFromHand_8013236_result){ R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_ai_tryUseChipFromHand_8013236_result){ R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 /* aiTrySelectChipFromHand_801336C: 0801336C-08013396 THUMB, bn6f asm00_2.s:10607 */
@@ -3292,12 +3291,12 @@ static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6){ R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r6, r7; } call_battle_resetNaviBattleState_result;
+typedef struct { u32 r4, r6, r7; } call_battle_resetNaviBattleState_result;
 /* register form: generated wrapper: battle_resetNaviBattleState has no typed C interface yet */
 static inline call_battle_resetNaviBattleState_result call_battle_resetNaviBattleState(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_resetNaviBattleState);
-    return (call_battle_resetNaviBattleState_result){ R2, R3, R4, R6, R7 };
+    return (call_battle_resetNaviBattleState_result){ R4, R6, R7 };
 }
 
 typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; } call_sub_80140EE_result;
@@ -13982,7 +13981,7 @@ static inline call_battle_isPaused_result call_battle_isPaused_battle_objectUpda
     return (call_battle_isPaused_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_defeatPhaseDispatch_result;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_defeatPhaseDispatch_result;
 /* register form: generated wrapper: battle_defeatPhaseDispatch has no typed C interface yet */
 static inline call_battle_defeatPhaseDispatch_result call_battle_defeatPhaseDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -13996,7 +13995,7 @@ static inline call_battle_defeatPhaseDispatch_result call_battle_defeatPhaseDisp
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_defeatPhaseDispatch);
-    return (call_battle_defeatPhaseDispatch_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_defeatPhaseDispatch_result){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 #define OBJECT_FLAG_DEFEAT_DISPATCH 0x40000000u
@@ -14186,12 +14185,12 @@ static inline call_RemoveGivenAliveBattleActorFromList_result_battle_fadeOutAndD
     return (call_RemoveGivenAliveBattleActorFromList_result_battle_fadeOutAndDespawnSelfActor_801664E){ R2, R3 };
 }
 
-typedef struct { u32 r2, r3, r5, r6, r8, r9, r10, r11, r12; bool c, v; } call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E;
+typedef struct { u32 r3, r5, r6, r8, r9, r10, r11, r12; } call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E;
 /* register form: generated wrapper: battle_getObjectNameID_8011020 has no typed C interface yet */
 static inline call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E call_battle_getObjectNameID_8011020_battle_fadeOutAndDespawnSelfActor_801664E(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_getObjectNameID_8011020);
-    return (call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E){ R2, R3, R5, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E){ R3, R5, R6, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_forceWhitePalette_result_battle_fadeOutAndDespawnSelfActor_801664E;
@@ -14302,7 +14301,7 @@ static FadeOutResult fade_out_and_despawn(u32 r1_in, u32 r2_in, u32 r3_in,
 
     out.r0 = CUR_STATE_DESTROY;
     out.r1 = 2;
-    set_flags(&out, CUR_STATE_DESTROY, name.c, name.v);
+    set_flags(&out, CUR_STATE_DESTROY, false, false);
     return out;
 }
 

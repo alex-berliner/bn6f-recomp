@@ -3043,16 +3043,13 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
 }
 
 /* Working values SetEventFlagFromImmediate leaves behind; the caller does not read them. */
-typedef struct {
-    u32 flag_group, flag_index, flag_addr;
-    bool z, n, c, v;
-} call_SetEventFlagFromImmediate_result_sub_806C4F8;
+typedef struct { u32 flag_index, flag_addr; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806C4F8;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806C4F8 call_SetEventFlagFromImmediate_sub_806C4F8(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806C4F8){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_806C4F8){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 #define EVENT_16F1_GROUP 0x16
@@ -3088,13 +3085,13 @@ static inline void call_ClearEventFlagFromImmediate_sub_806C514(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C514;
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806C514;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806C514 call_SetEventFlagFromImmediate_sub_806C514(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806C514){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_806C514){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* If either value is non-zero, swap the event flags: clear EVENT_8E and set EVENT_8F. */
@@ -3123,13 +3120,13 @@ static inline void call_ClearEventFlagFromImmediate_sub_806C532(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C532;
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806C532;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806C532 call_SetEventFlagFromImmediate_sub_806C532(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806C532){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_806C532){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Clear event flag 8E and set event flag 8F. The exception is map (3, 2) with a
@@ -3163,17 +3160,14 @@ static inline void call_ClearEventFlagFromImmediate_sub_806C55A(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct {
-    u32 flagResult, flagIndex, flagMask;
-    bool z, n, c, v;
-} call_SetEventFlagFromImmediate_result_sub_806C55A;
+typedef struct { u32 flagIndex, flagMask; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806C55A;
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806C55A call_SetEventFlagFromImmediate_sub_806C55A(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806C55A){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_806C55A){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 #define EVENT_8E_HI 0x00
@@ -3210,13 +3204,13 @@ static inline void call_ClearEventFlagFromImmediate_sub_806C578(u32 flag_high_by
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 first, second, third; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C578;
+typedef struct { u32 second, third; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806C578;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806C578 call_SetEventFlagFromImmediate_sub_806C578(u32 flag_high_byte, u32 flag_low_byte) {
     R0 = flag_high_byte;
     R1 = flag_low_byte;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806C578){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_806C578){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Event flag ids, passed to the *FromImmediate routines as high byte and low byte. */
@@ -3566,17 +3560,14 @@ static inline void call_ClearEventFlagFromImmediate_sub_806DC7A(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct {
-    u32 flagGroup, flagIndex, flagMask;
-    bool z, n, c, v;
-} call_SetEventFlagFromImmediate_result_sub_806DC7A;
+typedef struct { u32 flagIndex, flagMask; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806DC7A;
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806DC7A call_SetEventFlagFromImmediate_sub_806DC7A(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806DC7A){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_806DC7A){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 #define EVENT_8E 0x8E
@@ -3609,17 +3600,14 @@ static inline void call_ClearEventFlagFromImmediate_sub_806DC98(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct {
-    u32 flagHigh, flagLow, flagMask;
-    bool z, n, c, v;
-} call_SetEventFlagFromImmediate_result_sub_806DC98;
+typedef struct { u32 flagLow, flagMask; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806DC98;
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806DC98 call_SetEventFlagFromImmediate_sub_806DC98(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806DC98){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_806DC98){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 enum {
@@ -3651,17 +3639,14 @@ static inline void call_ClearEventFlagFromImmediate_sub_806DCB6(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct {
-    u32 flagGroup, flagIndex, flagMask;
-    bool z, n, c, v;
-} call_SetEventFlagFromImmediate_result_sub_806DCB6;
+typedef struct { u32 flagIndex, flagMask; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806DCB6;
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806DCB6 call_SetEventFlagFromImmediate_sub_806DCB6(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806DCB6){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_806DCB6){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 enum {
@@ -4005,17 +3990,14 @@ static inline void call_ClearEventFlagFromImmediate_ow_swapStoryFlags(u32 r0, u3
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct {
-    u32 flagGroup, flagIndex, flagMask;
-    bool zero, negative, carry, overflow;
-} call_SetEventFlagFromImmediate_result;
+typedef struct { u32 flagIndex, flagMask; bool carry, overflow; } call_SetEventFlagFromImmediate_result;
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_ow_swapStoryFlags(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 enum {
@@ -4047,13 +4029,13 @@ static inline void call_ClearEventFlagFromImmediate_sub_806FF94(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 result, flag_value, scratch; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806FF94;
+typedef struct { u32 flag_value, scratch; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806FF94;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806FF94 call_SetEventFlagFromImmediate_sub_806FF94(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806FF94){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_806FF94){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* The (mode, submode) pair in which a saved real-world position keeps the flags as they are. */
@@ -4093,17 +4075,14 @@ static inline void call_ClearEventFlagFromImmediate_sub_806FFBC(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct {
-    u32 flagResult, flagIndex, flagMask;
-    bool z, n, c, v;
-} call_SetEventFlagFromImmediate_result_sub_806FFBC;
+typedef struct { u32 flagIndex, flagMask; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806FFBC;
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806FFBC call_SetEventFlagFromImmediate_sub_806FFBC(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806FFBC){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_806FFBC){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 enum {

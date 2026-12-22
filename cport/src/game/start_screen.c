@@ -229,11 +229,10 @@ static inline IsScreenFadeActive_result call_IsScreenFadeActive(void) {
 }
 
 /* register form: generated typed wrapper: SetEventFlagFromImmediate's signature is confident (symbols/db SetEventFlagFromImmediate.yaml, signature:) */
-static inline U32Pair call_SetEventFlagFromImmediate(u8 r0, u8 r1) {
+static inline void call_SetEventFlagFromImmediate(u8 r0, u8 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (U32Pair){ R0, R1 };
 }
 
 /* register form: generated typed wrapper: sprite_queueOamEntryThunk_802FE28's signature is confident (symbols/db sprite_queueOamEntryThunk_802FE28.yaml, signature:) */
@@ -581,14 +580,14 @@ static void start_screen_load_game(StartScreen *self) {
             call_sub_81440D8();
             call_rfu_REQ_stopMode(toolkit);
             if (self->Unk_02 != 0) {
-                (void)call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
+                call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
             }
             break;
 
         case 1:
             if (self->Unk_02 != 0) {
                 call_scenario_prepareEnterMap_8004D48();
-                (void)call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
+                call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
                 call_sub_81440D8();
                 call_rfu_REQ_stopMode(toolkit);
                 break;
@@ -602,7 +601,7 @@ static void start_screen_load_game(StartScreen *self) {
             call_clearStruct200BC30_803EBAC();
             call_eStruct200BC30_setJumpOffset00(0xc);
             if (self->Unk_02 != 0) {
-                (void)call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
+                call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
             }
             call_sub_81440D8();
             break;

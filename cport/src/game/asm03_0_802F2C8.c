@@ -555,12 +555,12 @@ Next camera_init_802FF4C(void) {
 
 /* ── camera_802FFF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 work_a, work_b, work_c, work_d, work_e; bool z, n, c, v; } call_camera_doShakeEffect_80301e8_result;
+typedef struct { u32 work_c; } call_camera_doShakeEffect_80301e8_result;
 /* register form: generated wrapper: camera_doShakeEffect_80301e8 has no typed C interface yet */
 static inline call_camera_doShakeEffect_80301e8_result call_camera_doShakeEffect_80301e8(u32 r5) {
     R5 = r5;
     GUEST_CALL(camera_doShakeEffect_80301e8);
-    return (call_camera_doShakeEffect_80301e8_result){ R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_camera_doShakeEffect_80301e8_result){ R4 };
 }
 
 typedef struct { u32 work_a, work_b, work_c, camera, work_d, work_e, work_f, work_g, work_h, work_i, work_j; bool z, n, c, v; } call_camera_dispatchUpdate_8030054_result;

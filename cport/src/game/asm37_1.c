@@ -1284,8 +1284,7 @@ static void battleObject_perFrameUpdate(void) {
         call_battle_getBeastOutAvailability_81422BE();
 
     if (avail.z) {
-        /* The original reads the state pointer from r5 as the callee leaves it. */
-        u32 state = avail.r5;
+        u32 state = A_eScenarioEffectState2000780;
 
         if (LD8(state + SCENARIO_EFFECT_RESET_FLAG_OFS) != 0) {
             ST8(state + SCENARIO_EFFECT_RESET_FLAG_OFS, 0);
@@ -4449,8 +4448,7 @@ static void update_crow_lesson_state(void) {
     if (!test.z)                       /* bne: test not available */
         return;
 
-    /* The callee leaves the state-struct pointer in r5. */
-    u32 state = test.r5;
+    u32 state = A_eStruct2001010;
     if (LD8(state + CROW_LESSON_FLAG_OFS) != 0) {
         ST8(state + CROW_LESSON_FLAG_OFS, 0);   /* consume the pending flag */
         call_initWorkArea5_80468BA_sub_8143482();
@@ -4716,12 +4714,12 @@ static inline u32 call_sub_8143DEA(void) {
     return pick_tile_toward_object();
 }
 
-typedef struct { u32 entry_index, aux_b; bool z, n, c, v; } call_groundmanMinigameFindActiveEntry_result;
+typedef struct { u32 entry_index, aux_b; bool z, n; } call_groundmanMinigameFindActiveEntry_result;
 /* register form: generated wrapper: groundmanMinigameFindActiveEntry has no typed C interface yet */
 static inline call_groundmanMinigameFindActiveEntry_result call_groundmanMinigameFindActiveEntry(u32 r0) {
     R0 = r0;
     GUEST_CALL(groundmanMinigameFindActiveEntry);
-    return (call_groundmanMinigameFindActiveEntry_result){ R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_groundmanMinigameFindActiveEntry_result){ R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 u32 groundman_player_grid_index(void);
@@ -6253,8 +6251,7 @@ static inline void call_sub_8143F1C(void) {
 static void run_multi_enemy_ai_tick(void) {
     call_get_groundmanMinigameSkipCondition_result skip = call_get_groundmanMinigameSkipCondition();
     if (skip.z) {
-        /* The base pointer is whatever r5 the skip-condition call leaves behind. */
-        u32 state = skip.r5;
+        u32 state = A_eStruct2001010;
 
         /* byte_2001013: pending init flag, consumed once. */
         if (LD8(state + 0x3) != 0) {
@@ -6266,15 +6263,15 @@ static void run_multi_enemy_ai_tick(void) {
         }
 
         call_battle_callAIDispatch_8046818_battle_initMultiEnemyAIAndTick();
-        u32 ai_r5 = call_battleObject_updateSpriteGfxForAll_8046854_battle_initMultiEnemyAIAndTick().r5;
+        call_battleObject_updateSpriteGfxForAll_8046854_battle_initMultiEnemyAIAndTick();
 
         if (!call_battle_testEntityStateFlag(3).z)
-            ai_r5 = call_sprite_buildGaugeTiles().r5;
+            call_sprite_buildGaugeTiles();
 
         if (!call_IsScreenFadeActive().z) {
             u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
             if (LD8(game_state + oGameState_SubsystemIndex) == 4)
-                call_e_decrementCountdown(G(BattleObject, ai_r5));
+                call_e_decrementCountdown(G(BattleObject, state));
         }
     }
     call_sub_8143F1C();

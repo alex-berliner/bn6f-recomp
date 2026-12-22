@@ -89,17 +89,13 @@ Next PlaySoundEffect(void) {
 
 /* ── PlayMusic ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 result;   /* value the callee leaves in the first argument register */
-    u32 toolkit;  /* toolkit pointer after the call (passed through unchanged) */
-    bool z, n, c, v;
-} call_sound_dispatchTask_8000630_result;
+typedef struct { u32 result, toolkit; bool c, v; } call_sound_dispatchTask_8000630_result;
 /* register form: generated wrapper: sound_dispatchTask_8000630 has no typed C interface yet */
 static inline call_sound_dispatchTask_8000630_result call_sound_dispatchTask_8000630(u32 song, u32 callee_arg) {
     R0 = song;
     R2 = callee_arg;
     GUEST_CALL(sound_dispatchTask_8000630);
-    return (call_sound_dispatchTask_8000630_result){ R0, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sound_dispatchTask_8000630_result){ R0, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct {
@@ -977,13 +973,13 @@ static inline call_memory_80009CC_result call_memory_80009CC(u32 r0, u32 r1, u32
     return (call_memory_80009CC_result){ R4 };
 }
 
-typedef struct { u32 r3, r4; } call_memory_80009FC_result;
+typedef struct { u32 r4; } call_memory_80009FC_result;
 /* register form: generated wrapper: memory_80009FC has no typed C interface yet */
 static inline call_memory_80009FC_result call_memory_80009FC(u32 r0, u32 r4) {
     R0 = r0;
     R4 = r4;
     GUEST_CALL(memory_80009FC);
-    return (call_memory_80009FC_result){ R3, R4 };
+    return (call_memory_80009FC_result){ R4 };
 }
 
 void clear_gfx_transfer_queue_count(void);

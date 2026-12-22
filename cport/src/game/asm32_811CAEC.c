@@ -9639,14 +9639,14 @@ static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u
     return (call_SetCurPETNaviStatsHword_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r3, r4; } call_get_progressStageFlagIndex_result;
+typedef struct { u32 r0, r2, r4; } call_get_progressStageFlagIndex_result;
 /* register form: generated wrapper: get_progressStageFlagIndex has no typed C interface yet */
 static inline call_get_progressStageFlagIndex_result call_get_progressStageFlagIndex(u32 r2, u32 r4, u32 r6) {
     R2 = r2;
     R4 = r4;
     R6 = r6;
     GUEST_CALL(get_progressStageFlagIndex);
-    return (call_get_progressStageFlagIndex_result){ R0, R2, R3, R4 };
+    return (call_get_progressStageFlagIndex_result){ R0, R2, R4 };
 }
 
 typedef struct { u32 r2, r4, r8, r9, r10, r11, r12; } call_pet_reloadCurNaviEffects_result;

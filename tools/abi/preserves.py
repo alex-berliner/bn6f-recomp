@@ -40,6 +40,8 @@ so a value saved at entry and written back on every path (`u32 s = R5; ... R5 = 
   - helpers (any function defined in the scanned C): inlined with the caller's state and their
     arguments, so register-form helpers and save/restore helpers are followed exactly; past a
     depth of {depth} or in recursion, everything the helper may write, transitively.
+The report's `stale` section is another check on the same reading of the C: a register the C reads as its
+caller left it where the original had set it itself (tools/abi/stale_regs.py says how).
 Two passes: every function with the headers' sets (fast), then the ones that pass reports
 again with the instructions followed; the second can only remove hits, never add one.
 Approximations: no path correlation (two `if (c)` with the same c are independent), memory
@@ -62,6 +64,7 @@ from dataclasses import asdict, dataclass
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import leftovers  # noqa: E402  # pyright: ignore[reportImplicitRelativeImport]
 import lint  # noqa: E402  # pyright: ignore[reportImplicitRelativeImport]
+import stale_regs  # noqa: E402  # pyright: ignore[reportImplicitRelativeImport]
 
 ROOT = lint.ROOT
 DEFAULT_PATHS = lint.DEFAULT_PATHS
@@ -954,6 +957,13 @@ class Frame:
         self.cont: list[list[State]] = []
         self.switch_in: list[State] = []
         self.st: State = {}
+        self.last: Value = TOP                  # the value of the last expression eval_range read
+
+    def used(self, v: Value, i: int) -> None:
+        """A computation, a memory access or a condition around token i consumes V. When V is still the
+        entry value of a register, the C relies on the register its caller left there (Stale)."""
+        if v[0] == "E" and self.an.stale is not None and v[1] in REGS:
+            self.an.stale.use(self, v, i)
 
     def lk(self, name: str) -> str:
         """The state key of this frame's local NAME (frames of inlined helpers have their own)."""
@@ -1036,6 +1046,7 @@ class Frame:
             _, cond, then, other, _i = node
             if st is not None:
                 st = self.eval_range(cond, st)
+                self.used(self.last, cond[0])
             const = self.const_cond(cond)
             a = self.exec(then, dict(st) if st is not None and const is not False else None)
             b = self.exec(other, dict(st) if st is not None and const is not True else None) if other else \
@@ -1054,6 +1065,7 @@ class Frame:
             _, cond, body, has_default, _i = node
             if st is not None:
                 st = self.eval_range(cond, st)
+                self.used(self.last, cond[0])
             self.switch_in.append(st)
             self.brk.append([])
             out = self.exec(body, None)
@@ -1117,6 +1129,7 @@ class Frame:
             s = head
             if not do and s is not None and cond is not None:
                 s = self.eval_range(cond, s)
+                self.used(self.last, cond[0])
             if not do and const is not True and s is not None:
                 exits.append(s)
             if not do and const is False:
@@ -1130,6 +1143,7 @@ class Frame:
             if do:
                 if back is not None and cond is not None:
                     back = self.eval_range(cond, back)
+                    self.used(self.last, cond[0])
                 if const is not True and back is not None:
                     exits.append(back)
                 if const is False:
@@ -1174,8 +1188,9 @@ class Frame:
     def eval_range(self, rng, st: State) -> State | None:
         a, b = rng
         self.st = st
+        self.last = TOP
         try:
-            self.expr(a, b)
+            self.last, _ = self.expr(a, b)
         except Unreachable:
             return None
         except (ParseError, IndexError, KeyError) as e:
@@ -1261,6 +1276,9 @@ class Frame:
                 if minprec > 2:
                     break
                 rhs, _, i = self.parse(i + 1, end, 2)
+                if op != "=":
+                    self.used(v, i - 1)
+                    self.used(rhs, i - 1)
                 new = rhs if op == "=" else arith(op[:-1], v, rhs)
                 self.write(loc, new, i - 1)
                 v, loc = new, None
@@ -1268,6 +1286,7 @@ class Frame:
             if op == "?":
                 if minprec > 3:
                     break
+                self.used(v, i)
                 before = dict(self.st)
                 av, _, j = self.parse(i + 1, end, 0)
                 if j >= end or t[j] != ":":
@@ -1282,12 +1301,17 @@ class Frame:
             if prec is None or prec < minprec:
                 break
             if op in ("&&", "||"):
+                self.used(v, i)
                 before = dict(self.st)
-                _, _, i = self.parse(i + 1, end, prec + 1)
+                v, _, i = self.parse(i + 1, end, prec + 1)
+                self.used(v, i - 1)
                 self.st = join(before, self.st)
                 v, loc = TOP, None
                 continue
+            k = i
             rhs, _, i = self.parse(i + 1, end, prec + 1)
+            self.used(v, k)
+            self.used(rhs, k)
             v, loc = arith(op, v, rhs), None
         return v, loc, i
 
@@ -1315,11 +1339,14 @@ class Frame:
                     return self.postfix(v, None, self.m[close + 1] + 1, end)
                 v, _, j = self.unary(close + 1, end)
                 wide = "*" in types or any(x in WIDE_CASTS for x in types)
+                if not wide and types != ["void"]:
+                    self.used(v, i)
                 return (v if wide else (v if v[0] == "K" and v[1] < 0x100 else TOP)), None, j
             v, loc = self.expr(i + 1, close)
             return self.postfix(v, loc, close + 1, end)
         if tok in ("-", "+", "~", "!"):
             v, _, j = self.unary(i + 1, end)
+            self.used(v, i)
             if v[0] == "K":
                 x = v[1]
                 r = {"-": -x, "+": x, "~": ~x, "!": int(not x)}[tok] & 0xFFFFFFFF
@@ -1330,6 +1357,7 @@ class Frame:
             if v[0] == "P":                       # through a pointer to a register or local
                 target = self.pointee(v[1], 0)
                 return self.read(target), target, j
+            self.used(v, i)
             return TOP, None, j
         if tok == "&":
             _, loc, j = self.unary(i + 1, end)
@@ -1338,6 +1366,7 @@ class Frame:
             return TOP, None, j
         if tok in ("++", "--"):
             v, loc, j = self.unary(i + 1, end)
+            self.used(v, i)
             new = arith("+" if tok == "++" else "-", v, ("K", 1, NONE))
             self.write(loc, new, i)
             return new, None, j
@@ -1428,6 +1457,8 @@ class Frame:
             if tok == "[":
                 close = self.m[i]
                 k, _ = self.expr(i + 1, close)
+                self.used(v, i)
+                self.used(k, i)
                 if v[0] == "P" and k[0] == "K":
                     loc = self.pointee(v[1], k[1])
                     v = self.read(loc)
@@ -1449,9 +1480,11 @@ class Frame:
                     loc = f"{v[1]}.{t[i + 1]}"
                     v = self.read(loc)
                 else:
+                    self.used(v, i)
                     v, loc = TOP, None
                 i += 2
             elif tok in ("++", "--"):
+                self.used(v, i)
                 self.write(loc, arith("+" if tok == "++" else "-", v, ("K", 1, NONE)), i)
                 loc, i = None, i + 1
             elif tok == "(":                       # a call through a C function pointer
@@ -1489,6 +1522,7 @@ class Frame:
         an = self.an
         if name == "GUEST_CALL":
             target = t[open_ + 1] if close == open_ + 2 else None
+            self.calls(target, i)
             fd = an.inlined_entry(target, guest=True)
             if fd is not None:                       # it pops our frame: follow its C
                 lr = self.st["lr"]
@@ -1504,8 +1538,10 @@ class Frame:
                 target = t[open_ + 1]
             else:
                 (v, _), = self.args(open_, close)
+                self.used(v, i)
                 if v[0] == "K":
                     target = an.name_at(v[1])
+            self.calls(target, i)
             what = f"{name}({' '.join(t[open_ + 1:close])[:40]})"
             if target is None or target in an.entries or not self.apply_model(target, i, what):
                 eff = an.call_effect(target, self.chain[0], guest=(name == "GUEST_CALL_ADDR"),
@@ -1537,14 +1573,18 @@ class Frame:
             return self.postfix(TOP, None, close + 1, end)
         if name in ("LD32", "LD16", "LD8", "LDS16", "LDS8"):
             (a, _), = self.args(open_, close)
+            self.used(a, i)
             v = TOP
             if a[0] == "S" and name == "LD32":
                 v = self.st.get(f"@{a[1]}", TOP)
             return self.postfix(v, None, close + 1, end)
         if name in ("ST32", "ST16", "ST8"):
             (a, _), (v, _) = self.args(open_, close)
+            self.used(a, i)
             if a[0] == "S":
                 self.st[f"@{a[1]}"] = v if name == "ST32" else TOP
+            else:
+                self.used(v, i)
             return self.postfix(TOP, None, close + 1, end)
         if name in NO_EFFECT_CALLS:
             self.args(open_, close)
@@ -1554,6 +1594,8 @@ class Frame:
             return self.postfix(TOP, None, close + 1, end)
         argv = self.args(open_, close)
         self.arrays_to_pointers(open_, close, argv)
+        if an.orig.of(name) is not None:
+            self.calls(name, i)
         if name in an.entries:
             # a readable entry called directly (`return G();`): its C runs on our registers and
             # stack, so it is followed like a helper
@@ -1572,6 +1614,11 @@ class Frame:
             return self.postfix(TOP, None, close + 1, end)
         return self.postfix(TOP, None, close + 1, end)
 
+    def calls(self, name: str | None, i: int) -> None:
+        """A guest call of NAME here: the registers it reads must hold what the original put there."""
+        if self.an.stale is not None and name is not None:
+            self.an.stale.call(self, name, i)
+
     def arrays_to_pointers(self, open_: int, close: int, argv: list) -> None:
         """An argument naming a local array is passed as a pointer to it (arrays are records
         whose fields are [k], or the empty record of an array declared without a value)."""
@@ -1586,6 +1633,7 @@ class Frame:
     def escape(self, argv: list, i: int, name: str) -> None:
         """Pointers handed to a function this does not follow: what they point at may change."""
         for v, _ in argv:
+            self.used(v, i)
             if v[0] == "P":
                 self.write(v[1], TOP, i, f"&{v[1].upper() if v[1] in REGS else v[1]} handed to {name}()")
 
@@ -1642,6 +1690,10 @@ class Frame:
         if "sp" in locs:
             for k in [k for k in self.st if k.startswith("@")]:
                 self.st[k] = TOP
+        if self.an.stale is not None and (m := re.match(r"(?:GUEST_CALL|run)\((\w+)\)", what)):
+            for loc in REGS[4:]:              # untouched by this call: remember which (Stale.use)
+                if self.st[loc][0] == "E":
+                    self.st[loc] = (*self.st[loc][:2], frozenset({("after", int(loc[1:]), m[1])}))
 
     def inline(self, fd: FuncDef, argv: list[tuple[Value, str | None]], i: int) -> Value:
         an = self.an
@@ -1735,6 +1787,8 @@ class Analyzer:
         self.src = src
         self.orig = orig
         self.fallbacks: list[tuple[str, int, str]] = []
+        self.regs = frozenset(REGS)
+        self.stale: "stale_regs.Stale | None" = None        # also look for reads of registers the C never set
         self._changed: dict[str, dict[str, frozenset] | None] = {}
         self._write_sets: dict[int, frozenset] = {}
         self._consts: dict[tuple, Value] = {}
@@ -1834,6 +1888,8 @@ class Analyzer:
             fr = Frame(self, fd, 0, "", (name,))
             init = {k: entry_value(k) for k in LOCS}
             for e in fr.run(init):
+                if self.stale is not None:
+                    self.stale.leave(fr, e.state)
                 for loc in LOCS:
                     v = e.state.get(loc, TOP)
                     if not is_entry(loc, v):
@@ -1916,9 +1972,11 @@ def load(paths: list[str], graph: str | None = leftovers.DEFAULT_GRAPH,
     return Analyzer(Source(paths), Originals(contracts, graph))
 
 
-def scan(an: Analyzer, only: set[str] | None = None, files: set[str] | None = None) -> list[Violation]:
+def scan_both(an: Analyzer, only: set[str] | None = None, files: set[str] | None = None) \
+        -> tuple[list[Violation], list[stale_regs.StaleRead]]:
     """The violations of every readable entry (ONLY: of these names; FILES: of the entries defined
-    in files with these base names; what they call is still worked out wherever it is)."""
+    in files with these base names; what they call is still worked out wherever it is), and its
+    stale reads (stale_regs.py), found on the way."""
     roots = []
     for name in sorted(an.entries):
         if only is not None and name not in only:
@@ -1932,13 +1990,20 @@ def scan(an: Analyzer, only: set[str] | None = None, files: set[str] | None = No
     # finds something in, again with what the originals' instructions show (asm_sim; slower).
     # The headers' sets hold the instructions' sets, so the first pass misses nothing.
     an.orig.use_sim = False
+    an.stale = stale_regs.Stale(an)
     suspects = [name for name in roots if an.check(name)]
+    stale = stale_regs.result(an, an.stale, only, files)
+    an.stale = None
     an.orig.use_sim = True
     an._changed.clear()
     out: list[Violation] = []
     for name in suspects:
         out += an.check(name)
-    return out
+    return out, stale
+
+
+def scan(an: Analyzer, only: set[str] | None = None, files: set[str] | None = None) -> list[Violation]:
+    return scan_both(an, only, files)[0]
 
 
 # ── tests ───────────────────────────────────────────────────────────────
@@ -2021,9 +2086,10 @@ def main() -> int:
         print(f"no lifted function headers in {leftovers.LIFTED_DIR}: lift first", file=sys.stderr)
         return 2
     an = load(args.paths, args.graph, contracts)
-    vs = scan(an, set(args.function) if args.function else None, set(args.files) if args.files else None)
+    vs, stale = scan_both(an, set(args.function) if args.function else None, set(args.files) if args.files else None)
     report = {"functions": len(an.entries),
               "violations": [asdict(v) for v in vs],
+              "stale": [{**asdict(r), "message": stale_regs.message(r)} for r in stale],
               "fallbacks": len(an.fallbacks)}
     json.dump(report, sys.stdout, indent=1)
     print()
@@ -2032,9 +2098,11 @@ def main() -> int:
     if not args.quiet:
         for v in vs:
             print(f"{v.file}:{v.line} {v.function}: may leave {v.reg} changed ({v.why})", file=sys.stderr)
-        print(f"preserves: {len(vs)} violations in {len({v.function for v in vs})} of {report['functions']} "
+        for r in stale:
+            print(f"{r.file}:{r.line} {r.function}: {stale_regs.message(r)}", file=sys.stderr)
+        print(f"preserves: {len(stale)} stale reads; {len(vs)} violations in {len({v.function for v in vs})} of {report['functions']} "
               f"readable functions; {len(an.fallbacks)} statements read conservatively", file=sys.stderr)
-    return 1 if args.check and vs else 0
+    return 1 if args.check and (vs or stale) else 0
 
 
 if __name__ == "__main__":

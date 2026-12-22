@@ -4133,7 +4133,7 @@ Next battleObject_findSlotByAlliance_803D148(void) {
 
 /* ── logoScreen_dispatch_803D1CA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_startScreen_AnimatePressStart_803E938_result;
+typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_startScreen_AnimatePressStart_803E938_result;
 /* register form: generated wrapper: startScreen_AnimatePressStart_803E938 has no typed C interface yet */
 static inline call_startScreen_AnimatePressStart_803E938_result call_startScreen_AnimatePressStart_803E938(u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R5 = r5;
@@ -4143,7 +4143,7 @@ static inline call_startScreen_AnimatePressStart_803E938_result call_startScreen
     R11 = r11;
     R12 = r12;
     GUEST_CALL(startScreen_AnimatePressStart_803E938);
-    return (call_startScreen_AnimatePressStart_803E938_result){ R2, R3, R8, R9, R10, R11, R12 };
+    return (call_startScreen_AnimatePressStart_803E938_result){ R2, R8, R9, R10, R11, R12 };
 }
 
 /* logoScreen_dispatch_803D1CA: 0803D1CA-0803D1FC THUMB, bn6f asm03_1_1.s:9662
@@ -5885,7 +5885,7 @@ static inline call_startScreen_DecrementPressStartPauseAnimationTimer_result cal
     return (call_startScreen_DecrementPressStartPauseAnimationTimer_result){ R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_startScreen_AnimatePressStart_803E978_result;
+typedef struct { u32 r2, r4, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_startScreen_AnimatePressStart_803E978_result;
 /* register form: generated wrapper: startScreen_AnimatePressStart_803E978 has no typed C interface yet */
 static inline call_startScreen_AnimatePressStart_803E978_result call_startScreen_AnimatePressStart_803E978(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
@@ -5894,10 +5894,10 @@ static inline call_startScreen_AnimatePressStart_803E978_result call_startScreen
     R11 = r11;
     R12 = r12;
     GUEST_CALL(startScreen_AnimatePressStart_803E978);
-    return (call_startScreen_AnimatePressStart_803E978_result){ R2, R3, R4, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_startScreen_AnimatePressStart_803E978_result){ R2, R4, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_runPendingWorkIfFlagged_803EA1C_result;
+typedef struct { u32 r2, r6, r7, r8, r9, r10, r11, r12; } call_runPendingWorkIfFlagged_803EA1C_result;
 /* register form: generated wrapper: runPendingWorkIfFlagged_803EA1C has no typed C interface yet */
 static inline call_runPendingWorkIfFlagged_803EA1C_result call_runPendingWorkIfFlagged_803EA1C(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -5907,7 +5907,7 @@ static inline call_runPendingWorkIfFlagged_803EA1C_result call_runPendingWorkIfF
     R11 = r11;
     R12 = r12;
     GUEST_CALL(runPendingWorkIfFlagged_803EA1C);
-    return (call_runPendingWorkIfFlagged_803EA1C_result){ R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_runPendingWorkIfFlagged_803EA1C_result){ R2, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 enum {
@@ -5974,11 +5974,11 @@ static inline bool call_startScreen_TstZero(void) {
     return result == 0;
 }
 
-typedef struct { u32 r0, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_startScreen_runJumpTable_813DA94_result;
+typedef struct { u32 r0, r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_startScreen_runJumpTable_813DA94_result;
 /* register form: generated wrapper: startScreen_runJumpTable_813DA94 has no typed C interface yet */
 static inline call_startScreen_runJumpTable_813DA94_result call_startScreen_runJumpTable_813DA94(void) {
     GUEST_CALL(startScreen_runJumpTable_813DA94);
-    return (call_startScreen_runJumpTable_813DA94_result){ R0, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_startScreen_runJumpTable_813DA94_result){ R0, R2, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r0, r1; bool z, n; } call_test0x200bc50_0x5_813D60C_result;
@@ -5988,7 +5988,7 @@ static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D6
     return (call_test0x200bc50_0x5_813D60C_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result;
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result;
 /* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
 static inline call_rfu_REQ_stopMode_result call_rfu_REQ_stopMode(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R6 = r6;
@@ -5998,7 +5998,7 @@ static inline call_rfu_REQ_stopMode_result call_rfu_REQ_stopMode(u32 r6, u32 r7,
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_stopMode);
-    return (call_rfu_REQ_stopMode_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_stopMode_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { bool z, n; } call_notZero_eByte200AD04_result;

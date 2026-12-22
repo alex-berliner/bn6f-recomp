@@ -873,10 +873,10 @@ Next ow_startWarpTransition(void) {
 
 /* ── subsystem_launchMail ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void flag_submenu_after_pet_prepare(void);
+void flag_submenu_after_pet_prepare(u32 mark_pending);
 /* generated wrapper: pet_markSubmenuPendingOnReturn_8127990 calls its typed function flag_submenu_after_pet_prepare directly (C values, no guest registers) */
 static inline void call_sub_8127990(u32 r0) {
-    flag_submenu_after_pet_prepare();
+    flag_submenu_after_pet_prepare(r0);
 }
 
 typedef struct { u32 leftover_first, leftover_second, leftover_third; bool c, v; } call_SetScreenFade_result;
@@ -1158,11 +1158,11 @@ Next resetAllGraphicsState_8005F40(void) {
 
 /* ── runSetupStepAndClearWorkArea_8005F6C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_sub_802FDB0_result;
+typedef struct { u32 r2, r4; } call_sub_802FDB0_result;
 /* register form: generated wrapper: start_screen_resetSpritePoolFromTable0_802FDB0 has no typed C interface yet */
 static inline call_sub_802FDB0_result call_sub_802FDB0(void) {
     GUEST_CALL(start_screen_resetSpritePoolFromTable0_802FDB0);
-    return (call_sub_802FDB0_result){ R2, R3, R4 };
+    return (call_sub_802FDB0_result){ R2, R4 };
 }
 
 void clear_work_buffers(void);
@@ -5116,13 +5116,13 @@ static inline u32 call_GetBattleEffects_battle_finishBattle_8007850(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result;
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* register form: generated wrapper: eStruct2038160_getBattleTerminate01 has no typed C interface yet */
@@ -5135,6 +5135,7 @@ typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_eStru
 /* register form: generated wrapper: eStruct200BC30_dispatchStateHandler_801FEEE has no typed C interface yet */
 static inline call_eStruct200BC30_dispatchStateHandler_801FEEE_result call_eStruct200BC30_dispatchStateHandler_801FEEE(u32 r0) {
     R0 = r0;
+    R4 = r0;    /* the original has the step in r4 too */
     GUEST_CALL(eStruct200BC30_dispatchStateHandler_801FEEE);
     return (call_eStruct200BC30_dispatchStateHandler_801FEEE_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
@@ -5246,7 +5247,9 @@ static void battle_finish(u32 battle_state) {
 }
 
 Next battle_finishBattle_8007850(void) {
+    u32 saved_r4 = R4;
     battle_finish(R5);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -5626,6 +5629,7 @@ typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_eStru
 /* register form: generated wrapper: eStruct200BC30_dispatchStateHandler_801FEEE has no typed C interface yet */
 static inline call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44 call_eStruct200BC30_dispatchStateHandler_801FEEE_battle_update_8007A44(u32 r0) {
     R0 = r0;
+    R4 = r0;    /* the original has the step in r4 too */
     GUEST_CALL(eStruct200BC30_dispatchStateHandler_801FEEE);
     return (call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }

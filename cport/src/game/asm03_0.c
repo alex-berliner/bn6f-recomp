@@ -3507,7 +3507,7 @@ static u32 consume_chip(u32 screen, u32 chipInfo, Toolkit *toolkit) {
         call_customScreen_redrawChipSlot_8029CD4_customScreen_consumeSelectedChipsStep(LD8(screen + 8), 0, 0);
     call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_consumeSelectedChipsStep effect =
         call_battleObject_runCustomScreenChipPickerEffect_8028476_customScreen_consumeSelectedChipsStep(
-            redraw.r2, redraw.r3, redraw.r4, redraw.r5, redraw.r6);
+            redraw.r2, redraw.r3, chipInfo, redraw.r5, redraw.r6);
     screen = call_PlaySoundEffect_customScreen_consumeSelectedChipsStep(0x97 + 0xFF, effect.r2).r5;
 
     ST32(screen + 0x44, CHIP_GLOW_FRAMES);

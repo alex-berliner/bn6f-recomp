@@ -8903,10 +8903,8 @@ static void open_pet_menu_on_start(Toolkit *toolkit) {
     call_pet_initMenu_811EC10();
     call_scenario_initEffectState_8003962_gamestate_openPetMenuOnStartPress_8005AF4();
 
-    /* The state store goes through r5 as zeroFill left it, which is not necessarily
-     * the gamestate pointer. */
-    u32 r5_after_init = call_zeroFill_8003AB2_gamestate_openPetMenuOnStartPress_8005AF4().r5;
-    G(GameState, r5_after_init)->SubsystemIndex = 0x18;
+    call_zeroFill_8003AB2_gamestate_openPetMenuOnStartPress_8005AF4();
+    gamestate->SubsystemIndex = 0x18;
 }
 
 /* gamestate_openPetMenuOnStartPress_8005AF4(r10 = toolkit) */

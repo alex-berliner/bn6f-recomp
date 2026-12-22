@@ -132,21 +132,18 @@ static void draw_plain_chip_row(u32 slot, u32 chip, u32 menu) {
 }
 
 /* drawCodedChipRow_8047664: a coded chip — name from the banked tables, then the code
- * letter; in the library view a chip neither event flag marks gets the
- * no-code letter instead. */
+ * letter. The original also has a test for the library view (no letter for a chip that
+ * neither event flag 0x1E20 + chip nor 0x2420 + chip marks), but it reads the view word through
+ * r5, which the name's render has just left at 0 and not at the screen state, so it
+ * looks at the BIOS (address 0x1C, which reads as open bus) and never applies. */
 static void draw_coded_chip_row(u32 slot, u32 chip, u32 code, u32 has_code, u32 menu) {
     u32 row = ROW_BYTES * slot;
     u32 names = LD32(NAME_BANKS + (chip >> 8) * 4);
     render_tiles(names, chip & 0xFF, DECOMP_NAMES + row, VRAM_NAMES + row, 8);
 
     u32 letter = CODE_NONE;
-    if (has_code) {
+    if (has_code)
         letter = code;
-        if (view_mode(menu) == VIEW_LIBRARY
-            && !event_flag_set(chip + FLAG_CHIP_KNOWN)
-            && !event_flag_set(chip + FLAG_CHIP_OWNED))
-            letter = CODE_NONE;
-    }
     render_tiles(CODE_SCRIPT, letter, DECOMP_CODE + row, VRAM_CODE + row, 1);
 }
 

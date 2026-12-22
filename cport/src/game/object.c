@@ -1540,12 +1540,13 @@ static inline call_PlaySoundEffect_result_panelObject_update_800C380 call_PlaySo
 }
 
 /* register form: generated wrapper: spawnBattleObjectType3Kind7 has no typed C interface yet */
-static inline void call_spawnBattleObjectType3Kind7(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
+static inline void call_spawnBattleObjectType3Kind7(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
+    R5 = r5;
     R6 = r6;
     GUEST_CALL(spawnBattleObjectType3Kind7);
 }
@@ -1629,7 +1630,7 @@ static void panel_object_update(u32 panelX, u32 panelY, u32 r6, u32 obj) {
         trigger = (LD8(obj + PANELOBJ_X) <= 3) ? 0x8C : 0x46;
         if (counter == trigger)
             call_spawnBattleObjectType3Kind7(LD8(obj + PANELOBJ_X), LD8(obj + PANELOBJ_Y),
-                                             0, 0, 0x28, 0x32);
+                                             0, 0, 0x28, panelY, 0x32);
         return;
     }
 

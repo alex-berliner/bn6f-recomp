@@ -5945,14 +5945,14 @@ static inline call_object_setAnimation_result_battle_object_aiSnakeArmUpdate_80E
     return (call_object_setAnimation_result_battle_object_aiSnakeArmUpdate_80ED154){ R0 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_sub_80101D4_result;
+typedef struct { u32 r1; } call_sub_80101D4_result;
 /* register form: generated wrapper: sub_80101D4 has no typed C interface yet */
 static inline call_sub_80101D4_result call_sub_80101D4(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     GUEST_CALL(sub_80101D4);
-    return (call_sub_80101D4_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_80101D4_result){ R1 };
 }
 
 typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_object_aiSnakeArmUpdate_80ED154;
@@ -7021,12 +7021,11 @@ static u32 strike_fire(BattleObject *battle_object, AIAttackVars *attack_vars) {
     u32 temp_obj, counter;
 
     if (difficulty == 2) {
-        /* Area panels; the navi bonus count is the spawn's r7, and the
-         * bonus call's r6 result is passed on as the damage argument. */
+        /* Area panels; the navi bonus count is the spawn's r7. */
         call_countActiveNaviBonuses_800FE52_result navi =
             call_countActiveNaviBonuses_800FE52((uintptr_t)battle_object);
         call_battle_spawnAreaPanels(target_x, panel_y, init_flag, 0,
-                                    (uintptr_t)battle_object, navi.r6, navi.r0);
+                                    (uintptr_t)battle_object, damage, navi.r0);
     } else if (difficulty == 3) {
         u32 effect_row = call_table_GetByte16Row_203EAE0_800AB3A(
                              battle_object->Alliance, 3).r0;
@@ -21116,8 +21115,6 @@ static TeleportStepResult attack_teleportToFuturePanel_step(u32 object_addr) {
     if (G(AIAttackVars, attackVars)->AttackElement == 0) {
         /* First frame: teleport onto the future panel. */
         call_PlaySoundEffect_result_ai_attackTeleportToFuturePanel sound = call_PlaySoundEffect_ai_attackTeleportToFuturePanel(0x8E, white.r2);
-        exitR6 = sound.r6;
-        attackVars = sound.r7;
 
         call_object_clearCollisionRegion_ai_attackTeleportToFuturePanel(object_addr);
         u32 futureX = object->FuturePanelX;
@@ -21128,15 +21125,12 @@ static TeleportStepResult attack_teleportToFuturePanel_step(u32 object_addr) {
         call_object_setCoordinatesFromPanels_ai_attackTeleportToFuturePanel(object_addr);
 
         call_object_updateCollisionPanels_result_ai_attackTeleportToFuturePanel panels = call_object_updateCollisionPanels_ai_attackTeleportToFuturePanel(object_addr);
-        exitR6 = panels.r6;
 
         u32 directionFlip = call_battle_checkEmergeDirectionFlip(object_addr);
         object->DirectionFlip = directionFlip;
 
         call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_attackTeleportToFuturePanel refreshed =
             call_battleObject_refreshSpriteAndArm_800F2C6_ai_attackTeleportToFuturePanel(object_addr);
-        exitR6 = refreshed.r6;
-        attackVars = refreshed.r7;
 
         /* Spawn the effect at the object's position block (+0x34..+0x3C, x offset 0x14 << 16). */
         u32 effectArg1 = LD32(object_addr + 0x34);
@@ -21144,8 +21138,6 @@ static TeleportStepResult attack_teleportToFuturePanel_step(u32 object_addr) {
         u32 effectArg3 = LD32(object_addr + 0x3C) + (0x14u << 16);
         call_spawn_t1_0x0_EffectObject_result_ai_attackTeleportToFuturePanel effect =
             call_spawn_t1_0x0_EffectObject_ai_attackTeleportToFuturePanel(effectArg1, effectArg2, effectArg3, 3);
-        exitR6 = effect.r6;
-        attackVars = effect.r7;
         /* Flag the effect object with bit 2. */
         ST8(effect.r0 + oObjectHeader_Flags,
             LD8(effect.r0 + oObjectHeader_Flags) | OBJECT_FLAG_PAUSE_UPDATE);
@@ -21186,15 +21178,12 @@ static TeleportStepResult attack_teleportToFuturePanel_step(u32 object_addr) {
     /* Alliance-stat byte at +0x18: add 4, clamped to at most 7 (signed compare). */
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_attackTeleportToFuturePanel navi =
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_attackTeleportToFuturePanel(0x18, object_addr);
-    exitR6 = navi.r6;
     u32 newStat = navi.r0 + 4;
     if ((s32)newStat > 7)
         newStat = 7;
 
     call_SetBattleNaviStatsByte_AllianceFromBattleObject_result set =
         call_SetBattleNaviStatsByte_AllianceFromBattleObject(0x18, newStat, object_addr);
-    exitR6 = set.r6;
-    attackVars = set.r7;
 
     call_object_exitAttackState_result_ai_attackTeleportToFuturePanel exited =
         call_object_exitAttackState_ai_attackTeleportToFuturePanel(object_addr, exitR6, attackVars);
@@ -45884,12 +45873,11 @@ static inline call_sub_80E9A1C_result call_sub_80E9A1C(u32 r0, u32 r1, u32 r2, u
  * The forwarded argument is passed on unchanged.
  * The other results and the flags are those left by the spawn helper. */
 static void run_with_versioned_params(u32 forwarded_arg, u32 actor) {
-    /* The tier is not used here: the parameter lookup returns its own extra value. */
-    call_battle_getAiDifficultyTier_800FE36_sub_80F59FE(actor);
+    u32 tier = call_battle_getAiDifficultyTier_800FE36_sub_80F59FE(actor).difficulty_tier;
 
     call_ai_getVersionedParamPair_result pair = call_ai_getVersionedParamPair(1, actor);
 
-    call_sub_80E9A1C(pair.first_value, pair.second_value, 0, forwarded_arg, pair.extra_value, actor, pair.first_value);
+    call_sub_80E9A1C(pair.first_value, pair.second_value, 0, forwarded_arg, tier, actor, pair.first_value);
 }
 
 /* sub_80F59FE(forwarded argument, AI actor); the saved registers are preserved. */
@@ -78880,7 +78868,7 @@ static struct PanelChoice_sub_80FDBCC choose_column_panel(u32 frame, u32 object,
         u8 entry = LD8(panel_list + index);
         choice.r0 = entry & 7;
         choice.r1 = entry >> 4;
-    } else if (LD8(object + 0x12) == found.r4) {
+    } else if (LD8(object + 0x12) == range) {
         /* Nothing found and the object's own column matches: use its own panel. */
         choice.r0 = LD8(object + 0x12);
         choice.r1 = LD8(object + 0x13);
@@ -114653,8 +114641,7 @@ static ScanRowResult scan_own_row_for_panel(BattleObject *obj, BattleObject *act
             return (ScanRowResult){row, panel_y};
         }
 
-        /* Continue with the row and the battle object the callee left behind. */
-        row = check.row_out;
+        /* Continue with the battle object the callee left behind. */
         actor_addr = check.actor_out;
 
         /* Move by the enemy direction; give up once the row is outside the grid. */
@@ -128844,12 +128831,10 @@ static inline call_list_tryAddUniqueEntry_800AA1A_result_battle_objFirstPhaseIni
     return (call_list_tryAddUniqueEntry_800AA1A_result_battle_objFirstPhaseInitAndCommonUpdate_8109F4C){ R1, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result_battle_objFirstPhaseInitAndCommonUpdate_8109F4C;
 /* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
-static inline call_battle_ResetObjectActionState_80165B8_result_battle_objFirstPhaseInitAndCommonUpdate_8109F4C call_battle_ResetObjectActionState_80165B8_battle_objFirstPhaseInitAndCommonUpdate_8109F4C(u32 r5) {
+static inline void call_battle_ResetObjectActionState_80165B8_battle_objFirstPhaseInitAndCommonUpdate_8109F4C(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_ResetObjectActionState_80165B8);
-    return (call_battle_ResetObjectActionState_80165B8_result_battle_objFirstPhaseInitAndCommonUpdate_8109F4C){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 /* battle_objFirstPhaseInitAndCommonUpdate_8109F4C
@@ -128888,7 +128873,7 @@ static inline call_battleObject_removeFromNextList_800AA40_result_battle_objectT
     return (call_battleObject_removeFromNextList_800AA40_result_battle_objectTickWithExtraHandler_8109F6A){ R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectTickWithExtraHandler_8109F6A;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectTickWithExtraHandler_8109F6A;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectTickWithExtraHandler_8109F6A call_battle_objectUpdateDispatchPhase_80165C2_battle_objectTickWithExtraHandler_8109F6A(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -128902,7 +128887,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectTickWithExtraHandler_8109F6A){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectTickWithExtraHandler_8109F6A){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* battle_objectTickWithExtraHandler_8109F6A: 08109F6A-08109F7E THUMB, bn6f asm31.s:182885.
@@ -130244,7 +130229,7 @@ Next battle_countActorsWithParamAt0x68_810A534(void) {
 
 /* ── battle_objectUpdateClearExtraVarsThenDispatch ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateClearExtraVarsThenDispatch;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateClearExtraVarsThenDispatch;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateClearExtraVarsThenDispatch call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateClearExtraVarsThenDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -130258,7 +130243,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateClearExtraVarsThenDispatch){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateClearExtraVarsThenDispatch){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* Clear the two extra-variable words when the object is in phase 0, then run the
@@ -131207,7 +131192,7 @@ static inline void call_battleObject_setStateIfPresent_80E0DC0(u32 r0) {
     GUEST_CALL(battleObject_setStateIfPresent_80E0DC0);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810AA90;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810AA90;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810AA90 call_battle_objectUpdateDispatchPhase_80165C2_sub_810AA90(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -131221,7 +131206,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810AA90 c
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810AA90){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810AA90){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* sub_810AA90: object update, phase 0. If the object's 0x40000000 flag is set,
@@ -131506,12 +131491,10 @@ Next battle_barrierLatchPlayAnim(void) {
 
 /* ── battle_clearObjectActionWrapper ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result;
 /* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
-static inline call_battle_ResetObjectActionState_80165B8_result call_battle_ResetObjectActionState_80165B8(u32 r5) {
+static inline void call_battle_ResetObjectActionState_80165B8(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_ResetObjectActionState_80165B8);
-    return (call_battle_ResetObjectActionState_80165B8_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 /* Clear a battle object's current action by resetting its action state.
@@ -132213,7 +132196,7 @@ Next battle_getRandomPanelNearEnemySafe(void) {
 
 /* ── battle_getRandomPanelNearEnemy ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5, r7; bool c, v; } call_object_getEnemyByNameRange_result_battle_getRandomPanelNearEnemy;
+typedef struct { u32 r0, r3, r4, r5, r7; } call_object_getEnemyByNameRange_result_battle_getRandomPanelNearEnemy;
 /* register form: generated wrapper: object_getEnemyByNameRange has no typed C interface yet */
 static inline call_object_getEnemyByNameRange_result_battle_getRandomPanelNearEnemy call_object_getEnemyByNameRange_battle_getRandomPanelNearEnemy(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -132225,7 +132208,7 @@ static inline call_object_getEnemyByNameRange_result_battle_getRandomPanelNearEn
     R6 = r6;
     R7 = r7;
     GUEST_CALL(object_getEnemyByNameRange);
-    return (call_object_getEnemyByNameRange_result_battle_getRandomPanelNearEnemy){ R0, R3, R4, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_object_getEnemyByNameRange_result_battle_getRandomPanelNearEnemy){ R0, R3, R4, R5, R7 };
 }
 
 typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_getRandomPanelNearEnemy;
@@ -134068,7 +134051,7 @@ static inline void call_battle_setObjectStateActionPhase8(u32 r0) {
     GUEST_CALL(battle_setObjectStateActionPhase8);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateExtraVarsCall;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateExtraVarsCall;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateExtraVarsCall call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateExtraVarsCall(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -134082,7 +134065,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateExtraVarsCall){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateExtraVarsCall){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* battle_objectUpdateExtraVarsCall: 0810B338-0810B350 THUMB, bn6f asm31.s:185489.
@@ -134818,11 +134801,11 @@ static inline u32 call_battle_getStateUnk40_800A704_battle_tryUseSelectedChip(vo
     return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
-typedef struct { u32 gate_value, chip_id, status; } call_sub_810B584_result;
+typedef struct { u32 gate_value, status; } call_sub_810B584_result;
 /* register form: generated wrapper: sub_810B584 has no typed C interface yet */
 static inline call_sub_810B584_result call_sub_810B584(void) {
     GUEST_CALL(sub_810B584);
-    return (call_sub_810B584_result){ R0, R4, R6 };
+    return (call_sub_810B584_result){ R0, R6 };
 }
 
 typedef struct { u32 action_state, out_3, out_4, object_addr, out_6, out_7, out_8, out_9, out_10, out_11, out_12; } call_somethingWriteChipParams_80126E4_result_battle_tryUseSelectedChip;
@@ -134850,6 +134833,7 @@ static inline void call_battleObject_decrementChipHeldAndClearChip_800F322_battl
     decrement_chip_held_and_clear_chip(object_addr);
 }
 
+#define CHIP_ID_MASK_battle_tryUseSelectedChip 0x1FF   /* a selected chip's id; the code is above it */
 #define BATTLE_STATE_MIN  0x12C   /* battle state counter must reach this value */
 #define GATE_MIN_VALUE    3       /* the gate routine must return at least this */
 
@@ -134876,13 +134860,13 @@ static ChipUseOutcome try_use_selected_chip_outcome(u32 lookup_mode, u32 object_
     if ((s32)call_battle_getStateUnk40_800A704_battle_tryUseSelectedChip() < BATTLE_STATE_MIN)
         return (ChipUseOutcome){ sel.status, sel.object_addr };
 
-    /* Gate routine must pass. Its chip id result is passed on as the chip argument. */
+    /* Gate routine must pass. */
     gate = call_sub_810B584();
     if ((s32)gate.gate_value < GATE_MIN_VALUE)
         return (ChipUseOutcome){ gate.status, sel.object_addr };
 
     /* Use the chip. */
-    written = call_somethingWriteChipParams_80126E4_battle_tryUseSelectedChip(gate.chip_id, sel.object_addr, sel.chip_use_arg);
+    written = call_somethingWriteChipParams_80126E4_battle_tryUseSelectedChip(sel.out_0 & CHIP_ID_MASK_battle_tryUseSelectedChip, sel.object_addr, sel.chip_use_arg);
     call_object_setAttack0_battle_tryUseSelectedChip(written.action_state, written.object_addr);
     call_battleObject_decrementChipHeldAndClearChip_800F322_battle_tryUseSelectedChip(written.object_addr);
 
@@ -136730,7 +136714,7 @@ static inline call_ai_attackFreeAuxObjects_result call_ai_attackFreeAuxObjects(u
     return (call_ai_attackFreeAuxObjects_result){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result call_battle_objectUpdateDispatchPhase_80165C2(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -136744,7 +136728,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result call_battle_o
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* battle_objectUpdateInitOnce: run an battle object's once-per-spawn initialisation

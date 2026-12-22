@@ -1782,13 +1782,13 @@ static inline void call_ClearEventFlagFromImmediate_sub_8086E70(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_8086E70;
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_8086E70;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_8086E70 call_SetEventFlagFromImmediate_sub_8086E70(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_8086E70){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_sub_8086E70){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Event flags touched when this area's state is reset (movflag splits them into high/low bytes). */
@@ -1875,12 +1875,12 @@ static inline call_battle_beastSpStartCutscene_result call_battle_beastSpStartCu
     return (call_battle_beastSpStartCutscene_result){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_80871F4_result;
+typedef struct { u32 r1, r2, r3; } call_sub_80871F4_result;
 /* register form: generated wrapper: sub_80871F4 has no typed C interface yet */
 static inline call_sub_80871F4_result call_sub_80871F4(u32 r5) {
     R5 = r5;
     GUEST_CALL(sub_80871F4);
-    return (call_sub_80871F4_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_80871F4_result){ R1, R2, R3 };
 }
 
 /* One update step of the Beast SP sequence: refresh the AI data while there is a current action,

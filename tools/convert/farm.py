@@ -464,7 +464,7 @@ SECTIONS = (
     ("behaviour", re.compile(r"^(?:captured calls|random inputs):|^difftest timed out", re.M)),
     ("registers", re.compile(r"^guest registers used where", re.M)),
     ("leftovers", re.compile(r"^leftover reads:", re.M)),
-    ("preserves", re.compile(r"^leaves a register or flag changed", re.M)),
+    ("preserves", re.compile(r"^(?:leaves a register or flag changed|reads a register the original has set)", re.M)),
     ("style", re.compile(r"^the code still uses machine-translated style", re.M)),
     ("review", re.compile(r"^line \d+: (?:struct offsets and constants|use LDS16)", re.M)),
 )
@@ -682,7 +682,8 @@ def preserves_problems(name, code):
     changed only what the original may leave changed, so r4-r7 (a push/pop pair in the original), any
     register it never writes, and the v flag must come back as they went in. The candidate is checked as it
     would be installed (the tool's notes and the generated wrappers it calls); the report's line numbers are
-    the candidate's. Callees are read from their lifted headers (the gate also knows readable callees, so it
+    the candidate's. The same run finds stale reads (tools/abi/stale_regs.py): a register read as the caller left
+    it where the original had set it. Callees are read from their lifted headers (the gate also knows readable callees, so it
     can only report less). An analysis that fails to run reports nothing."""
     sys.path.insert(0, os.path.join(ROOT, "tools", "abi"))
     import leftovers
@@ -699,25 +700,33 @@ def preserves_problems(name, code):
                 contracts = leftover_contracts()
                 _preserves_state["orig"] = preserves.Originals(contracts, leftovers.DEFAULT_GRAPH)
             an = preserves.Analyzer(preserves.Source([f.name]), _preserves_state["orig"])
-            found = [v for v in preserves.scan(an, {name}) if v.function == name]
+            violations, stale = preserves.scan_both(an, {name})
+            found = [v for v in violations if v.function == name]
     except Exception:
         return ""
     finally:
         os.unlink(f.name)
-    if not found:
+    if not found and not stale:
         return ""
     offset = head.count("\n")
     lines = noted.splitlines()
+
+    def at(number):
+        line = number - offset
+        return f"line {line}: {lines[line - 1].strip()}" if 0 < line <= len(lines) else f"in a generated wrapper (line {number})"
+    reads = ["reads a register the original has set itself and this code has not (tools/abi/stale_regs.py, the commit "
+             "gate's check; the captured calls can pass by luck):",
+             *(f"- {r.reg} at {at(r.line)}: {preserves.stale_regs.message(r)}" for r in stale)] if stale else []
+    if not found:
+        return "\n".join(reads)
     out = ["leaves a register or flag changed that the original returns unchanged (tools/abi/preserves.py, the "
            "commit gate's check):"]
     for v in found:
-        line = v.line - offset
-        where = f"line {line}: {lines[line - 1].strip()}" if 0 < line <= len(lines) else f"in a generated wrapper (line {v.line})"
-        out.append(f"- {v.reg} may be left changed ({v.why}); changed at {where}")
+        out.append(f"- {v.reg} may be left changed ({v.why}); changed at {at(v.line)}")
     out.append("Restore it before returning, as the original does: save it in a local at entry and write it back "
                "on every return path, or keep the code from writing the register or flag at all (the typed "
                "function's locals do not touch guest registers).")
-    return "\n".join(out)
+    return "\n".join(out + reads)
 
 
 def test(name, code, snaps, contract, workdir, check_registers=True, legacy=False, leftovers=False):

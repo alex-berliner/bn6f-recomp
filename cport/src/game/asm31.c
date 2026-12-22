@@ -41531,12 +41531,12 @@ Next battleObject_runIntroDelayStep_80C0956(void) {
 
 /* ── battleObject_jumpUpPhase_80C0988 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80C0DC2_result_battleObject_jumpUpPhase_80C0988;
+typedef struct { u32 r5, r6, r7; } call_sub_80C0DC2_result_battleObject_jumpUpPhase_80C0988;
 /* register form: generated wrapper: battleObject_spawnJitteredEffect_80C0DC2 has no typed C interface yet */
 static inline call_sub_80C0DC2_result_battleObject_jumpUpPhase_80C0988 call_sub_80C0DC2_battleObject_jumpUpPhase_80C0988(u32 r5) {
     R5 = r5;
     GUEST_CALL(battleObject_spawnJitteredEffect_80C0DC2);
-    return (call_sub_80C0DC2_result_battleObject_jumpUpPhase_80C0988){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_80C0DC2_result_battleObject_jumpUpPhase_80C0988){ R5, R6, R7 };
 }
 
 /* battleObject_jumpUpPhase_80C0988 (080C0988-080C09C6).
@@ -41583,12 +41583,12 @@ static inline void call_object_setCoordinatesFromPanels_sub_80C09C6(u32 battleOb
     set_coordinates_from_panels(battleObject);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80C0DC2_result;
+typedef struct { u32 r5, r6, r7; } call_sub_80C0DC2_result;
 /* register form: generated wrapper: battleObject_spawnJitteredEffect_80C0DC2 has no typed C interface yet */
 static inline call_sub_80C0DC2_result call_sub_80C0DC2(u32 r5) {
     R5 = r5;
     GUEST_CALL(battleObject_spawnJitteredEffect_80C0DC2);
-    return (call_sub_80C0DC2_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_80C0DC2_result){ R5, R6, R7 };
 }
 
 /* Update a bouncing battle object each frame.
@@ -62909,7 +62909,7 @@ static void init_snake_arm(BattleObject *object, u32 r8) {
         call_object_presentCollisionData_battleObject_initSnakeArmEvent_80C5BD4(setup.r1, (u32)(uintptr_t)object, r8);
 
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    call_battle_processCollisionEvent_80C5C40(presented.r4, presented.r5,
+    call_battle_processCollisionEvent_80C5C40(variant, presented.r5,
                                               presented.r7, presented.r8);
 }
 
@@ -66553,9 +66553,11 @@ static u32 object_destroySpawnEffectAndDespawn_body(u32 obj) {
     u32 saved_r4 = R4;
     u32 saved_r7 = R7;
 
-    /* Refresh the live collision record from ExtraVars; the callee returns
-     * the (possibly relocated) pointer in r7. */
-    u32 collision = call_battle_refreshObjectCollisionFromExtraVars_80C6AB8(obj).r7;
+    /* The record as it is before the refresh, as in the original. */
+    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+
+    /* Refresh the live collision record from ExtraVars. */
+    call_battle_refreshObjectCollisionFromExtraVars_80C6AB8(obj);
 
     /* Copy the region byte (ExtraVars[0]) into the collision record. */
     u32 extra = LD32(obj + oBattleObject_ExtraVars);

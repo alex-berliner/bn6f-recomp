@@ -1830,13 +1830,13 @@ Next MapScriptCutsceneCmd_load_gfx_anims(void) {
  * them as outputs). Only the value the adapter needs is returned through a typed result. */
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 unk_1, unk_2, unk_4, unk_5, unk_6, unk_7, unk_8, unk_9, unk_10, unk_11, unk_12; } call_LoadGFXAnimsForMapGroup_result;
+typedef struct { u32 unk_1, unk_2, unk_4, unk_5, unk_7, unk_8, unk_9, unk_10, unk_11, unk_12; } call_LoadGFXAnimsForMapGroup_result;
 /* register form: generated wrapper: LoadGFXAnimsForMapGroup has no typed C interface yet */
 static inline call_LoadGFXAnimsForMapGroup_result call_LoadGFXAnimsForMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(LoadGFXAnimsForMapGroup);
-    return (call_LoadGFXAnimsForMapGroup_result){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_LoadGFXAnimsForMapGroup_result){ R1, R2, R4, R5, R7, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 unk_1, unk_2, bg_anim_result, unk_4, unk_5, script_ptr, unk_8, unk_9, unk_10, unk_11, unk_12; } call_LoadBGAnimForMapGroup_result;

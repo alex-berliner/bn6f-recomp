@@ -16,7 +16,7 @@ static inline void call_battle_ResetObjectTimerTo8_80C4072_sub_810D970(u32 r0) {
     GUEST_CALL(battle_ResetObjectTimerTo8_80C4072);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810D970;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810D970;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810D970 call_battle_objectUpdateDispatchPhase_80165C2_sub_810D970(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -30,7 +30,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810D970 c
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810D970){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810D970){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* Object update for battleObject_runPhaseUpdateWithTimerReset_810D970. On the first phase (CurPhase == 0), clear
@@ -2153,7 +2153,7 @@ static inline call_ai_freeBattleObjectExtraSlots_result call_ai_freeBattleObject
     return (call_ai_freeBattleObjectExtraSlots_result){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 out0, out1, out2, phase_result, out8, out9, toolkit, out11, out12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_cleanupAndUpdateObject;
+typedef struct { u32 out1, phase_result, out8, out9, toolkit, out11, out12; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_cleanupAndUpdateObject;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_cleanupAndUpdateObject call_battle_objectUpdateDispatchPhase_80165C2_battle_cleanupAndUpdateObject(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -2167,7 +2167,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_cleanu
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_cleanupAndUpdateObject){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_cleanupAndUpdateObject){ R1, R3, R8, R9, R10, R11, R12 };
 }
 
 /* Clean up a battle object's extra slots, then run its update for this frame's dispatch phase.
@@ -3072,7 +3072,7 @@ static inline call_battle_isPaused_result_battle_objectRunPhaseHandlerTable call
     return (call_battle_isPaused_result_battle_objectRunPhaseHandlerTable){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_defeatPhaseDispatch_result;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_defeatPhaseDispatch_result;
 /* register form: generated wrapper: battle_defeatPhaseDispatch has no typed C interface yet */
 static inline call_battle_defeatPhaseDispatch_result call_battle_defeatPhaseDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -3086,10 +3086,10 @@ static inline call_battle_defeatPhaseDispatch_result call_battle_defeatPhaseDisp
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_defeatPhaseDispatch);
-    return (call_battle_defeatPhaseDispatch_result){ R0, R1, R2, R3, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_defeatPhaseDispatch_result){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectRunPhaseHandlerTable;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectRunPhaseHandlerTable;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectRunPhaseHandlerTable call_battle_objectUpdateDispatchPhase_80165C2_battle_objectRunPhaseHandlerTable(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -3103,7 +3103,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectRunPhaseHandlerTable){ R0, R1, R2, R3, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectRunPhaseHandlerTable){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* register form: The indirect phase handler needs the phase offset in R0,
@@ -5148,7 +5148,7 @@ static inline call_sub_80E5B6E_result call_sub_80E5B6E(u32 r0) {
     return (call_sub_80E5B6E_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFreeOwnedPtrs;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFreeOwnedPtrs;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFreeOwnedPtrs call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateFreeOwnedPtrs(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -5162,7 +5162,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFreeOwnedPtrs){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFreeOwnedPtrs){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* Frees one owned pointer of the object if it is set, by clearing its timer.
@@ -5751,7 +5751,7 @@ static inline call_ai_swoopMoveCheckPanel_result_ai_diveToBackRowUpdate call_ai_
     return (call_ai_swoopMoveCheckPanel_result_ai_diveToBackRowUpdate){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_ai_syncPanelHighlight_result_ai_diveToBackRowUpdate;
+typedef struct { u32 r3, r4, r5, r6, r7; } call_ai_syncPanelHighlight_result_ai_diveToBackRowUpdate;
 /* register form: generated wrapper: ai_syncPanelHighlight has no typed C interface yet */
 static inline call_ai_syncPanelHighlight_result_ai_diveToBackRowUpdate call_ai_syncPanelHighlight_ai_diveToBackRowUpdate(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
@@ -5759,7 +5759,7 @@ static inline call_ai_syncPanelHighlight_result_ai_diveToBackRowUpdate call_ai_s
     R6 = r6;
     R7 = r7;
     GUEST_CALL(ai_syncPanelHighlight);
-    return (call_ai_syncPanelHighlight_result_ai_diveToBackRowUpdate){ R2, R3, R4, R5, R6, R7 };
+    return (call_ai_syncPanelHighlight_result_ai_diveToBackRowUpdate){ R3, R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r1, r3, r7; } call_ai_computeDiveDuration_result;
@@ -6077,7 +6077,7 @@ static inline call_ai_swoopMoveCheckPanel_result_ai_swoopAttackUpdate call_ai_sw
     return (call_ai_swoopMoveCheckPanel_result_ai_swoopAttackUpdate){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ai_syncPanelHighlight_result_ai_swoopAttackUpdate;
+typedef struct { u32 r1, r3; } call_ai_syncPanelHighlight_result_ai_swoopAttackUpdate;
 /* register form: generated wrapper: ai_syncPanelHighlight has no typed C interface yet */
 static inline call_ai_syncPanelHighlight_result_ai_swoopAttackUpdate call_ai_syncPanelHighlight_ai_swoopAttackUpdate(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
@@ -6085,7 +6085,7 @@ static inline call_ai_syncPanelHighlight_result_ai_swoopAttackUpdate call_ai_syn
     R6 = r6;
     R7 = r7;
     GUEST_CALL(ai_syncPanelHighlight);
-    return (call_ai_syncPanelHighlight_result_ai_swoopAttackUpdate){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_ai_syncPanelHighlight_result_ai_swoopAttackUpdate){ R1, R3 };
 }
 
 typedef struct { u32 r3, r4, r5, r7; } call_ai_spawnAttackEffect_result_ai_swoopAttackUpdate;
@@ -6951,7 +6951,7 @@ static inline void call_battle_objectSetAuxField8(u32 r0) {
     GUEST_CALL(battle_objectSetAuxField8);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFlagBit30Handler;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFlagBit30Handler;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFlagBit30Handler call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateFlagBit30Handler(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -6965,7 +6965,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFlagBit30Handler){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFlagBit30Handler){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* Bit 30 of the object's flags marks a pending aux value. When the object is in
@@ -8569,7 +8569,7 @@ static inline call_battle_ResetObjectTimerTo8_80C4072_result_battle_resetLinkedC
     return (call_battle_ResetObjectTimerTo8_80C4072_result_battle_resetLinkedChildTimersAndUpdate){ R1 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_resetLinkedChildTimersAndUpdate;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_resetLinkedChildTimersAndUpdate;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_resetLinkedChildTimersAndUpdate call_battle_objectUpdateDispatchPhase_80165C2_battle_resetLinkedChildTimersAndUpdate(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -8583,7 +8583,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_resetL
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_resetLinkedChildTimersAndUpdate){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_resetLinkedChildTimersAndUpdate){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* battle_resetLinkedChildTimersAndUpdate (0x08110518)
@@ -9054,13 +9054,13 @@ static inline call_ai_attackAimAtTargetPanel_8110840_result call_ai_attackAimAtT
     return (call_ai_attackAimAtTargetPanel_8110840_result){ R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_ai_attackDashMoveStep_result;
+typedef struct { u32 r1, r3, r5; } call_ai_attackDashMoveStep_result;
 /* register form: generated wrapper: ai_attackDashMoveStep has no typed C interface yet */
 static inline call_ai_attackDashMoveStep_result call_ai_attackDashMoveStep(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
     GUEST_CALL(ai_attackDashMoveStep);
-    return (call_ai_attackDashMoveStep_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_ai_attackDashMoveStep_result){ R1, R3, R5 };
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_exitAttackState_801171C_result_ai_attackDashStart;
@@ -13701,12 +13701,10 @@ Next ai_countEnemyFilteredPanels(void) {
 
 /* ── ai_beginNewTurn ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result; bool z, n; } call_battle_ResetObjectActionState_80165B8_result;
 /* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
-static inline call_battle_ResetObjectActionState_80165B8_result call_battle_ResetObjectActionState_80165B8(u32 r5) {
+static inline void call_battle_ResetObjectActionState_80165B8(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_ResetObjectActionState_80165B8);
-    return (call_battle_ResetObjectActionState_80165B8_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 /* Start of turn for an AI-controlled object: reset the turn counter to 1 and
@@ -16460,7 +16458,7 @@ static inline void call_sub_80D1EE8(u32 obj) {
     reset_hp_gauge_state(obj);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectCleanupExtraAllocsAndDispatch;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectCleanupExtraAllocsAndDispatch;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectCleanupExtraAllocsAndDispatch call_battle_objectUpdateDispatchPhase_80165C2_battle_objectCleanupExtraAllocsAndDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -16474,7 +16472,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectCleanupExtraAllocsAndDispatch){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectCleanupExtraAllocsAndDispatch){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* Battle object cleanup: when the object is in phase 0, free its three optional
@@ -19388,7 +19386,7 @@ static inline void call_battle_ResetObjectTimerTo8_80C4072_sub_811363C(u32 r0) {
     GUEST_CALL(battle_ResetObjectTimerTo8_80C4072);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result call_battle_objectUpdateDispatchPhase_80165C2(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -19402,7 +19400,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result call_battle_o
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 /* Per-frame tick for one battle object (r5 = object pointer).
@@ -25146,12 +25144,10 @@ static inline call_object_setFlag1_result_snakearmAI_setMovingThenCall_sub_80165
     return (call_object_setFlag1_result_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA){ R1, R2 };
 }
 
-typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA;
 /* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
-static inline call_battle_ResetObjectActionState_80165B8_result_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA call_battle_ResetObjectActionState_80165B8_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA(u32 r5) {
+static inline void call_battle_ResetObjectActionState_80165B8_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_ResetObjectActionState_80165B8);
-    return (call_battle_ResetObjectActionState_80165B8_result_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 /* Snake arm AI: mark the arm as unable to be slid (it is on the move), then
@@ -26304,12 +26300,10 @@ static inline call_GetPositiveSignedRNG_result_battle_objectPickRandomSignAndRes
     return (call_GetPositiveSignedRNG_result_battle_objectPickRandomSignAndResetAction){ R0, R2, R3, R7 };
 }
 
-typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result_battle_objectPickRandomSignAndResetAction;
 /* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
-static inline call_battle_ResetObjectActionState_80165B8_result_battle_objectPickRandomSignAndResetAction call_battle_ResetObjectActionState_80165B8_battle_objectPickRandomSignAndResetAction(u32 r5) {
+static inline void call_battle_ResetObjectActionState_80165B8_battle_objectPickRandomSignAndResetAction(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_ResetObjectActionState_80165B8);
-    return (call_battle_ResetObjectActionState_80165B8_result_battle_objectPickRandomSignAndResetAction){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 /* Stamina-drain disabler value written to the collision data. */
@@ -27051,7 +27045,7 @@ Next battle_aiDispatchByVersion_81159B0(void) {
 
 /* ── battle_objectUpdatePhaseThenExtraVars_81159C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_sub_81159C4;
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_objectUpdateDispatchPhase_80165C2_result_sub_81159C4;
 /* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
 static inline call_battle_objectUpdateDispatchPhase_80165C2_result_sub_81159C4 call_battle_objectUpdateDispatchPhase_80165C2_sub_81159C4(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -27065,7 +27059,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_sub_81159C4 c
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result_sub_81159C4){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_sub_81159C4){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r1; } call_sub_80B87A6_result;

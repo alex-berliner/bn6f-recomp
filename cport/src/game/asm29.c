@@ -3095,7 +3095,6 @@ static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
                 call_battle_ai_checkBeastOutTrigger_80A5C74(beast);
             beast = check.r5;
             ai = check.r6;
-            timer = check.r7;
             if (check.r0 != 0 && LD32(beast + 0x24) != 0) {
                 call_SetEventFlagFromImmediate_battle_beastOutTick_80A5B70(0x17, 0x07);   /* EVENT_PET_DISABLED */
                 call_SetEventFlagFromImmediate_battle_beastOutTick_80A5B70(0x17, 0x28);   /* EVENT_L_MESSAGE_ACTIVE */
@@ -5142,13 +5141,13 @@ static inline call_battleObject_updateFromCurAction_80A7354_result call_battleOb
     return (call_battleObject_updateFromCurAction_80A7354_result){ R2, R4, R5, R6, R10 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8;
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8 call_SetEventFlagFromImmediate_battleObject_beastOutSpawn_80A72D8(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_battleObject_beastOutSpawn_80A72D8){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 static void spawn_beast_out(u32 object, u32 actionContext) {

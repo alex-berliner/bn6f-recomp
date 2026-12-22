@@ -17,6 +17,8 @@
 #   --out DIR      the output directory itself (default check/TAG under the repo, git-ignored)
 #   --dry-run      print the commands, run nothing
 #
+# The battles1 route also runs tools/verify/soundcheck.sh (about 35 s): the lockstep digests do not see sound.
+#
 # DIR gets one log per route (ROUTE.log, ROUTE.exit with lockstep's exit status), the replays'
 # working files (work/ROUTE), summary.tsv (route, exit, lockstep's last result line) and, when
 # every replay has ended, a DONE file. Exit status: 0 if every route passed, 1 if any failed,
@@ -96,6 +98,9 @@ run_route() {   # NAME FRAMES FROM: one lockstep replay; its exit status goes to
   local name=$1 frames=$2 from=$3 st=0
   # shellcheck disable=SC2046  (the section arguments are words)
   OUT="$OUT_DIR/work/$name" "$ROOT/tools/verify/lockstep.sh" $(section_args "$from" "$frames") "$ROM" "$TRACES/$name.trace" "$frames" > "$OUT_DIR/$name.log" 2>&1 || st=$?
+  if [ "$name" = battles1 ] && [ "$st" = 0 ]; then   # the digests hold no sound: compare the music once
+    "$ROOT/tools/verify/soundcheck.sh" "$ROM" "$TRACES/$name.trace" >> "$OUT_DIR/$name.log" 2>&1 || st=$?
+  fi
   echo "$st" > "$OUT_DIR/$name.exit"
   echo "suite: $name exit $st"
 }

@@ -6999,13 +6999,11 @@ static inline call_battle_aiAddCounterFromCollision_8013B20_result call_battle_a
     return (call_battle_aiAddCounterFromCollision_8013B20_result){ R4 };
 }
 
-typedef struct { u32 result; bool carry, overflow; } call_battleObject_processPoisonTick_801026A_result;
 /* register form: generated wrapper: battleObject_processPoisonTick_801026A has no typed C interface yet */
-static inline call_battleObject_processPoisonTick_801026A_result call_battleObject_processPoisonTick_801026A(u32 r4, u32 r5) {
+static inline void call_battleObject_processPoisonTick_801026A(u32 r4, u32 r5) {
     R4 = r4;
     R5 = r5;
     GUEST_CALL(battleObject_processPoisonTick_801026A);
-    return (call_battleObject_processPoisonTick_801026A_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 aux; } call_object_setFlag2_result;
@@ -9690,7 +9688,6 @@ static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4
         r3 = snd.r3;
         r4 = snd.r4;
         obj = snd.r5;
-        coll = snd.r6;
         ai = snd.r7;
 
         call_object_subtractHP_result_sub_801B750 sub = call_object_subtractHP_sub_801B750(damage, obj);

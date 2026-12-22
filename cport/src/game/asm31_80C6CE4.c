@@ -6635,7 +6635,7 @@ typedef struct { u32 carried_value; u32 object; } panel_sweep_result;
  * Each step looks at the panel `step` tiles ahead along the object's facing.
  * The walk stops at the first step whose panel is not valid. Otherwise each valid
  * panel goes to the per-panel handler (battle_spawnPanelObjectAndLink_80E1B1E), whose
- * results (carried value, handled step, object, reach) carry into the next step.
+ * results (carried value, handled step, object) carry into the next step.
  * The loop runs at least once, as the original's do-while does.
  * The handler's wrapper overwrites the caller's r4, r6 and r7; the adapter saves and
  * restores those, so this function needs no guest register access. */
@@ -6663,7 +6663,6 @@ static panel_sweep_result sweep_panels_ahead(u32 reach, u32 carried_value, u32 o
         /* The handler's outputs are the values the next step uses. */
         carried_value = handled.carried_value;
         object = G(BattleObject, handled.object);
-        reach = handled.reach;
         step = handled.handled_step + 1;
     } while (step <= (s32)reach);
 
@@ -15458,12 +15457,9 @@ static u32 init_trap_object(u32 r4, u32 obj_addr, u32 r7, u32 r8) {
 
     /* Collision setup */
     call_object_createCollisionData_result_battle_initTrapObject collision = call_object_createCollisionData_battle_initTrapObject(obj_addr);
-    /* r4 holds the table entry from here on, unless creating the collision data
-     * replaced it (it differs from what it was before the call). */
-    u32 final_r4 = (collision.r4 == sprite.r4) ? type_entry : collision.r4;
     if (collision.r0 == 0) {
         call_object_freeMemory_battle_initTrapObject(obj_addr);
-        return final_r4;
+        return type_entry;
     }
 
     u32 present_r1 = call_object_setupCollisionData_battle_initTrapObject(collision.r0, 0x12, 5, 1, obj_addr).r1;
@@ -15482,7 +15478,7 @@ static u32 init_trap_object(u32 r4, u32 obj_addr, u32 r7, u32 r8) {
 
     /* Switch to the update state and run the first frame right away. */
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    return call_object_perFrameUpdate(final_r4, obj_addr, sound.r7, present.r8).r4;
+    return call_object_perFrameUpdate(type_entry, obj_addr, sound.r7, present.r8).r4;
 }
 
 /* battle_initTrapObject(r5 = trap object, r7, r8) -> r4 */
@@ -15592,9 +15588,7 @@ static PerFrameUpdateResult per_frame_update(u32 collisionR4, BattleObject *obj,
         call_object_presentCollisionData_object_perFrameUpdate(spriteR1, (u32)(uintptr_t)obj, r8);
 
     result.r0 = presented.r0;
-    /* If the presentation routine did not write r7, it still holds this object's
-     * collision data pointer; otherwise keep what the routine put there. */
-    result.r7 = presented.r7 == spawned.r7 ? (uintptr_t)collisionData : presented.r7;
+    result.r7 = (uintptr_t)collisionData;
     /* Rebuild a value carrying the presentation routine's Z and N flags. */
     if (presented.z)
         result.nzValue = 0;
@@ -79166,11 +79160,10 @@ static inline call_PlaySoundEffect_result_sub_80D6FDC call_PlaySoundEffect_sub_8
 static u32 wait_after_sound_then_advance(u32 held_value, u32 sound_arg, BattleObject *object) {
     if (object->CurPhase == 0) {
         object->CurPhase = PHASE_WAITING_sub_80D6FDC;
-        u32 sound_result = call_PlaySoundEffect_sub_80D6FDC(SFX_PHASE_START, sound_arg).Result;
+        call_PlaySoundEffect_sub_80D6FDC(SFX_PHASE_START, sound_arg);
         object->Timer = WAIT_FRAMES_sub_80D6FDC;
-        /* The original keeps the new phase number in the held value across the sound call:
-         * it survives if the call leaves the held value unchanged. */
-        return sound_result == held_value ? PHASE_WAITING_sub_80D6FDC : sound_result;
+        /* The original keeps the new phase number in the held value across the sound call. */
+        return PHASE_WAITING_sub_80D6FDC;
     }
 
     s32 timer = object->Timer - 1;

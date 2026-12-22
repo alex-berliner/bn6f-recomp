@@ -42,13 +42,13 @@ static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32
     return (call_GetCurPETNaviStatsByte_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 flagByte; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_owPlayer_main;
+typedef struct { u32 flagByte; bool c, v; } call_SetEventFlagFromImmediate_result_owPlayer_main;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_owPlayer_main call_SetEventFlagFromImmediate_owPlayer_main(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_owPlayer_main){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_owPlayer_main){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -2765,13 +2765,13 @@ Next owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
 
 /* ── owPlayer_setS200ace0_fixedAnimationSelect_809e13c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, group_out, bit_out; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c;
+typedef struct { u32 group_out, bit_out; bool c, v; } call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Event flag EVENT_1719 is set by flag group and bit. */

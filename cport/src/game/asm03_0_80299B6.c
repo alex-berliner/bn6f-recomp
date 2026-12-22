@@ -1456,7 +1456,7 @@ static inline call_sub_8120B54_result call_sub_8120B54(u32 r2) {
  *              the caller of this routine gets it back alongside the element. */
 static u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
     u32 player_side, navi_stat, effects, mode;
-    u32 element, shift, bit, switch_state;
+    u32 element, shift, bit;
     call_TestEventFlagFromImmediate_result event_flag;
     call_GetBattleNaviStatsByte_result navi_read;
     call_sub_8120B54_result chip_override;
@@ -1495,17 +1495,15 @@ static u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
     if (element == 0xFF)
         return NO_ELEMENT;
 
-    /* The lookup may hand back a different object and state block, so use the ones it returns.
-     * No switch if the element equals the object's halfword in the Y16 slot (member picked by
+    /* The lookup may hand back a different object, so use the one it returns. No switch if the element equals the object's halfword in the Y16 slot (member picked by
      * offset, assuming this is a battle object). */
-    switch_state = chip_override.switch_state;
     if (element == G(BattleObject, chip_override.object)->Y16)
         return NO_ELEMENT;
 
     /* Bit (element & 0xFF) of the state block's 16-bit element mask; shifts of 32+ give 0. */
     shift = element & 0xFF;
     bit = (shift < 32) ? (1u << shift) : 0u;
-    if (*G(u16, switch_state + (A_word_20349AE - A_dword_20349A0)) & bit)
+    if (*G(u16, A_word_20349AE) & bit)
         return NO_ELEMENT;
 
     /* Without battle effect bit 8, the element is chosen. */
@@ -1514,7 +1512,7 @@ static u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
         return element;
 
     /* With bit 8, the element is chosen only while the state byte is below 2. */
-    if (*G(u8, switch_state + (A_byte_20349A5 - A_dword_20349A0)) < 2)
+    if (*G(u8, A_byte_20349A5) < 2)
         return element;
 
     return NO_ELEMENT;
@@ -8357,14 +8355,12 @@ static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, Toolkit *battle_obj) {
         return out;
     }
 
-    /* Empty: ask sub_80AABA4 for a replacement. Its leftover r1, r6, r7 and C/V
-     * are the final state. The store goes to the callee-left r7, as in the original. */
+    /* Empty: ask sub_80AABA4 for a replacement. Its leftover r1 and C/V
+     * are the final state. */
     call_sub_80AABA4_result refill = call_sub_80AABA4(LD8(dst + 1));
     out.r1 = refill.r1;
-    out.r6 = refill.r6;
-    out.r7 = refill.r7;
     carry_overflow_operands(refill.c, refill.v, &out.flags_a, &out.flags_b);
-    ST16(refill.r7 + 8, refill.r0);
+    ST16(dst + 8, refill.r0);
     return out;
 }
 

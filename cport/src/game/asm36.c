@@ -1829,12 +1829,9 @@ static void link_frame_update(u32 arg3, u32 arg4, u32 battle, u32 arg6,
             u32 unk38 = call_get_eLinkStateUnk38_sub_8130B30();
             call_sub_81323B0_result_sub_8130B30 lookup = call_sub_81323B0_sub_8130B30(unk38, battle);
 
-            /* The original holds the link state pointer in r6 across the lookup. sub_81323B0
-             * may leave r6 alone; then r6 still has the dispatcher's value, so use the pointer. */
-            u32 linkState = (lookup.r6 == d.r6) ? linkStateAddr : lookup.r6;
             u32 entry = lookup.r0;
 
-            if (entry != LINK_NOT_FOUND && link_entries_match(entry, linkState)) {
+            if (entry != LINK_NOT_FOUND && link_entries_match(entry, linkStateAddr)) {
                 battle = call_sub_81317A8(battle).r5;
                 ST8(battle + 2, 0x10);
                 ST16(battle + 0x2E, 0);
@@ -2172,7 +2169,6 @@ static void chatbox_threeChoiceMenuUpdate_impl(u32 entryBase, u32 chatbox, u32 c
     /* sub_803DD60 selects the second entry (+0x10) when it returns non-zero. */
     u32 entry = entryBase;
     call_sub_803DD60_result dd = call_sub_803DD60();
-    chatbox = dd.r7;
     if (dd.r0 != 0)
         entry = entryBase + 0x10;
     if (LD16(entry + 0xA) > CHOICE_ENTRY_LIMIT)
@@ -2200,7 +2196,6 @@ static void chatbox_threeChoiceMenuUpdate_impl(u32 entryBase, u32 chatbox, u32 c
         sfxArg2 = moved.r2;
         ctxR4 = moved.r4;
         ctxR5 = moved.r5;
-        chatbox = moved.r7;
     }
 
     /* Buttons: B cancels, A confirms. */
@@ -2214,7 +2209,6 @@ static void chatbox_threeChoiceMenuUpdate_impl(u32 entryBase, u32 chatbox, u32 c
         call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result confirm =
             call_chatbox_runScript_803FD9C_on_eTextScript201BA20(SCRIPT_CONFIRM, ctxR4, ctxR5);
         sfxArg2 = confirm.r2;
-        chatbox = confirm.r7;
         if (LD8(chatbox + 0x11) == 0) {
             state = CHOICE_STATE_OPEN;
         } else {

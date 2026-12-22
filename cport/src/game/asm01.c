@@ -451,7 +451,7 @@ static inline call_eStruct200BC30_getJumpOffset00_result_battleObject_checkTermi
     return (call_eStruct200BC30_getJumpOffset00_result_battleObject_checkTerminateFlagAndDispatch_8020140){ R0 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_813D66C_result;
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_sub_813D66C_result;
 /* register form: generated wrapper: sub_813D66C has no typed C interface yet */
 static inline call_sub_813D66C_result call_sub_813D66C(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -463,7 +463,7 @@ static inline call_sub_813D66C_result call_sub_813D66C(u32 r4, u32 r5, u32 r6, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(sub_813D66C);
-    return (call_sub_813D66C_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_813D66C_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r0, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_803C620_result;

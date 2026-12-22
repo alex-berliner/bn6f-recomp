@@ -2674,7 +2674,6 @@ static AttackChipResult try_execute_attack_chip(u32 battle_obj, u32 caller_r2, u
 
         input_bits = state.r4;
         obj = state.r5;
-        attack_vars = state.r7;
         chip_kind = LD8(call_getChip8021DA8_playerAI_tryExecuteAttackChip_800FB54(state.r0).r0 + 6);
 
         ai_data = G(BattleObject, obj)->AIDataPtr;
@@ -2695,7 +2694,6 @@ static AttackChipResult try_execute_attack_chip(u32 battle_obj, u32 caller_r2, u
             chip_arg = beast.r0;
             input_bits = beast.r4;
             obj = beast.r5;
-            attack_vars = beast.r7;
         } else if (attack_id == 0xFF) {
             /* No attack: run the chip routine with the current chip_arg. */
         } else if (attack_id_routes_to_chip(attack_id)) {
@@ -2708,7 +2706,6 @@ static AttackChipResult try_execute_attack_chip(u32 battle_obj, u32 caller_r2, u
             G(AIAttackVars, attack_vars)->ChargeReadyFlag = 0;
             dispatch = call_battle_dispatchBPwrAtkHandler(attack_id, obj);
             obj = dispatch.r5;
-            attack_vars = dispatch.r7;
             dispatch_result = dispatch.r0;
             call_object_setAttack2_playerAI_tryExecuteAttackChip_800FB54(dispatch_result, obj);
 
@@ -2728,7 +2725,6 @@ static AttackChipResult try_execute_attack_chip(u32 battle_obj, u32 caller_r2, u
         bool set_pwr_state;
 
         obj = chip.r5;
-        attack_vars = chip.r7;
         call_object_setAttack2_playerAI_tryExecuteAttackChip_800FB54(chip.r0, obj);
 
         /* Set the power state when invincible, or when the navi stat is in [0x0B, 0x18]. */
@@ -5711,7 +5707,6 @@ static void use_chip_attack(u32 chip_flags, u32 use_delay, u32 difficulty_tier,
     r4 = dispatch_regs.r4;
     battle = dispatch_regs.r5;
     r6 = dispatch_regs.r6;
-    attack = dispatch_regs.r7;
     r8 = dispatch_regs.r8;
     r9 = dispatch_regs.r9;
     r11 = dispatch_regs.r11;
@@ -5741,7 +5736,6 @@ static void use_chip_attack(u32 chip_flags, u32 use_delay, u32 difficulty_tier,
             r4 = list.r4;
             battle = list.r5;
             r6 = list.r6;
-            attack = list.r7;
             r8 = list.r8;
             r9 = list.r9;
             r11 = list.r11;
@@ -6012,7 +6006,6 @@ static InvisibleClearRegs apply_invisible_clear(u32 chip_index, u32 r3_in, u32 r
     u32 opposing = battle->Alliance ^ 1u;
     call_GetBattleNaviStatsByte_result first =
         call_GetBattleNaviStatsByte(opposing, NAVI_STAT_INVISIBLE_INDEX);
-    u32 side = first.r6;
     if (first.r0 == NAVI_STAT_NONE_battle_applyInvisibleClear_80106C0 || (first.r0 & NAVI_STAT_INVISIBLE_BIT) == 0)
         return out;
 
@@ -6024,13 +6017,12 @@ static InvisibleClearRegs apply_invisible_clear(u32 chip_index, u32 r3_in, u32 r
 
     /* Clear the invisible bit and write the stat back. */
     call_GetBattleNaviStatsByte_result stat =
-        call_GetBattleNaviStatsByte(side, NAVI_STAT_INVISIBLE_INDEX);
+        call_GetBattleNaviStatsByte(opposing, NAVI_STAT_INVISIBLE_INDEX);
     u32 new_stat = stat.r0 & ~NAVI_STAT_INVISIBLE_BIT;
-    call_SetBattleNaviStatsByte_result_battle_applyInvisibleClear_80106C0 written =
-        call_SetBattleNaviStatsByte_battle_applyInvisibleClear_80106C0(stat.r6, NAVI_STAT_INVISIBLE_INDEX, new_stat);
+    call_SetBattleNaviStatsByte_battle_applyInvisibleClear_80106C0(opposing, NAVI_STAT_INVISIBLE_INDEX, new_stat);
 
     /* Find the player's object and queue the clear effect at its panel. */
-    call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0 player = call_battle_findPlayer_battle_applyInvisibleClear_80106C0(written.r6);
+    call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0 player = call_battle_findPlayer_battle_applyInvisibleClear_80106C0(opposing);
     u32 panel_x = LD8(player.r0 + oBattleObject_PanelX);
     u32 panel_y = LD8(player.r0 + oBattleObject_PanelY);
     call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0 layout = call_sub_80E90FE_battle_applyInvisibleClear_80106C0(panel_x, panel_y, 0, 0, 1,
@@ -6145,8 +6137,8 @@ typedef struct {
  * steal bit on the opponent's navi, and a stealable chip. Clears the steal bit
  * and queues the steal effect on the target's panel. Returns 0 on any early exit.
  *
- * Callee-left values are read where the original reads them (r6 after each navi
- * call, r4 and r5 after findPlayer and sub_80E90FE). Preserved registers are
+ * Callee-left values are read where the original reads them (r5 after findPlayer,
+ * r4 and r5 after sub_80E90FE). Preserved registers are
  * passed in and handed back unchanged.
  *
  * Known difference: on the two exits taken after the "cmp r0, #0xFF" test, the
@@ -6184,22 +6176,20 @@ static StealChipRegs steal_chip_from_enemy_navi(u32 chip_index, BattleObject *se
     if ((chip_flags & CHIP_FLAG_STEALABLE) == 0)
         return out;
 
-    /* Clear the pending steal bit. The original feeds r6 from the previous
-     * navi call into this one, so that value is used here too. */
+    /* Clear the pending steal bit. */
     call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740 navi2 =
-        call_GetBattleNaviStatsByte_battleObject_stealChipFromEnemyNavi_8010740(navi.r6, NAVI_STAT_STEAL_INDEX);
+        call_GetBattleNaviStatsByte_battleObject_stealChipFromEnemyNavi_8010740(opponent, NAVI_STAT_STEAL_INDEX);
     u32 new_byte = navi2.r0 & ~NAVI_STAT_STEAL_BIT;
-    call_SetBattleNaviStatsByte_result set_result =
-        call_SetBattleNaviStatsByte(navi2.r6, NAVI_STAT_STEAL_INDEX, new_byte);
+    call_SetBattleNaviStatsByte(opponent, NAVI_STAT_STEAL_INDEX, new_byte);
 
     /* Queue the steal effect on the target's panel. */
-    call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_8010740 found = call_battle_findPlayer_battleObject_stealChipFromEnemyNavi_8010740(set_result.r6);
+    call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_8010740 found = call_battle_findPlayer_battleObject_stealChipFromEnemyNavi_8010740(opponent);
     u32 target = found.r0;
 
     u32 panel_x = G(BattleObject, target)->PanelX;
     u32 panel_y = G(BattleObject, target)->PanelY;
     call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740 effect = call_sub_80E90FE_battleObject_stealChipFromEnemyNavi_8010740(panel_x, panel_y, 0, 0,
-                                                      found.r4 << 16, target, 0,
+                                                      chip_index << 16, target, 0,
                                                       STEAL_CHIP_EFFECT_ID);
 
     u32 target_alliance = LD8(effect.r5 + oBattleObject_Alliance);
@@ -16895,7 +16885,7 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
     u32 lookupId, lookupDamage, lookupBoost, lookupR3, lookupWord;
     u32 lookupBattle, lookupVars, lookupR8, lookupR9, lookupR11, lookupR12;
     u32 chipRec, chipId, damage, boost, wordLow;
-    u32 battle, vars, r2Now, r3Now, r6Now;
+    u32 battle, vars, r2Now, r3Now;
 
     /* Stage 1: look up the attack parameters. Bit 16 of chipWord selects the
      * enemy-attack path, which also marks the user invincible. */
@@ -17027,13 +17017,11 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
         call_GetBattleNaviStatsHword_AllianceFromBattleObject(0x50, battle);
     u32 hpDelta = slot.r0 + healBonus;
     r2Now = healBonus;
-    r6Now = slot.r6;
     if (hpDelta != 0) {
         call_battleObject_applyHPAndHandleSpecial_800E2FC_result hp =
             call_battleObject_applyHPAndHandleSpecial_800E2FC(hpDelta, 0, chipRec, battle);
         r2Now = hp.r2;
         r3Now = hp.r3;
-        r6Now = hp.r6;
         chipRec = hp.r4;
         battle = hp.r5;
         vars = hp.r7;
@@ -17049,7 +17037,7 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
 
     /* Stage 11: finish the chip. Its record byte at +0x0B is the result. */
     call_sub_800B79A_result fin = call_sub_800B79A(
-        G(AIAttackVars, vars)->ChipID, r2Now, r3Now, chipRec, battle, r6Now, vars,
+        G(AIAttackVars, vars)->ChipID, r2Now, r3Now, chipRec, battle, wordLow, vars,
         wrote.r8, wrote.r9, wrote.r11, wrote.r12);
 
     /* r6 and r7 are returned as they were on entry. */

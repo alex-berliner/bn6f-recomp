@@ -3813,17 +3813,17 @@ static inline call_pet_prepareMenuOnReturn_811F6C0_result call_pet_prepareMenuOn
     return (call_pet_prepareMenuOnReturn_811F6C0_result){ R2, R4 };
 }
 
-/* Calls pet_prepareMenuOnReturn; if it reports nonzero in r4, marks the
+/* Calls pet_prepareMenuOnReturn; if mark_pending is nonzero, marks the
  * submenu as pending by setting sSubmenu.unk_0D to 1. */
-void flag_submenu_after_pet_prepare(void) {
-    call_pet_prepareMenuOnReturn_811F6C0_result prep = call_pet_prepareMenuOnReturn_811F6C0();
-    if (prep.r4 != 0)
+void flag_submenu_after_pet_prepare(u32 mark_pending) {
+    call_pet_prepareMenuOnReturn_811F6C0();
+    if (mark_pending != 0)
         ST8(A_sSubmenu + 0xD, 1);
 }
 
-/* pet_markSubmenuPendingOnReturn_8127990(r10) -> r2 (r2 is left as the callee set it) */
+/* pet_markSubmenuPendingOnReturn_8127990(r0, r10) -> r2 (r2 is left as the callee set it) */
 Next pet_markSubmenuPendingOnReturn_8127990(void) {
-    flag_submenu_after_pet_prepare();
+    flag_submenu_after_pet_prepare(R0);
     RETURN_TO_CALLER();
 }
 
@@ -14476,9 +14476,7 @@ static u32 battle_object_frame(u32 r2, u32 r3, u32 r4, u32 obj, u32 r6,
         !is_parked_cursor(obj)) {
         call_battle_drawBattleBottomBar_result_sub_812B80C bar =
             call_battle_drawBattleBottomBar_sub_812B80C(r2, r3, r4, r6, r7, r8, r9, r11, r12);
-        r4 = bar.r4;
         obj = bar.r5;
-        r6 = bar.r6;
     }
 
     /* Run the handler for the current state. */
@@ -14586,9 +14584,7 @@ static u32 run_custom_screen_frame(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
     if (call_eStruct200BC30_getJumpOffset00_battle_runCustomScreenFrame().r0 == 8 && !is_special_screen(r5)) {
         call_battle_drawBattleBottomBar_result bar =
             call_battle_drawBattleBottomBar(r2, r3, r4, r6, r7, r8, r9, r11, r12);
-        r4 = bar.r4;
         r5 = bar.r5;
-        r6 = bar.r6;
     }
 
     /* Run the handler for the current screen state. */
