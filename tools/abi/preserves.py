@@ -908,6 +908,8 @@ class Parser:
             return ("label", tok, i), i + 2
         if tok in ("RETURN_TO_CALLER", "RETURN_TO", "RETURN_POP_FRAME") and nxt == "(":
             end = self.stmt_end(i)
+            if tok == "RETURN_POP_FRAME":
+                return ("pop_exit", (i + 2, m[i + 1]), i), end + 1
             return ("exit", (i + 2, m[i + 1]) if tok == "RETURN_TO" else (0, 0), i), end + 1
         end = self.stmt_end(i)
         return self.simple(i, end), end + 1
@@ -1094,7 +1096,27 @@ class Frame:
             if st is not None:
                 self.exits.append(Exit(st, TOP))
             return None
+        if kind == "pop_exit":
+            self.exits.append(Exit(self.pop_frame(node[1], st, node[2]), TOP))
+            return None
         raise ParseError(kind)
+
+    def pop_frame(self, mask: tuple[int, int], st: State, i: int) -> State:
+        """RETURN_POP_FRAME(MASK) (game.h): `pop {MASK,pc}` of the frame a caller pushed. Each register of the mask
+        comes back from its stack slot and sp moves past them and the return address."""
+        text = " ".join(self.t[mask[0]:mask[1]])
+        if not re.fullmatch(r"(?:0[xX][0-9a-fA-F]+[uU]?|\d+[uU]?|<<|[|()\s])+", text):
+            raise ParseError("RETURN_POP_FRAME: the mask is not a constant")
+        regs = eval(re.sub(r"(?<=[0-9a-fA-F])[uU]\b", "", text), {"__builtins__": {}})   # digits, << | ( ) only
+        self.st = dict(st)
+        sp, off = self.st["sp"], 0
+        for n in range(13):
+            if regs >> n & 1:
+                v = self.st.get(f"@{sp[1] + off}", TOP) if sp[0] == "S" else TOP
+                self.write(f"r{n}", v, i, f"pops r{n} from the caller's frame")
+                off += 4
+        self.write("sp", ("S", sp[1] + off + 4, NONE) if sp[0] == "S" else TOP, i, "pops the caller's frame")
+        return self.st
 
     def _has_label(self, node) -> bool:
         if isinstance(node, tuple):
@@ -1543,7 +1565,12 @@ class Frame:
                     target = an.name_at(v[1])
             self.calls(target, i)
             what = f"{name}({' '.join(t[open_ + 1:close])[:40]})"
-            if target is None or target in an.entries or not self.apply_model(target, i, what):
+            fd = an.inlined_entry(target, guest=name == "GUEST_CALL_ADDR") if target else None
+            if fd is not None:                       # it pops our frame: follow its C, as for GUEST_CALL
+                lr = self.st["lr"]
+                self.inline(fd, [], i)
+                self.st["lr"] = lr
+            elif target is None or target in an.entries or not self.apply_model(target, i, what):
                 eff = an.call_effect(target, self.chain[0], guest=(name == "GUEST_CALL_ADDR"),
                                      indirect=target is None, consts=self.consts())
                 self.apply(eff, i, what)
