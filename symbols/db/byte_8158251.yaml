@@ -1,15 +1,15 @@
 name: byte_8158251
 address: '0x08158250'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Seven zero bytes used as a pointed-to blank field inside the LibInfoText block. It
-  is referenced by a word pointer in the LibInfoText_aSramV113_1 data.'
+status: probable
+summary: 'Not a real label: an address inside the wave data dword_8157C0C (at +0x645). What points at
+  it is a pointer table among the unused sound data left in the ROM (nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8158251 sits at 0x08158250 in bn6f/data/dat37.s, 8 bytes up to byte_8158258; 1 x .byte; all zero.
-    Neighbours: dword_815824D (Proposed name: soundPointerTableZeroEntry_815824D. A zero word entry i) before, byte_8158258
-    after.'
+  detail: 'byte_8158251 sits at 0x08158250 in bn6f/data/dat37.s, 8 bytes up to byte_8158258; 1 x .byte;
+    all zero. Neighbours: dword_815824D (Proposed name: soundPointerTableZeroEntry_815824D. A zero word
+    entry i) before, byte_8158258 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8158251::' bn6f/data/dat37.s
@@ -27,18 +27,28 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: LibInfoText_aSramV113_1 stores .word byte_8158251 next to other word pointers into the same block, so
-    it is one of the addressed entries there.
+  detail: LibInfoText_aSramV113_1 stores .word byte_8158251 next to other word pointers into the same
+    block, so it is one of the addressed entries there.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- The purpose of the zero block is not shown. Whether it is intentional padding or an empty record is unknown.
-- What LibInfoText_aSramV113_1 do with it (element size and count, what each field means); reading their loops would
-  settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C8B98 in LibInfoText_aSramV113_1. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8158251
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

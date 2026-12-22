@@ -1,20 +1,21 @@
 name: byte_816041C
 address: '0x0816041C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 12-byte block of raw data, read through a pointer pair in byte_81C4BB0 with a fixed
-  0x00800001 word after it. Likely a source address for a transfer or copy, but the content is not clear from the
-  bytes alone.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xAC4). What points at it
+  is the voice group pointer of unused song 166 left in the ROM (header at 0x081C4BC4, nothing points
+  at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_816041C sits at 0x0816041C in bn6f/data/dat37.s, 12 bytes up to byte_8160428; 2 x .byte. Neighbours:
-    byte_8160410 before, byte_8160428 after.'
+  detail: 'byte_816041C sits at 0x0816041C in bn6f/data/dat37.s, 12 bytes up to byte_8160428; 2 x .byte.
+    Neighbours: byte_8160410 before, byte_8160428 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_816041C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_816041C:: / .byte 0x18, 0xEB, 0xF, 0xD6, 0x2C, 0xD9, 0x3C, 0x45, 0x52
-    / .byte 0xB, 0xC8, 0xF4 / byte_8160428:: / .byte 0xD2, 0xF5, 0x28, 0x0, 0xFF, 0xF4, 0xC5, 0xAB, 0xC1'
+  result: 'definition and first lines: byte_816041C:: / .byte 0x18, 0xEB, 0xF, 0xD6, 0x2C, 0xD9, 0x3C,
+    0x45, 0x52 / .byte 0xB, 0xC8, 0xF4 / byte_8160428:: / .byte 0xD2, 0xF5, 0x28, 0x0, 0xFF, 0xF4, 0xC5,
+    0xAB, 0xC1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4BB0.
@@ -22,24 +23,35 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 12 raw bytes with no obvious structure. Its only reference is a .word in byte_81C4BB0, followed
-    by a constant 0x00800001 word and the next table entry, which suggests a list of copy or transfer requests.
+  detail: The block is 12 raw bytes with no obvious structure. Its only reference is a .word in byte_81C4BB0,
+    followed by a constant 0x00800001 word and the next table entry, which suggests a list of copy or
+    transfer requests.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No using function is shown in the context. The only user is the data table byte_81C4BB0, so the role of
-    the block is inferred from that table's layout.
+  detail: No using function is shown in the context. The only user is the data table byte_81C4BB0, so
+    the role of the block is inferred from that table's layout.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- Which function reads byte_81C4BB0, and what the 12 bytes hold once that code is known.
-- What byte_81C4BB0 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C4BC8 in byte_81C4BB0. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_816041C
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,35 +1,53 @@
 name: byte_8150B90
 address: '0x08150B90'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundWaveformTable_8150B90. Table of signed sample-like values used as sound waveform or
-  envelope data, referenced from a sound-side record.'
+status: probable
+summary: 'Proposed name: musicWave_8150B90. m4a wave data (DirectSound sample) of voice 38 of dword_81568BC
+  and 1 more voices: 1709 samples, 10512 Hz, looped.'
+details: 'Earlier reading by a model, not checked: Table of signed sample-like values used as sound waveform
+  or envelope data, referenced from a sound-side record.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Two records in byte_81569A5 and byte_8156CA9 point to it, each followed by the same 0xFF, 0x0, 0xE0, 0xBC,
-    0x0, 0x3C pattern as a parameter block, which suggests a shared playback structure.
+  detail: Two records in byte_81569A5 and byte_8156CA9 point to it, each followed by the same 0xFF, 0x0,
+    0xE0, 0xBC, 0x0, 0x3C pattern as a parameter block, which suggests a shared playback structure.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8150B90|soundWaveformTable_8150B90' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5, byte_8156CA9; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8150B90|soundWaveformTable_8150B90' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5, byte_8156CA9; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 489 bytes are signed values that rise and fall smoothly around zero, which fits a waveform or envelope
-    curve rather than text or graphics.
+  detail: The 489 bytes are signed values that rise and fall smoothly around zero, which fits a waveform
+    or envelope curve rather than text or graphics.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8150B90|soundWaveformTable_8150B90)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8150B90:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0x2B, 0x0,  /
-    .byte 0x6, 0x0, 0x0, 0xFE, 0x8, 0x19, 0x2A, 0x34, 0x2E, 0x17 / .byte 0x31, 0x0, 0xE9, 0xF0, 0xFA, 0x11, 0x1D,
-    0x1A, 0x1C, 0 / .byte 0xCF, 0xC4, 0xD5, 0xE2, 0xD4, 0xE3, 0xFD, 0x10, 0xD, 0'
-open_questions:
-- Whether this is audio waveform data or an animation curve, and what the 0x3C and 0xBC fields control.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8150B90:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
+    0x2B, 0x0,  / .byte 0x6, 0x0, 0x0, 0xFE, 0x8, 0x19, 0x2A, 0x34, 0x2E, 0x17 / .byte 0x31, 0x0, 0xE9,
+    0xF0, 0xFA, 0x11, 0x1D, 0x1A, 0x1C, 0 / .byte 0xCF, 0xC4, 0xD5, 0xE2, 0xD4, 0xE3, 0xFD, 0x10, 0xD,
+    0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08156A88 in byte_81569A5. 2 pointers lead to it; every one is followed and gives it this
+    role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8150B90
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this is audio waveform data or an animation curve, and what the 0x3C and 0xBC fields control.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,36 +1,51 @@
 name: byte_8151BE0
 address: '0x08151BE0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundPcmSampleData_8151BE0. Large block of 8-bit signed sample-like data, probably a sound
-  waveform, reached through a pointer table'
+status: probable
+summary: 'Proposed name: musicWave_8151BE0. m4a wave data (DirectSound sample) of key 53 of pt_8156514:
+  1060 samples, 10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Large block of 8-bit signed sample-like data, probably
+  a sound waveform, reached through a pointer table'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156711 stores a word pointer to this block followed by eight parameter bytes, the same record layout
-    as the neighbouring pointer entries, so it is a table of data blobs with per-entry settings.
+  detail: byte_8156711 stores a word pointer to this block followed by eight parameter bytes, the same
+    record layout as the neighbouring pointer entries, so it is a table of data blobs with per-entry settings.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8151BE0|soundPcmSampleData_8151BE0' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8151BE0|soundPcmSampleData_8151BE0' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are mostly 0x7F and 0x80 with smooth transitions around them, which matches centred 8-bit audio
-    samples more than code or tile graphics.
+  detail: The bytes are mostly 0x7F and 0x80 with smooth transitions around them, which matches centred
+    8-bit audio samples more than code or tile graphics.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8151BE0|soundPcmSampleData_8151BE0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8151BE0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
-    0x / .byte 0x0, 0x0, 0xFF, 0xE, 0xD0, 0xD5, 0x1, 0x19, 0x31, 0x40 / .byte 0xC9, 0xCF, 0xEC, 0x5, 0xC8, 0x80,
-    0x89, 0xB6, 0xE2, 0 / .byte 0x7F, 0x7F, 0x7F, 0x43, 0x9C, 0x82, 0x80, 0xA7, 0x93, '
-open_questions:
-- Whether this is really audio, and which sound or sample bank uses it. The parameter bytes after each pointer are
-  not yet explained.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8151BE0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xFF, 0xE, 0xD0, 0xD5, 0x1, 0x19, 0x31, 0x40 / .byte 0xC9, 0xCF, 0xEC,
+    0x5, 0xC8, 0x80, 0x89, 0xB6, 0xE2, 0 / .byte 0x7F, 0x7F, 0x7F, 0x43, 0x9C, 0x82, 0x80, 0xA7, 0x93, '
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08156794 in byte_8156711. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8151BE0
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this is really audio, and which sound or sample bank uses it. The parameter bytes after each
+  pointer are not yet explained.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

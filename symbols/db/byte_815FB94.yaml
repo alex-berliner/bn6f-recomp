@@ -1,33 +1,51 @@
 name: byte_815FB94
 address: '0x0815FB94'
 kind: data
-status: hypothesis
-summary: 'Proposed name: shortEncodedTextRecordC_815FB94. Short text string in the game''s character encoding, stored
-  as one entry of a record table of text pointers.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x23C). What points at it
+  is the voice group pointer of unused song 29 left in the ROM (header at 0x081C2968, nothing points at
+  it).'
+details: 'Earlier reading by a model, not checked: Short text string in the game''s character encoding,
+  stored as one entry of a record table of text pointers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced once from byte_81C2934, in a record table with the same layout as the other two (pointer to
-    label plus back-pointer to table start, 0x40-byte table stride).
+  detail: Referenced once from byte_81C2934, in a record table with the same layout as the other two (pointer
+    to label plus back-pointer to table start, 0x40-byte table stride).
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FB94|shortEncodedTextRecordC_815FB94' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FB94|shortEncodedTextRecordC_815FB94'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C2934; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes are non-ASCII encoded values with no printable pattern, consistent with encoded game text.
+  detail: The 12 bytes are non-ASCII encoded values with no printable pattern, consistent with encoded
+    game text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815FB94|shortEncodedTextRecordC_815FB94)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FB94:: / .byte 0xD0, 0xD5, 0xCD, 0x95, 0xCF, 0x91, 0xDE, 0x9A, 0x9E
-    / .byte 0xCF, 0xB9, 0xC5 / byte_815FBA0:: / .byte 0xD6, 0x90, 0xA4, 0xF6, 0xC1, 0xFF, 0xEA, 0x6, 0xE, 0x'
-open_questions:
-- The string content, its on-screen use, and the exact terminator are not established by the context.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_815FB94:: / .byte 0xD0, 0xD5, 0xCD, 0x95, 0xCF, 0x91, 0xDE,
+    0x9A, 0x9E / .byte 0xCF, 0xB9, 0xC5 / byte_815FBA0:: / .byte 0xD6, 0x90, 0xA4, 0xF6, 0xC1, 0xFF, 0xEA,
+    0x6, 0xE, 0x'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C296C in byte_81C2934. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815FB94
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- The string content, its on-screen use, and the exact terminator are not established by the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,22 +1,21 @@
 name: byte_81C50CC
 address: '0x081C50CC'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 36 byte command stream block. It opens with the same 0xBC 0x00 0xBB 0x4B 0xBD 0x00
-  0xBF 0x40 0xBE header bytes as its neighbours, then a short run of 0x82 and 0x81 pairs, and ends with 0x80 0x00
-  and two pointers: one to byte_816053C and one back to itself. Likely a small sequence record that is read in order
-  and chained to another table.'
+status: probable
+summary: 'Proposed name: musicUnusedSongBATrack1_81C50CC. Track 1 of 1 of unused song 186 left in the
+  ROM (header at 0x081C50E4, nothing points at it): an m4a command stream (waits, notes, voice, volume,
+  pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C50CC sits at 0x081C50CC in bn6f/data/dat37.s, 36 bytes up to byte_81C50F0; 3 x .byte, 2 x .word;
-    names byte_816053C, byte_81C50CC. Neighbours: byte_81C5075 before, byte_81C50F0 after.'
+  detail: 'byte_81C50CC sits at 0x081C50CC in bn6f/data/dat37.s, 36 bytes up to byte_81C50F0; 3 x .byte,
+    2 x .word; names byte_816053C, byte_81C50CC. Neighbours: byte_81C5075 before, byte_81C50F0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C50CC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C50CC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
-    0x / .byte 0xDF, 0x4D, 0x7F, 0x88, 0xBE, 0x3C, 0x82, 0x28, 0x82,  / .byte 0x82, 0xA, 0x82, 0xB1, 0x1, 0x0, 0x80,
-    0x0 / .word byte_816053C'
+  result: 'definition and first lines: byte_81C50CC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xDF, 0x4D, 0x7F, 0x88, 0xBE, 0x3C, 0x82, 0x28, 0x82,  / .byte 0x82, 0xA, 0x82,
+    0xB1, 0x1, 0x0, 0x80, 0x0 / .word byte_816053C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C50CC.
@@ -24,25 +23,36 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is a run of opcode-like bytes ending in a terminator (0x80 0x00) followed by two word pointers.
-    The second pointer refers to the label itself, which suggests a self-referencing link or loop marker.
+  detail: The block is a run of opcode-like bytes ending in a terminator (0x80 0x00) followed by two word
+    pointers. The second pointer refers to the label itself, which suggests a self-referencing link or
+    loop marker.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The header bytes match those of byte_81C50F0 and byte_81C5140, so these three blocks are probably the
-    same kind of record with different bodies.
+  detail: The header bytes match those of byte_81C50F0 and byte_81C5140, so these three blocks are probably
+    the same kind of record with different bodies.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- No using function is in the context, so the opcode meanings, the game system that reads these records, and what
-  byte_816053C holds are all unknown.
-- What byte_81C50CC do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
+    at 0x081C50EC in byte_81C50CC. It is the only pointer to it in the ROM. The 12 bytes after it, up
+    to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81C50CC
+  result: explained by the leftovers walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

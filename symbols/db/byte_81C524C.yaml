@@ -1,20 +1,21 @@
 name: byte_81C524C
 address: '0x081C524C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: The second 28-byte entry in the same row of records. It has the same opcode-like byte
-  run as the previous entry but with small differences (0xBE 0x60, 0xEC 0x43, 0x7F 0x9D). It points to ROM data
-  at byte_81605A8 and holds a word pointing back to its own address.'
+status: probable
+summary: 'Proposed name: musicUnusedSongC1Track1_81C524C. Track 1 of 1 of unused song 193 left in the
+  ROM (header at 0x081C525C, nothing points at it): an m4a command stream (waits, notes, voice, volume,
+  pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C524C sits at 0x081C524C in bn6f/data/dat37.s, 28 bytes up to byte_81C5268; 2 x .byte, 2 x .word;
-    names byte_81605A8, byte_81C524C. Neighbours: byte_81C5230 before, byte_81C5268 after.'
+  detail: 'byte_81C524C sits at 0x081C524C in bn6f/data/dat37.s, 28 bytes up to byte_81C5268; 2 x .byte,
+    2 x .word; names byte_81605A8, byte_81C524C. Neighbours: byte_81C5230 before, byte_81C5268 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C524C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C524C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
-    0x / .byte 0xEC, 0x43, 0x7F, 0x9D, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_81605A8 / .word byte_81C524C'
+  result: 'definition and first lines: byte_81C524C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xEC, 0x43, 0x7F, 0x9D, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_81605A8
+    / .word byte_81C524C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C524C.
@@ -22,9 +23,9 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The entry matches the layout of byte_81C5230: opcode-like bytes, then a word to a ROM data block (byte_81605A8,
-    12 bytes after byte_816059C), then a self-address word. Only the opcode bytes and the pointer target change
-    between entries.'
+  detail: 'The entry matches the layout of byte_81C5230: opcode-like bytes, then a word to a ROM data
+    block (byte_81605A8, 12 bytes after byte_816059C), then a self-address word. Only the opcode bytes
+    and the pointer target change between entries.'
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
@@ -32,14 +33,25 @@ evidence:
   detail: The only reference is the entry's own trailing data line. No using function is shown.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- Which function reads this table and what the varying opcode bytes select.
-- What byte_81C524C do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
+    at 0x081C5264 in byte_81C524C. It is the only pointer to it in the ROM. The 13 bytes after it, up
+    to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81C524C
+  result: explained by the leftovers walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

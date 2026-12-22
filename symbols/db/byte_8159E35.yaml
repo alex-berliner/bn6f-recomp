@@ -1,20 +1,19 @@
 name: byte_8159E35
 address: '0x08159E34'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Fixed 20-byte data block with byte values like 0xE0 to 0xEF mixed with small counts.
-  It is one of five consecutive entries referenced by a pointer table, so it is probably a short record or script
-  read by index.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_81597A0 (at +0x695). What points at it
+  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8159E35 sits at 0x08159E34 in bn6f/data/dat37.s, 20 bytes up to byte_8159E49; 3 x .byte. Neighbours:
-    byte_8159E21 before, byte_8159E49 after.'
+  detail: 'byte_8159E35 sits at 0x08159E34 in bn6f/data/dat37.s, 20 bytes up to byte_8159E49; 3 x .byte.
+    Neighbours: byte_8159E21 before, byte_8159E49 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8159E35::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8159E35:: / .byte 0x1, 0x14, 0xE4, 0x20, 0xED, 0x20, 0xDF, 0x29, 0xEB
-    / .byte 0x17, 0xE8, 0x17, 0xF3, 0xEF, 0x1, 0x5, 0x18, 0xE0 / .byte 0xE, 0x8 / byte_8159E49::'
+  result: 'definition and first lines: byte_8159E35:: / .byte 0x1, 0x14, 0xE4, 0x20, 0xED, 0x20, 0xDF,
+    0x29, 0xEB / .byte 0x17, 0xE8, 0x17, 0xF3, 0xEF, 0x1, 0x5, 0x18, 0xE0 / .byte 0xE, 0x8 / byte_8159E49::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81CA450.
@@ -22,25 +21,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word entry in off_81CA450, sitting between byte_8159E21 and byte_8159E49. The
-    table holds several equal-sized blocks, so the block is selected by index from that table.
+  detail: The only reference is a .word entry in off_81CA450, sitting between byte_8159E21 and byte_8159E49.
+    The table holds several equal-sized blocks, so the block is selected by index from that table.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 20 bytes contain a mix of high bytes (0xE0 to 0xF3) and small values, which suggests a command stream
-    rather than graphics or text. This is an inference from the byte pattern only.
+  detail: The 20 bytes contain a mix of high bytes (0xE0 to 0xF3) and small values, which suggests a command
+    stream rather than graphics or text. This is an inference from the byte pattern only.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What the pointer table off_81CA450 is for and what reads these records. The bytes themselves do not say what they
-  control.
-- What off_81CA450 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081CA71C in off_81CA450. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8159E35
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

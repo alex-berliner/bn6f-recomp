@@ -1,15 +1,15 @@
 name: dword_801F690
 address: '0x0801F690'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A block of words starting with header value 0x402C, followed by pointers to other data
-  labels (dword_86F... and byte_86F...). It is one of the consecutive records in the table pt_801EFD4.'
+status: probable
+summary: 'Proposed name: battleBanner_19_801F690. Battle banner record of kind 0x19: halfword 0x402C for
+  the banner''s state, handler 0, then 19 pointers to 8x16 tile columns, ended by byte_801FDC0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_801F690 sits at 0x0801F690 in bn6f/data/dat00.s, 84 bytes up to dword_801F6E4; 21 x .word; names
-    dword_86F1A40, dword_86F19C0, byte_86F1500, dword_86F1440, dword_86F1340. Neighbours: dword_801F638 before,
-    dword_801F6E4 after.'
+  detail: 'dword_801F690 sits at 0x0801F690 in bn6f/data/dat00.s, 84 bytes up to dword_801F6E4; 21 x .word;
+    names dword_86F1A40, dword_86F19C0, byte_86F1500, dword_86F1440, dword_86F1340. Neighbours: dword_801F638
+    before, dword_801F6E4 after.'
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^dword_801F690::' bn6f/data/dat00.s
@@ -22,8 +22,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat00.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: pt_801EFD4 lists this label between dword_801F638 and dword_801F6E4 in the same run of records, so it
-    has the same kind of layout as the other entries.
+  detail: pt_801EFD4 lists this label between dword_801F638 and dword_801F6E4 in the same run of records,
+    so it has the same kind of layout as the other entries.
   refs:
   - bn6f/data/dat00.s
 - method: data-inspection
@@ -32,13 +32,25 @@ evidence:
     only in its low bits. It holds pointers to dword_86F... and byte_86F... labels.
   refs:
   - bn6f/data/dat00.s
-open_questions:
-- What the low header bits (0x4 versus 0x8) select, and what the pointed-to data is.
-- What pt_801EFD4 do with it (element size and count, what each field means); reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    record. The walk of the banners format gets here from the pointer at 0x0801EFE8 in pt_801EFD4. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat00.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_801F690
+  result: explained by the banners walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

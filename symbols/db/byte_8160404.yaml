@@ -1,18 +1,20 @@
 name: byte_8160404
 address: '0x08160404'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 12-byte blob of unstructured data, referenced by one record in the table at byte_81C4B2F.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xAAC). What points at it
+  is the voice group pointer of unused song 164 left in the ROM (header at 0x081C4B68, nothing points
+  at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160404 sits at 0x08160404 in bn6f/data/dat37.s, 12 bytes up to byte_8160410; 2 x .byte. Neighbours:
-    byte_81603EC before, byte_8160410 after.'
+  detail: 'byte_8160404 sits at 0x08160404 in bn6f/data/dat37.s, 12 bytes up to byte_8160410; 2 x .byte.
+    Neighbours: byte_81603EC before, byte_8160410 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160404::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160404:: / .byte 0x8, 0x2, 0x3E, 0x22, 0x16, 0x1, 0xDD, 0xDD, 0xF5,
-    0x8 / .byte 0x7 / byte_8160410:: / .byte 0x3, 0xF8, 0xE4, 0x24, 0x17, 0x5F, 0xDD, 0xF7, 0xB5'
+  result: 'definition and first lines: byte_8160404:: / .byte 0x8, 0x2, 0x3E, 0x22, 0x16, 0x1, 0xDD, 0xDD,
+    0xF5, 0x8 / .byte 0x7 / byte_8160410:: / .byte 0x3, 0xF8, 0xE4, 0x24, 0x17, 0x5F, 0xDD, 0xF7, 0xB5'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4B2F.
@@ -20,25 +22,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes have no recognizable text or fixed-width field pattern, so the format cannot be read from
-    the bytes alone.
+  detail: The 12 bytes have no recognizable text or fixed-width field pattern, so the format cannot be
+    read from the bytes alone.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is the first .word of a record in byte_81C4B2F, followed by pointers to byte_81C4AF8 and byte_81C4B2F.
-    The record structure matches the one used for byte_81603EC.
+  detail: It is the first .word of a record in byte_81C4B2F, followed by pointers to byte_81C4AF8 and
+    byte_81C4B2F. The record structure matches the one used for byte_81603EC.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- The meaning of the blob and of the record fields around it is not given in the context. The byte_81C4AF8 pointer
-  is not explained.
-- What byte_81C4B2F do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C4B6C in byte_81C4B2F. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8160404
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

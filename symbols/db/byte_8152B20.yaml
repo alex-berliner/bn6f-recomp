@@ -1,34 +1,52 @@
 name: byte_8152B20
 address: '0x08152B20'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundWaveformSamples_8152B20. Long block of unsigned sample values centred on 0x80, used
-  as sound sample or waveform data.'
+status: probable
+summary: 'Proposed name: musicWave_8152B20. m4a wave data (DirectSound sample) of key 35 of pt_8156514
+  and 1 more voices: 3616 samples, 11025 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Long block of unsigned sample values centred on 0x80,
+  used as sound sample or waveform data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is pointed to by dword_81566B8 and by a record in byte_8156711, both of which sit beside sound-related
-    structures in the same data file.
+  detail: It is pointed to by dword_81566B8 and by a record in byte_8156711, both of which sit beside
+    sound-related structures in the same data file.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8152B20|soundWaveformSamples_8152B20' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711, dword_81566B8; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8152B20|soundWaveformSamples_8152B20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711, dword_81566B8; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 3636 bytes stay near 0x80 and move smoothly up and down, which is typical of PCM or waveform samples.
+  detail: The 3636 bytes stay near 0x80 and move smoothly up and down, which is typical of PCM or waveform
+    samples.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8152B20|soundWaveformSamples_8152B20)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8152B20:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x44, 0xAC, 0x0, 0x0, 0x0,
-    0x / .byte 0x0, 0x0, 0x0, 0x1, 0x6, 0x15, 0x2F, 0x52, 0x71, 0x7E, / .byte 0x18, 0x25, 0x3F, 0x5B, 0x70, 0x77,
-    0x65, 0x3B, 0x4, 0 / .byte 0x80, 0x80, 0x80, 0x80, 0x80, 0x86, 0xA0, 0xD1, 0x13, '
-open_questions:
-- Whether this is audio sample data or a long animation curve, and what sample rate or format it uses.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8152B20:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x44, 0xAC, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x1, 0x6, 0x15, 0x2F, 0x52, 0x71, 0x7E, / .byte 0x18, 0x25, 0x3F,
+    0x5B, 0x70, 0x77, 0x65, 0x3B, 0x4, 0 / .byte 0x80, 0x80, 0x80, 0x80, 0x80, 0x86, 0xA0, 0xD1, 0x13, '
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x081566BC in dword_81566B8. 2 pointers lead to it; every one is followed and gives it
+    this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8152B20
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this is audio sample data or a long animation curve, and what sample rate or format it uses.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

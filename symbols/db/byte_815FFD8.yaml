@@ -1,19 +1,21 @@
 name: byte_815FFD8
 address: '0x0815FFD8'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 12-byte binary blob of packed bytes, not text. It is pointed to by a record inside
-  byte_81C3BEC, so it is likely a data block loaded through that record.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x680). What points at it
+  is the voice group pointer of unused song 100 left in the ROM (header at 0x081C3C04, nothing points
+  at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FFD8 sits at 0x0815FFD8 in bn6f/data/dat37.s, 12 bytes up to byte_815FFE4; 2 x .byte. Neighbours:
-    byte_815FFCC before, byte_815FFE4 after.'
+  detail: 'byte_815FFD8 sits at 0x0815FFD8 in bn6f/data/dat37.s, 12 bytes up to byte_815FFE4; 2 x .byte.
+    Neighbours: byte_815FFCC before, byte_815FFE4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FFD8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FFD8:: / .byte 0x49, 0x2C, 0xC7, 0x6D, 0x34, 0xA3, 0x6, 0x43, 0xE3
-    / .byte 0xC9, 0xF1, 0x4B / byte_815FFE4:: / .byte 0x94, 0x1D, 0x8, 0xA4, 0xFB, 0x13, 0x30, 0xB1, 0x10'
+  result: 'definition and first lines: byte_815FFD8:: / .byte 0x49, 0x2C, 0xC7, 0x6D, 0x34, 0xA3, 0x6,
+    0x43, 0xE3 / .byte 0xC9, 0xF1, 0x4B / byte_815FFE4:: / .byte 0x94, 0x1D, 0x8, 0xA4, 0xFB, 0x13, 0x30,
+    0xB1, 0x10'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3BEC.
@@ -21,8 +23,9 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced once as a .word pointer in the record block at byte_81C3BEC, next to the record's own address
-    and a fixed set of header bytes. The block itself is not named as a function, so its role is only partly known.
+  detail: Referenced once as a .word pointer in the record block at byte_81C3BEC, next to the record's
+    own address and a fixed set of header bytes. The block itself is not named as a function, so its role
+    is only partly known.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -30,14 +33,24 @@ evidence:
   detail: The 12 bytes have no text pattern and look like compressed or encoded game data.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What reads this blob and what it holds (graphics, map data, script or table) is not shown in the context.
-- What byte_81C3BEC do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C3C08 in byte_81C3BEC. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815FFD8
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

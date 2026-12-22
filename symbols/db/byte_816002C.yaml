@@ -1,19 +1,21 @@
 name: byte_816002C
 address: '0x0816002C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 12 byte block of unknown binary data, pointed to by a .word entry in the record ending
-  at byte_81C3C8C. It sits between byte_8160008 and byte_8160038 in the same data file.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x6D4). What points at it
+  is the voice group pointer of unused song 104 left in the ROM (header at 0x081C3CC0, nothing points
+  at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_816002C sits at 0x0816002C in bn6f/data/dat37.s, 12 bytes up to byte_8160038; 2 x .byte. Neighbours:
-    byte_8160008 before, byte_8160038 after.'
+  detail: 'byte_816002C sits at 0x0816002C in bn6f/data/dat37.s, 12 bytes up to byte_8160038; 2 x .byte.
+    Neighbours: byte_8160008 before, byte_8160038 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_816002C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_816002C:: / .byte 0xDE, 0xF7, 0xAC, 0x3, 0x6, 0xAF, 0xDB, 0x30, 0x2E,
-    0x / .byte 0xE3, 0x45 / byte_8160038:: / .byte 0x38, 0xEF, 0xE6, 0x39, 0x78, 0xF9, 0xE9, 0x4A, 0x4C'
+  result: 'definition and first lines: byte_816002C:: / .byte 0xDE, 0xF7, 0xAC, 0x3, 0x6, 0xAF, 0xDB,
+    0x30, 0x2E, 0x / .byte 0xE3, 0x45 / byte_8160038:: / .byte 0x38, 0xEF, 0xE6, 0x39, 0x78, 0xF9, 0xE9,
+    0x4A, 0x4C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3C8C.
@@ -27,18 +29,28 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes are short and show no clear text or table pattern in the dump, so the type of data cannot
-    be told from this context.
+  detail: The 12 bytes are short and show no clear text or table pattern in the dump, so the type of data
+    cannot be told from this context.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- Whether this is a small header or a short control block, and which code reads the record that references it.
-- What byte_81C3C8C do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C3CC4 in byte_81C3C8C. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_816002C
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

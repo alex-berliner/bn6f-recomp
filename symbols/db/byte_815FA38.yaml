@@ -1,19 +1,21 @@
 name: byte_815FA38
 address: '0x0815FA38'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Twenty-four byte binary blob with no readable text. A record inside byte_81C2350 points
-  to it, so it is a data chunk referenced from a table.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xE0). What points at it
+  is the voice group pointer of unused song 4 left in the ROM (header at 0x081C2390, nothing points at
+  it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FA38 sits at 0x0815FA38 in bn6f/data/dat37.s, 24 bytes up to byte_815FA50; 3 x .byte. Neighbours:
-    byte_815FA2C before, byte_815FA50 after.'
+  detail: 'byte_815FA38 sits at 0x0815FA38 in bn6f/data/dat37.s, 24 bytes up to byte_815FA50; 3 x .byte.
+    Neighbours: byte_815FA2C before, byte_815FA50 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FA38::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FA38:: / .byte 0x5B, 0x0, 0xF5, 0x7E, 0xF4, 0x1D, 0x2D, 0x2B, 0xD,
-    0x / .byte 0x38, 0xD4, 0x63, 0xFB, 0xFA, 0x12, 0x22, 0xDF, 0xE3,  / .byte 0xCC, 0xF5, 0xC1, 0xC3 / byte_815FA50::'
+  result: 'definition and first lines: byte_815FA38:: / .byte 0x5B, 0x0, 0xF5, 0x7E, 0xF4, 0x1D, 0x2D,
+    0x2B, 0xD, 0x / .byte 0x38, 0xD4, 0x63, 0xFB, 0xFA, 0x12, 0x22, 0xDF, 0xE3,  / .byte 0xCC, 0xF5, 0xC1,
+    0xC3 / byte_815FA50::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2350.
@@ -21,24 +23,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are non-text binary (5B 00 F5 7E ...). The referencing record ends with 0xB1 0x00 0x00 0x00
-    0x01 0x00 0x80 0x00 and two .word pointers, one to this label and one to byte_81C2350.
+  detail: The bytes are non-text binary (5B 00 F5 7E ...). The referencing record ends with 0xB1 0x00
+    0x00 0x00 0x01 0x00 0x80 0x00 and two .word pointers, one to this label and one to byte_81C2350.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The single reference is a data record in byte_81C2350, not a named code function, so its game role is
-    not shown.
+  detail: The single reference is a data record in byte_81C2350, not a named code function, so its game
+    role is not shown.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What the bytes encode and which routine reads the record in byte_81C2350.
-- What byte_81C2350 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C2394 in byte_81C2350. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815FA38
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

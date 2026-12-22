@@ -10,6 +10,8 @@ that points to it and the code that reads it. A label is EXPLAINED when
 That is "read from the code and consistent with every use" (symbols/db/README.md, `probable`).
 
   tools/data_walk.py report                what the walks explain, per format and file
+A loc_ or locret_ label of the code inside bn6f/data is explained when every line that names it is a branch.
+
   tools/data_walk.py why LABEL...          the uses of a label, its role and the check's verdict
   tools/data_walk.py promote [--dry] [--limit N] [--format F]   hypothesis entries of explained labels -> probable
 """
@@ -51,6 +53,8 @@ class Walker:
     uses: dict[int, list[Use]] = field(default_factory=lambda: collections.defaultdict(list))
     fmt: str = ""
     formats: dict[int, str] = field(default_factory=dict)
+    spans: list[tuple[int, int, str, str]] = field(default_factory=list)    # more records with a known end
+    stale: dict[int, str] = field(default_factory=dict)    # pointers in unused leftovers: position -> what holds it
     ends_: dict[int, tuple[str, str, str]] = field(default_factory=dict)    # end markers: name, script, its last command
 
     def u8(self, a: int) -> int: return self.rom[a - BASE]
@@ -204,12 +208,14 @@ def music(w: Walker) -> None:
     tones(w, groups, voices)
 
 
+UNUSED = 0x1000        # song numbers of leftovers(): in no song table
 XCMD = {0x00: 4, 0x01: 1, 0x02: 1, 0x03: 1, 0x04: 1, 0x05: 1, 0x06: 1, 0x07: 1, 0x08: 1, 0x09: 1, 0x0A: 1, 0x0B: 1, 0x0C: 2, 0x0D: 4}
 
 
 def track(w: Walker, start: int, pos: int, k: int, t: int, song: str, n: int, voices: set[int], parent: str) -> None:
     """One track stream, with the command lengths of the m4a player's ply_* handlers; follows GOTO and PATT."""
-    readers = ("MPlayMain", "ply_note", "ply_goto", "ply_patt")
+    readers = ("MPlayMain", "ply_note", "ply_goto", "ply_patt") if k < UNUSED else ()
+    base = f"musicSong{k:02X}" if k < UNUSED else f"musicUnusedSong{k - UNUSED:02X}"
     todo, seen = [start], {}
     jumps: list[tuple[int, int, str]] = []
     while todo:
@@ -242,9 +248,9 @@ def track(w: Walker, start: int, pos: int, k: int, t: int, song: str, n: int, vo
                 if c == 0xB2:
                     todo.append(a)     # FINE follows every GOTO
                     break
-            elif c == 0xB4:
+            elif c == 0xB4:              # ends a pattern; in the track's own stream (level 0) the player goes on
                 a = b
-                break
+                ends.setdefault((start, first), a)
             elif c == 0xB5:
                 jumps.append((b + 1, w.u32(b + 1), "loop"))
                 todo.append(w.u32(b + 1))
@@ -269,17 +275,20 @@ def track(w: Walker, start: int, pos: int, k: int, t: int, song: str, n: int, vo
                     a += 1
             else:
                 return
-        ends[(start, first)] = a
+        ends[(start, first)] = max(a, ends.get((start, first), 0))
     top = max(e for (s0, _), e in ends.items() if s0 == start)
-    w.add(start, pos, "track", f"musicSong{k:02X}Track{t}", f"Track {t} of {n} of {song}: an m4a command stream (waits, notes, voice, volume, pan).",
+    w.add(start, pos, "track", f"{base}Track{t}", f"Track {t} of {n} of {song}: an m4a command stream (waits, notes, voice, volume, pan).",
           top, readers, parent)
     for b, q, kind in jumps:
         what = "The point where the track loops" if kind == "loop" else "A pattern that the track plays with PATT, ended by PEND"
-        w.add(q, b, "track", f"musicSong{k:02X}Track{t}{kind.capitalize()}", f"{what}: track {t} of {song}, inside its m4a command stream.",
+        w.add(q, b, "track", f"{base}Track{t}{kind.capitalize()}", f"{what}: track {t} of {song}, inside its m4a command stream.",
               None if q == start else ends.get((start, q), None), readers, w.name(start))
 
 
 ends: dict[tuple[int, int], int] = {}
+
+
+TONE_TYPES = {k | f for k in (0, 1, 2, 3, 4) for f in (0, 8, 0x10, 0x18, 0x20, 0x28, 0x30, 0x38)}
 
 
 def tones(w: Walker, groups: dict[int, list[tuple[int, str]]], voices: dict[int, set[int]]) -> None:
@@ -305,8 +314,21 @@ def tones(w: Walker, groups: dict[int, list[tuple[int, str]]], voices: dict[int,
         elif kind & 7 == 0 and w.inrom(p):
             waves[p].append((a + 4, "wave data", of))
         return 12
+    limit = elf()["sound_MusicTable"]
+    bounds = sorted(set(groups)) + [limit]
+
+    def room(g: int) -> int:
+        """Where the records at G stop: the next voice group, or the first bytes that are no ToneData. The symbols in
+        between do not count: the disassembler put labels on addresses that only look used."""
+        nonlocal bounds
+        top = bounds[bisect.bisect_right(bounds, g)] if g < limit else g
+        a = g
+        while a + 12 <= top and w.u8(a) & 0x3F in TONE_TYPES and (w.u8(a) & 7 not in (0, 3) or w.inrom(w.u32(a + 4)) or w.u32(a + 4) == 0):
+            a += 12
+        return a
     for g, where in groups.items():
-        top = next_symbol(g)
+        top = room(g)
+        w.spans.append((g, top, "voice group", w.name(g)))
         used = max(voices[g], default=0)
         for v in range(128):
             a = g + 12 * v
@@ -321,7 +343,9 @@ def tones(w: Walker, groups: dict[int, list[tuple[int, str]]], voices: dict[int,
     while set(subs) - done:
         for p in list(set(subs) - done):
             done.add(p)
-            top = next_symbol(p)
+            bounds = sorted(set(groups) | set(subs)) + [limit]
+            top = room(p)
+            w.spans.append((p, top, "voice group", w.name(p)))
             kinds = {k for _, k, _ in subs[p]}
             for v in range(128):
                 if p + 12 * v >= top:
@@ -436,6 +460,66 @@ CATS = {0: "battleSprite", 4: "virusBattleSprite", 8: "naviBattleSprite", 0xC: "
         0x1C: "objSprite", 0x20: "mugshotSprite", 0x24: "guiSprite"}
 
 
+def leftovers(w: Walker) -> None:
+    """The block from LibInfoText_aSramV113_0 to off_81CA450's end: songs, song headers and pointer tables that nothing uses,
+    between copies of the library strings. Nothing outside points into it (test: tools/test_data_walk.py), so the tracks
+    in it are unused; its voice group pointers do not lead to voice groups but into samples and tracks."""
+    s = elf()
+    lo, hi = s["LibInfoText_aSramV113_0"], next_symbol(s["off_81CA450"])
+    k, a = 0, (lo + 3) & ~3
+    while a < hi - 8:
+        n, vg = w.u32(a) & 0xFF, w.u32(a + 4)
+        tracks = [w.u32(a + 8 + 4 * t) for t in range(n)] if 1 <= n <= 16 else []
+        if w.u32(a) & 0xFF00FF00 == 0 and tracks and 0x0814F000 <= vg < lo and all(lo <= t < a for t in tracks):
+            for t, q in enumerate(tracks):
+                track(w, q, a + 8 + 4 * t, UNUSED + k, t + 1, f"unused song {k} left in the ROM (header at 0x{a:08X}, nothing points at it)", n, set(), w.name(owner(a)))
+            w.stale[a + 4] = f"the voice group pointer of unused song {k} left in the ROM (header at 0x{a:08X}, nothing points at it)"
+            k, a = k + 1, a + 8 + 4 * n
+        else:
+            a += 4
+    a = (lo + 3) & ~3
+    while a < hi:
+        b = a
+        while b < hi and (0x0814F000 <= w.u32(b) < 0x081CA500 or (b > a and w.u32(b) == 0)):
+            b += 4
+        if b - a >= 16:
+            for q in range(a, b, 4):
+                w.stale.setdefault(q, "a pointer table among the unused sound data left in the ROM (nothing points at it)")
+        a = max(b, a + 4)
+
+
+def chance(w: Walker) -> None:
+    """Labels the disassembler made from bytes that only look like a pointer: every pointer to the label is inside a sample,
+    a track's notes, or the unused leftovers, and the label is inside another record."""
+    import numpy as np
+    addrs = all_symbols()[0]
+    spans = sorted({(a, u.end, u.role, w.name(a)) for a, us in w.uses.items() for u in us if u.end and u.role in ("wave data", "track")} | set(w.spans))
+    starts = [x[0] for x in spans]
+
+    def inside(p: int) -> tuple | None:
+        i = bisect.bisect_right(starts, p) - 1
+        while i >= 0 and p - starts[i] < 0x20000:
+            if spans[i][0] < p < spans[i][1]:
+                return spans[i]
+            i -= 1
+        return None
+    want = np.array([a for a in addrs if a not in w.uses and 0x0814F000 <= a < 0x081CB000], dtype=np.uint32)
+    found: dict[int, list[int]] = collections.defaultdict(list)
+    for off in range(4):
+        v = np.frombuffer(w.rom, dtype="<u4", count=(len(w.rom) - off) // 4, offset=off)
+        for i in np.nonzero(np.isin(v, want))[0]:
+            found[int(v[i])].append(BASE + off + 4 * int(i))
+    for a, places in found.items():
+        home = inside(a)
+        if not home:
+            continue
+        why = [w.stale.get(p) or ((f"bytes of the {x[2]} {x[3]}") if (x := inside(p)) else None) for p in places]
+        if all(why):
+            for p, y in zip(places, why):
+                w.add(a, p, "no label", "", f"Not a real label: an address inside the {home[2]} {home[3]} (at +0x{a - home[0]:X}). What points at it is {y}.", None,
+                      (), w.name(owner(p)))
+
+
 def sprites(w: Walker) -> None:
     """sprite_load: SpritePointersList[category offset] -> list by sprite index; bit 31 marks LZ77 data."""
     root = elf()["SpritePointersList"]
@@ -531,6 +615,34 @@ def navi_effects(w: Walker) -> None:
                 b += 8
             w.add(a, q + 4 * i, "navi effect list", f"naviEffects_navi{n:02X}_{i:02d}", f"Effect list {i} of PET navi 0x{n:X}: {(b - a) // 8} pairs of a handler offset into off_81211D0 and "
                   "its argument, ended by -1; pet_reloadCurNaviEffects applies them.", b + 4, rd, w.name(q))
+
+
+def banners(w: Walker) -> None:
+    """battle_dispatchKindEffect_801E792: pt_801EF84[kind] -> {halfword 0 for word_2036842, handler byte 2, then up to 20
+    pointers to 0x40-byte tile columns, cut short by byte_801FDC0}; battle_queueScoreAndTiles_801E838 queues each column's
+    upper and lower 8x8 tile. submenu_refreshChipListLine enters the same table at +0x50 (pt_801EFD4)."""
+    s = elf()
+    t, stop = s["pt_801EF84"], s["byte_801FDC0"]
+    readers = ("battle_dispatchKindEffect_801E792", "battle_queueScoreAndTiles_801E838")
+    n = (min(w.u32(t + 4 * i) for i in range(20)) - t) // 4
+    for pool in ("off_801E928", "off_801EB4C"):
+        w.add(t, s[pool], "banner table", "battleBannerTable", f"Table of {n} battle banner records by kind: a message or panel drawn from up to 20 tile columns.", None, readers, pool)
+    for i in range(n):
+        r = w.u32(t + 4 * i)
+        q, cols = r + 4, []
+        while len(cols) < 20 and w.u32(q) != stop:
+            cols.append(q)
+            q += 4
+        mode = w.u8(r + 2)
+        if w.u32(q) == stop:
+            q += 4
+        w.add(r, t + 4 * i, "banner record", f"battleBanner_{i:02X}", f"Battle banner record of kind 0x{i:02X}: halfword 0x{w.u16(r):X} for the banner's state, handler {mode}, "
+              f"then {len(cols)} pointers to 8x16 tile columns" + (", ended by byte_801FDC0." if len(cols) < 20 else "."), q + (4 if mode == 1 else 0), readers, w.name(owner(t + 4 * i)))
+        for c in cols:
+            a = w.u32(c)
+            if w.inrom(a):
+                w.add(a, c, "banner tile column", "battleBannerTiles", f"One 8x16 tile column (0x40 bytes: upper and lower 8x8 tile, 4 bits per pixel) of battle banners, first of kind 0x{i:02X}.",
+                      a + 0x40, readers, w.name(r))
 
 
 def map_backgrounds(w: Walker) -> None:
@@ -631,8 +743,8 @@ def script_ends(w: Walker) -> None:
                 last = m[1]
 
 
-FORMATS = {"encounters": encounters, "battle_lists": battle_lists, "music": music, "voice_tables": voice_tables, "gfx_anims": gfx_anims, "sprites": sprites,
-           "chips": chips, "mystery": mystery, "navi_effects": navi_effects, "map_backgrounds": map_backgrounds, "scripts": scripts, "script_ends": script_ends}
+FORMATS = {"encounters": encounters, "battle_lists": battle_lists, "music": music, "voice_tables": voice_tables, "leftovers": leftovers, "chance": chance, "gfx_anims": gfx_anims, "sprites": sprites,
+           "chips": chips, "mystery": mystery, "navi_effects": navi_effects, "banners": banners, "map_backgrounds": map_backgrounds, "scripts": scripts, "script_ends": script_ends}
 
 
 # ── the check ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -675,7 +787,7 @@ def pointers() -> dict[int, list[int]]:
 
 
 # a label of these roles marks the start of one record; more unlabelled records may follow it before the next symbol
-LEADING = {"palette frame", "tile number frame", "track", "enemy setup"}
+LEADING = {"banner tile column", "banner record", "palette frame", "tile number frame", "track", "enemy setup"}
 
 
 def verdict(addr: int) -> str | None:
@@ -706,6 +818,116 @@ def verdict(addr: int) -> str | None:
 PLACEHOLDER = re.compile(r"^(?:[a-z]+[A-Za-z]*|CompText|EmptyCompText|TextScript|TextScriptJap|FlagArr|TileIds)_?([0-9A-Fa-f]{6,7})\w*$")
 
 
+BRANCH = re.compile(r"^(b(?:eq|ne|cs|cc|mi|pl|vs|vc|hi|ls|ge|lt|gt|le|hs|lo)?|bl)\s+(\w+)")
+SETS_FLAGS = re.compile(r"^(cmp|cmn|tst|sub|add|and|orr|lsl|lsr|asr|neg|mvn|bic|eor|mov)\b")
+
+
+@functools.lru_cache(None)
+def code_lines() -> dict[str, tuple[Path, list[str]]]:
+    """Each bn6f/data file that holds code, comments stripped."""
+    return {str(p): (p, [x.split("//")[0].rstrip() for x in p.read_text(errors="replace").splitlines()]) for p in sorted((BN6F / "data").glob("*.s"))}
+
+
+@functools.lru_cache(None)
+def branches() -> dict[str, list[tuple[str, int, str, str]]]:
+    """label -> (file, line, instruction, routine) of every line of code that names it, in all of bn6f."""
+    import name_data as nd
+    out: dict[str, list[tuple[str, int, str, str]]] = collections.defaultdict(list)
+    for p in nd.bn6f_sources():
+        routine, local = "", False
+        for i, raw in enumerate(p.read_text(errors="replace").splitlines()):
+            line = raw.split("//")[0].strip()
+            if m := nd.FUNC_START.match(raw):
+                routine, local = m[1], False
+            elif nd.LOCAL_START.match(raw):
+                local = True
+            elif local and (d := re.match(r"^(\w+):", line)):
+                routine, local = d[1], False
+            if line and not re.match(r"^\w+:", line):
+                for t in set(re.findall(r"\b(?:loc|locret)_[0-9A-F]+\b", line)):
+                    out[t].append((str(p), i, line, routine))
+    return out
+
+
+@functools.lru_cache(None)
+def data_labels() -> dict[str, tuple[Path, int]]:
+    import name_data as nd
+    return nd.all_data_labels()
+
+
+@functools.lru_cache(None)
+def routines() -> dict[str, list[str]]:
+    """Per bn6f/data file, the routine each line is in (as name_data.enclosing_routine says it)."""
+    import name_data as nd
+    out = {}
+    for f in code_lines():
+        cur, local, rows = "", False, []
+        for raw in Path(f).read_text(errors="replace").splitlines():
+            if m := nd.FUNC_START.match(raw):
+                cur, local = m[1], False
+            elif nd.LOCAL_START.match(raw):
+                local = True
+            elif local and (d := re.match(r"^(\w+):", raw)):
+                cur, local = d[1], False
+            rows.append(cur)
+        out[f] = rows
+    return out
+
+
+def code_label(name: str) -> "Explained | str":
+    """A loc_/locret_ label of code in a data file: what branches to it, on which condition, and what it does first.
+    Explained only when every line that names it is a branch of the routine the label is in (or a tail jump, named)."""
+    where = data_labels().get(name)
+    if not where:
+        return "not defined in bn6f/data"
+    routine = routines()[str(where[0])][where[1]]
+    if not routine:
+        return "no routine around it"
+    lines = code_lines()[str(where[0])][1]
+    does, i = [], where[1] + 1
+    while i < len(lines) and len(does) < 4:
+        t = lines[i].strip()
+        i += 1
+        if not t or re.match(r"^\w+:", t):
+            continue
+        if t.startswith((".", "thumb_")):
+            break
+        does.append(re.sub(r"\s+", " ", t))
+        if re.match(r"^(b |bx|pop \{.*pc|mov pc)", does[-1]):
+            break
+    if not does:
+        return "no code after it"
+    how, away = [], []
+    for f, k, line, r in branches().get(name, []):
+        m = BRANCH.match(line)
+        if not m or m[2] != name or m[1] == "bl":
+            return f"named by something that is not a branch: {line[:40]}"
+        if r != routine:
+            away.append(r)
+        src = code_lines().get(f, (None, []))[1]
+        cond = ""
+        if m[1] != "b":
+            for j in range(k - 1, max(k - 6, -1), -1):
+                x = src[j].strip() if src else ""
+                if SETS_FLAGS.match(x):
+                    cond = " after `" + re.sub(r"\s+", " ", x) + "`"
+                    break
+                if re.match(r"^(bl|\w+:)", x):
+                    cond = " after `" + re.sub(r"\s+", " ", x) + "`" if x.startswith("bl ") else ""
+                    break
+        how.append(f"`{m[1]}`{cond}" + (f" in {r}" if r != routine else ""))
+    counted = collections.Counter(how)
+    by = ", ".join(f"{h} ({c} times)" if c > 1 else h for h, c in counted.most_common(3)) + (f" and {len(counted) - 3} more" if len(counted) > 3 else "")
+    at = f"+0x{(elf()[name] & ~1) - (elf()[routine] & ~1):X}" if routine in elf() and name in elf() else ""
+    what = "Return" if does[0].startswith(("pop {", "bx lr", "mov pc")) and "pc" in does[0] + "pc" * does[0].startswith("bx") else "Local branch target"
+    reach = f"Reached by {by}." if how else "No branch names it: the code above runs into it."
+    if not how and re.match(r"^(b |bx|pop \{.*pc|mov pc)", next((x.strip() for x in reversed(lines[:where[1]]) if x.strip()), "")):
+        return "no branch names it and the code above does not run into it"
+    return Explained("code", "", f"{what} in {routine} ({at}): {'; '.join(does)}. {reach}", (routine,),
+                     f"All {len(how)} lines of bn6f that name it are branches" + (f", {len(away)} of them tail jumps from {', '.join(sorted(set(away))[:3])}" if away else f" inside {routine}")
+                     + "; it is no data and no entry of its own.")
+
+
 @dataclass
 class Explained:
     fmt: str
@@ -718,8 +940,12 @@ class Explained:
 def explain(name: str) -> Explained | str:
     """What the walks say about the label NAME, or the reason they say nothing."""
     w, addr = walk(), elf().get(name)
+    if addr is None and (m := re.search(r"_?([0-9A-Fa-f]{7})$", name)) and 0x08000000 | int(m[1], 16) in all_symbols()[1]:
+        addr = 0x08000000 | int(m[1], 16)                # an entry's repro may still say the name from before a rename
     if addr is None:
         return "not in bn6f.elf"
+    if name.startswith(("loc_", "locret_")):
+        return code_label(name)
     if (e := w.ends_.get(addr)) and e[0] == name:
         if pointers_to(addr) and addr not in w.uses:
             return "an end marker, but the ROM holds pointers to it"
@@ -733,7 +959,7 @@ def explain(name: str) -> Explained | str:
     more = f" {len(uses)} pointers lead to it; every one is followed and gives it this role." if len(uses) > 1 else " It is the only pointer to it in the ROM."
     top, end = next_symbol(addr), max((x.end for x in uses if x.end is not None), default=None)
     rest = f" The {top - end} bytes after it, up to the next symbol, are not covered." if end and end < top and any(w.rom[end - BASE:top - BASE]) else ""
-    return Explained(w.formats[addr], u.stem, u.text, u.readers, f"{', '.join(u.readers)} read{'s' if len(u.readers) == 1 else ''} it. Role: {u.role}. The walk of the "
+    return Explained(w.formats[addr], u.stem, u.text, u.readers, f"{', '.join(u.readers) or 'No code'} read{'' if len(u.readers) > 1 else 's'} it. Role: {u.role}. The walk of the "
                      f"{w.formats[addr]} format gets here from the pointer at 0x{u.pos:08X} in {u.parent}.{more}{rest}")
 
 
@@ -762,7 +988,7 @@ def cmd_report(_: argparse.Namespace) -> None:
     good, why = collections.Counter(), collections.defaultdict(collections.Counter)
     for n, a in hyp.items():
         e = explain(n)
-        f = e.fmt if isinstance(e, Explained) else walk().formats.get(a, "")
+        f = e.fmt if isinstance(e, Explained) else "code" if n.startswith(("loc_", "locret_")) else walk().formats.get(a, "")
         good[f"{f}: explained" if isinstance(e, Explained) else f"{f}: not" if f else "not reached"] += 1
         if not isinstance(e, Explained) and f:
             why[f][re.sub(r"0x[0-9A-F]+|\d+|\(first.*|, past.*", "#", e)[:80]] += 1
@@ -798,8 +1024,11 @@ def cmd_promote(a: argparse.Namespace) -> None:
         if not path.exists():
             counts["no entry"] += 1
             continue
-        if e.readers and not any(stat.get(r) in ("probable", "confirmed") for r in e.readers):
+        if e.fmt != "code" and e.readers and not any(stat.get(r) in ("probable", "confirmed") for r in e.readers):
             counts["no probable reader"] += 1
+            continue
+        if e.fmt == "code" and a.format != "code":
+            counts["code label, left as it is (its text only restates the branch)"] += 1
             continue
         if not (PLACEHOLDER.match(n) or n.startswith("end_")):
             counts["has a name the walk says nothing about"] += 1      # npcSpriteDex: a sprite, but whose?
@@ -823,9 +1052,10 @@ def cmd_promote(a: argparse.Namespace) -> None:
             old["details"] = (str(old["details"]).rstrip() + "\n" if old.get("details") else "") + f"Earlier reading by a model, not checked: {reading}"
         else:
             old["open_questions"] = []
-        old.setdefault("evidence", []).append({"method": "data-inspection", "date": today, "detail": e.detail, "refs": [str(defs[n][0].relative_to(ROOT)), "tools/data_walk.py"],
-                                               "reproduce": f"python3 tools/data_walk.py why {n}", "result": f"explained by the {e.fmt} walk"})
-        old.setdefault("changes", []).append({"date": today, "what": "status hypothesis -> probable: the format walk explains every pointer to the label",
+        old.setdefault("evidence", []).append({"method": "assembly-reading" if e.fmt == "code" else "data-inspection", "date": today, "detail": e.detail, "refs": [str(defs[n][0].relative_to(ROOT)), "tools/data_walk.py"],
+                                               "reproduce": f"python3 tools/data_walk.py why {n}", "result": "explained: every line that names it is a branch" if e.fmt == "code" else f"explained by the {e.fmt} walk"})
+        old.setdefault("changes", []).append({"date": today, "what": "status hypothesis -> probable: " + ("every branch to the label is read" if e.fmt == "code"
+                                               else "the format walk explains every pointer to the label"),
                                               "where": f"recomp (the commit of tools/data_walk.py promote {run})", "tool": "tools/data_walk.py promote"})
         keys = ["name", "address", "kind", "previous_names", "status", "summary", "interface", "details", "evidence", "changes", "readable_c", "coverage", "related",
                 "open_questions", "sources"]

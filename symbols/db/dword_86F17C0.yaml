@@ -1,36 +1,52 @@
 name: dword_86F17C0
 address: '0x086F17C0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: panelFrameTiles_86F17C0. small tile set with an outlined frame pattern, used in groups
-  of tile graphics loaded together.'
+status: probable
+summary: 'Proposed name: battleBannerTiles_86F17C0. One 8x16 tile column (0x40 bytes: upper and lower
+  8x8 tile, 4 bits per pixel) of battle banners, first of kind 0x00.'
+details: 'Earlier reading by a model, not checked: small tile set with an outlined frame pattern, used
+  in groups of tile graphics loaded together.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It appears at the same slot in many dat00 pointer lists, always alongside other dword_86F1xxx tile blocks,
-    so it is one piece of a larger graphic set.
+  detail: It appears at the same slot in many dat00 pointer lists, always alongside other dword_86F1xxx
+    tile blocks, so it is one piece of a larger graphic set.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F17C0|panelFrameTiles_86F17C0' bn6f | grep -v
-    '// symdb:'
-  result: '19 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376, dword_801F040,
-    dword_801F12C, dword_801F1FC, dword_801F4E0, dword_801F590, ...; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F17C0|panelFrameTiles_86F17C0' bn6f
+    | grep -v '// symdb:'
+  result: '19 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376,
+    dword_801F040, dword_801F12C, dword_801F1FC, dword_801F4E0, dword_801F590, ...; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The words are 4bpp rows with a 0x6 outline around a 0x8 fill, which looks like a bordered panel or frame
-    tile.
+  detail: The words are 4bpp rows with a 0x6 outline around a 0x8 fill, which looks like a bordered panel
+    or frame tile.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86F17C0|panelFrameTiles_86F17C0)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F17C0:: / .word 0x0 / .word 0x66666660, 0x68888866, 0x68888886, 0x66666776,
-    0x4444 / .word 0x46666116, 0x66111116, 0x61111166, 0x61166664, 0x6776 / .word 0x67766666, 0x68888886, 0x66888886,
-    0x6666666, 0x0'
-open_questions:
-- The actual on-screen use; the caller lists are plain data tables with no named function.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_86F17C0:: / .word 0x0 / .word 0x66666660, 0x68888866, 0x68888886,
+    0x66666776, 0x4444 / .word 0x46666116, 0x66111116, 0x61111166, 0x61166664, 0x6776 / .word 0x67766666,
+    0x68888886, 0x66888886, 0x6666666, 0x0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    tile column. The walk of the banners format gets here from the pointer at 0x0801F068 in dword_801F040.
+    18 pointers lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_85.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86F17C0
+  result: explained by the banners walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- The actual on-screen use; the caller lists are plain data tables with no named function.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,35 +1,55 @@
 name: TextScript81801EC
 address: '0x081801EC'
 kind: data
-status: hypothesis
-summary: A block of about 3343 bytes of text-like data that the info and UI text records point to.
+status: probable
+summary: 'm4a wave data (DirectSound sample) of voice 0 of dword_8157DB0 and 6 more voices: 9477 samples,
+  10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: A block of about 3343 bytes of text-like data that
+  the info and UI text records point to.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block has many 0xFF bytes and values in the 0xC0 to 0xFF range that look like encoded text, which
-    fits the name. No script opcodes or command structure are visible in the shown lines.
+  detail: The block has many 0xFF bytes and values in the 0xC0 to 0xFF range that look like encoded text,
+    which fits the name. No script opcodes or command structure are visible in the shown lines.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^TextScript81801EC::?' bn6f/data/dat37.s
-  result: 'definition and first lines: TextScript81801EC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0,
-    0x0, 0x / .byte 0x0, 0x0, 0x0, 0x7, 0xC, 0x5, 0xC, 0x3, 0x1, 0x0, 0xF5 / .byte 0xFF, 0xFB, 0xF8, 0xF6, 0xF8,
-    0xF9, 0xFA, 0xEA, 0xFC,  / .byte 0xEA, 0xFC, 0xF1, 0xEF, 0xF4, 0xEF, 0x4, 0x5, 0xFF, 0x'
+  result: 'definition and first lines: TextScript81801EC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4,
+    0x0, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x7, 0xC, 0x5, 0xC, 0x3, 0x1, 0x0, 0xF5 / .byte 0xFF, 0xFB,
+    0xF8, 0xF6, 0xF8, 0xF9, 0xFA, 0xEA, 0xFC,  / .byte 0xEA, 0xFC, 0xF1, 0xEF, 0xF4, 0xEF, 0x4, 0x5, 0xFF,
+    0x'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Four 12-byte records in dat37.s (dword_8157DB0, dword_81580D4, dword_8158104, dword_8158158) each hold
-    0x3C00, a pointer to this label, and 0xFF00FF. Their comments describe the pointer as text or info text.
+  detail: Four 12-byte records in dat37.s (dword_8157DB0, dword_81580D4, dword_8158104, dword_8158158)
+    each hold 0x3C00, a pointer to this label, and 0xFF00FF. Their comments describe the pointer as text
+    or info text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript81801EC' bn6f | grep -v '// symdb:'
-  result: '5 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157DB0, dword_81580D4, dword_8158104, dword_8158158'
+  result: '5 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157DB0, dword_81580D4, dword_8158104,
+    dword_8158158'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08157DB4 in dword_8157DB0. 5 pointers lead to it; every one is followed and gives it
+    this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why TextScript81801EC
+  result: explained by the music walk
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the block is a script with commands or plain encoded text is not shown. The UI record at dword_8157DB0
   is described only as a script or data block.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
-changes:
-- date: '2026-12-11'
-  what: doc comment (symdb block) at the definition
-  where: bn6f 8622f93e
-  tool: tools/symdoc.py

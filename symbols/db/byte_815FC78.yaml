@@ -1,19 +1,21 @@
 name: byte_815FC78
 address: '0x0815FC78'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 12-byte block of raw data. It is referenced only as a pointer inside a record in
-  the data table at byte_81C2C2C, so it looks like a small per-entry data block read through that record.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x320). What points at it
+  is the voice group pointer of unused song 46 left in the ROM (header at 0x081C2C44, nothing points at
+  it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FC78 sits at 0x0815FC78 in bn6f/data/dat37.s, 12 bytes up to byte_815FC84; 2 x .byte. Neighbours:
-    byte_815FC6C before, byte_815FC84 after.'
+  detail: 'byte_815FC78 sits at 0x0815FC78 in bn6f/data/dat37.s, 12 bytes up to byte_815FC84; 2 x .byte.
+    Neighbours: byte_815FC6C before, byte_815FC84 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FC78::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FC78:: / .byte 0x16, 0xB, 0xFC, 0x24, 0xE, 0x22, 0x3E, 0x39, 0x54
-    / .byte 0x37, 0x53, 0x6E / byte_815FC84:: / .byte 0x55, 0x3C, 0x2B, 0x11, 0x47, 0x32, 0x38, 0x13, 0x42'
+  result: 'definition and first lines: byte_815FC78:: / .byte 0x16, 0xB, 0xFC, 0x24, 0xE, 0x22, 0x3E,
+    0x39, 0x54 / .byte 0x37, 0x53, 0x6E / byte_815FC84:: / .byte 0x55, 0x3C, 0x2B, 0x11, 0x47, 0x32, 0x38,
+    0x13, 0x42'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2C2C.
@@ -21,24 +23,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 12 bytes of unstructured values. Its only reference is a .word pointer in a 20-byte record
-    that starts at byte_81C2C2C, next to a second pointer back to that record.
+  detail: The block is 12 bytes of unstructured values. Its only reference is a .word pointer in a 20-byte
+    record that starts at byte_81C2C2C, next to a second pointer back to that record.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No using function appears in the context. The only reader is the data table byte_81C2C2C, so the purpose
-    of the block cannot be tied to a game subsystem yet.
+  detail: No using function appears in the context. The only reader is the data table byte_81C2C2C, so
+    the purpose of the block cannot be tied to a game subsystem yet.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- Which code reads the record at byte_81C2C2C and what the 12 bytes encode (IDs, coordinates, or a small script).
-- What byte_81C2C2C do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C2C48 in byte_81C2C2C. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815FC78
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

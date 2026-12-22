@@ -1,20 +1,21 @@
 name: byte_815FD5C
 address: '0x0815FD5C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 12 byte block of high-entropy data, likely a packed or encrypted payload. It is pointed
-  to by a .word entry in the table at byte_81C3108, next to a small header of command-like bytes. What reads it
-  is not visible in this context.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x404). What points at it
+  is the voice group pointer of unused song 61 left in the ROM (header at 0x081C3168, nothing points at
+  it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FD5C sits at 0x0815FD5C in bn6f/data/dat37.s, 12 bytes up to byte_815FD68; 2 x .byte. Neighbours:
-    byte_815FD50 before, byte_815FD68 after.'
+  detail: 'byte_815FD5C sits at 0x0815FD5C in bn6f/data/dat37.s, 12 bytes up to byte_815FD68; 2 x .byte.
+    Neighbours: byte_815FD50 before, byte_815FD68 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FD5C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FD5C:: / .byte 0x5C, 0x34, 0x17, 0x3B, 0xFE, 0x4A, 0x41, 0xED, 0x10
-    / .byte 0x34, 0xEC, 0xD7 / byte_815FD68:: / .byte 0xF9, 0x1D, 0x37, 0xD3, 0xA, 0x53, 0x1, 0x25, 0xEE, 0x'
+  result: 'definition and first lines: byte_815FD5C:: / .byte 0x5C, 0x34, 0x17, 0x3B, 0xFE, 0x4A, 0x41,
+    0xED, 0x10 / .byte 0x34, 0xEC, 0xD7 / byte_815FD68:: / .byte 0xF9, 0x1D, 0x37, 0xD3, 0xA, 0x53, 0x1,
+    0x25, 0xEE, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3108.
@@ -28,18 +29,28 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes look random with no obvious opcodes or text. The neighbouring labels follow the same pattern,
-    which suggests compressed or encrypted content.
+  detail: The 12 bytes look random with no obvious opcodes or text. The neighbouring labels follow the
+    same pattern, which suggests compressed or encrypted content.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- Which routine reads this block, what decodes it, and what the record size is.
-- What byte_81C3108 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C316C in byte_81C3108. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815FD5C
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

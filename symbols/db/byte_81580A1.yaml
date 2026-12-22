@@ -1,34 +1,50 @@
 name: byte_81580A1
 address: '0x081580A0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: defaultOffsetEntry_81580A1. Small three-byte record reused as a default or filler entry
-  in the off_81CA450 pointer table.'
+status: probable
+summary: 'Not a real label: an address inside the voice group byte_815808C (at +0x15). What points at
+  it is a pointer table among the unused sound data left in the ROM (nothing points at it).'
+details: 'Earlier reading by a model, not checked: Small three-byte record reused as a default or filler
+  entry in the off_81CA450 pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_81CA450 uses byte_81580A1 three times in a row at the end of one entry list, and it is the only label
-    repeated that way, which suggests a default or placeholder slot.
+  detail: off_81CA450 uses byte_81580A1 three times in a row at the end of one entry list, and it is the
+    only label repeated that way, which suggests a default or placeholder slot.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81580A1|defaultOffsetEntry_81580A1' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81580A1|defaultOffsetEntry_81580A1' bn6f
+    | grep -v '// symdb:'
   result: '12 lines in 1 files: bn6f/data/dat37.s; referenced from off_81CA450; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is only three bytes (0x00, 0x0F, 0x00), too small to be a full structure, so it is most likely
-    a short parameter record.
+  detail: The record is only three bytes (0x00, 0x0F, 0x00), too small to be a full structure, so it is
+    most likely a short parameter record.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81580A1|defaultOffsetEntry_81580A1)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81580A1:: / .byte 0x0, 0xF, 0x0 / byte_81580A4:: / .byte 0xC, 0x3C,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_81580B0::'
-open_questions:
-- The meaning of the 0x0F value and which entries are meant to fall back to this record are not shown in the context.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_81580A1:: / .byte 0x0, 0xF, 0x0 / byte_81580A4:: / .byte 0xC,
+    0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_81580B0::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081CA460 in off_81CA450. 11 pointers lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81580A1
+  result: explained by the chance walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the 0x0F value and which entries are meant to fall back to this record are not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

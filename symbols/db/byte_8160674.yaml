@@ -1,18 +1,21 @@
 name: byte_8160674
 address: '0x08160674'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxLoadSourceChunk_8160674. Short data chunk read as a source block by a graphics load
-  record, paired with a destination pointer.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xD1C). What points at it
+  is the voice group pointer of unused song 208 left in the ROM (header at 0x081C5500, nothing points
+  at it).'
+details: 'Earlier reading by a model, not checked: Short data chunk read as a source block by a graphics
+  load record, paired with a destination pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81C54D0 references byte_8160674 with a word pointer to byte_81C54D0 and a 0x80 0x0 tail, matching
-    the same load record layout as the neighbouring chunks.
+  detail: byte_81C54D0 references byte_8160674 with a word pointer to byte_81C54D0 and a 0x80 0x0 tail,
+    matching the same load record layout as the neighbouring chunks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160674|gfxLoadSourceChunk_8160674' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160674|gfxLoadSourceChunk_8160674' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C54D0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -20,14 +23,28 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8160674|gfxLoadSourceChunk_8160674)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160674:: / .byte 0x24, 0xEB, 0xC5, 0x9D, 0xDF, 0xCC, 0x1A, 0x2C, 0x16
-    / .byte 0x52, 0xEC, 0xFC / byte_8160680:: / .byte 0xC, 0xCA, 0xA, 0x14, 0x3C, 0x4E, 0xF, 0xF0, 0xF1'
-open_questions:
-- Format of the chunk and the destination it is loaded into.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8160674:: / .byte 0x24, 0xEB, 0xC5, 0x9D, 0xDF, 0xCC, 0x1A,
+    0x2C, 0x16 / .byte 0x52, 0xEC, 0xFC / byte_8160680:: / .byte 0xC, 0xCA, 0xA, 0x14, 0x3C, 0x4E, 0xF,
+    0xF0, 0xF1'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C5504 in byte_81C54D0. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8160674
+  result: explained by the chance walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Format of the chunk and the destination it is loaded into.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

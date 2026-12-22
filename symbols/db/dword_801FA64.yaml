@@ -1,16 +1,15 @@
 name: dword_801FA64
 address: '0x0801FA64'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Pointer table of 32-bit words, led by a 0x4038 value and then pointers to byte and
-  dword data blocks in the dat00 data area. Only one entry in the table is visible in the context, so its purpose
-  is unclear.'
+status: probable
+summary: 'Proposed name: battleBanner_25_801FA64. Battle banner record of kind 0x25: halfword 0x4038 for
+  the banner''s state, handler 0, then 16 pointers to 8x16 tile columns, ended by byte_801FDC0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_801FA64 sits at 0x0801FA64 in bn6f/data/dat00.s, 72 bytes up to dword_801FAAC; 18 x .word; names
-    dword_86F1A40, dword_86F19C0, dword_86F1440, dword_86F1600, byte_86F13C0. Neighbours: dword_801FA1C before,
-    dword_801FAAC (Proposed name: dataSetDescriptorBlock_801FAAC. A 76-byte block headed ) after.'
+  detail: 'dword_801FA64 sits at 0x0801FA64 in bn6f/data/dat00.s, 72 bytes up to dword_801FAAC; 18 x .word;
+    names dword_86F1A40, dword_86F19C0, dword_86F1440, dword_86F1600, byte_86F13C0. Neighbours: dword_801FA1C
+    before, dword_801FAAC (Proposed name: dataSetDescriptorBlock_801FAAC. A 76-byte block headed ) after.'
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^dword_801FA64::' bn6f/data/dat00.s
@@ -24,22 +23,35 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: pt_801EFD4 lists this label as one of five consecutive pointer entries (dword_801F9CC, dword_801FA1C,
-    dword_801FA64, dword_801FAAC, dword_801FAF8), so it is one sub-table in a larger group of similar tables.
+    dword_801FA64, dword_801FAAC, dword_801FAF8), so it is one sub-table in a larger group of similar
+    tables.
   refs:
   - bn6f/data/dat00.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first word is 0x4038, followed by pointers to byte_ and dword_ labels in the 0x86F1xxx range, which
-    suggests a header value followed by references to data blocks.
+  detail: The first word is 0x4038, followed by pointers to byte_ and dword_ labels in the 0x86F1xxx range,
+    which suggests a header value followed by references to data blocks.
   refs:
   - bn6f/data/dat00.s
-open_questions:
-- What the 0x4038 header value means and what the pointed-to blocks contain.
-- What pt_801EFD4 do with it (element size and count, what each field means); reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    record. The walk of the banners format gets here from the pointer at 0x0801F018 in pt_801EFD4. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat00.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_801FA64
+  result: explained by the banners walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

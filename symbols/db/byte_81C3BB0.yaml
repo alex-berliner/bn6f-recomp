@@ -1,20 +1,20 @@
 name: byte_81C3BB0
 address: '0x081C3BB0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Short command-coded stream in dat37 with the usual opening setup run, then a few extra
-  opcodes (0xC2, 0xC4, 0xEE, 0x7F, 0x81). It ends with a 0xB1 record and two words: a pointer to byte_815FFC0 and
-  a pointer back to itself. Probably a brief animation or effect script, the shortest of the three.'
+status: probable
+summary: 'Proposed name: musicUnusedSong62Track1_81C3BB0. Track 1 of 1 of unused song 98 left in the ROM
+  (header at 0x081C3BC4, nothing points at it): an m4a command stream (waits, notes, voice, volume, pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C3BB0 sits at 0x081C3BB0 in bn6f/data/dat37.s, 32 bytes up to byte_81C3BD0; 3 x .byte, 2 x .word;
-    names byte_815FFC0, byte_81C3BB0. Neighbours: byte_81C3B6C before, byte_81C3BD0 after.'
+  detail: 'byte_81C3BB0 sits at 0x081C3BB0 in bn6f/data/dat37.s, 32 bytes up to byte_81C3BD0; 3 x .byte,
+    2 x .word; names byte_815FFC0, byte_81C3BB0. Neighbours: byte_81C3B6C before, byte_81C3BD0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C3BB0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C3BB0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x60, 0xBF,
-    0x / .byte 0xC2, 0x40, 0xC4, 0x10, 0xEE, 0x4D, 0x7F, 0x9F, 0x81,  / .byte 0x1, 0x0, 0x80, 0x0 / .word byte_815FFC0'
+  result: 'definition and first lines: byte_81C3BB0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x60, 0xBF, 0x / .byte 0xC2, 0x40, 0xC4, 0x10, 0xEE, 0x4D, 0x7F, 0x9F, 0x81,  / .byte 0x1, 0x0, 0x80,
+    0x0 / .word byte_815FFC0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3BB0.
@@ -22,23 +22,35 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 32 bytes and contains opcodes not seen in the two larger blocks (0xC2, 0xC4, 0xEE),
-    followed by the same 0xB1 terminator and self-pointer layout.
+  detail: The block is about 32 bytes and contains opcodes not seen in the two larger blocks (0xC2, 0xC4,
+    0xEE), followed by the same 0xB1 terminator and self-pointer layout.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No function in the context references this block apart from the self-pointer inside the run of blocks.
+  detail: No function in the context references this block apart from the self-pointer inside the run
+    of blocks.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What the extra opcodes 0xC2, 0xC4 and 0xEE do, which reader uses the block, and what byte_815FFC0 holds.
-- What byte_81C3BB0 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
+    at 0x081C3BCC in byte_81C3BB0. It is the only pointer to it in the ROM. The 12 bytes after it, up
+    to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81C3BB0
+  result: explained by the leftovers walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

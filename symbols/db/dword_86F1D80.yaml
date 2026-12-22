@@ -1,34 +1,51 @@
 name: dword_86F1D80
 address: '0x086F1D80'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleEffectTileSetC_86F1D80. Mostly zero-padded packed pixel data for a battle effect
+status: probable
+summary: 'Proposed name: battleBannerTiles_86F1D80. One 8x16 tile column (0x40 bytes: upper and lower
+  8x8 tile, 4 bits per pixel) of battle banners, first of kind 0x09.'
+details: 'Earlier reading by a model, not checked: Mostly zero-padded packed pixel data for a battle effect
   tile set, the last block in its pointer group.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Appears in the five-pointer group of dword_801F2A0 and dword_801F3CC next to dword_86F1D40 and byte_801FDC0,
-    so it belongs to the same set.
+  detail: Appears in the five-pointer group of dword_801F2A0 and dword_801F3CC next to dword_86F1D40 and
+    byte_801FDC0, so it belongs to the same set.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1D80|battleEffectTileSetC_86F1D80' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0, dword_801F3CC;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1D80|battleEffectTileSetC_86F1D80'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0,
+    dword_801F3CC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Almost all words are zero with a few 0xAA and 0xAABB values, which suggests a small sparse graphic block.
+  detail: Almost all words are zero with a few 0xAA and 0xAABB values, which suggests a small sparse graphic
+    block.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86F1D80|battleEffectTileSetC_86F1D80)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F1D80:: / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0xAA / .word
-    0xAABB, 0xAABB, 0xAA, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / dword_86F1DC0::'
-open_questions:
-- Whether this block is a real tile graphic or padding for the group.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_86F1D80:: / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0xAA
+    / .word 0xAABB, 0xAABB, 0xAA, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / dword_86F1DC0::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    tile column. The walk of the banners format gets here from the pointer at 0x0801F2D0 in dword_801F2A0.
+    2 pointers lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_85.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86F1D80
+  result: explained by the banners walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this block is a real tile graphic or padding for the group.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

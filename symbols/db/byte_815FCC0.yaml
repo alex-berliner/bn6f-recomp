@@ -1,20 +1,21 @@
 name: byte_815FCC0
 address: '0x0815FCC0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Blob of 24 bytes with high-entropy contents, likely a compressed or encoded data payload.
-  Its address is stored as a pointer in the record table at byte_81C2D80, next to byte_81C2D28 and byte_81C2D80''s
-  neighbours, so it is read through a pointer, not inline.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x368). What points at it
+  is the voice group pointer of unused song 52 left in the ROM (header at 0x081C2DAC, nothing points at
+  it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FCC0 sits at 0x0815FCC0 in bn6f/data/dat37.s, 24 bytes up to byte_815FCD8; 3 x .byte. Neighbours:
-    byte_815FCB4 before, byte_815FCD8 after.'
+  detail: 'byte_815FCC0 sits at 0x0815FCC0 in bn6f/data/dat37.s, 24 bytes up to byte_815FCD8; 3 x .byte.
+    Neighbours: byte_815FCB4 before, byte_815FCD8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FCC0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FCC0:: / .byte 0xD7, 0x11, 0xBC, 0x3C, 0xED, 0xFA, 0xEA, 0x16, 0x1F
-    / .byte 0x37, 0x8, 0x2C, 0x63, 0xEA, 0x24, 0xDE, 0xFA, 0xE4 / .byte 0xBF, 0xDE, 0xCE, 0x9D, 0xF4, 0xC3 / byte_815FCD8::'
+  result: 'definition and first lines: byte_815FCC0:: / .byte 0xD7, 0x11, 0xBC, 0x3C, 0xED, 0xFA, 0xEA,
+    0x16, 0x1F / .byte 0x37, 0x8, 0x2C, 0x63, 0xEA, 0x24, 0xDE, 0xFA, 0xE4 / .byte 0xBF, 0xDE, 0xCE, 0x9D,
+    0xF4, 0xC3 / byte_815FCD8::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2D80.
@@ -22,25 +23,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C2D80 holds .word byte_815FCC0 between small byte tuples (0x84, 0x3E, ...) and two other .word
-    pointers, which looks like a record of sub-blocks where each pointer selects one data blob.
+  detail: byte_81C2D80 holds .word byte_815FCC0 between small byte tuples (0x84, 0x3E, ...) and two other
+    .word pointers, which looks like a record of sub-blocks where each pointer selects one data blob.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes look random with no repeated pattern or readable text, which points to compressed or encoded
-    data rather than a plain table.
+  detail: The 24 bytes look random with no repeated pattern or readable text, which points to compressed
+    or encoded data rather than a plain table.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What the record in byte_81C2D80 describes (graphics, map, or script data) and how the blob is decoded are not
-  shown in the context.
-- What byte_81C2D80 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C2DB0 in byte_81C2D80. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815FCC0
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

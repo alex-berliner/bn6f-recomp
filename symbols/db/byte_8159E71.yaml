@@ -1,20 +1,20 @@
 name: byte_8159E71
 address: '0x08159E70'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Small block of signed byte values, read as about six pairs (for example -21,25 and
-  -21,-3), entry 3 of the pointer table off_81CA450. Likely per-entry coordinate or offset data, but the element
-  meaning is not shown.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_81597A0 (at +0x6D1). What points at it
+  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8159E71 sits at 0x08159E70 in bn6f/data/dat37.s, 12 bytes up to byte_8159E7D; 2 x .byte. Neighbours:
-    byte_8159E5D before, byte_8159E7D after.'
+  detail: 'byte_8159E71 sits at 0x08159E70 in bn6f/data/dat37.s, 12 bytes up to byte_8159E7D; 2 x .byte.
+    Neighbours: byte_8159E5D before, byte_8159E7D after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8159E71::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8159E71:: / .byte 0xEB, 0x19, 0xEB, 0xFD, 0x17, 0xFD, 0xFC, 0x5, 0x8,
-    0x / .byte 0x1, 0xFC / byte_8159E7D:: / .byte 0x8, 0xFD, 0x13, 0xE8, 0xA, 0x6, 0xB, 0xF0, 0x2, 0xE, '
+  result: 'definition and first lines: byte_8159E71:: / .byte 0xEB, 0x19, 0xEB, 0xFD, 0x17, 0xFD, 0xFC,
+    0x5, 0x8, 0x / .byte 0x1, 0xFC / byte_8159E7D:: / .byte 0x8, 0xFD, 0x13, 0xE8, 0xA, 0x6, 0xB, 0xF0,
+    0x2, 0xE, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81CA450.
@@ -22,25 +22,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced once, as the third .word in off_81CA450, between byte_8159E5D and byte_8159E7D. The table is
-    the only user shown, so the block is one record of a sequence.
+  detail: Referenced once, as the third .word in off_81CA450, between byte_8159E5D and byte_8159E7D. The
+    table is the only user shown, so the block is one record of a sequence.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes are all small signed values (roughly -21 to 25) with no text-like or pointer-like pattern.
-    Reading them as x,y pairs is a guess from the even length.
+  detail: The 12 bytes are all small signed values (roughly -21 to 25) with no text-like or pointer-like
+    pattern. Reading them as x,y pairs is a guess from the even length.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What the records in off_81CA450 describe in game terms, and whether the bytes are pairs of coordinates, offsets
-  or something else. The reading function is not in the context.
-- What off_81CA450 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081CA728 in off_81CA450. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8159E71
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,36 +1,52 @@
 name: dword_801F12C
 address: '0x0801F12C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battlePartPointerListC_801F12C. Third record in the same pointer table, with a larger header
-  word (0x14030) and a longer run of pointers into the 0x86F1xxx region. Probably another source list of the same
-  family.'
+status: probable
+summary: 'Proposed name: battleBanner_03_801F12C. Battle banner record of kind 0x03: halfword 0x4030 for
+  the banner''s state, handler 1, then 18 pointers to 8x16 tile columns, ended by byte_801FDC0.'
+details: 'Earlier reading by a model, not checked: Third record in the same pointer table, with a larger
+  header word (0x14030) and a longer run of pointers into the 0x86F1xxx region. Probably another source
+  list of the same family.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: pt_801EF84 references this record as the fourth entry of its table, after dword_801F0D8. The table use
-    is the only evidence available here.
+  detail: pt_801EF84 references this record as the fourth entry of its table, after dword_801F0D8. The
+    table use is the only evidence available here.
   refs:
   - bn6f/data/dat00.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F12C|battlePartPointerListC_801F12C' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F12C|battlePartPointerListC_801F12C'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat00.s; referenced from pt_801EF84; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The header word is 0x14030, different from the 0x4034 and 0x402C headers of the neighbours, and the record
-    is longer, with repeated pointers into 0x86F1xxx. This suggests a source list of a different size, though the
-    reason is not shown.
+  detail: The header word is 0x14030, different from the 0x4034 and 0x402C headers of the neighbours,
+    and the record is longer, with repeated pointers into 0x86F1xxx. This suggests a source list of a
+    different size, though the reason is not shown.
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^(dword_801F12C|battlePartPointerListC_801F12C)::' bn6f/data/dat00.s
   result: 'definition and first lines: dword_801F12C:: / .word 0x14030 / .word dword_86F1A40 / .word dword_86F19C0
     / .word dword_86F1800'
-open_questions:
-- Why this record is larger than its neighbours and what the header word means are not shown in the context.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    record. The walk of the banners format gets here from the pointer at 0x0801EF90 in pt_801EF84. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat00.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_801F12C
+  result: explained by the banners walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Why this record is larger than its neighbours and what the header word means are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

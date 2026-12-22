@@ -1,34 +1,50 @@
 name: byte_81933B8
 address: '0x081933B8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: bgmTrackStreamShort_81933B8. Short music sequence for one channel of a background music
-  track, with setup commands and a few notes.'
+status: probable
+summary: 'Proposed name: musicSong07Track5_81933B8. Track 5 of 5 of song 0x07: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Short music sequence for one channel of a background
+  music track, with setup commands and a few notes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_8193634 lists this label as one of its pointer entries, grouped with other track sequences.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81933B8|bgmTrackStreamShort_81933B8' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81933B8|bgmTrackStreamShort_81933B8' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8193634; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data opens with track setup commands (0xBC, 0xBD, 0xBE, 0xBF, 0xC0) and then short note groups, so
-    it is a small track stream.
+  detail: The data opens with track setup commands (0xBC, 0xBD, 0xBE, 0xBF, 0xC0) and then short note
+    groups, so it is a small track stream.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81933B8|bgmTrackStreamShort_81933B8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81933B8:: / .byte 0xBC, 0x0, 0xBD, 0x1B, 0x81, 0xBE, 0x4B, 0x81, 0xBF
-    / .byte 0x64, 0x81, 0xC0, 0x40, 0x89, 0xD5, 0x40, 0x5C, 0x86 / .byte 0x40, 0x28, 0x86, 0x41, 0x5C, 0x86, 0x41,
-    0x28, 0x86 / .byte 0xD5, 0x43, 0x5C, 0x86, 0x43, 0x28, 0x86, 0x41, 0x5C'
-open_questions:
-- Whether the 0x89 bytes near the end mark a loop or an end, and which song it belongs to.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_81933B8:: / .byte 0xBC, 0x0, 0xBD, 0x1B, 0x81, 0xBE, 0x4B,
+    0x81, 0xBF / .byte 0x64, 0x81, 0xC0, 0x40, 0x89, 0xD5, 0x40, 0x5C, 0x86 / .byte 0x40, 0x28, 0x86,
+    0x41, 0x5C, 0x86, 0x41, 0x28, 0x86 / .byte 0xD5, 0x43, 0x5C, 0x86, 0x43, 0x28, 0x86, 0x41, 0x5C'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x0819364C in bgmSongHeaderEntry_8193634. It is the only pointer to
+    it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81933B8
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether the 0x89 bytes near the end mark a loop or an end, and which song it belongs to.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

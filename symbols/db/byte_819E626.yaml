@@ -1,33 +1,41 @@
 name: byte_819E626
 address: '0x0819E626'
 kind: data
-status: hypothesis
-summary: 'Proposed name: bgmTrackPhrase_819E626. A long music track body of note data that loops back to itself
-  through 0xB3 subroutine calls.'
+status: probable
+summary: 'Proposed name: musicSong16Track4Pattern_819E626. A pattern that the track plays with PATT, ended
+  by PEND: track 4 of song 0x16, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: A long music track body of note data that loops back
+  to itself through 0xB3 subroutine calls.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Two 0xB3 calls with a .word pointer to byte_819E626 appear inside byte_819E626 itself, so it calls its
-    own start, which suggests a repeating section of a track.
+  detail: Two 0xB3 calls with a .word pointer to byte_819E626 appear inside byte_819E626 itself, so it
+    calls its own start, which suggests a repeating section of a track.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819E626|bgmTrackPhrase_819E626_819E626' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819E626|bgmTrackPhrase_819E626_819E626'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819E626; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The roughly 766 bytes are note and duration bytes in the same style as the other music blocks in this
-    file, with 0xB4 and 0xE6 opcodes mixed in.
+  detail: The roughly 766 bytes are note and duration bytes in the same style as the other music blocks
+    in this file, with 0xB4 and 0xE6 opcodes mixed in.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819E626|bgmTrackPhrase_819E626_819E626)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819E626:: / .byte 0xD5, 0x24, 0x50, 0xD5, 0x2E, 0x48, 0x8C, 0x24, 0x50
-    / .byte 0xD2, 0x2A, 0x48, 0x86, 0x2A, 0x34, 0x86, 0x2A, 0x3C / .byte 0x8C, 0xD5, 0x27, 0x48, 0xD2, 0x2A, 0x86,
-    0x2A, 0x34 / .byte 0x86, 0xD5, 0x24, 0x50, 0xD5, 0x2E, 0x48, 0x86, 0x24'
-open_questions:
-- Whether this is a single track or one section of a larger track, and what the 0xE6 and 0xE7 opcodes do.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_819E626:: / .byte 0xD5, 0x24, 0x50, 0xD5, 0x2E, 0x48, 0x8C,
+    0x24, 0x50 / .byte 0xD2, 0x2A, 0x48, 0x86, 0x2A, 0x34, 0x86, 0x2A, 0x3C / .byte 0x8C, 0xD5, 0x27,
+    0x48, 0xD2, 0x2A, 0x86, 0x2A, 0x34 / .byte 0x86, 0xD5, 0x24, 0x50, 0xD5, 0x2E, 0x48, 0x86, 0x24'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x0819E665 in byte_819E4CE. 15 pointers lead to it; every one is followed
+    and gives it this role. The 766 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_819E626
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -37,3 +45,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this is a single track or one section of a larger track, and what the 0xE6 and 0xE7 opcodes
+  do.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

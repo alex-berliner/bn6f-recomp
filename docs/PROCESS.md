@@ -1131,7 +1131,9 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   it in the ROM (any alignment, bit 31 ignored) is one a walk followed, all give it one role, and the record parsed there
   fits before the next symbol. `promote` makes such a hypothesis entry probable, with the reading function, the parent and
   `why NAME` as the repro; a placeholder's new name goes to `queue.tsv`; the model's earlier reading moves to `details`,
-  marked as not checked (many were wrong: 806 encounter records were called battle terminate data). A label whose name says
+  marked as not checked (many were wrong: 806 encounter records were called battle terminate data). 313 labels in the sound data
+  turned out to be no labels at all: samples or unused leftovers whose bytes only look like pointers. Branch labels of the code
+  in bn6f/data (loc_, locret_) are explained too, but `promote` leaves them out: their text only restates the branch. A label whose name says
   more than the walk (npcSpriteDex) is left alone. Repro: `python3 tools/data_walk.py report`, `python3 -m pytest
   tools/test_data_walk.py`.
 - **Struct-field entries and levels** (2026-12-11; `tools/name_data.py field-judge [--mode new|rejudge|all] [--limit N]

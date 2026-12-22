@@ -1,20 +1,21 @@
 name: byte_815FA68
 address: '0x0815FA68'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Opaque 12-byte binary blob. Its address is stored as a pointer in byte_81C2424, next
-  to a pointer to byte_81C2424 itself and small 0x0/0x1/0x80 values. The blob''s content and purpose are not clear
-  from these uses.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x110). What points at it
+  is the voice group pointer of unused song 7 left in the ROM (header at 0x081C247C, nothing points at
+  it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FA68 sits at 0x0815FA68 in bn6f/data/dat37.s, 12 bytes up to byte_815FA74; 2 x .byte. Neighbours:
-    byte_815FA5C before, byte_815FA74 after.'
+  detail: 'byte_815FA68 sits at 0x0815FA68 in bn6f/data/dat37.s, 12 bytes up to byte_815FA74; 2 x .byte.
+    Neighbours: byte_815FA5C before, byte_815FA74 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FA68::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FA68:: / .byte 0xDD, 0x2F, 0xFC, 0xDE, 0x29, 0xEE, 0xD7, 0x3, 0xC9
-    / .byte 0xCD, 0x16, 0xDE / byte_815FA74:: / .byte 0xB5, 0x6, 0x14, 0xB3, 0xD, 0xB7, 0x0, 0x51, 0xA7, 0xB'
+  result: 'definition and first lines: byte_815FA68:: / .byte 0xDD, 0x2F, 0xFC, 0xDE, 0x29, 0xEE, 0xD7,
+    0x3, 0xC9 / .byte 0xCD, 0x16, 0xDE / byte_815FA74:: / .byte 0xB5, 0x6, 0x14, 0xB3, 0xD, 0xB7, 0x0,
+    0x51, 0xA7, 0xB'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2424.
@@ -22,24 +23,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes have no obvious text or pointer pattern. The only reference is a .word pointer inside byte_81C2424,
-    next to a self-referencing .word and small values, which suggests a record layout.
+  detail: The 12 bytes have no obvious text or pointer pattern. The only reference is a .word pointer
+    inside byte_81C2424, next to a self-referencing .word and small values, which suggests a record layout.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only user is the data table byte_81C2424, not a function, so the game-level role of the blob cannot
-    be determined from this context.
+  detail: The only user is the data table byte_81C2424, not a function, so the game-level role of the
+    blob cannot be determined from this context.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What reads byte_81C2424, and what do the 12 bytes of each record encode?
-- What byte_81C2424 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C2480 in byte_81C2424. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815FA68
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

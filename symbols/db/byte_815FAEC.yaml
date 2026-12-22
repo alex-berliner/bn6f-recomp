@@ -1,34 +1,51 @@
 name: byte_815FAEC
 address: '0x0815FAEC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: compressedGfxBlock_815FAEC. Twelve-byte binary block with no readable structure, probably
-  compressed graphics data, pointed to by a descriptor entry.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x194). What points at it
+  is the voice group pointer of unused song 17 left in the ROM (header at 0x081C26A4, nothing points at
+  it).'
+details: 'Earlier reading by a model, not checked: Twelve-byte binary block with no readable structure,
+  probably compressed graphics data, pointed to by a descriptor entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only reference is a .word pointer inside the descriptor table at byte_81C268C, the same layout as
-    the entry that points to byte_815FAE0, so it is a data block addressed by a table.
+  detail: Its only reference is a .word pointer inside the descriptor table at byte_81C268C, the same
+    layout as the entry that points to byte_815FAE0, so it is a data block addressed by a table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FAEC|compressedGfxBlock_815FAEC' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FAEC|compressedGfxBlock_815FAEC' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C268C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Twelve bytes of seemingly random values with no recognizable header, which fits compressed or packed data
-    but does not confirm a format.
+  detail: Twelve bytes of seemingly random values with no recognizable header, which fits compressed or
+    packed data but does not confirm a format.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815FAEC|compressedGfxBlock_815FAEC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FAEC:: / .byte 0xC5, 0xAA, 0xEF, 0xAF, 0xEF, 0xB8, 0xA8, 0xE3, 0xCF
-    / .byte 0x6, 0xF2, 0xD8 / byte_815FAF8:: / .byte 0xD0, 0xC9, 0xD2, 0xC0, 0xB1, 0xD5, 0xEE, 0x12, 0xE5'
-open_questions:
-- Which compression or format the block uses, and what graphics or other content it holds.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_815FAEC:: / .byte 0xC5, 0xAA, 0xEF, 0xAF, 0xEF, 0xB8, 0xA8,
+    0xE3, 0xCF / .byte 0x6, 0xF2, 0xD8 / byte_815FAF8:: / .byte 0xD0, 0xC9, 0xD2, 0xC0, 0xB1, 0xD5, 0xEE,
+    0x12, 0xE5'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C26A8 in byte_81C268C. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815FAEC
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which compression or format the block uses, and what graphics or other content it holds.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,15 +1,15 @@
 name: dword_801F6E4
 address: '0x0801F6E4'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Record of about 21 words: a leading 0x402C flag word followed by pointers to data blocks
-  in the 86F1xxx range. One of several such records listed in the pointer table pt_801EFD4.'
+status: probable
+summary: 'Proposed name: battleBanner_1A_801F6E4. Battle banner record of kind 0x1A: halfword 0x402C for
+  the banner''s state, handler 0, then 19 pointers to 8x16 tile columns, ended by byte_801FDC0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_801F6E4 sits at 0x0801F6E4 in bn6f/data/dat00.s, 84 bytes up to dword_801F738; 21 x .word; names
-    dword_86F1A40, dword_86F19C0, dword_86F1440, dword_86F1600, byte_86F13C0. Neighbours: dword_801F690 before,
-    dword_801F738 after.'
+  detail: 'dword_801F6E4 sits at 0x0801F6E4 in bn6f/data/dat00.s, 84 bytes up to dword_801F738; 21 x .word;
+    names dword_86F1A40, dword_86F19C0, dword_86F1440, dword_86F1600, byte_86F13C0. Neighbours: dword_801F690
+    before, dword_801F738 after.'
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^dword_801F6E4::' bn6f/data/dat00.s
@@ -32,14 +32,25 @@ evidence:
     dword_801F738 and dword_801F788, which suggests a list of parallel records.
   refs:
   - bn6f/data/dat00.s
-open_questions:
-- What the 0x402C flag encodes and what the pointed-to blocks contain is not shown in the context. No caller reads
-  the record's fields directly.
-- What pt_801EFD4 do with it (element size and count, what each field means); reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    record. The walk of the banners format gets here from the pointer at 0x0801EFEC in pt_801EFD4. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat00.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_801F6E4
+  result: explained by the banners walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,19 +1,21 @@
 name: byte_81603E0
 address: '0x081603E0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Opaque 12-byte blob with high-entropy contents, likely a compressed or encoded data
-  stream. It is referenced by a pointer record in byte_81C4A80, which sits in the same chain of records as byte_81C4A18.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xA88). What points at it
+  is the voice group pointer of unused song 162 left in the ROM (header at 0x081C4AA8, nothing points
+  at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81603E0 sits at 0x081603E0 in bn6f/data/dat37.s, 12 bytes up to byte_81603EC; 2 x .byte. Neighbours:
-    byte_81603D4 before, byte_81603EC after.'
+  detail: 'byte_81603E0 sits at 0x081603E0 in bn6f/data/dat37.s, 12 bytes up to byte_81603EC; 2 x .byte.
+    Neighbours: byte_81603D4 before, byte_81603EC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81603E0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81603E0:: / .byte 0xEB, 0xD3, 0x9F, 0xE2, 0x1E, 0x2D, 0xF8, 0x0, 0xE9
-    / .byte 0xEE, 0x2, 0x3E / byte_81603EC:: / .byte 0x4C, 0xF5, 0xC, 0xCC, 0x2D, 0x51, 0x2E, 0xEC, 0xEE'
+  result: 'definition and first lines: byte_81603E0:: / .byte 0xEB, 0xD3, 0x9F, 0xE2, 0x1E, 0x2D, 0xF8,
+    0x0, 0xE9 / .byte 0xEE, 0x2, 0x3E / byte_81603EC:: / .byte 0x4C, 0xF5, 0xC, 0xCC, 0x2D, 0x51, 0x2E,
+    0xEC, 0xEE'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4A80.
@@ -21,25 +23,35 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes (0xEB, 0xD3, 0x9F, 0xE2 and so on) have no obvious structure, which suggests encoded or compressed
-    content.
+  detail: The 12 bytes (0xEB, 0xD3, 0x9F, 0xE2 and so on) have no obvious structure, which suggests encoded
+    or compressed content.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C4A80 holds .word byte_81603E0 with .word byte_81C4A80 and a reference to byte_81C4AB4, forming
-    the same record shape as byte_81C4A18. The records chain together in sequence, and this blob is the payload
-    of one of them.
+  detail: byte_81C4A80 holds .word byte_81603E0 with .word byte_81C4A80 and a reference to byte_81C4AB4,
+    forming the same record shape as byte_81C4A18. The records chain together in sequence, and this blob
+    is the payload of one of them.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What the blob contains and which code walks the chain of records starting at byte_81C49EE.
-- What byte_81C4A80 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C4AAC in byte_81C4A80. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81603E0
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

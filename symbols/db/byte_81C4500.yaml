@@ -1,20 +1,21 @@
 name: byte_81C4500
 address: '0x081C4500'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Same 28-byte record layout: a 10-byte command block ending in 70 (not 7F as in the
-  earlier records), a 10-byte second block with a different middle byte set (F6/36/7F/A7/82/B1/01), then a word
-  pointer to byte_816029C and a word pointer back to this label.'
+status: probable
+summary: 'Proposed name: musicUnusedSong8BTrack1_81C4500. Track 1 of 1 of unused song 139 left in the
+  ROM (header at 0x081C4510, nothing points at it): an m4a command stream (waits, notes, voice, volume,
+  pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4500 sits at 0x081C4500 in bn6f/data/dat37.s, 28 bytes up to byte_81C451C; 2 x .byte, 2 x .word;
-    names byte_816029C, byte_81C4500. Neighbours: byte_81C44E4 before, byte_81C451C after.'
+  detail: 'byte_81C4500 sits at 0x081C4500 in bn6f/data/dat37.s, 28 bytes up to byte_81C451C; 2 x .byte,
+    2 x .word; names byte_816029C, byte_81C4500. Neighbours: byte_81C44E4 before, byte_81C451C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4500::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4500:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
-    0x / .byte 0xF6, 0x36, 0x7F, 0xA7, 0x82, 0xB1, 0x1, 0x0, 0x80, 0x / .word byte_816029C / .word byte_81C4500'
+  result: 'definition and first lines: byte_81C4500:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xF6, 0x36, 0x7F, 0xA7, 0x82, 0xB1, 0x1, 0x0, 0x80, 0x / .word byte_816029C
+    / .word byte_81C4500'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4500.
@@ -22,25 +23,36 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first block ends with 70 instead of 7F, and the second block starts with F6 and uses 01 where the
-    earlier records use 00. This looks like a variant of the same record pattern with a different parameter set.
+  detail: The first block ends with 70 instead of 7F, and the second block starts with F6 and uses 01
+    where the earlier records use 00. This looks like a variant of the same record pattern with a different
+    parameter set.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is the self-pointer inside the record, so no using function in the context shows how
-    this variant is used.
+  detail: The only reference is the self-pointer inside the record, so no using function in the context
+    shows how this variant is used.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- Whether the 70 and 01 differences select a different mode or effect, and what byte_816029C holds. Not shown in
-  the context.
-- What byte_81C4500 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
+    at 0x081C4518 in byte_81C4500. It is the only pointer to it in the ROM. The 12 bytes after it, up
+    to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81C4500
+  result: explained by the leftovers walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

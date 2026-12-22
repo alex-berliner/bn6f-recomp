@@ -1,36 +1,53 @@
 name: dword_86F19C0
 address: '0x086F19C0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSpritePartFillTile_86F19C0. An 8x8 four-bit tile of mostly one solid color with a
-  few edge colors, used as a filler piece in sprite part tables.'
+status: probable
+summary: 'Proposed name: battleBannerTiles_86F19C0. One 8x16 tile column (0x40 bytes: upper and lower
+  8x8 tile, 4 bits per pixel) of battle banners, first of kind 0x00.'
+details: 'Earlier reading by a model, not checked: An 8x8 four-bit tile of mostly one solid color with
+  a few edge colors, used as a filler piece in sprite part tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It appears as the same word position in several table entries in dword_801F040, dword_801F08C, dword_801F0D8
-    and dword_801F12C, sitting next to tile pointers and the 0x4034 or 0x402C style values.
+  detail: It appears as the same word position in several table entries in dword_801F040, dword_801F08C,
+    dword_801F0D8 and dword_801F12C, sitting next to tile pointers and the 0x4034 or 0x402C style values.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F19C0|battleSpritePartFillTile_86F19C0' bn6f
-    | grep -v '// symdb:'
-  result: '122 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376, dword_801F040,
-    dword_801F08C, dword_801F0D8, dword_801F12C, dword_801F180, ...; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F19C0|battleSpritePartFillTile_86F19C0'
+    bn6f | grep -v '// symdb:'
+  result: '122 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376,
+    dword_801F040, dword_801F08C, dword_801F0D8, dword_801F12C, dword_801F180, ...; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 64 bytes are mostly 0x44 with 0x33 and 0x55 at the edges and zeros at the end, which looks like one
-    8x8 4bpp tile of a solid fill with borders.
+  detail: The 64 bytes are mostly 0x44 with 0x33 and 0x55 at the edges and zeros at the end, which looks
+    like one 8x8 4bpp tile of a solid fill with borders.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86F19C0|battleSpritePartFillTile_86F19C0)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F19C0:: / .word 0x0, 0x0, 0x0 / .byte 0x33 / .byte 0x33, 0x33, 0x33,
-    0x44, 0x44, 0x44, 0x44, 0x44, 0x44 / .byte 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44'
-open_questions:
-- Which battle effect or panel uses these tables, and whether the 0x4034 values are sprite sizes or flags. The table
-  functions are not named in the context.
-sources:
-- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_86F19C0:: / .word 0x0, 0x0, 0x0 / .byte 0x33 / .byte 0x33,
+    0x33, 0x33, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44 / .byte 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44,
+    0x44'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    tile column. The walk of the banners format gets here from the pointer at 0x0801F048 in dword_801F040.
+    121 pointers lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_85.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86F19C0
+  result: explained by the banners walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which battle effect or panel uses these tables, and whether the 0x4034 values are sprite sizes or flags.
+  The table functions are not named in the context.
+sources:
+- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)

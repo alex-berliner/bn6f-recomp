@@ -1,21 +1,23 @@
 name: byte_81C47B9
 address: '0x081C47B8'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Command byte stream that is the mirror of byte_81C470C: the same kind of header and
-  0x82 pair run with the values in reverse order (0x7E, 0x76, 0x6E down to 0x40), ending in 0x80 0x00 and three
-  word pointers to byte_8160320, byte_81C4750 and itself.'
+status: probable
+summary: 'Proposed name: musicUnusedSong94Track2_81C47B9. Track 2 of 2 of unused song 148 left in the
+  ROM (header at 0x081C47F0, nothing points at it): an m4a command stream (waits, notes, voice, volume,
+  pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C47B9 sits at 0x081C47B8 in bn6f/data/dat37.s, 72 bytes up to byte_81C4800; 6 x .byte, 3 x .word;
-    names byte_8160320, byte_81C4750, byte_81C47B9. Neighbours: byte_81C4750 before, byte_81C4800 after.'
+  detail: 'byte_81C47B9 sits at 0x081C47B8 in bn6f/data/dat37.s, 72 bytes up to byte_81C4800; 6 x .byte,
+    3 x .word; names byte_8160320, byte_81C4750, byte_81C47B9. Neighbours: byte_81C4750 before, byte_81C4800
+    after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C47B9::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C47B9:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE, 0x60, 0xC1,
-    0x / .byte 0xC0, 0x7E, 0xB0, 0x84, 0xE3, 0x24, 0x7F, 0x82, 0xC0,  / .byte 0x82, 0x6E, 0x82, 0x67, 0x82, 0x5F,
-    0x82, 0x57, 0x82,  / .byte 0x82, 0x47, 0x82, 0x40, 0x84, 0xD3, 0x2A, 0x60, 0x84, '
+  result: 'definition and first lines: byte_81C47B9:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE,
+    0x60, 0xC1, 0x / .byte 0xC0, 0x7E, 0xB0, 0x84, 0xE3, 0x24, 0x7F, 0x82, 0xC0,  / .byte 0x82, 0x6E,
+    0x82, 0x67, 0x82, 0x5F, 0x82, 0x57, 0x82,  / .byte 0x82, 0x47, 0x82, 0x40, 0x84, 0xD3, 0x2A, 0x60,
+    0x84, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C47B9.
@@ -23,25 +25,36 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The header 0xBC 0x0, 0xBD 0x1, 0xBF 0x40, 0xBE 0x60, 0xC1 0x1E matches byte_81C470C, and the 0x82 pairs
-    run in the opposite direction, which suggests a reversed or back-and-forth version of the same effect.
+  detail: The header 0xBC 0x0, 0xBD 0x1, 0xBF 0x40, 0xBE 0x60, 0xC1 0x1E matches byte_81C470C, and the
+    0x82 pairs run in the opposite direction, which suggests a reversed or back-and-forth version of the
+    same effect.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The trailing words follow the same self-referencing chain pattern as byte_81C470C, with byte_8160320 in
-    place of byte_8160308, and the block is listed as a link target in the reference from its own neighbour.
+  detail: The trailing words follow the same self-referencing chain pattern as byte_81C470C, with byte_8160320
+    in place of byte_8160308, and the block is listed as a link target in the reference from its own neighbour.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- No using function is in the context, so it is not known whether the reverse sequence is played in a different
-  phase or by a different caller.
-- What byte_81C47B9 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
+    at 0x081C47FC in byte_81C47B9. It is the only pointer to it in the ROM. The 19 bytes after it, up
+    to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81C47B9
+  result: explained by the leftovers walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

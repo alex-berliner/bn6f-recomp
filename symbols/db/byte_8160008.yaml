@@ -1,20 +1,21 @@
 name: byte_8160008
 address: '0x08160008'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 36 byte block of unknown binary data, pointed to by a .word entry in the record ending
-  at byte_81C3C64. The content looks like packed or compressed data, but nothing in the context confirms that.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x6B0). What points at it
+  is the voice group pointer of unused song 103 left in the ROM (header at 0x081C3C80, nothing points
+  at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160008 sits at 0x08160008 in bn6f/data/dat37.s, 36 bytes up to byte_816002C; 4 x .byte. Neighbours:
-    byte_815FFF0 before, byte_816002C after.'
+  detail: 'byte_8160008 sits at 0x08160008 in bn6f/data/dat37.s, 36 bytes up to byte_816002C; 4 x .byte.
+    Neighbours: byte_815FFF0 before, byte_816002C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160008::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160008:: / .byte 0x12, 0x10, 0xBA, 0xCE, 0xFF, 0xD9, 0x92, 0x11, 0xB
-    / .byte 0xD4, 0xFF, 0xEF, 0xFD, 0x26, 0x20, 0xCF, 0x6, 0x7E / .byte 0xCA, 0x4, 0x40, 0xFD, 0xD, 0x0, 0x4C, 0x2,
-    0x36 / .byte 0x26, 0xF4, 0xFB, 0x39, 0xB7, 0xC9, 0xF7, 0xC2, 0xD1'
+  result: 'definition and first lines: byte_8160008:: / .byte 0x12, 0x10, 0xBA, 0xCE, 0xFF, 0xD9, 0x92,
+    0x11, 0xB / .byte 0xD4, 0xFF, 0xEF, 0xFD, 0x26, 0x20, 0xCF, 0x6, 0x7E / .byte 0xCA, 0x4, 0x40, 0xFD,
+    0xD, 0x0, 0x4C, 0x2, 0x36 / .byte 0x26, 0xF4, 0xFB, 0x39, 0xB7, 0xC9, 0xF7, 0xC2, 0xD1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3C64.
@@ -22,25 +23,35 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C3C64 holds a .word byte_8160008 followed by a .word byte_81C3C64 (its own address) after a short
-    header of bytes ending in 0x80 0x0. This looks like one entry of a data record list, where the pointer names
-    the payload block.
+  detail: byte_81C3C64 holds a .word byte_8160008 followed by a .word byte_81C3C64 (its own address) after
+    a short header of bytes ending in 0x80 0x0. This looks like one entry of a data record list, where
+    the pointer names the payload block.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 36 bytes have no readable text, fixed-width fields, or obvious repeated structure in the shown dump,
-    so the element type and purpose are not clear.
+  detail: The 36 bytes have no readable text, fixed-width fields, or obvious repeated structure in the
+    shown dump, so the element type and purpose are not clear.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What the block is for (graphics, map data, script, or sound) and what reads the record that points to it.
-- What byte_81C3C64 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C3C84 in byte_81C3C64. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8160008
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

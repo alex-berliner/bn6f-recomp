@@ -1,15 +1,15 @@
 name: dword_801F040
 address: '0x0801F040'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Table of 0x4034 header word followed by pointers to dword_86F... blocks in the 86F1xxx
-  range. Read only from pt_801EF84, so its role is unclear.'
+status: probable
+summary: 'Proposed name: battleBanner_00_801F040. Battle banner record of kind 0x00: halfword 0x4034 for
+  the banner''s state, handler 0, then 17 pointers to 8x16 tile columns, ended by byte_801FDC0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_801F040 sits at 0x0801F040 in bn6f/data/dat00.s, 76 bytes up to dword_801F08C; 19 x .word; names
-    dword_86F1A40, dword_86F19C0, dword_86F1380, dword_86F1340, dword_86F1800. Neighbours: pt_801EFD4 before, dword_801F08C
-    (Proposed name: battlePartPointerListA_801F08C. Record of a leading hea) after.'
+  detail: 'dword_801F040 sits at 0x0801F040 in bn6f/data/dat00.s, 76 bytes up to dword_801F08C; 19 x .word;
+    names dword_86F1A40, dword_86F19C0, dword_86F1380, dword_86F1340, dword_86F1800. Neighbours: pt_801EFD4
+    before, dword_801F08C (Proposed name: battlePartPointerListA_801F08C. Record of a leading hea) after.'
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^dword_801F040::' bn6f/data/dat00.s
@@ -28,17 +28,29 @@ evidence:
   - bn6f/data/dat00.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is in pt_801EF84, which lists dword_801F040 as the first of three consecutive entries
-    (with dword_801F08C and dword_801F0D8).
+  detail: The only reference is in pt_801EF84, which lists dword_801F040 as the first of three consecutive
+    entries (with dword_801F08C and dword_801F0D8).
   refs:
   - bn6f/data/dat00.s
-open_questions:
-- What the 86F1xxx pointer targets hold and what the 0x4034 header encodes. Neither is shown in the context.
-- What pt_801EF84 do with it (element size and count, what each field means); reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    record. The walk of the banners format gets here from the pointer at 0x0801EF84 in pt_801EF84. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat00.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_801F040
+  result: explained by the banners walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

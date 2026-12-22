@@ -1,21 +1,21 @@
 name: byte_81C2F84
 address: '0x081C2F84'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Command stream of about 320 bytes made of repeated opcode groups (0xBC, 0xBB, 0xBD,
-  0xBF, 0xBE, 0xD0) with 0x81 values, probably a script or animation sequence read by a bytecode routine. It is
-  laid out right before byte_81C30C4 and byte_81C3108, which look like the same kind of stream.'
+status: probable
+summary: 'Proposed name: musicUnusedSong3BTrack1_81C2F84. Track 1 of 1 of unused song 59 left in the ROM
+  (header at 0x081C30B8, nothing points at it): an m4a command stream (waits, notes, voice, volume, pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2F84 sits at 0x081C2F84 in bn6f/data/dat37.s, 320 bytes up to byte_81C30C4; 32 x .byte, 2 x .word;
-    names byte_815FD2C, byte_81C2F84. Neighbours: byte_81C2F3C before, byte_81C30C4 after.'
+  detail: 'byte_81C2F84 sits at 0x081C2F84 in bn6f/data/dat37.s, 320 bytes up to byte_81C30C4; 32 x .byte,
+    2 x .word; names byte_815FD2C, byte_81C2F84. Neighbours: byte_81C2F3C before, byte_81C30C4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2F84::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2F84:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x2, 0xBF, 0x40, 0xBE,
-    0x / .byte 0xC4, 0x7F, 0xC2, 0x7F, 0xD0, 0x28, 0x50, 0x81, 0xBD,  / .byte 0xD0, 0x2A, 0x58, 0x81, 0xBD, 0x0,
-    0xD0, 0x2C, 0x64, 0 / .byte 0xBD, 0x2, 0xD0, 0x2E, 0x6C, 0x81, 0xBD, 0x1, 0xD0, 0x'
+  result: 'definition and first lines: byte_81C2F84:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x2, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC4, 0x7F, 0xC2, 0x7F, 0xD0, 0x28, 0x50, 0x81, 0xBD,  / .byte 0xD0, 0x2A,
+    0x58, 0x81, 0xBD, 0x0, 0xD0, 0x2C, 0x64, 0 / .byte 0xBD, 0x2, 0xD0, 0x2E, 0x6C, 0x81, 0xBD, 0x1, 0xD0,
+    0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2F84.
@@ -23,25 +23,36 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes repeat a fixed pattern of opcode bytes in the 0xB0 to 0xD0 range, each followed by small parameter
-    bytes and 0x81 values. This looks like a bytecode script rather than plain graphics or tables.
+  detail: The bytes repeat a fixed pattern of opcode bytes in the 0xB0 to 0xD0 range, each followed by
+    small parameter bytes and 0x81 values. This looks like a bytecode script rather than plain graphics
+    or tables.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is the start of the next data block in dat37.s, not a function. No function in the
-    context reads this label, so its consumer is unknown.
+  detail: The only reference is the start of the next data block in dat37.s, not a function. No function
+    in the context reads this label, so its consumer is unknown.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- Which routine reads this stream and what the opcodes mean (sprite animation, movement, or cutscene steps) is not
-  shown in the context.
-- What byte_81C2F84 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
+    at 0x081C30C0 in byte_81C2F84. It is the only pointer to it in the ROM. The 13 bytes after it, up
+    to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81C2F84
+  result: explained by the leftovers walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

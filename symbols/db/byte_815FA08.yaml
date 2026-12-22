@@ -1,19 +1,22 @@
 name: byte_815FA08
 address: '0x0815FA08'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 12 byte block of mixed values, referenced by a pointer in the byte_81C21B8 list.
-  Its purpose is not clear from the context.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xB0). What points at it
+  is the voice group pointer of unused song 0 left in the ROM (header at 0x081C2264, nothing points at
+  it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FA08 sits at 0x0815FA08 in bn6f/data/dat37.s, 12 bytes up to byte_815FA14; 2 x .byte. Neighbours:
-    byte_815F958 (Proposed name: spriteGfxLoadBlob_815F958. Small block of sprite graphi) before, byte_815FA14 after.'
+  detail: 'byte_815FA08 sits at 0x0815FA08 in bn6f/data/dat37.s, 12 bytes up to byte_815FA14; 2 x .byte.
+    Neighbours: byte_815F958 (Proposed name: spriteGfxLoadBlob_815F958. Small block of sprite graphi)
+    before, byte_815FA14 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FA08::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FA08:: / .byte 0x2D, 0x1C, 0xFE, 0xC, 0x27, 0xDF, 0xB0, 0xFC, 0x2D
-    / .byte 0xD6, 0xEA, 0x2A / byte_815FA14:: / .byte 0x16, 0xBB, 0xC0, 0x6, 0xF5, 0x87, 0xE3, 0xFA, 0x16'
+  result: 'definition and first lines: byte_815FA08:: / .byte 0x2D, 0x1C, 0xFE, 0xC, 0x27, 0xDF, 0xB0,
+    0xFC, 0x2D / .byte 0xD6, 0xEA, 0x2A / byte_815FA14:: / .byte 0x16, 0xBB, 0xC0, 0x6, 0xF5, 0x87, 0xE3,
+    0xFA, 0x16'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C21B8.
@@ -21,23 +24,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is pointed to by a .word in byte_81C21B8, next to a .word that refers back to byte_81C21B8, so it is
-    one entry in a linked list of small records.
+  detail: It is pointed to by a .word in byte_81C21B8, next to a .word that refers back to byte_81C21B8,
+    so it is one entry in a linked list of small records.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes mix small values with larger ones (0xB0, 0xD6, 0xEA) and show no obvious game-level meaning.
+  detail: The 12 bytes mix small values with larger ones (0xB0, 0xD6, 0xEA) and show no obvious game-level
+    meaning.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What the byte_81C21B8 list describes and which code reads this 12 byte block.
-- What byte_81C21B8 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C2268 in byte_81C21B8. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815FA08
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,19 +1,21 @@
 name: byte_81604E8
 address: '0x081604E8'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Opaque 24-byte binary blob with no readable structure. It is referenced by a pointer
-  pair in the block at byte_81C4F44, so it is probably a compressed or encrypted data payload.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xB90). What points at it
+  is the voice group pointer of unused song 180 left in the ROM (header at 0x081C4F74, nothing points
+  at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81604E8 sits at 0x081604E8 in bn6f/data/dat37.s, 24 bytes up to byte_8160500; 3 x .byte. Neighbours:
-    byte_81604DC before, byte_8160500 after.'
+  detail: 'byte_81604E8 sits at 0x081604E8 in bn6f/data/dat37.s, 24 bytes up to byte_8160500; 3 x .byte.
+    Neighbours: byte_81604DC before, byte_8160500 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81604E8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81604E8:: / .byte 0xFF, 0xB3, 0xC4, 0x94, 0xB5, 0x39, 0x5B, 0x35, 0x6
-    / .byte 0x8, 0xF8, 0xA9, 0x3, 0xFB, 0x24, 0x54, 0x23, 0xF2 / .byte 0xBE, 0xDB, 0x22, 0x5D, 0x71, 0x69 / byte_8160500::'
+  result: 'definition and first lines: byte_81604E8:: / .byte 0xFF, 0xB3, 0xC4, 0x94, 0xB5, 0x39, 0x5B,
+    0x35, 0x6 / .byte 0x8, 0xF8, 0xA9, 0x3, 0xFB, 0x24, 0x54, 0x23, 0xF2 / .byte 0xBE, 0xDB, 0x22, 0x5D,
+    0x71, 0x69 / byte_8160500::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4F44.
@@ -26,19 +28,28 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its single reference is a .word address paired with byte_81C4F44 in a short record, the same pattern used
-    by the neighbouring blobs.
+  detail: Its single reference is a .word address paired with byte_81C4F44 in a short record, the same
+    pattern used by the neighbouring blobs.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- The decoded content and the consuming routine are unknown. The reader of the record at byte_81C4F44 is not shown
-  in this context.
-- What byte_81C4F44 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C4F78 in byte_81C4F44. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81604E8
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

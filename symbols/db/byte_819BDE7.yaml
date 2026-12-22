@@ -1,34 +1,50 @@
 name: byte_819BDE7
 address: '0x0819BDE6'
 kind: data
-status: hypothesis
-summary: 'Proposed name: songTrackPatternRepeatD_819BDE7. A repeated music pattern of notes and volume changes that
-  calls itself through a 0xB3 command and a self-referencing word.'
+status: probable
+summary: 'Proposed name: musicSong14Track4Pattern_819BDE7. A pattern that the track plays with PATT, ended
+  by PEND: track 4 of song 0x14, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: A repeated music pattern of notes and volume changes
+  that calls itself through a 0xB3 command and a self-referencing word.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The blob contains a 0xB3 call followed by .word byte_819BDE7, so the pattern points back to its own start,
-    the same structure as byte_819BC12.
+  detail: The blob contains a 0xB3 call followed by .word byte_819BDE7, so the pattern points back to
+    its own start, the same structure as byte_819BC12.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819BDE7|songTrackPatternRepeatD_819BDE7)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819BDE7:: / .byte 0xD5, 0x25, 0x48, 0xD2, 0x2A, 0x50, 0x8C, 0xD5, 0x25
-    / .byte 0x48, 0xE1, 0x31, 0x98, 0xD2, 0x2A, 0x50, 0x8C, 0xD5 / .byte 0x27, 0x48, 0xDB, 0x2E, 0x98, 0xD2, 0x2A,
-    0x3C, 0x8C / .byte 0x2A, 0x50, 0x86, 0x2A, 0x3C, 0x86, 0xB4, 0x2A, 0x50'
+  result: 'definition and first lines: byte_819BDE7:: / .byte 0xD5, 0x25, 0x48, 0xD2, 0x2A, 0x50, 0x8C,
+    0xD5, 0x25 / .byte 0x48, 0xE1, 0x31, 0x98, 0xD2, 0x2A, 0x50, 0x8C, 0xD5 / .byte 0x27, 0x48, 0xDB,
+    0x2E, 0x98, 0xD2, 0x2A, 0x3C, 0x8C / .byte 0x2A, 0x50, 0x86, 0x2A, 0x3C, 0x86, 0xB4, 0x2A, 0x50'
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is placed directly after byte_819BDBD and before byte_819BE60 in the same run of track data.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819BDE7|songTrackPatternRepeatD_819BDE7' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819BDE7|songTrackPatternRepeatD_819BDE7'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819BDE7; line 1 is the definition'
-open_questions:
-- Whether this pattern is looped, and which track calls it, is not shown in the context.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x0819BE27 in byte_819BDBD. 3 pointers lead to it; every one is followed
+    and gives it this role. The 121 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_819BDE7
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this pattern is looped, and which track calls it, is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

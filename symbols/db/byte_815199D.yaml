@@ -1,19 +1,19 @@
 name: byte_815199D
 address: '0x0815199C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 20-byte block of raw data and the fourth of five pointer entries in the table at
-  byte_81C21B8. Its exact role is not clear from the context.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_8151250 (at +0x74D). What points at it
+  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815199D sits at 0x0815199C in bn6f/data/dat37.s, 20 bytes up to byte_81519B1; 3 x .byte. Neighbours:
-    byte_8151991 before, byte_81519B1 after.'
+  detail: 'byte_815199D sits at 0x0815199C in bn6f/data/dat37.s, 20 bytes up to byte_81519B1; 3 x .byte.
+    Neighbours: byte_8151991 before, byte_81519B1 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815199D::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815199D:: / .byte 0x1B, 0x22, 0x23, 0x20, 0x20, 0x20, 0x1A, 0x1C, 0x21
-    / .byte 0x1F, 0x24, 0x2F, 0x34, 0x1A, 0xFB, 0xF6, 0xF5, 0xF1 / .byte 0xE5, 0xD8 / byte_81519B1::'
+  result: 'definition and first lines: byte_815199D:: / .byte 0x1B, 0x22, 0x23, 0x20, 0x20, 0x20, 0x1A,
+    0x1C, 0x21 / .byte 0x1F, 0x24, 0x2F, 0x34, 0x1A, 0xFB, 0xF6, 0xF5, 0xF1 / .byte 0xE5, 0xD8 / byte_81519B1::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C21B8.
@@ -21,24 +21,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C21B8 references this label as the fourth .word entry in a run of consecutive pointers, between
-    byte_8151991 and byte_81519B1.
+  detail: byte_81C21B8 references this label as the fourth .word entry in a run of consecutive pointers,
+    between byte_8151991 and byte_81519B1.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 20 bytes are a mix of small and high values and do not show a clear layout, so the content type is
-    still unclear.
+  detail: The 20 bytes are a mix of small and high values and do not show a clear layout, so the content
+    type is still unclear.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What kind of data this block holds and which code or subsystem reads it through the pointer table.
-- What byte_81C21B8 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C2238 in byte_81C21B8. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815199D
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

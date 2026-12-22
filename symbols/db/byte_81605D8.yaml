@@ -1,20 +1,21 @@
 name: byte_81605D8
 address: '0x081605D8'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 12-byte data block of mixed opcode-like bytes and small values. It is referenced
-  once as a word pointer inside a three-pointer record next to byte_81C52D4, so it is probably a command or sequence
-  stream read by that record''s owner.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xC80). What points at it
+  is the voice group pointer of unused song 196 left in the ROM (header at 0x081C52F0, nothing points
+  at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81605D8 sits at 0x081605D8 in bn6f/data/dat37.s, 12 bytes up to byte_81605E4; 2 x .byte. Neighbours:
-    byte_81605CC before, byte_81605E4 after.'
+  detail: 'byte_81605D8 sits at 0x081605D8 in bn6f/data/dat37.s, 12 bytes up to byte_81605E4; 2 x .byte.
+    Neighbours: byte_81605CC before, byte_81605E4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81605D8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81605D8:: / .byte 0x39, 0xE3, 0xEC, 0xEA, 0xE8, 0x39, 0x28, 0x2F, 0xEB
-    / .byte 0x16, 0x0, 0xEB / byte_81605E4:: / .byte 0xDB, 0xB, 0xBD, 0xE2, 0x22, 0xE4, 0x22, 0xF0, 0x22'
+  result: 'definition and first lines: byte_81605D8:: / .byte 0x39, 0xE3, 0xEC, 0xEA, 0xE8, 0x39, 0x28,
+    0x2F, 0xEB / .byte 0x16, 0x0, 0xEB / byte_81605E4:: / .byte 0xDB, 0xB, 0xBD, 0xE2, 0x22, 0xE4, 0x22,
+    0xF0, 0x22'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C52E3.
@@ -22,26 +23,35 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C52E3 stores byte_81605D8 as the first of three .word pointers, with byte_81C52D4 and byte_81C52E3
-    as the other two. The pointer sits beside a byte list (0xBC, 0xBD, 0xBF, 0xBE, 0xFA) that looks like paired
-    opcode and argument data.
+  detail: byte_81C52E3 stores byte_81605D8 as the first of three .word pointers, with byte_81C52D4 and
+    byte_81C52E3 as the other two. The pointer sits beside a byte list (0xBC, 0xBD, 0xBF, 0xBE, 0xFA)
+    that looks like paired opcode and argument data.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes (0x39, 0xE3, 0xEC, 0xEA, 0xE8, 0x39, 0x28, 0x2F, 0xEB, 0x16, 0x00, 0xEB) do not show a clear
-    game-level meaning on their own.
+  detail: The 12 bytes (0x39, 0xE3, 0xEC, 0xEA, 0xE8, 0x39, 0x28, 0x2F, 0xEB, 0x16, 0x00, 0xEB) do not
+    show a clear game-level meaning on their own.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- What reads this stream, and whether the first pointer in the record is the start address of the block or an entry
-  index.
-- What byte_81C52E3 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C52F4 in byte_81C52E3. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81605D8
+  result: explained by the chance walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

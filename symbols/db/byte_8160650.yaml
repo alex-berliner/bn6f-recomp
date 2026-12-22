@@ -1,34 +1,51 @@
 name: byte_8160650
 address: '0x08160650'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxLoadSourceChunk_8160650. Short data chunk read as a source block by a graphics load
-  record, paired with a destination pointer.'
+status: probable
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xCF8). What points at it
+  is the voice group pointer of unused song 206 left in the ROM (header at 0x081C5454, nothing points
+  at it).'
+details: 'Earlier reading by a model, not checked: Short data chunk read as a source block by a graphics
+  load record, paired with a destination pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81C5444 holds the word byte_8160650 followed by byte_81C5444 and a 0x80 0x0 tail, which looks like
-    a source/destination record for a load step. The bytes themselves do not show their format.
+  detail: byte_81C5444 holds the word byte_8160650 followed by byte_81C5444 and a 0x80 0x0 tail, which
+    looks like a source/destination record for a load step. The bytes themselves do not show their format.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160650|gfxLoadSourceChunk_8160650' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160650|gfxLoadSourceChunk_8160650' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C5444; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 12 bytes of high-entropy values with no visible structure, consistent with compressed or encoded
-    graphics data.
+  detail: About 12 bytes of high-entropy values with no visible structure, consistent with compressed
+    or encoded graphics data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8160650|gfxLoadSourceChunk_8160650)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160650:: / .byte 0xE8, 0xEB, 0xF4, 0xED, 0x8, 0x3, 0xFD, 0x18, 0xE0,
-    0x / .byte 0x21, 0xEC / byte_816065C:: / .byte 0x21, 0xC0, 0xC2, 0xB4, 0xDC, 0x1F, 0x20, 0x33, 0x15'
-open_questions:
-- Whether the bytes are compressed graphics, a tile map, or another format, and what the destination is.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8160650:: / .byte 0xE8, 0xEB, 0xF4, 0xED, 0x8, 0x3, 0xFD,
+    0x18, 0xE0, 0x / .byte 0x21, 0xEC / byte_816065C:: / .byte 0x21, 0xC0, 0xC2, 0xB4, 0xDC, 0x1F, 0x20,
+    0x33, 0x15'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C5458 in byte_81C5444. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8160650
+  result: explained by the chance walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether the bytes are compressed graphics, a tile map, or another format, and what the destination is.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
