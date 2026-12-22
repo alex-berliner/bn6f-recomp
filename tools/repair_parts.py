@@ -56,7 +56,9 @@ def repair(name: str, text: str, models: list[str], rounds: int) -> dict:
     def test(new: str) -> tuple[bool, str]:
         nonlocal correct
         ok, report = cc.check(name, new)
-        if ok and (lost := unwrap.keeps_exports(new, unwrap.exports_of(name))):
+        exports = unwrap.exports_of(name)
+        before = unwrap.keeps_exports(body(text), exports)      # a namesake in another file: the installed part does not export it either
+        if ok and (lost := [x for x in unwrap.keeps_exports(new, exports) if x not in before]):
             return False, "other parts call functions of this part directly; keep them as they are:\n" + "\n".join(f"- {x}" for x in lost)
         if ok and idiom and not (now := north_star.idiomatic_text(new))[0]:
             correct = new

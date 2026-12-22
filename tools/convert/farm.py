@@ -20,7 +20,9 @@ import gamepaths  # noqa: E402  # tools/gamepaths.py: the game profile (tools/pa
 
 HOST = os.path.join(ROOT, "cport")
 DIFFTEST = os.path.join(HOST, "build-host", "difftest")
-CFLAGS = ["-m32", "-O1", "-fPIC", "-shared", "-DTARGET_FLAT", "-DDIFFTEST", f"-I{HOST}/include", f"-I{HOST}/host",
+# -Bsymbolic: the test program exports the installed functions (-rdynamic), and without it a typed function of the candidate
+# that is not static would be the installed one of that name: the test would run the old body behind the new adapter.
+CFLAGS = ["-m32", "-O1", "-fPIC", "-shared", "-Wl,-Bsymbolic", "-DTARGET_FLAT", "-DDIFFTEST", f"-I{HOST}/include", f"-I{HOST}/host",
           "-fno-strict-aliasing", "-Werror=implicit-function-declaration", "-Werror=return-type",  # no -w: it silenced these too
           "-Werror=int-conversion", "-Werror=incompatible-pointer-types"]
 

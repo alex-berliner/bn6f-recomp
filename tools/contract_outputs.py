@@ -45,6 +45,7 @@ import glob
 import os
 import re
 import sys
+import threading
 from dataclasses import dataclass, field
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1072,10 +1073,12 @@ _CONTRACTS: dict[str, dict[str, set[str]]] = {}
 def contracts() -> dict[str, dict[str, set[str]]]:
     """Function -> {inputs, outputs, clobbers, preserved} of its lifted header."""
     if not _CONTRACTS:
+        new = {}        # filled before it is shown: other threads read _CONTRACTS
         for path in sorted(glob.glob(os.path.join(ROOT, "cport", "src", "lifted", "*.c"))):
             for m in HEADER.finditer(open(path, errors="replace").read()):
-                _CONTRACTS[m[1]] = {k: set(m[i].split()) - {"-"} for i, k in
-                                    enumerate(("inputs", "outputs", "clobbers", "preserved"), 2)}
+                new[m[1]] = {k: set(m[i].split()) - {"-"} for i, k in
+                             enumerate(("inputs", "outputs", "clobbers", "preserved"), 2)}
+        _CONTRACTS.update(new)
     return _CONTRACTS
 
 
@@ -1108,11 +1111,17 @@ def real_outputs(name: str) -> set[str] | None:
 
 _CACHE_FILE = os.path.join(ROOT, "build", "real-outputs.json")
 _CACHED: dict[str, list[str] | None] | None = None
+_LOCK = threading.Lock()        # the test runs in several threads; one of them does the analysis
 
 
 def all_real_outputs() -> dict[str, list[str] | None]:
     """real_outputs() of every lifted function, from build/real-outputs.json while the assembly, the lifted headers and
     this file are the same (the analysis takes about 25 s; farm.py's test, the gate and unwrap ask in many processes)."""
+    with _LOCK:
+        return _all_real_outputs()
+
+
+def _all_real_outputs() -> dict[str, list[str] | None]:
     global _CACHED
     if _CACHED is not None:
         return _CACHED
