@@ -44,6 +44,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8420a7c9
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the name should say camera script or cutscene script. The data is a camera script run by a cutscene routine,

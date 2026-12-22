@@ -2,33 +2,32 @@ name: cutsceneBranch_8081C1F
 address: '0x08081C1E'
 kind: data
 status: probable
-summary: 'Proposed name: cutsceneBranch_8081C1F. Cutscene script, a branch target of byte_8081C5B. Commands:
-  disable_cutscene_skip_script, set_screen_fade, wait_screen_fade, write_gamestate_byte, set_event_flag,
-  pause, warp_cmd_8038040_2.'
-details: 'Earlier reading by a model, not checked: Cutscene ending block that disables skip, fades the
-  screen out, sets event flags, and warps the player to a new map.'
+summary: 'Proposed name: cutsceneBranch_8081C1F. Cutscene script, a branch target of byte_8081C5B. Commands: disable_cutscene_skip_script,
+  set_screen_fade, wait_screen_fade, write_gamestate_byte, set_event_flag, pause, warp_cmd_8038040_2.'
+details: 'Earlier reading by a model, not checked: Cutscene ending block that disables skip, fades the screen out,
+  sets event flags, and warps the player to a new map.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: byte_8081C5B jumps to this label, so it is reached as a shared tail of a cutscene sequence.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8081C1F|cutsceneFadeOutAndWarp_8081C1F'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8081C1F|cutsceneFadeOutAndWarp_8081C1F' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from byte_8081C5B; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block disables the skip script, runs a screen fade and wait, writes a gamestate byte, sets
-    EVENT_F9, EVENT_414, and EVENT_417, pauses, then issues a warp command whose pointer is unk_8081C60.
+  detail: The block disables the skip script, runs a screen fade and wait, writes a gamestate byte, sets EVENT_F9,
+    EVENT_414, and EVENT_417, pauses, then issues a warp command whose pointer is unk_8081C60.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8081C1F|cutsceneFadeOutAndWarp_8081C1F)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8081C1F:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_write_gamestate_byte byte1=0x06 byte2=0x01'
+  result: 'definition and first lines: byte_8081C1F:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_write_gamestate_byte byte1=0x06 byte2=0x01'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
-    here from the pointer at 0x08081C5C in byte_8081C5B. It is the only pointer to it in the ROM.'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets here from
+    the pointer at 0x08081C5C in byte_8081C5B. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -51,6 +50,10 @@ changes:
   what: rename byte_8081C1F -> cutsceneBranch_8081C1F
   where: bn6f 097c9dcb
   tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8420a7c9
+  tool: tools/symdoc.py
 open_questions:
 - Which map the warp targets and what the gamestate byte 0x06 0x01 controls.
 sources:

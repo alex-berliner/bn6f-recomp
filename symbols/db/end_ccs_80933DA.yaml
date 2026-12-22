@@ -44,6 +44,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8420a7c9
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the block before this label is a cutscene script, and whether the trailing zeros belong to it or are unrelated

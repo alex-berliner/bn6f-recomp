@@ -1,0 +1,67 @@
+name: mysteryDataContents_map85_00_1_80A0B90
+address: '0x080A0B90'
+kind: data
+status: probable
+summary: 'Proposed name: mysteryDataContents_map85_00_1_80A0B90. Weighted contents list of entry 1 (type
+  1, flag 0x1581) of map 0x85:0x00''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
+  ended by 0.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80A0B90 sits at 0x080A0B90 in bn6f/data/dat28.s, 12 bytes up to byte_80A0B9C; 1 x .byte.
+    Neighbours: byte_80A0B84 before, byte_80A0B9C after.'
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^byte_80A0B90::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A0B90:: / .byte 0x1, 0x20, 0xFF, 0x19, 0xA0, 0x0, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A0B9C:: / .byte 0x1, 0x20, 0xFF, 0x16, 0x33, 0x0, 0x0, 0x0, 0x1, 0x20, / .byte
+    0x1, 0x3C, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xF, 0x9E, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_80A0B20.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0B90' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_80A0B20 lists byte_80A0B90 as the second pointer after tag word 0x15810001, paired with
+    byte_80A0B60.
+  refs:
+  - bn6f/data/dat28.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 01 20 FF 19 A0 followed by zeros. It has the same header shape as byte_80A0B84,
+    so the blocks are likely records of one format, with the 0x19 and 0xA0 bytes as the varying fields.
+  refs:
+  - bn6f/data/dat28.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
+    of the mystery format gets here from the pointer at 0x080A0B34 in dword_80A0B20. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A0B90
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80A0B90 -> mysteryDataContents_map85_00_1_80A0B90
+  where: bn6f 3a5e4fcf
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_80A0B90

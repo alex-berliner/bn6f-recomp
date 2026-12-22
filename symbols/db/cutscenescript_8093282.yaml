@@ -33,3 +33,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 37ae6776
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8420a7c9
+  tool: tools/symdoc.py

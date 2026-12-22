@@ -6,9 +6,9 @@ summary: 'Proposed name: cutsceneWarp_808F2B0. Warp record, the warp destination
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'unk_808F2B0 sits at 0x0808F2B0 in bn6f/data/dat24.s, 4 bytes up to end_cutscenescript_808F2B5;
-    1 x .word, 1 x .byte. Neighbours: dword_808F2A8 (Proposed name: cutsceneSkipScriptB_808F2A8. Skip
-    script pointer block ) before, end_cutscenescript_808F2B5 after.'
+  detail: 'unk_808F2B0 sits at 0x0808F2B0 in bn6f/data/dat24.s, 4 bytes up to end_cutscenescript_808F2B5; 1 x .word,
+    1 x .byte. Neighbours: dword_808F2A8 (Proposed name: cutsceneSkipScriptB_808F2A8. Skip script pointer block
+    ) before, end_cutscenescript_808F2B5 after.'
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^unk_808F2B0::?' bn6f/data/dat24.s
@@ -21,8 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat24.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets
-    here from the pointer at 0x0808F29F in byte_808F253. It is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets here from
+    the pointer at 0x0808F29F in byte_808F253. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat24.s
   - tools/data_walk.py
@@ -45,6 +45,10 @@ changes:
   what: rename unk_808F2B0 -> cutsceneWarp_808F2B0
   where: bn6f 097c9dcb
   tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8420a7c9
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

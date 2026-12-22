@@ -2,34 +2,34 @@ name: cameraScript_808A213
 address: '0x0808A212'
 kind: data
 status: probable
-summary: 'Proposed name: cameraScript_808A213. Cutscene camera script, run by the cutscene byte_808A220.
-  Commands: simple_scroll, end.'
-details: 'Earlier reading by a model, not checked: Camera script that runs a short simple camera scroll
-  with a 0x14 parameter, used after a variable wait in a cutscene.'
+summary: 'Proposed name: cameraScript_808A213. Cutscene camera script, run by the cutscene byte_808A220. Commands:
+  simple_scroll, end.'
+details: 'Earlier reading by a model, not checked: Camera script that runs a short simple camera scroll with a 0x14
+  parameter, used after a variable wait in a cutscene.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_808A220 waits on a variable being equal, pauses, runs this camera script, waits for it
-    and pauses again.
+  detail: byte_808A220 waits on a variable being equal, pauses, runs this camera script, waits for it and pauses
+    again.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A213|cutsceneCameraScrollShort_808A213'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A213|cutsceneCameraScrollShort_808A213' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808A220; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script is one ccs_simple_scroll with a 0x0014 value and a 0x0080 field, followed by ccs_end,
-    a shorter scroll than byte_808A1DE.
+  detail: The script is one ccs_simple_scroll with a 0x0014 value and a 0x0080 field, followed by ccs_end, a shorter
+    scroll than byte_808A1DE.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^(byte_808A213|cutsceneCameraScrollShort_808A213)::' bn6f/data/dat23.s
-  result: 'definition and first lines: byte_808A213:: / ccs_simple_scroll hword1=0x0014 hword3=0x0080
-    hword5=0x0000  / ccs_end /  / end_ccs_808A21D:'
+  result: 'definition and first lines: byte_808A213:: / ccs_simple_scroll hword1=0x0014 hword3=0x0080 hword5=0x0000  /
+    ccs_end /  / end_ccs_808A21D:'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x0808A35C in byte_808A220. It is the only
-    pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x0808A35C in byte_808A220. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat23.s
   - tools/data_walk.py
@@ -52,6 +52,10 @@ changes:
   what: rename byte_808A213 -> cameraScript_808A213
   where: bn6f 097c9dcb
   tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8420a7c9
+  tool: tools/symdoc.py
 open_questions:
 - Whether the smaller value means a shorter scroll or some other parameter is not known.
 sources:

@@ -1,0 +1,60 @@
+name: mysteryDataEntries_map93_00_80A23D0
+address: '0x080A23D0'
+kind: data
+status: probable
+summary: 'Proposed name: mysteryDataEntries_map93_00_80A23D0. Mystery data entries of map 0x93:0x00: 4
+  records of 12 bytes (type, event flag, placement list, contents list), ended by a 0 type.'
+details: 'Earlier reading by a model, not checked: Table of mystery data entries, each a tag word followed
+  by two data pointers, ended by a zero word.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a run of triples (tag word such as 0x14600103, then two pointers to byte blobs)
+    ending with 0x0, the same shape as dword_80A2254.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(dword_80A23D0|mysteryDataEntryTable_80A23D0)::' bn6f/data/dat28.s
+  result: 'definition and first lines: dword_80A23D0:: / .word 0x14600103 / .word byte_80A2404 / .word
+    byte_80A2444 / .word 0x14610103'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80A238C uses dword_80A23D0 as its first table pointer, so this is a sub-table of the map
+    group data.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A23D0|mysteryDataEntryTable_80A23D0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A238C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the
+    mystery format gets here from the pointer at 0x080A238C in mysteryDataMapGroupHeader_80A238C. It is
+    the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_80A23D0
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename dword_80A23D0 -> mysteryDataEntries_map93_00_80A23D0
+  where: bn6f 3a5e4fcf
+  tool: tools/rename_symbol.py
+open_questions:
+- What the tag word fields mean and what the two pointers reference in game terms.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_80A23D0

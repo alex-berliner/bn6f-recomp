@@ -2,34 +2,34 @@ name: cameraScript_80905B4
 address: '0x080905B4'
 kind: data
 status: probable
-summary: 'Proposed name: cameraScript_80905B4. Cutscene camera script, run by the cutscene byte_80905BC.
-  Commands: set_camera_pos, end.'
-details: 'Earlier reading by a model, not checked: Short camera script that moves the overworld camera
-  to a fixed position for a cutscene.'
+summary: 'Proposed name: cameraScript_80905B4. Cutscene camera script, run by the cutscene byte_80905BC. Commands:
+  set_camera_pos, end.'
+details: 'Earlier reading by a model, not checked: Short camera script that moves the overworld camera to a fixed
+  position for a cutscene.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80905BC runs this label with cs_run_cutscene_camera_script right after the cutscene's pet
-    effect and before the NPC spawn step.
+  detail: byte_80905BC runs this label with cs_run_cutscene_camera_script right after the cutscene's pet effect
+    and before the NPC spawn step.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80905B4|cutsceneCameraPosScript_80905B4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80905B4|cutsceneCameraPosScript_80905B4' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from byte_80905BC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script is one ccs_set_camera_pos command followed by ccs_end, so it only positions the camera
-    and does nothing else.
+  detail: The script is one ccs_set_camera_pos command followed by ccs_end, so it only positions the camera and
+    does nothing else.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^(byte_80905B4|cutsceneCameraPosScript_80905B4)::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_80905B4:: / ccs_set_camera_pos hword1=0x0460 hword3=0xFD80
-    hword5=0x0000 / ccs_end /  / byte_80905BC::'
+  result: 'definition and first lines: byte_80905B4:: / ccs_set_camera_pos hword1=0x0460 hword3=0xFD80 hword5=0x0000
+    / ccs_end /  / byte_80905BC::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x080905CC in byte_80905BC. It is the only
-    pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x080905CC in byte_80905BC. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat25.s
   - tools/data_walk.py
@@ -52,6 +52,10 @@ changes:
   what: rename byte_80905B4 -> cameraScript_80905B4
   where: bn6f 097c9dcb
   tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8420a7c9
+  tool: tools/symdoc.py
 open_questions:
 - Which cutscene uses this camera position and what the position represents in the map.
 sources:

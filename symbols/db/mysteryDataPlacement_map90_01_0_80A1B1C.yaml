@@ -1,0 +1,62 @@
+name: mysteryDataPlacement_map90_01_0_80A1B1C
+address: '0x080A1B1C'
+kind: data
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map90_01_0_80A1B1C. Weighted placement list of entry 0 (type
+  1, flag 0x1408) of map 0x90:0x01''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: A 12-byte step record used in the sequence table dword_80A1AE8,
+  with a 0xFF58 value.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A1AE8 points to this record right after the 0x14080001 header, so it is the first record
+    of that sequence.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1B1C|scriptedSeqStepRecord_80A1B1C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1AE8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The record has the same layout as byte_80A1A54: a 0x1 or 0x3 count byte, a 0x20 byte, 0xFF
+    filler and a 16-bit value. Here the value is 0xFF58, which may be a signed offset.'
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A1B1C|scriptedSeqStepRecord_80A1B1C)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A1B1C:: / .byte 0x1, 0x20, 0xAA, 0xFF, 0x58, 0xFF, 0x0,
+    0x0, 0x0, 0x0, / byte_80A1B28:: / .byte 0x1, 0x20, 0x6, 0x0, 0x7A, 0x0, 0x0, 0x0, 0x0, 0x0, 0x / byte_80A1B34::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A1AEC in dword_80A1AE8. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A1B1C
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80A1B1C -> mysteryDataPlacement_map90_01_0_80A1B1C
+  where: bn6f 3a5e4fcf
+  tool: tools/rename_symbol.py
+open_questions:
+- Whether the 0xFF58 value is a signed position or a timing. The users are data tables, so no function
+  is shown reading it.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80A1B1C

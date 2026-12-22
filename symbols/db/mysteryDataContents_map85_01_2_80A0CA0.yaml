@@ -1,0 +1,64 @@
+name: mysteryDataContents_map85_01_2_80A0CA0
+address: '0x080A0CA0'
+kind: data
+status: probable
+summary: 'Proposed name: mysteryDataContents_map85_01_2_80A0CA0. Weighted contents list of entry 2 (type
+  5, flag 0x1586) of map 0x85:0x01''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: 68-byte list of 4-byte tagged records, referenced by
+  the second battle sub-table under tag 0x15860005.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced in dword_80A0C24 right after the pointer byte_80A0C70 under tag 0x15860005, so it
+    is one of the payload blocks for that tag.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0CA0|battleSubTableTwoEntryListA_80A0CA0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0C24; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is made of repeating 4-byte records with a 0x20 second byte and an 0xFF third byte,
+    ending with a zero trailer. It is byte-identical to byte_80A0CE4, which is paired with a different
+    tag.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A0CA0|battleSubTableTwoEntryListA_80A0CA0)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A0CA0:: / .byte 0x1, 0x20, 0xFF, 0x3, 0xC8, 0x0, 0x0, 0x0,
+    0x1, 0x20,  / .byte 0xA8, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x4, 0x87, 0x0,  / .byte 0x1, 0x20, 0xFF,
+    0x13, 0x6C, 0x0, 0x0, 0x0, 0x3, 0x20, / .byte 0x20, 0x3, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0x40, 0x6,'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
+    of the mystery format gets here from the pointer at 0x080A0C44 in dword_80A0C24. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A0CA0
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80A0CA0 -> mysteryDataContents_map85_01_2_80A0CA0
+  where: bn6f 3a5e4fcf
+  tool: tools/rename_symbol.py
+open_questions:
+- Whether the records are sprite, object or effect descriptors, and what the tag 0x15860005 selects, are
+  not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80A0CA0

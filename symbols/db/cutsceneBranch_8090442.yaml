@@ -2,37 +2,35 @@ name: cutsceneBranch_8090442
 address: '0x08090442'
 kind: data
 status: probable
-summary: 'Proposed name: cutsceneBranch_8090442. Cutscene script, a branch target of byte_809047A. Commands:
-  disable_cutscene_skip_script, set_screen_fade, wait_screen_fade, pause, ow_player_sprite_special_with_arg,
-  write_ow_player_fixed_anim_select_8037dac, ow_player_coord_special, make_ow_player_visible, set_event_flag,
-  do_pet_effect, set_enter_map_screen_fade, war....'
-details: 'Earlier reading by a model, not checked: Cutscene ending that fades the screen, makes the overworld
-  player visible again and warps the player to a second map.'
+summary: 'Proposed name: cutsceneBranch_8090442. Cutscene script, a branch target of byte_809047A. Commands: disable_cutscene_skip_script,
+  set_screen_fade, wait_screen_fade, pause, ow_player_sprite_special_with_arg, write_ow_player_fixed_anim_select_8037dac,
+  ow_player_coord_special, make_ow_player_visible, set_event_flag, do_pet_effect, set_enter_map_screen_fade, war....'
+details: 'Earlier reading by a model, not checked: Cutscene ending that fades the screen, makes the overworld player
+  visible again and warps the player to a second map.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_809047A and cutscenescript_8090482 both jump to it after a fade, so it is the common ending
-    of that cutscene.
+  detail: byte_809047A and cutscenescript_8090482 both jump to it after a fade, so it is the common ending of that
+    cutscene.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090442|cutsceneWarpBackScript_8090442'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from byte_809047A, cutscenescript_8090482;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090442|cutsceneWarpBackScript_8090442' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from byte_809047A, cutscenescript_8090482; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It disables the skip script, fades, pauses, restores the player sprite and visibility, sets
-    EVENT_C03, and runs cs_warp_cmd_8038040_2 to byte_809049C, which matches the structure of byte_808BDE8.
+  detail: It disables the skip script, fades, pauses, restores the player sprite and visibility, sets EVENT_C03,
+    and runs cs_warp_cmd_8038040_2 to byte_809049C, which matches the structure of byte_808BDE8.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^(byte_8090442|cutsceneWarpBackScript_8090442)::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_8090442:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x5A'
+  result: 'definition and first lines: byte_8090442:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x5A'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
-    here from the pointer at 0x0809047E in byte_809047A. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets here from
+    the pointer at 0x0809047E in byte_809047A. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat25.s
   - tools/data_walk.py
@@ -55,6 +53,10 @@ changes:
   what: rename byte_8090442 -> cutsceneBranch_8090442
   where: bn6f 097c9dcb
   tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8420a7c9
+  tool: tools/symdoc.py
 open_questions:
 - The destination of the warp and the meaning of EVENT_C03 are not shown in this context.
 sources:

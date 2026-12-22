@@ -1,0 +1,62 @@
+name: mysteryDataPlacement_map93_00_2_80A241C
+address: '0x080A241C'
+kind: data
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map93_00_2_80A241C. Weighted placement list of entry 2 (type
+  5, flag 0x1462) of map 0x93:0x00''s mystery data: 2 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: About 20 byte data block pointed to by a mystery data
+  table entry, the second data pointer of its entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced once from dword_80A23D0 as the first data pointer of the entry tagged 0x14620005,
+    which is followed by a second pointer to byte_80A245C.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A241C|mysteryDataPayload_80A241C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A23D0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes contain repeated 01 20 halfword patterns with small values, suggesting packed records,
+    but no clear structure is shown.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A241C|mysteryDataPayload_80A241C)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A241C:: / .byte 0x1, 0x20, 0xA2, 0x0, 0x8E, 0x1, 0x0, 0x0,
+    0x1, 0x20,  / .byte 0x2C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A2430:: / .byte 0x1, 0x20, 0x82,
+    0x1, 0xAE, 0xFE, 0x0, 0x0, 0x1, 0x20,'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A23EC in dword_80A23D0. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A241C
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80A241C -> mysteryDataPlacement_map93_00_2_80A241C
+  where: bn6f 3a5e4fcf
+  tool: tools/rename_symbol.py
+open_questions:
+- The record layout and the consumer of this block are not visible in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80A241C
