@@ -209,8 +209,15 @@ static u32 random_value(void) {
 #define GUEST_SP 0x03007D00u
 #define STACK_SCRATCH 0x400u
 
+/* What a call through an address (a handler from a table) is handed: the first HANDOVERS of a run. A handler may read any
+ * register or flag its dispatcher left (npc action handlers branch on the Z of the `lsl` that scaled the table index), and
+ * no contract of the dispatcher says so: the C has to set what the original had set. */
+#define HANDOVERS 12
+typedef struct { u32 addr, r[13], nz, c, v; } Handover;
 typedef struct {
     Cpu cpu;
+    Handover hand[HANDOVERS];
+    int nhand;
     int status;          /* 0 ok, 1 crashed/timeout */
     u32 misaligned;      /* misaligned halfword/word loads the run made (cpu.h g_flat_misaligned) */
     u32 min_sp;          /* the lowest SP its memory accesses saw (cpu.h g_flat_min_sp) */
@@ -350,6 +357,17 @@ static void *hw_ticker(void *arg) {
 
 static int g_hwtick;
 extern volatile u32 g_code_only;
+extern void (*g_dispatch_hook)(u32 addr);
+static Result *g_run;
+static void note_handover(u32 addr) {
+    if (g_run->nhand >= HANDOVERS) return;
+    Handover *h = &g_run->hand[g_run->nhand++];
+    h->addr = addr & ~1u;
+    for (int r = 0; r < 13; r++) h->r[r] = cpu.r[r];
+    h->nz = cpu.nz, h->c = cpu.c & 1, h->v = cpu.v & 1;
+    /* a lifted jump to IWRAM asks dispatch_fast(), then dispatch(): one call */
+    if (g_run->nhand > 1 && !memcmp(h, h - 1, sizeof *h)) g_run->nhand--;
+}
 
 static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u8 *mem_out) {
     if (getenv("DIFFTEST_NOFORK")) {          /* debugging: run in-process */
@@ -365,6 +383,7 @@ static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u
         save_mem(mem_out);
         return;
     }
+    res->nhand = 0;
     res->misaligned = 0;     /* before the fork: the child writes it, and may be done before the parent runs on */
     pid_t pid = fork();
     if (pid == 0) {
@@ -393,6 +412,8 @@ static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u
         cpu = *in;
         g_flat_misaligned = 0;
         g_flat_min_sp = in->r[13];
+        g_run = res;
+        g_dispatch_hook = note_handover;
         run(f);
         res->cpu = cpu;
         res->status = 0;
@@ -599,9 +620,43 @@ static int test_pair(const Pair *p, int trials) {
     return fails;
 }
 
+typedef struct { u32 entry, mask, flags; } Contract;
+/* DIFFTEST_HANDLERS=FILE ("ENTRY_HEX REGMASK_HEX FLAGS" lines, FLAGS bits 1 N/Z, 2 C, 4 V): what each function reads from
+ * its caller (tools/convert/farm.py writes it from the lifter's contracts). The k-th call through an address of the C is
+ * compared with the original's k-th as long as both go to the same address (C that calls a handler directly, by a switch,
+ * has none there), on what that handler reads. TEXT: what differs. */
+static Contract *g_reads;
+static int g_nreads;
+static int by_entry(const void *a, const void *b) {
+    u32 x = ((const Contract *)a)->entry, y = ((const Contract *)b)->entry;
+    return x < y ? -1 : x > y;
+}
+static int handovers_differ(const Result *ra, const Result *rb, char *text, size_t size) {
+    for (int k = 0; g_nreads && k < ra->nhand && k < rb->nhand; k++) {
+        const Handover *a = &ra->hand[k], *b = &rb->hand[k];
+        if (a->addr != b->addr) return 0;
+        Contract key = { a->addr, 0, 0 }, *q = bsearch(&key, g_reads, (size_t)g_nreads, sizeof key, by_entry);
+        if (!q) continue;
+        for (int r = 0; r < 13; r++)
+            if ((q->mask >> r & 1) && a->r[r] != b->r[r]) {
+                snprintf(text, size, "call %d, to the handler %#x, which reads r%d: lifted %#x hand %#x", k + 1, a->addr, r, a->r[r], b->r[r]);
+                return 1;
+            }
+        const char *f = (q->flags & 1) && (((s32)a->nz < 0) != ((s32)b->nz < 0) || !a->nz != !b->nz) ? "N/Z"
+                      : (q->flags & 2) && a->c != b->c ? "C" : (q->flags & 4) && a->v != b->v ? "V" : NULL;
+        if (f) {
+            snprintf(text, size, "call %d, to the handler %#x, which reads the caller's %s: lifted N%d Z%d C%d V%d hand N%d Z%d C%d V%d", k + 1, a->addr, f,
+                     (s32)a->nz < 0, !a->nz, a->c, a->v, (s32)b->nz < 0, !b->nz, b->c, b->v);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, const u8 *mem_in, size_t n,
                         u8 *out_a, u8 *out_b, Result *ra, Result *rb, int *pfails, int *pcrashes,
                         const char *label) {
+        char handed[200] = "";
         Cpu in = *inp;
         in.ret = in.r[14] & ~1u;     /* what a caller expects back (RETURN_NR leaves it) */
         int fails = *pfails;
@@ -657,6 +712,7 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
             if (!why && (c->compare_flags & 2) && (ra->cpu.c & 1) != (rb->cpu.c & 1)) why = "C flag differs";
             if (!why && (c->compare_flags & 4) && (ra->cpu.v & 1) != (rb->cpu.v & 1)) why = "V flag differs";
         }
+        if (!why && label && handovers_differ(ra, rb, handed, sizeof handed)) why = "a handler is called with another register or flag";
         /* A random input on which the original made a misaligned halfword or word load (the ARM7
          * rotates the value; typed C reads the type it declares) is out of the port's domain when the
          * two differ, as on the CPU oracle (tools/verify/oracle_triage.md). Captured calls are real game
@@ -678,6 +734,7 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
                                 g_regions[k].base + off, out_a[i], out_b[i]);
                         break;
                     }
+                if (handed[0]) fprintf(stderr, "    %s\n", handed);
                 for (int r = 0; r < 13 && !strcmp(why, "register differs"); r++)
                     if ((c->compare_mask >> r & 1) && ra->cpu.r[r] != rb->cpu.r[r])
                         fprintf(stderr, "    r%d: lifted %#x hand %#x\n", r, ra->cpu.r[r], rb->cpu.r[r]);
@@ -701,20 +758,22 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
  * ORACLE_LIFTED=1 runs the lifted original (L_NAME) of each hand-written
  * function instead, so a difference can be checked against the code the
  * conversion replaced (callees stay as they are in the port). */
-typedef struct { u32 entry, mask, flags; } Contract;
 static Contract *g_contracts;
 static int g_ncontracts;
-static void load_contracts(const char *path) {
+static Contract *read_contracts(const char *path, int *count) {
     FILE *f = fopen(path, "r");
-    if (!f) return;
+    if (!f) return NULL;
     unsigned e, m, fl;
     int cap = 0;
+    Contract *list = NULL;
     while (fscanf(f, "%x %x %x", &e, &m, &fl) == 3) {
-        if (g_ncontracts == cap) g_contracts = realloc(g_contracts, (cap = cap ? cap * 2 : 4096) * sizeof *g_contracts);
-        g_contracts[g_ncontracts++] = (Contract){ e, m, fl };
+        if (*count == cap) list = realloc(list, (cap = cap ? cap * 2 : 4096) * sizeof *list);
+        list[(*count)++] = (Contract){ e, m, fl };
     }
     fclose(f);
+    return list;
 }
+static void load_contracts(const char *path) { g_contracts = read_contracts(path, &g_ncontracts); }
 static const Contract *contract_for(u32 pc) {
     for (int i = 0; i < g_ncontracts; i++)
         if (g_contracts[i].entry == (pc & ~1u)) return &g_contracts[i];
@@ -823,6 +882,10 @@ int main(int argc, char **argv) {
     setrlimit(RLIMIT_CORE, &nocore);
     host_map_memory(getenv("BN6F_ROM") ? getenv("BN6F_ROM") : "../bn6f/bn6f.gba");
     load_cfg(getenv("DIFFTEST_CFG") ? getenv("DIFFTEST_CFG") : "host/difftest.cfg");
+    if (getenv("DIFFTEST_HANDLERS")) {
+        g_reads = read_contracts(getenv("DIFFTEST_HANDLERS"), &g_nreads);
+        qsort(g_reads, (size_t)g_nreads, sizeof *g_reads, by_entry);
+    }
     if (g_truth_dir)
         return ground_truth(g_truth_dir);
     if (cand_lib) {     /* candidate mode: cand_NAME against the lifted NAME */

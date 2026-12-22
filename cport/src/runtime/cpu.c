@@ -116,7 +116,13 @@ HOT GuestFn dispatch_lookup(u32 addr) {
     return f ? f : reloc_lookup(addr);
 }
 
+#ifdef DIFFTEST
+void (*g_dispatch_hook)(u32 addr);      /* host/difftest.c: what a call through an address hands over */
+#endif
 HOT void dispatch(u32 addr) {
+#ifdef DIFFTEST
+    if (g_dispatch_hook) g_dispatch_hook(addr);
+#endif
     trace_event(1, addr);
     GuestFn f = dispatch_lookup(addr);
     if (!f)

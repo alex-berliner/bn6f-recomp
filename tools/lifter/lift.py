@@ -1145,7 +1145,9 @@ def main():
     _buf.append("\n\n/* Inline fast path of dispatch_lookup for ROM code addresses. */\n")
     _buf.append(f"#define DISPATCH_ROM_END 0x{rom_hi:08X}u\n")
     _buf.append("extern const GuestFn g_dispatch_rom[];\n")
+    _buf.append("#ifdef DIFFTEST\nextern void (*g_dispatch_hook)(u32 addr);      /* host/difftest.c note_handover() */\n#endif\n")
     _buf.append("static inline GuestFn dispatch_fast(u32 a) {\n"
+                "#ifdef DIFFTEST\n    if (g_dispatch_hook) g_dispatch_hook(a);\n#endif\n"
                 "    a = (a & ~1u) - 0x08000000u;\n"
                 "    return a < DISPATCH_ROM_END - 0x08000000u ? g_dispatch_rom[a >> 1] : 0;\n}\n")
     write_if_changed(os.path.join(args.inc, "lifted.h"), "".join(_buf))

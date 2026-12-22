@@ -10,8 +10,9 @@ the lockstep tests tie to the original:
   - on the original's own calls captured by `./wf capture` (DIR/FUNC),
   - on random inputs.
 """
+import atexit
 import functools
-import glob, json, os, re, subprocess, sys, threading
+import glob, json, os, re, subprocess, sys, tempfile, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -634,13 +635,27 @@ def pinned_cfg(name, workdir):
     return path
 
 
+@functools.lru_cache(maxsize=1)
+def handler_inputs():
+    """The file of what each function reads from its caller (DIFFTEST_HANDLERS: entry, register mask, flags N/Z 1, C 2,
+    V 4), from the lifted contracts; lr and the toolkit in r10 are not compared."""
+    path = os.path.join(tempfile.gettempdir(), f"bn6f-handler-inputs-{os.getpid()}.txt")
+    with open(path, "w") as f:
+        for u in _units().values():
+            reads = set(u.contract.inputs)
+            mask = sum(1 << n for n in range(13) if n != 10 and f"r{n}" in reads)
+            f.write(f"{u.lo:x} {mask:x} {('nz' in reads) + 2 * ('c' in reads) + 4 * ('v' in reads):x}\n")
+    atexit.register(lambda: os.path.exists(path) and os.remove(path))
+    return path
+
+
 def _difftest(name, snaps, contract, workdir, code=""):
     """(ok, report): the compiled candidate against the lifted original, on the captured calls, then
     (when they pass) on random inputs. CODE that names A_eToolkit runs with r10 pinned to it (pinned_cfg)."""
     so = os.path.join(workdir, "cand.so")
     regs, flags = compare_args(contract)
     base = [DIFFTEST, "-L", so, "-R", ",".join(regs)] + (["-F", ",".join(flags)] if flags else [])
-    env = dict(os.environ, BN6F_ROM=gamepaths.ORIG_ROM)
+    env = dict(os.environ, BN6F_ROM=gamepaths.ORIG_ROM, DIFFTEST_HANDLERS=handler_inputs())
     if re.search(r"\b(?:A_)?eToolkit\b", code):
         env["DIFFTEST_CFG"] = pinned_cfg(name, workdir)
     reports = []

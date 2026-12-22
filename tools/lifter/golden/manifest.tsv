@@ -6,7 +6,7 @@
 c1b713d7234f0b084fc75be1a3f8e802d66fbede	43402	include/bn6f_equates.h
 b55ce8e594eff6dec5b55fdd99e5ea3bf1909e48	7524	include/bn6f_syms.h
 805ccaf7e59cbcbdd5771ff49915c6e17101f031	12340	include/difftest_pairs.h
-dc082199335c65a444c5d3110b117f44b36121bd	13982	include/lifted.h
+f3599fe3df7432fad7e3edd88e5fd2f4c8bb51b5	13988	include/lifted.h
 bf2c3000d01b8565cce18ccb37ed357709430479	12342	include/lifted_originals.h
 41761293fa04a178784c15c258f6d4e443fbafbe	1089	src/lifted/asm00_0.c
 1c86846b4dd4eb9f1e2b908bf2765080d0939ac2	474	src/lifted/asm00_1_00.c
