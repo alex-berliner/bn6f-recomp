@@ -672,10 +672,12 @@ def run_suite(st: dict[str, Any], prefix: str, blocked: str, routes: str = "") -
     body = (f"cd ~/recomp && {env} && mkdir -p check && rm -rf cport/build && ./build.sh > /tmp/{tag}-build.log 2>&1 && "
             f"tools/verify/suite.sh -j 14 --tag {tag} {('--routes ' + routes) if routes else ''} cport/build/bn6f_lifted.gba "
             f"> /tmp/{tag}-suite.log 2>&1; echo $? > check/{tag}.exit")
-    # one suite at a time: a lock on the spare serializes our runs; a manual suite is looked for by its bash line
+    # one suite at a time: a lock on the spare serializes our runs; a manual suite in ~/recomp is looked for by its
+    # bash line (one in another copy, ~/recomp-NAME, does not hold the loop: 2026-12-21, sprint agents' suites)
     script = f"/tmp/{tag}-run.sh"
     while True:     # wait for a manual suite to end
-        busy = ssh("ps -eo args= | grep -E '^(/bin/)?bash [^ ]*suite[.]sh' | grep -c . ").stdout.strip()
+        busy = ssh("ps -eo pid=,args= | grep -E '^ *[0-9]+ (/bin/)?bash [^ ]*suite[.]sh' | while read -r p _; do "
+                   "[ \"$(readlink /proc/$p/cwd)\" = \"$HOME/recomp\" ] && echo x; done | grep -c .").stdout.strip()
         if busy in ("0", ""):
             break
         say("a suite is running on the spare; waiting")
