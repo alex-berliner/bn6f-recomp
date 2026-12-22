@@ -127,6 +127,102 @@ Next battle_initBGScrollAndAnimForPuzzleField_8080DA0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_setupBackgroundAssets ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 get_background_data_byte(u32 byte_index, u32 table_index);
+/* generated wrapper: battle_getBackgroundDataByte calls its typed function get_background_data_byte directly (C values, no guest registers) */
+static inline u32 call_battle_getBackgroundDataByte(u32 byte_index, u32 table_index) {
+    return get_background_data_byte(byte_index, table_index);
+}
+
+typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_battle_setupBackgroundAssets;
+/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
+static inline call_SetBGScrollCallbacks_result_battle_setupBackgroundAssets call_SetBGScrollCallbacks_battle_setupBackgroundAssets(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetBGScrollCallbacks);
+    return (call_SetBGScrollCallbacks_result_battle_setupBackgroundAssets){ R2, R3, R4 };
+}
+
+u16 get_render_info_lcd_control(u32 unused_toolkit);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
+static inline u32 call_GetRenderInfoLCDControl_battle_setupBackgroundAssets(void) {
+    return get_render_info_lcd_control(A_eToolkit);
+}
+
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl_battle_setupBackgroundAssets(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
+}
+
+typedef struct { u32 r2, r3, r4; } call_LoadBGAnimData_result_battle_setupBackgroundAssets;
+/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
+static inline call_LoadBGAnimData_result_battle_setupBackgroundAssets call_LoadBGAnimData_battle_setupBackgroundAssets(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadBGAnimData);
+    return (call_LoadBGAnimData_result_battle_setupBackgroundAssets){ R2, R3, R4 };
+}
+
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_battle_setupBackgroundAssets(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
+}
+
+void apply_autoinc_event_28(Toolkit *tool);
+/* generated wrapper: map_rearmEvent28ByMapGroup_803537C calls its typed function apply_autoinc_event_28 directly (C values, no guest registers) */
+static inline void call_map_rearmEvent28ByMapGroup_803537C(void) {
+    apply_autoinc_event_28(G(Toolkit, A_eToolkit));
+}
+
+void gate_load_death_gfx_anims(void);
+/* generated wrapper: battle_loadDeathAnims_8035424 calls its typed function gate_load_death_gfx_anims directly (C values, no guest registers) */
+static inline void call_battle_loadDeathAnims_8035424_battle_setupBackgroundAssets(void) {
+    gate_load_death_gfx_anims();
+}
+
+/* Per-background setup table at A_off_8080E34, 16 bytes per entry:
+ *   +0x0 / +0x4 / +0x8  arguments for SetBGScrollCallbacks (scroll callback setup)
+ *   +0xC                LCD control bits OR'd into the current LCD control register */
+#define BG_SETUP_ENTRY_SIZE   16
+#define oBGSetup_ScrollArg0   0x0
+#define oBGSetup_ScrollArg1   0x4
+#define oBGSetup_ScrollArg2   0x8
+#define oBGSetup_LcdBits      0xC
+
+/* Loads the assets and scroll/LCD setup for the battle background chosen by
+ * battle_getBackgroundDataByte(arg0, arg1). The tables at A_off_8080F98 (BG anim
+ * data pointers) and A_off_8081220 (GFX anim script arrays) are indexed by the
+ * same background id, 4 bytes per entry. */
+static void setup_background_assets(u32 arg0, u32 arg1) {
+    u32 bg_id = call_battle_getBackgroundDataByte(arg0, arg1);
+    u32 setup = A_off_8080E34 + bg_id * BG_SETUP_ENTRY_SIZE;
+
+    /* Install this background's scroll callback. */
+    call_SetBGScrollCallbacks_battle_setupBackgroundAssets(LD32(setup + oBGSetup_ScrollArg0),
+                              LD32(setup + oBGSetup_ScrollArg1),
+                              LD32(setup + oBGSetup_ScrollArg2));
+
+    /* Add this background's LCD bits to the current LCD control value. */
+    u32 lcd_control = call_GetRenderInfoLCDControl_battle_setupBackgroundAssets();
+    call_SetRenderInfoLCDControl_battle_setupBackgroundAssets(lcd_control | LD32(setup + oBGSetup_LcdBits));
+
+    /* Load the background animation data and its GFX animation scripts. */
+    call_LoadBGAnimData_battle_setupBackgroundAssets(LD32(A_off_8080F98 + bg_id * 4));
+    call_LoadGFXAnims_battle_setupBackgroundAssets(LD32(A_off_8081220 + bg_id * 4));
+
+    /* Finish setup for the current map group and battle death animations. */
+    call_map_rearmEvent28ByMapGroup_803537C();
+    call_battle_loadDeathAnims_8035424_battle_setupBackgroundAssets();
+}
+
+Next battle_setupBackgroundAssets(void) {
+    setup_background_assets(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── getWeatherCompStatus_8081308 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EventFlagByte story_flag_test(u32 flag);
@@ -189,5 +285,31 @@ u32 weather_comp_status(Toolkit *toolkit) {
 /* getWeatherCompStatus_8081308(r10 = toolkit) → r0 */
 Next getWeatherCompStatus_8081308(void) {
     R0 = weather_comp_status(G(Toolkit, R10));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getBackgroundDataByte ── */
+/* Background data lookup. The table at pt_808139C holds pointers to per-background
+ * data blocks; entries for table_index >= 0x80 are selected by (table_index - 0x80) / 4.
+ * Returns the byte at byte_index within the selected block, or 7 when table_index is
+ * below 0x80 or the selected entry is null. */
+#define BG_DATA_TABLE_BASE  0x80
+#define BG_DATA_FALLBACK    7
+
+u32 get_background_data_byte(u32 byte_index, u32 table_index) {
+    if ((s32)table_index < (s32)BG_DATA_TABLE_BASE)
+        return BG_DATA_FALLBACK;
+
+    u32 entry_offset = (table_index - BG_DATA_TABLE_BASE) << 2;
+    u32 data_ptr = LD32(A_pt_808139C + entry_offset);
+    if (data_ptr == 0)
+        return BG_DATA_FALLBACK;
+
+    return LD8(data_ptr + byte_index);
+}
+
+/* battle_getBackgroundDataByte(r0 = byte index, r1 = table index) -> r0 */
+Next battle_getBackgroundDataByte(void) {
+    R0 = get_background_data_byte(R0, R1);
     RETURN_TO_CALLER();
 }

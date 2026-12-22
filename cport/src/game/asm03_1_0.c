@@ -3413,6 +3413,107 @@ Next cutscene_tryStartLMessageCutscene_8034D7C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── cutscene_runTriggeredOverworldCutscene_8034DB0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0;
+/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
+static inline call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0 call_IsNotSlipRunningAndNotInCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(void) {
+    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
+    return (call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_StartCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
+}
+
+typedef struct { u32 r0, r2, r4; bool z, n; } call_cutscene_findTriggerListEntryOffset_8034E3C_result;
+/* register form: generated wrapper: cutscene_findTriggerListEntryOffset_8034E3C has no typed C interface yet */
+static inline call_cutscene_findTriggerListEntryOffset_8034E3C_result call_cutscene_findTriggerListEntryOffset_8034E3C(u32 r1, u32 r7) {
+    R1 = r1;
+    R7 = r7;
+    GUEST_CALL(cutscene_findTriggerListEntryOffset_8034E3C);
+    return (call_cutscene_findTriggerListEntryOffset_8034E3C_result){ R0, R2, R4, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r7; bool z, n; } call_story_checkEntryAlliance_8034E88_result;
+/* register form: generated wrapper: story_checkEntryAlliance_8034E88 has no typed C interface yet */
+static inline call_story_checkEntryAlliance_8034E88_result call_story_checkEntryAlliance_8034E88(u32 r0, u32 r1, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    GUEST_CALL(story_checkEntryAlliance_8034E88);
+    return (call_story_checkEntryAlliance_8034E88_result){ R1, R2, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define TRIGGER_LIST_COUNT 3
+
+/* Cutscene started by each overworld trigger list, in the order they are checked. */
+static const u32 sTriggerListScripts[TRIGGER_LIST_COUNT] = {
+    A_byte_8099EA0,
+    A_byte_809AA34,
+    A_byte_809CAD8,
+};
+
+/* Start the overworld cutscene that is due, if any: either the one requested in
+ * eS200AC80, or one triggered by the coordinate interaction the player is on. */
+/* register form: the original holds the coordinate interaction value in r4 while it searches
+ * the trigger lists, and the search wrapper has no parameter for it. */
+static void start_due_overworld_cutscene(void) {
+    call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0 gate = call_IsNotSlipRunningAndNotInCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0();
+    if (gate.z)
+        return;
+
+    if (LD16(A_eS200AC80 + (A_word_200AC84 - 0x200AC80)) != 0) {
+        call_StartCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(A_byte_809A8A8, gate.r1);
+        return;
+    }
+
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 interaction = LD8(gameState + oGameState_CoordInteractionValue);
+    if (interaction == 0)
+        return;
+
+    R4 = interaction;
+
+    /* The entry check hands back a new r7, which the next list search takes as input. */
+    u32 searchContext = gameState;
+    for (u32 list = 0; list < TRIGGER_LIST_COUNT; list++) {
+        call_cutscene_findTriggerListEntryOffset_8034E3C_result entry =
+            call_cutscene_findTriggerListEntryOffset_8034E3C(list, searchContext);
+        if (!entry.z)
+            continue;
+
+        call_story_checkEntryAlliance_8034E88_result check =
+            call_story_checkEntryAlliance_8034E88(entry.r0, list, entry.r4);
+        searchContext = check.r7;
+        if (!check.z)
+            continue;
+
+        call_StartCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(sTriggerListScripts[list], check.r1);
+        return;
+    }
+}
+
+/* register form: the searches and entry checks overwrite r4 and r7, which this function's
+ * caller expects to get back unchanged. */
+static void run_triggered_overworld_cutscene(void) {
+    u32 savedR4 = R4;
+    u32 savedR7 = R7;
+
+    start_due_overworld_cutscene();
+
+    R4 = savedR4;
+    R7 = savedR7;
+}
+
+/* cutscene_runTriggeredOverworldCutscene_8034DB0() -> r2 (left behind by the callees) */
+Next cutscene_runTriggeredOverworldCutscene_8034DB0(void) {
+    run_triggered_overworld_cutscene();
+    RETURN_TO_CALLER();
+}
+
 /* ── cutscene_findTriggerListEntryOffset_8034E3C ── */
 /* Result of scanning a 0xFFFF-terminated list of u16 entries. */
 typedef struct {

@@ -8,6 +8,68 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── battle_initChipSearchList ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords_battle_initChipSearchList(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
+}
+
+void remove_folder_chips_from_pack(void);
+/* generated wrapper: removeFolderChipsFromPack calls its typed function remove_folder_chips_from_pack directly (C values, no guest registers) */
+static inline void call_removeFolderChipsFromPack(void) {
+    remove_folder_chips_from_pack();
+}
+
+typedef struct { u32 r0, r5, r7; } call_buildChipSearchTable_811FE7C_result;
+/* register form: generated wrapper: buildChipSearchTable_811FE7C has no typed C interface yet */
+static inline call_buildChipSearchTable_811FE7C_result call_buildChipSearchTable_811FE7C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(buildChipSearchTable_811FE7C);
+    return (call_buildChipSearchTable_811FE7C_result){ R0, R5, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_fieldLockDispatch_8120018_result_battle_initChipSearchList;
+/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
+static inline call_battle_fieldLockDispatch_8120018_result_battle_initChipSearchList call_battle_fieldLockDispatch_8120018_battle_initChipSearchList(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R8 = r8;
+    GUEST_CALL(battle_fieldLockDispatch_8120018);
+    return (call_battle_fieldLockDispatch_8120018_result_battle_initChipSearchList){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* battle_initChipSearchList (0812D3A8): clear the scratch buffer, rebuild the battle
+ * chip search list, record its entry count in the search record, then set the
+ * toolkit's lock-state bytes. fieldLockArg (r8) is passed through unchanged. */
+static void init_battle_chip_search_list(u32 fieldLockArg) {
+    /* Clear the scratch buffer and drop folder chips from the pack. */
+    call_ZeroFillByEightWords_battle_initChipSearchList(A_word_2023FA0, 0x20);
+    call_removeFolderChipsFromPack();
+
+    /* Build the search table. Its r7 result is the search record the count is stored in. */
+    call_buildChipSearchTable_811FE7C_result table =
+        call_buildChipSearchTable_811FE7C(A_battleChipSearchList, 1);
+    u32 entryCount = table.r0 + 1;
+    ST16(table.r7 + 0x28, entryCount);
+
+    call_battle_fieldLockDispatch_8120018_battle_initChipSearchList(A_battleChipSearchList, entryCount, 5, 4, fieldLockArg);
+
+    /* Toolkit lock-state block: byte +2 = 5, byte +3 = 4. */
+    u32 lockState = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    ST8(lockState + 2, 5);
+    ST8(lockState + 3, 4);
+}
+
+Next battle_initChipSearchList(void) {
+    init_battle_chip_search_list(R8);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_renderChipPackScreenTilemap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 submenu_work_address(void);
@@ -241,6 +303,62 @@ Next sub_812D528(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnEStructGroupSlot0_812D52E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_getStructFrom2008450_result_battle_spawnEStructGroupSlot0_812D52E;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_battle_spawnEStructGroupSlot0_812D52E call_getStructFrom2008450_battle_spawnEStructGroupSlot0_812D52E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_battle_spawnEStructGroupSlot0_812D52E){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: battle_spawnEStructGroup has no typed C interface yet */
+static inline void call_battle_spawnEStructGroup_battle_spawnEStructGroupSlot0_812D52E(u32 r0, u32 r1, u32 r2, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    GUEST_CALL(battle_spawnEStructGroup);
+}
+
+/* Outputs of the shared body: r5 and r7 as they are on return. The original
+ * restores both from the stack on every path, so they always come back unchanged. */
+typedef struct {
+    u32 r5;
+    u32 r7;
+} SpawnRegs;
+
+/* Shared body of battle_spawnEStructGroupSlot0_812D52E and loc_812D532.
+ * group_arg is the r2 value handed to battle_spawnEStructGroup. */
+static SpawnRegs spawn_group_slot0(u32 group_arg, u32 r5, u32 r7) {
+    SpawnRegs out = { r5, r7 };
+
+    /* Spawn only when getStructFrom2008450(0) sets Z; otherwise return unchanged. */
+    if (!call_getStructFrom2008450_battle_spawnEStructGroupSlot0_812D52E(0).z)
+        return out;
+
+    call_battle_spawnEStructGroup_battle_spawnEStructGroupSlot0_812D52E(A_byte_812C258, 0, group_arg, r7);
+    return out;
+}
+
+/* battle_spawnEStructGroupSlot0_812D52E: the head sets r2 = 0x30 before the shared body. */
+Next battle_spawnEStructGroupSlot0_812D52E(void) {
+    SpawnRegs out = spawn_group_slot0(0x30, R5, R7);
+    R5 = out.r5;
+    R7 = out.r7;
+    RETURN_TO_CALLER();
+}
+
+/* loc_812D532: entered with r2 live from the caller. The caller's pushed
+ * {r4-r7,lr} frame is popped here. */
+Next loc_812D532(void) {
+    SpawnRegs out = spawn_group_slot0(R2, R5, R7);
+    R5 = out.r5;
+    R7 = out.r7;
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
+}
+
 /* ── battle_spawnEStructGroupSlot3_812D54C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StructEntryLookup lookup_struct_entry(u32 index);
@@ -355,7 +473,7 @@ static inline call_setFieldsInThreeTableEntries_811980C_result_submenu_clearSele
  * of 0x20-byte entries at word_2023FA0. The cell's word at +0x1C is split into a
  * 9-bit field (bits 7-15) and a 7-bit field (bits 0-6). The callee's result and
  * flags are left in place by the wrapper call. */
-static void clear_selected_field_elements(void) {
+void clear_selected_field_elements(void) {
     u32 submenu_work = call_submenu_getWork_submenu_clearSelectedFieldElements();
     u32 cursor_row = LD16(submenu_work + 0x2A);
     u32 cursor_col = LD16(submenu_work + 0x2E);
@@ -730,6 +848,112 @@ Next submenu_toggle(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_confirmSelectionEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 submenu_work_address(void);
+/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getWork_battle_confirmSelectionEntry(void) {
+    return submenu_work_address();
+}
+
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed_battle_confirmSelectionEntry(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
+}
+
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_battle_confirmSelectionEntry(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_fieldLockDispatch_8120018_result;
+/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
+static inline call_battle_fieldLockDispatch_8120018_result call_battle_fieldLockDispatch_8120018(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R8 = r8;
+    GUEST_CALL(battle_fieldLockDispatch_8120018);
+    return (call_battle_fieldLockDispatch_8120018_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void clear_selected_field_elements(void);
+/* generated wrapper: submenu_clearSelectedFieldElements calls its typed function clear_selected_field_elements directly (C values, no guest registers) */
+static inline void call_submenu_clearSelectedFieldElements(void) {
+    clear_selected_field_elements();
+}
+
+/* Result of confirming the menu selection. flagValue is the value the original's last
+ * flag-setting instruction tested: 1 when A was pressed, 0 otherwise. r4-r7 are handed
+ * back as the original's epilogue restores them from the stack. */
+typedef struct {
+    u32 flagValue;
+    u32 r4, r5, r6, r7;
+} ConfirmResult;
+
+/* Confirms the current menu selection when A is pressed: plays the select sound,
+ * records the new selection in the toolkit's state, and, if the chip list is not
+ * down to a single entry, refreshes the field lock and clears the selected field elements. */
+static ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 savedR5,
+                                             u32 savedR6, u32 savedR7, u32 r8) {
+    ConfirmResult result;
+    result.flagValue = 0;
+    result.r4 = savedR4;
+    result.r5 = savedR5;
+    result.r6 = savedR6;
+    result.r7 = savedR7;
+
+    /* The work item is the value the original keeps in r5 from submenu_getWork. */
+    u32 work = call_submenu_getWork_battle_confirmSelectionEntry();
+    if (call_IsButtonPressed_battle_confirmSelectionEntry(JOYPAD_A))         /* Z set means A is not pressed */
+        return result;
+
+    call_PlaySoundEffect_battle_confirmSelectionEntry(SOUND_MENU_SELECT, entryR2);
+
+    u32 toolkitState = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    u16 newSelection = LD16(work + 0x34);
+    u8 oldSelection = LD8(toolkitState + 2);
+    ST8(toolkitState + 2, newSelection);
+
+    /* The flag byte at +3 is toggled with bit 2; if the selection changed it is
+     * rebuilt from the lookup table first. */
+    u8 newFlags;
+    if (newSelection != oldSelection)
+        newFlags = (u8)(LD8(A_byte_30069A0 + newSelection) ^ 4);
+    else
+        newFlags = (u8)(LD8(toolkitState + 3) ^ 4);
+    ST8(toolkitState + 3, newFlags);
+
+    u16 chipCount = LD16(work + 0x28);
+    if (chipCount != 1) {
+        call_battle_fieldLockDispatch_8120018(A_battleChipSearchList,
+                                              (u32)chipCount - 1,
+                                              newSelection,
+                                              newFlags,
+                                              r8);
+        call_submenu_clearSelectedFieldElements();
+    }
+
+    result.flagValue = 1;
+    return result;
+}
+
+/* battle_confirmSelectionEntry: r2 = entry selection, r8 = field-lock argument.
+ * Outputs: nz from the flag value, r4-r7 restored. */
+Next battle_confirmSelectionEntry(void) {
+    ConfirmResult res = confirm_selection_entry(R2, R4, R5, R6, R7, R8);
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
+    SET_FLAGS_NZ(res.flagValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── submenu_tickChatboxHideTimer_812D814 ── */
 /*
  * submenu_tickChatboxHideTimer_812D814: Proposed name: submenu_tickChatboxHideTimer_812D814. Counts down the
@@ -938,6 +1162,38 @@ static u32 pack_cell_entry(void) {
 /* sub_812D854(-> r0) */
 Next sub_812D854(void) {
     R0 = pack_cell_entry();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnEStructsFromTablePair ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnEStructsFromTablePair;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnEStructsFromTablePair call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnEStructsFromTablePair(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnEStructsFromTablePair){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Table-driven spawn of E-structs. This is the body shared by both entry points:
+ * it passes a record table to the game's spawner and returns the spawner's r0.
+ * The spawner's flags and r1/r2 are left in place by the call. */
+static u32 spawn_estructs_from_table(u32 table_addr) {
+    return call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnEStructsFromTablePair(table_addr).r0;
+}
+
+/* Main entry (battle_spawnEStructsFromTablePair): spawns from spawn table A,
+ * then returns to the caller through lr. */
+Next battle_spawnEStructsFromTablePair(void) {
+    R0 = spawn_estructs_from_table(A_battleEStructSpawnTableA_812C278);
+    RETURN_TO_CALLER();
+}
+
+/* Second entry (loc_812D922): spawns from record table B and returns through lr.
+ * The original pushes lr at this label and pops it at the end, which leaves the
+ * stack unchanged and returns to the same lr, so this is a plain return. */
+Next loc_812D922(void) {
+    R0 = spawn_estructs_from_table(A_battleEStructRecordTableB_812C280);
     RETURN_TO_CALLER();
 }
 

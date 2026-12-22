@@ -1424,6 +1424,105 @@ Next resetGameStateToOpening_8005F84(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── SetScreenFade ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade;
+/* register form: generated wrapper: screenFade_StopAndFreePalettes_8006330 has no typed C interface yet */
+static inline call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade call_screenFade_StopAndFreePalettes_8006330_SetScreenFade(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(screenFade_StopAndFreePalettes_8006330);
+    return (call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade){ R5 };
+}
+
+/* SetScreenFade (bn6f 0x08006270) and its shared body at loc_8006276.
+ *
+ * eScreenFade holds two 0x20-byte fade records; slotOffset (0 or 0x20) picks one.
+ * fadeIndex selects a 4-byte entry of the table at A_off_8006040. */
+
+typedef struct {
+    u32 r0, r1, r2, r5;
+    u32 flagLhs, flagRhs;   /* the flags left behind are those of CMP(flagLhs, flagRhs) */
+} ScreenFadeResult;
+
+static ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2,
+                                        u32 callerR5, u32 slotOffset) {
+    ScreenFadeResult out;
+    out.r5 = callerR5;          /* pop {r5,pc} restores r5 on every path */
+
+    if (fadeIndex == 0xFF) {    /* 0xFF: no fade requested, change nothing */
+        out.r0 = fadeIndex;
+        out.r1 = timer;
+        out.r2 = callerR2;
+        out.flagLhs = 0xFF;     /* flags of cmp r0, #0xFF */
+        out.flagRhs = 0xFF;
+        return out;
+    }
+
+    u32 fadeRecord = A_eScreenFade + slotOffset;
+    u32 params = A_off_8006040 + (fadeIndex << 2);
+
+    call_screenFade_StopAndFreePalettes_8006330_SetScreenFade(slotOffset);
+
+    ST8(fadeRecord + 1, fadeIndex);
+    ST32(fadeRecord + 0x10, LD32(params + oFadeParams_Ptr_00));
+    ST32(fadeRecord + 0x14, LD32(params + oFadeParams_Ptr_04));
+    ST16(fadeRecord + 0x18, LD8(params + oFadeParams_Unk_0c));
+    ST16(fadeRecord + 0x1C, LD8(params + oFadeParams_Unk_0d));
+    ST16(fadeRecord + 0x08, LD8(params + oFadeParams_Unk_0e));
+    ST16(fadeRecord + 0x0A, LD8(params + oFadeParams_Unk_0f) << 4);
+    ST8(fadeRecord + 0, 1);
+    ST8(fadeRecord + oScreenFade_ActiveFlag, 1);
+    ST8(fadeRecord + 2, 0);
+
+    /* A timer of 0xFF is bumped to 0x100 so it never reads as the 0xFF sentinel. */
+    u32 storedTimer = timer;
+    if (timer == 0xFF) {
+        storedTimer = 0x100;
+        /* ADDS 0xFF, 1 sets N=0 Z=0 C=0 V=0; CMP(0, 0xFFFFFF00) sets the same flags. */
+        out.flagLhs = 0;
+        out.flagRhs = 0xFFFFFF00;
+    } else {
+        out.flagLhs = timer;    /* flags of cmp r1, #0xFF */
+        out.flagRhs = 0xFF;
+    }
+    ST16(fadeRecord + 4, storedTimer);
+
+    out.r0 = 0;
+    out.r1 = storedTimer;
+    out.r2 = params;
+    return out;
+}
+
+/* SetScreenFade: the head sets the first fade slot (r3 = 0).
+ * LR is not written: on the early return it is untouched, and after the bl
+ * it is left as the callee left it, which is what the original does. */
+Next SetScreenFade(void) {
+    u32 callerR5 = R5;
+    R3 = 0;                 /* register form: the head's mov r3,#0; r3 stays as set on the early return */
+    R5 = A_eScreenFade;     /* register form: the original sets r5 = eScreenFade + slot before its bl */
+    ScreenFadeResult res = set_screen_fade(R0, R1, R2, callerR5, 0);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R5 = res.r5;
+    SET_FLAGS_CMP(res.flagLhs, res.flagRhs);
+    RETURN_TO_CALLER();
+}
+
+/* loc_8006274: entry into the shared body with the second fade slot (r3 = 0x20). */
+Next loc_8006274(void) {
+    u32 callerR5 = R5;
+    R3 = 0x20;              /* register form: the entry's mov r3,#0x20; r3 stays as set on the early return */
+    R5 = A_eScreenFade + 0x20;  /* register form: the original sets r5 = eScreenFade + slot before its bl */
+    ScreenFadeResult res = set_screen_fade(R0, R1, R2, callerR5, 0x20);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R5 = res.r5;
+    SET_FLAGS_CMP(res.flagLhs, res.flagRhs);
+    RETURN_TO_CALLER();
+}
+
 /* ── screenFade_80062C8 ── */
 /* eScreenFade holds the fade state bytes: byte +1 is the fade mode, byte +3 is the active flag. */
 typedef struct {
@@ -1535,12 +1634,8 @@ static inline call_sub_80062D6_result call_sub_80062D6(u32 r5) {
 /* screenFade_resetSecondSlot_80062EC: run the shared step on the slot (sub_80062D0), then reset
  * the second screen-fade slot (sub_80062D6). Returns the reset status and slot that sub_80062D6
  * leaves behind. */
-typedef struct {
-    u32 reset_status;
-    u32 slot;
-} sub_80062EC_result;
 
-static sub_80062EC_result run_sub_80062EC(u32 slot) {
+sub_80062EC_result run_sub_80062EC(u32 slot) {
     sub_80062EC_result out;
     call_sub_80062D6_result second;
 
@@ -1572,6 +1667,47 @@ Next IsScreenFadeActive(void) {
     R3 = 0;
     R0 = screen_fade_active_flag();
     R1 = 1;
+    SET_FLAGS_CMP(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── isScreenFadeActive_80062FC ── */
+/* Result of checking one screen fade slot: its ActiveFlag byte, and the slot offset that was used. */
+typedef struct {
+    u32 active_flag;
+    u32 fade_offset;
+} ScreenFadeCheck;
+
+/* Reads the ActiveFlag byte of the screen fade at fade_offset from eScreenFade.
+ * The caller compares the result with 1 to test whether the fade is active. */
+static ScreenFadeCheck check_screen_fade_active(u32 fade_offset) {
+    ScreenFadeCheck check;
+    check.fade_offset = fade_offset;
+    check.active_flag = LD8(A_eScreenFade + fade_offset + oScreenFade_ActiveFlag);
+    return check;
+}
+
+/* Entry from isScreenFadeActive_80062FC: checks the default screen fade slot. */
+static ScreenFadeCheck check_default_screen_fade_active(void) {
+    return check_screen_fade_active(oScreenFade_Size);
+}
+
+/* isScreenFadeActive_80062FC(): r0 = active flag, r1 = 1, r3 = fade offset; flags from CMP r0, r1. */
+Next isScreenFadeActive_80062FC(void) {
+    ScreenFadeCheck check = check_default_screen_fade_active();
+    R0 = check.active_flag;
+    R1 = 1;
+    R3 = check.fade_offset;
+    SET_FLAGS_CMP(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* IsScreenFadeActive_common(): same check, but the fade offset comes in r3. */
+Next IsScreenFadeActive_common(void) {
+    ScreenFadeCheck check = check_screen_fade_active(R3);
+    R0 = check.active_flag;
+    R1 = 1;
+    R3 = check.fade_offset;
     SET_FLAGS_CMP(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -2328,6 +2464,67 @@ static void sub_80068E8_typed(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u3
 Next sub_80068E8(void) {
     sub_80068E8_typed(R0, R1, R2, R3, R4, R5, R6, R7);
     return DONE;
+}
+
+/* ── req_enqueueTask ── */
+/* Defaults that req_enqueueTask supplies for the request's work buffer. */
+#define TASK_BUFFER      A_unk_2008E80
+#define TASK_BUFFER_SIZE 0x500
+
+typedef struct {
+    u32 param;      /* the upper halfword of the fourth argument, as stored */
+    u32 carry;      /* the last bit shifted out of that argument */
+    u32 pending;    /* the value written to the request's pending flag */
+} EnqueuedTask;
+
+/* Fill in the single task request slot, then mark it pending. */
+static EnqueuedTask write_task_request(u32 arg0, u32 arg1, u32 type, u32 packedParam,
+                                       u32 buffer, u32 bufferSize) {
+    EnqueuedTask task;
+
+    task.param = packedParam >> 16;
+    task.carry = (packedParam >> 15) & 1;
+    task.pending = 1;
+
+    ST8(A_byte_20081B1, type);
+    ST16(A_word_20081B2, task.param);
+    ST32(A_dword_20081B4, arg0);
+    ST32(A_dword_20081B8, arg1);
+    ST32(A_dword_20081BC, buffer);
+    ST32(A_dword_20081C0, bufferSize);
+    ST8(A_byte_20081B0, task.pending);   /* set last, once the request is complete */
+
+    return task;
+}
+
+/* Queue a task that uses the default work buffer. */
+static EnqueuedTask enqueue_task_req_enqueueTask(u32 arg0, u32 arg1, u32 type, u32 packedParam) {
+    return write_task_request(arg0, arg1, type, packedParam, TASK_BUFFER, TASK_BUFFER_SIZE);
+}
+
+/* req_enqueueTask(r0, r1, r2 = type, r3 = param << 16) -> r0 = 1, r3 = param */
+Next req_enqueueTask(void) {
+    EnqueuedTask task = enqueue_task_req_enqueueTask(R0, R1, R2, R3);
+    R0 = task.pending;
+    R3 = task.param;
+    SET_FLAGS_NZ(R0);
+    /* register form: C is the shifter carry-out and V must stay untouched; the
+     * SET_FLAGS_CMP/ADD macros would overwrite V, so only C is written here. */
+    cpu.c = task.carry;
+    RETURN_TO_CALLER();
+}
+
+/* Shared tail: the caller chooses the work buffer (r4) and its size (r5),
+ * and has already pushed {r4-r7, lr}. */
+Next loc_80068F2(void) {
+    EnqueuedTask task = write_task_request(R0, R1, R2, R3, R4, R5);
+    R0 = task.pending;
+    R3 = task.param;
+    SET_FLAGS_NZ(R0);
+    /* register form: C is the shifter carry-out and V must stay untouched; the
+     * SET_FLAGS_CMP/ADD macros would overwrite V, so only C is written here. */
+    cpu.c = task.carry;
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
 /* ── sub_8006910 ── */
@@ -4026,6 +4223,82 @@ Next encryption_80070e6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── encryption_800710a ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_encryption_800710a(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
+}
+
+Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10);
+/* generated wrapper: encryption_80070e6 calls its typed function encryption_80070e6_compare directly (C values, no guest registers) */
+static inline bool call_encryption_80070e6_encryption_800710a(u32 index) {
+    Encryption80070eResult result = encryption_80070e6_compare(index, &eToolkit);
+    return result.flags == 0;
+}
+
+PackByteCheck check_pack_byte(u32 index);
+/* generated wrapper: encryption_testPack_8006e84 calls its typed function check_pack_byte directly (C values, no guest registers) */
+static inline bool call_encryption_testPack_8006e84_encryption_800710a(u32 index) {
+    PackByteCheck result = check_pack_byte(index);
+    return result.flag_result == 0;
+}
+
+enum {
+    ENCRYPTION_FLAG_COUNT   = 0x200,
+    ENCRYPTION_FLAGS_FIRST  = 0x2020,
+    ENCRYPTION_FLAGS_SECOND = 0x2220,
+    ENCRYPTION_FLAGS_PACK   = 0x1E20
+};
+
+/* For every set event flag in the block, run encryption_80070e6 on its index.
+ * True as soon as one of those checks reports a non-zero result. */
+static bool any_flagged_entry_fails(u32 firstFlag) {
+    s32 i;
+
+    for (i = 0; i < ENCRYPTION_FLAG_COUNT; i++) {
+        if (!call_TestEventFlag_encryption_800710a(firstFlag + i) && !call_encryption_80070e6_encryption_800710a(i))
+            return true;
+    }
+    return false;
+}
+
+/* Same scan for the pack flags, checked with encryption_testPack_8006e84. */
+static bool any_flagged_pack_entry_fails(u32 firstFlag) {
+    s32 i;
+
+    for (i = 0; i < ENCRYPTION_FLAG_COUNT; i++) {
+        if (!call_TestEventFlag_encryption_800710a(firstFlag + i) && !call_encryption_testPack_8006e84_encryption_800710a(i))
+            return true;
+    }
+    return false;
+}
+
+/* Run all three scans in order, stopping at the first failure.
+ * Returns 1 if any check failed, else 0. */
+u32 check_encryption_entries(void) {
+    if (any_flagged_entry_fails(ENCRYPTION_FLAGS_FIRST))
+        return 1;
+    if (any_flagged_entry_fails(ENCRYPTION_FLAGS_SECOND))
+        return 1;
+    if (any_flagged_pack_entry_fails(ENCRYPTION_FLAGS_PACK))
+        return 1;
+    return 0;
+}
+
+/* encryption_800710a() -> nz (NE if a check failed); r1-r7 keep their entry values */
+Next encryption_800710a(void) {
+    u32 entryR1 = R1, entryR2 = R2, entryR3 = R3, entryR4 = R4,
+        entryR5 = R5, entryR6 = R6, entryR7 = R7;
+    u32 failed = check_encryption_entries();
+    R1 = entryR1, R2 = entryR2, R3 = entryR3, R4 = entryR4,
+    R5 = entryR5, R6 = entryR6, R7 = entryR7;
+    SET_FLAGS_NZ(failed);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_800718C ── */
 /*
  * sub_800718C: Routine entry at the start of a routine; no meaning recorded yet.
@@ -4183,7 +4456,7 @@ Next assign_flags32_20093A4(void) {
 
 /* ── reset_flags32_20093A4 ── */
 /* Clear the 32-bit flag word (all event/state bits off). */
-static void reset_flags32(void) {
+void reset_flags32(void) {
     /* Standalone 32-bit flag word, not in the bn6f header */
     flags32_20093A4 = 0;
 }

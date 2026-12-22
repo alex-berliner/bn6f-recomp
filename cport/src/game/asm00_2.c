@@ -580,6 +580,160 @@ Next sub_800EF02(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_chipElementWeaknessBonus_800EF34 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_chipElementWeaknessBonus_800EF34;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_chipElementWeaknessBonus_800EF34 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_chipElementWeaknessBonus_800EF34(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_chipElementWeaknessBonus_800EF34){ R0, R6 };
+}
+
+typedef struct { u32 r0, r1, r4; } call_battle_getNaviCustStyleStatBoostFromChip_800F09E_result;
+/* register form: generated wrapper: battle_getNaviCustStyleStatBoostFromChip_800F09E has no typed C interface yet */
+static inline call_battle_getNaviCustStyleStatBoostFromChip_800F09E_result call_battle_getNaviCustStyleStatBoostFromChip_800F09E(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_getNaviCustStyleStatBoostFromChip_800F09E);
+    return (call_battle_getNaviCustStyleStatBoostFromChip_800F09E_result){ R0, R1, R4 };
+}
+
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
+static inline u32 call_getChip8021DA8_battle_chipElementWeaknessBonus_800EF34(u32 which_chip) {
+    return chip_data_ptr_getChip8021DA8(which_chip).addr;
+}
+
+u32 get_battle_mode(void);
+/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
+static inline u32 call_GetBattleMode_battle_chipElementWeaknessBonus_800EF34(void) {
+    return get_battle_mode();
+}
+
+BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, BattleObject *battleObject);
+/* generated wrapper: battle_addBarrierHitAdjust_800F1DC calls its typed function barrier_hit_adjust directly (C values, no guest registers) */
+static inline u32 call_battle_addBarrierHitAdjust_800F1DC(u32 damage, u32 hitId, u32 battleObject) {
+    return barrier_hit_adjust(damage, hitId, G(BattleObject, battleObject)).r0;
+}
+
+/* Navi stat bytes read by this function */
+#define NAVI_STAT_STYLE_BOOST 0x29   /* nonzero: use the NaviCust style boost instead */
+#define NAVI_STAT_FORM_battle_chipElementWeaknessBonus_800EF34        0x2C   /* current cross / beast form */
+
+/* Chip data fields */
+#define CHIP_DATA_ELEMENT     6
+#define CHIP_DATA_FLAGS       9
+#define CHIP_FLAG_EXCLUDES    0x01   /* set: the cross bonus does not apply */
+#define CHIP_FLAG_HAS_DAMAGE  0x02
+
+#define NO_CHIP 0xFFFF
+
+typedef struct {
+    u32 damage;   /* extra damage */
+    u32 kind;     /* which bonus applied (0 = none) */
+} ChipBonus;
+
+/* True if the chip deals damage, has the given element and none of the excluded flags. */
+static bool chip_qualifies(u32 chip, u32 element, u32 excluded_flags) {
+    u32 data = call_getChip8021DA8_battle_chipElementWeaknessBonus_800EF34(chip);
+
+    if (!(LD8(data + CHIP_DATA_FLAGS) & CHIP_FLAG_HAS_DAMAGE))
+        return false;
+    if (LD8(data + CHIP_DATA_ELEMENT) != element)
+        return false;
+    return (LD8(data + CHIP_DATA_FLAGS) & excluded_flags) == 0;
+}
+
+/* Bonus for using a chip that matches the Navi's cross, or failing that, its beast form. */
+static ChipBonus form_chip_bonus(u32 chip, u32 battle_object) {
+    ChipBonus none = { 0, 0 };
+    ChipBonus bonus = none;
+    u32 form = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_chipElementWeaknessBonus_800EF34(NAVI_STAT_FORM_battle_chipElementWeaknessBonus_800EF34, battle_object).r0;
+    s32 beast_form;
+
+    if (form == 1 || form == 13) {
+        if (chip_qualifies(chip, 0, CHIP_FLAG_EXCLUDES)) {
+            bonus.damage = 50;
+            bonus.kind = 2;
+            return bonus;
+        }
+    } else if (form == 14 || form == 2) {
+        if (chip_qualifies(chip, 2, CHIP_FLAG_EXCLUDES)) {
+            bonus.damage = 50;
+            bonus.kind = 6;
+            return bonus;
+        }
+    } else if (form == 15 || form == 3) {
+        if (chip_qualifies(chip, 5, CHIP_FLAG_EXCLUDES)) {
+            bonus.damage = 50;
+            bonus.kind = 6;
+            return bonus;
+        }
+    } else if (form == 20 || form == 8) {
+        if (chip_qualifies(chip, 8, CHIP_FLAG_EXCLUDES)) {
+            bonus.damage = 10;
+            bonus.kind = 7;
+            return bonus;
+        }
+    } else if (form == 16 || form == 4) {
+        /* this cross has no excluded chips */
+        if (chip_qualifies(chip, 6, 0)) {
+            bonus.damage = 30;
+            bonus.kind = 8;
+            return bonus;
+        }
+    } else if (form == 21 || form == 9) {
+        if (chip_qualifies(chip, 9, CHIP_FLAG_EXCLUDES)) {
+            bonus.damage = 10;
+            bonus.kind = 8;
+            return bonus;
+        }
+    }
+
+    /* no cross bonus: forms 11..22 boost element 10 chips, except in battle mode 1 */
+    beast_form = (s32)call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_chipElementWeaknessBonus_800EF34(NAVI_STAT_FORM_battle_chipElementWeaknessBonus_800EF34, battle_object).r0;
+    if (beast_form < 11 || beast_form > 22)
+        return none;
+    if (!chip_qualifies(chip, 10, CHIP_FLAG_EXCLUDES))
+        return none;
+    if (call_GetBattleMode_battle_chipElementWeaknessBonus_800EF34() == 1)
+        return none;
+
+    bonus.damage = 30;
+    bonus.kind = 9;
+    return bonus;
+}
+
+/* Extra damage for the chip being used, including the adjustment against barriers. */
+static ChipBonus chip_element_weakness_bonus(u32 chip, u32 style_arg, u32 battle_object) {
+    ChipBonus bonus = { 0, 0 };
+
+    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_chipElementWeaknessBonus_800EF34(NAVI_STAT_STYLE_BOOST, battle_object).r0 != 0) {
+        call_battle_getNaviCustStyleStatBoostFromChip_800F09E_result style =
+            call_battle_getNaviCustStyleStatBoostFromChip_800F09E(chip, style_arg, battle_object);
+        bonus.damage = style.r0;
+        bonus.kind = style.r1;
+    } else if (chip != NO_CHIP) {
+        bonus = form_chip_bonus(chip, battle_object);
+    }
+
+    /* adjusts the damage only; the bonus kind is kept */
+    bonus.damage = call_battle_addBarrierHitAdjust_800F1DC(bonus.damage, chip, battle_object);
+    return bonus;
+}
+
+/* battle_chipElementWeaknessBonus_800EF34(r0 = chip, r1 = style argument, r5 = battle object)
+ *   -> r0 = extra damage, r1 = bonus kind */
+Next battle_chipElementWeaknessBonus_800EF34(void) {
+    ChipBonus bonus = chip_element_weakness_bonus(R0, R1, R5);
+    R0 = bonus.damage;
+    R1 = bonus.kind;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getNaviCustStyleStatBoostFromChip_800F09E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviCustStyleStatBoostFromChip_800F09E;
@@ -699,17 +853,10 @@ Next battle_getNaviCustStyleStatBoostFromChip_800F09E(void) {
 #define BARRIER_TYPE_LIMIT     0x10   /* barrier values at or above this are not barriers */
 #define BARRIER_DAMAGE_BONUS   0x32
 
-typedef struct {
-    u32 r0;       /* damage, adjusted or unchanged */
-    u32 r2;       /* hit ID or barrier byte, as the original leaves it */
-    u32 r3;       /* exempt-ID constant or collision data pointer, as the original leaves it */
-    u32 cmpLhs;   /* the last compare the original made: flags are those of cmpLhs - cmpRhs */
-    u32 cmpRhs;
-} BarrierHitAdjustResult;
 
 /* Adds BARRIER_DAMAGE_BONUS to damage when the hit ID is in the adjusted set and the
  * target has an active barrier. Otherwise damage is unchanged. */
-static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, BattleObject *battleObject) {
+BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, BattleObject *battleObject) {
     BarrierHitAdjustResult res;
     CollisionData *collision;
     u32 barrier;
@@ -2759,7 +2906,7 @@ Next sub_800F7D4(void) {
 /* Looks up `object` in the 6-entry BattleObjectList of the battle state.
  * Returns the byte at byte_800F828[slot], where slot is the matching index,
  * or 6 if the object is not in the list. Entry 6 is 0xFF, the "not found" value. */
-static u32 battle_object_slot_code(u32 object) {
+u32 battle_object_slot_code(u32 object) {
     u32 entry = LD32(A_eToolkit + oToolkit_BattleStatePtr) + oBattleState_BattleObjectList;
     u32 slot = 0;
 
@@ -5806,6 +5953,63 @@ Next battle_tickAiSelfDrain_8010230(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_processPoisonTick_801026A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 battle_time_stop_flag(void);
+/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
+static inline bool call_battle_isTimeStop_battleObject_processPoisonTick_801026A(void) {
+    u32 result = battle_time_stop_flag();
+    return result == 0;
+}
+
+BattlePauseQuery query_battle_paused(void);
+/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
+static inline bool call_battle_isPaused_battleObject_processPoisonTick_801026A(void) {
+    BattlePauseQuery result = query_battle_paused();
+    return result.paused == 0;
+}
+
+HPSubtractResult subtract_object_hp(BattleObject *object, u32 damage);
+/* generated wrapper: object_subtractHP calls its typed function subtract_object_hp directly (C values, no guest registers) */
+static inline void call_object_subtractHP_battleObject_processPoisonTick_801026A(u32 damage, u32 object) {
+    subtract_object_hp(G(BattleObject, object), damage);
+}
+
+/* Poison damage for one battle object: every N frames it loses 1 HP, where N comes from
+ * byte_80102A4 (indexed by oAIData_CounterHitChain; 0 means no poison).
+ * Nothing happens during time stop or pause, or once HP is down to 1. */
+static void process_poison_tick(u32 object) {
+    u32 aiData, interval, ticks;
+
+    if (!call_battle_isTimeStop_battleObject_processPoisonTick_801026A())
+        return;
+    if (!call_battle_isPaused_battleObject_processPoisonTick_801026A())
+        return;
+
+    aiData = LD32(object + oBattleObject_AIDataPtr);
+    if (LD16(object + oBattleObject_HP) <= 1)
+        return;                                     /* poison never deletes the object */
+
+    interval = LD8(A_byte_80102A4 + LD8(aiData + oAIData_CounterHitChain));
+    if (interval != 0) {
+        /* The stored counter is a byte; the comparison uses the unwrapped sum. */
+        ticks = LD8(aiData + oAIData_PoisonTickCounter) + 1;
+        ST8(aiData + oAIData_PoisonTickCounter, ticks);
+        if (ticks < interval)
+            return;
+        call_object_subtractHP_battleObject_processPoisonTick_801026A(1, object);
+    }
+
+    /* Restart the count after a damage tick, or while not poisoned. */
+    ST8(aiData + oAIData_PoisonTickCounter, 0);
+}
+
+/* battleObject_processPoisonTick_801026A(r5 = battle object) */
+Next battleObject_processPoisonTick_801026A(void) {
+    process_poison_tick(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── handleCustHPBug_80102AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 BattleByteResult get_battle_byte_at_14(u32 index, Toolkit *object);
@@ -6966,6 +7170,117 @@ Next ai_useChipAttack(void) {
     u32 saved_r7 = R7;
     use_chip_attack(R0, R1, R2, R5, R4, R6, R8, R9, R11, R12);
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_beginAttack ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; } call_ClearAIDataUnk0x48Flag_result_ai_beginAttack;
+/* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_ClearAIDataUnk0x48Flag_result_ai_beginAttack call_ClearAIDataUnk0x48Flag_ai_beginAttack(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIDataUnk0x48Flag);
+    return (call_ClearAIDataUnk0x48Flag_result_ai_beginAttack){ R1, R3 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_ai_beginAttack;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_ai_beginAttack call_dispatch_801DACC_ai_beginAttack(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_ai_beginAttack){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+void reset_collision_state_sub_800E9FA(BattleObject *obj);
+/* generated wrapper: sub_800E9FA calls its typed function reset_collision_state_sub_800E9FA directly (C values, no guest registers) */
+static inline void call_sub_800E9FA_ai_beginAttack(u32 obj) {
+    reset_collision_state_sub_800E9FA(G(BattleObject, obj));
+}
+
+typedef struct { u32 r0; } call_battle_networkInvert_result_ai_beginAttack;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result_ai_beginAttack call_battle_networkInvert_ai_beginAttack(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result_ai_beginAttack){ R0 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_submenu_refreshChipListLine_result_ai_beginAttack;
+/* register form: generated wrapper: submenu_refreshChipListLine has no typed C interface yet */
+static inline call_submenu_refreshChipListLine_result_ai_beginAttack call_submenu_refreshChipListLine_ai_beginAttack(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(submenu_refreshChipListLine);
+    return (call_submenu_refreshChipListLine_result_ai_beginAttack){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_ai_beginAttack;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result_ai_beginAttack call_object_setAttack0_ai_beginAttack(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result_ai_beginAttack){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Attack-setup pass for an AI object: clears its temp attack pointers, resets the
+ * AI attack variables from the arguments, and starts the attack animation.
+ * Returns the final object_setAttack0 result (r0-r2). */
+#define AI_ATTACK_VARS_OFFSET_ai_beginAttack   0xA0    /* attack vars sit inside the AI data block */
+#define AI_CLEAR_UNK48_MASK     0x810
+#define ATTACK_SETUP_FLAGS      0x40
+#define ATTACK_ID_ALT           0x47
+#define ATTACK_ID_DEFAULT       0x48
+#define ATTACK_FLAG_ALT_ID      0x200
+
+static call_object_setAttack0_result_ai_beginAttack begin_ai_attack(u32 attackFlags, u32 chipUseDelay,
+                                                    u32 difficultyTier, u32 damage, u32 obj) {
+    u32 ai = LD32(obj + oBattleObject_AIDataPtr);
+    u32 attack = ai + AI_ATTACK_VARS_OFFSET_ai_beginAttack;
+
+    /* Clear the object's and the AI's temp attack pointers. */
+    ST32(obj + oBattleObject_RelatedObject1Ptr, 0);
+    ST32(ai + oAIData_TempAttackObjectPtr, 0);
+
+    call_ClearAIDataUnk0x48Flag_ai_beginAttack(AI_CLEAR_UNK48_MASK, obj);
+    call_dispatch_801DACC_ai_beginAttack(ATTACK_SETUP_FLAGS);
+    call_sub_800E9FA_ai_beginAttack(obj);
+
+    /* Initialise the attack variables. */
+    ST32(attack + oAIAttackVars_Damage, damage);
+    ST16(attack + oAIAttackVars_AttackBoost, 0);
+    ST16(attack + oAIAttackVars_ChipID, 0);
+    ST8(attack + oAIAttackVars_InitFlag, 0);
+    ST8(attack + oAIAttackVars_ChipUseDelay, chipUseDelay);
+    ST8(attack + oAIAttackVars_AiDifficultyTier, difficultyTier);
+
+    /* If the object's network is inverted and a chip is selected, refresh its chip list line. */
+    if (call_battle_networkInvert_ai_beginAttack(LD8(obj + oBattleObject_Alliance)).r0 != 0) {
+        u32 chipId = LD16(attack + oAIAttackVars_ChipID);
+        if (chipId != 0) {
+            call_submenu_refreshChipListLine_ai_beginAttack(chipId,
+                                             LD16(attack + oAIAttackVars_Damage),
+                                             LD16(attack + oAIAttackVars_AttackBoost));
+        }
+    }
+
+    /* Start the attack animation: the alternate ID if the flag bit is set, else the default. */
+    if (attackFlags & ATTACK_FLAG_ALT_ID)
+        return call_object_setAttack0_ai_beginAttack(ATTACK_ID_ALT, obj);
+    return call_object_setAttack0_ai_beginAttack(ATTACK_ID_DEFAULT, obj);
+}
+
+/* ai_beginAttack: r0 = attack flags, r1 = chip use delay, r2 = AI difficulty tier,
+ * r3 = damage, r5 = battle object. Outputs r0-r2 from object_setAttack0.
+ * Note: the callee's N/Z/C/V are not carried over here. The SET_FLAGS_* macros take
+ * a value, not the callee's flag booleans, so the flag outputs are not reproduced. */
+Next ai_beginAttack(void) {
+    call_object_setAttack0_result_ai_beginAttack res = begin_ai_attack(R0, R1, R2, R3, R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 
@@ -11250,6 +11565,55 @@ Next aiAttack_initVarsAndStart_80116AE(void) {
     SavedRegs saved = init_attack_vars_and_start(R0, R1, R2, G(BattleObject, R5), R6, R4, R7);
     R4 = saved.r4;
     R7 = saved.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── aiAttack_startBoostedAttack ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; bool z, n, c, v; } call_object_setAttack4_result_aiAttack_startBoostedAttack;
+/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
+static inline call_object_setAttack4_result_aiAttack_startBoostedAttack call_object_setAttack4_aiAttack_startBoostedAttack(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack4);
+    return (call_object_setAttack4_result_aiAttack_startBoostedAttack){ R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r8, r9, r10, r11, r12; bool c, v; } call_aiAttack_stepStateMachine_80EB04C_result_aiAttack_startBoostedAttack;
+/* register form: generated wrapper: aiAttack_stepStateMachine_80EB04C has no typed C interface yet */
+static inline call_aiAttack_stepStateMachine_80EB04C_result_aiAttack_startBoostedAttack call_aiAttack_stepStateMachine_80EB04C_aiAttack_startBoostedAttack(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(aiAttack_stepStateMachine_80EB04C);
+    return (call_aiAttack_stepStateMachine_80EB04C_result_aiAttack_startBoostedAttack){ R1, R2, R3, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Start a boosted attack on the battle object: store the attack's boost and duration in its
+ * AI attack variables, reset the difficulty tier and target, set up attack 0x10, then run one
+ * step of the attack state machine with the AI attack variables as its r7 argument.
+ * r4 and r6 are passed to that step unchanged. */
+static void start_boosted_attack(u32 boost, u32 duration, u32 r4, u32 object, u32 r6) {
+    u32 aiVars = LD32(object + oBattleObject_AIDataPtr) + 0xA0;
+
+    ST8(aiVars + oAIAttackVars_AttackBoost2, boost);
+    ST16(aiVars + oAIAttackVars_AttackDuration, duration);
+    ST8(aiVars + oAIAttackVars_AiDifficultyTier, 1);
+    ST32(aiVars + oAIAttackVars_TargetObjectPtr, 0);
+
+    call_object_setAttack4_aiAttack_startBoostedAttack(0x10, object);
+    call_aiAttack_stepStateMachine_80EB04C_aiAttack_startBoostedAttack(r4, object, r6, aiVars);
+}
+
+/* aiAttack_startBoostedAttack: r0 = boost, r1 = duration, r4/r6 passed through, r5 = battle object.
+ * Outputs come from the step wrapper's register results. r7 is restored from the value saved at
+ * entry, as the original's push/pop does, because the wrapper call overwrites it.
+ * register form: the wrapper clobbers r7, and the original restores it from the stack. */
+Next aiAttack_startBoostedAttack(void) {
+    u32 savedR7 = R7;
+    start_boosted_attack(R0, R1, R4, R5, R6);
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

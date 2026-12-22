@@ -200,3 +200,405 @@ Next main_static_screen_fade_8000454(void) {
     check_soft_reset(G(Toolkit, R10), R8, R9, R11);
     RETURN_TO_CALLER();
 }
+
+/* ── main_initToolkitAndOtherSubsystems ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10; } call_SetPrimaryToolkitPointers_result;
+/* register form: generated wrapper: SetPrimaryToolkitPointers has no typed C interface yet */
+static inline call_SetPrimaryToolkitPointers_result call_SetPrimaryToolkitPointers(void) {
+    GUEST_CALL(SetPrimaryToolkitPointers);
+    return (call_SetPrimaryToolkitPointers_result){ R10 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result;
+/* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
+static inline call_RandomizeExtraToolkitPointers_result call_RandomizeExtraToolkitPointers(void) {
+    GUEST_CALL(RandomizeExtraToolkitPointers);
+    return (call_RandomizeExtraToolkitPointers_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
+}
+
+void zero_fill_palette_buffers(void);
+/* generated wrapper: main_zeroFill_80017EC calls its typed function zero_fill_palette_buffers directly (C values, no guest registers) */
+static inline void call_main_zeroFill_80017EC(void) {
+    zero_fill_palette_buffers();
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_render_flushDisplayRegisters_800172C_result;
+/* register form: generated wrapper: render_flushDisplayRegisters_800172C has no typed C interface yet */
+static inline call_render_flushDisplayRegisters_800172C_result call_render_flushDisplayRegisters_800172C(void) {
+    GUEST_CALL(render_flushDisplayRegisters_800172C);
+    return (call_render_flushDisplayRegisters_800172C_result){ R4, R5, R6, R7 };
+}
+
+void copy_init_data_blocks(void);
+/* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
+static inline void call_copyMemory_8001850(void) {
+    copy_init_data_blocks();
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_main_static_8000570_result;
+/* register form: generated wrapper: main_static_8000570 has no typed C interface yet */
+static inline call_main_static_8000570_result call_main_static_8000570(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    GUEST_CALL(main_static_8000570);
+    return (call_main_static_8000570_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void clear_shared_block(void);
+/* generated wrapper: zeroFill_80007B2 calls its typed function clear_shared_block directly (C values, no guest registers) */
+static inline void call_zeroFill_80007B2(void) {
+    clear_shared_block();
+}
+
+u32 install_dummy_bg_scroll_callbacks(void);
+/* generated wrapper: SetDummyBGScrollCallbacks calls its typed function install_dummy_bg_scroll_callbacks directly (C values, no guest registers) */
+static inline void call_SetDummyBGScrollCallbacks(void) {
+    install_dummy_bg_scroll_callbacks();
+}
+
+void zero_fill_struct200a6a0(void);
+/* generated wrapper: zeroFill_80024A2 calls its typed function zero_fill_struct200a6a0 directly (C values, no guest registers) */
+static inline void call_zeroFill_80024A2(void) {
+    zero_fill_struct200a6a0();
+}
+
+void init_effect_state(void);
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962(void) {
+    init_effect_state();
+}
+
+void init_struct_2001010(void);
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2(void) {
+    init_struct_2001010();
+}
+
+void clear_bg_tiles_and_reload_graphics(void);
+/* generated wrapper: bg_ClearTilesAndReloadGraphics_80015B4 calls its typed function clear_bg_tiles_and_reload_graphics directly (C values, no guest registers) */
+static inline void call_bg_ClearTilesAndReloadGraphics_80015B4(void) {
+    clear_bg_tiles_and_reload_graphics();
+}
+
+typedef struct { u32 r4, r7; } call_resetOverworldScene_800260C_result;
+/* register form: generated wrapper: resetOverworldScene_800260C has no typed C interface yet */
+static inline call_resetOverworldScene_800260C_result call_resetOverworldScene_800260C(void) {
+    GUEST_CALL(resetOverworldScene_800260C);
+    return (call_resetOverworldScene_800260C_result){ R4, R7 };
+}
+
+void init_battle_fade_gfx_state(void);
+/* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
+static inline void call_sprite_initBattleFadeGfxState_80027C4(void) {
+    init_battle_fade_gfx_state();
+}
+
+typedef struct { u32 r2, r4; } call_start_screen_resetSpritePoolFromTable0_802FDB0_result;
+/* register form: generated wrapper: start_screen_resetSpritePoolFromTable0_802FDB0 has no typed C interface yet */
+static inline call_start_screen_resetSpritePoolFromTable0_802FDB0_result call_start_screen_resetSpritePoolFromTable0_802FDB0(void) {
+    GUEST_CALL(start_screen_resetSpritePoolFromTable0_802FDB0);
+    return (call_start_screen_resetSpritePoolFromTable0_802FDB0_result){ R2, R4 };
+}
+
+void clear_gfx_transfer_queue_count(void);
+/* generated wrapper: clearWord_e200AC1C calls its typed function clear_gfx_transfer_queue_count directly (C values, no guest registers) */
+static inline void call_clearWord_e200AC1C(void) {
+    clear_gfx_transfer_queue_count();
+}
+
+void clear_chatbox_and_event(void);
+/* generated wrapper: clearChatboxAndEvent calls its typed function clear_chatbox_and_event directly (C values, no guest registers) */
+static inline void call_clearChatboxAndEvent(void) {
+    clear_chatbox_and_event();
+}
+
+void clear_work_buffers(void);
+/* generated wrapper: cleareMemory_802FF2C calls its typed function clear_work_buffers directly (C values, no guest registers) */
+static inline void call_cleareMemory_802FF2C(void) {
+    clear_work_buffers();
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_initNewGameData_8004DF0_result;
+/* register form: generated wrapper: initNewGameData_8004DF0 has no typed C interface yet */
+static inline call_initNewGameData_8004DF0_result call_initNewGameData_8004DF0(u32 r4, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(initNewGameData_8004DF0);
+    return (call_initNewGameData_8004DF0_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void reset_state_for_new_location(Toolkit *toolkit);
+/* generated wrapper: scenario_prepareEnterMap_8004D48 calls its typed function reset_state_for_new_location directly (C values, no guest registers) */
+static inline void call_scenario_prepareEnterMap_8004D48(void) {
+    reset_state_for_new_location(&eToolkit);
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_cutscene_end_8036ED4_result;
+/* register form: generated wrapper: cutscene_end_8036ED4 has no typed C interface yet */
+static inline call_cutscene_end_8036ED4_result call_cutscene_end_8036ED4(void) {
+    GUEST_CALL(cutscene_end_8036ED4);
+    return (call_cutscene_end_8036ED4_result){ R3, R4, R5, R6, R7 };
+}
+
+CutsceneState *clear_cutscene_script_pos_if_magic(void);
+/* generated wrapper: clearCutsceneScriptPosIfMagicValue0x1_8036F24 calls its typed function clear_cutscene_script_pos_if_magic directly (C values, no guest registers) */
+static inline void call_clearCutsceneScriptPosIfMagicValue0x1_8036F24(void) {
+    clear_cutscene_script_pos_if_magic();
+}
+
+void clear_egfx_anim_states(void);
+/* generated wrapper: zeroFill_e20094C0 calls its typed function clear_egfx_anim_states directly (C values, no guest registers) */
+static inline void call_zeroFill_e20094C0(void) {
+    clear_egfx_anim_states();
+}
+
+void zero_fill_palette_buffer(void);
+/* generated wrapper: zeroFill_e20097A0 calls its typed function zero_fill_palette_buffer directly (C values, no guest registers) */
+static inline void call_zeroFill_e20097A0(void) {
+    zero_fill_palette_buffer();
+}
+
+u32 zero_fill_toolkit_buffer(Toolkit *toolkit);
+/* generated wrapper: zeroFill_e2009740 calls its typed function zero_fill_toolkit_buffer directly (C values, no guest registers) */
+static inline void call_zeroFill_e2009740(void) {
+    zero_fill_toolkit_buffer(G(Toolkit, A_eToolkit));
+}
+
+void zero_fill_unk200f3a0_block(Toolkit *toolkit);
+/* generated wrapper: zeroFill_e200F3A0 calls its typed function zero_fill_unk200f3a0_block directly (C values, no guest registers) */
+static inline void call_zeroFill_e200F3A0(void) {
+    zero_fill_unk200f3a0_block(G(Toolkit, A_eToolkit));
+}
+
+sub_80062EC_result run_sub_80062EC(u32 slot);
+/* generated wrapper: screenFade_resetSecondSlot_80062EC calls its typed function run_sub_80062EC directly (C values, no guest registers) */
+static inline void call_screenFade_resetSecondSlot_80062EC(u32 slot) {
+    run_sub_80062EC(slot);
+}
+
+/* register form: generated wrapper: sub_8006910 has no typed C interface yet */
+static inline void call_sub_8006910(void) {
+    GUEST_CALL(sub_8006910);
+}
+
+void set_unk_200A284_to_one(void);
+/* generated wrapper: setFlag_200A284_803DE5C calls its typed function set_unk_200A284_to_one directly (C values, no guest registers) */
+static inline void call_setFlag_200A284_803DE5C(void) {
+    set_unk_200A284_to_one();
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_link_initAndReset_8144240_result;
+/* register form: generated wrapper: link_initAndReset_8144240 has no typed C interface yet */
+static inline call_link_initAndReset_8144240_result call_link_initAndReset_8144240(void) {
+    GUEST_CALL(link_initAndReset_8144240);
+    return (call_link_initAndReset_8144240_result){ R4, R5, R6, R7 };
+}
+
+void reset_and_init_struct200BC30(void);
+/* generated wrapper: resetAndInitStruct200BC30_803EBC8 calls its typed function reset_and_init_struct200BC30 directly (C values, no guest registers) */
+static inline void call_resetAndInitStruct200BC30_803EBC8(void) {
+    reset_and_init_struct200BC30();
+}
+
+void zero_fill_keep_byte(void);
+/* generated wrapper: zeroFill_813D960 calls its typed function zero_fill_keep_byte directly (C values, no guest registers) */
+static inline void call_zeroFill_813D960(void) {
+    zero_fill_keep_byte();
+}
+
+void reset_flags32(void);
+/* generated wrapper: reset_flags32_20093A4 calls its typed function reset_flags32 directly (C values, no guest registers) */
+static inline void call_reset_flags32_20093A4(void) {
+    reset_flags32();
+}
+
+void init_eStructArr(void);
+/* generated wrapper: battle_initEStructArr_804657C calls its typed function init_eStructArr directly (C values, no guest registers) */
+static inline void call_battle_initEStructArr_804657C(void) {
+    init_eStructArr();
+}
+
+u32 init_work_area5_entries(void);
+/* generated wrapper: initWorkArea5Entries_80467D8 calls its typed function init_work_area5_entries directly (C values, no guest registers) */
+static inline void call_initWorkArea5Entries_80467D8(void) {
+    init_work_area5_entries();
+}
+
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_main_initToolkitAndOtherSubsystems(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
+}
+
+LogoInitResult logo_screen_begin(u8 state);
+/* generated wrapper: logoScreen_init_803D1A8 calls its typed function logo_screen_begin directly (C values, no guest registers) */
+static inline void call_logoScreen_init_803D1A8(void) {
+    logo_screen_begin(1);
+}
+
+u32 init_start_screen_animation_control(void);
+/* generated wrapper: init_eStartScreenAnimationControl200B1A0_1 calls its typed function init_start_screen_animation_control directly (C values, no guest registers) */
+static inline void call_init_eStartScreenAnimationControl200B1A0_1(void) {
+    init_start_screen_animation_control();
+}
+
+/* Note on the last check: it reported no compile error and no mismatch, but its only captured call was
+ * out of domain, so nothing was compared. I re-checked the call order and register hand-offs
+ * against the assembly and found nothing to change. This function's behaviour is still untested
+ * and needs a capture the harness can run. */
+
+/* LCD control value shown during boot (the original also has an unreachable 0x40 variant). */
+#define BOOT_LCD_CONTROL 0xC0
+
+/* Size in bytes of the main jumptable state cleared before the logo screen. */
+#define MAIN_JUMPTABLE_STATE_SIZE 8
+
+/* Boot-time setup: toolkit pointers, display, every subsystem's work memory, new game data,
+ * then the logo screen.
+ * callerR8/R9/R11 are only handed on to callees that expect them.
+ * Returns callerR5, which the original saves and restores around the whole sequence. */
+static u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR8, u32 callerR9, u32 callerR11) {
+    /* toolkit and display */
+    call_SetPrimaryToolkitPointers();
+    call_RandomizeExtraToolkitPointers();
+    call_SetRenderInfoLCDControl(BOOT_LCD_CONTROL);
+    call_main_zeroFill_80017EC();
+    call_render_flushDisplayRegisters_800172C_result flushed =
+        call_render_flushDisplayRegisters_800172C();
+    call_copyMemory_8001850();
+    call_main_static_8000570_result mainState =
+        call_main_static_8000570(flushed.r6, flushed.r7, callerR8, callerR9, callerR11);
+
+    /* graphics, scene and sprite state */
+    call_zeroFill_80007B2();
+    call_SetDummyBGScrollCallbacks();
+    call_zeroFill_80024A2();
+    call_scenario_initEffectState_8003962();
+    call_zeroFill_8003AB2();
+    call_bg_ClearTilesAndReloadGraphics_80015B4();
+    call_resetOverworldScene_800260C_result overworld = call_resetOverworldScene_800260C();
+    call_sprite_initBattleFadeGfxState_80027C4();
+    call_start_screen_resetSpritePoolFromTable0_802FDB0_result spritePool =
+        call_start_screen_resetSpritePoolFromTable0_802FDB0();
+    call_clearWord_e200AC1C();
+    call_clearChatboxAndEvent();
+    call_cleareMemory_802FF2C();
+
+    /* new game data, map entry and cutscene state */
+    call_initNewGameData_8004DF0(spritePool.r4, overworld.r7,
+                                 mainState.r9, mainState.r11, mainState.r12);
+    call_scenario_prepareEnterMap_8004D48();
+    call_cutscene_end_8036ED4_result cutscene = call_cutscene_end_8036ED4();
+    call_clearCutsceneScriptPosIfMagicValue0x1_8036F24();
+
+    /* remaining work areas: screen fade, link, battle */
+    call_zeroFill_e20094C0();
+    call_zeroFill_e20097A0();
+    call_zeroFill_e2009740();
+    call_zeroFill_e200F3A0();
+    call_screenFade_resetSecondSlot_80062EC(cutscene.r5);
+    call_sub_8006910();
+    call_setFlag_200A284_803DE5C();
+    call_link_initAndReset_8144240();
+    call_resetAndInitStruct200BC30_803EBC8();
+    call_zeroFill_813D960();
+    call_reset_flags32_20093A4();
+    call_battle_initEStructArr_804657C();
+    call_initWorkArea5Entries_80467D8();
+
+    /* start at the logo screen */
+    ST16(A_dword_2009930, 1);
+    call_ZeroFillByWord_main_initToolkitAndOtherSubsystems(LD32(A_eToolkit + oToolkit_MainJumptableIndexPtr),
+                        MAIN_JUMPTABLE_STATE_SIZE);
+    call_logoScreen_init_803D1A8();
+    call_init_eStartScreenAnimationControl200B1A0_1();
+
+    return callerR5;
+}
+
+/* main_initToolkitAndOtherSubsystems() */
+Next main_initToolkitAndOtherSubsystems(void) {
+    R5 = init_toolkit_and_subsystems(R5, R8, R9, R11);
+    RETURN_TO_CALLER();
+}
+
+/* ── main_static_8000570 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_m4aSoundInit_result;
+/* register form: generated wrapper: m4aSoundInit has no typed C interface yet */
+static inline call_m4aSoundInit_result call_m4aSoundInit(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    GUEST_CALL(m4aSoundInit);
+    return (call_m4aSoundInit_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r12; bool c, v; } call_sound_setM4AControl_814EE2C_result;
+/* register form: generated wrapper: sound_setM4AControl_814EE2C has no typed C interface yet */
+static inline call_sound_setM4AControl_814EE2C_result call_sound_setM4AControl_814EE2C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sound_setM4AControl_814EE2C);
+    return (call_sound_setM4AControl_814EE2C_result){ R4, R5, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3, r4; } call_SetInterruptCallback_result;
+/* register form: generated wrapper: SetInterruptCallback has no typed C interface yet */
+static inline call_SetInterruptCallback_result call_SetInterruptCallback(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetInterruptCallback);
+    return (call_SetInterruptCallback_result){ R3, R4 };
+}
+
+/* Verification note: the last run's only captured call was out of domain, so
+ * nothing was compared. It reported no difference, but this function is still
+ * unverified. The logic below matches the assembly on review and is unchanged;
+ * it needs an in-domain snapshot or a harness fix to be tested. */
+
+enum {
+    M4A_SOUND_MODE      = 0x93040D, /* mode word handed to the m4a sound driver */
+    VCOUNT_IRQ_ID       = 8,        /* callback id of the V-count interrupt */
+    LCD_STAT_LOW_MASK   = 0xFF,     /* status flags and interrupt enables */
+    LCD_STAT_VCOUNT_IRQ = 0x20,     /* raise an interrupt on V-count match */
+    VCOUNT_IRQ_LINE     = 0x50      /* scanline that triggers it (80, mid-screen) */
+};
+
+/* Start up sound: initialise the m4a driver, set its mode, and hook the
+ * sound routine to the V-count interrupt on scanline 80.
+ * The arguments are the caller's registers that m4aSoundInit takes. */
+static void init_sound(u32 caller_r6, u32 caller_r7, u32 caller_r8,
+                       u32 caller_r9, u32 caller_r11) {
+    u32 lcd_status;
+
+    call_m4aSoundInit(caller_r6, caller_r7, caller_r8, caller_r9, caller_r11);
+    call_sound_setM4AControl_814EE2C(M4A_SOUND_MODE);
+    call_SetInterruptCallback(VCOUNT_IRQ_ID, A_sound_vcountCallback + 1);
+
+    /* Keep the low byte, enable the V-count IRQ and set the match line. */
+    lcd_status = LD16(A_GeneralLCDStatus_STAT_LYC_) & LCD_STAT_LOW_MASK;
+    lcd_status |= LCD_STAT_VCOUNT_IRQ;
+    lcd_status |= VCOUNT_IRQ_LINE << 8;
+    ST16(A_GeneralLCDStatus_STAT_LYC_, lcd_status);
+}
+
+/* main_static_8000570(r6, r7, r8, r9, r11); r4-r12 are left as the callees set them */
+Next main_static_8000570(void) {
+    init_sound(R6, R7, R8, R9, R11);
+    RETURN_TO_CALLER();
+}

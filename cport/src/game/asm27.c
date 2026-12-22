@@ -56,6 +56,62 @@ Next ow_restoreTilemapFromSnapshot(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_refreshMapTilemap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void blit_tilemap_block_and_redraw(u32 block);
+/* generated wrapper: ow_blitTilemapBlockAndRedraw calls its typed function blit_tilemap_block_and_redraw directly (C values, no guest registers) */
+static inline void call_ow_blitTilemapBlockAndRedraw_ow_refreshMapTilemap(u32 block) {
+    blit_tilemap_block_and_redraw(block);
+}
+
+/* ow_refreshMapTilemap (0x08094714): redraw the overworld map tilemap.
+ * Calls ow_blitTilemapBlockAndRedraw on eOverworldMapTilemap and returns 0.
+ * The callee's r1, r2, r3, r8, r9, r12, C and V are left as the callee set them,
+ * since the Thumb MOVS of 0 only updates N and Z. */
+static void refresh_overworld_map_tilemap(void) {
+    call_ow_blitTilemapBlockAndRedraw_ow_refreshMapTilemap(A_eOverworldMapTilemap);
+}
+
+/* ow_refreshMapTilemap: returns r0 = 0; Z set, N clear. */
+Next ow_refreshMapTilemap(void) {
+    refresh_overworld_map_tilemap();
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_clearAndRedrawTilemap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_ZeroFillByWord_result_ow_clearAndRedrawTilemap;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_ow_clearAndRedrawTilemap call_ZeroFillByWord_ow_clearAndRedrawTilemap(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_ow_clearAndRedrawTilemap){ R3 };
+}
+
+void blit_tilemap_block_and_redraw(u32 block);
+/* generated wrapper: ow_blitTilemapBlockAndRedraw calls its typed function blit_tilemap_block_and_redraw directly (C values, no guest registers) */
+static inline void call_ow_blitTilemapBlockAndRedraw_ow_clearAndRedrawTilemap(u32 block) {
+    blit_tilemap_block_and_redraw(block);
+}
+
+/* Clear the overworld tilemap buffer (0x1000 bytes), then redraw it from the tilemap block.
+ * Always returns 0 (the original's final `mov r0, #0`). */
+static u32 clear_and_redraw_overworld_tilemap(void) {
+    call_ZeroFillByWord_ow_clearAndRedrawTilemap(A_eOverworldMapTilemap, 0x1000);
+    call_ow_blitTilemapBlockAndRedraw_ow_clearAndRedrawTilemap(A_eOverworldMapTilemap);
+    return 0;
+}
+
+/* ow_clearAndRedrawTilemap(void) -> r0 = 0, flags N/Z from r0 */
+Next ow_clearAndRedrawTilemap(void) {
+    R0 = clear_and_redraw_overworld_tilemap();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_blitTilemapBlockAndRedraw ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_CopyHalfwords_result;

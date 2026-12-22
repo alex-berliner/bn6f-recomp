@@ -397,6 +397,161 @@ Next battle_exchangeLinkPackets_801FF18(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801FFD6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_input_recordStateChangeForEntry_800A0D6_result_sub_801FFD6;
+/* register form: generated wrapper: input_recordStateChangeForEntry_800A0D6 has no typed C interface yet */
+static inline call_input_recordStateChangeForEntry_800A0D6_result_sub_801FFD6 call_input_recordStateChangeForEntry_800A0D6_sub_801FFD6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(input_recordStateChangeForEntry_800A0D6);
+    return (call_input_recordStateChangeForEntry_800A0D6_result_sub_801FFD6){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r4, r5; bool c, v; } call_link_getSlotState_803F740_result_sub_801FFD6;
+/* register form: generated wrapper: link_getSlotState_803F740 has no typed C interface yet */
+static inline call_link_getSlotState_803F740_result_sub_801FFD6 call_link_getSlotState_803F740_sub_801FFD6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(link_getSlotState_803F740);
+    return (call_link_getSlotState_803F740_result_sub_801FFD6){ R0, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct {
+    u32 value;
+    u32 source;
+    u32 slot;
+    u32 flagValue;
+    u32 compareLeft;
+    u32 compareRight;
+} BattleLinkUpdateResult;
+
+/* Apply a player's input and any accompanying transfer word. */
+static u32 apply_battle_link_entry(u32 player, u32 entry, u32 input,
+                                   u32 field, u32 playerState, u32 buffer,
+                                   BattleLinkUpdateResult *result) {
+    call_input_recordStateChangeForEntry_800A0D6_result_sub_801FFD6 change =
+        call_input_recordStateChangeForEntry_800A0D6_sub_801FFD6(player, input);
+
+    ST8(field, LD8(entry + 6));
+    ST16(playerState + 0x2C, LD16(entry + 0xC));
+
+    s32 index = LDS8(entry + 4);
+    u32 offset = (u32)index;
+    bool carry = change.c;
+
+    /* The signed branch after TST retains the input routine's overflow. */
+    if ((index < 0) == change.v) {
+        carry = (offset & 0x40000000u) != 0;
+        offset <<= 2;
+        ST32(buffer + offset, LD32(entry + 8));
+    }
+
+    /* Reproduce carry and overflow independently of the final TST. */
+    result->compareLeft = change.v ? (carry ? 0x80000000u : 0x7FFFFFFFu)
+                                   : (carry ? 1u : 0u);
+    result->compareRight = change.v && !carry ? 0xFFFFFFFFu : 1u;
+    return offset;
+}
+
+static BattleLinkUpdateResult update_battle_link(u32 mode, u32 link,
+                                                 u32 previousSource,
+                                                 u32 previousSlot) {
+    BattleLinkUpdateResult result = {
+        mode, previousSource, previousSlot, mode - 1, mode, 1
+    };
+
+    if (mode == 1)
+        return result;
+
+    if (!(mode & 8)) {
+        u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        u32 entry = A_unk_20399F0;
+        u32 input = LD16(entry + 2);
+        link = A_eStruct203F7D8;
+
+        if (input & 0xFC00) {
+            result.value = apply_battle_link_entry(
+                0, entry, input, battle + oBattleState_BackgroundType,
+                A_unk_2036120, A_battleLinkTransferBuffer, &result);
+        }
+
+        entry += 0x10;
+        result.compareLeft = 0;
+        result.compareRight = 1;
+
+        /* An inactive link supplies an empty input for player two. */
+        bool active = LD8(link) != 0;
+        input = active ? LD16(entry + 2) : 0;
+        if (!active || (input & 0xFC00)) {
+            result.value = apply_battle_link_entry(
+                1, entry, input, battle + oBattleState_PendingFieldChange,
+                A_unk_20362F0, A_dword_203F5A0, &result);
+        }
+    }
+
+    if (mode & 0x10) {
+        result.source = mode;
+        result.slot = 0x10;
+        result.flagValue = 0x10;
+        return result;
+    }
+
+    /* Build the outgoing packet from the local battle state. */
+    u32 packet = A_eStruct2036780;
+    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+    ST16(packet + 2, LD16(joypad + oJoypad_Held));
+
+    u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    ST8(packet + 6, LD8(battle + oBattleState_StateFlags));
+
+    call_link_getSlotState_803F740_result_sub_801FFD6 slot =
+        call_link_getSlotState_803F740_sub_801FFD6(4);
+    ST16(packet + 0xC, slot.r0);
+    result.slot = slot.r2;
+    result.compareLeft = slot.v ? (slot.c ? 0x80000000u : 0x7FFFFFFFu)
+                                : (slot.c ? 1u : 0u);
+    result.compareRight = slot.v && !slot.c ? 0xFFFFFFFFu : 1u;
+
+    /* Send queued words in descending index order. */
+    if (LD8(link + 2) & 1) {
+        s32 count = LDS8(link + 3);
+        s32 index = count - 1;
+        ST8(link + 3, index);
+        result.compareLeft = (u32)count;
+        result.compareRight = 1;
+
+        if (index >= 0) {
+            ST8(packet + 4, index);
+            u32 offset = (u32)index * 4;
+            result.source = A_dword_203CBE0;
+            result.value = LD32(result.source + offset);
+            ST32(packet + 8, result.value);
+            result.flagValue = offset;
+            result.compareLeft = 0;
+            return result;
+        }
+    }
+
+    /* No transfer word remains for this packet. */
+    ST8(link + 2, LD8(link + 2) & ~1u);
+    ST8(packet + 4, 0xFF);
+    result.value = 0xFF;
+    result.source = 1;
+    result.flagValue = 0xFF;
+    return result;
+}
+
+Next sub_801FFD6(void) {
+    u32 savedLink = R4, savedPacket = R5;
+    BattleLinkUpdateResult result = update_battle_link(R0, R4, R1, R2);
+    R0 = result.value;
+    R1 = result.source;
+    R2 = result.slot, R4 = savedLink, R5 = savedPacket;
+    SET_FLAGS_CMP(result.compareLeft, result.compareRight);
+    SET_FLAGS_NZ(result.flagValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_requestSetBattleMode_80200A4 ── */
 /* Set the "value" byte of eStruct203F7D8 and OR the "flags" byte with 1.
  * Returns 1 in r1, leaves r3 pointing at eStruct203F7D8. */

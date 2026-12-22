@@ -1623,6 +1623,68 @@ Next pet_zeroStatSlotBuffer(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_grantProgramsFromTable ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GiveNaviCustPrograms_result;
+/* register form: generated wrapper: GiveNaviCustPrograms has no typed C interface yet */
+static inline call_GiveNaviCustPrograms_result call_GiveNaviCustPrograms(u32 r0, u32 r1, u32 r2, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(GiveNaviCustPrograms);
+    return (call_GiveNaviCustPrograms_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Grants the programs listed in StructArr_813944C. Records 1..46 sit 0x40 bytes apart,
+ * with four slots 0x10 apart starting at +3. Each nonzero slot byte calls
+ * GiveNaviCustPrograms(table_id, slot_value, 9). table_id runs 0x94, 0x98, ... while below 0x14C.
+ * Returns r1 as the original leaves it: 0 if the last slot was empty, otherwise the callee's r1.
+ * r9, r11 and r12 are passed through to each call and carry the callee's values forward. */
+static u32 grant_programs_from_table(u32 r9, u32 r11, u32 r12) {
+    u32 table_id = 0x94;
+    u32 record = 1;
+    u32 last_r1 = 0;
+    u32 slot_base;
+    call_GiveNaviCustPrograms_result res;
+
+    do {
+        slot_base = A_StructArr_813944C + 0x40 * record + 3;
+        for (u32 slot = 0; slot < 0x40; slot += 0x10) {
+            last_r1 = LD8(slot_base + slot);
+            if (last_r1 != 0) {
+                res = call_GiveNaviCustPrograms(table_id, last_r1, 9, table_id, slot_base, r9, r11, r12);
+                last_r1 = res.r1;
+                table_id = res.r5;
+                slot_base = res.r7;
+                r9 = res.r9;
+                r11 = res.r11;
+                r12 = res.r12;
+            }
+        }
+        record += 1;
+        table_id += 4;
+    } while ((s32)table_id < 0x14C);
+
+    return last_r1;
+}
+
+/* navicust_grantProgramsFromTable: 0813C030-0813C06C THUMB.
+ * Restores r4-r7 to their entry values, as the original's pop does. */
+Next navicust_grantProgramsFromTable(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R1 = grant_programs_from_table(R9, R11, R12);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutApplyCrossChanges_813C06C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 read_item_flag_byte(u32 flag_index, u32 slot);
@@ -6688,6 +6750,20 @@ void store_byte_200BC55(u8 value) {
 /* rfu_setLinkStatusByte_813D62C(r0 = value) -> nothing; r1 is clobbered and left unused. */
 Next rfu_setLinkStatusByte_813D62C(void) {
     store_byte_200BC55((u8)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_checkJackInFlag ── */
+/* Reads the jack-in flag byte. Returns it zero-extended, so the caller's
+ * nz test checks whether the flag is set. */
+u32 read_jack_in_flag(void) {
+    return LD8(A_byte_2009470);
+}
+
+/* ow_checkJackInFlag: outputs r0 = jack-in flag, with N/Z set from it */
+Next ow_checkJackInFlag(void) {
+    R0 = read_jack_in_flag();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

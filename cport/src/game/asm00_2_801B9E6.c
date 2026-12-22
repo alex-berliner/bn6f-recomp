@@ -5083,6 +5083,190 @@ Next sprite_queueObjectOamParts_801CF9E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── eBgCounterDrawStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_dmaFillMapTiles_801CF3C_result;
+/* register form: generated wrapper: dmaFillMapTiles_801CF3C has no typed C interface yet */
+static inline call_dmaFillMapTiles_801CF3C_result call_dmaFillMapTiles_801CF3C(u32 r7) {
+    R7 = r7;
+    GUEST_CALL(dmaFillMapTiles_801CF3C);
+    return (call_dmaFillMapTiles_801CF3C_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_call_sub_3005EBA_result_eBgCounterDrawStep;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_eBgCounterDrawStep call_call_sub_3005EBA_eBgCounterDrawStep(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_eBgCounterDrawStep){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_eBgCounterDrawStep;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_eBgCounterDrawStep call_renderTextGfx_8045F8C_eBgCounterDrawStep(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_eBgCounterDrawStep){ R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r6, r7; bool z, n, c, v; } call_CopyBackgroundTiles_result_eBgCounterDrawStep;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_eBgCounterDrawStep call_CopyBackgroundTiles_eBgCounterDrawStep(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_eBgCounterDrawStep){ R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_eBgCounterBuildHexTileIds_result;
+/* register form: generated wrapper: eBgCounterBuildHexTileIds has no typed C interface yet */
+static inline call_eBgCounterBuildHexTileIds_result call_eBgCounterBuildHexTileIds(u32 r0, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(eBgCounterBuildHexTileIds);
+    return (call_eBgCounterBuildHexTileIds_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0; } call_countHexDigits_8000C5C_result;
+/* register form: generated wrapper: countHexDigits_8000C5C has no typed C interface yet */
+static inline call_countHexDigits_8000C5C_result call_countHexDigits_8000C5C_eBgCounterDrawStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(countHexDigits_8000C5C);
+    return (call_countHexDigits_8000C5C_result){ R0 };
+}
+
+/* Left-align the significant hex digits in both rows of the tile map. */
+static void align_counter_digits(u32 tiles, u32 digits) {
+    if (digits == 4)
+        return;
+
+    for (u32 row = 0; row < 2; ++row) {
+        u32 addr = tiles + row * 8;
+        u32 right = LD32(addr + 4);
+
+        switch (digits) {
+        case 3:
+            ST32(addr, (LD32(addr) >> 16) | (right << 16));
+            ST32(addr + 4, right >> 16);
+            break;
+        case 2:
+            ST32(addr, right);
+            ST32(addr + 4, 0);
+            break;
+        default:
+            ST32(addr, right >> 16);
+            ST32(addr + 4, 0);
+            break;
+        }
+    }
+}
+
+/* register form: The tile builder pushes each 4x2 tile map onto the guest
+ * stack. CopyBackgroundTiles consumes its guest address, and the final
+ * pop returns the second map's four words in the argument registers.
+ * The saved frame also preserves the caller's registers across drawing. */
+static u32 draw_bg_counter_step(u32 counter) {
+    SP -= 20;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, counter);
+    ST32(SP + 16, LR);
+
+    call_dmaFillMapTiles_801CF3C_result fill =
+        call_dmaFillMapTiles_801CF3C(counter);
+    counter = fill.r7;
+
+    u32 result;
+    if (LD8(counter) >= 8) {
+        /* Clear the counter area once when the display becomes inactive. */
+        u32 cleared = LD8(counter + 0xE);
+        if (cleared) {
+            result = cleared;
+            SET_FLAGS_CMP(cleared, 0);
+        } else {
+            ST8(counter + 0xE, 1);
+            result = call_call_sub_3005EBA_eBgCounterDrawStep(9, 5, 3, 0, 12, 2).r0;
+        }
+    } else {
+        /* Draw the separator between the two hexadecimal values. */
+        SP -= 16;
+        ST32(SP, fill.r4);
+        ST32(SP + 4, fill.r5);
+        ST32(SP + 8, fill.r6);
+        ST32(SP + 12, counter);
+
+        call_renderTextGfx_8045F8C_result_eBgCounterDrawStep text =
+            call_renderTextGfx_8045F8C_eBgCounterDrawStep(A_TextScript86F0374, 2,
+                                      A_byte_203C4E0, 0x06009360,
+                                      2, 1, A_dword_86B7AE0, 0);
+        call_CopyBackgroundTiles_eBgCounterDrawStep(14, 5, 3, A_byte_801D190, 2, 2);
+
+        R4 = LD32(SP);
+        R5 = LD32(SP + 4);
+        R6 = LD32(SP + 8);
+        R7 = LD32(SP + 12);
+        SP += 16;
+
+        /* Build the right-hand value first and remove leading blanks. */
+        call_eBgCounterBuildHexTileIds_result right =
+            call_eBgCounterBuildHexTileIds(LD16(counter + 0xC), R5,
+                                           text.r8, text.r9,
+                                           text.r11, text.r12);
+        R7 = A_byte_2036840;
+        u32 digits = call_countHexDigits_8000C5C_eBgCounterDrawStep(LD16(A_word_203684C)).r0;
+        align_counter_digits(SP, digits);
+
+        /* The left-hand value occupies all four digit positions. */
+        call_eBgCounterBuildHexTileIds(LD16(A_word_203684A), right.r5,
+                                       right.r8, right.r9,
+                                       right.r11, right.r12);
+
+        call_CopyBackgroundTiles_eBgCounterDrawStep(9, 5, 3, SP, 4, 2);
+        SP += 16;
+
+        call_CopyBackgroundTiles_eBgCounterDrawStep(17, 5, 3, SP, 4, 2);
+        result = LD32(SP);
+        R1 = LD32(SP + 4);
+        R2 = LD32(SP + 8);
+        R3 = LD32(SP + 12);
+        SP += 16;
+    }
+
+    R4 = LD32(SP);
+    R5 = LD32(SP + 4);
+    R6 = LD32(SP + 8);
+    R7 = LD32(SP + 12);
+    LR = LD32(SP + 16);
+    SP += 20;
+    return result;
+}
+
+Next eBgCounterDrawStep(void) {
+    R0 = draw_bg_counter_step(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── req_countdownDispatch ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result_req_countdownDispatch;
@@ -5734,6 +5918,235 @@ static void sprite_queueZeroedGfxBlocks_typed(u32 destination_address, u32 block
 Next sprite_queueZeroedGfxBlocks(void) {
     sprite_queueZeroedGfxBlocks_typed(R1, R3);
     return DONE;
+}
+
+/* ── battle_advanceAnimCounters ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+BattlePauseQuery query_battle_paused(void);
+typedef struct { u32 paused; u32 value; } call_battle_isPaused_result_battle_advanceAnimCounters;
+/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
+static inline call_battle_isPaused_result_battle_advanceAnimCounters call_battle_isPaused_battle_advanceAnimCounters(void) {
+    BattlePauseQuery result = query_battle_paused();
+    return (call_battle_isPaused_result_battle_advanceAnimCounters){ result.paused, (u32)(uintptr_t)result.game_state };
+}
+
+u32 battle_time_stop_flag(void);
+typedef struct { u32 value; bool z; } call_battle_isTimeStop_result_battle_advanceAnimCounters;
+/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
+static inline call_battle_isTimeStop_result_battle_advanceAnimCounters call_battle_isTimeStop_battle_advanceAnimCounters(void) {
+    u32 result = battle_time_stop_flag();
+    return (call_battle_isTimeStop_result_battle_advanceAnimCounters){ 4, result == 0 };
+}
+
+/* Advance the six-frame animation cycle every six active battle ticks. */
+static u32 advance_anim_counters(u32 battle) {
+    call_battle_isPaused_result_battle_advanceAnimCounters paused = call_battle_isPaused_battle_advanceAnimCounters();
+    if (paused.paused != 0)
+        return paused.value;
+
+    call_battle_isTimeStop_result_battle_advanceAnimCounters timeStop = call_battle_isTimeStop_battle_advanceAnimCounters();
+    if (!timeStop.z)
+        return timeStop.value;
+
+    u32 ticks = LD16(battle + 0x34) + 1;
+    u32 frame = timeStop.value;
+
+    if (ticks >= 6) {
+        frame = LD16(battle + 0x36) + 1;
+        if (frame >= 6)
+            frame = 0;
+
+        ST16(battle + 0x36, frame);
+        ticks = 0;
+    }
+
+    ST16(battle + 0x34, ticks);
+    return frame;
+}
+
+Next battle_advanceAnimCounters(void) {
+    R1 = advance_anim_counters(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_drawPlayerSideSpriteSet ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_drawPlayerSideSpriteSet;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_drawPlayerSideSpriteSet call_QueueEightWordAlignedGFXTransfer_battle_drawPlayerSideSpriteSet(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_drawPlayerSideSpriteSet){ R3, R4, R5, R6, R7 };
+}
+
+EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+/* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
+static inline u32 call_getEntryPtr_2036120_1D0_802E070(u32 index) {
+    return entry_slot_address(index, A_unk_2036120).sum;
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_battle_drawPlayerSideSpriteSet;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_drawPlayerSideSpriteSet call_sprite_queueOamEntryThunk_802FE28_battle_drawPlayerSideSpriteSet(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_battle_drawPlayerSideSpriteSet){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+static void draw_player_side_sprite_set(u32 spriteSet) {
+    /* Alternate between the two tile frames. */
+    u32 frame = LD16(spriteSet + 0x36) & 1u;
+    call_QueueEightWordAlignedGFXTransfer_battle_drawPlayerSideSpriteSet(
+        A_playerSideSpriteTiles + frame * 0x40, 0x06017900, 0x40);
+
+    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u32 playerSide = LD8(battleState + oBattleState_PlayerSide);
+    u32 entry = call_getEntryPtr_2036120_1D0_802E070(playerSide);
+    u32 xOffset = (0x50u * LD16(entry + 0x3E)) << 16;
+
+    /* Both halves of the animation share the same vertical offsets. */
+    u32 phase = LD16(spriteSet + 0x36);
+    if (phase >= 3)
+        phase -= 3;
+
+    u32 yOffset = LD8(A_dword_801D510 + phase);
+    u32 center = 0x80044080u + yOffset + xOffset + (0x14u << 16);
+    call_sprite_queueOamEntryThunk_802FE28_battle_drawPlayerSideSpriteSet(center, 0xC3C0, 3, 0);
+
+    /* Draw the two ends, flipping the right one horizontally. */
+    u32 left = 0x8090u + xOffset;
+    u32 right = (left + (0x48u << 16)) | (1u << 28);
+    call_sprite_queueOamEntryThunk_802FE28_battle_drawPlayerSideSpriteSet(left, 0xC3C8, 3, 0);
+    call_sprite_queueOamEntryThunk_802FE28_battle_drawPlayerSideSpriteSet(right, 0xC3C8, 3, 0);
+}
+
+Next battle_drawPlayerSideSpriteSet(void) {
+    draw_player_side_sprite_set(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801D514 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result_sub_801D514;
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline call_flags_clearBits_eStruct2035280_801BED6_result_sub_801D514 call_flags_clearBits_eStruct2035280_801BED6_sub_801D514(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+    return (call_flags_clearBits_eStruct2035280_801BED6_result_sub_801D514){ R1, R2 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DA48_result_sub_801D514;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_sub_801D514 call_dispatch_801DA48_sub_801D514(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_sub_801D514){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_sub_801D514;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_sub_801D514 call_dispatch_801DACC_sub_801D514(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_sub_801D514){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Alternate the effect every 16 ticks and clear its flag when the timer expires. */
+static u32 update_timed_effect(u32 object) {
+    const u32 effectFlag = 0x100000;
+    u32 ticks = LD16(object + 0x32) - 1;
+    ST16(object + 0x32, ticks);
+
+    if (ticks == 0) {
+        call_flags_clearBits_eStruct2035280_801BED6_sub_801D514(effectFlag);
+    } else {
+        if (ticks & 0xF)
+            return ticks & 0xF;
+
+        /* register form: Both dispatchers can leave r1 unchanged, and their
+         * generated wrappers have no parameter for the incoming r1 value. */
+        R1 = 0x10;
+        if (ticks & 0x10)
+            return call_dispatch_801DA48_sub_801D514(effectFlag).r1;
+    }
+
+    return call_dispatch_801DACC_sub_801D514(effectFlag).r1;
+}
+
+Next sub_801D514(void) {
+    R1 = update_timed_effect(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_countdownDispatch ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result_object_countdownDispatch;
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline call_flags_clearBits_eStruct2035280_801BED6_result_object_countdownDispatch call_flags_clearBits_eStruct2035280_801BED6_object_countdownDispatch(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+    return (call_flags_clearBits_eStruct2035280_801BED6_result_object_countdownDispatch){ R1, R2 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_object_countdownDispatch;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_object_countdownDispatch call_dispatch_801DACC_object_countdownDispatch(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_object_countdownDispatch){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear and dispatch the countdown flag when the object's timer expires. */
+static void tick_object_countdown(u32 object) {
+    const u32 countdown_flag = 1u << 21;
+    u8 remaining = LD8(object + 0x1B) - 1;
+    ST8(object + 0x1B, remaining);
+
+    if (remaining != 0)
+        return;
+
+    call_flags_clearBits_eStruct2035280_801BED6_object_countdownDispatch(countdown_flag);
+    call_dispatch_801DACC_object_countdownDispatch(countdown_flag);
+}
+
+Next object_countdownDispatch(void) {
+    tick_object_countdown(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_queueFixedOamPair ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueFixedOamPair;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueFixedOamPair call_sprite_queueOamEntryThunk_802FE28_sprite_queueFixedOamPair(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueFixedOamPair){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Queue both fixed sprites on layer 0 at the front of the OAM list. */
+static void queue_fixed_oam_pair(void) {
+    call_sprite_queueOamEntryThunk_802FE28_sprite_queueFixedOamPair(0x406C0000, 0xD368, 0, 0);
+    call_sprite_queueOamEntryThunk_802FE28_sprite_queueFixedOamPair(0x007C8000, 0xD36C, 0, 0);
+}
+
+Next sprite_queueFixedOamPair(void) {
+    u32 saved[] = { R4, R5, R6, R7, LR };
+    queue_fixed_oam_pair();
+    R4 = saved[0];
+    R5 = saved[1];
+    R6 = saved[2];
+    R7 = saved[3];
+    LR = saved[4];
+    RETURN_TO_CALLER();
 }
 
 /* ── battle_queueCounterDigitGfx ── */
@@ -8671,6 +9084,16 @@ Next setStruct2035280Field26_801E0C8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801E0D0 ── */
+void set_struct2035280_byte_1c(u8 value) {
+    ST8(A_eStruct2035280 + 0x1C, value);
+}
+
+Next sub_801E0D0(void) {
+    set_struct2035280_byte_1c((u8)R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── event_markStepDoneAndPlayFinishEffects_801E0DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 out_a, out_b, out_c, out_d; bool v; } call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC;
@@ -9249,6 +9672,342 @@ Next window_updatePanelTimerAndText_801E270(void) {
     R5 = sv5;
     R6 = sv6;
     R7 = sv7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801E2BA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r8, r9, r10, r11, r12; } call_dispatch_801DACC_result_sub_801E2BA;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_sub_801E2BA call_dispatch_801DACC_sub_801E2BA(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_sub_801E2BA){ R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result_sub_801E2BA;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_sub_801E2BA call_renderTextGfx_8045F8C_sub_801E2BA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_sub_801E2BA){ R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E2BA;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E2BA call_eStruct2035280_SetRequestBits_801BECC_sub_801E2BA(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E2BA){ R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_sub_801E2BA;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_sub_801E2BA call_dispatch_801DA48_sub_801E2BA(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_sub_801E2BA){ R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+static void show_timed_message(u32 value) {
+    const u32 request = 1u << 8;
+    const u32 state = A_eStruct2035280;
+
+    if (LD32(state + 0x40) & request) {
+        /* A type 0 message cannot be interrupted. */
+        if (LD8(state + 0xC) == 0)
+            return;
+        call_dispatch_801DACC_sub_801E2BA(request);
+    }
+
+    ST8(state + 0xB, 60);
+    ST8(state + 0xC, 2);
+
+    u32 messageData = LD32(A_eToolkit + oToolkit_Unk200a220_Ptr);
+    ST32(messageData + 8, value);
+
+    u32 script = value != 0 ? 0xF : 0x10;
+    call_renderTextGfx_8045F8C_sub_801E2BA(A_TextScript86F0374, script,
+                                A_byte_203C4E0, 0x06009560,
+                                10, 1, A_dword_86B7AE0, 0);
+
+    call_eStruct2035280_SetRequestBits_801BECC_sub_801E2BA(request);
+    call_dispatch_801DA48_sub_801E2BA(request);
+}
+
+Next sub_801E2BA(void) {
+    u32 value = R0, saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    show_timed_message(value);
+    R0 = value;
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801E35A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_sub_801E35A;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_sub_801E35A call_call_sub_3005EBA_sub_801E35A(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_sub_801E35A){ R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_eStruct2035280_801BED6_result_sub_801E35A;
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline call_flags_clearBits_eStruct2035280_801BED6_result_sub_801E35A call_flags_clearBits_eStruct2035280_801BED6_sub_801E35A(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+    return (call_flags_clearBits_eStruct2035280_801BED6_result_sub_801E35A){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+static void update_and_clear_flag_11(void) {
+    call_call_sub_3005EBA_sub_801E35A(11, 0, 3, 0, 8, 2);
+    call_flags_clearBits_eStruct2035280_801BED6_sub_801E35A(1u << 11);
+}
+
+Next sub_801E35A(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    update_and_clear_flag_11();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_drawBgTilesSetDrawnFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_CopyBackgroundTiles_result_ow_drawBgTilesSetDrawnFlag;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_ow_drawBgTilesSetDrawnFlag call_CopyBackgroundTiles_ow_drawBgTilesSetDrawnFlag(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_ow_drawBgTilesSetDrawnFlag){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBgTilesSetDrawnFlag;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBgTilesSetDrawnFlag call_flagSetBits_eStruct2035280_801BEB8_ow_drawBgTilesSetDrawnFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBgTilesSetDrawnFlag){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Draw the 8x2 overworld tilemap patch and mark it as drawn. */
+static void draw_bg_tiles_and_set_drawn_flag(void) {
+    call_CopyBackgroundTiles_ow_drawBgTilesSetDrawnFlag(11, 0, 3, A_owBgTilemapPatchA_801EE78, 8, 2);
+    call_flagSetBits_eStruct2035280_801BEB8_ow_drawBgTilesSetDrawnFlag(1u << 11);
+}
+
+Next ow_drawBgTilesSetDrawnFlag(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    draw_bg_tiles_and_set_drawn_flag();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── req_sendTextScriptGfx800 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result_req_sendTextScriptGfx800;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_req_sendTextScriptGfx800 call_renderTextGfx_8045F8C_req_sendTextScriptGfx800(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_req_sendTextScriptGfx800){ R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_req_sendTextScriptGfx800;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_req_sendTextScriptGfx800 call_eStruct2035280_SetRequestBits_801BECC_req_sendTextScriptGfx800(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_req_sendTextScriptGfx800){ R1, R2 };
+}
+
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result_req_sendTextScriptGfx800;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_req_sendTextScriptGfx800 call_dispatch_801DA48_req_sendTextScriptGfx800(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_req_sendTextScriptGfx800){ R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Render the selected text and dispatch its graphics update. */
+static void send_text_script_gfx(u32 textIndex) {
+    const u32 requestBit = 0x800;
+
+    call_renderTextGfx_8045F8C_req_sendTextScriptGfx800(A_TextScript86F0374, textIndex + 3,
+                               A_byte_203C4E0, 0x06009560,
+                               8, 1, A_dword_86B7AE0, 0);
+    call_eStruct2035280_SetRequestBits_801BECC_req_sendTextScriptGfx800(requestBit);
+    call_dispatch_801DA48_req_sendTextScriptGfx800(requestBit);
+}
+
+Next req_sendTextScriptGfx800(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    send_text_script_gfx(R0);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801E3C4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_call_sub_3005EBA_result_sub_801E3C4;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_sub_801E3C4 call_call_sub_3005EBA_sub_801E3C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_sub_801E3C4){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E3C4;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E3C4 call_flags_clearBits_20352C4_801BEC2_sub_801E3C4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E3C4){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+static void clear_battle_display_region(void) {
+    call_call_sub_3005EBA_sub_801E3C4(11, 16, 3, 0, 8, 2);
+    call_flags_clearBits_20352C4_801BEC2_sub_801E3C4(0x100000);
+}
+
+Next sub_801E3C4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    clear_battle_display_region();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_drawBackgroundTilePatch ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_CopyBackgroundTiles_result_ow_drawBackgroundTilePatch;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_ow_drawBackgroundTilePatch call_CopyBackgroundTiles_ow_drawBackgroundTilePatch(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_ow_drawBackgroundTilePatch){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBackgroundTilePatch;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBackgroundTilePatch call_flagSetBits_eStruct2035280_801BEB8_ow_drawBackgroundTilePatch(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBackgroundTilePatch){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Draw the 8x2 overworld tile patch and mark the background for refresh. */
+static void draw_background_tile_patch(void) {
+    call_CopyBackgroundTiles_ow_drawBackgroundTilePatch(11, 16, 3, A_owBgTilemapPatchB_801EF10, 8, 2);
+    call_flagSetBits_eStruct2035280_801BEB8_ow_drawBackgroundTilePatch(0x100000);
+}
+
+Next ow_drawBackgroundTilePatch(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    draw_background_tile_patch();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_hudDrawTextScript ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result_battle_hudDrawTextScript;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_battle_hudDrawTextScript call_renderTextGfx_8045F8C_battle_hudDrawTextScript(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_battle_hudDrawTextScript){ R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudDrawTextScript;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudDrawTextScript call_eStruct2035280_SetRequestBits_801BECC_battle_hudDrawTextScript(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudDrawTextScript){ R1, R2 };
+}
+
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_hudDrawTextScript;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_battle_hudDrawTextScript call_dispatch_801DA48_battle_hudDrawTextScript(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_battle_hudDrawTextScript){ R2, R3, R8, R9, R10, R11, R12 };
+}
+
+static void draw_hud_text_script(void) {
+    const u32 requestBit = 1u << 20;
+
+    ST16(A_eStruct2035280 + 0x32, 0x32);
+
+    /* Render script 0x12 into the battle HUD tiles. */
+    call_renderTextGfx_8045F8C_battle_hudDrawTextScript(A_TextScript86F0374, 0x12,
+                               A_byte_203C4E0, 0x60098E0,
+                               10, 1, A_dword_86B7AE0, 0);
+
+    call_eStruct2035280_SetRequestBits_801BECC_battle_hudDrawTextScript(requestBit);
+    call_dispatch_801DA48_battle_hudDrawTextScript(requestBit);
+}
+
+Next battle_hudDrawTextScript(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    draw_hud_text_script();
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 
@@ -9921,6 +10680,37 @@ Next battle_getEmotionAdjustedBaseValue_801E660(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_resolveEmotionPaletteAltEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3, r5; } call_battle_getPlayerEmotionPriorityThunk_8015B5C_result;
+/* register form: generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C has no typed C interface yet */
+static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result call_battle_getPlayerEmotionPriorityThunk_8015B5C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getPlayerEmotionPriorityThunk_8015B5C);
+    return (call_battle_getPlayerEmotionPriorityThunk_8015B5C_result){ R0, R1, R3, R5 };
+}
+
+/* register form: The shared palette resolver pops this entry's saved
+ * registers and return address from the guest stack. */
+static void prepare_emotion_palette_alt(u32 object, u32 savedR4,
+                                        u32 savedR6, u32 returnAddress) {
+    SP -= 12;
+    ST32(SP, savedR4);
+    ST32(SP + 4, savedR6);
+    ST32(SP + 8, returnAddress);
+
+    u32 playerData = LD32(object + 0x48);
+    u8 playerIndex = LD8(playerData + 0x16);
+    call_battle_getPlayerEmotionPriorityThunk_8015B5C(playerIndex);
+}
+
+/* register form: Continue in the shared palette resolver, which owns
+ * the epilogue and consumes the emotion priority results directly. */
+Next battleObject_resolveEmotionPaletteAltEntry(void) {
+    prepare_emotion_palette_alt(R5, R4, R6, LR);
+    return loc_801E6B2();
+}
+
 /* ── battleObject_resolveEmotionPalette_801E6A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r5; } call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_resolveEmotionPalette_801E6A8;
@@ -10497,6 +11287,96 @@ Next chip_renderEntryAndDecrementCounter_801E8CC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801E8EA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_sub_801E8FA_result;
+/* register form: generated wrapper: sub_801E8FA has no typed C interface yet */
+static inline call_sub_801E8FA_result call_sub_801E8FA(u32 r1, u32 r2, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_801E8FA);
+    return (call_sub_801E8FA_result){ R4, R7 };
+}
+
+void queue_tile_and_score(u32 tile_list, u32 battle_state);
+/* generated wrapper: battle_queueScoreAndTiles_801E838 calls its typed function queue_tile_and_score directly (C values, no guest registers) */
+static inline void call_battle_queueScoreAndTiles_801E838_sub_801E8EA(u32 tile_list, u32 battle_state) {
+    queue_tile_and_score(tile_list, battle_state);
+}
+
+/* Reset the entry before preparing and queuing its score and tiles. */
+static void prepare_and_queue_score_tiles(u32 x, u32 y, u32 entry) {
+    ST8(entry + 0xE, 0);
+
+    call_sub_801E8FA_result prepared = call_sub_801E8FA(x, y, entry);
+    call_battle_queueScoreAndTiles_801E838_sub_801E8EA(prepared.r4, entry);
+}
+
+Next sub_801E8EA(void) {
+    prepare_and_queue_score_tiles(R1, R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801E8FA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_sub_801EAEC_result;
+/* register form: generated wrapper: sub_801EAEC has no typed C interface yet */
+static inline call_sub_801EAEC_result call_sub_801EAEC(u32 r1, u32 r2) {
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sub_801EAEC);
+    return (call_sub_801EAEC_result){ R1, R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r7; bool z, n, c, v; } call_memory_bcdConvert_result_sub_801E8FA;
+/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
+static inline call_memory_bcdConvert_result_sub_801E8FA call_memory_bcdConvert_sub_801E8FA(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcdConvert);
+    return (call_memory_bcdConvert_result_sub_801E8FA){ R0, R1, R2, R3, R4, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Convert the two values to BCD and store their display fields. */
+static void store_bcd_fields(u32 first, u32 second, u32 display) {
+    call_sub_801EAEC_result values = call_sub_801EAEC(first, second);
+
+    call_memory_bcdConvert_result_sub_801E8FA first_bcd = call_memory_bcdConvert_sub_801E8FA(values.r1);
+    ST16(display + 0xA, first_bcd.r0);
+
+    call_memory_bcdConvert_result_sub_801E8FA second_bcd = call_memory_bcdConvert_sub_801E8FA(values.r2);
+    ST16(display + 0xC, second_bcd.r2);
+}
+
+Next sub_801E8FA(void) {
+    store_bcd_fields(R1, R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801E914 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call_sub_801E8FA_result_sub_801E914;
+/* register form: generated wrapper: sub_801E8FA has no typed C interface yet */
+static inline call_sub_801E8FA_result_sub_801E914 call_sub_801E8FA_sub_801E914(u32 r1, u32 r2, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_801E8FA);
+    return (call_sub_801E8FA_result_sub_801E914){ R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Apply the requested operation to the shared field buffer. */
+static void update_shared_field(u32 operation, u32 value) {
+    call_sub_801E8FA_sub_801E914(operation, value, A_byte_2036840);
+}
+
+Next sub_801E914(void) {
+    u32 saved_r5 = R5;
+    update_shared_field(R0, R1);
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── chip_renderListEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NameTextTableSelection select_name_text_table(u32 chip_id);
@@ -10767,6 +11647,33 @@ Next selectPlayerSide_801EA5A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801EAEC ── */
+typedef struct {
+    s32 first;
+    s32 second;
+    s32 limit;
+} CappedValues;
+
+/* Cap both values at 9999, leaving negative values unchanged. */
+static CappedValues cap_four_digit_values(s32 first, s32 second) {
+    const s32 limit = 9999;
+
+    if (first > limit)
+        first = limit;
+    if (second > limit)
+        second = limit;
+
+    return (CappedValues){ first, second, limit };
+}
+
+Next sub_801EAEC(void) {
+    CappedValues result = cap_four_digit_values((s32)R1, (s32)R2);
+    R1 = result.first;
+    R2 = result.second;
+    R3 = result.limit;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_801EB00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801EB00;
@@ -10794,6 +11701,49 @@ Next sub_801EB00(void) {
      * deliberate exception to the "no cpu.c" convention and needs reviewer approval
      * (or a carry-only macro in cpu.h). */
     cpu.c = 0;
+    RETURN_TO_CALLER();
+}
+
+/* ── e_setFlagBit16 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_e_setFlagBit16;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_e_setFlagBit16 call_flagSetBits_eStruct2035280_801BEB8_e_setFlagBit16(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_e_setFlagBit16){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define STRUCT2035280_FLAG_BIT16 (1u << 16)
+
+typedef struct {
+    u32 mask;       /* the bit that was set */
+    u32 flag_value; /* a value with the same N/Z as the flag setter left */
+} SetFlagBit16Result;
+
+/* Set flag bit 16 in eStruct2035280. */
+static SetFlagBit16Result set_flag_bit16(void) {
+    SetFlagBit16Result result;
+    call_flagSetBits_eStruct2035280_801BEB8_result_e_setFlagBit16 flags;
+
+    flags = call_flagSetBits_eStruct2035280_801BEB8_e_setFlagBit16(STRUCT2035280_FLAG_BIT16);
+
+    result.mask = STRUCT2035280_FLAG_BIT16;
+    if (flags.z)
+        result.flag_value = 0;
+    else if (flags.n)
+        result.flag_value = 0x80000000u;
+    else
+        result.flag_value = 1;
+    return result;
+}
+
+/* e_setFlagBit16() -> r0 = bit mask; r1, r2 and N/Z from the flag setter; C clear */
+Next e_setFlagBit16(void) {
+    SetFlagBit16Result result = set_flag_bit16();
+    R0 = result.mask;
+    SET_FLAGS_NZ(result.flag_value);
+    cpu.c = 0; /* carry out of the original's 1 << 16; V is not written */
     RETURN_TO_CALLER();
 }
 
@@ -11149,6 +12099,122 @@ static void sub_801EBC8_typed(u32 a0) {
 Next sub_801EBC8(void) {
     sub_801EBC8_typed(R0);
     return DONE;
+}
+
+/* ── sub_801EBD2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801EBD2;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801EBD2 call_flags_clearBits_20352C4_801BEC2_sub_801EBD2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801EBD2){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Clear bit 19 of the game flags. */
+static void clear_game_flag_19(void) {
+    call_flags_clearBits_20352C4_801BEC2_sub_801EBD2(1u << 19);
+}
+
+Next sub_801EBD2(void) {
+    clear_game_flag_19();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801EBDE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_QueueEightWordAlignedGFXTransfer_result_sub_801EBDE;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_sub_801EBDE call_QueueEightWordAlignedGFXTransfer_sub_801EBDE(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_sub_801EBDE){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801EBDE;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801EBDE call_flagSetBits_eStruct2035280_801BEB8_sub_801EBDE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_sub_801EBDE){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Queue the sprite graphics for VRAM and set their corresponding flag. */
+static void queue_sprite_graphics(void) {
+    call_QueueEightWordAlignedGFXTransfer_sub_801EBDE(A_dword_86E97CC, 0x06017800, 0x100);
+    call_flagSetBits_eStruct2035280_801BEB8_sub_801EBDE(1u << 19);
+}
+
+Next sub_801EBDE(void) {
+    queue_sprite_graphics();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setSceneFlagBit21_801EC38 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_setSceneFlagBit21_801EC38;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_battle_setSceneFlagBit21_801EC38 call_flagSetBits_eStruct2035280_801BEB8_battle_setSceneFlagBit21_801EC38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_battle_setSceneFlagBit21_801EC38){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+static void set_battle_scene_flag_bit21(void) {
+    call_flagSetBits_eStruct2035280_801BEB8_battle_setSceneFlagBit21_801EC38(1u << 21);
+}
+
+Next battle_setSceneFlagBit21_801EC38(void) {
+    set_battle_scene_flag_bit21();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_hudQueueGfxLoadAndStartTimer ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_QueueEightWordAlignedGFXTransfer_result_battle_hudQueueGfxLoadAndStartTimer;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_hudQueueGfxLoadAndStartTimer call_QueueEightWordAlignedGFXTransfer_battle_hudQueueGfxLoadAndStartTimer(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_hudQueueGfxLoadAndStartTimer){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudQueueGfxLoadAndStartTimer;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudQueueGfxLoadAndStartTimer call_eStruct2035280_SetRequestBits_801BECC_battle_hudQueueGfxLoadAndStartTimer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudQueueGfxLoadAndStartTimer){ R1, R2 };
+}
+
+typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; bool v; } call_dispatch_801DA48_result_battle_hudQueueGfxLoadAndStartTimer;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_battle_hudQueueGfxLoadAndStartTimer call_dispatch_801DA48_battle_hudQueueGfxLoadAndStartTimer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_battle_hudQueueGfxLoadAndStartTimer){ R2, R3, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+static void queue_battle_hud_gfx_and_start_timer(void) {
+    const u32 hudRequest = 1u << 21;
+
+    /* Queue the HUD tiles and supporting graphics data. */
+    call_QueueEightWordAlignedGFXTransfer_battle_hudQueueGfxLoadAndStartTimer(A_battleHudGfxTiles, 0x06016D00, 0xC0);
+    call_QueueEightWordAlignedGFXTransfer_battle_hudQueueGfxLoadAndStartTimer(A_dword_86E9A0C, A_gfxDecompressWorkBuffer, 0x20);
+
+    /* Activate the HUD request and start its 60-frame timer. */
+    call_eStruct2035280_SetRequestBits_801BECC_battle_hudQueueGfxLoadAndStartTimer(hudRequest);
+    call_dispatch_801DA48_battle_hudQueueGfxLoadAndStartTimer(hudRequest);
+    ST8(A_eStruct2035280 + 0x1B, 60);
+}
+
+Next battle_hudQueueGfxLoadAndStartTimer(void) {
+    queue_battle_hud_gfx_and_start_timer();
+    RETURN_TO_CALLER();
 }
 
 /* ── sub_801EC84 ── */

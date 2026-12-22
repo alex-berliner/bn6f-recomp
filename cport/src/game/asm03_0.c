@@ -10794,6 +10794,189 @@ Next battle_refillFolderFromDiscardPile(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── custMenu_matchChipComboPattern ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4; } call_custMenu_markIdSeenIfNew_8029652_result;
+/* register form: generated wrapper: custMenu_markIdSeenIfNew_8029652 has no typed C interface yet */
+static inline call_custMenu_markIdSeenIfNew_8029652_result call_custMenu_markIdSeenIfNew_8029652(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(custMenu_markIdSeenIfNew_8029652);
+    return (call_custMenu_markIdSeenIfNew_8029652_result){ R0, R4 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_encryption_applyPackAndSetEventFlag_802963C_result;
+/* register form: generated wrapper: encryption_applyPackAndSetEventFlag_802963C has no typed C interface yet */
+static inline call_encryption_applyPackAndSetEventFlag_802963C_result call_encryption_applyPackAndSetEventFlag_802963C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(encryption_applyPackAndSetEventFlag_802963C);
+    return (call_encryption_applyPackAndSetEventFlag_802963C_result){ R0, R1, R2, R3 };
+}
+
+enum {
+    COMBO_FRAME_SIZE  = 0x20,   /* locals of the function */
+    COMBO_SAVED_SIZE  = 20,     /* the original's push {r4-r7,lr} */
+    FRAME_IDS         = 0x00,   /* u16[5]: chip ids */
+    FRAME_CODES       = 0x0A,   /* u16[5]: chip codes */
+    FRAME_SEEN_ARG    = 0x18,   /* second argument, handed to the "mark seen" call */
+    FRAME_ALT_TABLE   = 0x1C,   /* nonzero: use the alternate pattern table */
+    COMBO_MAX_CHIPS   = 5,
+    COMBO_MIN_CHIPS   = 3
+};
+
+typedef struct {
+    u32 result;
+    u32 r1, r2, r3;             /* scratch registers as the original leaves them */
+} ComboMatch;
+
+/* register form: the matcher is called through a table and reads the chip buffer (r7),
+ * the chip count (r5) and the pattern (r3) straight from the registers */
+static u32 run_combo_matcher(u32 matcher, u32 length, u32 pattern, u32 list, u32 count,
+                             u32 dropped, u32 frame, u32 *out_r1, u32 *out_r2, u32 *out_r3) {
+    R0 = matcher;
+    R1 = A_off_80295C0;
+    R2 = length;
+    R3 = pattern;
+    R4 = list;
+    R5 = count;
+    R6 = dropped;
+    R7 = frame;
+    GUEST_CALL_ADDR(matcher);
+    *out_r1 = R1;
+    *out_r2 = R2;
+    *out_r3 = R3;
+    return R0;
+}
+
+/* register form: puts back the matcher's r1-r3 (the original's pop) before a call that
+ * saves them on the guest stack */
+static void restore_scratch(u32 r1, u32 r2, u32 r3) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+}
+
+/* Find the first chip combo that matches the selected chips and apply it.
+ * `frame` is the guest stack buffer, `chips` a -1 terminated list of up to 5 chips. */
+static ComboMatch match_chip_combo(u32 frame, u32 chips, u32 seen_arg, u32 r2, u32 r3) {
+    ComboMatch match;
+    u32 offset = 0;
+    u32 count;
+    u32 dropped = 0;
+
+    match.result = 0;
+    match.r1 = 0;
+    match.r2 = r2;
+    match.r3 = r3;
+
+    ST32(frame + FRAME_SEEN_ARG, seen_arg);
+
+    /* split each chip into id (low 9 bits) and code */
+    do {
+        s32 chip = LDS16(chips + offset);
+        match.r1 = (u32)chip;
+        if (chip == -1)
+            break;
+        match.r2 = (u32)chip >> 9;
+        match.r1 = (u32)chip & 0x1FF;
+        ST16(frame + FRAME_IDS + offset, match.r1);
+        ST16(frame + FRAME_CODES + offset, match.r2);
+        offset += 2;
+    } while (offset != COMBO_MAX_CHIPS * 2);
+
+    count = offset >> 1;
+    if ((s32)count < COMBO_MIN_CHIPS)
+        return match;
+
+    /* try every pattern, then again with one chip fewer */
+    do {
+        u32 list = A_off_802BCB0;
+        if (LD32(frame + FRAME_ALT_TABLE) != 0)
+            list = A_off_802BC60;
+
+        for (;;) {
+            u32 pattern = LD32(list);
+            u32 length;
+
+            match.r3 = pattern;
+            if (pattern == 0)
+                break;
+
+            length = LD8(pattern);
+            match.r2 = length;
+            if ((s32)count >= (s32)length) {
+                u32 matcher = LD32(A_off_80295C0 + LD8(pattern + 1));
+                u32 found = run_combo_matcher(matcher, length, pattern, list, count, dropped,
+                                              frame, &match.r1, &match.r2, &match.r3);
+                if (found != 0) {
+                    call_custMenu_markIdSeenIfNew_8029652_result seen =
+                        call_custMenu_markIdSeenIfNew_8029652(found, LD32(frame + FRAME_SEEN_ARG));
+                    list = seen.r4;
+                    if (seen.r0 != 0) {
+                        /* the alternate table with a nonzero argument only reports the match */
+                        if (LD32(frame + FRAME_ALT_TABLE) != 0 &&
+                            LD32(frame + FRAME_SEEN_ARG) != 0) {
+                            match.result = seen.r0;
+                        } else {
+                            /* r1-r3 survive this call, so match keeps the matcher's values */
+                            restore_scratch(match.r1, match.r2, match.r3);
+                            match.result =
+                                call_encryption_applyPackAndSetEventFlag_802963C(seen.r0).r0;
+                        }
+                        return match;
+                    }
+                }
+            }
+            list += 4;
+        }
+
+        dropped += 2;
+        count--;
+    } while ((s32)count >= COMBO_MIN_CHIPS);
+
+    return match;
+}
+
+/* register form: the chip buffer lives on the guest stack and its address is used by the
+ * matchers; r4-r7 are loaded for them, so they are saved and restored here */
+static ComboMatch match_chip_combo_default(u32 chips, u32 seen_arg, u32 r3) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ComboMatch match;
+
+    SP -= COMBO_SAVED_SIZE + COMBO_FRAME_SIZE;
+    ST32(SP + FRAME_ALT_TABLE, 0);
+    match = match_chip_combo(SP, chips, seen_arg, 0, r3);
+    SP += COMBO_SAVED_SIZE + COMBO_FRAME_SIZE;
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return match;
+}
+
+/* custMenu_matchChipComboPattern(r0 = chip list, r1 = seen argument) -> r0 (r1-r3 scratch) */
+Next custMenu_matchChipComboPattern(void) {
+    ComboMatch match = match_chip_combo_default(R0, R1, R3);
+    R0 = match.result;
+    R1 = match.r1;
+    R2 = match.r2;
+    R3 = match.r3;
+    RETURN_TO_CALLER();
+}
+
+/* Entry with the frame already built (r7) and the table choice already stored in it. */
+/* register form: releases the locals of the guest frame before popping r4-r7 and lr */
+Next loc_802952A(void) {
+    ComboMatch match = match_chip_combo(R7, R0, R1, R2, R3);
+    R0 = match.result;
+    R1 = match.r1;
+    R2 = match.r2;
+    R3 = match.r3;
+    SP += COMBO_FRAME_SIZE;
+    RETURN_POP_FRAME(0xF0);
+}
+
 /* ── battle_scanChipSeq_80295C8 ── */
 /* Checks whether the chips at a position in the battle buffer complete a recipe:
  * `count` chip IDs in a row must all equal the recipe's first chip, and their codes

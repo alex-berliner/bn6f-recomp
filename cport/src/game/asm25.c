@@ -969,6 +969,285 @@ Next loc_808FA90(void) {
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
+/* ── ow_endEventResetPlayer ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool c, v; } call_ClearEventFlagFromImmediate_result_ow_endEventResetPlayer;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_ow_endEventResetPlayer call_ClearEventFlagFromImmediate_ow_endEventResetPlayer(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_ow_endEventResetPlayer){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6; } call_ow_spawnObject1BAtPlayer_result;
+/* register form: generated wrapper: ow_spawnObject1BAtPlayer has no typed C interface yet */
+static inline call_ow_spawnObject1BAtPlayer_result call_ow_spawnObject1BAtPlayer(void) {
+    GUEST_CALL(ow_spawnObject1BAtPlayer);
+    return (call_ow_spawnObject1BAtPlayer_result){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex has no typed C interface yet */
+static inline void call_ZeroOWPlayerNaviPaletteIndex_ow_endEventResetPlayer(void) {
+    GUEST_CALL(ZeroOWPlayerNaviPaletteIndex);
+}
+
+typedef struct { u32 r1, r2, r4, r5; bool c, v; } call_ow_seatPlayerForBusRide_result_ow_endEventResetPlayer;
+/* register form: generated wrapper: ow_seatPlayerForBusRide has no typed C interface yet */
+static inline call_ow_seatPlayerForBusRide_result_ow_endEventResetPlayer call_ow_seatPlayerForBusRide_ow_endEventResetPlayer(void) {
+    GUEST_CALL(ow_seatPlayerForBusRide);
+    return (call_ow_seatPlayerForBusRide_result_ow_endEventResetPlayer){ R1, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_owPlayer_clearInteractionLocked_809e23c_result;
+/* register form: generated wrapper: owPlayer_clearInteractionLocked_809e23c has no typed C interface yet */
+static inline call_owPlayer_clearInteractionLocked_809e23c_result call_owPlayer_clearInteractionLocked_809e23c_ow_endEventResetPlayer(void) {
+    GUEST_CALL(owPlayer_clearInteractionLocked_809e23c);
+    return (call_owPlayer_clearInteractionLocked_809e23c_result){ R3 };
+}
+
+/* Clear the two end-of-event flags, reset the bus/interaction state, and zero
+ * the player state byte at offset 0x1C. Returns the player state pointer,
+ * which the original leaves in r1. */
+static u32 end_event_reset_player(void) {
+    call_ClearEventFlagFromImmediate_ow_endEventResetPlayer(0xB, EVENT_BE4);
+    call_ClearEventFlagFromImmediate_ow_endEventResetPlayer(0xB, EVENT_BE5);
+    call_ow_spawnObject1BAtPlayer();
+    call_ZeroOWPlayerNaviPaletteIndex_ow_endEventResetPlayer();
+    call_ow_seatPlayerForBusRide_ow_endEventResetPlayer();
+    call_owPlayer_clearInteractionLocked_809e23c_ow_endEventResetPlayer();
+
+    u32 player_state = LD32(A_owPlayerStatePtr_808F5D4);
+    ST8(player_state + (A_byte_200032C - 0x2000310), 0);
+    return player_state;
+}
+
+/* ow_endEventResetPlayer: r10 lr -> nz c v r0 r1 r2 r3 r4 r5 r6 lr
+ * Returns r0 = 0 (flags N/Z set from it), r1 = player state pointer. */
+Next ow_endEventResetPlayer(void) {
+    R1 = end_event_reset_player();
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_checkAndClearEventBE7 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_e_checkAndClearEventBE7;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_e_checkAndClearEventBE7 call_TestEventFlagFromImmediate_e_checkAndClearEventBE7(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_e_checkAndClearEventBE7){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_e_checkAndClearEventBE7;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_e_checkAndClearEventBE7 call_ClearEventFlagFromImmediate_e_checkAndClearEventBE7(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_e_checkAndClearEventBE7){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Event flag BE7 is addressed as bank 0x0B, index 0xE7 (the movflag EVENT_BE7 pair). */
+#define EVENT_BE7_BANK  0x0B
+#define EVENT_BE7_INDEX 0xE7
+
+/* If EVENT_BE7 is set, clear it and return 0. Otherwise return 1 and leave it alone. */
+static u32 check_and_clear_event_be7(void) {
+    /* TestEventFlagFromImmediate: Z is set when the flag is clear */
+    if (call_TestEventFlagFromImmediate_e_checkAndClearEventBE7(EVENT_BE7_BANK, EVENT_BE7_INDEX).z)
+        return 1;
+    call_ClearEventFlagFromImmediate_e_checkAndClearEventBE7(EVENT_BE7_BANK, EVENT_BE7_INDEX);
+    return 0;
+}
+
+/* e_checkAndClearEventBE7(void) -> r0 (1 if the flag was clear, else 0 after clearing it) */
+Next e_checkAndClearEventBE7(void) {
+    R0 = check_and_clear_event_be7();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── owPlayer_tryFallDown4Tiles ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_owPlayer_tryFallDown4Tiles;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_owPlayer_tryFallDown4Tiles call_ReadOWPlayerObjectCoords_owPlayer_tryFallDown4Tiles(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_owPlayer_tryFallDown4Tiles){ R0, R1, R2 };
+}
+
+typedef struct { u32 r3, r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_tryFallDown4Tiles;
+/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
+static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_tryFallDown4Tiles call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_owPlayer_tryFallDown4Tiles(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
+    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_tryFallDown4Tiles){ R3, R7 };
+}
+
+/* register form: generated wrapper: owPlayer_setInteractionLocked_809e230 has no typed C interface yet */
+static inline void call_owPlayer_setInteractionLocked_809e230_owPlayer_tryFallDown4Tiles(void) {
+    GUEST_CALL(owPlayer_setInteractionLocked_809e230);
+}
+
+typedef struct { u32 r1, r3, r4, r5; } call_reqBBS_clearFlag_8140A0C_result_owPlayer_tryFallDown4Tiles;
+/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
+static inline call_reqBBS_clearFlag_8140A0C_result_owPlayer_tryFallDown4Tiles call_reqBBS_clearFlag_8140A0C_owPlayer_tryFallDown4Tiles(void) {
+    GUEST_CALL(reqBBS_clearFlag_8140A0C);
+    return (call_reqBBS_clearFlag_8140A0C_result_owPlayer_tryFallDown4Tiles){ R1, R3, R4, R5 };
+}
+
+void reset_struct2000aa0_state(void);
+/* generated wrapper: resetStruct2000aa0State_809E3B2 calls its typed function reset_struct2000aa0_state directly (C values, no guest registers) */
+static inline void call_resetStruct2000aa0State_809E3B2_owPlayer_tryFallDown4Tiles(void) {
+    reset_struct2000aa0_state();
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_owPlayer_tryFallDown4Tiles;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_owPlayer_tryFallDown4Tiles call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_owPlayer_tryFallDown4Tiles){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* owPlayer_tryFallDown4Tiles: 0808FB68-0808FBA0 THUMB, bn6f asm25.s:460
+ *
+ * Drops the player 4 tiles (0x40000 in 16.16 fixed point). If the new Y is still
+ * positive, the player only moves there. Otherwise the fall ends: the player is
+ * placed at Y 0, interaction is locked, the flag is cleared, the state is reset,
+ * and the fall sound plays. Returns 0 if the player fell, 1 if not.
+ */
+
+#define OW_FALL_DISTANCE (4u << 16)  /* 4 tiles, 16.16 fixed point */
+#define SFX_OW_FALL      0x1AE
+
+/* Result of the function, plus the operands of a CMP that reproduce the
+ * C and V flags the original leaves behind. */
+typedef struct {
+    u32 result;
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+} TryFallResult;
+
+/* Picks CMP operands (lhs - rhs) whose carry and overflow match c and v. */
+static TryFallResult make_try_fall_result(u32 result, bool c, bool v) {
+    TryFallResult out;
+    out.result = result;
+    if (c) {
+        if (v) {
+            out.cmp_lhs = 0x80000000u; out.cmp_rhs = 1;
+        } else {
+            out.cmp_lhs = 1;           out.cmp_rhs = 0;
+        }
+    } else {
+        if (v) {
+            out.cmp_lhs = 0x7FFFFFFFu; out.cmp_rhs = 0xFFFFFFFFu;
+        } else {
+            out.cmp_lhs = 0;           out.cmp_rhs = 1;
+        }
+    }
+    return out;
+}
+
+static TryFallResult try_fall_down_4_tiles(void) {
+    call_ReadOWPlayerObjectCoords_result_owPlayer_tryFallDown4Tiles pos = call_ReadOWPlayerObjectCoords_owPlayer_tryFallDown4Tiles();
+    u32 new_y = pos.r2 - OW_FALL_DISTANCE;
+
+    /* Still above the floor: just move the player down. */
+    if ((s32)new_y > 0) {
+        call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_owPlayer_tryFallDown4Tiles(
+            pos.r0, pos.r1, new_y);
+        /* The compare against 0 leaves C set and V clear. */
+        return make_try_fall_result(1, true, false);
+    }
+
+    /* Fall finished: place the player at Y 0 and run the fall-end effects. */
+    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_owPlayer_tryFallDown4Tiles(
+        pos.r0, pos.r1, 0);
+    call_owPlayer_setInteractionLocked_809e230_owPlayer_tryFallDown4Tiles();
+    call_reqBBS_clearFlag_8140A0C_owPlayer_tryFallDown4Tiles();
+    call_resetStruct2000aa0State_809E3B2_owPlayer_tryFallDown4Tiles();
+    call_PlaySoundEffect_result_owPlayer_tryFallDown4Tiles sfx = call_PlaySoundEffect(SFX_OW_FALL, 0);
+    return make_try_fall_result(0, sfx.c, sfx.v);
+}
+
+/* owPlayer_tryFallDown4Tiles() -> r0 (0 = fell, 1 = still falling) */
+Next owPlayer_tryFallDown4Tiles(void) {
+    TryFallResult r = try_fall_down_4_tiles();
+    R0 = r.result;
+    SET_FLAGS_CMP(r.cmp_lhs, r.cmp_rhs);  /* sets C and V as the original does */
+    SET_FLAGS_NZ(R0);                     /* then N and Z from the MOV of the result */
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_spawnObject1BAtPlayer ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+OWPlayerCoords read_ow_player_coords(void);
+typedef struct { u32 x; u32 y; u32 z; } call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer;
+/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
+static inline call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer call_ReadOWPlayerObjectCoords_ow_spawnObject1BAtPlayer(void) {
+    OWPlayerCoords result = read_ow_player_coords();
+    return (call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer){ result.x, result.y, result.z };
+}
+
+u32 get_ow_player_facing_direction(u32 unused);
+/* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
+static inline u32 call_GetOWPlayerFacingDirection_ow_spawnObject1BAtPlayer(void) {
+    return get_ow_player_facing_direction(A_eToolkit);
+}
+
+typedef struct { u32 r1, r2, r4, r6; bool c, v; } call_SpawnOverworldMapObject_result_ow_spawnObject1BAtPlayer;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_ow_spawnObject1BAtPlayer call_SpawnOverworldMapObject_ow_spawnObject1BAtPlayer(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_ow_spawnObject1BAtPlayer){ R1, R2, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawns overworld map object 0x1B at the player's position, facing the player's direction.
+ * Returns the r4 and r6 values left by SpawnOverworldMapObject. */
+#define OW_SPAWN_OBJECT_ID 0x1B
+
+typedef struct {
+    u32 r4;
+    u32 r6;
+} spawn_at_player_result;
+
+static spawn_at_player_result spawn_object_1B_at_player(void) {
+    call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer pos = call_ReadOWPlayerObjectCoords_ow_spawnObject1BAtPlayer();
+    u32 facing = call_GetOWPlayerFacingDirection_ow_spawnObject1BAtPlayer();
+    call_SpawnOverworldMapObject_result_ow_spawnObject1BAtPlayer spawn =
+        call_SpawnOverworldMapObject_ow_spawnObject1BAtPlayer(OW_SPAWN_OBJECT_ID, pos.x, pos.y, pos.z, facing);
+
+    spawn_at_player_result result;
+    result.r4 = spawn.r4;
+    result.r6 = spawn.r6;
+    return result;
+}
+
+/* ow_spawnObject1BAtPlayer: 0808FBA0-0808FBC0 THUMB.
+ * The original pushes r5 before the spawn call and pops it afterwards, so r5 is
+ * saved on entry and written back on return. */
+Next ow_spawnObject1BAtPlayer(void) {
+    u32 saved_r5 = R5;
+    spawn_at_player_result result = spawn_object_1B_at_player();
+    R4 = result.r4;
+    R6 = result.r6;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── camera_snapToIndexedTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
@@ -1023,6 +1302,61 @@ Next camera_snapToIndexedTarget(void) {
     R2 = pos.z;
     R0 = 0;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── camera_loadMapCameraPos ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline void call_camera_writeUnk03_14_80301b2_camera_loadMapCameraPos(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_writeUnk03_14_80301b2);
+}
+
+typedef struct { u32 r3; } call_SetCameraXYZ_result_camera_loadMapCameraPos;
+/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
+static inline call_SetCameraXYZ_result_camera_loadMapCameraPos call_SetCameraXYZ_camera_loadMapCameraPos(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCameraXYZ);
+    return (call_SetCameraXYZ_result_camera_loadMapCameraPos){ R3 };
+}
+
+/* byte_808FC24 holds one 4-byte entry per map: u16 camera X, u16 camera Y. */
+#define MAP_CAMERA_POS_SIZE 4
+/* Map group 0x85 uses entry 3 for all of its maps. */
+#define FIXED_CAMERA_MAP_GROUP 0x85
+#define FIXED_CAMERA_ENTRY 3
+
+/* Put the camera at the current map's starting position (Z = 0).
+ * unk is handed through to camera_writeUnk03_14_80301b2. Always returns 0. */
+static u32 load_map_camera_pos(u32 unk) {
+    u32 game_state, entry, pos, x, y;
+
+    call_camera_writeUnk03_14_80301b2_camera_loadMapCameraPos(0, unk);
+
+    game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    if (LD8(game_state + oGameState_MapGroup) == FIXED_CAMERA_MAP_GROUP)
+        entry = FIXED_CAMERA_ENTRY;
+    else
+        entry = LD8(game_state + oGameState_MapNumber);
+
+    /* the table's integer coordinates become 16.16 fixed point */
+    pos = A_byte_808FC24 + entry * MAP_CAMERA_POS_SIZE;
+    x = (u32)LD16(pos) << 16;
+    y = (u32)LD16(pos + 2) << 16;
+    call_SetCameraXYZ_camera_loadMapCameraPos(x, y, 0);
+
+    return 0;
+}
+
+/* camera_loadMapCameraPos(r1) -> r0 = 0; r1-r3 are left as the callees leave them */
+Next camera_loadMapCameraPos(void) {
+    R0 = load_map_camera_pos(R1);
+    /* result 0 (N clear, Z set); C and V are clear from the table offset arithmetic */
+    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 

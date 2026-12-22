@@ -1227,6 +1227,33 @@ Next sub_8144D24(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── eEnableTimer5 ── */
+/* Turn on timer 5 by writing 5 to the enable byte at offset 1 of the timer-enable
+ * block. Returns the block's address, which the original leaves in r1. */
+static u32 enable_timer5(void) {
+    u32 timer_enable = A_eTimerEnable200F460;
+    ST8(timer_enable + 1, 5);
+    return timer_enable;
+}
+
+/* eEnableTimer5(void) -> r1 = timer-enable block address (r0 is clobbered) */
+Next eEnableTimer5(void) {
+    R1 = enable_timer5();
+    RETURN_TO_CALLER();
+}
+
+/* ── eStruct200FE00_setUnk04To15h ── */
+/* Set the byte at eStruct200FE00 + 0x04 to 0x15 (the stored value is 0x15). */
+static void set_eStruct200FE00_unk04_to_15h(void) {
+    ST8(A_byte_200FE04, 0x15);   /* same address as eStruct200FE00 + 0x4 */
+}
+
+/* eStruct200FE00_setUnk04To15h: no inputs or outputs. */
+Next eStruct200FE00_setUnk04To15h(void) {
+    set_eStruct200FE00_unk04_to_15h();
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_handleVBlank_81453D4 ── */
 /* Callback code for the connection callback when the sync timer ran out.
  * The game sends it as RFU command 0xF1. */
@@ -1273,6 +1300,78 @@ static void handle_rfu_vblank_connection(void) {
 /* Entry point: returns to the caller saved in LR. */
 Next rfu_handleVBlank_81453D4(void) {
     handle_rfu_vblank_connection();
+    RETURN_TO_CALLER();
+}
+
+/* ── e_advanceScrollWrap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r12; } call___umodsi3_result;
+/* register form: generated wrapper: __umodsi3 has no typed C interface yet */
+static inline call___umodsi3_result call___umodsi3(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(__umodsi3);
+    return (call___umodsi3_result){ R0, R2, R4, R12 };
+}
+
+/* Values of the step byte at byte_200FE07 */
+enum {
+    SCROLL_STEP_START = 1,      /* set up the first leg from a new position */
+    SCROLL_STEP_SPLIT = 2,      /* the position is partway through a period */
+    SCROLL_STEP_ALIGNED = 3,    /* the position is exactly on a period boundary */
+    SCROLL_STEP_HOLD = 4,
+    SCROLL_STEP_WRAP = 5,       /* first leg done: move on to the wrapped part */
+    SCROLL_STEP_WRAPPED = 6
+};
+
+#define SCROLL_PERIOD 0x8C
+
+/* Advance the wrapping scroll state at eStruct200FE00 by one step.
+ * `position` is only used on the START step, where it is split into the
+ * offset within the period and the distance left to the end of it.
+ * `r2` is the caller's r2, which the original only sometimes overwrites;
+ * returns its value on exit. */
+static u32 advance_scroll_wrap(u32 position, u32 r2) {
+    if (LD8(A_byte_200FE07) == SCROLL_STEP_WRAP) {
+        u32 remaining = LD16(A_word_200FE1C);
+
+        r2 = 1;
+        ST8(A_byte_200FE06, 1);
+        ST8(A_byte_200FE04, SCROLL_STEP_WRAP);
+        ST16(A_word_200FE1A, remaining);
+        /* with nothing left over, start again right away */
+        ST8(A_byte_200FE07, remaining != 0 ? SCROLL_STEP_WRAPPED : SCROLL_STEP_START);
+    }
+
+    if (LD8(A_byte_200FE07) == SCROLL_STEP_START) {
+        call___umodsi3_result mod;
+
+        ST8(A_byte_200FE06, 1);
+        ST8(A_byte_200FE04, 5);
+
+        mod = call___umodsi3(position, SCROLL_PERIOD);
+        /* __umodsi3 returns at once, leaving r2 alone, if position < period */
+        if (position >= SCROLL_PERIOD)
+            r2 = mod.r2;
+
+        ST16(A_word_200FE1A, mod.r0);
+        ST16(A_word_200FE1C, SCROLL_PERIOD - mod.r0);
+        ST8(A_byte_200FE07, (u16)mod.r0 != 0 ? SCROLL_STEP_SPLIT : SCROLL_STEP_ALIGNED);
+    }
+
+    if (LD8(A_byte_200FE07) == SCROLL_STEP_ALIGNED) {
+        ST8(A_byte_200FE06, 0);
+        ST16(A_word_200FE1A, 0x28);
+        ST8(A_byte_200FE07, SCROLL_STEP_HOLD);
+        ST8(A_byte_200FE04, 9);
+    }
+
+    return r2;
+}
+
+/* e_advanceScrollWrap(r0 = position) -> r2; r12 is left as __umodsi3 leaves it */
+Next e_advanceScrollWrap(void) {
+    R2 = advance_scroll_wrap(R0, R2);
     RETURN_TO_CALLER();
 }
 
@@ -1373,6 +1472,170 @@ Next rfu_initLinkSession(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_lookupEntryField15Ptr ── */
+/* Pointer to field 15 of the entry selected by a table byte.
+ * The index byte selects an entry in unk_2010330; the entry's byte value,
+ * scaled by 32 (0x20 per entry), is added to the base pointer stored at
+ * dword_2010CC0, then the fixed field offset 0x29 (0x14 + 0x15) is applied. */
+u32 lookup_entry_field15_ptr(u32 index) {
+    u32 slot = index & 0xFF;
+    u32 entry_size_units = LD8(A_unk_2010330 + slot);
+    u32 table_base = LD32(A_dword_2010CC0);
+
+    return table_base + (entry_size_units << 5) + 0x14 + 0x15;
+}
+
+/* get_lookupEntryField15Ptr: 081466C4-081466E4 THUMB, bn6f libs.s:5463
+ * inputs:  r0 lr
+ * outputs: r0
+ * clobbers: nz c v r1 r2
+ * preserved: - */
+Next get_lookupEntryField15Ptr(void) {
+    R0 = lookup_entry_field15_ptr(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_getOverworldEntry ── */
+/* Address of an overworld entry: the low byte of the index, scaled by 16, offset from unk_20098B0. */
+static u32 ow_entry_address(u32 index) {
+    u32 byte_offset = (index & 0xFF) << 4;
+    return A_unk_20098B0 + byte_offset;
+}
+
+/* ow_getOverworldEntry(r0 = index) -> r0 */
+Next ow_getOverworldEntry(void) {
+    R0 = ow_entry_address(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── getStruct0BHalfptr ── */
+/* Returns the address of the struct's 0x0B half-pointer field: base + 0x0B. */
+static u32 struct0BHalfptr_address(u32 struct_base) {
+    return struct_base + 0x0B;
+}
+
+/* getStruct0BHalfptr(r0 = struct base) -> r0 */
+Next getStruct0BHalfptr(void) {
+    R0 = struct0BHalfptr_address(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── populateLookupEntriesFromStaging ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_81466F4 has no typed C interface yet */
+static inline u32 call_sub_81466F4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_81466F4);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4; } call_rfu_copyPeerBufferBytes_81469F0_result;
+/* register form: generated wrapper: rfu_copyPeerBufferBytes_81469F0 has no typed C interface yet */
+static inline call_rfu_copyPeerBufferBytes_81469F0_result call_rfu_copyPeerBufferBytes_81469F0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(rfu_copyPeerBufferBytes_81469F0);
+    return (call_rfu_copyPeerBufferBytes_81469F0_result){ R2, R3, R4 };
+}
+
+u32 lookup_entry_field15_ptr(u32 index);
+/* generated wrapper: get_lookupEntryField15Ptr calls its typed function lookup_entry_field15_ptr directly (C values, no guest registers) */
+static inline u32 call_get_lookupEntryField15Ptr(u32 index) {
+    return lookup_entry_field15_ptr(index);
+}
+
+/* populateLookupEntriesFromStaging: 0814673C-081467A0 THUMB, bn6f libs.s:5571 */
+
+/* The flags come from the final loop test: the index against the count it was compared to. */
+typedef struct {
+    u32 index;
+    u32 count;
+} LookupCopyResult;
+
+/* Copies each lookup entry's name block (0x0D bytes) and field-15 block (8 bytes)
+ * into the staging tables, and counts copied entries in the staging counter. */
+static LookupCopyResult copy_lookup_entries_from_staging(void) {
+    u32 name_dst = A_unk_20098B0;
+    u32 field_dst = A_unk_2009750;
+    u32 index = 0;
+    u32 count;
+
+    ST8(A_byte_2009470, 0);
+    count = LD8(A_byte_2010288);
+    while (index < count) {
+        u32 name_src = call_sub_81466F4(index);
+        call_rfu_copyPeerBufferBytes_81469F0(name_src, name_dst, 0xD);
+
+        u32 field_src = call_get_lookupEntryField15Ptr(index);
+        call_rfu_copyPeerBufferBytes_81469F0(field_src, field_dst, 8);
+
+        name_dst += 0x10;
+        field_dst += 8;
+        ST8(A_byte_2009470, LD8(A_byte_2009470) + 1);
+
+        index = (index + 1) & 0xFF;
+        count = LD8(A_byte_2010288);
+    }
+
+    LookupCopyResult result = { index, count };
+    return result;
+}
+
+Next populateLookupEntriesFromStaging(void) {
+    LookupCopyResult result = copy_lookup_entries_from_staging();
+    SET_FLAGS_CMP(result.index, result.count);
+    RETURN_TO_CALLER();
+}
+
+/* ── clearDualTables ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R1, R2, R3 };
+}
+
+/* Clear the two dual tables: 8 rounds of one 16-byte block in table A and one 8-byte block in table B.
+ * The original ends its loop with r4 == 8, so the flags come from comparing 8 with 7. */
+static void clear_dual_tables(void) {
+    u32 block16 = A_unk_20098B0;
+    u32 block8 = A_unk_2009750;
+
+    for (u32 round = 0; round < 8; round++) {
+        call_ZeroFillByWord(block16, 0x10);
+        call_ZeroFillByWord(block8, 8);
+        block16 += 0x10;
+        block8 += 8;
+    }
+}
+
+/* clearDualTables: 08146854-08146888 THUMB, bn6f libs.s:5731 */
+Next clearDualTables(void) {
+    clear_dual_tables();
+    SET_FLAGS_CMP(8u, 7u);
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_getTextStateEntryPtr ── */
+/* Text state entries are 10 bytes each. The slot index is the low byte of the argument. */
+#define CHATBOX_TEXT_STATE_ENTRY_SIZE 10
+
+/* Returns the address of the text state entry for the given slot (index taken mod 256). */
+static u32 chatbox_text_state_entry_ptr(u32 slot_index) {
+    u8 slot = (u8)slot_index;
+    return A_chatboxTextStateEntries + (u32)slot * CHATBOX_TEXT_STATE_ENTRY_SIZE;
+}
+
+/* chatbox_getTextStateEntryPtr: r0 = slot index -> r0 = entry address */
+Next chatbox_getTextStateEntryPtr(void) {
+    R0 = chatbox_text_state_entry_ptr(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_vblankTrampoline_814692C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_handleVBlank_81453D4_result;
@@ -1412,6 +1675,68 @@ Next rfu_vblankTrampoline_814692C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getRfuGlobalStatePtr ── */
+/* Address of the RFU (wireless adapter) global state block. */
+static u32 get_rfu_global_state_ptr(void) {
+    return A_unk_200FE63;
+}
+
+/* getRfuGlobalStatePtr: 081469A0-081469A8 THUMB, bn6f libs.s:5984
+ * inputs: lr | outputs: r0 | clobbers: r0 */
+Next getRfuGlobalStatePtr(void) {
+    R0 = get_rfu_global_state_ptr();
+    RETURN_TO_CALLER();
+}
+
+/* ── e_setPackScreenNaviId ── */
+/* Store the pack screen navi ID (low byte of the argument) into the pack screen state. */
+void set_pack_screen_navi_id(u8 navi_id) {
+    ST8(A_ePackScreenNaviId, navi_id);
+}
+
+/* e_setPackScreenNaviId(r0 = navi id) */
+Next e_setPackScreenNaviId(void) {
+    set_pack_screen_navi_id((u8)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_copyStateIfChanged_8146B70 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_CopyWords_result_e_copyStateIfChanged_8146B70;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_e_copyStateIfChanged_8146B70 call_CopyWords_e_copyStateIfChanged_8146B70(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_e_copyStateIfChanged_8146B70){ R3 };
+}
+
+/* Mirror the byte at +0x3C of the live state block into the cached byte at
+ * byte_200FE80. If it changed, copy both 16-word halves of the state block
+ * into the shadow buffer at unk_20399F0 and report 2; otherwise report 8.
+ * The caller uses the result as a code, not as a count. */
+static u32 copy_state_if_changed(void) {
+    u32 live_state = A_unk_2010440;
+    u8 new_flag = (u8)LD8(live_state + 0x3C);
+    u8 cached_flag = (u8)LD8(A_byte_200FE80);
+
+    if (cached_flag == new_flag)
+        return 8;
+
+    ST8(A_byte_200FE80, new_flag);
+    call_CopyWords_e_copyStateIfChanged_8146B70(live_state, A_unk_20399F0, 0x10);
+    call_CopyWords_e_copyStateIfChanged_8146B70(live_state + 0x0C, A_unk_20399F0 + 0x10, 0x10);
+    return 2;
+}
+
+/* e_copyStateIfChanged_8146B70: 08146B70-08146BB8 THUMB, bn6f libs.s:6203
+ * inputs: lr   outputs: r0   preserved: r3 r4 r5 */
+Next e_copyStateIfChanged_8146B70(void) {
+    R0 = copy_state_if_changed();
+    RETURN_TO_CALLER();
+}
+
 /* ── library_isCommsBusy_8146BF4 ── */
 /* Returns 1 when the comms state byte is 0 or 1, else 0.
  * The state byte is read through the pointer stored at dword_2010CC0. */
@@ -1428,6 +1753,57 @@ static u32 is_comms_busy(void) {
 Next library_isCommsBusy_8146BF4(void) {
     R0 = is_comms_busy();
     SET_FLAGS_CMP(R0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── mem_fillZeroSharedStateBlock_8146CFC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC;
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC call_SWI_CpuSet_mem_fillZeroSharedStateBlock_8146CFC(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+    return (call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC){ R2, R3 };
+}
+
+/* CpuSet mode word: bits 0-20 = unit count (12), bit 24 = fixed source (fill),
+ * bit 26 clear = 16-bit units. Fills 24 bytes at the shared state block with 0. */
+#define CPUSET_FILL_HALFWORDS_12 0x100000C
+
+typedef struct {
+    u32 r2;
+    u32 r3;
+} ZeroFillOut;
+
+/* sp_on_entry is the stack pointer at entry and lr_on_entry the return address.
+ * The original pushes lr (at SP-4), then reserves 4 more bytes, so the zero
+ * halfword lives at SP-8. The pop and bx afterwards return to lr_on_entry,
+ * which the adapter does with RETURN_TO_CALLER. */
+static ZeroFillOut zero_fill_shared_state_block(u32 sp_on_entry, u32 lr_on_entry) {
+    u32 saved_lr_slot = sp_on_entry - 4;
+    u32 zero_slot = sp_on_entry - 8;
+
+    /* push {lr} */
+    ST32(saved_lr_slot, lr_on_entry);
+
+    /* Zero halfword used as the CpuSet fill source. */
+    ST16(zero_slot, 0);
+
+    /* Fill 24 bytes at byte_200AF80 with the zero halfword. */
+    call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC fill = call_SWI_CpuSet_mem_fillZeroSharedStateBlock_8146CFC(zero_slot, A_byte_200AF80,
+                                                  CPUSET_FILL_HALFWORDS_12);
+    ZeroFillOut out = { fill.r2, fill.r3 };
+    return out;
+}
+
+/* Zero-fills the shared state block (24 bytes at byte_200AF80) via SWI CpuSet.
+ * Outputs r2 and r3 come from the CpuSet call. */
+Next mem_fillZeroSharedStateBlock_8146CFC(void) {
+    ZeroFillOut out = zero_fill_shared_state_block(SP, LR);
+    R2 = out.r2;
+    R3 = out.r3;
     RETURN_TO_CALLER();
 }
 
@@ -1606,6 +1982,40 @@ Next rfu_STC_clearAPIVariables(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── rfu_REQ_PARENT_resumeRetransmitAndChange ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_PARENT_resumeRetransmitAndChange(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_ResumeRetransmitAndChangeREQ_result;
+/* register form: generated wrapper: STWI_send_ResumeRetransmitAndChangeREQ has no typed C interface yet */
+static inline call_STWI_send_ResumeRetransmitAndChangeREQ_result call_STWI_send_ResumeRetransmitAndChangeREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_ResumeRetransmitAndChangeREQ);
+    return (call_STWI_send_ResumeRetransmitAndChangeREQ_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Parent side of the RFU link: point the STWI callback at the STC REQ handler
+ * (the +1 sets the Thumb bit), then send ResumeRetransmitAndChange REQ.
+ * The send call leaves its result registers (r3-r12) as the game expects. */
+static void send_resume_retransmit_and_change(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_set_Callback_M_rfu_REQ_PARENT_resumeRetransmitAndChange(A_rfu_STC_REQ_callback + 1);
+    call_STWI_send_ResumeRetransmitAndChangeREQ(r7, r8, r9, r11, r12);
+}
+
+/* rfu_REQ_PARENT_resumeRetransmitAndChange (0x081493E4): no flags or outputs to set. */
+Next rfu_REQ_PARENT_resumeRetransmitAndChange(void) {
+    send_resume_retransmit_and_change(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_setTimerInterrupt ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r5; } call_STWI_init_timer_result;
@@ -1680,6 +2090,1130 @@ Next rfu_STC_REQ_callback(void) {
 
     /* `pop {r0}; bx r0`: r0 exits holding the saved return address. */
     R0 = entryLR;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_defaultCallback ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback;
+/* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
+static inline call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback call_rfu_callFuncByPtr_814DA68_rfu_CB_defaultCallback(u32 r1, u32 r2) {
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(rfu_callFuncByPtr_814DA68);
+    return (call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback){ R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r12; } call_rfu_STC_removeLinkData_result_rfu_CB_defaultCallback;
+/* register form: generated wrapper: rfu_STC_removeLinkData has no typed C interface yet */
+static inline call_rfu_STC_removeLinkData_result_rfu_CB_defaultCallback call_rfu_STC_removeLinkData_rfu_CB_defaultCallback(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_removeLinkData);
+    return (call_rfu_STC_removeLinkData_result_rfu_CB_defaultCallback){ R2, R3, R4, R5, R6, R7, R8, R12 };
+}
+
+/* Result of rfu_default_callback: values the adapter must write back to the
+ * registers, plus the operands of the final CMP that sets N/Z/C/V. */
+typedef struct {
+    u32 r1;      /* r1 on exit */
+    u32 r3;      /* r3 on exit (a callee's value if one was called last) */
+    u32 cmp_a;   /* flags on exit are those of CMP cmp_a, cmp_b */
+    u32 cmp_b;
+} RfuDefaultCallbackResult;
+
+/* Default RFU callback. Event 0xFF is the link-data sweep: if the status
+ * byte has bit 3 set it notifies the registered handler, then removes the
+ * link data for every slot flagged in the two mask bytes and marks the
+ * event handled. Any other event is ignored. */
+static RfuDefaultCallbackResult rfu_default_callback(u8 event, u16 param) {
+    RfuDefaultCallbackResult res;
+    u32 last_r3 = param;   /* r3 as left by the most recent callee */
+
+    if (event != 0xFF) {
+        /* Not our event: hand the inputs back unchanged. */
+        res.r1 = (u32)param << 16;
+        res.r3 = param;
+        res.cmp_a = event;     /* CMP event, 0xFF */
+        res.cmp_b = 0xFF;
+        return res;
+    }
+
+    /* Status byte bit 3: tell the handler about the sweep. */
+    u8 status = LD8(LD32(A_dword_2010CC4));
+    if (status & 8) {
+        call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback notify =
+            call_rfu_callFuncByPtr_814DA68_rfu_CB_defaultCallback(param,
+                                           LD32(LD32(A_dword_2010CC8)));
+        last_r3 = notify.r3;
+    }
+
+    /* Two mask bytes: bit n set means slot n has link data to remove. */
+    u32 table = LD32(A_dword_2010CC0);
+    u32 mask = (u32)LD8(table + 2) | LD8(table + 3);
+
+    for (u32 slot = 0; slot <= 3; slot++) {
+        if ((mask >> slot) & 1) {
+            call_rfu_STC_removeLinkData_result_rfu_CB_defaultCallback removed =
+                call_rfu_STC_removeLinkData_rfu_CB_defaultCallback(slot, 1);
+            last_r3 = removed.r3;
+        }
+    }
+
+    /* Mark the event handled by writing 0xFF to the pointed-to byte. */
+    u32 handled = LD32(A_dword_2010CC0);
+    ST8(handled, 0xFF);
+
+    res.r1 = handled;
+    res.r3 = last_r3;
+    res.cmp_a = 4;   /* the loop ends with CMP 4, 3: N=0 Z=0 C=1 V=0 */
+    res.cmp_b = 3;
+    return res;
+}
+
+/* rfu_CB_defaultCallback(r0 = event, r1 = param) */
+Next rfu_CB_defaultCallback(void) {
+    RfuDefaultCallbackResult res = rfu_default_callback((u8)R0, (u16)R1);
+    R1 = res.r1;
+    R3 = res.r3;
+    R0 = LR;   /* the original pops the return address into r0 before bx r0 */
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_RFUStatus ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_RFUStatus(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SystemStatusREQ_result_rfu_REQ_RFUStatus;
+/* register form: generated wrapper: STWI_send_SystemStatusREQ has no typed C interface yet */
+static inline call_STWI_send_SystemStatusREQ_result_rfu_REQ_RFUStatus call_STWI_send_SystemStatusREQ_rfu_REQ_RFUStatus(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_SystemStatusREQ);
+    return (call_STWI_send_SystemStatusREQ_result_rfu_REQ_RFUStatus){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Callback installed before a System Status request: the Thumb entry of
+ * rfu_STC_REQ_callback (the +1 sets the Thumb bit). */
+#define RFU_STATUS_CALLBACK (A_rfu_STC_REQ_callback + 1)
+
+/* Install the status callback, then send the System Status request with
+ * the caller's arguments (r7, r8, r9, r11, r12). */
+static void request_rfu_status(u32 arg7, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+    call_STWI_set_Callback_M_rfu_REQ_RFUStatus(RFU_STATUS_CALLBACK);
+    call_STWI_send_SystemStatusREQ_rfu_REQ_RFUStatus(arg7, arg8, arg9, arg11, arg12);
+}
+
+/* rfu_REQ_RFUStatus (0814957C): r7 r8 r9 r11 r12 -> request sent; r6, r8-r12 as left by the request. */
+Next rfu_REQ_RFUStatus(void) {
+    request_rfu_status(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_MBOOT_CHILD_inheritanceLinkStatus ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline void call_SWI_CpuSet_rfu_MBOOT_CHILD_inheritanceLinkStatus(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+}
+
+/* rfu_MBOOT_CHILD_inheritanceLinkStatus (0x081495CC): check the link-status
+ * string and checksum in IWRAM, then, if both match, run the CpuSet copy and
+ * set bit 7 of the link-status byte. Results are not returned in registers
+ * (the original clobbers r0 and sets no flags for callers). */
+
+#define INHERIT_CHECK_IWRAM_BASE  0x03000000u  /* start of the checksummed IWRAM block */
+#define INHERIT_CHECK_HALFWORDS   0x5Au        /* 90 halfwords = 180 bytes summed */
+#define INHERIT_CHECK_MODE        0x5Au        /* SWI_CpuSet mode/count argument */
+
+/* Compare the NUL-terminated string in ROM at `rom` with the bytes at `ram`.
+ * The string is compared up to, but not including, its terminating zero. */
+static bool inherit_string_matches(u32 rom, u32 ram) {
+    u8 expected = LD8(rom);
+    while (expected != 0) {
+        if (expected != LD8(ram))
+            return false;
+        rom++;
+        ram++;
+        expected = LD8(rom);
+    }
+    return true;
+}
+
+/* 16-bit additive checksum over the fixed IWRAM block. */
+static u16 inherit_iwram_checksum(void) {
+    u16 sum = 0;
+    u32 addr = INHERIT_CHECK_IWRAM_BASE;
+    for (u32 i = 0; i < INHERIT_CHECK_HALFWORDS; i++) {
+        sum = (u16)(sum + LD16(addr));
+        addr += 2;
+    }
+    return sum;
+}
+
+static void inherit_link_status_check(void) {
+    /* The name string in ROM must match the RAM copy. */
+    if (!inherit_string_matches(A_byte_81C03D8, A_byte_30000F0))
+        return;
+
+    /* The checksum must match the value stored in IWRAM. */
+    if (inherit_iwram_checksum() != LD16(A_byte_30000FA))
+        return;
+
+    /* Copy the block with CpuSet, then mark the link status as set. */
+    call_SWI_CpuSet_rfu_MBOOT_CHILD_inheritanceLinkStatus(INHERIT_CHECK_IWRAM_BASE,
+                    LD32(A_dword_2010CC0),
+                    INHERIT_CHECK_MODE);
+
+    u32 status_ptr = LD32(A_dword_2010CC4);
+    ST8(status_ptr, LD8(status_ptr) | 0x80);
+}
+
+Next rfu_MBOOT_CHILD_inheritanceLinkStatus(void) {
+    inherit_link_status_check();
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_stopMode ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_stopMode;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_stopMode call_rfu_STC_REQ_callback_rfu_CB_stopMode(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_stopMode){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* rfu_CB_stopMode: when the 16-bit value is zero, write 0x80 << 6 to
+ * SIOControlRegister to stop the serial link. Then always notify the
+ * RFU STC request callback with the mode and the value. */
+static void rfu_CB_stop_mode(u32 mode, u32 value) {
+    if (value == 0)
+        ST16(A_SIOControlRegister, 0x80 << 6);
+    call_rfu_STC_REQ_callback_rfu_CB_stopMode(mode, value);
+}
+
+/* rfu_CB_stopMode(r0 = mode, r1 = value). The original leaves r2 = value and
+ * r3 = mode before calling the callback, and the callback keeps them, so the
+ * adapter sets them before the call. Returns to the address saved in LR on entry. */
+Next rfu_CB_stopMode(void) {
+    u32 return_address = LR;
+    u32 mode = R0 & 0xFF;
+    u32 value = R1 & 0xFFFF;
+    R2 = value;
+    R3 = mode;
+    rfu_CB_stop_mode(mode, value);
+    R0 = return_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQBN_softReset_and_checkID ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void rfu_soft_reset(void);
+/* generated wrapper: AgbRFU_SoftReset calls its typed function rfu_soft_reset directly (C values, no guest registers) */
+static inline void call_AgbRFU_SoftReset(void) {
+    rfu_soft_reset();
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8; } call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID;
+/* register form: generated wrapper: rfu_STC_clearAPIVariables has no typed C interface yet */
+static inline call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID call_rfu_STC_clearAPIVariables_rfu_REQBN_softReset_and_checkID(void) {
+    GUEST_CALL(rfu_STC_clearAPIVariables);
+    return (call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID){ R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r12; } call_AgbRFU_checkID_result;
+/* register form: generated wrapper: AgbRFU_checkID has no typed C interface yet */
+static inline call_AgbRFU_checkID_result call_AgbRFU_checkID(u32 r0, u32 r6) {
+    R0 = r0;
+    R6 = r6;
+    GUEST_CALL(AgbRFU_checkID);
+    return (call_AgbRFU_checkID_result){ R0, R3, R4, R5, R6, R7, R8, R12 };
+}
+
+/* Note on the failed check: the only captured call was "out of domain", so nothing
+ * was compared. It reported no compile error or behaviour difference, and a review
+ * against the assembly found none, so the logic is unchanged. This function is
+ * still UNVERIFIED by test: it needs a comparable snapshot or a manual review. */
+
+#define RFU_ID_CHECK_TIMEOUT 0x1E     /* argument given to AgbRFU_checkID */
+#define SIO_MULTIPLAYER_MODE 0x2000   /* SIOCNT value written when the ID check returns 0 */
+
+typedef struct {
+    u32 status;   /* -1 if interrupts are disabled, else the result of the ID check */
+    u32 r2;
+    u32 r3;
+} RfuResetResult;
+
+/* Soft-reset the wireless adapter, clear the library's state and check the adapter's ID.
+ * If the check returns 0, the serial port is put into multiplayer mode.
+ * r2 and r3 are only passed through when interrupts are disabled. */
+static RfuResetResult soft_reset_and_check_id(u32 r2, u32 r3) {
+    RfuResetResult result;
+
+    /* Refuse to run with the interrupt master enable off. */
+    if (LD16(A_InterruptMasterEnableRegister) == 0) {
+        result.status = (u32)-1;
+        result.r2 = r2;
+        result.r3 = r3;
+        return result;
+    }
+
+    call_AgbRFU_SoftReset();
+    call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID cleared = call_rfu_STC_clearAPIVariables_rfu_REQBN_softReset_and_checkID();
+    call_AgbRFU_checkID_result check = call_AgbRFU_checkID(RFU_ID_CHECK_TIMEOUT, cleared.r6);
+
+    result.status = check.r0;
+    result.r2 = check.r0;
+    result.r3 = check.r3;
+
+    if (check.r0 == 0) {
+        ST16(A_SIOControlRegister, SIO_MULTIPLAYER_MODE);
+        result.r3 = SIO_MULTIPLAYER_MODE;   /* the original leaves the value in r3 */
+    }
+    return result;
+}
+
+/* rfu_REQBN_softReset_and_checkID() -> r0 (r2, r3 also written) */
+Next rfu_REQBN_softReset_and_checkID(void) {
+    RfuResetResult result = soft_reset_and_check_id(R2, R3);
+    R0 = result.status;
+    R2 = result.r2;
+    R3 = result.r3;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_reset ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; } call_rfu_STC_clearAPIVariables_result_rfu_CB_reset;
+/* register form: generated wrapper: rfu_STC_clearAPIVariables has no typed C interface yet */
+static inline call_rfu_STC_clearAPIVariables_result_rfu_CB_reset call_rfu_STC_clearAPIVariables_rfu_CB_reset(void) {
+    GUEST_CALL(rfu_STC_clearAPIVariables);
+    return (call_rfu_STC_clearAPIVariables_result_rfu_CB_reset){ R2, R3, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_reset;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_reset call_rfu_STC_REQ_callback_rfu_CB_reset(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_reset){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Wireless adapter "reset" command finished: if it succeeded, clear the RFU
+ * library's state, then pass the command and result on to the game's callback.
+ * Returns the caller's return address, which the original leaves in r0
+ * (pop {r0}; bx r0). Everything else it leaves behind comes from the callees. */
+static u32 rfu_reset_complete(u8 req_command, u16 req_result, u32 return_address) {
+    if (req_result == 0)
+        call_rfu_STC_clearAPIVariables_rfu_CB_reset();
+
+    call_rfu_STC_REQ_callback_rfu_CB_reset(req_command, req_result);
+    return return_address;
+}
+
+/* rfu_CB_reset(r0 = request command, r1 = request result) */
+Next rfu_CB_reset(void) {
+    R0 = rfu_reset_complete((u8)R0, (u16)R1, LR);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_configSystem ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_configSystem(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SystemConfigREQ_result;
+/* register form: generated wrapper: STWI_send_SystemConfigREQ has no typed C interface yet */
+static inline call_STWI_send_SystemConfigREQ_result call_STWI_send_SystemConfigREQ(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_SystemConfigREQ);
+    return (call_STWI_send_SystemConfigREQ_result){ R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0; } call_SWI_Div_result;
+/* register form: generated wrapper: SWI_Div has no typed C interface yet */
+static inline call_SWI_Div_result call_SWI_Div(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_Div);
+    return (call_SWI_Div_result){ R0 };
+}
+
+/* Frames per second times 10: divided by the MC timer to get the watch interval. */
+#define RFU_MC_TIMER_DIVIDEND 600
+/* Offset in the rfu fixed struct of the halfword set from the MC timer. */
+#define RFU_FIXED_WATCH_INTERVAL 0x1A
+
+/* Send the wireless adapter's system configuration request, then derive the
+ * watch interval from the MC timer (1 if the timer is 0).
+ * r7-r9, r11 and r12 are only handed through to the request sender. */
+static void rfu_req_config_system(u32 availSlotFlag, u32 maxMFrame, u32 mcTimer,
+                                  u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u8 frames = (u8)maxMFrame;
+    u8 timer = (u8)mcTimer;
+
+    call_STWI_set_Callback_M_rfu_REQ_configSystem(A_rfu_STC_REQ_callback + 1);
+    call_STWI_send_SystemConfigREQ((availSlotFlag & 3) | 0x3C, frames, timer,
+                                   r7, r8, r9, r11, r12);
+
+    if (timer == 0) {
+        ST16(LD32(A_dword_2010CC4) + RFU_FIXED_WATCH_INTERVAL, 1);
+    } else {
+        /* Keep interrupts off around the BIOS division. */
+        u16 savedIme = LD16(A_InterruptMasterEnableRegister);
+        ST16(A_InterruptMasterEnableRegister, 0);
+        u32 interval = call_SWI_Div(RFU_MC_TIMER_DIVIDEND, timer).r0;
+        ST16(LD32(A_dword_2010CC4) + RFU_FIXED_WATCH_INTERVAL, interval);
+        ST16(A_InterruptMasterEnableRegister, savedIme);
+    }
+}
+
+/* rfu_REQ_configSystem(r0 = available slot flags, r1 = max MFrame, r2 = MC timer) */
+Next rfu_REQ_configSystem(void) {
+    rfu_req_config_system(R0, R1, R2, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_configGameData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_configGameData(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r8, r9, r10, r11, r12; } call_STWI_send_GameConfigREQ_result;
+/* register form: generated wrapper: STWI_send_GameConfigREQ has no typed C interface yet */
+static inline call_STWI_send_GameConfigREQ_result call_STWI_send_GameConfigREQ(u32 r0, u32 r1, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_GameConfigREQ);
+    return (call_STWI_send_GameConfigREQ_result){ R8, R9, R10, R11, R12 };
+}
+
+/* Game-config request: a 16-byte packet built in the guest stack buffer at buf,
+ * then sent with STWI_send_GameConfigREQ.
+ *   byte 0      : low byte of header
+ *   byte 1      : high byte of header, bit 7 set when flagged
+ *   bytes 2..14 : payload[0..12]
+ *   byte 14     : cleared when flagged (overwrites payload[12])
+ *   byte 15     : ~checksum, where checksum is the 8-bit running sum
+ *                 of key[i] + payload[i] for i = 0..7
+ * The callback address stays in r12 across STWI_set_Callback_M (assumed leaf),
+ * so the send call gets the same value the original passed to set_Callback_M. */
+static void send_game_config_request(u32 buf, u8 flag_byte, u16 header, u32 payload, u32 key,
+                                     u32 caller_r8, u32 caller_r9, u32 caller_r11) {
+    u32 callback = A_rfu_CB_configGameData + 1;   /* Thumb entry of the callback */
+    bool flagged = flag_byte != 0;
+    u8 high = (header >> 8) & 0xFF;
+    u8 checksum = 0;
+    u32 i;
+
+    ST8(buf + 0, header & 0xFF);
+    if (flagged)
+        high |= 0x80;
+    ST8(buf + 1, high);
+
+    for (i = 0; i < 13; i++)
+        ST8(buf + 2 + i, LD8(payload + i));
+
+    for (i = 0; i < 8; i++) {
+        checksum = (u8)(checksum + LD8(key + i));
+        checksum = (u8)(checksum + LD8(payload + i));
+    }
+    ST8(buf + 15, (u8)~checksum);
+    if (flagged)
+        ST8(buf + 14, 0);
+
+    call_STWI_set_Callback_M_rfu_REQ_configGameData(callback);
+    call_STWI_send_GameConfigREQ(buf, key, key, caller_r8, caller_r9, caller_r11, callback);
+}
+
+/* rfu_REQ_configGameData(r0 = flag, r1 = header, r2 = payload, r3 = key) */
+Next rfu_REQ_configGameData(void) {
+    u32 saved_r7 = R7;                 /* the original pops r7 back from its frame on return */
+    SP = SP - 0x10;                    /* request buffer lives at SP; the callee reads it from guest memory */
+    send_game_config_request(SP, (u8)R0, (u16)R1, R2, R3, R8, R9, R11);
+    SP = SP + 0x10;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_configGameData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_configGameData;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_configGameData call_rfu_STC_REQ_callback_rfu_CB_configGameData(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_configGameData){ R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offsets inside the RFU state block (pointed to by A_dword_2010CC0). */
+#define RFU_STATE_STATUS_WORD   0x98   /* 16-bit status word from the config packet */
+#define RFU_STATE_FLAG_BYTE     0x97   /* 1 if the status word's bit 15 was set, else 0 */
+#define RFU_STATE_BLOCK_A       0x9A   /* 13 bytes copied from the packet */
+#define RFU_STATE_BLOCK_B       0xA9   /* 8 bytes copied from the packet */
+#define RFU_STATUS_FLAG_BIT     0x8000
+
+/* Offsets inside the received config packet (pointed to by pSTWIWork + 0x24). */
+#define PACKET_STATUS_LO        4
+#define PACKET_STATUS_HI        5
+#define PACKET_BLOCK_A          6      /* 13 bytes */
+#define PACKET_BLOCK_B          20     /* 8 bytes, after one unused byte */
+
+/* Copy the game-data fields of the received config packet into the RFU state.
+ * The packet's bit-15 flag moves into its own byte, and the status word is
+ * stored with that bit cleared.
+ * register form: the copy loops leave r2 = 8 and r3 = &dword_2010CC0 behind,
+ * and the RFU callback passes them through unchanged (its wrapper only takes
+ * r0/r1), so they must hold these values when the callback is called. */
+static void store_game_data_from_packet(void) {
+    u32 packet = LD32(LD32(A_pSTWIWork) + 0x24);
+    u32 rfu_state = LD32(A_dword_2010CC0);
+    u32 status_addr = rfu_state + RFU_STATE_STATUS_WORD;
+    u16 status;
+    u32 src;
+    u32 i;
+
+    /* The original first stores the low byte as a halfword, then the full word. */
+    ST16(status_addr, LD8(packet + PACKET_STATUS_LO));
+    status = (u16)(LD8(packet + PACKET_STATUS_LO) | (LD8(packet + PACKET_STATUS_HI) << 8));
+    ST16(status_addr, status);
+
+    if (status & RFU_STATUS_FLAG_BIT) {
+        status ^= RFU_STATUS_FLAG_BIT;
+        ST16(status_addr, status);
+        ST8(rfu_state + RFU_STATE_FLAG_BYTE, 1);
+    } else {
+        ST8(rfu_state + RFU_STATE_FLAG_BYTE, 0);
+    }
+
+    /* 13 bytes from packet offset 6, then skip one byte. */
+    src = packet + PACKET_BLOCK_A;
+    for (i = 0; i < 13; i++) {
+        u8 value = LD8(src);
+        ST8(rfu_state + RFU_STATE_BLOCK_A + i, value);
+        src++;
+    }
+    src++;
+
+    /* 8 bytes from packet offset 20. */
+    for (i = 0; i < 8; i++) {
+        u8 value = LD8(src);
+        ST8(rfu_state + RFU_STATE_BLOCK_B + i, value);
+        src++;
+    }
+
+    /* Leftover loop state, see the note above. */
+    R2 = 8;
+    R3 = A_dword_2010CC0;
+}
+
+/* Store the config data only when mode is 0; then always forward the request
+ * to the RFU callback.
+ * register form: the original sets r12 to the request before anything else,
+ * and the callback sees it as a pass-through register (not a wrapper argument). */
+static void configure_game_data(u8 request, u16 mode) {
+    R12 = request;
+    if (mode == 0)
+        store_game_data_from_packet();
+    call_rfu_STC_REQ_callback_rfu_CB_configGameData((u32)request, (u32)mode);
+}
+
+/* rfu_CB_configGameData(r0 = request, r1 = mode) */
+Next rfu_CB_configGameData(void) {
+    u32 return_address = LR;   /* saved on entry; the original pops it into r0 on exit */
+    configure_game_data((u8)R0, (u16)R1);
+    R0 = return_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_startSearchChild ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_startSearchChild;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_startSearchChild call_rfu_STC_REQ_callback_rfu_CB_startSearchChild(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_startSearchChild){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* rfu_CB_startSearchChild: r0 = child slot (low byte), r1 = search parameter (low halfword).
+ * When the parameter is zero, sets the byte at offset 9 of the object that dword_2010CC4
+ * points to. Then calls rfu_STC_REQ_callback with the slot and parameter. */
+static void start_search_child(u32 child_slot, u32 search_param) {
+    if (search_param == 0) {
+        u32 object = LD32(A_dword_2010CC4);
+        ST8(object + 9, 1);
+    }
+    call_rfu_STC_REQ_callback_rfu_CB_startSearchChild(child_slot, search_param);
+}
+
+/* rfu_CB_startSearchChild(r0 = child slot, r1 = search parameter) */
+Next rfu_CB_startSearchChild(void) {
+    /* The original pushes lr and pops it into r0 before bx r0, so r0 leaves as the entry lr. */
+    u32 return_addr = LR;
+    /* register form: the callee reads r2 = search parameter and r3 = child slot as the original
+     * sets them before its bl; the wrapper only sets r0 and r1, so they are written here first. */
+    R3 = R0 & 0xFF;
+    R2 = R1 & 0xFFFF;
+    start_search_child(R3, R2);
+    R0 = return_addr;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_pollSearchChild ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_pollSearchChild(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SC_PollingREQ_result;
+/* register form: generated wrapper: STWI_send_SC_PollingREQ has no typed C interface yet */
+static inline call_STWI_send_SC_PollingREQ_result call_STWI_send_SC_PollingREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_SC_PollingREQ);
+    return (call_STWI_send_SC_PollingREQ_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Point the RFU callback at rfu_CB_pollAndEndSearchChild (Thumb bit set),
+ * then send the child-search polling request. The wrapper call leaves the
+ * callee's results in the guest registers, so nothing is returned here. */
+static void rfu_start_poll_search_child(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_set_Callback_M_rfu_REQ_pollSearchChild(A_rfu_CB_pollAndEndSearchChild + 1);
+    call_STWI_send_SC_PollingREQ(r7, r8, r9, r11, r12);
+}
+
+/* rfu_REQ_pollSearchChild: no flag outputs. Results in r5..r12 come from the callee. */
+Next rfu_REQ_pollSearchChild(void) {
+    rfu_start_poll_search_child(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_endSearchChild ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_endSearchChild(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SC_EndREQ_result_rfu_REQ_endSearchChild;
+/* register form: generated wrapper: STWI_send_SC_EndREQ has no typed C interface yet */
+static inline call_STWI_send_SC_EndREQ_result_rfu_REQ_endSearchChild call_STWI_send_SC_EndREQ_rfu_REQ_endSearchChild(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_SC_EndREQ);
+    return (call_STWI_send_SC_EndREQ_result_rfu_REQ_endSearchChild){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* rfu_REQ_endSearchChild (0x08149A0C): point the STWI callback at the
+ * search-child poll routine, then send the end-search request. The original
+ * saves and restores LR around the calls, which RETURN_TO_CALLER() covers. */
+static void end_search_child_request(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_set_Callback_M_rfu_REQ_endSearchChild(A_rfu_CB_pollAndEndSearchChild + 1);
+    call_STWI_send_SC_EndREQ_rfu_REQ_endSearchChild(r7, r8, r9, r11, r12);
+}
+
+/* Thin adapter: registers are left as the callees set them. */
+Next rfu_REQ_endSearchChild(void) {
+    end_search_child_request(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_pollAndEndSearchChild ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12; } call_rfu_STC_readChildList_result;
+/* register form: generated wrapper: rfu_STC_readChildList has no typed C interface yet */
+static inline call_rfu_STC_readChildList_result call_rfu_STC_readChildList(u32 r9, u32 r11, u32 r12) {
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_STC_readChildList);
+    return (call_rfu_STC_readChildList_result){ R2, R3, R4, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_CB_pollAndEndSearchChild(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SystemStatusREQ_result_rfu_CB_pollAndEndSearchChild;
+/* register form: generated wrapper: STWI_send_SystemStatusREQ has no typed C interface yet */
+static inline call_STWI_send_SystemStatusREQ_result_rfu_CB_pollAndEndSearchChild call_STWI_send_SystemStatusREQ_rfu_CB_pollAndEndSearchChild(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_SystemStatusREQ);
+    return (call_STWI_send_SystemStatusREQ_result_rfu_CB_pollAndEndSearchChild){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_STWI_poll_CommandEnd_result_rfu_CB_pollAndEndSearchChild;
+/* register form: generated wrapper: STWI_poll_CommandEnd has no typed C interface yet */
+static inline call_STWI_poll_CommandEnd_result_rfu_CB_pollAndEndSearchChild call_STWI_poll_CommandEnd_rfu_CB_pollAndEndSearchChild(void) {
+    GUEST_CALL(STWI_poll_CommandEnd);
+    return (call_STWI_poll_CommandEnd_result_rfu_CB_pollAndEndSearchChild){ R0, R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_pollAndEndSearchChild;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_pollAndEndSearchChild call_rfu_STC_REQ_callback_rfu_CB_pollAndEndSearchChild(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_pollAndEndSearchChild){ R1, R2, R3, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    REQ_POLL_SEARCH_CHILD = 0x1A,
+    REQ_END_SEARCH_CHILD = 0x1B,
+};
+
+/* Completion callback for the wireless adapter's "poll / end search for child" requests.
+ * Refreshes the child list on success, updates the parent's own ID in the link status,
+ * then forwards the result to the game's REQ callback.
+ * r7-r9, r11 and r12 are only carried along for the library calls that take them. */
+static void poll_and_end_search_child(u8 request, u16 result,
+                                      u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    if (result == 0) {
+        call_rfu_STC_readChildList_result list = call_rfu_STC_readChildList(r9, r11, r12);
+        r7 = list.r7;
+        r8 = list.r8;
+        r9 = list.r9;
+        r11 = list.r11;
+        r12 = list.r12;
+    }
+
+    if (request == REQ_POLL_SEARCH_CHILD) {
+        /* If we don't have our own ID yet, ask the adapter for its system status */
+        if (LD16(LD32(A_dword_2010CC0) + 0x94) == 0) {
+            call_STWI_set_Callback_M_rfu_CB_pollAndEndSearchChild(A_rfu_CB_defaultCallback + 1);
+            call_STWI_send_SystemStatusREQ_rfu_CB_pollAndEndSearchChild(r7, r8, r9, r11, r12);
+
+            if ((u16)call_STWI_poll_CommandEnd_rfu_CB_pollAndEndSearchChild().r0 == 0) {
+                u32 link_status = LD32(A_dword_2010CC0);
+                u32 response_packet = LD32(LD32(A_dword_2010CC8) + 0xDC);
+
+                ST16(link_status + 0x94, LD16(response_packet + 4));
+            }
+        }
+    } else if (request == REQ_END_SEARCH_CHILD) {
+        u32 link_status = LD32(A_dword_2010CC0);
+
+        /* Forget our ID if the link status' first byte is 0xFF */
+        if (LD8(link_status) == 0xFF)
+            ST16(link_status + 0x94, 0);
+
+        ST8(LD32(A_dword_2010CC4) + 9, 0);
+    }
+
+    call_rfu_STC_REQ_callback_rfu_CB_pollAndEndSearchChild(request, result);
+}
+
+/* rfu_CB_pollAndEndSearchChild(r0 = request command, r1 = request result) */
+Next rfu_CB_pollAndEndSearchChild(void) {
+    u32 return_address = LR;
+
+    poll_and_end_search_child((u8)R0, (u16)R1, R7, R8, R9, R11, R12);
+    R0 = return_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_startSearchParent ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; } call_rfu_STC_clearLinkStatus_result;
+/* register form: generated wrapper: rfu_STC_clearLinkStatus has no typed C interface yet */
+static inline call_rfu_STC_clearLinkStatus_result call_rfu_STC_clearLinkStatus(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(rfu_STC_clearLinkStatus);
+    return (call_rfu_STC_clearLinkStatus_result){ R2, R3, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_startSearchParent;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_startSearchParent call_rfu_STC_REQ_callback_rfu_CB_startSearchParent(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_startSearchParent){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* rfu_CB_startSearchParent: 08149BF8-08149C1C THUMB, bn6f libs.s:12778.
+ * Starts a parent-side link search request. A zero request_arg first clears the link status,
+ * then the request is passed to the REQ callback. */
+static void start_search_parent(u8 request_type, u16 request_arg) {
+    if (request_arg == 0)
+        call_rfu_STC_clearLinkStatus(0);
+    call_rfu_STC_REQ_callback_rfu_CB_startSearchParent(request_type, request_arg);
+}
+
+/* rfu_CB_startSearchParent(r0 = request_type, r1 = request_arg), return address in lr.
+ * The original pops the saved return address into r0 and branches through it, so r0 is
+ * loaded with the entry lr. The callee's flags and registers are left as they are. */
+Next rfu_CB_startSearchParent(void) {
+    u32 return_address = LR;
+    start_search_parent((u8)R0, (u16)R1);
+    R0 = return_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_pollSearchParent ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_pollSearchParent(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SP_PollingREQ_result;
+/* register form: generated wrapper: STWI_send_SP_PollingREQ has no typed C interface yet */
+static inline call_STWI_send_SP_PollingREQ_result call_STWI_send_SP_PollingREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_SP_PollingREQ);
+    return (call_STWI_send_SP_PollingREQ_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Point the RFU callback at the parent-search poll handler (Thumb bit set),
+ * then send the polling request with the caller's registers. Returns to the
+ * caller; the results the request leaves in r5-r12 pass through unchanged. */
+static void send_search_parent_poll(u32 arg_r7, u32 arg_r8, u32 arg_r9,
+                                    u32 arg_r11, u32 arg_r12) {
+    call_STWI_set_Callback_M_rfu_REQ_pollSearchParent(A_rfu_CB_pollSearchParent + 1);
+    call_STWI_send_SP_PollingREQ(arg_r7, arg_r8, arg_r9, arg_r11, arg_r12);
+}
+
+/* rfu_REQ_pollSearchParent: inputs r7 r8 r9 r10 r11 r12 lr; outputs r5-r12 are left by the callee. */
+Next rfu_REQ_pollSearchParent(void) {
+    send_search_parent_poll(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_pollSearchParent ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r12; } call_rfu_STC_readParentCandidateList_result;
+/* register form: generated wrapper: rfu_STC_readParentCandidateList has no typed C interface yet */
+static inline call_rfu_STC_readParentCandidateList_result call_rfu_STC_readParentCandidateList(void) {
+    GUEST_CALL(rfu_STC_readParentCandidateList);
+    return (call_rfu_STC_readParentCandidateList_result){ R2, R3, R4, R5, R6, R7, R8, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_pollSearchParent;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_pollSearchParent call_rfu_STC_REQ_callback_rfu_CB_pollSearchParent(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_pollSearchParent){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* rfu_CB_pollSearchParent: 08149C30-08149C54 THUMB, bn6f libs.s:12816
+ *
+ * Search-poll callback for the RFU (wireless link) parent search. When the
+ * search parameter is zero, it first reads the parent candidate list, then
+ * always forwards the request to rfu_STC_REQ_callback.
+ */
+static void poll_search_parent(u8 callback_id, u16 search_param) {
+    if (search_param == 0)
+        call_rfu_STC_readParentCandidateList();
+    call_rfu_STC_REQ_callback_rfu_CB_pollSearchParent(callback_id, search_param);
+}
+
+/* rfu_CB_pollSearchParent(r0 = callback_id, r1 = search_param), returns to the caller.
+ * The original pops its saved return address into r0 and branches with bx r0,
+ * so r0 is set to the entry lr before returning. r4 and r5 are preserved. */
+Next rfu_CB_pollSearchParent(void) {
+    u32 return_address = LR;
+    poll_search_parent((u8)R0, (u16)R1);
+    R0 = return_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_endSearchParent ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_endSearchParent(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SP_EndREQ_result;
+/* register form: generated wrapper: STWI_send_SP_EndREQ has no typed C interface yet */
+static inline call_STWI_send_SP_EndREQ_result call_STWI_send_SP_EndREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_SP_EndREQ);
+    return (call_STWI_send_SP_EndREQ_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* rfu_REQ_endSearchParent (08149C54): clear the RFU callback, send the SP end request,
+ * then return to the caller. The callee's r4-r12 results are left in place by the wrapper. */
+static u32 end_search_parent(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12, u32 return_address) {
+    call_STWI_set_Callback_M_rfu_REQ_endSearchParent(A_rfu_STC_REQ_callback + 1);
+    call_STWI_send_SP_EndREQ(r7, r8, r9, r11, r12);
+    return return_address;   /* the wrappers clobber LR, so keep the caller's return address */
+}
+
+/* rfu_REQ_endSearchParent: thin adapter for the typed function above. */
+Next rfu_REQ_endSearchParent(void) {
+    u32 return_address = end_search_parent(R7, R8, R9, R11, R12, LR);
+    LR = return_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_pollConnectParent ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_pollConnectParent(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_CP_PollingREQ_result;
+/* register form: generated wrapper: STWI_send_CP_PollingREQ has no typed C interface yet */
+static inline call_STWI_send_CP_PollingREQ_result call_STWI_send_CP_PollingREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_CP_PollingREQ);
+    return (call_STWI_send_CP_PollingREQ_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Point the STWI callback at the parent-connection poll handler (Thumb bit set),
+ * then send a CP polling request. The callee's results stay in r5-r12. */
+static void poll_connect_parent_rfu_REQ_pollConnectParent(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_set_Callback_M_rfu_REQ_pollConnectParent(A_rfu_CB_pollConnectParent + 1);
+    call_STWI_send_CP_PollingREQ(r7, r8, r9, r11, r12);
+}
+
+/* rfu_REQ_pollConnectParent: 08149DE0-08149DF4 THUMB
+ * inputs: r7 r8 r9 r10 r11 r12 lr; outputs: r5-r12; preserved: r4 r5 r6 */
+Next rfu_REQ_pollConnectParent(void) {
+    poll_connect_parent_rfu_REQ_pollConnectParent(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_pollConnectParent ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_SWI_CpuSet_result_rfu_CB_pollConnectParent;
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline call_SWI_CpuSet_result_rfu_CB_pollConnectParent call_SWI_CpuSet_rfu_CB_pollConnectParent(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+    return (call_SWI_CpuSet_result_rfu_CB_pollConnectParent){ R2, R3 };
+}
+
+enum {
+    POLL_FRAME_SIZE   = 0x4C,        /* the original's saved registers plus locals */
+    POLL_ZERO_OFFSET  = 0x20,        /* halfword used as the CpuSet fill source */
+    PARENT_SLOTS      = 4,
+    PARENT_SLOT_SIZE  = 0x20,
+    PARENT_SLOT_LIST  = 0x14,        /* offset of the parent list in the rfu state */
+    PARENT_COPY_MODE  = 0x10,        /* CpuSet: copy one 32-byte slot */
+    PARENT_CLEAR_MODE = 0x1000040    /* CpuSet: fill all four slots */
+};
+
+/* register form: the request callback may leave r2 as it found it, so the value the
+ * original holds there at the call is visible to our caller; the generated wrapper
+ * only sets r0 and r1 */
+static void forward_to_request_callback(u32 request, u32 result, u32 r2_at_call) {
+    R0 = request;
+    R1 = result;
+    R2 = r2_at_call;
+    GUEST_CALL(rfu_STC_REQ_callback);
+}
+
+/* Poll-connect callback: when the request succeeded and the adapter reports the
+ * connection as complete, record the new parent in its link slot, then pass the
+ * result on to the game's request callback.
+ * r2_value tracks what the original leaves in r2 on each path. */
+static void poll_connect_parent(u32 request, u32 result, u32 r2_value) {
+    /* register form: a temporary slot copy and the fill value live in a guest
+     * stack buffer whose address is passed to CpuSet */
+    SP -= POLL_FRAME_SIZE;
+
+    if (result == 0) {
+        u32 reply = LD32(LD32(A_dword_2010CC8) + 0xDC);
+        u16 parent_id = LD16(reply + 4);
+        u8 slot = LD8(reply + 6);
+        u8 status = LD8(reply + 7);
+
+        if (status == 0) {
+            u8 slot_bit = slot < 8 ? (u8)(1u << slot) : 0;
+            u32 state = LD32(A_dword_2010CC0);
+            u8 connected = LD8(state + 2);
+
+            r2_value = slot_bit;
+
+            if ((slot_bit & connected) == 0) {
+                u32 link, parent_data = 0;
+                u32 i;
+
+                /* mark the slot as connected and remember the parent's id */
+                ST8(state + 2, slot_bit | connected);
+                state = LD32(A_dword_2010CC0);
+                ST8(state + 3, LD8(state + 3) & ~slot_bit);
+                state = LD32(A_dword_2010CC0);
+                ST16(state + 0x94, parent_id);
+                ST8(state + 1, LD8(state + 1) + 1);
+                ST8(LD32(A_dword_2010CC0), 0);
+
+                link = LD32(A_dword_2010CC4);
+                ST8(link, LD8(link) | 0x80);
+
+                /* find the parent we were connecting to in the parent list */
+                for (i = 0; i < PARENT_SLOTS; i++) {
+                    u32 entry;
+
+                    state = LD32(A_dword_2010CC0);
+                    r2_value = state;
+                    entry = state + PARENT_SLOT_LIST + i * PARENT_SLOT_SIZE;
+                    if (LD16(entry) != LD16(LD32(A_dword_2010CC4) + 0x1E))
+                        continue;
+
+                    if (LD8(state + 8) != 0) {
+                        /* keep a copy of the entry, then clear the whole list */
+                        parent_data = SP;
+                        call_SWI_CpuSet_rfu_CB_pollConnectParent(entry, parent_data, PARENT_COPY_MODE);
+                        ST16(SP + POLL_ZERO_OFFSET, 0);
+                        call_SWI_CpuSet_rfu_CB_pollConnectParent(SP + POLL_ZERO_OFFSET,
+                                        LD32(A_dword_2010CC0) + PARENT_SLOT_LIST,
+                                        PARENT_CLEAR_MODE);
+                        ST8(LD32(A_dword_2010CC0) + 8, 0);
+                    } else {
+                        parent_data = entry;
+                    }
+                    break;
+                }
+
+                if (i < PARENT_SLOTS) {
+                    /* move the parent's entry to the slot it was assigned */
+                    u32 offset = (u32)slot * PARENT_SLOT_SIZE;
+
+                    r2_value = call_SWI_CpuSet_rfu_CB_pollConnectParent(parent_data,
+                                               LD32(A_dword_2010CC0) + (offset + PARENT_SLOT_LIST),
+                                               PARENT_COPY_MODE).r2;
+                    ST8(LD32(A_dword_2010CC0) + offset + 0x16, slot);
+                }
+            }
+        }
+    }
+
+    forward_to_request_callback(request, result, r2_value);
+
+    SP += POLL_FRAME_SIZE;
+}
+
+/* rfu_CB_pollConnectParent(r0 = request id, r1 = request result) */
+Next rfu_CB_pollConnectParent(void) {
+    u32 return_address = LR;
+
+    poll_connect_parent((u8)R0, (u16)R1, R2);
+    R0 = return_address;    /* the original pops its return address into r0 */
+    R3 = R8;                /* and leaves the saved r8 in r3 */
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_endConnectParent ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_endConnectParent(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_CP_EndREQ_result;
+/* register form: generated wrapper: STWI_send_CP_EndREQ has no typed C interface yet */
+static inline call_STWI_send_CP_EndREQ_result call_STWI_send_CP_EndREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_CP_EndREQ);
+    return (call_STWI_send_CP_EndREQ_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Clear the per-slot flag for the current connection record.
+ * The byte at record+6 selects the slot; slots 0..3 have a flag byte at flags+0xA+slot. */
+static void clear_connect_slot_flag(void) {
+    u32 record = LD32(LD32(A_dword_2010CC8) + 0xDC);
+    u8 slot = LD8(record + 6);
+    if (slot <= 3) {
+        u32 flags = LD32(A_dword_2010CC4) + 0xA;
+        ST8(flags + slot, 0);
+    }
+}
+
+/* Point the poll callback at rfu_CB_pollConnectParent, send the CP end request,
+ * then clear the connection slot flag. Returns the request's register results. */
+static call_STWI_send_CP_EndREQ_result end_connect_parent_request(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_set_Callback_M_rfu_REQ_endConnectParent(A_rfu_CB_pollConnectParent + 1);
+    call_STWI_send_CP_EndREQ_result result = call_STWI_send_CP_EndREQ(r7, r8, r9, r11, r12);
+    clear_connect_slot_flag();
+    return result;
+}
+
+/* rfu_REQ_endConnectParent: 08149F48-08149F80 THUMB, bn6f libs.s:13265 */
+Next rfu_REQ_endConnectParent(void) {
+    call_STWI_send_CP_EndREQ_result regs = end_connect_parent_request(R7, R8, R9, R11, R12);
+    /* Write back the callee's registers (grouped to keep the adapter short). */
+    R5 = regs.r5, R6 = regs.r6, R7 = regs.r7, R8 = regs.r8;
+    R9 = regs.r9, R10 = regs.r10, R11 = regs.r11, R12 = regs.r12;
     RETURN_TO_CALLER();
 }
 
@@ -1784,6 +3318,579 @@ Next rfu_syncVBlank(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── rfu_REQ_disconnect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_CB_disconnect_result;
+/* register form: generated wrapper: rfu_CB_disconnect has no typed C interface yet */
+static inline call_rfu_CB_disconnect_result call_rfu_CB_disconnect(u32 r0, u32 r1, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_CB_disconnect);
+    return (call_rfu_CB_disconnect_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_disconnect(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SC_EndREQ_result;
+/* register form: generated wrapper: STWI_send_SC_EndREQ has no typed C interface yet */
+static inline call_STWI_send_SC_EndREQ_result call_STWI_send_SC_EndREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_SC_EndREQ);
+    return (call_STWI_send_SC_EndREQ_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+CommandEndPoll poll_command_end(void);
+/* generated wrapper: STWI_poll_CommandEnd calls its typed function poll_command_end directly (C values, no guest registers) */
+static inline u32 call_STWI_poll_CommandEnd_rfu_REQ_disconnect(void) {
+    return poll_command_end().result;
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_STC_REQ_callback_result_rfu_REQ_disconnect;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_REQ_disconnect call_rfu_STC_REQ_callback_rfu_REQ_disconnect(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_REQ_disconnect){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_DisconnectREQ_result;
+/* register form: generated wrapper: STWI_send_DisconnectREQ has no typed C interface yet */
+static inline call_STWI_send_DisconnectREQ_result call_STWI_send_DisconnectREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_DisconnectREQ);
+    return (call_STWI_send_DisconnectREQ_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Ask the link layer to disconnect the slots in `mask`. While the link is
+ * idle (ctrl byte 0 == 0xFF and rfu status bit 0x80 set), only connected
+ * slots need a real disconnect. Otherwise the pending command is ended
+ * first, and its result decides whether the disconnect request is sent. */
+static void request_disconnect_mask(u8 mask, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 ctrl = LD32(A_dword_2010CC0);   /* link-control block */
+    u32 rfu = LD32(A_dword_2010CC4);    /* RFU state block */
+
+    /* Nothing to do unless one of the requested slots is in use */
+    if (((LD8(ctrl + 2) | LD8(ctrl + 3)) & mask) == 0)
+        return;
+
+    ST8(rfu + 5, mask);
+
+    if (LD8(ctrl) == 0xFF && (LD8(rfu) & 0x80) != 0) {
+        /* Idle link: disconnect only if a connected slot was requested */
+        if ((LD8(ctrl + 3) & mask) != 0)
+            call_rfu_CB_disconnect(0x30, 0, r7, r8, r9, r11, r12);
+        return;
+    }
+
+    if (LD8(rfu + 9) != 0) {
+        /* A callback is armed: end the current command, then check its result */
+        call_STWI_set_Callback_M_rfu_REQ_disconnect(A_rfu_CB_defaultCallback + 1);
+
+        call_STWI_send_SC_EndREQ_result end = call_STWI_send_SC_EndREQ(r7, r8, r9, r11, r12);
+        r7 = end.r7;
+        r8 = end.r8;
+        r9 = end.r9;
+        r11 = end.r11;
+        r12 = end.r12;
+
+        u32 poll = call_STWI_poll_CommandEnd_rfu_REQ_disconnect();
+        u32 pending = poll & 0xFFFF;
+        if (pending != 0) {
+            call_rfu_STC_REQ_callback_rfu_REQ_disconnect(0x1B, pending);
+            return;
+        }
+    }
+
+    /* Send the disconnect request for the requested slots */
+    call_STWI_set_Callback_M_rfu_REQ_disconnect(A_rfu_CB_disconnect + 1);
+    call_STWI_send_DisconnectREQ(mask, r7, r8, r9, r11, r12);
+}
+
+/* rfu_REQ_disconnect(r0 = slot mask, r7..r12 = callback context) */
+Next rfu_REQ_disconnect(void) {
+    u32 entry_r4 = R4;   /* the original pops r4 back on return */
+    request_disconnect_mask((u8)R0, R7, R8, R9, R11, R12);
+    R4 = entry_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_disconnect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_CB_disconnect(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SystemStatusREQ_result;
+/* register form: generated wrapper: STWI_send_SystemStatusREQ has no typed C interface yet */
+static inline call_STWI_send_SystemStatusREQ_result call_STWI_send_SystemStatusREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_SystemStatusREQ);
+    return (call_STWI_send_SystemStatusREQ_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_STWI_poll_CommandEnd_result;
+/* register form: generated wrapper: STWI_poll_CommandEnd has no typed C interface yet */
+static inline call_STWI_poll_CommandEnd_result call_STWI_poll_CommandEnd(void) {
+    GUEST_CALL(STWI_poll_CommandEnd);
+    return (call_STWI_poll_CommandEnd_result){ R0, R1, R2, R3 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r12; } call_rfu_STC_removeLinkData_result_rfu_CB_disconnect;
+/* register form: generated wrapper: rfu_STC_removeLinkData has no typed C interface yet */
+static inline call_rfu_STC_removeLinkData_result_rfu_CB_disconnect call_rfu_STC_removeLinkData_rfu_CB_disconnect(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_removeLinkData);
+    return (call_rfu_STC_removeLinkData_result_rfu_CB_disconnect){ R3, R4, R5, R6, R7, R8, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_disconnect;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_disconnect call_rfu_STC_REQ_callback_rfu_CB_disconnect(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_disconnect){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SC_StartREQ_result;
+/* register form: generated wrapper: STWI_send_SC_StartREQ has no typed C interface yet */
+static inline call_STWI_send_SC_StartREQ_result call_STWI_send_SC_StartREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_SC_StartREQ);
+    return (call_STWI_send_SC_StartREQ_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+#define RFU_REQ_DISCONNECT_FAILED  3      /* request result that may still count as success */
+#define RFU_ID_SC_START_REQ        0x19   /* request id reported if restarting the search fails */
+#define RFU_MODE_CHILD_rfu_CB_disconnect             0
+#define RFU_MODE_NEUTRAL           0xFF
+#define RFU_SLOT_COUNT_rfu_CB_disconnect             4
+
+/* register form: the request callback may leave r3 untouched, and it is an output, so it
+ * must hold the static-data pointer's address as in the original. */
+static void leave_static_address_in_r3(void) {
+    R3 = A_dword_2010CC4;
+}
+
+/* register form: likewise r2 holds the link status pointer when the request callback runs. */
+static void leave_link_status_in_r2(u32 linkStatus) {
+    R2 = linkStatus;
+}
+
+/* register form: the flags are an output; on one path they are the ones the last callee
+ * leaves (kept in place), on the others those of a compare that found zero. */
+static void set_flags_found_zero(void) {
+    SET_FLAGS_CMP(0, 0);
+}
+
+/* Wireless adapter: completion of a disconnect request. Updates the link bookkeeping,
+ * reports the result to the game and restarts the child search if one was pending. */
+static void handle_disconnect_done(u32 reqCommand, u32 reqResult,
+                                   u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u8 command = (u8)reqCommand;
+    u16 result = (u16)reqResult;
+
+    /* A child whose request "failed" is still fine if the adapter turns out to be idle. */
+    if (result == RFU_REQ_DISCONNECT_FAILED && LD8(LD32(A_dword_2010CC0)) == RFU_MODE_CHILD_rfu_CB_disconnect) {
+        call_STWI_set_Callback_M_rfu_CB_disconnect(A_rfu_CB_defaultCallback + 1);
+        call_STWI_send_SystemStatusREQ(r7, r8, r9, r11, r12);
+        if ((u16)call_STWI_poll_CommandEnd().r0 == 0
+                && LD8(LD32(LD32(A_dword_2010CC8) + 0xDC) + 7) == 0)
+            result = 0;
+    }
+
+    /* Keep only the slots that are still connected or lost, and mirror that mask. */
+    u32 staticData = LD32(A_dword_2010CC4);
+    u32 linkStatus = LD32(A_dword_2010CC0);
+    u32 liveSlots = LD8(linkStatus + 2) | LD8(linkStatus + 3);
+    ST8(staticData + 5, liveSlots & LD8(staticData + 5));
+    u32 stwiStatus = LD32(LD32(A_dword_2010CC8) + 0xDC);
+    ST8(stwiStatus + 8, LD8(LD32(A_dword_2010CC4) + 5));
+
+    leave_static_address_in_r3();
+
+    /* On success, drop the link data of every slot left in the mask. */
+    if (result == 0) {
+        for (u32 slot = 0; slot < RFU_SLOT_COUNT_rfu_CB_disconnect; slot++) {
+            if ((1 << slot) & LD8(LD32(A_dword_2010CC4) + 5))
+                call_rfu_STC_removeLinkData_rfu_CB_disconnect(slot, 1);
+        }
+    }
+
+    /* With no links left, we are neither parent nor child. */
+    linkStatus = LD32(A_dword_2010CC0);
+    if ((LD8(linkStatus + 2) | LD8(linkStatus + 3)) == 0)
+        ST8(linkStatus, RFU_MODE_NEUTRAL);
+
+    leave_link_status_in_r2(linkStatus);
+    call_rfu_STC_REQ_callback_result_rfu_CB_disconnect callback = call_rfu_STC_REQ_callback_rfu_CB_disconnect(command, result);
+
+    if (LD8(LD32(A_dword_2010CC4) + 9) == 0) {
+        set_flags_found_zero();
+        return;
+    }
+
+    /* Restart the search for children, reporting only a failure. */
+    call_STWI_set_Callback_M_rfu_CB_disconnect(A_rfu_CB_defaultCallback + 1);
+    call_STWI_send_SC_StartREQ(callback.r7, callback.r8, callback.r9, callback.r11, callback.r12);
+    u32 startResult = call_STWI_poll_CommandEnd().r0;
+    if (startResult != 0)
+        call_rfu_STC_REQ_callback_rfu_CB_disconnect(RFU_ID_SC_START_REQ, startResult);
+    else
+        set_flags_found_zero();
+}
+
+/* rfu_CB_disconnect(r0 = request command, r1 = request result) */
+Next rfu_CB_disconnect(void) {
+    u32 returnAddress = LR;
+    handle_disconnect_done(R0, R1, R7, R8, R9, R11, R12);
+    R0 = returnAddress;   /* the original pops its return address into r0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_CHILD_startConnectRecovery ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_CHILD_startConnectRecovery(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_CPR_StartREQ_result;
+/* register form: generated wrapper: STWI_send_CPR_StartREQ has no typed C interface yet */
+static inline call_STWI_send_CPR_StartREQ_result call_STWI_send_CPR_StartREQ(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_CPR_StartREQ);
+    return (call_STWI_send_CPR_StartREQ_result){ R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Index of the first set bit among bits 1..3 of slot_mask, or 4 if none is set.
+ * Bit 0 set means slot 0. */
+static u32 find_recovery_slot(u32 slot_mask) {
+    if (slot_mask & 1)
+        return 0;
+    for (u32 slot = 1; slot <= 3; slot++) {
+        if ((slot_mask >> slot) & 1)
+            return slot;
+    }
+    return 4;
+}
+
+/* Store the slot mask in the RFU state, register the STC request callback,
+ * then send the CPR start request for the chosen slot. */
+static void start_connect_recovery(u8 slot_mask, u32 r7_in, u32 r8_in,
+                                   u32 r9_in, u32 r11_in, u32 r12_in) {
+    u32 rfu_state = LD32(A_dword_2010CC4);
+    ST8(rfu_state + 5, slot_mask);
+
+    u32 slot = find_recovery_slot(slot_mask);
+
+    call_STWI_set_Callback_M_rfu_REQ_CHILD_startConnectRecovery(A_rfu_STC_REQ_callback + 1);
+
+    /* Per-slot record at 0x20-byte stride; the 0x94 field is a shared halfword. */
+    u32 slot_table = LD32(A_dword_2010CC0);
+    u32 slot_entry = slot_table + (slot << 5);
+    call_STWI_send_CPR_StartREQ(LD16(slot_entry + 0x14), LD16(slot_table + 0x94),
+                                slot_mask, r7_in, r8_in, r9_in, r11_in, r12_in);
+}
+
+/* Thin adapter: r0 = slot mask; r7-r12 pass through to the start request. */
+Next rfu_REQ_CHILD_startConnectRecovery(void) {
+    start_connect_recovery((u8)R0, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_CHILD_pollConnectRecovery ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_CHILD_pollConnectRecovery(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_CPR_PollingREQ_result;
+/* register form: generated wrapper: STWI_send_CPR_PollingREQ has no typed C interface yet */
+static inline call_STWI_send_CPR_PollingREQ_result call_STWI_send_CPR_PollingREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_CPR_PollingREQ);
+    return (call_STWI_send_CPR_PollingREQ_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* rfu_REQ_CHILD_pollConnectRecovery: point the RFU callback at the connect-recovery
+ * handler, then send the CPR polling request. The original pushes LR on entry and pops
+ * it back into r0 to return, so the caller's return address is passed through unchanged. */
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 return_addr;
+} PollRegs;
+
+static PollRegs poll_connect_recovery(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12,
+                                      u32 return_addr) {
+    call_STWI_send_CPR_PollingREQ_result sent;
+
+    call_STWI_set_Callback_M_rfu_REQ_CHILD_pollConnectRecovery(A_rfu_CB_CHILD_pollConnectRecovery + 1);
+    sent = call_STWI_send_CPR_PollingREQ(r7, r8, r9, r11, r12);
+
+    return (PollRegs){
+        sent.r5, sent.r6, sent.r7, sent.r8, sent.r9, sent.r10, sent.r11, sent.r12,
+        return_addr
+    };
+}
+
+/* Thin adapter: r7-r9, r11, r12 in; r5-r12 out; LR restored so we return to the caller. */
+Next rfu_REQ_CHILD_pollConnectRecovery(void) {
+    PollRegs regs = poll_connect_recovery(R7, R8, R9, R11, R12, LR);
+    (R5 = regs.r5, R6 = regs.r6, R7 = regs.r7, R8 = regs.r8, R9 = regs.r9,
+     R10 = regs.r10, R11 = regs.r11, R12 = regs.r12, LR = regs.return_addr);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_CHILD_pollConnectRecovery ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result call_rfu_STC_REQ_callback(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result){ R1, R2, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define RFU_SLOT_COUNT_rfu_CB_CHILD_pollConnectRecovery            4
+
+/* link status (dword_2010CC0 points to it) */
+#define LINK_PARENT_CHILD         0
+#define LINK_CONN_COUNT           1
+#define LINK_CONN_SLOTS           2
+#define LINK_LOSS_SLOTS           3
+/* library static state (dword_2010CC4 points to it) */
+#define STATIC_RECOVERY_SLOTS     5
+#define STATIC_LOSS_COUNTERS      0xA
+/* library fixed state (dword_2010CC8 points to it) */
+#define FIXED_REQ_BUFFER_PTR      0xDC
+#define REQ_BUFFER_RESPONSE       4
+
+#define RFU_MODE_CHILD            0
+
+/* Move every slot that was being recovered and is marked as lost back to connected. */
+static void restore_recovered_slots(void) {
+    u32 slot;
+
+    ST8(LD32(A_dword_2010CC0) + LINK_PARENT_CHILD, RFU_MODE_CHILD);
+
+    /* register form: r12 is left at 0 here and is an output that stays visible
+     * after the call to rfu_STC_REQ_callback if that does not overwrite it */
+    R12 = 0;
+
+    for (slot = 0; slot < RFU_SLOT_COUNT_rfu_CB_CHILD_pollConnectRecovery; slot++) {
+        u32 slot_bit = 1u << slot;
+        u32 link = LD32(A_dword_2010CC0);
+        u32 recovering = LD8(LD32(A_dword_2010CC4) + STATIC_RECOVERY_SLOTS);
+
+        /* register form: r2 holds the link status pointer going into
+         * rfu_STC_REQ_callback, which can return with r2 untouched, so it must
+         * be set before that call (the call wrapper only sets r0 and r1) */
+        R2 = link;
+
+        if (recovering & slot_bit & LD8(link + LINK_LOSS_SLOTS)) {
+            ST8(link + LINK_CONN_SLOTS, slot_bit | LD8(link + LINK_CONN_SLOTS));
+
+            link = LD32(A_dword_2010CC0);
+            ST8(link + LINK_LOSS_SLOTS, LD8(link + LINK_LOSS_SLOTS) & ~slot_bit);
+
+            link = LD32(A_dword_2010CC0);
+            ST8(link + LINK_CONN_COUNT, LD8(link + LINK_CONN_COUNT) + 1);
+
+            ST8(LD32(A_dword_2010CC4) + STATIC_LOSS_COUNTERS + slot, 0);
+        }
+    }
+
+    ST8(LD32(A_dword_2010CC4) + STATIC_RECOVERY_SLOTS, 0);
+}
+
+/* Completion callback for the child's "poll connection recovery" wireless adapter request:
+ * on success, reconnect the recovered slots, then forward the result to the game's callback. */
+static void child_poll_connect_recovery_done(u8 command, u16 result) {
+    if (result == 0) {
+        u32 req_buffer = LD32(LD32(A_dword_2010CC8) + FIXED_REQ_BUFFER_PTR);
+
+        if (LD8(req_buffer + REQ_BUFFER_RESPONSE) == 0
+            && LD8(LD32(A_dword_2010CC4) + STATIC_RECOVERY_SLOTS) != 0)
+            restore_recovered_slots();
+    }
+
+    call_rfu_STC_REQ_callback(command, result);
+}
+
+/* rfu_CB_CHILD_pollConnectRecovery(r0 = request command, r1 = request result) */
+Next rfu_CB_CHILD_pollConnectRecovery(void) {
+    u32 return_address = LR;
+    u32 caller_r8 = R8;
+    child_poll_connect_recovery_done((u8)R0, (u16)R1);
+    R0 = return_address;   /* the epilogue pops the return address into r0 */
+    R3 = caller_r8;        /* and restores r8 by way of r3 */
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CHILD_getConnectRecoveryStatus ── */
+/* Writes the recovery status to *status_out: 0xFF first, then the byte at
+ * link+4 when the link's state code is 0 or 1. Returns 0 when that byte was
+ * written, or 0x10 when the state code is out of range. */
+static u32 child_get_connect_recovery_status(u32 status_out) {
+    ST8(status_out, 0xFF);
+
+    u32 session = LD32(A_dword_2010CC8);
+    u32 link = LD32(session + 0xDC);
+
+    /* Wraps the state byte by +0x4D, so the range check is on the 8-bit result. */
+    u8 state_code = (u8)(LD8(link) + 0x4D);
+    if (state_code > 1)
+        return 0x10;
+
+    ST8(status_out, LD8(link + 4));
+    return 0;
+}
+
+/* rfu_CHILD_getConnectRecoveryStatus: r0 = status_out pointer -> r0 = result, r2 = status_out */
+Next rfu_CHILD_getConnectRecoveryStatus(void) {
+    u32 status_out = R0;
+    R0 = child_get_connect_recovery_status(status_out);
+    R2 = status_out;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_CHILD_endConnectRecovery ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_CHILD_endConnectRecovery(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_CPR_EndREQ_result;
+/* register form: generated wrapper: STWI_send_CPR_EndREQ has no typed C interface yet */
+static inline call_STWI_send_CPR_EndREQ_result call_STWI_send_CPR_EndREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_CPR_EndREQ);
+    return (call_STWI_send_CPR_EndREQ_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* rfu_REQ_CHILD_endConnectRecovery: point the STWI callback at the child
+ * connection-recovery poll routine (the +1 sets the Thumb bit), then send
+ * the CPR end request. The callee's results stay in r5-r12, so the
+ * adapter does not copy them. */
+static void end_connect_recovery(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_set_Callback_M_rfu_REQ_CHILD_endConnectRecovery(A_rfu_CB_CHILD_pollConnectRecovery + 1);
+    call_STWI_send_CPR_EndREQ(r7, r8, r9, r11, r12);
+}
+
+Next rfu_REQ_CHILD_endConnectRecovery(void) {
+    end_connect_recovery(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_changeMasterSlave ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 stwi_read_status_field(u32 raw_index);
+/* generated wrapper: STWI_read_status calls its typed function stwi_read_status_field directly (C values, no guest registers) */
+static inline u32 call_STWI_read_status(u32 raw_index) {
+    return stwi_read_status_field(raw_index);
+}
+
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_changeMasterSlave(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_STWI_send_MS_ChangeREQ_result;
+/* register form: generated wrapper: STWI_send_MS_ChangeREQ has no typed C interface yet */
+static inline call_STWI_send_MS_ChangeREQ_result call_STWI_send_MS_ChangeREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_send_MS_ChangeREQ);
+    return (call_STWI_send_MS_ChangeREQ_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_REQ_changeMasterSlave;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_REQ_changeMasterSlave call_rfu_STC_REQ_callback_rfu_REQ_changeMasterSlave(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_REQ_changeMasterSlave){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Ask the RFU to switch master/slave role. If the adapter status is 1, install the
+ * STC request callback and send the change request. Otherwise call the callback
+ * directly with code 0x27 and a zero argument. */
+static void request_master_slave_change(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u16 status = (u16)call_STWI_read_status(1);
+    if (status == 1) {
+        call_STWI_set_Callback_M_rfu_REQ_changeMasterSlave(A_rfu_STC_REQ_callback + 1);
+        call_STWI_send_MS_ChangeREQ(r7, r8, r9, r11, r12);
+    } else {
+        call_rfu_STC_REQ_callback_rfu_REQ_changeMasterSlave(0x27, 0);
+    }
+}
+
+/* The original pops its saved return address into r0 and jumps to it. The
+ * callees' flags are left as they are: nothing after the last call sets flags. */
+Next rfu_REQ_changeMasterSlave(void) {
+    u32 return_address = LR;
+    request_master_slave_change(R7, R8, R9, R11, R12);
+    R0 = return_address;
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_clearAllSlot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_clearAllSlot;
@@ -1850,6 +3957,567 @@ Next rfu_clearAllSlot(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── rfu_NI_setSendData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r7, r8, r9, r10, r12; } call_rfu_STC_setSendData_org_result_rfu_NI_setSendData;
+/* register form: generated wrapper: rfu_STC_setSendData_org has no typed C interface yet */
+static inline call_rfu_STC_setSendData_org_result_rfu_NI_setSendData call_rfu_STC_setSendData_org_rfu_NI_setSendData(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    GUEST_CALL(rfu_STC_setSendData_org);
+    return (call_rfu_STC_setSendData_org_result_rfu_NI_setSendData){ R0, R2, R3, R7, R8, R9, R10, R12 };
+}
+
+/* Communication state passed to the shared send routine for an NI (numbered, reliable) transfer. */
+enum { RFU_SEND_STATE_NI = 0x20 };
+
+/* register form: the 5th argument (size) is passed on the guest stack. The callee is also
+ * entered with the slots, subframe size and source in r4-r6, and its wrapper writes r4-r9,
+ * so those registers are saved here and restored. */
+static u32 set_send_data_org(u32 state, u32 slots, u32 subframe_size, u32 src, u32 size) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+    u32 saved_r8 = R8;
+    u32 saved_r9 = R9;
+    u32 result;
+
+    SP -= 20; /* same stack depth as the original at the call */
+    ST32(SP, size);
+    result = call_rfu_STC_setSendData_org_rfu_NI_setSendData(state, slots, subframe_size, src,
+                                          slots, subframe_size, src,
+                                          saved_r7, saved_r8, saved_r9).r0;
+    SP += 20;
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    return result;
+}
+
+/* Start an NI transfer of `size` bytes from `src` to the client slots in `client_slots`.
+ * Returns the 16-bit error code of the shared send setup. */
+static u16 ni_set_send_data(u8 client_slots, u8 subframe_size, u32 src, u32 size) {
+    return (u16)set_send_data_org(RFU_SEND_STATE_NI, client_slots, subframe_size, src, size);
+}
+
+/* rfu_NI_setSendData(r0 = client slots, r1 = subframe size, r2 = src, r3 = size) -> r0 */
+Next rfu_NI_setSendData(void) {
+    u32 return_address = LR;
+    R0 = ni_set_send_data((u8)R0, (u8)R1, R2, R3);
+    R1 = return_address;   /* the original pops its return address into r1 */
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_NI_CHILD_setSendGameName ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_rfu_STC_setSendData_org_result;
+/* register form: generated wrapper: rfu_STC_setSendData_org has no typed C interface yet */
+static inline call_rfu_STC_setSendData_org_result call_rfu_STC_setSendData_org(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    GUEST_CALL(rfu_STC_setSendData_org);
+    return (call_rfu_STC_setSendData_org_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
+}
+
+/* rfu_NI_CHILD_setSendGameName: 0814ABB8-0814ABEC THUMB, bn6f libs.s:15029.
+ * Sends one byte of game name through rfu_STC_setSendData_org. The first argument
+ * selects a bit in the send mask (slots 0..7; anything higher selects nothing).
+ * Returns the callee's result, zero-extended to 16 bits. */
+static u32 send_game_name_chunk(u32 slot_arg, u32 chunk_arg,
+                                u32 caller_r4, u32 caller_r5, u32 caller_r6,
+                                u32 caller_r7, u32 caller_r8, u32 caller_r9) {
+    u32 slot = slot_arg & 0xFF;
+    u32 chunk = chunk_arg & 0xFF;
+    u32 slot_mask = (slot < 8) ? (1u << slot) : 0;
+    u32 send_state = LD32(A_dword_2010CC0) + 0x98;
+    u32 result;
+
+    /* register form: the callee reads its fifth argument (0x1A) from [SP], so the
+     * slot must be written on the stack at the call. The original reserves 8 bytes
+     * (saved LR and argument slot) before the call. */
+    SP -= 8;
+    ST32(SP, 0x1A);
+    result = call_rfu_STC_setSendData_org(0x40, slot_mask, chunk, send_state,
+                                          caller_r4, caller_r5, caller_r6,
+                                          caller_r7, caller_r8, caller_r9).r0;
+    SP += 8;
+
+    return result & 0xFFFF;
+}
+
+/* rfu_NI_CHILD_setSendGameName(r0 = slot, r1 = chunk) -> r0 */
+Next rfu_NI_CHILD_setSendGameName(void) {
+    R0 = send_game_name_chunk(R0, R1, R4, R5, R6, R7, R8, R9);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_NI_stopReceivingData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r6; } call_rfu_STC_releaseFrame_result_rfu_NI_stopReceivingData;
+/* register form: generated wrapper: rfu_STC_releaseFrame has no typed C interface yet */
+static inline call_rfu_STC_releaseFrame_result_rfu_NI_stopReceivingData call_rfu_STC_releaseFrame_rfu_NI_stopReceivingData(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(rfu_STC_releaseFrame);
+    return (call_rfu_STC_releaseFrame_result_rfu_NI_stopReceivingData){ R2, R4, R6 };
+}
+
+/* Slot object layout and globals used by rfu_NI_stopReceivingData. */
+#define RFU_SLOT_STATUS       0x34    /* u16 status halfword inside a connection slot */
+#define RFU_SLOT_FLAGS_OFS    5       /* u8 pending-slot bitmask in the object at dword_2010CC0 */
+#define RFU_STATUS_BUSY_BIT   0x8000  /* status bit 15: slot is active */
+#define RFU_STATUS_STUCK      0x8043  /* stuck status that maps to the 0x48 code */
+
+typedef struct {
+    u32 result;  /* value for r0 on exit: 0, or 0x400 for a bad slot index */
+    u32 r2;      /* slot object pointer, or the callee's r2 after releasing the frame */
+    u32 r6;      /* callee's r6 after releasing the frame, else the entry value */
+} StopReceivingResult;
+
+/* Stop receiving on one RFU connection slot (0..3). Returns 0x400 for a bad index. */
+static StopReceivingResult stop_receiving_data(u32 slot_arg, u32 entry_r2, u32 entry_r6) {
+    StopReceivingResult out;
+    u32 slot = slot_arg & 0xFF;
+
+    out.result = 0x400;      /* bad slot index: nothing is touched */
+    out.r2 = entry_r2;
+    out.r6 = entry_r6;
+    if (slot > 3)
+        return out;
+
+    u32 slot_obj = LD32(A_rfuConnectionSlots + slot * 4);
+    u32 status_addr = slot_obj + RFU_SLOT_STATUS;
+
+    /* Interrupts off while the slot is edited; the old IME value is restored at the end. */
+    u32 ime_saved = LD16(A_InterruptMasterEnableRegister);
+    ST16(A_InterruptMasterEnableRegister, 0);
+
+    u32 status = LD16(status_addr);
+    out.r2 = slot_obj;
+
+    if (status & RFU_STATUS_BUSY_BIT) {
+        /* Mark the slot as stopped, then clear its pending bit and release the frame. */
+        u32 new_status = (status == RFU_STATUS_STUCK) ? 0x48 : 0x47;
+        ST16(status_addr, new_status);
+
+        u32 flags_obj = LD32(A_dword_2010CC0);
+        u32 flags = LD8(flags_obj + RFU_SLOT_FLAGS_OFS);
+        ST8(flags_obj + RFU_SLOT_FLAGS_OFS, flags & ~(1u << slot));
+
+        /* The original restores IME from the callee's r4, which equals the saved value. */
+        call_rfu_STC_releaseFrame_result_rfu_NI_stopReceivingData ret = call_rfu_STC_releaseFrame_rfu_NI_stopReceivingData(slot, 1, status_addr);
+        out.r2 = ret.r2;
+        out.r6 = ret.r6;
+    }
+
+    ST16(A_InterruptMasterEnableRegister, ime_saved);
+    out.result = 0;
+    return out;
+}
+
+/* rfu_NI_stopReceivingData: r0 = slot index -> r0 = 0 or 0x400. */
+Next rfu_NI_stopReceivingData(void) {
+    StopReceivingResult res = stop_receiving_data(R0, R2, R6);
+    R0 = res.result;
+    R2 = res.r2;
+    R6 = res.r6;
+    R1 = LR;   /* the original pops its return address into r1 and then does bx r1 */
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_sendData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6; } call_rfu_STC_releaseFrame_result_rfu_CB_sendData;
+/* register form: generated wrapper: rfu_STC_releaseFrame has no typed C interface yet */
+static inline call_rfu_STC_releaseFrame_result_rfu_CB_sendData call_rfu_STC_releaseFrame_rfu_CB_sendData(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(rfu_STC_releaseFrame);
+    return (call_rfu_STC_releaseFrame_result_rfu_CB_sendData){ R4, R6 };
+}
+
+typedef struct { u32 r1, r2, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_sendData;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_sendData call_rfu_STC_REQ_callback_rfu_CB_sendData(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_sendData){ R1, R2, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    RFU_SLOT_COUNT_rfu_CB_sendData         = 4,
+    SLOT_STATE_SEND_NULL   = 0x8020, /* slot state: empty (terminating) frame being sent */
+    SLOT_STATE_SEND_OK     = 0x26,   /* slot state: send finished successfully */
+    REQ_ID_SEND_DATA       = 0x24,
+
+    COMM_STATE             = 0x00,   /* u16 */
+    COMM_BM_SLOT           = 0x1A,   /* u8, bitmask of the slots this transfer uses */
+    COMM_REPORT_DONE       = 0x2D,   /* u8 */
+    SLOT_STATUS_PENDING    = 0x02,   /* u8, in the per-slot struct at off_2010CA0 */
+    STATIC_SENDING_SLOTS   = 0x04,   /* u8, bitmask */
+    STATIC_DONE_SLOTS      = 0x07,   /* u8, bitmask */
+    STATIC_SEND_BUSY       = 0x0E    /* u8 */
+};
+
+/* Close every connection slot that was sending its terminating null frame.
+ * Returns the scratch value the original leaves in r2: the last slot's table offset,
+ * or the RFU static struct if the last slot was closed. */
+static u32 close_null_frame_slots(void) {
+    u32 scratch = 0;
+
+    for (u32 slot = 0; slot < RFU_SLOT_COUNT_rfu_CB_sendData; slot++) {
+        scratch = slot * 4;
+
+        u32 slotStatus = LD32(A_off_2010CA0 + slot * 4);
+        if (LD8(slotStatus + SLOT_STATUS_PENDING) != 0)
+            ST8(slotStatus + SLOT_STATUS_PENDING, 0);
+
+        u32 comm = LD32(A_rfuConnectionSlots + slot * 4);
+        if (LD16(comm + COMM_STATE) != SLOT_STATE_SEND_NULL)
+            continue;
+
+        call_rfu_STC_releaseFrame_rfu_CB_sendData(slot, 0, comm);
+
+        u32 rfuStatic = LD32(A_dword_2010CC0);
+        scratch = rfuStatic;
+        u8 commSlots = LD8(comm + COMM_BM_SLOT);
+        ST8(rfuStatic + STATIC_SENDING_SLOTS, LD8(rfuStatic + STATIC_SENDING_SLOTS) & ~commSlots);
+
+        u32 reportDone = LD8(comm + COMM_REPORT_DONE);
+        if (reportDone == 1) {
+            u32 current = LD32(A_dword_2010CC0);
+            ST8(current + STATIC_DONE_SLOTS, (reportDone << slot) | LD8(current + STATIC_DONE_SLOTS));
+        }
+        ST16(comm + COMM_STATE, SLOT_STATE_SEND_OK);
+    }
+    return scratch;
+}
+
+/* register form: rfu_STC_REQ_callback can return r2 to our caller unchanged, and its
+ * wrapper only sets r0 and r1, so r2 must be loaded before the call. */
+static void report_request_result(u32 reqId, u32 reqResult, u32 passThroughR2) {
+    R2 = passThroughR2;
+    call_rfu_STC_REQ_callback_rfu_CB_sendData(reqId, reqResult);
+}
+
+/* Wireless adapter "send data" request finished: on success, close the slots that were
+ * ending their transfer, then report the result to the game. */
+static void on_send_data_done(u16 reqResult, u32 passThroughR2) {
+    if (reqResult == 0)
+        passThroughR2 = close_null_frame_slots();
+
+    ST8(LD32(A_dword_2010CC0) + STATIC_SEND_BUSY, 0);
+    report_request_result(REQ_ID_SEND_DATA, reqResult, passThroughR2);
+}
+
+/* rfu_CB_sendData(r1 = request result) */
+Next rfu_CB_sendData(void) {
+    u32 returnAddress = LR;
+    on_send_data_done((u16)R1, R2);
+    R0 = returnAddress;   /* the original returns with `pop {r0}; bx r0` */
+    R3 = R8;              /* and restores r8 by way of r3 */
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_sendData2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_sendData2;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_sendData2 call_rfu_STC_REQ_callback_rfu_CB_sendData2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_sendData2){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* RFU command ID of the "send data" request */
+enum { RFU_REQ_SEND_DATA = 0x24 };
+
+/* Completion callback of the wireless adapter's send-data request: forward the
+ * 16-bit request result to the common request-callback handler.
+ * Returns return_address, which the original leaves in r0 (pop {r0}; bx r0). */
+static u32 rfu_send_data_done(u32 reqResult, u32 return_address) {
+    call_rfu_STC_REQ_callback_rfu_CB_sendData2(RFU_REQ_SEND_DATA, (u16)reqResult);
+    return return_address;
+}
+
+/* rfu_CB_sendData2(r1 = request result) -> r0 = return address */
+Next rfu_CB_sendData2(void) {
+    R0 = rfu_send_data_done(R1, LR);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_sendData3 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_sendData3;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_sendData3 call_rfu_STC_REQ_callback_rfu_CB_sendData3(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_sendData3){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* rfu_CB_sendData3 (0814B2A0): sends a request to the RFU callback.
+ *
+ * - If the 16-bit length is nonzero, issues request 0x24 with that length.
+ * - Otherwise, if the low byte is 0xFF, issues the end-mark request (0xFF, 0).
+ * - Otherwise nothing is called, r1 becomes 0, and the flags are those of CMP(code, 0xFF).
+ *
+ * On every path the original ends with `pop {r0}; bx r0`, so r0 becomes the saved
+ * return address (the entry lr).
+ *
+ * Flags on the call paths are the callee's flags. A single SUBS can reproduce them
+ * only for most combinations. Z=1 needs C=1, V=0, N=0, and (N,C,V) = (0,0,1) or
+ * (1,1,1) cannot be produced by any subtraction. Those cases fall back to CMP(0, 0)
+ * and are a known limitation. */
+
+#define RFU_REQ_SEND_DATA_rfu_CB_sendData3 0x24u
+#define RFU_REQ_END_MARK  0xFFu
+
+typedef struct {
+    u32 r0;      /* value left in r0: the saved return address */
+    u32 r1;      /* value left in r1 */
+    u32 flag_a;  /* flags are those of CMP(flag_a, flag_b) */
+    u32 flag_b;
+} SendData3Result;
+
+/* Pick CMP operands whose N/Z/C/V match the callee's flags. */
+static void cmp_operands_for_flags_rfu_CB_sendData3(bool n, bool z, bool c, bool v, u32 *a, u32 *b) {
+    if (z) {
+        /* Equal operands give Z=1, C=1, V=0, N=0. */
+        *a = 0;
+        *b = 0;
+    } else if (!n && !c && !v) {
+        *a = 0;
+        *b = 0xFFFFFFFFu;
+    } else if (!n && c && !v) {
+        *a = 2;
+        *b = 1;
+    } else if (!n && c && v) {
+        *a = 0x80000000u;
+        *b = 1;
+    } else if (n && !c && !v) {
+        *a = 0;
+        *b = 1;
+    } else if (n && c && !v) {
+        *a = 0xFFFFFFFFu;
+        *b = 0;
+    } else if (n && !c && v) {
+        *a = 0x7FFFFFFFu;
+        *b = 0x80000000u;
+    } else {
+        /* (N,C,V) = (0,0,1) or (1,1,1): no single subtraction produces these. */
+        *a = 0;
+        *b = 0;
+    }
+}
+
+static SendData3Result send_data3(u32 code_in, u32 len_in, u32 return_address) {
+    u32 code = code_in & 0xFFu;
+    u32 len = len_in & 0xFFFFu;
+    SendData3Result res;
+    call_rfu_STC_REQ_callback_result_rfu_CB_sendData3 c;
+
+    /* The final pop overwrites r0 with the return address on every path. */
+    res.r0 = return_address;
+
+    if (len != 0) {
+        /* Send data: request 0x24 with the length. Flags come from the callee. */
+        c = call_rfu_STC_REQ_callback_rfu_CB_sendData3(RFU_REQ_SEND_DATA_rfu_CB_sendData3, len);
+        res.r1 = c.r1;
+        cmp_operands_for_flags_rfu_CB_sendData3(c.n, c.z, c.c, c.v, &res.flag_a, &res.flag_b);
+    } else if (code == RFU_REQ_END_MARK) {
+        /* End marker: request 0xFF with length 0. Flags come from the callee. */
+        c = call_rfu_STC_REQ_callback_rfu_CB_sendData3(RFU_REQ_END_MARK, 0);
+        res.r1 = c.r1;
+        cmp_operands_for_flags_rfu_CB_sendData3(c.n, c.z, c.c, c.v, &res.flag_a, &res.flag_b);
+    } else {
+        /* Nothing sent: r1 was masked to zero and flags are those of code - 0xFF. */
+        res.r1 = 0;
+        res.flag_a = code;
+        res.flag_b = RFU_REQ_END_MARK;
+    }
+    return res;
+}
+
+/* rfu_CB_sendData3(r0 = code, r1 = length, lr = return address) -> r0, r1, flags */
+Next rfu_CB_sendData3(void) {
+    SendData3Result res = send_data3(R0, R1, LR);
+    R0 = res.r0;
+    R1 = res.r1;
+    SET_FLAGS_CMP(res.flag_a, res.flag_b);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_CB_recvData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r7, r9, r10, r11, r12; } call_rfu_STC_PARENT_analyzeRecvPacket_result;
+/* register form: generated wrapper: rfu_STC_PARENT_analyzeRecvPacket has no typed C interface yet */
+static inline call_rfu_STC_PARENT_analyzeRecvPacket_result call_rfu_STC_PARENT_analyzeRecvPacket(u32 r11) {
+    R11 = r11;
+    GUEST_CALL(rfu_STC_PARENT_analyzeRecvPacket);
+    return (call_rfu_STC_PARENT_analyzeRecvPacket_result){ R2, R7, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r7, r9, r10, r11, r12; } call_rfu_STC_CHILD_analyzeRecvPacket_result;
+/* register form: generated wrapper: rfu_STC_CHILD_analyzeRecvPacket has no typed C interface yet */
+static inline call_rfu_STC_CHILD_analyzeRecvPacket_result call_rfu_STC_CHILD_analyzeRecvPacket(u32 r11) {
+    R11 = r11;
+    GUEST_CALL(rfu_STC_CHILD_analyzeRecvPacket);
+    return (call_rfu_STC_CHILD_analyzeRecvPacket_result){ R2, R7, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_rfu_STC_releaseFrame_result;
+/* register form: generated wrapper: rfu_STC_releaseFrame has no typed C interface yet */
+static inline call_rfu_STC_releaseFrame_result call_rfu_STC_releaseFrame(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(rfu_STC_releaseFrame);
+    return (call_rfu_STC_releaseFrame_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r1, r2, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_recvData;
+/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_recvData call_rfu_STC_REQ_callback_rfu_CB_recvData(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_STC_REQ_callback);
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_recvData){ R1, R2, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offsets and values of the wireless adapter (RFU) structures used here. */
+enum {
+    RFU_CHILD_MAX = 4,
+    RFU_MODE_PARENT = 1,
+
+    /* gRfuStatic (dword_2010CC4) */
+    RFU_STATIC_NI_END_RECV_FLAGS = 0x01,   /* one bit per slot */
+    RFU_STATIC_RECV_ERROR_FLAGS = 0x04,
+
+    /* gRfuLinkStatus (dword_2010CC0) */
+    RFU_LINK_PARENT_CHILD = 0x00,
+    RFU_LINK_RECV_SLOT_NI_FLAGS = 0x05,
+    RFU_LINK_GET_NAME_FLAGS = 0x07,
+
+    /* per-slot NI status: the receive NIComm and its fields */
+    RFU_SLOT_RECV = 0x34,
+    NICOMM_STATE = 0x00,
+    NICOMM_BM_SLOT = 0x1A,
+    NICOMM_DATA_TYPE = 0x2D,
+
+    NI_STATE_RECEIVING = 0x8043,
+    NI_STATE_RECV_SUCCESS = 0x46,
+    NI_DATA_TYPE_NAME = 1,
+
+    RFU_ERR_DATA_RECV = 0x700,
+
+    /* stack used by the original: saved r4-r7, lr, r8, r9 and one local word */
+    RECV_DATA_STACK_FRAME = 0x20
+};
+
+/* Values the original's epilogue leaves in r0 and r3. */
+typedef struct {
+    u32 return_address;   /* popped into r0 for the final bx */
+    u32 saved_r8;         /* popped into r3 to restore r8 */
+} RecvDataExit;
+
+/* Finish every slot that is still receiving but got no end-of-transfer packet this time. */
+static void complete_receiving_slots(void) {
+    for (u32 slot = 0; slot < RFU_CHILD_MAX; slot++) {
+        u32 slot_status = LD32(A_rfuConnectionSlots + slot * 4);
+        u32 recv = slot_status + RFU_SLOT_RECV;
+
+        if (LD16(recv + NICOMM_STATE) != NI_STATE_RECEIVING)
+            continue;
+        if ((LD8(LD32(A_dword_2010CC4) + RFU_STATIC_NI_END_RECV_FLAGS) >> slot) & 1)
+            continue;
+
+        u32 data_type = LD8(recv + NICOMM_DATA_TYPE);
+        if (data_type == NI_DATA_TYPE_NAME) {
+            u32 link = LD32(A_dword_2010CC0);
+            ST8(link + RFU_LINK_GET_NAME_FLAGS,
+                (data_type << slot) | LD8(link + RFU_LINK_GET_NAME_FLAGS));
+        }
+
+        call_rfu_STC_releaseFrame(slot, 1, recv);
+
+        u32 link = LD32(A_dword_2010CC0);
+        u32 slot_bit = LD8(recv + NICOMM_BM_SLOT);
+        ST8(link + RFU_LINK_RECV_SLOT_NI_FLAGS,
+            LD8(link + RFU_LINK_RECV_SLOT_NI_FLAGS) & ~slot_bit);
+        ST16(recv + NICOMM_STATE, NI_STATE_RECV_SUCCESS);
+    }
+}
+
+/* Completion callback of the RFU "receive data" request: parse the received packet,
+ * close finished transfers, then report the result to the game's request callback. */
+/* register form: callees can leave stack addresses in output registers (r2), so they
+ * must run at the same stack depth as under the original's frame. */
+static RecvDataExit rfu_cb_recv_data(u32 command, u32 result, u32 analyzer_r11,
+                                     u32 return_address, u32 saved_r8) {
+    u32 request = (u8)command;
+    u32 status = (u16)result;
+
+    SP -= RECV_DATA_STACK_FRAME;
+
+    if (status == 0 && LD8(LD32(LD32(A_dword_2010CC8) + 0xDC) + 1) != 0) {
+        ST8(LD32(A_dword_2010CC4) + RFU_STATIC_NI_END_RECV_FLAGS, status);
+
+        if (LD8(LD32(A_dword_2010CC0) + RFU_LINK_PARENT_CHILD) == RFU_MODE_PARENT)
+            call_rfu_STC_PARENT_analyzeRecvPacket(analyzer_r11);
+        else
+            call_rfu_STC_CHILD_analyzeRecvPacket(analyzer_r11);
+
+        complete_receiving_slots();
+
+        u32 error_flags = LD8(LD32(A_dword_2010CC4) + RFU_STATIC_RECV_ERROR_FLAGS);
+        if (error_flags != 0)
+            status = error_flags | RFU_ERR_DATA_RECV;
+    }
+
+    /* r1, r2, r10-r12 and the flags are left as this call returns them */
+    call_rfu_STC_REQ_callback_rfu_CB_recvData(request, status);
+
+    SP += RECV_DATA_STACK_FRAME;
+
+    RecvDataExit out = { return_address, saved_r8 };
+    return out;
+}
+
+/* rfu_CB_recvData(r0 = request command, r1 = request result) */
+Next rfu_CB_recvData(void) {
+    RecvDataExit out = rfu_cb_recv_data(R0, R1, R11, LR, R8);
+    R0 = out.return_address;
+    R3 = out.saved_r8;
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_NI_checkCommFailCounter ── */
 /* rfu_NI_checkCommFailCounter: 0814C058-0814C0F4 THUMB, bn6f libs.s:17655
  * For each of the 4 connection slots, bumps the slot's communication-failure
@@ -1904,6 +4572,36 @@ static u32 check_comm_fail_counters(u32 r12_in) {
 
 Next rfu_NI_checkCommFailCounter(void) {
     R12 = check_comm_fail_counters(R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_REQ_noise ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M_rfu_REQ_noise(u32 callback) {
+    stwi_set_callback(callback);
+}
+
+void send_test_mode_request(u8 mode, u8 argument, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+/* generated wrapper: STWI_send_TestModeREQ calls its typed function send_test_mode_request directly (C values, no guest registers) */
+static inline void call_STWI_send_TestModeREQ(u32 mode, u32 argument, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    send_test_mode_request((u8)mode, (u8)argument, r7, r8, r9, r11, r12);
+}
+
+/* Start the RFU noise test: register the STC REQ callback, then send
+ * TestModeREQ with mode 1 (noise). Registers r7-r12 are passed through to
+ * the request unchanged, as the original leaves them. */
+static void start_rfu_noise_test(u32 passthru_r7, u32 passthru_r8, u32 passthru_r9,
+                                 u32 passthru_r11, u32 passthru_r12) {
+    call_STWI_set_Callback_M_rfu_REQ_noise(A_rfu_STC_REQ_callback + 1);   /* Thumb bit set */
+    call_STWI_send_TestModeREQ(1, 0, passthru_r7, passthru_r8, passthru_r9,
+                               passthru_r11, passthru_r12);
+}
+
+/* rfu_REQ_noise: no register outputs; returns to the caller via lr. */
+Next rfu_REQ_noise(void) {
+    start_rfu_noise_test(R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -2035,6 +4733,127 @@ Next STWI_init_timer(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── AgbRFU_SoftReset ── */
+/* NOTE: not verified by the automatic test. All 3 captured calls were out of domain, so nothing
+ * was compared. No mismatch was reported; this version was checked only by reading it against
+ * the assembly. The likely cause is that the function drives hardware registers and waits on a
+ * running timer, but the report does not say. If so, it needs a harness that models the timer,
+ * or a manual check. */
+
+/* Wireless adapter (RFU) link registers */
+#define REG_RCNT_AgbRFU_SoftReset              A_SIOModeSelect_GeneralPurposeData
+#define REG_SIOCNT_AgbRFU_SoftReset            (A_SIOModeSelect_GeneralPurposeData - 0xC)
+
+#define RCNT_GPIO             0x8000
+#define RCNT_RESET_IDLE       0x80A0
+#define RCNT_RESET_PULSE      0x80A2
+#define SIOCNT_RFU_32BIT      0x5003  /* 32-bit serial, IRQ on */
+
+#define TIMER_STOPPED_1024    0x0003
+#define TIMER_RUNNING_1024    0x0083
+#define RESET_PULSE_TICKS     0x11
+
+/* Hardware-reset the wireless adapter, then clear the STWI driver state. */
+void rfu_soft_reset(void) {
+    ST16(REG_RCNT_AgbRFU_SoftReset, RCNT_GPIO);
+    ST16(REG_RCNT_AgbRFU_SoftReset, RCNT_RESET_IDLE);
+
+    /* Time the reset pulse with the timer the driver was assigned. */
+    u32 timer_offset = LD8(LD32(A_pSTWIWork) + 0xA) * 4;
+    u32 timer_count = A_Timer0Counter_Reload + timer_offset;
+    u32 timer_control = A_Timer0Control + timer_offset;
+
+    ST16(timer_control, 0);
+    ST16(timer_count, 0);
+    ST16(timer_control, TIMER_RUNNING_1024);
+    while (LD16(timer_count) <= RESET_PULSE_TICKS)
+        ST16(REG_RCNT_AgbRFU_SoftReset, RCNT_RESET_PULSE);
+    ST16(timer_control, TIMER_STOPPED_1024);
+
+    ST16(REG_RCNT_AgbRFU_SoftReset, RCNT_RESET_IDLE);
+    ST16(REG_SIOCNT_AgbRFU_SoftReset, SIOCNT_RFU_32BIT);
+
+    /* Reset the driver's transfer state (the work pointer is re-read as the original does). */
+    u32 work = LD32(A_pSTWIWork);
+    ST32(work + 0x00, 0);
+    ST8(work + 0x04, 0);
+    ST8(LD32(A_pSTWIWork) + 0x05, 0);
+    ST8(LD32(A_pSTWIWork) + 0x06, 0);
+    ST8(LD32(A_pSTWIWork) + 0x07, 0);
+    ST8(LD32(A_pSTWIWork) + 0x08, 0);
+    ST8(LD32(A_pSTWIWork) + 0x09, 0);
+
+    work = LD32(A_pSTWIWork);
+    ST32(work + 0x0C, 0);
+    ST8(work + 0x10, 0);
+
+    work = LD32(A_pSTWIWork);
+    ST16(work + 0x12, 0);
+    ST8(work + 0x14, 1);
+    ST8(LD32(A_pSTWIWork) + 0x15, 0);
+    ST8(LD32(A_pSTWIWork) + 0x2C, 0);
+}
+
+/* AgbRFU_SoftReset(): r4 and r5 are left as they were. */
+Next AgbRFU_SoftReset(void) {
+    rfu_soft_reset();
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_set_MS_mode ── */
+/* STWI work block field: the MS mode byte at pSTWIWork + 0x14. */
+#define STWI_WORK_MS_MODE_STWI_set_MS_mode 0x14
+
+/* Store the low 8 bits of mode as the MS mode in the STWI work block. */
+static void set_ms_mode(u8 mode) {
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + STWI_WORK_MS_MODE_STWI_set_MS_mode, mode);
+}
+
+/* STWI_set_MS_mode(r0 = mode) -> no outputs */
+Next STWI_set_MS_mode(void) {
+    set_ms_mode((u8)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_read_status ── */
+/* Offsets into the STWI work block (pSTWIWork points to it). */
+#define STWI_WORK_HALF_AT_12   0x12
+#define STWI_WORK_BYTE_AT_14   0x14
+#define STWI_WORK_BYTE_AT_06   0x06
+
+/* Status query indices accepted by STWI_read_status. */
+enum {
+    STWI_STATUS_HALF_AT_12 = 0,   /* 16-bit field at work+0x12 */
+    STWI_STATUS_BYTE_AT_14 = 1,   /* 8-bit field at work+0x14 */
+    STWI_STATUS_WORD_LOW   = 2,   /* low 16 bits of the word at work+0 */
+    STWI_STATUS_BYTE_AT_06 = 3,   /* 8-bit field at work+0x06 */
+};
+
+/* Reads one status value from the STWI work block.
+ * The index is the low byte of the argument. Unknown indices return 0xFFFF. */
+u32 stwi_read_status_field(u32 raw_index) {
+    u8 index = (u8)raw_index;
+    u32 work = LD32(A_pSTWIWork);
+
+    if (index == STWI_STATUS_HALF_AT_12)
+        return LD16(work + STWI_WORK_HALF_AT_12);
+    if (index == STWI_STATUS_BYTE_AT_14)
+        return LD8(work + STWI_WORK_BYTE_AT_14);
+    if (index == STWI_STATUS_WORD_LOW)
+        return LD32(work) & 0xFFFF;
+    if (index == STWI_STATUS_BYTE_AT_06)
+        return LD8(work + STWI_WORK_BYTE_AT_06);
+    return 0xFFFF;
+}
+
+/* STWI_read_status: 0814C2E8-0814C348 THUMB, bn6f libs.s:18330
+ * inputs: r0 (status index); outputs: r0 (status value) */
+Next STWI_read_status(void) {
+    R0 = stwi_read_status_field(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── STWI_init_Callback_M ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void stwi_set_callback(u32 callback);
@@ -2116,7 +4935,7 @@ Next STWI_set_Callback_S(void) {
  * Clobbers r1 (not preserved). */
 
 /* Store callback_id at +0x20 of the struct that pSTWIWork points to. */
-static void set_STWI_callback_id(u32 callback_id) {
+void set_STWI_callback_id(u32 callback_id) {
     u32 stwi_work = pSTWIWork;   /* load the work-struct pointer */
     ST32(stwi_work + 0x20, callback_id); /* +0x20: callback ID field */
 }
@@ -2127,10 +4946,2361 @@ Next STWI_set_Callback_ID(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── STWI_poll_CommandEnd ── */
+/* STWI work struct: command-state byte at +0x2C, command result halfword at +0x12. */
+#define STWI_WORK_CMD_STATE_OFS  0x2C
+#define STWI_WORK_RESULT_OFS     0x12
+
+/* Results of polling the STWI command state. */
+
+/* Wait while the STWI command state is 1 (busy), re-reading it each pass.
+ * Then return the state byte, its address and the result halfword. */
+CommandEndPoll poll_command_end(void) {
+    CommandEndPoll poll;
+    u32 work = LD32(A_pSTWIWork);
+    u32 state_addr = work + STWI_WORK_CMD_STATE_OFS;
+    u32 state = LD8(state_addr);
+
+    if (state == 1) {
+        do {
+            state = LD8(state_addr);
+        } while (state == 1);
+    }
+
+    /* The original reloads the work pointer before reading the result. */
+    poll.state_value = state;
+    poll.state_addr = state_addr;
+    poll.result = LD16(LD32(A_pSTWIWork) + STWI_WORK_RESULT_OFS);
+    return poll;
+}
+
+/* STWI_poll_CommandEnd: r0 = result halfword, r1 = return address (popped lr),
+ * r2 = command-state address, r3 = &pSTWIWork. Flags come from cmp state, #1. */
+Next STWI_poll_CommandEnd(void) {
+    CommandEndPoll poll = poll_command_end();
+    R0 = poll.result;
+    R1 = LR;
+    R2 = poll.state_addr;
+    R3 = A_pSTWIWork;
+    SET_FLAGS_CMP(poll.state_value, 1);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_ResetREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_ResetREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_ResetREQ call_STWI_init_STWI_send_ResetREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_ResetREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_ResetREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_ResetREQ (0814C3AC): calls STWI_init(0x10). If that returns a zero low
+ * halfword, clears the status byte at pSTWIWork+4 and starts the queued command. */
+static void stwi_send_reset_request(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_init_result_STWI_send_ResetREQ init = call_STWI_init_STWI_send_ResetREQ(0x10, r7, r8, r9, r11, r12);
+    if ((u16)init.r0 != 0)
+        return;
+    ST8(LD32(A_pSTWIWork) + 4, 0);
+    call_STWI_start_Command_STWI_send_ResetREQ();
+}
+
+/* STWI_send_ResetREQ: inputs r7 r8 r9 r11 r12 (r10 is the fixed toolkit). */
+Next STWI_send_ResetREQ(void) {
+    stwi_send_reset_request(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_LinkStatusREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_LinkStatusREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_LinkStatusREQ call_STWI_init_STWI_send_LinkStatusREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_LinkStatusREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_LinkStatusREQ(void) {
+    stwi_start_command();
+}
+
+/* Argument passed to STWI_init by STWI_send_LinkStatusREQ (r0 = 0x11). */
+#define STWI_INIT_LINK_STATUS_REQ 0x11
+
+/* Send a link status request if STWI_init reports success.
+ * STWI_init's result is truncated to its low 16 bits; a zero value
+ * means success. On success, clear the status byte at +4 of the
+ * STWI work area and start the command. */
+static void send_link_status_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 init_result = call_STWI_init_STWI_send_LinkStatusREQ(STWI_INIT_LINK_STATUS_REQ, r7, r8, r9, r11, r12).r0;
+    u16 init_status = (u16)init_result;
+
+    if (init_status != 0)
+        return;
+
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 0);
+    call_STWI_start_Command_STWI_send_LinkStatusREQ();
+}
+
+/* STWI_send_LinkStatusREQ: 0814C3D0-0814C3F4 THUMB, bn6f libs.s:18509 */
+Next STWI_send_LinkStatusREQ(void) {
+    send_link_status_req(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_VersionStatusREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_VersionStatusREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_VersionStatusREQ call_STWI_init_STWI_send_VersionStatusREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_VersionStatusREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_VersionStatusREQ(void) {
+    stwi_start_command();
+}
+
+/* Command code for the version/status request passed to STWI_init. */
+#define STWI_CMD_VERSION_STATUS_REQ 0x12
+
+/* Send a version/status request. If STWI_init reports success (low halfword 0),
+ * clear the byte at offset 4 of the STWI work struct and start the command.
+ * The original's push/pop of lr is handled by RETURN_TO_CALLER. */
+static void send_version_status_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u16 init_status = (u16)call_STWI_init_STWI_send_VersionStatusREQ(STWI_CMD_VERSION_STATUS_REQ, r7, r8, r9, r11, r12).r0;
+
+    if (init_status != 0)
+        return;
+
+    ST8(LD32(A_pSTWIWork) + 4, 0);   /* work->field_4 = 0 */
+    call_STWI_start_Command_STWI_send_VersionStatusREQ();
+}
+
+/* STWI_send_VersionStatusREQ: no register outputs. */
+Next STWI_send_VersionStatusREQ(void) {
+    send_version_status_req(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_SystemStatusREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_SystemStatusREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_SystemStatusREQ call_STWI_init_STWI_send_SystemStatusREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_SystemStatusREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_SystemStatusREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_SystemStatusREQ: send the system-status request (command 0x13) to the link layer.
+ * The command is started only if STWI_init's low halfword is zero. On success, clear the
+ * work struct's byte at offset 4. The callee leaves r4-r12 as they are, so no outputs are set here. */
+static void send_system_status_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u16 init_status = (u16)call_STWI_init_STWI_send_SystemStatusREQ(0x13, r7, r8, r9, r11, r12).r0;
+    if (init_status != 0)
+        return;
+    ST8(LD32(A_pSTWIWork) + 4, 0);
+    call_STWI_start_Command_STWI_send_SystemStatusREQ();
+}
+
+Next STWI_send_SystemStatusREQ(void) {
+    send_system_status_req(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_SlotStatusREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_SlotStatusREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_SlotStatusREQ call_STWI_init_STWI_send_SlotStatusREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_SlotStatusREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_SlotStatusREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_init returns a status in r0. If its low halfword is 0, clear the byte at
+ * offset 4 of the STWI work block and send the start command. Otherwise do nothing. */
+static void send_slot_status_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u16 init_status = (u16)call_STWI_init_STWI_send_SlotStatusREQ(0x14, r7, r8, r9, r11, r12).r0;
+    if (init_status != 0)
+        return;
+
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 0);
+    call_STWI_start_Command_STWI_send_SlotStatusREQ();
+}
+
+/* STWI_send_SlotStatusREQ: r7-r12 pass through unchanged to the callees. */
+Next STWI_send_SlotStatusREQ(void) {
+    send_slot_status_req(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_ConfigStatusREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_ConfigStatusREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_ConfigStatusREQ call_STWI_init_STWI_send_ConfigStatusREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_ConfigStatusREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_ConfigStatusREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_ConfigStatusREQ: 0814C460-0814C484 THUMB, bn6f libs.s:18601.
+ * Runs STWI_init with command 0x15. If its result (low 16 bits) is zero,
+ * clears the status byte at offset 4 of the STWI work struct and starts the
+ * config status command. */
+static void stwi_send_config_status_req(u32 arg_r7, u32 arg_r8, u32 arg_r9,
+                                        u32 arg_r11, u32 arg_r12) {
+    u16 init_result = (u16)call_STWI_init_STWI_send_ConfigStatusREQ(0x15, arg_r7, arg_r8, arg_r9,
+                                          arg_r11, arg_r12).r0;
+    if (init_result != 0)
+        return;
+
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 0);          /* status byte at +4 cleared on success */
+    call_STWI_start_Command_STWI_send_ConfigStatusREQ();
+}
+
+Next STWI_send_ConfigStatusREQ(void) {
+    stwi_send_config_status_req(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_GameConfigREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_GameConfigREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_GameConfigREQ call_STWI_init_STWI_send_GameConfigREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_GameConfigREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_GameConfigREQ(void) {
+    stwi_start_command();
+}
+
+/* Copy `count` bytes from guest `src` to guest `dst`, one byte at a time. */
+static void copy_bytes(u32 dst, u32 src, u32 count) {
+    for (u32 i = 0; i < count; i++)
+        ST8(dst + i, LD8(src + i));
+}
+
+/* Send a GameConfigREQ packet: a 2-byte header, 14 bytes from name_src,
+ * then 8 bytes from cfg_src. Does nothing if STWI_init fails.
+ * r7..r12 are the caller's register context, passed on to STWI_init. */
+static void send_game_config_req(u32 name_src, u32 cfg_src,
+                                 u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_init_result_STWI_send_GameConfigREQ init = call_STWI_init_STWI_send_GameConfigREQ(0x16, r7, r8, r9, r11, r12);
+    if ((u16)init.r0 != 0)              /* low halfword of the status is nonzero: failed */
+        return;
+
+    u32 work = LD32(A_pSTWIWork);
+    ST8(work + 4, 6);                   /* request state = 6 */
+
+    u32 dst = LD32(LD32(A_pSTWIWork) + 0x24) + 4;   /* outgoing packet body */
+    ST16(dst, LD16(name_src));          /* 2-byte header */
+    dst += 2;
+    copy_bytes(dst, name_src + 2, 14); /* 14-byte name block */
+    dst += 14;
+    copy_bytes(dst, cfg_src, 8);        /* 8-byte config block */
+
+    call_STWI_start_Command_STWI_send_GameConfigREQ();
+}
+
+/* STWI_send_GameConfigREQ(r0 = name block, r1 = config block) */
+Next STWI_send_GameConfigREQ(void) {
+    send_game_config_req(R0, R1, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_SystemConfigREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_SystemConfigREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_SystemConfigREQ call_STWI_init_STWI_send_SystemConfigREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_SystemConfigREQ){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_SystemConfigREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_SystemConfigREQ (0814C4DC): initialise the STWI layer in mode 0x17, and if that
+ * succeeds, write a 4-byte SystemConfig request into the work area's command buffer and
+ * send it. The callee-saved registers are restored by the original, so the adapter does not
+ * touch r4-r6. r7-r12 are passed through to the generated STWI_init wrapper. */
+static void send_system_config_req(u16 config_word, u8 config_byte1, u8 config_byte2,
+                                   u32 reg_r7, u32 reg_r8, u32 reg_r9,
+                                   u32 reg_r11, u32 reg_r12) {
+    u16 init_status = (u16)call_STWI_init_STWI_send_SystemConfigREQ(0x17, reg_r7, reg_r8, reg_r9, reg_r11, reg_r12).r0;
+    if (init_status != 0)
+        return;
+
+    /* Mark the STWI work area as having a request pending. */
+    ST8(LD32(A_pSTWIWork) + 4, 1);
+
+    /* Fill the command buffer: byte, byte, then halfword, starting at offset 4. */
+    u32 command_buf = LD32(LD32(A_pSTWIWork) + 0x24) + 4;
+    ST8(command_buf, config_byte2);
+    ST8(command_buf + 1, config_byte1);
+    ST16(command_buf + 2, config_word);
+
+    call_STWI_start_Command_STWI_send_SystemConfigREQ();
+}
+
+/* STWI_send_SystemConfigREQ: r0 = config word, r1 = byte, r2 = byte. */
+Next STWI_send_SystemConfigREQ(void) {
+    send_system_config_req((u16)R0, (u8)R1, (u8)R2, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_SC_StartREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_SC_StartREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_SC_StartREQ call_STWI_init_STWI_send_SC_StartREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_SC_StartREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_SC_StartREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_SC_StartREQ: if STWI_init(0x19) succeeded (low halfword of its result is 0),
+ * clear the byte at +4 of the STWI work struct and send the start command. */
+#define STWI_INIT_CODE          0x19
+#define STWI_WORK_FLAG_OFFSET   4
+
+static void send_start_request(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 init_result = call_STWI_init_STWI_send_SC_StartREQ(STWI_INIT_CODE, r7, r8, r9, r11, r12).r0;
+    u16 init_status = (u16)init_result;
+
+    if (init_status != 0)
+        return;
+
+    /* The status is 0 here, so the flag byte is set to 0. */
+    ST8(LD32(A_pSTWIWork) + STWI_WORK_FLAG_OFFSET, 0);
+    call_STWI_start_Command_STWI_send_SC_StartREQ();
+}
+
+/* STWI_send_SC_StartREQ: 0814C51C-0814C540 THUMB */
+Next STWI_send_SC_StartREQ(void) {
+    send_start_request(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_SC_PollingREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_SC_PollingREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_SC_PollingREQ call_STWI_init_STWI_send_SC_PollingREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_SC_PollingREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_SC_PollingREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_SC_PollingREQ: call STWI_init(0x1A). If its result (low 16 bits) is zero,
+ * clear the status byte at +4 of the STWI work struct and start the command. */
+static void send_sc_polling_req(u32 reg7, u32 reg8, u32 reg9, u32 reg11, u32 reg12) {
+    call_STWI_init_result_STWI_send_SC_PollingREQ init = call_STWI_init_STWI_send_SC_PollingREQ(0x1A, reg7, reg8, reg9, reg11, reg12);
+    u16 init_status = (u16)init.r0;
+    if (init_status != 0)
+        return;
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 0);
+    call_STWI_start_Command_STWI_send_SC_PollingREQ();
+}
+
+/* STWI_send_SC_PollingREQ: 0814C540 */
+Next STWI_send_SC_PollingREQ(void) {
+    send_sc_polling_req(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_SC_EndREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_SC_EndREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_SC_EndREQ call_STWI_init_STWI_send_SC_EndREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_SC_EndREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_SC_EndREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_SC_EndREQ (0814C564): STWI_init(0x1B), and if it succeeded
+ * (low halfword of its result is 0), clear the byte at offset 4 of the
+ * STWI work struct and send the command. */
+static void send_SC_EndREQ(u32 r7_in, u32 r8_in, u32 r9_in, u32 r11_in, u32 r12_in) {
+    call_STWI_init_result_STWI_send_SC_EndREQ init = call_STWI_init_STWI_send_SC_EndREQ(0x1B, r7_in, r8_in, r9_in, r11_in, r12_in);
+
+    if ((u16)init.r0 != 0)
+        return;
+
+    /* Clear the end-request byte in the STWI work area (pSTWIWork + 4). */
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 0);
+
+    call_STWI_start_Command_STWI_send_SC_EndREQ();
+}
+
+/* STWI_send_SC_EndREQ: thin adapter. Results of the callee wrappers are
+ * already left in the registers, so nothing else is written here. */
+Next STWI_send_SC_EndREQ(void) {
+    send_SC_EndREQ(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_SP_StartREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_SP_StartREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_SP_StartREQ call_STWI_init_STWI_send_SP_StartREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_SP_StartREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_SP_StartREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_SP_StartREQ: 0814C588-0814C5AC THUMB, bn6f libs.s:18782 */
+
+/* Calls STWI_init(0x1C). If its low halfword result is 0 (success), clears the
+ * request byte at offset 4 of the STWI work block and issues STWI_start_Command.
+ * Registers r5-r12 are left as the callees leave them. */
+static void send_SP_StartREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_init_result_STWI_send_SP_StartREQ init = call_STWI_init_STWI_send_SP_StartREQ(0x1C, r7, r8, r9, r11, r12);
+    u16 status = (u16)init.r0;
+    if (status != 0)
+        return;
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 0);
+    call_STWI_start_Command_STWI_send_SP_StartREQ();
+}
+
+/* STWI_send_SP_StartREQ: no results of its own; the callees' register state is kept. */
+Next STWI_send_SP_StartREQ(void) {
+    send_SP_StartREQ(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_SP_PollingREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_SP_PollingREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_SP_PollingREQ call_STWI_init_STWI_send_SP_PollingREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_SP_PollingREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_SP_PollingREQ(void) {
+    stwi_start_command();
+}
+
+#define STWI_CMD_SP_POLLING_REQ 0x1D   /* command issued to STWI_init */
+#define oSTWIWork_RequestFlag   0x4    /* request flag byte in the STWI work block */
+
+/* Sends the polling request for the parent search. Issues command 0x1D; if the
+ * command was accepted (low halfword of the result is zero), clears the request
+ * flag in the STWI work block and starts the command. */
+static void send_sp_polling_request(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_init_result_STWI_send_SP_PollingREQ init =
+        call_STWI_init_STWI_send_SP_PollingREQ(STWI_CMD_SP_POLLING_REQ, r7, r8, r9, r11, r12);
+    if ((u16)init.r0 != 0)
+        return;
+
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + oSTWIWork_RequestFlag, 0);
+    call_STWI_start_Command_STWI_send_SP_PollingREQ();
+}
+
+Next STWI_send_SP_PollingREQ(void) {
+    send_sp_polling_request(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_SP_EndREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_SP_EndREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_SP_EndREQ call_STWI_init_STWI_send_SP_EndREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_SP_EndREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_SP_EndREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_SP_EndREQ (0814C5D0): call STWI_init with mode 0x1E. If it returns
+ * status 0 (low halfword), clear the byte at pSTWIWork+4 and send the
+ * start-command. r7-r12 are passed through to STWI_init unchanged. */
+#define STWI_SP_END_REQ_INIT_MODE 0x1E
+
+static void send_sp_end_request(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_init_result_STWI_send_SP_EndREQ init = call_STWI_init_STWI_send_SP_EndREQ(STWI_SP_END_REQ_INIT_MODE, r7, r8, r9, r11, r12);
+    u16 status = (u16)init.r0;
+    if (status != 0)
+        return;
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 0);
+    call_STWI_start_Command_STWI_send_SP_EndREQ();
+}
+
+/* STWI_send_SP_EndREQ: no results; the flags are not an output. */
+Next STWI_send_SP_EndREQ(void) {
+    send_sp_end_request(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_CP_StartREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_CP_StartREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_CP_StartREQ call_STWI_init_STWI_send_CP_StartREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_CP_StartREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_CP_StartREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_CP_StartREQ: if STWI_init reports success, mark the STWI work block
+ * active and store the 16-bit start request in its command block, then start the
+ * command. r7..r12 are the caller's registers, passed through to STWI_init. */
+static void send_cp_start_request(u16 request, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u16 init_status = (u16)call_STWI_init_STWI_send_CP_StartREQ(0x1F, r7, r8, r9, r11, r12).r0;
+    if (init_status != 0)
+        return;
+
+    u32 work = LD32(A_pSTWIWork);
+    ST8(work + 4, 1);                                  /* mark the work block active */
+
+    u32 command_block = LD32(LD32(A_pSTWIWork) + 0x24);
+    ST32(command_block + 4, request);                  /* request value for the command */
+    call_STWI_start_Command_STWI_send_CP_StartREQ();
+}
+
+/* Thin adapter: r0 = request value (low 16 bits used). Returns with the caller's registers. */
+Next STWI_send_CP_StartREQ(void) {
+    send_cp_start_request((u16)R0, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_CP_PollingREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_CP_PollingREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_CP_PollingREQ call_STWI_init_STWI_send_CP_PollingREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_CP_PollingREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_CP_PollingREQ(void) {
+    stwi_start_command();
+}
+
+/* Ask STWI_init for the polling request slot (argument 0x20). If its low halfword
+ * status is 0 (success), mark the work record's byte at offset 4 as 0 and start
+ * the command. */
+static void send_cp_polling_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_init_result_STWI_send_CP_PollingREQ init = call_STWI_init_STWI_send_CP_PollingREQ(0x20, r7, r8, r9, r11, r12);
+
+    if ((u16)init.r0 == 0) {
+        u32 stwi_work = LD32(A_pSTWIWork);
+        ST8(stwi_work + 4, 0);
+        call_STWI_start_Command_STWI_send_CP_PollingREQ();
+    }
+}
+
+/* STWI_send_CP_PollingREQ: no register results; the wrappers leave r5..r12 as the original does. */
+Next STWI_send_CP_PollingREQ(void) {
+    send_cp_polling_req(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_CP_EndREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_CP_EndREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_CP_EndREQ call_STWI_init_STWI_send_CP_EndREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_CP_EndREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_CP_EndREQ(void) {
+    stwi_start_command();
+}
+
+/* Send the CP end request: initialise STWI with command 0x21, and if that
+ * succeeds (low 16 bits of the result are zero), clear the byte at offset 4
+ * of the STWI work struct and start the command. */
+static void send_CP_EndREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u16 init_status = (u16)call_STWI_init_STWI_send_CP_EndREQ(0x21, r7, r8, r9, r11, r12).r0;
+
+    if (init_status == 0) {
+        u32 stwi_work = LD32(A_pSTWIWork);
+        ST8(stwi_work + 4, 0);
+        call_STWI_start_Command_STWI_send_CP_EndREQ();
+    }
+}
+
+/* STWI_send_CP_EndREQ: the adapter reads the callee-visible registers,
+ * calls the typed routine, and returns to the caller. */
+Next STWI_send_CP_EndREQ(void) {
+    send_CP_EndREQ(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_DataTxREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_DataTxREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_DataTxREQ call_STWI_init_STWI_send_DataTxREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_DataTxREQ){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline void call_SWI_CpuSet_STWI_send_DataTxREQ(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+}
+
+typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_STWI_start_Command_result_STWI_send_DataTxREQ;
+/* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
+static inline call_STWI_start_Command_result_STWI_send_DataTxREQ call_STWI_start_Command_STWI_send_DataTxREQ(void) {
+    GUEST_CALL(STWI_start_Command);
+    return (call_STWI_start_Command_result_STWI_send_DataTxREQ){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define ID_DATA_TX_REQ   0x24        /* RFU command: send data */
+#define STWI_WORK_LENGTH 0x04        /* u8: payload length in words */
+#define STWI_WORK_TX     0x24        /* pointer to the TX packet */
+#define TX_PACKET_DATA   4           /* payload follows the 32-bit command header */
+#define CPUSET_32BIT     0x04000000
+
+/* The callees return through r1, so it is left holding the (Thumb) address after each call. */
+#define AFTER_STWI_INIT          0x0814C67B
+#define AFTER_STWI_START_COMMAND 0x0814C6AB
+
+/* Two values whose ADDS yields the wanted N/Z/C/V, so the adapter can set flags without branching. */
+typedef struct {
+    u32 lhs, rhs;
+} FlagOperands_STWI_send_DataTxREQ;
+
+typedef struct {
+    FlagOperands_STWI_send_DataTxREQ flags;
+    u32 returnAddress;      /* what the last callee leaves in r1 */
+} SendResult_STWI_send_DataTxREQ;
+
+static FlagOperands_STWI_send_DataTxREQ flag_operands(bool n, bool z, bool c, bool v) {
+    FlagOperands_STWI_send_DataTxREQ ops;
+    if (z) {
+        if (!c) {
+            ops.lhs = 0;
+            ops.rhs = 0;
+        } else if (v) {
+            ops.lhs = 0x80000000;
+            ops.rhs = 0x80000000;
+        } else {
+            ops.lhs = 1;
+            ops.rhs = 0xFFFFFFFF;
+        }
+    } else if (n) {
+        if (v) {
+            ops.lhs = 0x7FFFFFFF;
+            ops.rhs = 1;
+        } else {
+            ops.lhs = c ? 0xFFFFFFFF : 0;
+            ops.rhs = 0xFFFFFFFF;
+        }
+    } else {
+        if (!c) {
+            ops.lhs = 0;
+            ops.rhs = 1;
+        } else if (v) {
+            ops.lhs = 0x80000000;
+            ops.rhs = 0x80000001;
+        } else {
+            ops.lhs = 2;
+            ops.rhs = 0xFFFFFFFF;
+        }
+    }
+    return ops;
+}
+
+/* Send `size` bytes (low 8 bits) from `src` over the wireless adapter.
+ * The r7..r12 values are only forwarded to STWI_init. */
+static SendResult_STWI_send_DataTxREQ send_data_tx_request(u32 src, u32 size, u32 r7, u32 r8, u32 r9,
+                                       u32 r11, u32 r12) {
+    SendResult_STWI_send_DataTxREQ result;
+    u8 bytes = (u8)size;
+    u32 status = (u32)call_STWI_init_STWI_send_DataTxREQ(ID_DATA_TX_REQ, r7, r8, r9, r11, r12).r0 << 16;
+
+    /* The adapter can't take a request right now: flags as for `cmp status, #0`. */
+    if (status != 0) {
+        result.flags = flag_operands((s32)status < 0, false, true, false);
+        result.returnAddress = AFTER_STWI_INIT;
+        return result;
+    }
+
+    /* Payload length in words, rounded up. */
+    u32 words = bytes >> 2;
+    if (bytes & 3)
+        words++;
+    ST8(LD32(A_pSTWIWork) + STWI_WORK_LENGTH, words);
+
+    u32 work = LD32(A_pSTWIWork);
+    u32 dest = LD32(work + STWI_WORK_TX) + TX_PACKET_DATA;
+    call_SWI_CpuSet_STWI_send_DataTxREQ(src, dest, LD8(work + STWI_WORK_LENGTH) | CPUSET_32BIT);
+
+    /* The flags on return are the ones STWI_start_Command leaves. */
+    call_STWI_start_Command_result_STWI_send_DataTxREQ started = call_STWI_start_Command_STWI_send_DataTxREQ();
+    result.flags = flag_operands(started.n, started.z, started.c, started.v);
+    result.returnAddress = AFTER_STWI_START_COMMAND;
+    return result;
+}
+
+/* STWI_send_DataTxREQ(r0 = source data, r1 = size in bytes) -> r1, nz, c, v */
+Next STWI_send_DataTxREQ(void) {
+    SendResult_STWI_send_DataTxREQ result = send_data_tx_request(R0, R1, R7, R8, R9, R11, R12);
+    R1 = result.returnAddress;
+    SET_FLAGS_ADD(result.flags.lhs, result.flags.rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_DataTxAndChangeREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_DataTxAndChangeREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_DataTxAndChangeREQ call_STWI_init_STWI_send_DataTxAndChangeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_DataTxAndChangeREQ){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline void call_SWI_CpuSet_STWI_send_DataTxAndChangeREQ(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+}
+
+typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ;
+/* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
+static inline call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ call_STWI_start_Command_STWI_send_DataTxAndChangeREQ(void) {
+    GUEST_CALL(STWI_start_Command);
+    return (call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define STWI_CMD_DATA_TX_AND_CHANGE 0x25
+#define CPU_SET_32BIT 0x04000000
+
+/* Offsets in the STWI work struct (*pSTWIWork) */
+#define STWI_WORK_REQ_LENGTH_STWI_send_DataTxAndChangeREQ 0x04   /* u8: request payload length in words */
+#define STWI_WORK_TX_PACKET  0x24   /* pointer to the transmit packet */
+#define STWI_PACKET_DATA     4      /* payload follows the one-word header */
+
+/* Thumb return addresses of the two calls. The original's callees leave the
+ * one for the last call made in r1, and r1 is an output of this function. */
+#define RETURN_AFTER_STWI_INIT          0x0814C6C3
+#define RETURN_AFTER_STWI_START_COMMAND 0x0814C6F3
+
+/* Two addends whose ADDS leaves a given set of condition flags, so that the
+ * adapter can set the flags the same way on every path. */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} FlagOperands;
+
+typedef struct {
+    u32 return_address;   /* left in r1 */
+    FlagOperands flags;
+} SendResult;
+
+static FlagOperands operands_for_flags(bool n, bool z, bool c, bool v) {
+    FlagOperands ops;
+
+    if (z) {
+        if (v) {
+            ops.lhs = 0x80000000;
+            ops.rhs = 0x80000000;
+        } else if (c) {
+            ops.lhs = 0xFFFFFFFF;
+            ops.rhs = 1;
+        } else {
+            ops.lhs = 0;
+            ops.rhs = 0;
+        }
+    } else if (n) {
+        if (v) {
+            ops.lhs = 0x7FFFFFFF;
+            ops.rhs = 1;
+        } else if (c) {
+            ops.lhs = 0xFFFFFFFF;
+            ops.rhs = 0xFFFFFFFF;
+        } else {
+            ops.lhs = 0x80000000;
+            ops.rhs = 0;
+        }
+    } else {
+        if (v) {
+            ops.lhs = 0x80000000;
+            ops.rhs = 0x80000001;
+        } else if (c) {
+            ops.lhs = 0xFFFFFFFF;
+            ops.rhs = 2;
+        } else {
+            ops.lhs = 1;
+            ops.rhs = 0;
+        }
+    }
+    return ops;
+}
+
+/* Wireless adapter request 0x25 (send data, then change clock master/slave):
+ * copy the payload into the transmit packet and start the command. */
+static SendResult send_data_tx_and_change(u32 data, u32 size, u32 r7, u32 r8,
+                                          u32 r9, u32 r11, u32 r12) {
+    SendResult result;
+    u8 byte_count = (u8)size;
+    u32 init_status = call_STWI_init_STWI_send_DataTxAndChangeREQ(STWI_CMD_DATA_TX_AND_CHANGE, r7, r8, r9, r11, r12).r0 << 16;
+
+    if (init_status != 0) {
+        /* The adapter is busy or unavailable: flags of "cmp status, #0". */
+        result.return_address = RETURN_AFTER_STWI_INIT;
+        result.flags = operands_for_flags((init_status >> 31) != 0, false, true, false);
+        return result;
+    }
+
+    /* Payload length in words, rounded up */
+    u32 word_count = byte_count >> 2;
+    if (byte_count & 3)
+        word_count++;
+
+    ST8(LD32(A_pSTWIWork) + STWI_WORK_REQ_LENGTH_STWI_send_DataTxAndChangeREQ, word_count);
+
+    u32 work = LD32(A_pSTWIWork);
+    u32 dest = LD32(work + STWI_WORK_TX_PACKET) + STWI_PACKET_DATA;
+    u32 mode = LD8(work + STWI_WORK_REQ_LENGTH_STWI_send_DataTxAndChangeREQ) | CPU_SET_32BIT;
+    call_SWI_CpuSet_STWI_send_DataTxAndChangeREQ(data, dest, mode);
+
+    call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ started = call_STWI_start_Command_STWI_send_DataTxAndChangeREQ();
+    result.return_address = RETURN_AFTER_STWI_START_COMMAND;
+    result.flags = operands_for_flags(started.n, started.z, started.c, started.v);
+    return result;
+}
+
+/* STWI_send_DataTxAndChangeREQ(r0 = data, r1 = size in bytes) -> r1, flags */
+Next STWI_send_DataTxAndChangeREQ(void) {
+    SendResult result = send_data_tx_and_change(R0, R1, R7, R8, R9, R11, R12);
+    R1 = result.return_address;
+    SET_FLAGS_ADD(result.flags.lhs, result.flags.rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_DataRxREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_DataRxREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_DataRxREQ call_STWI_init_STWI_send_DataRxREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_DataRxREQ){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool z, n, c, v; } call_STWI_start_Command_result_STWI_send_DataRxREQ;
+/* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
+static inline call_STWI_start_Command_result_STWI_send_DataRxREQ call_STWI_start_Command_STWI_send_DataRxREQ(void) {
+    GUEST_CALL(STWI_start_Command);
+    return (call_STWI_start_Command_result_STWI_send_DataRxREQ){ R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* RFU request code for "data receive" */
+#define STWI_CMD_DATA_RX_REQ 0x26
+/* byte in the STWI work struct that is cleared before the command is started */
+#define STWI_WORK_REQ_LENGTH_STWI_send_DataRxREQ 4
+/* STWI_start_Command hands its return address back in r1: the Thumb address
+ * just after the call in this function */
+#define STWI_DATA_RX_START_RETURN 0x0814C717u
+
+/* r1 plus the values from which the adapter rebuilds the condition flags */
+typedef struct {
+    u32 r1;
+    u32 cv_lhs, cv_rhs; /* a CMP of these gives the final C and V */
+    u32 nz_value;       /* a value with the final N and Z */
+} DataRxReqResult;
+
+static DataRxReqResult make_data_rx_result(u32 r1, bool n, bool z, bool c, bool v) {
+    DataRxReqResult result;
+
+    result.r1 = r1;
+
+    if (c) {
+        result.cv_lhs = v ? 0x80000000u : 0;
+        result.cv_rhs = v ? 1 : 0;
+    } else {
+        result.cv_lhs = v ? 0x7FFFFFFFu : 0;
+        result.cv_rhs = v ? 0xFFFFFFFFu : 1;
+    }
+
+    if (z)
+        result.nz_value = 0;
+    else
+        result.nz_value = n ? 0x80000000u : 1;
+
+    return result;
+}
+
+/* Ask the wireless adapter to hand over the data it has received.
+ * The command is only started if STWI_init accepts the request. */
+static DataRxReqResult send_data_rx_request(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u16 error = call_STWI_init_STWI_send_DataRxREQ(STWI_CMD_DATA_RX_REQ, r7, r8, r9, r11, r12).r0;
+
+    if (error != 0) {
+        /* flags of "cmp error, #0" with a nonzero halfword */
+        return make_data_rx_result(error, false, false, true, false);
+    }
+
+    ST8(LD32(A_pSTWIWork) + STWI_WORK_REQ_LENGTH_STWI_send_DataRxREQ, 0);
+
+    call_STWI_start_Command_result_STWI_send_DataRxREQ start = call_STWI_start_Command_STWI_send_DataRxREQ();
+    return make_data_rx_result(STWI_DATA_RX_START_RETURN, start.n, start.z, start.c, start.v);
+}
+
+Next STWI_send_DataRxREQ(void) {
+    DataRxReqResult result = send_data_rx_request(R7, R8, R9, R11, R12);
+    R1 = result.r1;
+    SET_FLAGS_CMP(result.cv_lhs, result.cv_rhs);
+    SET_FLAGS_NZ(result.nz_value);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_MS_ChangeREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_MS_ChangeREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_MS_ChangeREQ call_STWI_init_STWI_send_MS_ChangeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_MS_ChangeREQ){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_STWI_start_Command_result_STWI_send_MS_ChangeREQ;
+/* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
+static inline call_STWI_start_Command_result_STWI_send_MS_ChangeREQ call_STWI_start_Command_STWI_send_MS_ChangeREQ(void) {
+    GUEST_CALL(STWI_start_Command);
+    return (call_STWI_start_Command_result_STWI_send_MS_ChangeREQ){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* STWI_send_MS_ChangeREQ: 0814C720-0814C744 THUMB, bn6f libs.s:19033
+ *
+ * Asks STWI for a change-request with argument 0x27. If that init call returns
+ * a zero low halfword, clears the request byte at pSTWIWork+4 and starts the
+ * command. The result (r1 and the NZCV flags) is returned to the adapter.
+ *
+ * Flags: the original sets them from CMP r1, #0 when it branches, or from
+ * STWI_start_Command when it doesn't. CMP (a - b) can only reproduce some
+ * N/Z/C/V combinations. The cases handled below are the ones CMP can produce.
+ * Any other combination from start_Command is approximated and needs checking
+ * against the original. */
+
+typedef struct {
+    u32 r1;     /* value left in r1 */
+    u32 cmp_a;  /* CMP operands that reproduce the flags */
+    u32 cmp_b;
+} StwiChangeReqResult;
+
+/* Find CMP operands a, b (flags of a - b) that give the requested Z, N, C, V. */
+static void cmp_operands_for_flags(bool z, bool n, bool c, bool v, u32 *a, u32 *b) {
+    if (z) {                          /* equal operands: N=0, C=1, V=0 */
+        *a = 0;
+        *b = 0;
+    } else if (!n && c && !v) {
+        *a = 2;          *b = 1;
+    } else if (n && !c && !v) {
+        *a = 1;          *b = 2;
+    } else if (n && c && !v) {
+        *a = 0x80000001; *b = 0;
+    } else if (!n && !c && !v) {
+        *a = 0;          *b = 0x80000001;
+    } else if (!n && c && v) {
+        *a = 0x80000000; *b = 1;
+    } else if (n && !c && v) {
+        *a = 0x7FFFFFFF; *b = 0xFFFFFFFF;
+    } else {
+        /* N=0,C=0,V=1 and N=1,C=1,V=1 can't be produced by CMP. */
+        *a = 0;
+        *b = 0;
+    }
+}
+
+static StwiChangeReqResult stwi_send_ms_change_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_init_result_STWI_send_MS_ChangeREQ init = call_STWI_init_STWI_send_MS_ChangeREQ(0x27, r7, r8, r9, r11, r12);
+    u32 status = init.r0 & 0xFFFF;   /* low halfword of the init result */
+
+    StwiChangeReqResult res;
+    if (status != 0) {
+        /* Init failed: the original returns with CMP status, #0 flags. */
+        res.r1 = status;
+        res.cmp_a = status;
+        res.cmp_b = 0;
+        return res;
+    }
+
+    /* Clear the request byte and start the command. */
+    ST8(LD32(A_pSTWIWork) + 4, 0);
+    call_STWI_start_Command_result_STWI_send_MS_ChangeREQ start = call_STWI_start_Command_STWI_send_MS_ChangeREQ();
+    res.r1 = start.r1;
+    cmp_operands_for_flags(start.z, start.n, start.c, start.v, &res.cmp_a, &res.cmp_b);
+    return res;
+}
+
+/* STWI_send_MS_ChangeREQ: r7 r8 r9 r11 r12 lr in; r1 and nz/c/v out.
+ * Registers the callees leave behind (r2-r12) are already set by their wrappers. */
+Next STWI_send_MS_ChangeREQ(void) {
+    StwiChangeReqResult res = stwi_send_ms_change_req(R7, R8, R9, R11, R12);
+    R1 = res.r1;
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_DataReadyAndChangeREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_DataReadyAndChangeREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_DataReadyAndChangeREQ call_STWI_init_STWI_send_DataReadyAndChangeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_DataReadyAndChangeREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_DataReadyAndChangeREQ(void) {
+    stwi_start_command();
+}
+
+/* Send a DataReady + ChangeREQ command on the STWI link.
+ * Runs STWI_init(0x28) first and does nothing else unless it reports success (low 16 bits zero).
+ * flag == 0: clears the pending-request byte only.
+ * flag != 0: sets the pending-request byte and writes the flag into the payload buffer,
+ *            followed by three zero bytes. Then starts the command. */
+static void send_data_ready_and_change_req(u8 flag, u32 in_r7, u32 in_r8, u32 in_r9,
+                                           u32 in_r11, u32 in_r12) {
+    u16 init_status = (u16)call_STWI_init_STWI_send_DataReadyAndChangeREQ(0x28, in_r7, in_r8, in_r9, in_r11, in_r12).r0;
+    if (init_status != 0)
+        return;
+
+    u32 work = LD32(A_pSTWIWork);
+    if (flag == 0) {
+        ST8(work + 4, 0);
+    } else {
+        ST8(work + 4, 1);
+        u32 payload = LD32(work + 0x24) + 4;
+        ST8(payload, flag);
+        ST8(payload + 1, 0);
+        ST8(payload + 2, 0);
+        ST8(payload + 3, 0);
+    }
+    call_STWI_start_Command_STWI_send_DataReadyAndChangeREQ();
+}
+
+/* STWI_send_DataReadyAndChangeREQ: r0 = flag byte; r7..r12 are passed on to STWI_init. */
+Next STWI_send_DataReadyAndChangeREQ(void) {
+    send_data_ready_and_change_req((u8)R0, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_DisconnectedAndChangeREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_DisconnectedAndChangeREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_DisconnectedAndChangeREQ call_STWI_init_STWI_send_DisconnectedAndChangeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_DisconnectedAndChangeREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_DisconnectedAndChangeREQ(void) {
+    stwi_start_command();
+}
+
+/* Send a Disconnected-and-change request: initialise the link with command 0x29.
+ * If that succeeds, write a 4-byte payload (arg0, arg1, 0, 0) into the command
+ * buffer that pSTWIWork points to at +0x24, then start the command. */
+static void send_disconnected_and_change_req(u8 arg0, u8 arg1,
+                                             u32 r7, u32 r8, u32 r9,
+                                             u32 r11, u32 r12) {
+    u16 result = (u16)call_STWI_init_STWI_send_DisconnectedAndChangeREQ(0x29, r7, r8, r9, r11, r12).r0;
+    if (result != 0)
+        return;
+
+    /* Flag the work area as having a pending request. */
+    u32 work = LD32(A_pSTWIWork);
+    ST8(work + 4, 1);
+
+    /* Payload lives at [work->buffer] + 4. Re-read the pointer, as the original does. */
+    u32 payload = LD32(LD32(A_pSTWIWork) + 0x24) + 4;
+    ST8(payload + 0, arg0);
+    ST8(payload + 1, arg1);
+    ST8(payload + 2, 0);
+    ST8(payload + 3, 0);
+
+    call_STWI_start_Command_STWI_send_DisconnectedAndChangeREQ();
+}
+
+/* STWI_send_DisconnectedAndChangeREQ(r0 = arg0, r1 = arg1; r7-r9, r11, r12 passed through) */
+Next STWI_send_DisconnectedAndChangeREQ(void) {
+    send_disconnected_and_change_req((u8)R0, (u8)R1, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_ResumeRetransmitAndChangeREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ call_STWI_init_STWI_send_ResumeRetransmitAndChangeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5; } call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ;
+/* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
+static inline call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ call_STWI_start_Command_STWI_send_ResumeRetransmitAndChangeREQ(void) {
+    GUEST_CALL(STWI_start_Command);
+    return (call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ){ R3, R4, R5 };
+}
+
+/* STWI_send_ResumeRetransmitAndChangeREQ, 0x0814C7D4 (bn6f). Sends command 0x37
+ * through STWI_init. If the low halfword of its result is zero, clears the byte
+ * at offset +4 of the STWI work struct and starts the command. */
+static void send_resume_retransmit_and_change_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u16 status = (u16)call_STWI_init_STWI_send_ResumeRetransmitAndChangeREQ(0x37, r7, r8, r9, r11, r12).r0;
+    if (status != 0)
+        return;
+
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 0);
+    call_STWI_start_Command_STWI_send_ResumeRetransmitAndChangeREQ();
+}
+
+/* STWI_send_ResumeRetransmitAndChangeREQ: no result registers; the callee wrappers
+ * leave r3-r12 and lr as the original does. */
+Next STWI_send_ResumeRetransmitAndChangeREQ(void) {
+    send_resume_retransmit_and_change_req(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_DisconnectREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_DisconnectREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_DisconnectREQ call_STWI_init_STWI_send_DisconnectREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_DisconnectREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_DisconnectREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_DisconnectREQ: the original keeps the low byte of its r0 argument as the
+ * disconnect reason in r4 before calling STWI_init. That value is held in a local here,
+ * since the wrapper does not pass r4 into STWI_init. */
+static void send_disconnect_request(u32 packed_reason, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u8 reason = (u8)packed_reason;
+
+    /* STWI_init(0x30). Only its low 16 bits report success (zero). */
+    call_STWI_init_result_STWI_send_DisconnectREQ init = call_STWI_init_STWI_send_DisconnectREQ(0x30, r7, r8, r9, r11, r12);
+    if ((u16)init.r0 != 0)
+        return;
+
+    /* Mark the STWI work area as disconnecting (byte at +4 = 1). */
+    ST8(LD32(A_pSTWIWork) + 4, 1);
+
+    /* Store the reason into the command block at +4. */
+    ST32(LD32(LD32(A_pSTWIWork) + 0x24) + 4, reason);
+
+    call_STWI_start_Command_STWI_send_DisconnectREQ();
+}
+
+/* STWI_send_DisconnectREQ: thin adapter. r0 carries the packed reason. */
+Next STWI_send_DisconnectREQ(void) {
+    send_disconnect_request(R0, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_TestModeREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_TestModeREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_TestModeREQ call_STWI_init_STWI_send_TestModeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_TestModeREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_TestModeREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI init command id used for the test-mode request. */
+#define STWI_INIT_TEST_MODE 0x31
+
+/* Sends a test-mode request if STWI init succeeds.
+ * The request is written into the command buffer as (argument << 8) | mode,
+ * and the command is then started. */
+void send_test_mode_request(u8 mode, u8 argument,
+                                   u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 init_status = call_STWI_init_STWI_send_TestModeREQ(STWI_INIT_TEST_MODE, r7, r8, r9, r11, r12).r0;
+
+    /* Only proceed when the low halfword of the init result is zero (success). */
+    if ((init_status & 0xFFFF) != 0)
+        return;
+
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 1);                      /* mark request pending */
+
+    u32 command_buffer = LD32(LD32(A_pSTWIWork) + 0x24);
+    ST32(command_buffer + 4, ((u32)argument << 8) | mode);
+
+    call_STWI_start_Command_STWI_send_TestModeREQ();
+}
+
+/* STWI_send_TestModeREQ(r0 = mode, r1 = argument) -> no outputs */
+Next STWI_send_TestModeREQ(void) {
+    send_test_mode_request((u8)R0, (u8)R1, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_CPR_StartREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_CPR_StartREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_CPR_StartREQ call_STWI_init_STWI_send_CPR_StartREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_CPR_StartREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_CPR_StartREQ(void) {
+    stwi_start_command();
+}
+
+/* Sends a CPR start request. Initialises STWI with 0x32. If that succeeds, it
+ * writes the request word and the type byte into the command block that the work
+ * struct points to, then starts the command.
+ *
+ * arg0 supplies the high halfword of the request word, arg1 the low halfword,
+ * and arg2 the byte stored at command block + 8. The values are captured before
+ * the STWI_init call, as the original keeps them in r4-r6 across it. */
+static void send_cpr_start_req(u32 arg0, u32 arg1, u32 arg2,
+                               u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u16 high_half = (u16)arg0;
+    u16 low_half = (u16)arg1;
+    u8 type_byte = (u8)arg2;
+
+    call_STWI_init_result_STWI_send_CPR_StartREQ init = call_STWI_init_STWI_send_CPR_StartREQ(0x32, r7, r8, r9, r11, r12);
+
+    /* Only the low halfword of r0 is checked. Nonzero means init failed: do nothing. */
+    if ((u16)init.r0 != 0)
+        return;
+
+    /* Mark the STWI work state as a CPR start request (state value 2). */
+    u32 work = LD32(A_pSTWIWork);
+    ST8(work + 4, 2);
+
+    /* Request word: high halfword from arg0, low halfword from arg1. */
+    u32 request_word = ((u32)high_half << 16) | low_half;
+
+    /* Reload the work pointer and fill the command block at offset 0x24. */
+    u32 command_block = LD32(LD32(A_pSTWIWork) + 0x24);
+    ST32(command_block + 4, request_word);
+    ST32(command_block + 8, (u32)type_byte);
+
+    call_STWI_start_Command_STWI_send_CPR_StartREQ();
+}
+
+/* STWI_send_CPR_StartREQ (0814C860): thin adapter. */
+Next STWI_send_CPR_StartREQ(void) {
+    send_cpr_start_req(R0, R1, R2, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_CPR_PollingREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_CPR_PollingREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_CPR_PollingREQ call_STWI_init_STWI_send_CPR_PollingREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_CPR_PollingREQ){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_CPR_PollingREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_CPR_PollingREQ: send a CPR polling request.
+ * Calls STWI_init(0x33). If its low 16 bits are zero, clears the byte at
+ * offset 4 of the STWI work struct and starts the command. */
+static void stwi_send_cpr_polling_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_STWI_init_result_STWI_send_CPR_PollingREQ init = call_STWI_init_STWI_send_CPR_PollingREQ(0x33, r7, r8, r9, r11, r12);
+    u16 init_status = (u16)init.r0;
+
+    if (init_status != 0)
+        return;
+
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 0);
+    call_STWI_start_Command_STWI_send_CPR_PollingREQ();
+}
+
+/* STWI_send_CPR_PollingREQ (0814C89C): thin adapter. */
+Next STWI_send_CPR_PollingREQ(void) {
+    stwi_send_cpr_polling_req(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_CPR_EndREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result call_STWI_init(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+StwiStartResult stwi_start_command(void);
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline void call_STWI_start_Command_STWI_send_CPR_EndREQ(void) {
+    stwi_start_command();
+}
+
+/* STWI_send_CPR_EndREQ: queue the CPR end-request.
+ * Initialises the STWI command with 0x34. If init reports success (low 16 bits of its
+ * result are zero), clears the byte at offset 4 of the STWI work struct and starts the command. */
+static void send_CPR_EndREQ(u32 arg7, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+    call_STWI_init_result init = call_STWI_init(0x34, arg7, arg8, arg9, arg11, arg12);
+    u16 init_status = (u16)init.r0;
+    if (init_status != 0)
+        return;
+
+    u32 stwi_work = LD32(A_pSTWIWork);   /* pointer stored in pSTWIWork */
+    ST8(stwi_work + 4, 0);
+    call_STWI_start_Command_STWI_send_CPR_EndREQ();
+}
+
+/* STWI_send_CPR_EndREQ: no results; the callees leave r4..r12 as they are. */
+Next STWI_send_CPR_EndREQ(void) {
+    send_CPR_EndREQ(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_send_StopModeREQ ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_StopModeREQ;
+/* register form: generated wrapper: STWI_init has no typed C interface yet */
+static inline call_STWI_init_result_STWI_send_StopModeREQ call_STWI_init_STWI_send_StopModeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(STWI_init);
+    return (call_STWI_init_result_STWI_send_StopModeREQ){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_STWI_start_Command_result_STWI_send_StopModeREQ;
+/* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
+static inline call_STWI_start_Command_result_STWI_send_StopModeREQ call_STWI_start_Command_STWI_send_StopModeREQ(void) {
+    GUEST_CALL(STWI_start_Command);
+    return (call_STWI_start_Command_result_STWI_send_StopModeREQ){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* STWI_send_StopModeREQ (0814C8E4): call STWI_init(0x3D). If it returns 0 in its
+ * low 16 bits, clear the flag byte at +4 of the STWI work area and send the
+ * StopMode command. The callee wrappers leave r2 and r4-r12 in the guest registers. */
+static void send_stop_mode_request(u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12) {
+    u16 init_status = (u16)call_STWI_init_STWI_send_StopModeREQ(0x3D, in_r7, in_r8, in_r9, in_r11, in_r12).r0;
+    if (init_status != 0)
+        return;
+
+    u32 stwi_work = LD32(A_pSTWIWork);
+    ST8(stwi_work + 4, 0);
+    call_STWI_start_Command_STWI_send_StopModeREQ();
+}
+
+Next STWI_send_StopModeREQ(void) {
+    send_stop_mode_request(R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_intr_timer ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_STWI_set_timer_result;
+/* register form: generated wrapper: STWI_set_timer has no typed C interface yet */
+static inline call_STWI_set_timer_result call_STWI_set_timer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(STWI_set_timer);
+    return (call_STWI_set_timer_result){ R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+void stop_stwi_timer(void);
+/* generated wrapper: STWI_stop_timer calls its typed function stop_stwi_timer directly (C values, no guest registers) */
+static inline void call_STWI_stop_timer(void) {
+    stop_stwi_timer();
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_STWI_restart_Command_result;
+/* register form: generated wrapper: STWI_restart_Command has no typed C interface yet */
+static inline call_STWI_restart_Command_result call_STWI_restart_Command(void) {
+    GUEST_CALL(STWI_restart_Command);
+    return (call_STWI_restart_Command_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r3; } call_STWI_reset_ClockCounter_result;
+/* register form: generated wrapper: STWI_reset_ClockCounter has no typed C interface yet */
+static inline call_STWI_reset_ClockCounter_result call_STWI_reset_ClockCounter(void) {
+    GUEST_CALL(STWI_reset_ClockCounter);
+    return (call_STWI_reset_ClockCounter_result){ R1, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_callFuncByPtr_814DA68_result_STWI_intr_timer;
+/* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
+static inline call_rfu_callFuncByPtr_814DA68_result_STWI_intr_timer call_rfu_callFuncByPtr_814DA68_STWI_intr_timer(u32 r1, u32 r2) {
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(rfu_callFuncByPtr_814DA68);
+    return (call_rfu_callFuncByPtr_814DA68_result_STWI_intr_timer){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offsets in the wireless-adapter driver's work area (*pSTWIWork) */
+#define STWI_TIMER_STATE    0x0C
+#define STWI_TIMER_FIRED    0x10
+#define STWI_ERROR_CALLBACK 0x18
+
+/* Return address (Thumb) of the STWI_restart_Command call in the original;
+ * that routine returns through r1, so this is what it leaves there. */
+#define STWI_RESTART_RETURN_ADDRESS 0x0814C945
+
+enum {
+    STWI_TIMER_RESTART = 1,   /* stop the timer and resend the command */
+    STWI_TIMER_WAIT    = 2,   /* first wait elapsed: arm a 0x32 timer */
+    STWI_TIMER_TIMEOUT = 3,   /* no clock from the adapter: give up */
+    STWI_TIMER_RETRY   = 4    /* same handling as RESTART */
+};
+
+/* STWI_intr_timer: timer interrupt of the wireless adapter driver.
+ *
+ * register form: r1 and the flags are either left by a callee or by the state dispatch, depending
+ * on the path; the error callback takes 0xFF in r0, which the call wrapper has no parameter for;
+ * and r0 returns the return address. */
+Next STWI_intr_timer(void) {
+    u32 return_address = LR;
+    u32 work = LD32(A_pSTWIWork);
+    u32 state = LD32(work + STWI_TIMER_STATE);
+
+    R1 = work;
+
+    switch (state) {
+    case STWI_TIMER_WAIT:
+        ST8(work + STWI_TIMER_FIRED, 1);
+        SET_FLAGS_CMP(state, state);
+        call_STWI_set_timer(0x32);
+        break;
+
+    case STWI_TIMER_RESTART:
+    case STWI_TIMER_RETRY:
+        SET_FLAGS_CMP(state, state);
+        call_STWI_stop_timer();
+        call_STWI_restart_Command();
+        R1 = STWI_RESTART_RETURN_ADDRESS;
+        break;
+
+    case STWI_TIMER_TIMEOUT: {
+        u32 callback;
+
+        ST8(work + STWI_TIMER_FIRED, 1);
+        SET_FLAGS_CMP(state, state);
+        call_STWI_stop_timer();
+        call_STWI_reset_ClockCounter();
+
+        /* report the failure to the library's callback, if one is installed */
+        callback = LD32(LD32(A_pSTWIWork) + STWI_ERROR_CALLBACK);
+        R2 = callback;
+        SET_FLAGS_CMP(callback, 0);
+        if (callback != 0) {
+            R0 = 0xFF;
+            SET_FLAGS_NZ(0);
+            call_rfu_callFuncByPtr_814DA68_STWI_intr_timer(0, callback);
+        }
+        break;
+    }
+
+    default:
+        /* nothing to do; only the flags of the last dispatch compare remain */
+        if (state == 0)
+            SET_FLAGS_CMP(state, STWI_TIMER_RESTART);
+        else
+            SET_FLAGS_CMP(state, STWI_TIMER_RETRY);
+        break;
+    }
+
+    R0 = return_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_set_timer ── */
+/* Timer selectors this routine reprograms, each with a fixed reload value and state code. */
+#define STWI_SEL_STATE1  0x32
+#define STWI_SEL_STATE2  0x50
+#define STWI_SEL_STATE3  0x64
+#define STWI_SEL_STATE4  0x82
+
+typedef struct {
+    u32 r1;         /* InterruptMasterEnableRegister address, left in r1 */
+    u32 r2;         /* IRQ acknowledge register address, left in r2 */
+    u32 r3;         /* timer selector, left in r3 */
+    u32 flags_lhs;  /* CMP operands that reproduce the final N/Z/C/V */
+    u32 flags_rhs;
+} StwiTimerResult;
+
+/* Reprogram the STWI timer selected by `selector`. The timer slot comes from the
+ * STWI work struct. Selectors 0x32, 0x50, 0x64 and 0x82 also get a reload value
+ * and a state code written into the work struct. */
+static StwiTimerResult stwi_set_timer(u32 selector) {
+    u32 work_slot = A_pSTWIWork;           /* address of the pointer to the work struct */
+    u32 work = LD32(work_slot);
+    u32 slot = LD8(work + 0xA);            /* timer index, 4-byte stride in the timer block */
+    u32 reload_reg = A_Timer0Counter_Reload + slot * 4;
+    u32 control_reg = reload_reg + 2;
+    u32 reload_value = 0;
+    u32 state = 0;
+    u32 irq_bits;
+    bool carry;                            /* C flag left by the last CMP/shift */
+    StwiTimerResult res;
+
+    ST16(A_InterruptMasterEnableRegister, 0);   /* stop interrupts while reprogramming */
+
+    /* Choose the reload value for this selector. The compare chain also sets
+     * the carry flag, which the original keeps to the end. */
+    if (selector == STWI_SEL_STATE2) {
+        carry = true;                           /* CMP selector, #0x50 (equal) */
+        reload_value = 0xFAE0;
+        state = 2;
+    } else if (selector > STWI_SEL_STATE2) {
+        carry = selector >= STWI_SEL_STATE3;    /* CMP selector, #0x64 */
+        if (selector == STWI_SEL_STATE3) {
+            reload_value = 0xF996;
+            state = 3;
+        } else {
+            carry = selector >= STWI_SEL_STATE4;  /* CMP selector, #0x82 */
+            if (selector == STWI_SEL_STATE4) {
+                reload_value = 0xF7AD;
+                state = 4;
+            }
+        }
+    } else {
+        carry = selector >= STWI_SEL_STATE1;    /* CMP selector, #0x32 */
+        if (selector == STWI_SEL_STATE1) {
+            reload_value = 0xFCCB;
+            state = 1;
+        }
+    }
+
+    if (state != 0) {
+        ST16(reload_reg, reload_value);
+        ST32(work + 0xC, state);
+    }
+
+    ST16(control_reg, 0xC3);                    /* timer control: start */
+
+    /* IRQ acknowledge bit for this timer: 8 << slot. A shift of 32 or more gives 0. */
+    irq_bits = 0;
+    if (slot < 32) {
+        irq_bits = 8u << slot;
+    }
+
+    /* Carry out of LSL (8 by slot): unchanged for a shift of 0, 0 beyond 32. */
+    if (slot > 32) {
+        carry = false;
+    } else if (slot != 0) {
+        carry = ((8u >> (32 - slot)) & 1) != 0;
+    }
+
+    ST16(A_InterruptRequestFlags_IRQAcknowledge, (u16)irq_bits);
+    ST16(A_InterruptMasterEnableRegister, 1);   /* re-enable interrupts */
+
+    res.r1 = A_InterruptMasterEnableRegister;
+    res.r2 = A_InterruptRequestFlags_IRQAcknowledge;
+    res.r3 = selector;
+
+    /* Final flags: N=0, Z=0 (from MOVS #1), V=0, C=carry. */
+    if (carry) {
+        res.flags_lhs = 1;            /* 1 - 0: C=1, N=Z=V=0 */
+        res.flags_rhs = 0;
+    } else {
+        res.flags_lhs = 0;            /* 0 - 0x80000001: C=0, N=Z=V=0 */
+        res.flags_rhs = 0x80000001u;
+    }
+    return res;
+}
+
+Next STWI_set_timer(void) {
+    StwiTimerResult res = stwi_set_timer(R0 & 0xFF);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.flags_lhs, res.flags_rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_stop_timer ── */
+/* Stop the STWI timer: zero its work-struct counter field, then clear the
+ * reload value and control register of the hardware timer channel it uses. */
+void stop_stwi_timer(void) {
+    u32 work = LD32(A_pSTWIWork);
+    ST32(work + 0xC, 0);                  /* reset the work struct field at +0xC */
+    u32 channel = LD8(work + 0xA);        /* hardware timer index used by STWI */
+    u32 timer_offset = channel << 2;      /* each timer's 16-bit registers are 4 bytes apart */
+    ST16(A_Timer0Counter_Reload + timer_offset, 0);
+    ST16(A_Timer0Control + timer_offset, 0);
+}
+
+/* STWI_stop_timer: no inputs, no outputs; returns to the caller. */
+Next STWI_stop_timer(void) {
+    stop_stwi_timer();
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_init ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r7, r8, r9, r10, r11, r12; } call_rfu_callFuncByPtr_814DA68_result_STWI_init;
+/* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
+static inline call_rfu_callFuncByPtr_814DA68_result_STWI_init call_rfu_callFuncByPtr_814DA68_STWI_init(u32 r1, u32 r2) {
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(rfu_callFuncByPtr_814DA68);
+    return (call_rfu_callFuncByPtr_814DA68_result_STWI_init){ R2, R3, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r7, r8, r9, r10, r11, r12; } call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init;
+/* register form: generated wrapper: rfu_dispatchCallFromCallback_814DA6C has no typed C interface yet */
+static inline call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init call_rfu_dispatchCallFromCallback_814DA6C_STWI_init(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_dispatchCallFromCallback_814DA6C);
+    return (call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init){ R2, R3, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Fields of the STWI work area (the wireless adapter's command state) */
+#define STWI_WORK_STATE         0x00
+#define STWI_WORK_REQ_LENGTH    0x04
+#define STWI_WORK_REQ_NEXT      0x05
+#define STWI_WORK_REQ_COMMAND   0x06
+#define STWI_WORK_ACK_LENGTH    0x07
+#define STWI_WORK_ACK_NEXT      0x08
+#define STWI_WORK_ACK_COMMAND   0x09
+#define STWI_WORK_DATA_COUNT    0x0C
+#define STWI_WORK_TIMER_STATE   0x10
+#define STWI_WORK_ERROR         0x12
+#define STWI_WORK_MS_MODE       0x14
+#define STWI_WORK_RECOVERY      0x15
+#define STWI_WORK_CALLBACK      0x18
+#define STWI_WORK_SENDING       0x2C
+
+enum {
+    STWI_ERROR_REQUEST_PENDING = 2,   /* a request is already being sent */
+    STWI_ERROR_CLOCK_SLAVE     = 4,   /* the adapter is driving the clock */
+    STWI_ERROR_INTERRUPTS_OFF  = 6
+};
+
+#define SIO_MODE_GENERAL_TO_NORMAL  0x100
+#define SIO_CONTROL_FROM_MODE       0xC      /* SIO control register sits this far below the mode register */
+#define SIO_CONTROL_WIRELESS        0x5003
+
+typedef struct {
+    u32 failed;   /* 1 if the request was refused */
+    u32 r2;       /* left in r2/r3 for the caller */
+    u32 r3;
+} StwiInitResult;
+
+/* Prepare the wireless adapter link to send command `request`.
+ * On refusal, records the error and reports it to the registered callback. */
+static StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    StwiInitResult result;
+    u32 command = (u8)request;
+    u32 work, sending, callback;
+
+    result.failed = 1;
+
+    if (LD16(A_InterruptMasterEnableRegister) == 0) {
+        work = LD32(A_pSTWIWork);
+        ST16(work + STWI_WORK_ERROR, STWI_ERROR_INTERRUPTS_OFF);
+        callback = LD32(work + STWI_WORK_CALLBACK);
+        result.r2 = callback;
+        result.r3 = r3;
+        if (callback != 0) {
+            call_rfu_callFuncByPtr_814DA68_result_STWI_init called =
+                call_rfu_callFuncByPtr_814DA68_STWI_init(LD16(work + STWI_WORK_ERROR), callback);
+            result.r2 = called.r2;
+            result.r3 = called.r3;
+        }
+        return result;
+    }
+
+    work = LD32(A_pSTWIWork);
+    sending = work + STWI_WORK_SENDING;
+
+    if (LD8(sending) == 1) {
+        ST16(work + STWI_WORK_ERROR, STWI_ERROR_REQUEST_PENDING);
+        ST8(sending, 0);
+        work = LD32(A_pSTWIWork);
+        callback = LD32(work + STWI_WORK_CALLBACK);
+        result.r2 = callback;
+        result.r3 = sending;
+        if (callback != 0) {
+            call_rfu_callFuncByPtr_814DA68_result_STWI_init called =
+                call_rfu_callFuncByPtr_814DA68_STWI_init(LD16(work + STWI_WORK_ERROR), callback);
+            result.r2 = called.r2;
+            result.r3 = called.r3;
+        }
+        return result;
+    }
+
+    if (LD8(work + STWI_WORK_MS_MODE) == 0) {
+        ST16(work + STWI_WORK_ERROR, STWI_ERROR_CLOCK_SLAVE);
+        callback = LD32(work + STWI_WORK_CALLBACK);
+        result.r2 = work;
+        result.r3 = callback;
+        if (callback != 0) {
+            call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init called =
+                call_rfu_dispatchCallFromCallback_814DA6C_STWI_init(
+                    command, LD16(work + STWI_WORK_ERROR), work, callback,
+                    A_pSTWIWork, command, command, r7, r8, r9, r11, r12);
+            result.r2 = called.r2;
+            result.r3 = called.r3;
+        }
+        return result;
+    }
+
+    /* Accept the request: clear the transfer state */
+    ST8(sending, 1);
+    ST8(LD32(A_pSTWIWork) + STWI_WORK_REQ_COMMAND, command);
+    work = LD32(A_pSTWIWork);
+    ST32(work + STWI_WORK_STATE, 0);
+    ST8(work + STWI_WORK_REQ_LENGTH, 0);
+    ST8(LD32(A_pSTWIWork) + STWI_WORK_REQ_NEXT, 0);
+    ST8(LD32(A_pSTWIWork) + STWI_WORK_ACK_LENGTH, 0);
+    ST8(LD32(A_pSTWIWork) + STWI_WORK_ACK_NEXT, 0);
+    ST8(LD32(A_pSTWIWork) + STWI_WORK_ACK_COMMAND, 0);
+    work = LD32(A_pSTWIWork);
+    ST32(work + STWI_WORK_DATA_COUNT, 0);
+    ST8(work + STWI_WORK_TIMER_STATE, 0);
+    work = LD32(A_pSTWIWork);
+    ST16(work + STWI_WORK_ERROR, 0);
+    ST8(work + STWI_WORK_RECOVERY, 0);
+
+    /* Reconfigure the serial port for the adapter */
+    ST16(A_SIOModeSelect_GeneralPurposeData, SIO_MODE_GENERAL_TO_NORMAL);
+    ST16(A_SIOModeSelect_GeneralPurposeData - SIO_CONTROL_FROM_MODE, SIO_CONTROL_WIRELESS);
+
+    result.failed = 0;
+    result.r2 = SIO_CONTROL_WIRELESS;
+    result.r3 = sending;
+    return result;
+}
+
+/* STWI_init(r0 = request command) -> r0 = 1 if refused, 0 if ready.
+ * r4-r6 are saved and restored; r1 is left holding the return address. */
+Next STWI_init(void) {
+    u32 returnAddress = LR, savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    StwiInitResult result = stwi_init_STWI_init(R0, R3, R7, R8, R9, R11, R12);
+    R0 = result.failed;
+    R1 = returnAddress;
+    R2 = result.r2;
+    R3 = result.r3;
+    R4 = savedR4, R5 = savedR5, R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_start_Command ── */
+/* STWI serial command start (STWI_start_Command, 0814CB1C).
+ * Builds the command word from the STWI work block, starts the transfer,
+ * and reconfigures the serial interrupt. */
+
+#define STWI_WORK_STATE_STWI_start_Command         0x00  /* u32: cleared when the transfer starts */
+#define STWI_WORK_CMD_BYTE_HI   0x04  /* u8: shifted left 8 into the command word */
+#define STWI_WORK_ACTIVE        0x05  /* u8: set to 1 when the transfer starts */
+#define STWI_WORK_CMD_BYTE_LO   0x06  /* u8: low byte of the command word */
+#define STWI_WORK_IRQ_SHIFT     0x0A  /* u8: shift that selects the serial IRQ bit */
+#define STWI_WORK_CMD_BUF       0x24  /* u32 pointer to the command buffer word */
+
+#define STWI_CMD_MAGIC          0x99660000u
+#define STWI_SIO_CONTROL_VALUE  0x5083
+#define STWI_IE_SERIAL          0x0080  /* IE bit 7: serial interrupt */
+
+
+StwiStartResult stwi_start_command(void) {
+    StwiStartResult result;
+    u32 work = LD32(A_pSTWIWork);
+
+    /* Build the command word and store it in the command buffer. */
+    u32 command = STWI_CMD_MAGIC
+                | (LD8(work + STWI_WORK_CMD_BYTE_HI) << 8)
+                | LD8(work + STWI_WORK_CMD_BYTE_LO);
+    ST32(LD32(work + STWI_WORK_CMD_BUF), command);
+
+    /* The SIO data register gets the buffer's first word, read back after the store. */
+    ST32(A_SIOData0_Parent__Multi_PlayerMode_,
+         LD32(LD32(work + STWI_WORK_CMD_BUF)));
+
+    /* Mark the transfer as started. */
+    ST32(work + STWI_WORK_STATE_STWI_start_Command, 0);
+    ST8(work + STWI_WORK_ACTIVE, 1);
+
+    /* Disable interrupts while the serial IRQ settings change. */
+    result.old_ime = LD16(A_InterruptMasterEnableRegister);
+    ST16(A_InterruptMasterEnableRegister, 0);
+
+    /* Enable the IRQ bit (8 << shift) and the serial interrupt.
+     * The carry is the bit shifted out by LSL: set only for a shift of 29. */
+    {
+        u32 irq_shift = LD8(work + STWI_WORK_IRQ_SHIFT);
+        u32 irq_bit = (irq_shift < 32) ? (8u << irq_shift) : 0;
+        u16 ie;
+
+        result.carry = (irq_shift == 29) ? 1 : 0;
+
+        ie = (u16)(irq_bit | LD16(A_InterruptEnableRegister));
+        ST16(A_InterruptEnableRegister, ie);
+        ST16(A_InterruptEnableRegister,
+             LD16(A_InterruptEnableRegister) | STWI_IE_SERIAL);
+    }
+
+    /* Restore the saved IME value and set the SIO control register. */
+    ST16(A_InterruptMasterEnableRegister, result.old_ime);
+    ST16(A_SIOControlRegister, STWI_SIO_CONTROL_VALUE);
+
+    return result;
+}
+
+/* Note: the original leaves V as it was on entry. The adapter sets V through
+ * SET_FLAGS_ADD, which clears it, so V matches only when it was 0 on entry. */
+Next STWI_start_Command(void) {
+    StwiStartResult result = stwi_start_command();
+    R0 = 0;
+    R1 = LR;   /* the original pops its saved return address into r1 */
+    R2 = STWI_SIO_CONTROL_VALUE;
+    R3 = result.old_ime;
+    /* 0 + 0 gives Z=1, C=0; 0xFFFFFFFF + 1 gives Z=1, C=1. */
+    SET_FLAGS_ADD(0u - result.carry, result.carry);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_restart_Command ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+StwiStartResult stwi_start_command(void);
+typedef struct { u32 value; u32 old_ime; bool c; bool v; } call_STWI_start_Command_result;
+/* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
+static inline call_STWI_start_Command_result call_STWI_start_Command(void) {
+    StwiStartResult result = stwi_start_command();
+    return (call_STWI_start_Command_result){ 0x5083, result.old_ime, (u32)(0u - result.carry) + (u32)result.carry < (u32)(0u - result.carry), ((~((u32)(0u - result.carry) ^ (u32)result.carry) & ((u32)(0u - result.carry) ^ ((u32)(0u - result.carry) + (u32)result.carry))) >> 31) != 0 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command;
+/* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
+static inline call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command call_rfu_callFuncByPtr_814DA68_STWI_restart_Command(u32 r1, u32 r2) {
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(rfu_callFuncByPtr_814DA68);
+    return (call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    STWI_reqActiveCommand = 0x06,  /* u8: command being processed */
+    STWI_error            = 0x12,  /* u16 */
+    STWI_recoveryCount    = 0x15,  /* u8: retries so far */
+    STWI_callbackM        = 0x18,  /* request-end callback, may be null */
+    STWI_sending          = 0x2C,  /* u8: a transfer is in progress */
+
+    STWI_MAX_RETRIES      = 2,
+    STWI_ERR_REQ_FAILED   = 1,
+    STWI_STATE_FINISHED   = 4
+};
+
+typedef struct {
+    u32 r2, r3;        /* what the original leaves in r2/r3 */
+    u32 flagA, flagB;  /* operands whose ADDS gives the final C and V flags */
+} RestartResult;
+
+/* register form: the callback reached through rfu_callFuncByPtr takes the command id in r0
+ * (and may leave r3, the work pointer's address, untouched); the wrapper only sets r1 and r2. */
+static call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command notify_request_end(u32 command, u32 error, u32 callback) {
+    R0 = command;
+    R3 = A_pSTWIWork;
+    return call_rfu_callFuncByPtr_814DA68_STWI_restart_Command(error, callback);
+}
+
+static RestartResult restart_result(u32 r2, u32 r3, bool c, bool v) {
+    RestartResult result;
+
+    result.r2 = r2;
+    result.r3 = r3;
+    if (c) {
+        result.flagA = v ? 0x80000000u : 0xFFFFFFFFu;
+        result.flagB = v ? 0x80000000u : 1;
+    } else {
+        result.flagA = v ? 0x7FFFFFFFu : 0;
+        result.flagB = v ? 1 : 0;
+    }
+    return result;
+}
+
+/* Mark the current wireless request as failed, stop sending, and tell the request-end
+ * callback if there is one. */
+static RestartResult fail_request(void) {
+    u32 work = LD32(A_pSTWIWork);
+    u32 callback;
+
+    ST16(work + STWI_error, STWI_ERR_REQ_FAILED);
+    ST8(work + STWI_sending, 0);
+
+    work = LD32(A_pSTWIWork);
+    callback = LD32(work + STWI_callbackM);
+    if (callback != 0) {
+        u32 command = LD8(work + STWI_reqActiveCommand);
+        u32 error = LD16(work + STWI_error);
+        call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command called = notify_request_end(command, error, callback);
+        return restart_result(called.r2, called.r3, called.c, called.v);
+    }
+    /* flags of the null-callback compare: C set, V clear */
+    return restart_result(callback, A_pSTWIWork, true, false);
+}
+
+/* Retry the current wireless adapter command, giving up after two retries. */
+static RestartResult restart_command(void) {
+    u32 work = LD32(A_pSTWIWork);
+    u32 retries = LD8(work + STWI_recoveryCount);
+    u32 command;
+    RestartResult result;
+
+    if (retries < STWI_MAX_RETRIES) {
+        ST8(work + STWI_recoveryCount, retries + 1);
+        call_STWI_start_Command_result started = call_STWI_start_Command();
+        return restart_result(started.value, started.old_ime, started.c, started.v);
+    }
+
+    command = LD8(work + STWI_reqActiveCommand);
+    if (command == 0x27 || command == 0x25 || command == 0x35 || command == 0x37)
+        return fail_request();
+
+    /* every other command also marks the library state as finished */
+    result = fail_request();
+    ST32(LD32(A_pSTWIWork), STWI_STATE_FINISHED);
+    return result;
+}
+
+/* STWI_restart_Command() -> r1 = return address, r2, r3, flags */
+Next STWI_restart_Command(void) {
+    u32 returnAddress = LR;
+    RestartResult result = restart_command();
+    R1 = returnAddress;
+    R2 = result.r2;
+    R3 = result.r3;
+    SET_FLAGS_ADD(result.flagA, result.flagB);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
+/* ── STWI_reset_ClockCounter ── */
+/* Reset the STWI clock counter and set up the SIO multiplayer registers.
+ * Returns the final r1 (SIO register pointer + 8) and r3 (address of the pSTWIWork pointer). */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} ClockResetRegs;
+
+static ClockResetRegs reset_clock_counter(void) {
+    /* Set the clock counter state to 5 and clear its two flag bytes. */
+    u32 stwi_ptr_addr = A_pSTWIWork;
+    ST32(LD32(stwi_ptr_addr), 5);
+    ST8(LD32(stwi_ptr_addr) + 4, 0);
+    ST8(LD32(stwi_ptr_addr) + 5, 0);
+
+    /* Set the SIO parent/multi-player mode register, then write the three
+     * halfword SIO settings (0x0000, 0x5003, 0x5082) in sequence. */
+    u32 sio_base = A_SIOData0_Parent__Multi_PlayerMode_;
+    ST32(sio_base, 0x80000000);
+    u32 sio_halfword_reg = sio_base + 8;
+    ST16(sio_halfword_reg, 0);
+    ST16(sio_halfword_reg, 0x5003);
+    ST16(sio_halfword_reg, 0x5003 + 0x7F);
+
+    ClockResetRegs out;
+    out.r1 = sio_halfword_reg;
+    out.r3 = stwi_ptr_addr;
+    return out;
+}
+
+/* STWI_reset_ClockCounter(): outputs r1, r3. */
+Next STWI_reset_ClockCounter(void) {
+    ClockResetRegs out = reset_clock_counter();
+    R1 = out.r1;
+    R3 = out.r3;
+    RETURN_TO_CALLER();
+}
+
+/* ── AgbRFU_checkID ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void set_STWI_callback_id(u32 callback_id);
+/* generated wrapper: STWI_set_Callback_ID calls its typed function set_STWI_callback_id directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_ID(u32 callback_id) {
+    set_STWI_callback_id(callback_id);
+}
+
+void sio32_id_init(void);
+/* generated wrapper: Sio32IDInit calls its typed function sio32_id_init directly (C values, no guest registers) */
+static inline void call_Sio32IDInit(void) {
+    sio32_id_init();
+}
+
+typedef struct { u32 r0, r4, r5, r7, r12; } call_Sio32IDMain_result;
+/* register form: generated wrapper: Sio32IDMain has no typed C interface yet */
+static inline call_Sio32IDMain_result call_Sio32IDMain(void) {
+    GUEST_CALL(Sio32IDMain);
+    return (call_Sio32IDMain_result){ R0, R4, R5, R7, R12 };
+}
+
+/* Verification note: the previous attempt's 3 captured calls were all out of the test's domain,
+ * so no behaviour was compared and no difference was reported. The logic below was rechecked
+ * by reading it against the assembly; it still needs a test run that compares it. */
+
+enum {
+    CHECK_ID_WAIT_TICKS = 0x1F,    /* timer count to exceed between two ID-exchange attempts */
+    CHECK_ID_TIMER_START = 0x83,   /* timer control: enable, 1/1024 prescale */
+    CHECK_ID_STWI_STATE = 0xA,     /* STWI work state during the ID check */
+    CHECK_ID_STWI_TIMER = 0xA      /* offset of the timer number in the STWI work area */
+};
+
+/* Run the STWI timer until it passes CHECK_ID_WAIT_TICKS, then stop and clear it. */
+static void wait_between_id_attempts(u32 timer) {
+    u32 counter = timer;
+    u32 control = timer + 2;
+
+    ST16(control, 0);
+    ST16(counter, 0);
+    ST16(control, CHECK_ID_TIMER_START);
+    while (LD16(counter) <= CHECK_ID_WAIT_TICKS) {
+    }
+    ST16(control, 0);
+    ST16(counter, 0);
+}
+
+/* Check whether a Wireless Adapter is connected, by running the serial ID
+ * exchange for up to (u8)(max_msec * 8) attempts.
+ * Returns the adapter ID (0 if none answered), or -1 if interrupts are disabled.
+ * With zero attempts, the result is `id` as passed in (the original's leftover r6). */
+static u32 check_wireless_adapter_id(u8 max_msec, u32 id) {
+    u16 saved_interrupts;
+    u32 timer;
+    u8 attempts;
+
+    if (LD16(A_InterruptMasterEnableRegister) == 0)
+        return (u32)-1;
+
+    saved_interrupts = LD16(A_InterruptEnableRegister);
+
+    /* Hand the serial interrupt to the ID exchange. */
+    ST32(LD32(A_pSTWIWork), CHECK_ID_STWI_STATE);
+    call_STWI_set_Callback_ID(A_Sio32IDIntr + 1);
+    call_Sio32IDInit();
+
+    /* The hardware timer selected by the STWI work area. */
+    timer = A_Timer0Counter_Reload + LD8(LD32(A_pSTWIWork) + CHECK_ID_STWI_TIMER) * 4;
+
+    for (attempts = (u8)(max_msec << 3); attempts != 0; attempts--) {
+        id = call_Sio32IDMain().r0;
+        if (id != 0)
+            break;
+        wait_between_id_attempts(timer);
+    }
+
+    /* Restore the interrupt setup and detach the callback. */
+    ST16(A_InterruptMasterEnableRegister, 0);
+    ST16(A_InterruptEnableRegister, saved_interrupts);
+    ST16(A_InterruptMasterEnableRegister, 1);
+
+    ST32(LD32(A_pSTWIWork), 0);
+    call_STWI_set_Callback_ID(0);
+
+    return id;
+}
+
+/* AgbRFU_checkID(r0 = max wait in ms, r6 = result if no attempt is made) -> r0 = adapter ID.
+ * r3 is left holding r8, from the original's restore of that register. */
+Next AgbRFU_checkID(void) {
+    R0 = check_wireless_adapter_id((u8)R0, R6);
+    R3 = R8;
+    RETURN_TO_CALLER();
+}
+
 /* ── Sio32IDInit ── */
 /* Typed implementation of Sio32IDInit. The GBA serial I/O has to be put into a known state
  * before the link cable handshake, which is what this routine does. */
-static void sio32_id_init(void) {
+void sio32_id_init(void) {
     /* Disable IRQs at the master enable while we reconfigure IE. */
     REG_IME = 0;
 
@@ -2481,6 +7651,40 @@ Next SWI_Sqrt(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── copyBytes ── */
+/* copyBytes(r0 = src, r1 = dst, r2 = count)
+ * Copies count bytes forward from src to dst, one byte at a time.
+ * Leaves r1 just past the copied bytes, r3 = -1, and r2 = -1 if any bytes were copied, else 0.
+ * Flags end as Z set, C set, N and V clear, on every path. */
+typedef struct {
+    u32 dst_end;
+    u32 loop_sentinel;
+} CopyBytesResult;
+
+static CopyBytesResult copy_bytes_copyBytes(u32 src, u32 dst, u32 count) {
+    CopyBytesResult res;
+    for (u32 i = 0; i < count; i++)
+        ST8(dst + i, LD8(src + i));
+    res.dst_end = dst + count;
+    if (count != 0)
+        res.loop_sentinel = 0xFFFFFFFFu;
+    else
+        res.loop_sentinel = 0;
+    return res;
+}
+
+/* copyBytes: 0814D8CC-0814D8F0 THUMB, bn6f libs.s:21025
+ * inputs: r0 r1 r2 lr; outputs: nz c v r0 r1 r2 r3 r4; preserved: r4 */
+Next copyBytes(void) {
+    CopyBytesResult res = copy_bytes_copyBytes(R0, R1, R2);
+    R1 = res.dst_end;
+    R2 = res.loop_sentinel;
+    R3 = 0xFFFFFFFFu;
+    R0 = LR;              /* original pops the saved lr into r0 before bx r0 */
+    SET_FLAGS_CMP(0, 0);  /* last compare is always equal: Z=1, C=1, N=0, V=0 */
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_814D8F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_dispatchCallFromCallback_814DA6C_result;
@@ -2581,6 +7785,65 @@ Next libSave_CopyToGamePak(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── copy_compareToFirstMismatch ── */
+/* Result of copy_compareToFirstMismatch. The flags the original leaves behind are
+ * those of a SUBS of flag_lhs - flag_rhs. */
+typedef struct {
+    u32 result;     /* r0: address of the first mismatching byte in B, or 0 if none */
+    u32 r2_out;     /* r2: count when nothing is compared, else the -1 loop sentinel */
+    u32 end_ptr;    /* r3: B cursor just past the last byte examined */
+    u32 flag_lhs;   /* flags: SUBS flag_lhs, flag_rhs */
+    u32 flag_rhs;
+} CompareResult;
+
+/* Compare up to `count` bytes of B against A and stop at the first mismatch.
+ * Returns the address of that mismatching byte in B, or 0 if all bytes match. */
+static CompareResult compare_to_first_mismatch(u32 ptrA, u32 ptrB, u32 count) {
+    CompareResult out;
+    u32 cursorA = ptrA;
+    u32 cursorB = ptrB;
+    u32 i;
+
+    /* Defaults for count == 0: nothing is read, so r2 and r3 are unchanged. */
+    out.r2_out = count;
+    out.result = 0;
+    out.end_ptr = ptrB;
+    out.flag_lhs = 0;
+    out.flag_rhs = 0;
+    if (count == 0)
+        return out;
+
+    out.r2_out = 0xFFFFFFFF;    /* the original sets r2 = -1 before looping */
+    for (i = 0; i < count; i++) {
+        u8 byteB = LD8(cursorB);
+        u8 byteA = LD8(cursorA);
+        cursorA += 1;
+        cursorB += 1;
+        if (byteB != byteA) {
+            /* The original's flags come from SUBS r3, #1 with the post-increment r3. */
+            out.result = cursorB - 1;
+            out.end_ptr = cursorB;
+            out.flag_lhs = cursorB;
+            out.flag_rhs = 1;
+            return out;
+        }
+    }
+    /* All bytes matched: the original ends with mov r0, #0 after a cmp that set C=1, V=0. */
+    out.end_ptr = cursorB;
+    return out;
+}
+
+/* sub(r0 = ptrA, r1 = ptrB, r2 = count) -> r0; the original restores r1 from the saved LR. */
+Next copy_compareToFirstMismatch(void) {
+    CompareResult r = compare_to_first_mismatch(R0, R1, R2);
+    R0 = r.result;
+    R2 = r.r2_out;
+    R3 = r.end_ptr;
+    R1 = LR;    /* pop {r1} loads the return address into r1 */
+    SET_FLAGS_CMP(r.flag_lhs, r.flag_rhs);
+    RETURN_TO_CALLER();
+}
+
 /* ── save_runCompareRoutineFromStack_814D9C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_dispatchCallFromCallback_814DA6C_result_sub_814D9C4;
@@ -2663,6 +7926,183 @@ Next save_runCompareRoutineFromStack_814D9C4(void) {
     R5 = regs.r5;
     R6 = regs.r6;
     SP += 0xD0;
+    RETURN_TO_CALLER();
+}
+
+/* ── copy_saveWriteVerify3 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 copy_to_gamepak(u32 src, u32 dst, u32 count);
+/* generated wrapper: libSave_CopyToGamePak calls its typed function copy_to_gamepak directly (C values, no guest registers) */
+static inline void call_libSave_CopyToGamePak(u32 src, u32 dst, u32 count) {
+    copy_to_gamepak(src, dst, count);
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_save_runCompareRoutineFromStack_814D9C4_result;
+/* register form: generated wrapper: save_runCompareRoutineFromStack_814D9C4 has no typed C interface yet */
+static inline call_save_runCompareRoutineFromStack_814D9C4_result call_save_runCompareRoutineFromStack_814D9C4(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(save_runCompareRoutineFromStack_814D9C4);
+    return (call_save_runCompareRoutineFromStack_814D9C4_result){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+#define SAVE_WRITE_ATTEMPTS 3
+
+/* Write a block to the save chip and read it back to verify it, retrying up to
+ * three times. Returns the last compare result (0 = the save matches).
+ * r8, r9, r11 and r12 are only threaded through to the compare routine. */
+static u32 write_save_and_verify(u32 src, u32 dest, u32 size,
+                                 u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 mismatch = 0;
+    u32 attempt = 0;
+
+    while (attempt < SAVE_WRITE_ATTEMPTS) {
+        call_libSave_CopyToGamePak(src, dest, size);
+
+        call_save_runCompareRoutineFromStack_814D9C4_result verify =
+            call_save_runCompareRoutineFromStack_814D9C4(src, dest, size, attempt,
+                                                         r8, r9, r11, r12);
+        mismatch = verify.r0;
+        if (mismatch == 0)
+            break;
+
+        /* carry on with the registers as the compare routine left them */
+        r8 = verify.r8;
+        r9 = verify.r9;
+        r11 = verify.r11;
+        r12 = verify.r12;
+        attempt = (u8)(verify.r7 + 1);
+    }
+
+    return mismatch;
+}
+
+/* copy_saveWriteVerify3(r0 = source, r1 = destination, r2 = size) */
+Next copy_saveWriteVerify3(void) {
+    u32 saved_r7 = R7; /* the compare call uses r7; callers expect it back */
+    write_save_and_verify(R0, R1, R2, R8, R9, R11, R12);
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_1 ── */
+/* nullsub_1 at 0x0814DB30: an empty stub. Callers use it as a do-nothing
+ * callback, so it has no work to do and just returns to the caller. */
+void null_callback(void) {
+}
+
+/* nullsub_1 (0814DB30): mov pc, lr. Returns to the caller and changes nothing. */
+Next nullsub_1(void) {
+    null_callback();
+    RETURN_TO_CALLER();
+}
+
+/* ── __umodsi3 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void null_callback(void);
+/* generated wrapper: nullsub_1 calls its typed function null_callback directly (C values, no guest registers) */
+static inline void call_nullsub_1(void) {
+    null_callback();
+}
+
+/* Rotate right by 1..3 bits as the ARM ROR does: a bit shifted out at the bottom wraps to the top. */
+static u32 rotate_right(u32 value, u32 bits) {
+    return (value >> bits) | (value << (32 - bits));
+}
+
+/* Subtract step from *remainder if that does not go negative. Returns true when it was subtracted. */
+static bool subtract_if_fits(u32 *remainder, u32 step) {
+    if (*remainder < step)
+        return false;
+    *remainder -= step;
+    return true;
+}
+
+typedef struct {
+    u32 remainder;   /* r0 */
+    u32 quotient;    /* r2: quotient bits of the last pass, masked to 0xE0000000 */
+    u32 mark;        /* r12: bit weight of the last pass */
+} UnsignedModResult;
+
+/* Unsigned dividend % divisor, using the game's shift-and-subtract method.
+ * A zero divisor calls nullsub_1 and gives remainder 0. quotient_in and mark_in
+ * are returned unchanged on the paths that do no division. */
+static UnsignedModResult unsigned_mod32(u32 dividend, u32 divisor, u32 quotient_in, u32 mark_in) {
+    UnsignedModResult result = { dividend, quotient_in, mark_in };
+    u32 remainder, d, bit, quotient, mark, top;
+
+    if (divisor == 0) {
+        call_nullsub_1();
+        result.remainder = 0;
+        return result;
+    }
+    if (dividend < divisor)
+        return result;
+
+    remainder = dividend;
+    d = divisor;
+    bit = 1;
+
+    /* Scale the divisor and its bit weight up by 16 while below 2^28 and below the
+     * dividend, then by 2 while below 2^31. */
+    top = 1u << 28;
+    while (d < top && d < remainder) {
+        d <<= 4;
+        bit <<= 4;
+    }
+    top <<= 3;
+    while (d < top && d < remainder) {
+        d <<= 1;
+        bit <<= 1;
+    }
+
+    /* Each pass subtracts d, d/2, d/4 and d/8, recording the weight of the halves. */
+    for (;;) {
+        quotient = 0;
+        subtract_if_fits(&remainder, d);
+        if (subtract_if_fits(&remainder, d >> 1))
+            quotient |= rotate_right(bit, 1);
+        if (subtract_if_fits(&remainder, d >> 2))
+            quotient |= rotate_right(bit, 2);
+        if (subtract_if_fits(&remainder, d >> 3))
+            quotient |= rotate_right(bit, 3);
+
+        mark = bit;
+        if (remainder == 0 || (bit >> 4) == 0)
+            break;
+        bit >>= 4;
+        d >>= 4;
+    }
+
+    /* Keep only the top quotient bits and add back the divisor fractions they flag. */
+    quotient &= 0xE0000000u;
+    if (quotient != 0) {
+        if (quotient & rotate_right(mark, 3))
+            remainder += d >> 3;
+        if (quotient & rotate_right(mark, 2))
+            remainder += d >> 2;
+        if (quotient & rotate_right(mark, 1))
+            remainder += d >> 1;
+    }
+
+    result.remainder = remainder;
+    result.quotient = quotient;
+    result.mark = mark;
+    return result;
+}
+
+/* __umodsi3(r0 = dividend, r1 = divisor) -> r0 = remainder; r2, r12 as the original leaves them */
+Next __umodsi3(void) {
+    UnsignedModResult res = unsigned_mod32(R0, R1, R2, R12);
+    R0 = res.remainder;
+    R2 = res.quotient;
+    R12 = res.mark;
     RETURN_TO_CALLER();
 }
 
@@ -3167,6 +8607,33 @@ Next ply_pend(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_setScriptByteToObj1D ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; bool z, n, c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battle_setScriptByteToObj1D;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battle_setScriptByteToObj1D call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battle_setScriptByteToObj1D(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battle_setScriptByteToObj1D){ R0, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_setScriptByteToObj1D (0814E15C): runs the object's update routine, then stores
+ * the byte it returns (r3) at obj+0x1D. The original returns through r12, which holds the
+ * caller's lr on entry. */
+static void set_script_byte_to_obj1d(u32 obj) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battle_setScriptByteToObj1D update =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battle_setScriptByteToObj1D(obj);
+    ST8(obj + 0x1D, (u8)update.r3);
+}
+
+/* battle_setScriptByteToObj1D(r1 = object) -> returns to the caller in r12 */
+Next battle_setScriptByteToObj1D(void) {
+    u32 return_addr = LR;
+    set_script_byte_to_obj1d(R1);
+    R12 = return_addr;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_updateChipCharge_814E168 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; bool v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_updateChipCharge_814E168;
@@ -3504,6 +8971,60 @@ Next chatbox_PrintBuffer_WriteNextGlyph_814E234(void) {
     R12 = LR;                       /* mov r12, lr */
     chatbox_writeNextGlyph(R1);
     RETURN_TO_CALLER();
+}
+
+/* ── battleObject_writeSoundRegisterFromScript ── */
+/* Result of the "write sound register" script command. */
+typedef struct {
+    u32 soundRegister;  /* address of the sound register written */
+    u32 scriptPtr;      /* script position after the register offset byte */
+    u32 value;          /* byte written to the register */
+} SoundRegisterWrite;
+
+/* register form: loc_814E0D2 has no wrapper. It takes the track in r1 and the script
+ * position in r2, and returns the next script byte in r3. r12 holds this command's
+ * return address across the call, and the flags are those of the address addition
+ * unless the callee changes them. */
+static u32 read_sound_script_byte(u32 soundRegister, u32 track, u32 scriptPtr,
+                                  u32 registerOffset, u32 returnAddress) {
+    R0 = soundRegister;
+    R1 = track;
+    R2 = scriptPtr;
+    R12 = returnAddress;
+    SET_FLAGS_ADD(A_Channel1Sweepregister_NR10_, registerOffset);
+    GUEST_CALL(loc_814E0D2);
+    return R3;
+}
+
+/* Sound script command: the first byte is an offset from the channel 1 sweep register
+ * (NR10), and the next byte is the value to write to that sound register. */
+static SoundRegisterWrite write_sound_register_from_script(u32 track, u32 returnAddress) {
+    SoundRegisterWrite write;
+    u32 scriptPtr = LD32(track + 0x40);
+    u32 registerOffset = LD8(scriptPtr);
+
+    write.scriptPtr = scriptPtr + 1;
+    write.soundRegister = A_Channel1Sweepregister_NR10_ + registerOffset;
+    write.value = read_sound_script_byte(write.soundRegister, track, write.scriptPtr,
+                                         registerOffset, returnAddress);
+    ST8(write.soundRegister, write.value);
+    return write;
+}
+
+/* battleObject_writeSoundRegisterFromScript(r1 = sound track) */
+Next battleObject_writeSoundRegisterFromScript(void) {
+    SoundRegisterWrite write = write_sound_register_from_script(R1, LR);
+    R0 = write.soundRegister;
+    R2 = write.scriptPtr;
+    R3 = write.value;
+    RETURN_TO_CALLER();
+}
+
+/* ── m4a_mplay_trackEndJumpStub_814E4CC ── */
+/* register form: a bare `bx r3`, the target of the compiler's calls through a pointer: the callee gets every register
+ * and the return address of the caller as they are, and returns to it, so there is no C call to write. */
+Next m4a_mplay_trackEndJumpStub_814E4CC(void) {
+    return jump_to(R3);
 }
 
 /* ── sound_stopAllChannelsInBank_814E4DC ── */
@@ -4701,6 +10222,60 @@ Next cgbSoundInit_814EB84(void) {
     R2 = 0;
     R3 = A_ControlStereo_Volume_Enable_NR50_NR51_;
     init_cgb_sound(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── m4a_ply_trampoline_814ECA0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfufunc_tailCallStub_814DA64_result;
+/* register form: generated wrapper: rfufunc_tailCallStub_814DA64 has no typed C interface yet */
+static inline call_rfufunc_tailCallStub_814DA64_result call_rfufunc_tailCallStub_814DA64(u32 r0, u32 r1, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    GUEST_CALL(rfufunc_tailCallStub_814DA64);
+    return (call_rfufunc_tailCallStub_814DA64_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* m4a command trampoline: run the stub on the music player's currently active track.
+ * r4-r12 and lr are left as the callee leaves them. */
+static void run_command_on_active_track(u32 music_player, u32 r4_value) {
+    u32 active_track = LD32(A_iActiveMPlayTrack);
+
+    call_rfufunc_tailCallStub_814DA64(music_player, active_track, r4_value);
+}
+
+/* m4a_ply_trampoline_814ECA0(r0 = music player, r4 = passed through to the stub) */
+Next m4a_ply_trampoline_814ECA0(void) {
+    run_command_on_active_track(R0, R4);
+    RETURN_TO_CALLER();
+}
+
+/* ── mplay_trackHandler_814ECB4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfufunc_tailCallStub_814DA64_result_mplay_trackHandler_814ECB4;
+/* register form: generated wrapper: rfufunc_tailCallStub_814DA64 has no typed C interface yet */
+static inline call_rfufunc_tailCallStub_814DA64_result_mplay_trackHandler_814ECB4 call_rfufunc_tailCallStub_814DA64_mplay_trackHandler_814ECB4(u32 r0, u32 r1, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    GUEST_CALL(rfufunc_tailCallStub_814DA64);
+    return (call_rfufunc_tailCallStub_814DA64_result_mplay_trackHandler_814ECB4){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Run the sound engine's track handler whose address is held in off_30055FC.
+ * r0 and r4 are the handler's arguments, passed through untouched; the stub
+ * branches to the address given in r1.  Everything the handler leaves in the
+ * output registers goes straight back to our caller. */
+static void run_track_handler(u32 arg0, u32 arg4) {
+    u32 handler = LD32(A_off_30055FC);
+
+    call_rfufunc_tailCallStub_814DA64_mplay_trackHandler_814ECB4(arg0, handler, arg4);
+}
+
+/* mplay_trackHandler_814ECB4(r0, r4) */
+Next mplay_trackHandler_814ECB4(void) {
+    run_track_handler(R0, R4);
     RETURN_TO_CALLER();
 }
 

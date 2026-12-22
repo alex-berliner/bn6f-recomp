@@ -1310,6 +1310,31 @@ Next loc_809D7E2(void) {
     RETURN_POP_FRAME(0);
 }
 
+/* ── ow_despawnPlayerObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_FreeOWPlayerObject_result;
+/* register form: generated wrapper: FreeOWPlayerObject has no typed C interface yet */
+static inline call_FreeOWPlayerObject_result call_FreeOWPlayerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(FreeOWPlayerObject);
+    return (call_FreeOWPlayerObject_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Despawn the overworld player object. Frees it through FreeOWPlayerObject;
+ * that call's results (r0-r3, r5, flags) are left in the registers as the original does. */
+static void despawn_player_object(u32 player_object) {
+    call_FreeOWPlayerObject(player_object);
+}
+
+/* ow_despawnPlayerObject(r5 = player object) -> tail-calls FreeOWPlayerObject, returns to the caller.
+ * The original pushes lr and pops it into pc, so the caller's return address is restored. */
+Next ow_despawnPlayerObject(void) {
+    u32 return_address = LR;
+    despawn_player_object(R5);
+    LR = return_address;
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_player_updateCollisionAndPos_809D800 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r7; } call_owMapObject_checkPlayerFacingFreeze_809DF36_result;
@@ -2723,6 +2748,18 @@ Next owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_26 ── */
+/* nullsub_26 (0x0809E0C6): a no-op stub. The original is just `mov pc, lr`,
+ * so it returns to its caller and changes nothing. */
+static void do_nothing_nullsub_26(void) {
+}
+
+/* nullsub_26: no inputs, no outputs; only returns to the caller. */
+Next nullsub_26(void) {
+    do_nothing_nullsub_26();
+    RETURN_TO_CALLER();
+}
+
 /* ── owPlayer_809E0C8 ── */
 /* Story flag that gates facing sync: the facing direction is mirrored only while it is still clear. */
 #define EVENT_FLAG_FACING_SYNC_GATE 0x1719
@@ -2758,6 +2795,71 @@ static void owPlayer_sync_to_shared_struct(void) {
 
 Next owPlayer_809E0C8(void) {
     owPlayer_sync_to_shared_struct();
+    RETURN_TO_CALLER();
+}
+
+/* ── owPlayer_809E0FC ── */
+/* Results of owPlayer_809E0FC that the adapter must place in registers. */
+typedef struct {
+    u32 r0;  /* final value of r0 (always 0) */
+    u32 r1;  /* address of the overworld routine stored in the player state */
+    u32 r3;  /* address of the overworld player state (eStruct200ace0) */
+} OwPlayerResetRegs;
+
+/* Reset the overworld player animation state: force the animation fix on,
+ * clear the script timer and routine pointer, then point the routine pointer
+ * at byte_809CF5C. The original writes OWRoutinePointer twice; both stores
+ * are kept so the memory writes match. */
+static OwPlayerResetRegs reset_overworld_player_state(void) {
+    u32 state = A_eStruct200ace0;
+
+    /* Force the overworld player animation fix on. */
+    ST8(state + oS200ace0_fixOWPlayerAnim_15, TRUE);
+
+    /* Clear the script timer and the routine pointer. */
+    ST32(state + oS200ace0_ScriptTimer, 0);
+    ST32(state + oS200ace0_OWRoutinePointer, 0);
+
+    /* Set the overworld routine to byte_809CF5C. */
+    ST32(state + oS200ace0_OWRoutinePointer, A_byte_809CF5C);
+
+    OwPlayerResetRegs regs;
+    regs.r0 = 0;
+    regs.r1 = A_byte_809CF5C;
+    regs.r3 = state;
+    return regs;
+}
+
+/* owPlayer_809E0FC: 0809E0FC-0809E114 THUMB, bn6f ow_player.s:2252
+ *   inputs:  lr
+ *   outputs: nz r0 r1 r3
+ *   clobbers: -
+ *   preserved: - */
+Next owPlayer_809E0FC(void) {
+    OwPlayerResetRegs regs = reset_overworld_player_state();
+    R0 = regs.r0;
+    R1 = regs.r1;
+    R3 = regs.r3;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── owPlayer_809E114 ── */
+/* Clear the overworld player's animation-fix flag, script timer and overworld routine pointer.
+ * Returns the state struct address (the original leaves it in r3). */
+static u32 reset_ow_player_state(void) {
+    u32 state = A_eStruct200ace0;
+    ST8(state + oS200ace0_fixOWPlayerAnim_15, FALSE);
+    ST32(state + oS200ace0_ScriptTimer, 0);
+    ST32(state + oS200ace0_OWRoutinePointer, 0);
+    return state;
+}
+
+/* owPlayer_809E114(lr) -> nz r0 r3 */
+Next owPlayer_809E114(void) {
+    R3 = reset_ow_player_state();
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2877,11 +2979,46 @@ Next owPlayer_RequestFixedAnimation_809E14C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_setState1719 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_e_setState1719(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
+}
+
+/* e_setState1719: 0809E168-0809E188 THUMB, bn6f ow_player.s:2336
+ * Stores the state byte in eStruct200ace0, writes its bitwise complement into the
+ * overworld player object, and sets event flag 1719. */
+
+/* SetEventFlagFromImmediate arguments for EVENT_1719 (movflag). */
+#define EVENT_1719_FLAG_R0 0x17
+#define EVENT_1719_FLAG_R1 0x19
+
+static void set_state1719(u8 state) {
+    /* Save the state byte in the shared eStruct200ace0 block. */
+    ST8(A_eStruct200ace0 + 0x2, state);
+
+    /* Player object: toolkit -> game state -> overworld player object. */
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    ST8(player + 0x15, (u8)~state);
+
+    /* Mark EVENT_1719 as set. */
+    call_SetEventFlagFromImmediate_e_setState1719(EVENT_1719_FLAG_R0, EVENT_1719_FLAG_R1);
+}
+
+/* e_setState1719(r0 = state) */
+Next e_setState1719(void) {
+    set_state1719((u8)R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 ── */
 /* Move the overworld player to (new_x, new_y, new_z).
  * The player object's old position is first copied into its "next" coordinate fields.
  * The new position is also written to the player coordinates in eStruct200ace0. */
-static void move_overworld_player(u32 new_x, u32 new_y, u32 new_z) {
+void move_overworld_player(u32 new_x, u32 new_y, u32 new_z) {
     OWPlayerObject *player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
 
     player->NextX = player->X;
@@ -2970,6 +3107,74 @@ Next ow_getPlayerPosition(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_overworldPlayerPosition ── */
+/* Position fields of the overworld player object, read by get_overworldPlayerPosition.
+ * The game's own names for these fields are unknown, so they are named by offset. */
+typedef struct {
+    u32 field_20;   /* object +0x20 (original r0) */
+    u32 field_1C;   /* object +0x1C (original r1) */
+    u32 field_24;   /* object +0x24 (original r2) */
+} OverworldPlayerPosition;
+
+/* Read the overworld player's position fields from the player object
+ * that the game state points to. */
+static OverworldPlayerPosition read_overworld_player_position(void) {
+    OverworldPlayerPosition pos;
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+
+    pos.field_20 = LD32(playerObject + 0x20);
+    pos.field_1C = LD32(playerObject + 0x1C);
+    pos.field_24 = LD32(playerObject + 0x24);
+    return pos;
+}
+
+/* get_overworldPlayerPosition: returns the position in r0..r2 in the original.
+ * The contract lists no outputs and r0..r3 as clobbered, so the adapter writes nothing. */
+Next get_overworldPlayerPosition(void) {
+    read_overworld_player_position();
+    RETURN_TO_CALLER();
+}
+
+/* ── owPlayer_copyCoordsToNextCoordsAddOffsetToCoordsThenOffsetS200ace0Coords_809e1d8 ── */
+/* register form: falls through into a function that has no generated wrapper.
+ * The offsets stay in r0-r2 for it. r3 holds the new player Z on entry, so it keeps
+ * that value if the callee leaves r3 alone. The callee's r3 and flags are the
+ * results of this function. */
+static void offset_s200ace0_coords(u32 dx, u32 dy, u32 dz, u32 playerZ) {
+    R0 = dx;
+    R1 = dy;
+    R2 = dz;
+    R3 = playerZ;
+    GUEST_CALL(owPlayer_offsetS200ace0Coords_809e1fa);
+}
+
+/* Move the overworld player by (dx, dy, dz), saving the old position in NextX/Y/Z,
+ * then apply the same offset to the S200ace0 coordinates. */
+static void move_ow_player_and_s200ace0(u32 dx, u32 dy, u32 dz) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+
+    u32 x = LD32(player + oOWPlayerObject_X);
+    ST32(player + oOWPlayerObject_NextX, x);
+    ST32(player + oOWPlayerObject_X, x + dx);
+
+    u32 y = LD32(player + oOWPlayerObject_Y);
+    ST32(player + oOWPlayerObject_NextY, y);
+    ST32(player + oOWPlayerObject_Y, y + dy);
+
+    u32 z = LD32(player + oOWPlayerObject_Z);
+    ST32(player + oOWPlayerObject_NextZ, z);
+    ST32(player + oOWPlayerObject_Z, z + dz);
+
+    offset_s200ace0_coords(dx, dy, dz, z + dz);
+}
+
+Next owPlayer_copyCoordsToNextCoordsAddOffsetToCoordsThenOffsetS200ace0Coords_809e1d8(void) {
+    move_ow_player_and_s200ace0(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── owPlayer_offsetS200ace0Coords_809e1fa ── */
 /* Result of adding to the player's Z coordinate: the value before and after the add.
  * The original's last flag-setting add is on Z, so the flags follow from z_before + dz. */
@@ -2997,6 +3202,24 @@ Next owPlayer_offsetS200ace0Coords_809e1fa(void) {
     PlayerZAdd z = offset_player_position(R0, R1, R2);
     R3 = z.z_after;
     SET_FLAGS_ADD(z.z_before, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── owPlayer_809e218 ── */
+/* Store the script timer if the OW player fix-animation flag is set.
+ * Returns the flag byte (the original leaves it in r1); the struct base is always A_eStruct200ace0. */
+static u32 update_ow_player_script_timer(u32 timer) {
+    u32 state = A_eStruct200ace0;
+    u32 fix_anim_flag = LD8(state + oS200ace0_fixOWPlayerAnim_15);
+    if (fix_anim_flag != 0)
+        ST16(state + oS200ace0_ScriptTimer16, (u16)timer);
+    return fix_anim_flag;
+}
+
+/* owPlayer_809e218(r0 = timer) -> r1 = fix-anim flag, r3 = eStruct200ace0 */
+Next owPlayer_809e218(void) {
+    R1 = update_ow_player_script_timer(R0);
+    R3 = A_eStruct200ace0;
     RETURN_TO_CALLER();
 }
 
@@ -3086,6 +3309,22 @@ Next owPlayer_disableWallCollision_809e254(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── WriteOWPlayerLayerIndexOverride ── */
+/* Store the overworld player's layer index override byte.
+ * Returns the overworld player object pointer, which the original leaves in r3. */
+static u32 write_ow_player_layer_index_override(u8 layer_index) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    ST8(player_object + oOWPlayerObject_LayerIndexOverride, layer_index);
+    return player_object;
+}
+
+/* WriteOWPlayerLayerIndexOverride(r0 = layer index) -> r3 = player object pointer */
+Next WriteOWPlayerLayerIndexOverride(void) {
+    R3 = write_ow_player_layer_index_override((u8)R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ClearOWPlayerLayerIndexOverride ── */
 /* Clear the overworld player's layer-index override so it renders with its
  * default layer again. Returns the overworld player object pointer. */
@@ -3098,6 +3337,122 @@ static u32 clear_ow_player_layer_index_override(void) {
 
 Next ClearOWPlayerLayerIndexOverride(void) {
     R3 = clear_ow_player_layer_index_override();
+    RETURN_TO_CALLER();
+}
+
+/* ── GiveOWPlayerAttachedShadow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_sprite_noShadow_result_GiveOWPlayerAttachedShadow;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_GiveOWPlayerAttachedShadow call_sprite_noShadow_GiveOWPlayerAttachedShadow(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_GiveOWPlayerAttachedShadow){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Turn off the shadow on the overworld player's object.
+ * Reads the player object from the game state reached through the toolkit,
+ * then calls sprite_noShadow on it. Returns the callee's result registers and flags. */
+static call_sprite_noShadow_result_GiveOWPlayerAttachedShadow give_ow_player_attached_shadow(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    return call_sprite_noShadow_GiveOWPlayerAttachedShadow(player_object);
+}
+
+/* GiveOWPlayerAttachedShadow: no arguments; r5 is saved and restored (the original's push/pop). */
+Next GiveOWPlayerAttachedShadow(void) {
+    u32 saved_r5 = R5;
+    call_sprite_noShadow_result_GiveOWPlayerAttachedShadow result = give_ow_player_attached_shadow();
+    R0 = result.r0;
+    R1 = result.r1;
+    R3 = result.r3;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── GiveOWPlayerDetatchedShadow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_sprite_hasShadow_result;
+/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
+static inline call_sprite_hasShadow_result call_sprite_hasShadow(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_hasShadow);
+    return (call_sprite_hasShadow_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Look up the overworld player's sprite and call sprite_hasShadow on it.
+ * The callee's results (r0, r1, r3 and the flags) stay in the guest registers.
+ * The callee also overwrites r5, so the caller's entry value is passed in and
+ * returned unchanged, as the original's push {r5} / pop {r5} does. */
+static u32 give_ow_player_detached_shadow(u32 entry_r5) {
+    u32 toolkit = A_eToolkit;
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    (void)call_sprite_hasShadow(player_object);
+    return entry_r5;
+}
+
+/* GiveOWPlayerDetatchedShadow (0x0809E284): r5 is restored to its entry value;
+ * the other outputs are whatever sprite_hasShadow leaves behind. */
+Next GiveOWPlayerDetatchedShadow(void) {
+    R5 = give_ow_player_detached_shadow(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── RemoveOWPlayerShadow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_sprite_removeShadow_result_RemoveOWPlayerShadow;
+/* register form: generated wrapper: sprite_removeShadow has no typed C interface yet */
+static inline call_sprite_removeShadow_result_RemoveOWPlayerShadow call_sprite_removeShadow(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_removeShadow);
+    return (call_sprite_removeShadow_result_RemoveOWPlayerShadow){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* RemoveOWPlayerShadow: remove the shadow sprite of the overworld player object.
+ * The player object is reached through the toolkit's game state. The callee
+ * leaves r0, r1, r3 and the flags set, so the adapter must not touch them. */
+static void remove_ow_player_shadow(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    call_sprite_removeShadow(player_object);
+}
+
+/* Entry point. r5 is preserved, so it is saved before the call and restored after. */
+Next RemoveOWPlayerShadow(void) {
+    u32 saved_r5 = R5;
+    remove_ow_player_shadow();
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── owPlayer_setPalette_809e2a0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setPalette_result_owPlayer_setPalette_809e2a0;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_owPlayer_setPalette_809e2a0 call_sprite_setPalette_owPlayer_setPalette_809e2a0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_owPlayer_setPalette_809e2a0){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set the palette of the overworld player sprite.
+ * The player object pointer is read from the game state. The callee leaves
+ * r3 and the flags; r5 is overwritten by the call and restored by the adapter. */
+static void owPlayer_setPalette(u32 palette) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    call_sprite_setPalette_owPlayer_setPalette_809e2a0(palette, playerObject);
+}
+
+/* owPlayer_setPalette_809e2a0(r0 = palette, r10 = toolkit) -> nothing.
+ * r3 and the flags are left by sprite_setPalette. r5 is restored to its
+ * entry value, as the original's push/pop does. */
+Next owPlayer_setPalette_809e2a0(void) {
+    u32 savedR5 = R5;
+    owPlayer_setPalette(R0);
+    R5 = savedR5;
     RETURN_TO_CALLER();
 }
 
@@ -3169,6 +3524,59 @@ static u32 store_ow_player_navi_params(u8 horizontal_compress, u8 vertical_compr
 /* owPlayer_setS2000aa0_param0x0to0x2_809e2c8(r0 = horizontal, r1 = vertical, r2 = rotation) -> r3 */
 Next owPlayer_setS2000aa0_param0x0to0x2_809e2c8(void) {
     R3 = store_ow_player_navi_params((u8)R0, (u8)R1, (u8)R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── get_owPlayerNaviCompressRotation ── */
+/* get_owPlayerNaviCompressRotation: 0809E2D2-0809E2DC THUMB, bn6f ow_player.s:2692
+ * Reads the overworld player Navi's horizontal compress, vertical compress and
+ * rotation bytes from eStruct2000aa0. No stores, no flags. */
+typedef struct {
+    u8 horizontal_compress;
+    u8 vertical_compress;
+    u8 rotation;
+} NaviCompressRotation;
+
+static NaviCompressRotation read_owPlayerNaviCompressRotation(void) {
+    NaviCompressRotation c;
+    c.horizontal_compress = LD8(A_eStruct2000aa0 + oS2000aa0_OWPlayerNaviHorizontalCompress);
+    c.vertical_compress = LD8(A_eStruct2000aa0 + oS2000aa0_OWPlayerNaviVerticalCompress);
+    c.rotation = LD8(A_eStruct2000aa0 + oS2000aa0_OWPlayerNaviRotation);
+    return c;
+}
+
+/* get_owPlayerNaviCompressRotation: r0 = horizontal compress, r1 = vertical compress,
+ * r2 = rotation (the original loads these into r0-r2 and leaves r3 pointing at eStruct2000aa0). */
+Next get_owPlayerNaviCompressRotation(void) {
+    NaviCompressRotation c = read_owPlayerNaviCompressRotation();
+    R0 = c.horizontal_compress;
+    R1 = c.vertical_compress;
+    R2 = c.rotation;
+    RETURN_TO_CALLER();
+}
+
+/* ── owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc ── */
+/* Adds a delta to one byte of eStruct2000aa0, wrapping modulo 256 like the original strb. */
+static void add_to_navi_byte(u32 addr, u32 delta) {
+    u8 current = LD8(addr);
+    ST8(addr, (u8)(current + delta));
+}
+
+/* Adds the horizontal, vertical and rotation deltas to the three OW player navi
+ * compression/rotation bytes. Returns the struct base address, which the original
+ * leaves in r3. r4 is saved and restored by the original, so it is not touched here. */
+static u32 add_owplayer_navi_offsets(u32 horizontal_delta, u32 vertical_delta, u32 rotation_delta) {
+    u32 base = A_eStruct2000aa0;
+    add_to_navi_byte(base + oS2000aa0_OWPlayerNaviHorizontalCompress, horizontal_delta);
+    add_to_navi_byte(base + oS2000aa0_OWPlayerNaviVerticalCompress, vertical_delta);
+    add_to_navi_byte(base + oS2000aa0_OWPlayerNaviRotation, rotation_delta);
+    return base;
+}
+
+/* owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc: 0809E2DC-0809E2F4 THUMB, bn6f ow_player.s:2703
+ * inputs: r0 r1 r2 (deltas), outputs: r3 (struct base), preserved: r4 */
+Next owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc(void) {
+    R3 = add_owplayer_navi_offsets(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -3708,6 +4116,21 @@ Next overworld_CheckPlayerAdvanceForwardTrigger_809E46E(void) {
 }
 
 #undef EVENT_1717_PLAYER_ADVANCE_FORWARD
+
+/* ── owPlayer_writeS200aec0_Unk20_809e496 ── */
+/* Store the overworld routine pointer (r0) into the eStruct200ace0 block.
+ * Returns the block's address, which the original leaves in r1. */
+static u32 write_ow_routine_pointer(u32 routine) {
+    u32 block = A_eStruct200ace0;
+    ST32(block + oS200ace0_OWRoutinePointer, routine);
+    return block;
+}
+
+/* owPlayer_writeS200aec0_Unk20_809e496(r0 = routine) -> r1 = &eStruct200ace0 */
+Next owPlayer_writeS200aec0_Unk20_809e496(void) {
+    R1 = write_ow_routine_pointer(R0);
+    RETURN_TO_CALLER();
+}
 
 /* ── owPlayer_setAlpha_8002c7a_809e4a0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */

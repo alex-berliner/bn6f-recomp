@@ -2191,6 +2191,164 @@ Next sub_810CC54(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_releasePanelAndEffect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_object_releasePanelAndEffect;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result_object_releasePanelAndEffect call_object_getCoordinatesForPanels_object_releasePanelAndEffect(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result_object_releasePanelAndEffect){ R0, R1 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_object_releasePanelAndEffect;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_object_releasePanelAndEffect call_spawn_t1_0x0_EffectObject_object_releasePanelAndEffect(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_object_releasePanelAndEffect){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_object_releasePanelAndEffect(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+}
+
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline void call_object_setFlag1_object_releasePanelAndEffect(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+}
+
+typedef struct { u32 r2, r3; bool c, v; } call_object_removePanelReserve_result_object_releasePanelAndEffect;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_object_releasePanelAndEffect call_object_removePanelReserve_object_releasePanelAndEffect(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_object_releasePanelAndEffect){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
+/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
+static inline void call_object_setCollisionRegion_object_releasePanelAndEffect(u32 region, u32 object) {
+    set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6, r7; bool c, v; } call_battle_statusListClaimSlot_801DC7C_result;
+/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
+static inline call_battle_statusListClaimSlot_801DC7C_result call_battle_statusListClaimSlot_801DC7C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
+    return (call_battle_statusListClaimSlot_801DC7C_result){ R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Register and flag results of object_releasePanelAndEffect. C and V are given as the
+ * operands of a compare; N and Z come from a value passed to SET_FLAGS_NZ. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 cmp_lhs;   /* SET_FLAGS_CMP operands: their difference gives the final C and V */
+    u32 cmp_rhs;
+    u32 zn_value;  /* value that gives the final N and Z */
+} panel_release_result;
+
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} cmp_operands;
+
+/* Pick compare operands whose subtraction gives the requested carry and overflow flags. */
+static cmp_operands cmp_operands_for_flags_object_releasePanelAndEffect(bool carry, bool overflow) {
+    cmp_operands ops;
+    if (carry) {
+        ops.lhs = overflow ? 0x80000000u : 1u;
+        ops.rhs = overflow ? 1u : 0u;
+    } else {
+        ops.lhs = overflow ? 0x7FFFFFFFu : 0u;
+        ops.rhs = overflow ? 0x80000000u : 1u;
+    }
+    return ops;
+}
+
+/* Object finishing its panel attack. On step 3 it spawns the release effect at its panel.
+ * Then it counts the step timer down. When the timer runs out, it releases the panel
+ * reservation, sets the collision region, and starts the next attack phase. */
+static panel_release_result release_panel_and_effect(u32 object, u32 attack_vars) {
+    panel_release_result out;
+
+    /* On step 3, spawn the release effect at the object's current panel. */
+    if (LD16(attack_vars + oAIAttackVars_StepTimer) == 3) {
+        call_object_getCoordinatesForPanels_result_object_releasePanelAndEffect pos =
+            call_object_getCoordinatesForPanels_object_releasePanelAndEffect(LD8(object + oBattleObject_PanelX),
+                                                LD8(object + oBattleObject_PanelY));
+        call_spawn_t1_0x0_EffectObject_object_releasePanelAndEffect(pos.r0, pos.r1, 0x10u << 16, 0x15);
+    }
+
+    /* Clear the object's bit 1 flag. */
+    ST8(object + oObjectHeader_Flags,
+        (u8)(LD8(object + oObjectHeader_Flags) & ~2u));
+
+    /* Count the step timer down. */
+    u32 timer_before = LD16(attack_vars + oAIAttackVars_StepTimer);
+    u32 timer_after = timer_before - 1;
+    ST16(attack_vars + oAIAttackVars_StepTimer, timer_after);
+
+    if (timer_after != 0) {
+        /* Still counting down: the flags are those of the subtraction. */
+        out.r0 = timer_after;
+        out.r1 = 2;
+        out.cmp_lhs = timer_before;
+        out.cmp_rhs = 1;
+        out.zn_value = timer_after;
+        return out;
+    }
+
+    /* Timer ran out: release the panel and start the next phase. */
+    call_object_clearFlag_object_releasePanelAndEffect(0x40, object);
+    call_object_setFlag1_object_releasePanelAndEffect(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
+    call_object_removePanelReserve_object_releasePanelAndEffect(LD8(object + oBattleObject_FuturePanelX),
+                                   LD8(object + oBattleObject_FuturePanelY),
+                                   object);
+    call_object_setCollisionRegion_object_releasePanelAndEffect(1, object);
+
+    call_battle_statusListClaimSlot_801DC7C_result claim =
+        call_battle_statusListClaimSlot_801DC7C(0, 0, object);
+    cmp_operands carry_operands = cmp_operands_for_flags_object_releasePanelAndEffect(claim.c, claim.v);
+
+    ST16(attack_vars + oAIAttackVars_StepTimer,
+         LD16(attack_vars + oAIAttackVars_AttackDuration));
+    ST16(attack_vars + oAIAttackVars_HitElement, 0x24);
+
+    /* Final flags: C and V come from the claim call. N and Z come from the 0x24 move. */
+    out.r0 = 0x24;
+    out.r1 = claim.r1;
+    out.cmp_lhs = carry_operands.lhs;
+    out.cmp_rhs = carry_operands.rhs;
+    out.zn_value = 0x24;
+    return out;
+}
+
+/* object_releasePanelAndEffect: r5 = object, r7 = attack vars -> r0, r1, flags */
+Next object_releasePanelAndEffect(void) {
+    panel_release_result res = release_panel_and_effect(R5, R7);
+    R0 = res.r0;
+    R1 = res.r1;
+    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
+    SET_FLAGS_NZ(res.zn_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── aiAttack_spawnFrontPanelRegion_810CD38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FrontDirection front_direction_of(BattleObject *obj);
@@ -3698,6 +3856,80 @@ static u32 battle_object_ai_step(u32 r4, u32 object, u32 r7, u32 r8) {
 /* sub_810D5A6(r4, r5 = object, r7, r8) -> r5 */
 Next sub_810D5A6(void) {
     R5 = battle_object_ai_step(R4, R5, R7, R8);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objThinkCustom ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_object_clearAiAttackInvulnerables_result_battle_objThinkCustom;
+/* register form: generated wrapper: object_clearAiAttackInvulnerables has no typed C interface yet */
+static inline call_object_clearAiAttackInvulnerables_result_battle_objThinkCustom call_object_clearAiAttackInvulnerables_battle_objThinkCustom(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_clearAiAttackInvulnerables);
+    return (call_object_clearAiAttackInvulnerables_result_battle_objThinkCustom){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_objectStatePendingCommit_result;
+/* register form: generated wrapper: battle_objectStatePendingCommit has no typed C interface yet */
+static inline call_battle_objectStatePendingCommit_result call_battle_objectStatePendingCommit(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(battle_objectStatePendingCommit);
+    return (call_battle_objectStatePendingCommit_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_810D4BA_result_battle_objThinkCustom;
+/* register form: generated wrapper: sub_810D4BA has no typed C interface yet */
+static inline call_sub_810D4BA_result_battle_objThinkCustom call_sub_810D4BA_battle_objThinkCustom(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(sub_810D4BA);
+    return (call_sub_810D4BA_result_battle_objThinkCustom){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_objThinkCustom: per-object AI think step.
+ *  1. On the first think of a phase (PhaseInitialized == 0) for an object that has
+ *     ExtraVars, clear its AI attack invulnerabilities.
+ *  2. Always commit the pending object state.
+ *  3. Unless the current action is 6 or there are no ExtraVars, run the custom think.
+ * r0 is the action-6 value (6), 0 when there are no ExtraVars, or sub_810D4BA's r0.
+ * The original's push {lr} lowers SP for the callees, so the adapter moves SP and
+ * this function stores the saved LR at the new SP. */
+#define CUR_ACTION_NO_THINK 6
+
+static u32 think_custom_pass(u32 r4, u32 r5, u32 r7, u32 r8, u32 frame_sp, u32 saved_lr) {
+    /* push {lr}: the saved LR sits at the lowered SP. */
+    ST32(frame_sp, saved_lr);
+
+    if (LD8(r5 + oBattleObject_PhaseInitialized) == 0 &&
+        LD32(r5 + oBattleObject_ExtraVars) != 0)
+        call_object_clearAiAttackInvulnerables_battle_objThinkCustom(r5, r7);
+
+    call_battle_objectStatePendingCommit(r4, r5, r7, r8);
+
+    if (LD8(r5 + oBattleObject_CurAction) == CUR_ACTION_NO_THINK)
+        return CUR_ACTION_NO_THINK;
+    if (LD32(r5 + oBattleObject_ExtraVars) == 0)
+        return 0;
+
+    /* Known gap: on this path the original's flags are sub_810D4BA's own, which the
+     * adapter below overwrites with the compare-equal flags. Not verified. */
+    return call_sub_810D4BA_battle_objThinkCustom(r5, r7).r0;
+}
+
+/* Thin adapter. The SP adjustment is a register-form exception: the original's
+ * push {lr} makes the callees run on a lower stack, and their results depend on SP.
+ * The early-return paths compare equal values (cmp 6,6 or cmp 0,0), which is
+ * Z=1 N=0 C=1 V=0 and what SET_FLAGS_CMP(R0, R0) sets. */
+Next battle_objThinkCustom(void) {
+    /* register form: push {lr} moves SP for the callees, so SP changes here. */
+    SP -= 4;
+    R0 = think_custom_pass(R4, R5, R7, R8, SP, LR);
+    SP += 4;
+    SET_FLAGS_CMP(R0, R0);
     RETURN_TO_CALLER();
 }
 

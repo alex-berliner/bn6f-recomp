@@ -898,6 +898,38 @@ Next CopyBytes(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── CopyHalfwords ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline void call_SWI_CpuSet(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+}
+
+/* Copy `size` bytes from src to dest in halfword units with the BIOS CpuSet.
+ * A CpuSet mode of just the unit count means: 16-bit copy, incrementing source.
+ * Returns that mode word. An odd trailing byte is not copied. */
+static u32 copy_halfwords(u32 src, u32 dest, u32 size) {
+    u32 halfwordCount = size >> 1;
+
+    call_SWI_CpuSet(src, dest, halfwordCount);
+    return halfwordCount;
+}
+
+/* CopyHalfwords(r0 = src, r1 = dest, r2 = size in bytes); r0-r3 are preserved */
+Next CopyHalfwords(void) {
+    u32 src = R0, dest = R1, size = R2, savedR3 = R3;
+    u32 count = copy_halfwords(src, dest, size);
+    R0 = src, R1 = dest;
+    R2 = size;
+    R3 = savedR3;
+    SET_FLAGS_NZ(count);   /* N/Z from the unit count */
+    cpu.c = size & 1;      /* carry = the bit shifted out of size; V is untouched */
+    RETURN_TO_CALLER();
+}
+
 /* ── CopyWords ── */
 /* CpuSet control bit 26: treat the source as a single word to fill with. */
 #define CPUSET_FIXED_SOURCE 0x4000000u
@@ -1147,6 +1179,30 @@ static void dma_program_channel(u32 channel, u32 src, u32 dst, u32 count, u32 co
 /* memory_80009CC(r0 = src, r1 = dst, r2 = control, r3 = channel, r4 = count) */
 Next memory_80009CC(void) {
     dma_program_channel(R3, R0, R1, R4, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── memory_80009FC ── */
+/* Each DMA channel's control registers are 0xC bytes apart, starting at DMA0WordCount. */
+#define DMA_CHANNEL_STRIDE 0xC
+
+/* Wait until every DMA channel selected by the low four bits of channel_mask has finished.
+ * A channel is busy while bit 31 of its control word (the enable bit) is set. */
+static void wait_for_selected_dma_channels(u32 channel_mask) {
+    u32 busy;
+    do {
+        busy = 0;
+        for (u32 channel = 0; channel < 4; channel++) {
+            if (channel_mask & (1u << channel))
+                busy |= LD32(A_DMA0WordCount + channel * DMA_CHANNEL_STRIDE);
+        }
+    } while (busy & 0x80000000);
+}
+
+/* memory_80009FC: 080009FC-08000A3C THUMB, bn6f asm00_0.s:894
+ * inputs: r0 (channel mask), outputs: none, preserved: r4 */
+Next memory_80009FC(void) {
+    wait_for_selected_dma_channels(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3988,6 +4044,22 @@ Next GetPositiveSignedRNGSecondary(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── dead_rng_800157C ── */
+/* Advance the RNG seed word at dword_20018E8 by one step:
+ * rotate left by one, add 1, then xor with 0x873CA9E5. */
+static void advance_rng_seed(void) {
+    u32 seed = LD32(A_dword_20018E8);
+    u32 shifted = (seed << 1) + (seed >> 31);   /* rotate left by one */
+    ST32(A_dword_20018E8, (shifted + 1) ^ 0x873CA9E5);
+}
+
+/* dead_rng_800157C: 0800157C-080015B4 THUMB.
+ * No inputs beyond lr, no outputs; r0-r3 are clobbered and r7 is preserved. */
+Next dead_rng_800157C(void) {
+    advance_rng_seed();
+    RETURN_TO_CALLER();
+}
+
 /* ── bg_ClearTilesAndReloadGraphics_80015B4 ── */
 /* BG tile ID area of VRAM, and the number of bytes cleared there. */
 enum {
@@ -4015,7 +4087,7 @@ static inline void call_copyMemory_8001850(void) {
 }
 
 /* Clear the BG tile ID area of VRAM, then reload the graphics that depend on it. */
-static void clear_bg_tiles_and_reload_graphics(void) {
+void clear_bg_tiles_and_reload_graphics(void) {
     call_ZeroFillByEightWords(BG_TILE_ID_VRAM_ADDR, BG_TILE_ID_CLEAR_BYTES);
     call_ZeroFillGFX30025c0();
     call_copyMemory_8001850();
@@ -4333,7 +4405,7 @@ static inline void call_ZeroFillByHalfword_main_zeroFill_80017EC(u32 dest, u32 s
 
 /* Zero two halfwords of the work palette buffer, then two halfwords at palette RAM
  * (0x05000000, the backdrop color). Each ZeroFillByHalfword call takes (address, count). */
-static void zero_fill_palette_buffers(void) {
+void zero_fill_palette_buffers(void) {
     call_ZeroFillByHalfword_main_zeroFill_80017EC(A_palette_3001960, PALETTE_CLEAR_HALFWORDS);
     call_ZeroFillByHalfword_main_zeroFill_80017EC(BG_PALETTE_RAM_ADDR, PALETTE_CLEAR_HALFWORDS);
 }

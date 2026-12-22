@@ -2011,6 +2011,120 @@ Next sub_3006DC8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_applyRowOffsets ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6; } call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets;
+/* register form: generated wrapper: chatbox_addOffsetToRow has no typed C interface yet */
+static inline call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets call_chatbox_addOffsetToRow_chatbox_applyRowOffsets(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(chatbox_addOffsetToRow);
+    return (call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets){ R2, R4, R5, R6 };
+}
+
+/* Toolkit field 0x38 points to a block whose table of per-line data pointers starts at +8. */
+#define TOOLKIT_LINE_DATA_PTR 0x38
+#define LINE_TABLE_OFFSET     8
+
+/* Registers carried from one row to the next by chatbox_addOffsetToRow. */
+typedef struct {
+    u32 r2, r4, r5, r6;
+} RowCursor;
+
+typedef struct {
+    u32 offset;     /* r0: offset for the current row */
+    u32 next_data;  /* r1: line data past the value just read */
+} RowOffset;
+
+typedef struct {
+    u32 data_end;   /* line data pointer after the last row */
+    u32 row_number; /* r9, advanced once per row */
+} RowOffsetsResult;
+
+/* register form: calls chatbox_8040D5C through its address to decode the next row offset. */
+static RowOffset read_row_offset(u32 rows_left, u32 data, u32 skip_zero_flag, u32 row_number,
+                                 RowCursor *cursor) {
+    u32 saved_r3 = R3;
+    u32 saved_r7 = R7;
+    RowOffset result;
+
+    R0 = rows_left;
+    R1 = data;
+    R2 = cursor->r2;
+    R3 = A_chatbox_8040D5C + 1;
+    R4 = cursor->r4;
+    R5 = cursor->r5;
+    R6 = cursor->r6;
+    R7 = skip_zero_flag;
+    R9 = row_number;
+    GUEST_CALL_ADDR(A_chatbox_8040D5C + 1);
+    result.offset = R0;
+    result.next_data = R1;
+    cursor->r2 = R2;
+    cursor->r4 = R4;
+    cursor->r5 = R5;
+    cursor->r6 = R6;
+    R3 = saved_r3;
+    R7 = saved_r7;
+    return result;
+}
+
+/* Apply the encoded horizontal offset of each row of one chatbox line.
+ * header[2] holds the row count in its low nibble, header[3] the 1-based line number. */
+static RowOffsetsResult apply_row_offsets(u32 header, RowCursor cursor, u32 row_number) {
+    u32 row_info = LD8(header + 2);
+    u32 line = LD8(header + 3);
+    u32 line_data_block = LD32(A_eToolkit + TOOLKIT_LINE_DATA_PTR);
+    u32 data = LD32(line_data_block + LINE_TABLE_OFFSET + ((line - 1) << 2));
+    u32 rows_left = row_info & 0xF;
+    u32 skip_zero_flag = 0;
+    RowOffsetsResult result;
+
+    /* A row count of 0 means 8 rows, and rows with a zero offset are then left alone. */
+    if (rows_left == 0) {
+        rows_left = 8;
+        skip_zero_flag = 0x10;
+    }
+
+    do {
+        RowOffset row = read_row_offset(rows_left, data, skip_zero_flag, row_number, &cursor);
+        data = row.next_data;
+
+        if (!(skip_zero_flag & 0x10) || row.offset != 0) {
+            call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets moved =
+                call_chatbox_addOffsetToRow_chatbox_applyRowOffsets(row.offset, cursor.r2, cursor.r4, cursor.r5, cursor.r6);
+            cursor.r2 = moved.r2;
+            cursor.r4 = moved.r4;
+            cursor.r5 = moved.r5;
+            cursor.r6 = moved.r6;
+        }
+
+        row_number++;
+        rows_left--;
+    } while (rows_left != 0);
+
+    result.data_end = data;
+    result.row_number = row_number;
+    return result;
+}
+
+/* chatbox_applyRowOffsets(r0 = header, r2/r4/r5/r6 = row cursor, r9 = row number)
+ * -> r0 = header + 4, r1 = end of line data, r9 = row number, flags of header + 4
+ * r7 is kept: the row calls may overwrite it, so it is restored here. */
+Next chatbox_applyRowOffsets(void) {
+    u32 header = R0, saved_r7 = R7;
+    RowOffsetsResult result = apply_row_offsets(header, (RowCursor){ R2, R4, R5, R6 }, R9);
+    R0 = header + 4;
+    R1 = result.data_end;
+    R7 = saved_r7;
+    R9 = result.row_number;
+    SET_FLAGS_ADD(header, 4);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_dispatchAnimHandler ── */
 /* sprite_dispatchAnimHandler: 03006E7C-03006E98 THUMB, bn6f asm38.s:2898
  *
@@ -2412,6 +2526,117 @@ Next chatbox_renderLineSubtitleGfx_03007038(void) {
     R2 = R9;
     R3 = R10;
     SET_FLAGS_CMP(0, 1);
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_drawCustomBoxTiles_30070B4 ── */
+enum {
+    BOX_TILE_COLUMNS = 4,
+    BOX_TILE_ROWS = 8,
+    BOX_TILE_ROW_STRIDE = 0x60,      /* source bytes between two rows of a column */
+    BOX_LAYOUT_ENTRY_SIZE = 8,       /* u32 source pointer, then u8 step[4] */
+    BOX_TILES_SIZE = 0xF00
+};
+
+#define BOX_TILES_VRAM 0x6015700
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+} MaskFlagsRegs;
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r8;
+    u32 r9;
+    u32 flagsValue;                  /* value the final N/Z flags reflect */
+} DrawBoxResult;
+
+/* QueueEightWordAlignedGFXTransfer(source, destination, size), called through r3. */
+static void queue_box_tiles_transfer(u32 source, u32 dest, u32 size, u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = source;
+    R1 = dest;
+    R2 = size;
+    R3 = target;
+    GUEST_CALL_ADDR(target);
+}
+
+/* chatbox_maskFlags_3e(mask) with the chatbox in r5, called through r3. */
+static MaskFlagsRegs mask_chatbox_flags(u32 mask, u32 chatbox, u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+    MaskFlagsRegs regs;
+    u32 savedR5 = R5;
+
+    R0 = mask;
+    R3 = target;
+    R5 = chatbox;
+    GUEST_CALL_ADDR(target);
+    regs.r0 = R0;
+    regs.r1 = R1;
+    R5 = savedR5;
+    return regs;
+}
+
+/* Build the tiles of a custom chatbox (box type 0, 1 or 2) and queue them to VRAM.
+ * savedR8/savedR9 come back exchanged: the original restores them in the wrong order. */
+static DrawBoxResult draw_custom_box_tiles(u32 boxType, u32 savedR8, u32 savedR9) {
+    u32 dest = A_dword_200CDA0;
+    u32 layout = LD32(IWRAM_ROM(A_off_300720C) + boxType * 4);
+    u32 source;
+    u32 chatbox;
+    MaskFlagsRegs masked;
+    DrawBoxResult result;
+
+    if (boxType == 1)
+        dest += 0x80;
+    else if (boxType != 0)
+        dest += 0x680;
+
+    /* The layout list ends with a null source pointer. */
+    while ((source = LD32(layout)) != 0) {
+        for (u32 column = 0; column < BOX_TILE_COLUMNS; column++) {
+            u32 columnSource = source + column * 4;
+
+            /* Gather one 8-word tile from rows that are 0x60 bytes apart. */
+            for (u32 row = 0; row < BOX_TILE_ROWS; row += 2) {
+                u32 rowSource = columnSource + (row / 2) * (2 * BOX_TILE_ROW_STRIDE);
+
+                ST32(dest + row * 4, LD32(rowSource));
+                ST32(dest + row * 4 + 4, LD32(rowSource + BOX_TILE_ROW_STRIDE));
+            }
+            dest += LD8(layout + 4 + column);
+        }
+        layout += BOX_LAYOUT_ENTRY_SIZE;
+    }
+
+    queue_box_tiles_transfer(A_dword_200CDA0, BOX_TILES_VRAM, BOX_TILES_SIZE,
+                             A_QueueEightWordAlignedGFXTransfer + 1);
+
+    chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    masked = mask_chatbox_flags(FLAGS_3E_UNK_0400, chatbox, A_chatbox_maskFlags_3e + 1);
+
+    result.r0 = masked.r0;
+    result.r1 = masked.r1;
+    result.r8 = savedR9;
+    result.r9 = savedR8;
+    result.flagsValue = masked.r0;
+    if (masked.r0 != 0) {
+        ST8(chatbox + 0x3D, 2);
+        result.r0 = 2;
+        result.r1 = 0x3D;
+        result.flagsValue = 0x3D;
+    }
+    return result;
+}
+
+/* chatbox_drawCustomBoxTiles_30070B4(r0 = box type, r8, r9) -> r0, r1, r8, r9, N/Z */
+Next chatbox_drawCustomBoxTiles_30070B4(void) {
+    DrawBoxResult result = draw_custom_box_tiles(R0, R8, R9);
+    R0 = result.r0;
+    R1 = result.r1;
+    R8 = result.r8;
+    R9 = result.r9;
+    SET_FLAGS_NZ(result.flagsValue);
     RETURN_TO_CALLER();
 }
 
@@ -2999,6 +3224,72 @@ Next _object_removeCollisionData(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_linkCollisionData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6, r7; } call_object_checkCollisionFlagsAndLinkPair_result;
+/* register form: generated wrapper: object_checkCollisionFlagsAndLinkPair has no typed C interface yet */
+static inline call_object_checkCollisionFlagsAndLinkPair_result call_object_checkCollisionFlagsAndLinkPair(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_checkCollisionFlagsAndLinkPair);
+    return (call_object_checkCollisionFlagsAndLinkPair_result){ R3, R5, R6, R7 };
+}
+
+#define PANEL_ROW_SHIFT          3     /* the panel mask table has 8 words per row */
+#define TOOLKIT_COLLISION_ARRAY  0x30  /* toolkit field: start of the collision data array */
+#define COLLISION_INDEX_BIT      0x44  /* this object's own bit in a linked-objects mask */
+#define COLLISION_LINKED_FROM    0x68  /* mask of objects that have linked to this one */
+#define COLLISION_DATA_SIZE      0xA8
+
+BattlePauseQuery query_battle_paused(void);
+/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
+static inline bool call_battle_is_running(void) {
+    BattlePauseQuery result = query_battle_paused();
+    return (result.paused == 0);
+}
+
+/* Link a collision object with every object on panel (panel_x, panel_y) that it has not
+ * been linked with yet. Returns the value the original leaves in r3: the last pair check's
+ * r3, the panel table address if no pair was checked, or the incoming r3 while paused. */
+static u32 link_panel_collisions(u32 panel_x, u32 panel_y, u32 collision, u32 r3) {
+    if (!call_battle_is_running())
+        return r3;
+
+    r3 = A_unk_2034F60;
+
+    /* One bit per collision object on this panel; bit 31 is the first array entry. */
+    u32 panel_mask = LD32(A_unk_2034F60 + ((panel_x + (panel_y << PANEL_ROW_SHIFT)) << 2));
+    u32 other = LD32(A_eToolkit + TOOLKIT_COLLISION_ARRAY);
+
+    while (panel_mask != 0) {
+        if (panel_mask & 0x80000000u) {
+            u32 linked = LD32(collision + oCollisionData_LinkedCollisionIndices);
+            u32 other_bit = LD32(other + COLLISION_INDEX_BIT);
+
+            if (!(linked & other_bit)) {
+                /* Record the link on both objects. */
+                ST32(collision + oCollisionData_LinkedCollisionIndices, linked | other_bit);
+                u32 linked_from = LD32(other + COLLISION_LINKED_FROM);
+                u32 own_bit = LD32(collision + oCollisionData_CollisionIndexBit);
+                ST32(other + COLLISION_LINKED_FROM, linked_from | own_bit);
+
+                /* Check the pair from each side. */
+                call_object_checkCollisionFlagsAndLinkPair(collision, other);
+                r3 = call_object_checkCollisionFlagsAndLinkPair(other, collision).r3;
+            }
+        }
+        panel_mask <<= 1;
+        other += COLLISION_DATA_SIZE;
+    }
+    return r3;
+}
+
+/* object_linkCollisionData(r0 = panel x, r1 = panel y, r2 = collision data) -> r3 */
+Next object_linkCollisionData(void) {
+    R3 = link_panel_collisions(R0, R1, R2, R3);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_checkCollisionFlagsAndLinkPair ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r5, r6, r7; } call_battle_processCollisionHit_result;
@@ -3427,6 +3718,52 @@ Next object_updateCollisionPanels_300777C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearObjectCollisionArea ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+CollisionBitClear test_and_clear_collision_index_bit(u32 column, u32 row, CollisionData *collisionData);
+/* generated wrapper: object_testAndClearCollisionIndexBit calls its typed function test_and_clear_collision_index_bit directly (C values, no guest registers) */
+static inline void call_object_testAndClearCollisionIndexBit_battle_clearObjectCollisionArea(u32 column, u32 row, u32 collisionData) {
+    test_and_clear_collision_index_bit(column, row, G(CollisionData, collisionData));
+}
+
+/* Entry-list terminator in each PanelOffsetLists table. */
+#define PANEL_LIST_END_battle_clearObjectCollisionArea 0x7F
+
+u32 alliance_direction_offset(u32 alliance);
+/* generated wrapper: object_getAllianceDirection calls its typed function alliance_direction_offset directly (C values, no guest registers) */
+static inline u32 call_get_alliance_direction(u32 field4, u32 field5) {
+    u32 result = alliance_direction_offset(field4);
+    return (0u - result);
+}
+
+/* Clear the collision bit of every panel the object covers.
+ * The offset list for the object's shape holds (dx, dy) pairs ending with 0x7F.
+ * dx is mirrored by the object's alliance direction (+1 or -1). */
+static void clear_object_collision_area(u32 object) {
+    u32 offsets = LD32(A_PanelOffsetListsPointerTable + (LD8(object + 1) << 2));
+    u32 direction = call_get_alliance_direction(LD8(object + 4), LD8(object + 5));
+    u32 entry = offsets;
+
+    for (;;) {
+        s32 dx = LDS8(entry);
+        if (dx == PANEL_LIST_END_battle_clearObjectCollisionArea)
+            break;
+        s32 dy = LDS8(entry + 1);
+
+        u32 column = (u32)dx * direction + LD8(object + 0xA);
+        u32 row = (u32)dy + LD8(object + 0xB);
+        call_object_testAndClearCollisionIndexBit_battle_clearObjectCollisionArea(column, row, object);
+
+        entry += 2;
+    }
+}
+
+/* battle_clearObjectCollisionArea: r0 = object -> nothing */
+Next battle_clearObjectCollisionArea(void) {
+    clear_object_collision_area(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_setPanelCollisionBit ── */
 /* Set the collision bit of one panel in the panel collision table.
  * The table has one u32 per cell, indexed by panelIndex + column * 8.
@@ -3450,16 +3787,10 @@ Next object_setPanelCollisionBit(void) {
 /* Collision index table: 8 words per row, indexed as row * 8 + column (layout inferred from the asm). */
 
 /* Results of clearing one collision index bit, mirroring the registers the original leaves behind. */
-typedef struct {
-    u32 oldWord;   /* word before the clear (r0) */
-    u32 newWord;   /* word after the clear (r1) */
-    u32 bitMask;   /* collision index bit read from the collision data (r2) */
-    u32 wordAddr;  /* address of the table word (r3) */
-} CollisionBitClear;
 
 /* Clear the collision index bit for the given table cell and report the old state.
  * The flags come from (oldWord & bitMask), i.e. whether the bit was set before. */
-static CollisionBitClear test_and_clear_collision_index_bit(u32 column, u32 row, CollisionData *collisionData) {
+CollisionBitClear test_and_clear_collision_index_bit(u32 column, u32 row, CollisionData *collisionData) {
     CollisionBitClear result;
     u32 *wordAddr = &unk_2034F60[(column + (row << 3))];
     u32 oldWord = *wordAddr;
@@ -3523,6 +3854,79 @@ Next object_updateAllPanelParameters(void) {
     R5 = entry_r5;
     SET_FLAGS_CMP(1, 1);
     RETURN_TO_CALLER();
+}
+
+/* ── _object_updatePanelParameters ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool c, v; } call__object_getPanelDataOffset_result__object_updatePanelParameters;
+/* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
+static inline call__object_getPanelDataOffset_result__object_updatePanelParameters call__object_getPanelDataOffset__object_updatePanelParameters(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(_object_getPanelDataOffset);
+    return (call__object_getPanelDataOffset_result__object_updatePanelParameters){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_orHighCollisionFlagsForMaskedEntities_result;
+/* register form: generated wrapper: object_orHighCollisionFlagsForMaskedEntities has no typed C interface yet */
+static inline call_object_orHighCollisionFlagsForMaskedEntities_result call_object_orHighCollisionFlagsForMaskedEntities(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_orHighCollisionFlagsForMaskedEntities);
+    return (call_object_orHighCollisionFlagsForMaskedEntities_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: object_orHighCollisionFlagsForMaskedEntities returns r3 but takes no r3 argument, so it
+ * may leave r3 untouched on some path; r3 must hold what the original has there at the call. */
+static u32 or_entity_collision_flags(u32 panelX, u32 panelY, u32 liveR3) {
+    R3 = liveR3;
+    return call_object_orHighCollisionFlagsForMaskedEntities(panelX, panelY).r0;
+}
+
+/* Add the "reserved" bit and the flags of the entities on the panel, then store the panel's flags.
+ * Returns the stored flags. */
+static u32 finish_panel_flags(u32 panel, u32 flags, u32 reserver, u32 panelX, u32 panelY, u32 liveR3) {
+    u32 reservedFlag = 0;
+    if (reserver != 0)
+        reservedFlag = 0x80;
+    flags |= reservedFlag;
+
+    flags |= or_entity_collision_flags(panelX, panelY, liveR3);
+    ST32(panel + oPanelData_Flags, flags);
+    return flags;
+}
+
+/* Rebuild a panel's flag word from its type, alliance, reservation and occupants.
+ * Returns the new flags, or 0 if there is no panel at (panelX, panelY). */
+static u32 update_panel_parameters(u32 panelX, u32 panelY) {
+    u32 panel = call__object_getPanelDataOffset__object_updatePanelParameters(panelX, panelY).r0;
+    if (panel == 0)
+        return 0;
+
+    u32 type = LD8(panel + oPanelData_Type);
+    ST8(panel + oPanelData_Animation, type);
+    u32 typeFlags = LD32(IWRAM_ROM(A_word_3007924) + type * 4);
+
+    u32 alliance = LD8(panel + oPanelData_Alliance);
+    ST8(panel + oPanelData_CachedAlliance, alliance);
+
+    u32 flags = type | typeFlags | (alliance << 5);
+    u32 reserver = LD32(panel + oPanelData_ReserverObjectPtr);
+    return finish_panel_flags(panel, flags, reserver, panelX, panelY, typeFlags);
+}
+
+/* _object_updatePanelParameters(r0 = panel x, r1 = panel y) */
+Next _object_updatePanelParameters(void) {
+    u32 flags = update_panel_parameters(R0, R1);
+    SET_FLAGS_NZ(flags);
+    RETURN_TO_CALLER();
+}
+
+/* Mid-function entry: r0 = panel data, r1 = flags so far, r2 = reserver object, r4/r5 = panel x/y */
+Next call_3007904(void) {
+    u32 flags = finish_panel_flags(R0, R1, R2, R4, R5, R3);
+    SET_FLAGS_NZ(flags);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
 /* ── _object_getPanelDataOffset ── */

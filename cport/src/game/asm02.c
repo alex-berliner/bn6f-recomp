@@ -335,6 +335,36 @@ Next addChipsToChipPackOffset_8021b5a(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pack_setChipQuantity ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void encryption_apply_pack_byte(u32 index);
+/* generated wrapper: encryption_applyPack_8006e70 calls its typed function encryption_apply_pack_byte directly (C values, no guest registers) */
+static inline void call_encryption_applyPack_8006e70_pack_setChipQuantity(u32 index) {
+    encryption_apply_pack_byte(index);
+}
+
+ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
+/* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
+static inline u32 call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_setChipQuantity(u32 chip_id, u32 search_code) {
+    return lookup_chip_code_entry(&eToolkit, chip_id, search_code).entry_address;
+}
+
+/* Apply pack encryption for nonzero quantities, then update the chip code's count. */
+static u32 set_chip_quantity(u32 chipIndex, u32 chipCode, u32 quantity) {
+    if (quantity != 0)
+        call_encryption_applyPack_8006e70_pack_setChipQuantity(chipIndex);
+
+    u32 quantityAddr =
+        call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_setChipQuantity(chipIndex, chipCode);
+    ST8(quantityAddr, quantity);
+    return quantity;
+}
+
+Next pack_setChipQuantity(void) {
+    R2 = set_chip_quantity(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── TakeChips ── */
 /* Outcome codes TakeChips reports to its caller. */
 enum TakeChipsStatus {
@@ -726,6 +756,19 @@ Next incrementRecordCounterByte_8021D14(void) {
     CounterBumpResult res = bump_record_counter(R0, R1);
     R2 = res.new_count;
     SET_FLAGS_ADD(res.flag_lhs, res.flag_rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── getByteInStructArray ── */
+static u8 get_struct_array_byte(u32 index, u32 byte_offset) {
+    const u32 entry_size = 0x170;
+    u32 entry = A_unk_203A0A0 + index * entry_size;
+
+    return LD8(entry + byte_offset);
+}
+
+Next getByteInStructArray(void) {
+    R0 = get_struct_array_byte(R0, R1);
     RETURN_TO_CALLER();
 }
 

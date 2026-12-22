@@ -304,6 +304,41 @@ Next sub_8093074(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_countdownExpired ── */
+/* Countdown timer field used by this object (r5 + 0x18). */
+#define COUNTDOWN_OFFSET 0x18
+
+/* Result of one countdown tick: the flag value and the timer as it was read. */
+typedef struct {
+    u32 result;  /* 1 if the countdown had already run out, else 0 */
+    u32 before;  /* halfword read before the tick */
+} CountdownStep;
+
+/* Ticks a 16-bit countdown down by one. An already-zero timer is left alone
+ * and reports expired; otherwise it is stored decremented and reports not expired. */
+static CountdownStep tick_countdown(u32 timer_addr) {
+    CountdownStep step;
+    step.before = LD16(timer_addr);
+    if (step.before == 0) {
+        step.result = 1;
+    } else {
+        ST16(timer_addr, step.before - 1);
+        step.result = 0;
+    }
+    return step;
+}
+
+/* e_countdownExpired: r5 = object. Returns r0 = 1 if expired, else 0.
+ * Flags: C and V come from the decrement (r0 - 1); N and Z come from the final
+ * MOV of the result. */
+Next e_countdownExpired(void) {
+    CountdownStep step = tick_countdown(R5 + COUNTDOWN_OFFSET);
+    SET_FLAGS_CMP(step.before, 1);  /* C and V of SUBS r0, #1 */
+    SET_FLAGS_NZ(step.result);      /* N and Z of MOV r0, #result */
+    R0 = step.result;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initAIChipQueueSlots_8093212 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* Fields: the callee's first result and the four values it leaves in the upper registers. */

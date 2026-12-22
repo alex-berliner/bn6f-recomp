@@ -1268,6 +1268,88 @@ Next sprite_makeScalable(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_assignActorSlotToSprite ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_battle_allocateActorIndex_802FE48_result;
+/* register form: generated wrapper: battle_allocateActorIndex_802FE48 has no typed C interface yet */
+static inline call_battle_allocateActorIndex_802FE48_result call_battle_allocateActorIndex_802FE48(void) {
+    GUEST_CALL(battle_allocateActorIndex_802FE48);
+    return (call_battle_allocateActorIndex_802FE48_result){ R0, R1, R2, R3 };
+}
+
+enum {
+    SPRITE_ACTOR_SLOT_ASSIGNED = 3,     /* SpriteFlags bits set while the sprite holds a slot */
+    SPRITE_ACTOR_SLOT_MASK = 0x3E,      /* SpriteFlags3 bits 1-5: the slot index */
+    NO_ACTOR_SLOT = 0xFF
+};
+
+typedef struct {
+    u32 assigned;   /* 1 if a slot was given to the sprite, else 0 */
+    u32 r1;
+    u32 r2;
+} ActorSlotResult;
+
+/* Give the sprite a battle actor slot, unless it already has one or none is free.
+ *
+ * register form: the flags are set here because C and V must stay untouched when the
+ * sprite already has a slot, but change when a slot is requested, and the adapters
+ * cannot branch. */
+static ActorSlotResult assign_actor_slot(u32 sprite, u32 r2) {
+    ActorSlotResult result;
+    u32 sprite_flags = LD8(sprite + oObjectSprite_SpriteFlags);
+
+    if (sprite_flags & SPRITE_ACTOR_SLOT_ASSIGNED) {
+        result.assigned = 0;
+        result.r1 = SPRITE_ACTOR_SLOT_ASSIGNED;
+        result.r2 = r2;
+        SET_FLAGS_NZ(result.assigned);
+        return result;
+    }
+
+    call_battle_allocateActorIndex_802FE48_result slot = call_battle_allocateActorIndex_802FE48();
+    if (slot.r0 == NO_ACTOR_SLOT) {
+        result.assigned = 0;
+        result.r1 = slot.r1;
+        result.r2 = slot.r2;
+        SET_FLAGS_CMP(slot.r0, NO_ACTOR_SLOT);
+        SET_FLAGS_NZ(result.assigned);
+        return result;
+    }
+
+    u32 new_flags = LD8(sprite + oObjectSprite_SpriteFlags) | SPRITE_ACTOR_SLOT_ASSIGNED;
+    ST8(sprite + oObjectSprite_SpriteFlags, new_flags);
+
+    u32 flags3 = LD8(sprite + oObjectSprite_SpriteFlags3);
+    flags3 = (flags3 & ~(u32)SPRITE_ACTOR_SLOT_MASK) | (slot.r0 << 1);
+    ST8(sprite + oObjectSprite_SpriteFlags3, flags3);
+
+    result.assigned = 1;
+    result.r1 = SPRITE_ACTOR_SLOT_MASK;
+    result.r2 = new_flags;
+    /* slot numbers are small, so the compare and shift leave C and V clear */
+    SET_FLAGS_CMP(0, 1);
+    SET_FLAGS_NZ(result.assigned);
+    return result;
+}
+
+/* battle_assignActorSlotToSprite(r5 = sprite) -> r0 = 1 if a slot was assigned */
+Next battle_assignActorSlotToSprite(void) {
+    ActorSlotResult result = assign_actor_slot(R5, R2);
+    R0 = result.assigned;
+    R1 = result.r1;
+    R2 = result.r2;
+    RETURN_TO_CALLER();
+}
+
+/* Entry after the push: the jumping function already saved r5 and lr. */
+Next loc_8002D22(void) {
+    ActorSlotResult result = assign_actor_slot(R5, R2);
+    R0 = result.assigned;
+    R1 = result.r1;
+    R2 = result.r2;
+    RETURN_POP_FRAME(1u << 5);
+}
+
 /* ── sprite_makeUnscalable ── */
 /* Sprite scale mode lives in the low two bits of SpriteFlags. */
 #define SPRITE_SCALE_MODE_MASK   0x03u

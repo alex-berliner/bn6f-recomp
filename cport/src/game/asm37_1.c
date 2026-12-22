@@ -251,6 +251,19 @@ Next ow_setWarpTrigger(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_getField18Ptr ── */
+/* Address of field 0x18 inside the eStruct2001010 block.
+ * The original's push/pop restores r4-r7, so only r0 is written. */
+static u32 eStruct2001010_field18_address(void) {
+    return A_eStruct2001010 + 0x18;
+}
+
+/* e_getField18Ptr(void) -> r0 = &eStruct2001010.field18 */
+Next e_getField18Ptr(void) {
+    R0 = eStruct2001010_field18_address();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_performBeastOutBattleAiTick_81419A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_pet_testIsMapGroupAllowed_8141AA8_result;
@@ -1037,6 +1050,109 @@ Next beast_getMapGroupIdBase(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearEnemyFlagRange_8142102 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 find_enemy_index_for_map_group(void);
+/* generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 calls its typed function find_enemy_index_for_map_group directly (C values, no guest registers) */
+static inline u32 call_battle_getEnemyIndexFromMapGroup_8142080_battle_clearEnemyFlagRange_8142102(void) {
+    return find_enemy_index_for_map_group();
+}
+
+typedef struct { u32 r1, r2, r3; } call_ClearEventFlagRange_result_battle_clearEnemyFlagRange_8142102;
+/* register form: generated wrapper: ClearEventFlagRange has no typed C interface yet */
+static inline call_ClearEventFlagRange_result_battle_clearEnemyFlagRange_8142102 call_ClearEventFlagRange_battle_clearEnemyFlagRange_8142102(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(ClearEventFlagRange);
+    return (call_ClearEventFlagRange_result_battle_clearEnemyFlagRange_8142102){ R1, R2, R3 };
+}
+
+/* Clear the event flags for the current enemy group.
+ * The group's index selects a 4-byte entry in the table at A_byte_8142120.
+ * The entry's first halfword is passed as r0 and its second as r2 to ClearEventFlagRange. */
+static void clear_enemy_flag_range(void) {
+    u32 enemy_index = call_battle_getEnemyIndexFromMapGroup_8142080_battle_clearEnemyFlagRange_8142102();
+    u32 entry = A_byte_8142120 + enemy_index * 4;
+    u32 first_flag = LD16(entry);
+    u32 second_flag = LD16(entry + 2);
+    call_ClearEventFlagRange_battle_clearEnemyFlagRange_8142102(first_flag, second_flag);
+}
+
+/* 08142102: battle_clearEnemyFlagRange_8142102 (no inputs, no outputs) */
+Next battle_clearEnemyFlagRange_8142102(void) {
+    clear_enemy_flag_range();
+    RETURN_TO_CALLER();
+}
+
+/* ── clearScenarioEffectState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByWord_result_clearScenarioEffectState;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_clearScenarioEffectState call_ZeroFillByWord_clearScenarioEffectState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_clearScenarioEffectState){ R2 };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_clearScenarioEffectState;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_clearScenarioEffectState call_SetEventFlagFromImmediate_clearScenarioEffectState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_clearScenarioEffectState){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clears the 0x40-byte scenario effect block at eScenarioEffectState2000780 + 8,
+ * then sets event flag EVENT_740. Returns 0, the value the original leaves in r0. */
+static u32 clear_scenario_effect_state(void) {
+    u32 effect_block = A_eScenarioEffectState2000780 + 8;
+
+    call_ZeroFillByWord_clearScenarioEffectState(effect_block, 0x40);
+    /* movflag EVENT_740: flag group 7, bit 0x40 */
+    call_SetEventFlagFromImmediate_clearScenarioEffectState(7, 0x40);
+    return 0;
+}
+
+/* clearScenarioEffectState() -> r0 = 0, flags N/Z from r0 */
+Next clearScenarioEffectState(void) {
+    R0 = clear_scenario_effect_state();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_disableScenarioEffect ── */
+/* Clear the scenario effect's active flag (byte at +0xD of eScenarioEffectState2000780). */
+#define SCENARIO_EFFECT_ACTIVE_OFFSET 0xD
+
+static void disable_scenario_effect(void) {
+    ST8(A_eScenarioEffectState2000780 + SCENARIO_EFFECT_ACTIVE_OFFSET, 0);
+}
+
+/* e_disableScenarioEffect(void) -> r0 = 0 */
+Next e_disableScenarioEffect(void) {
+    disable_scenario_effect();
+    R0 = 0;
+    RETURN_TO_CALLER();
+}
+
+/* ── e_scenarioEffectEnable ── */
+/* Scenario effect enable flag: the byte at A_eScenarioEffectState2000780 + 0xD. */
+#define SCENARIO_EFFECT_ENABLE_FLAG (A_eScenarioEffectState2000780 + 0xD)
+
+/* Turn the scenario effect on by setting its enable byte to 1. */
+static void enable_scenario_effect(void) {
+    ST8(SCENARIO_EFFECT_ENABLE_FLAG, 1);
+}
+
+/* e_scenarioEffectEnable: 0814215A-08142166 THUMB, bn6f asm37_1.s:905
+ * inputs: lr; outputs: none; clobbers: nz r0; preserved: r4-r7 */
+Next e_scenarioEffectEnable(void) {
+    enable_scenario_effect();
+    RETURN_TO_CALLER();
+}
+
 /* ── scenario_setEffectState0E ── */
 /* Store one byte into the scenario effect state block at offset 0x0E.
  * No struct field is known at this offset, so the offset is kept as a named
@@ -1274,6 +1390,44 @@ Next scenarioEffect_isEntryRegistered_81421E8(void) {
     R0 = search.found;
     R1 = search.last;
     SET_FLAGS_NZ(search.found);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_popScenarioEffectEntry ── */
+/* The scenario effect stack: a count at byte_20007A8 (+0x28) and the entries from +0x2C. */
+#define SCENARIO_EFFECT_STACK_ENTRIES (A_eScenarioEffectState2000780 + 0x2C)
+
+/* Pop the newest scenario effect entry. Returns 0 if the stack is empty. */
+static u32 pop_scenario_effect_entry(void) {
+    s32 count = (s32)LD32(A_byte_20007A8);
+    if (count <= 0)
+        return 0;
+
+    u32 top = (u32)count - 1;
+    ST32(A_byte_20007A8, top);
+    return LD32(SCENARIO_EFFECT_STACK_ENTRIES + top * 4);
+}
+
+/* e_popScenarioEffectEntry() -> r0 = popped entry (0 if none), c and v clear.
+ * r5 is saved and restored by the original, so it is left untouched. */
+Next e_popScenarioEffectEntry(void) {
+    R0 = pop_scenario_effect_entry();
+    SET_FLAGS_ADD(R0, 0); /* mov r0, r6 clears C and V; N/Z follow the entry */
+    RETURN_TO_CALLER();
+}
+
+/* ── e_clearScenarioEffectStateFlag ── */
+/* Clear the scenario-effect state flag: a zero word at offset 0x28 in the
+ * scenario-effect state block. The original saves and restores r5 around
+ * its use, so the caller's r5 is left unchanged. */
+static void clear_scenario_effect_state_flag(void) {
+    u32 state = A_eScenarioEffectState2000780;
+    ST32(state + (A_byte_20007A8 - 0x2000780), 0);
+}
+
+/* e_clearScenarioEffectStateFlag: 0814223E, inputs lr, outputs none (r5 preserved) */
+Next e_clearScenarioEffectStateFlag(void) {
+    clear_scenario_effect_state_flag();
     RETURN_TO_CALLER();
 }
 
@@ -1809,6 +1963,18 @@ Next cutscene_dispatchEventFlags_8142618(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_37 ── */
+/* nullsub_37 (081426CC): an empty routine. The original only returns to its caller via LR. */
+static void nullsub_37_body(void) {
+    /* Nothing to do. */
+}
+
+/* nullsub_37: mov pc, lr */
+Next nullsub_37(void) {
+    nullsub_37_body();
+    RETURN_TO_CALLER();
+}
+
 /* ── GetSoulWeaponsMapIndex ── */
 /* Soul weapons map table lookup (GetSoulWeaponsMapIndex, 081426CE).
  * Returns the 0-based index of map_id in SoulWeaponsMaps, or 0xFF if absent. */
@@ -1837,6 +2003,51 @@ u32 get_soul_weapons_map_index(Toolkit *toolkit) {
  * original's pop, so they are left untouched. Flags are clobbered. */
 Next GetSoulWeaponsMapIndex(void) {
     R0 = get_soul_weapons_map_index(G(Toolkit, R10));
+    RETURN_TO_CALLER();
+}
+
+/* ── getSoulWeaponsUnlockedCount ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 get_soul_weapons_map_index(Toolkit *toolkit);
+/* generated wrapper: GetSoulWeaponsMapIndex calls its typed function get_soul_weapons_map_index directly (C values, no guest registers) */
+static inline u32 call_GetSoulWeaponsMapIndex_getSoulWeaponsUnlockedCount(void) {
+    return get_soul_weapons_map_index(G(Toolkit, A_eToolkit));
+}
+
+u32 soul_weapons_map_param(void);
+/* generated wrapper: getSoulWeaponsMapParam calls its typed function soul_weapons_map_param directly (C values, no guest registers) */
+static inline u32 call_getSoulWeaponsMapParam(void) {
+    return soul_weapons_map_param();
+}
+
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_getSoulWeaponsUnlockedCount(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
+}
+
+/* Count the Soul Weapons entries of the current map whose event flags are set.
+ * The map index selects a base flag ID from a u16 table; entry i's flag is base + i. */
+static u32 count_soul_weapons_unlocked(void) {
+    u32 map_index = call_GetSoulWeaponsMapIndex_getSoulWeaponsUnlockedCount();
+    u16 flag_base = LD16(A_byte_8142774 + (map_index << 1));
+    s32 entry_count = (s32)call_getSoulWeaponsMapParam();
+    u32 unlocked = 0;
+
+    /* Walk the entries from last to first. */
+    for (s32 i = entry_count - 1; i >= 0; i--) {
+        /* TestEventFlag: Z clear when the flag is set. */
+        if (!call_TestEventFlag_getSoulWeaponsUnlockedCount((u32)flag_base + (u32)i))
+            unlocked++;
+    }
+    return unlocked;
+}
+
+/* getSoulWeaponsUnlockedCount: r0 = number of unlocked Soul Weapons on the current map.
+ * Clobbers r0 and the flags; no other registers change. */
+Next getSoulWeaponsUnlockedCount(void) {
+    R0 = count_soul_weapons_unlocked();
     RETURN_TO_CALLER();
 }
 
@@ -2141,7 +2352,7 @@ enum {
 /* Direction (0-7) from the cursor's camera position toward the other cursor point.
  * Matches the original: angle = calcAngle(x2 - x1, y1 - y2), then
  * ((angle + one sector) >> 4 & 15) >> 1, minus 1, & 7 (u32 wrap-around is intended). */
-static u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry) {
+u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry) {
     call_GetSoulWeaponCursorCameraCoords_result from =
         call_GetSoulWeaponCursorCameraCoords(cursor_entry);
     call_GetSoulWeaponCursorCameraCoords_result to =
@@ -2331,14 +2542,9 @@ static u32 abs_diff_s32(u32 diff) {
     return 0u - diff;
 }
 
-typedef struct {
-    u32 adjacent;   /* 1 when the Manhattan distance is at most 1, else 0 */
-    u32 distance;   /* |dx| + |dy| */
-    u32 absDy;      /* |dy| */
-} AdjacencyResult;
 
 /* Positions pack x in the high byte and y in the low byte. */
-static AdjacencyResult check_adjacent_pos(u32 posA, u32 posB) {
+AdjacencyResult check_adjacent_pos(u32 posA, u32 posB) {
     AdjacencyResult res;
     u32 dx = abs_diff_s32((posA >> 8) - (posB >> 8));
     u32 dy = abs_diff_s32((posA & 0xFF) - (posB & 0xFF));
@@ -2497,6 +2703,41 @@ Next ow_countPanelChipsAtPlayerPos_8142A84(void) {
     R7 = saved_r7;
 
     SET_FLAGS_NZ(R0);                           /* tst r0, r0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── e_scenarioIsActive ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 read_scenario_effect_state_field_18(void);
+/* generated wrapper: getField0x18OfScenarioEffectState2000780_81421e0 calls its typed function read_scenario_effect_state_field_18 directly (C values, no guest registers) */
+static inline u32 call_getField0x18OfScenarioEffectState2000780_81421e0(void) {
+    return read_scenario_effect_state_field_18();
+}
+
+/* Scenario slot table: 20 entries of 8 bytes at byte_2006670; each entry's
+ * scenario ID is a halfword at +4, and 0 marks an empty slot. */
+#define SCENARIO_SLOT_COUNT      0x14
+#define SCENARIO_SLOT_SIZE       8
+#define SCENARIO_ENTRY_ID_OFFSET 4
+
+/* Returns 1 if the scenario effect currently being played is in the slot table
+ * (a non-empty slot whose ID matches), else 0. */
+static u32 scenario_is_active(void) {
+    u32 active_id = call_getField0x18OfScenarioEffectState2000780_81421e0();
+
+    for (u32 slot = 0; slot < SCENARIO_SLOT_COUNT; slot++) {
+        u32 entry = A_byte_2006670 + slot * SCENARIO_SLOT_SIZE;
+        u16 entry_id = LD16(entry + SCENARIO_ENTRY_ID_OFFSET);
+        if (entry_id != 0 && entry_id == active_id)
+            return 1;
+    }
+    return 0;
+}
+
+/* e_scenarioIsActive: no inputs; r0 = 1 if active, else 0. Flags are not
+ * part of the contract, and r4-r7 are preserved by the typed function. */
+Next e_scenarioIsActive(void) {
+    R0 = scenario_is_active();
     RETURN_TO_CALLER();
 }
 
@@ -2672,6 +2913,99 @@ Next battleObject_getPanelChipByIndexAtPlayerPos_8142B28(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getSoulWeaponCursorDir8ByEffect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 read_scenario_effect_state_field_18(void);
+/* generated wrapper: getField0x18OfScenarioEffectState2000780_81421e0 calls its typed function read_scenario_effect_state_field_18 directly (C values, no guest registers) */
+static inline u32 call_getField0x18OfScenarioEffectState2000780_81421e0_getSoulWeaponCursorDir8ByEffect(void) {
+    return read_scenario_effect_state_field_18();
+}
+
+u32 get_player_coords_and_process(void);
+/* generated wrapper: ow_getPlayerTileMapIndex_8142990 calls its typed function get_player_coords_and_process directly (C values, no guest registers) */
+static inline u32 call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect(void) {
+    return get_player_coords_and_process();
+}
+
+u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry);
+/* generated wrapper: getSoulWeaponCursorDir8 calls its typed function soul_weapon_cursor_dir8 directly (C values, no guest registers) */
+static inline u32 call_getSoulWeaponCursorDir8_getSoulWeaponCursorDir8ByEffect(u32 cursor_entry, u32 target_entry) {
+    return soul_weapon_cursor_dir8(cursor_entry, target_entry);
+}
+
+AdjacencyResult check_adjacent_pos(u32 posA, u32 posB);
+/* generated wrapper: get_isAdjacentPos calls its typed function check_adjacent_pos directly (C values, no guest registers) */
+static inline bool call_get_isAdjacentPos_getSoulWeaponCursorDir8ByEffect(u32 posA, u32 posB) {
+    AdjacencyResult result = check_adjacent_pos(posA, posB);
+    return result.adjacent == 0;
+}
+
+/* getSoulWeaponCursorDir8ByEffect (08142B58): cursor direction toward the nearest
+ * soul-weapon effect. Returns 0xFF when no effect qualifies. */
+
+#define SOUL_EFFECT_TABLE        A_byte_2006670
+#define SOUL_EFFECT_ENTRY_SIZE   8
+#define SOUL_EFFECT_ENTRY_COUNT  0x14
+#define SOUL_EFFECT_TILE_OFFSET  4      /* u16 tile index; 0 marks an empty slot */
+#define CURSOR_DIR_NONE          0xFF
+
+static u32 soul_effect_entry(u32 index) {
+    return SOUL_EFFECT_TABLE + index * SOUL_EFFECT_ENTRY_SIZE;
+}
+
+static u32 soul_effect_tile(u32 entry) {
+    return (u32)LD16(entry + SOUL_EFFECT_TILE_OFFSET);
+}
+
+/* Pass 1: an effect lying exactly on the tile the scenario reports. */
+static bool find_effect_on_scenario_tile(u32 *dir) {
+    for (u32 i = 0; i < SOUL_EFFECT_ENTRY_COUNT; i++) {
+        u32 entry = soul_effect_entry(i);
+        if (soul_effect_tile(entry) == 0)
+            continue;
+        if (call_getField0x18OfScenarioEffectState2000780_81421e0_getSoulWeaponCursorDir8ByEffect() != soul_effect_tile(entry))
+            continue;
+        *dir = call_getSoulWeaponCursorDir8_getSoulWeaponCursorDir8ByEffect(
+                   call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect(),
+                   soul_effect_tile(entry));
+        return true;
+    }
+    return false;
+}
+
+/* Pass 2: an effect adjacent to the player's current tile. */
+static bool find_effect_adjacent_to_player(u32 *dir) {
+    for (u32 i = 0; i < SOUL_EFFECT_ENTRY_COUNT; i++) {
+        u32 entry = soul_effect_entry(i);
+        if (soul_effect_tile(entry) == 0)
+            continue;
+        u32 playerTile = call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect();
+        bool adjacent = !call_get_isAdjacentPos_getSoulWeaponCursorDir8ByEffect(playerTile, soul_effect_tile(entry));
+        if (!adjacent)
+            continue;
+        *dir = call_getSoulWeaponCursorDir8_getSoulWeaponCursorDir8ByEffect(
+                   call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect(),
+                   soul_effect_tile(entry));
+        return true;
+    }
+    return false;
+}
+
+static u32 soul_weapon_cursor_dir_by_effect(void) {
+    u32 dir;
+    if (find_effect_on_scenario_tile(&dir))
+        return dir;
+    if (find_effect_adjacent_to_player(&dir))
+        return dir;
+    return CURSOR_DIR_NONE;
+}
+
+/* getSoulWeaponCursorDir8ByEffect: -> r0 (the original restores r4-r7 via pop) */
+Next getSoulWeaponCursorDir8ByEffect(void) {
+    R0 = soul_weapon_cursor_dir_by_effect();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_tickSoulWeaponCursorSlots_8142BB6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r4, r5, r6; bool z, n; } call_sub_81421E8_result_sub_8142BB6;
@@ -2764,6 +3098,67 @@ Next battle_tickSoulWeaponCursorSlots_8142BB6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_markAdjacentNavicust ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; } call_ow_getPlayerTileMapIndex_8142990_result_ow_markAdjacentNavicust;
+/* register form: generated wrapper: ow_getPlayerTileMapIndex_8142990 has no typed C interface yet */
+static inline call_ow_getPlayerTileMapIndex_8142990_result_ow_markAdjacentNavicust call_ow_getPlayerTileMapIndex_8142990_ow_markAdjacentNavicust(void) {
+    GUEST_CALL(ow_getPlayerTileMapIndex_8142990);
+    return (call_ow_getPlayerTileMapIndex_8142990_result_ow_markAdjacentNavicust){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n; } call_get_isAdjacentPos_result_ow_markAdjacentNavicust;
+/* register form: generated wrapper: get_isAdjacentPos has no typed C interface yet */
+static inline call_get_isAdjacentPos_result_ow_markAdjacentNavicust call_get_isAdjacentPos_ow_markAdjacentNavicust(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(get_isAdjacentPos);
+    return (call_get_isAdjacentPos_result_ow_markAdjacentNavicust){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Navicust slot table: 20 entries of 8 bytes at byte_2006670.
+ * Entry +4 is a halfword tile position (0 = unused slot).
+ * Entry +6 is a mark byte, set to `mark` for slots adjacent to the player. */
+#define NAVICUST_SLOT_BASE A_byte_2006670
+#define NAVICUST_SLOT_COUNT 0x14
+#define NAVICUST_SLOT_SIZE 8
+#define NAVICUST_SLOT_POS 4
+#define NAVICUST_SLOT_MARK 6
+
+/* Mark every used Navicust slot that is adjacent to the player's tile.
+ * Shared by ow_markAdjacentNavicust and loc_8142BFE; `mark` is the value written. */
+static void mark_adjacent_navicust_slots(u32 mark) {
+    for (u32 i = 0; i < NAVICUST_SLOT_COUNT; i++) {
+        u32 slot = NAVICUST_SLOT_BASE + i * NAVICUST_SLOT_SIZE;
+
+        if (LD16(slot + NAVICUST_SLOT_POS) == 0)     /* unused slot: skip */
+            continue;
+
+        u32 player_tile = call_ow_getPlayerTileMapIndex_8142990_ow_markAdjacentNavicust().r0;
+        u32 slot_tile = LD16(slot + NAVICUST_SLOT_POS);
+
+        /* get_isAdjacentPos returns Z set when NOT adjacent */
+        if (!call_get_isAdjacentPos_ow_markAdjacentNavicust(player_tile, slot_tile).z)
+            ST8(slot + NAVICUST_SLOT_MARK, mark);
+    }
+}
+
+/* Entry point: mark adjacent slots with 0x0C. The final loop compare
+ * (r4 = 0x14 vs 0x14) leaves C set and V clear. */
+Next ow_markAdjacentNavicust(void) {
+    mark_adjacent_navicust_slots(0xC);
+    SET_FLAGS_CMP(0x14, 0x14);
+    RETURN_TO_CALLER();
+}
+
+/* Entry into the shared body with the mark value in r7; pops the caller's
+ * saved {r4-r7} frame, as the original's final pop does. */
+Next loc_8142BFE(void) {
+    mark_adjacent_navicust_slots(R7);
+    SET_FLAGS_CMP(0x14, 0x14);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
+}
+
 /* ── battle_countAliveActorsOnTeam_8142C20 ── */
 #define ACTOR_ENTRY_COUNT 20
 #define ACTOR_ENTRY_SIZE  8
@@ -2787,6 +3182,101 @@ u32 count_alive_actors_on_team(u32 team) {
 Next battle_countAliveActorsOnTeam_8142C20(void) {
     R0 = count_alive_actors_on_team(R0);
     SET_FLAGS_ADD(R0, 0);   /* the original's `mov r0, r6` is an ADDS #0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_dealDamageToCurrentNavi ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi(void) {
+    return read_cur_pet_navi().navi;
+}
+
+NaviHp get_max_and_cur_hp(u32 which_navi);
+/* generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 calls its typed function get_max_and_cur_hp directly (C values, no guest registers) */
+static inline u32 call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 which_navi) {
+    return get_max_and_cur_hp(which_navi).cur_hp;
+}
+
+void cap_navi_stat_and_store(u32 navi, u32 value);
+/* generated wrapper: pet_clampNaviStatToCap_80010EC calls its typed function cap_navi_stat_and_store directly (C values, no guest registers) */
+static inline void call_pet_clampNaviStatToCap_80010EC(u32 navi, u32 value) {
+    cap_navi_stat_and_store(navi, value);
+}
+
+typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_ow_dealDamageToCurrentNavi;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_ow_dealDamageToCurrentNavi call_ReadOWPlayerObjectCoords_ow_dealDamageToCurrentNavi(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_ow_dealDamageToCurrentNavi){ R0, R1, R2 };
+}
+
+typedef struct { u32 r3, r4, r5; } call_map_allocObject_8004822_result;
+/* register form: generated wrapper: map_allocObject_8004822 has no typed C interface yet */
+static inline call_map_allocObject_8004822_result call_map_allocObject_8004822_ow_dealDamageToCurrentNavi(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(map_allocObject_8004822);
+    return (call_map_allocObject_8004822_result){ R3, R4, R5 };
+}
+
+typedef struct { u32 r2; } call_camera_initShakeEffect_80302a8_result_ow_dealDamageToCurrentNavi;
+/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
+static inline call_camera_initShakeEffect_80302a8_result_ow_dealDamageToCurrentNavi call_camera_initShakeEffect_80302a8_ow_dealDamageToCurrentNavi(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_initShakeEffect_80302a8);
+    return (call_camera_initShakeEffect_80302a8_result_ow_dealDamageToCurrentNavi){ R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_ow_dealDamageToCurrentNavi;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_ow_dealDamageToCurrentNavi call_PlaySoundEffect_ow_dealDamageToCurrentNavi(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_ow_dealDamageToCurrentNavi){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Hit effect parameters: object type 0x13, shake (1, 0x14), and the second hit sound (0x0D + 0xFF). */
+
+/* Deal `damage` to the player's current Navi: subtract it from the Navi's HP (floored at 0),
+ * clamp the result to the Navi's cap, then spawn the hit effect at the player's position and
+ * play the hit sounds. */
+static void deal_damage_to_current_navi(s32 damage) {
+    u32 navi = call_GetCurPETNavi();
+    s32 current_hp = (s32)call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
+
+    s32 remaining_hp = current_hp - damage;
+    if (remaining_hp < 0)
+        remaining_hp = 0;
+
+    u32 navi_now = call_GetCurPETNavi();
+    call_pet_clampNaviStatToCap_80010EC(navi_now, (u32)remaining_hp);
+
+    /* Spawn the hit effect at the player's overworld position. */
+    call_ReadOWPlayerObjectCoords_result_ow_dealDamageToCurrentNavi pos = call_ReadOWPlayerObjectCoords_ow_dealDamageToCurrentNavi();
+    call_map_allocObject_8004822_ow_dealDamageToCurrentNavi(0x13, pos.r0, pos.r1, pos.r2, 4);
+
+    /* Shake the camera, then play the two hit sounds. */
+    call_camera_initShakeEffect_80302a8_result_ow_dealDamageToCurrentNavi shake = call_camera_initShakeEffect_80302a8_ow_dealDamageToCurrentNavi(1, 0x14);
+    call_PlaySoundEffect_result_ow_dealDamageToCurrentNavi first_sound = call_PlaySoundEffect_ow_dealDamageToCurrentNavi(SOUND_HIT_6B, shake.r2);
+    call_PlaySoundEffect_ow_dealDamageToCurrentNavi(0x0D + 0xFF, first_sound.r2);
+}
+
+/* ow_dealDamageToCurrentNavi(r0 = damage)
+ * The original pushes and pops r4-r7, so the callees' changes to them are undone here. */
+Next ow_dealDamageToCurrentNavi(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    deal_damage_to_current_navi((s32)R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4469,6 +4959,73 @@ Next sub_8143482(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_crowLessonTestAvailable_81434BA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+PetMenuFlagTest test_pet_menu_flag(u32 mask);
+/* generated wrapper: TestPETMenuDataFlag calls its typed function test_pet_menu_flag directly (C values, no guest registers) */
+static inline bool call_TestPETMenuDataFlag_ow_crowLessonTestAvailable_81434BA(u32 mask) {
+    PetMenuFlagTest result = test_pet_menu_flag(mask);
+    return result.result == 0;
+}
+
+u32 crow_lesson_area_index(void);
+/* generated wrapper: ow_crowLessonGetAreaIndex_8143088 calls its typed function crow_lesson_area_index directly (C values, no guest registers) */
+static inline u32 call_ow_crowLessonGetAreaIndex_8143088_ow_crowLessonTestAvailable_81434BA(void) {
+    return crow_lesson_area_index();
+}
+
+u32 crow_lesson_text_id(void);
+/* generated wrapper: ow_crowLessonGetTextId calls its typed function crow_lesson_text_id directly (C values, no guest registers) */
+static inline u32 call_ow_crowLessonGetTextId_ow_crowLessonTestAvailable_81434BA(void) {
+    return crow_lesson_text_id();
+}
+
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_ow_crowLessonTestAvailable_81434BA(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
+}
+
+/* Result of the availability test. r4 and r5 are returned as the caller had them:
+ * the callees clobber them, and the original restores them from the stack on every path. */
+typedef struct {
+    u32 r0;
+    u32 r4;
+    u32 r5;
+} crow_lesson_test_result;
+
+/* Crow lesson is unavailable (returns 1) if the PET menu data flag is set, if no
+ * area index is found (0xFF), or if the lesson's event flag is set. Otherwise 0. */
+static crow_lesson_test_result ow_crow_lesson_test_available(u32 entry_r4, u32 entry_r5) {
+    crow_lesson_test_result unavailable = { 1, entry_r4, entry_r5 };
+    crow_lesson_test_result available   = { 0, entry_r4, entry_r5 };
+
+    /* PET menu data flag set: not available */
+    if (!call_TestPETMenuDataFlag_ow_crowLessonTestAvailable_81434BA(1))
+        return unavailable;
+
+    /* No area index for this lesson: not available */
+    if (call_ow_crowLessonGetAreaIndex_8143088_ow_crowLessonTestAvailable_81434BA() == 0xFF)
+        return unavailable;
+
+    /* Lesson event flag already set: not available */
+    if (!call_TestEventFlag_ow_crowLessonTestAvailable_81434BA(call_ow_crowLessonGetTextId_ow_crowLessonTestAvailable_81434BA()))
+        return unavailable;
+
+    return available;
+}
+
+/* sub_81434BA(void) -> r0, with r4/r5 restored and flags set from r0 */
+Next ow_crowLessonTestAvailable_81434BA(void) {
+    crow_lesson_test_result res = ow_crow_lesson_test_available(R4, R5);
+    R0 = res.r0;
+    R4 = res.r4;
+    R5 = res.r5;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_groundmanMinigameTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRangeFromImmediate_result_ow_groundmanMinigameTick;
@@ -5856,6 +6413,39 @@ Next e_resetEffectStruct(void) {
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── e_setCutsceneActive ── */
+/* Shared body at 08143F3E: stores the cutscene-active byte at eStruct2001010 + 9
+ * (byte_2001019). Returns 0, as the original leaves r0 = 0 on exit. */
+static u32 write_cutscene_active(u8 active) {
+    ST8(A_eStruct2001010 + 0x9, active);
+    return 0;
+}
+
+/* Head of e_setCutsceneActive (08143F38): marks the cutscene active (r0 = 1), then runs the shared body. */
+static u32 set_cutscene_active_head(void) {
+    return write_cutscene_active(1);
+}
+
+/* call_8143F3C: the entry at 08143F3C does `mov r0, #0` before the shared body,
+ * so the stored value is always 0 whatever the caller left in r0. */
+static u32 call_cutscene_active_clear(void) {
+    return write_cutscene_active(0);
+}
+
+/* e_setCutsceneActive: outputs r0 = 0 and nz from that result (Z set, N clear). */
+Next e_setCutsceneActive(void) {
+    R0 = set_cutscene_active_head();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* call_8143F3C: enters at the shared body; r0 is overwritten with 0 first. */
+Next call_8143F3C(void) {
+    R0 = call_cutscene_active_clear();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

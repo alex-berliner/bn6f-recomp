@@ -1530,6 +1530,97 @@ Next battle_checkAllianceSlotReady(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_queueEffectRequest ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool c, v; } call_byte_203CF00_getEntryPtr_800BF5C_result;
+/* register form: generated wrapper: byte_203CF00_getEntryPtr_800BF5C has no typed C interface yet */
+static inline call_byte_203CF00_getEntryPtr_800BF5C_result call_byte_203CF00_getEntryPtr_800BF5C_battle_queueEffectRequest(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
+    return (call_byte_203CF00_getEntryPtr_800BF5C_result){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4; } call_writeByteToWorkSlots0And1_800B8AC_result_battle_queueEffectRequest;
+/* register form: generated wrapper: writeByteToWorkSlots0And1_800B8AC has no typed C interface yet */
+static inline call_writeByteToWorkSlots0And1_800B8AC_result_battle_queueEffectRequest call_writeByteToWorkSlots0And1_800B8AC_battle_queueEffectRequest(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(writeByteToWorkSlots0And1_800B8AC);
+    return (call_writeByteToWorkSlots0And1_800B8AC_result_battle_queueEffectRequest){ R4 };
+}
+
+/* Entry-record layout used by battle_queueEffectRequest. */
+#define QUEUE_ENTRY_STATE   0x1   /* set to 1 when a request is pending */
+#define QUEUE_ENTRY_KIND    0x2   /* request kind byte */
+#define QUEUE_ENTRY_EFFECT  0x3   /* effect id byte, mirrored into slots 0 and 1 */
+#define QUEUE_ENTRY_LINK    0x8   /* previous request pointer, replaced by the payload */
+#define QUEUE_ENTRY_AUX     0xC   /* auxiliary word */
+#define QUEUE_PREV_MARK     0x8   /* value written to a displaced request's +8 field */
+#define QUEUE_PREV_STATE    0x4   /* value written to a displaced request's +0xB field */
+
+/* r1 = 1 (request queued), r3 = the displaced request pointer (0 if none). */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} QueueResult;
+
+/* Shared body (the code at loc_800BF32). Queues one request in the entry for effect_id. */
+static QueueResult queue_effect_body(u32 effect_id, u32 kind, u32 payload, u32 aux) {
+    QueueResult out;
+
+    call_writeByteToWorkSlots0And1_800B8AC_battle_queueEffectRequest(effect_id);
+
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battle_queueEffectRequest(effect_id).r0;
+    u32 prev = LD32(entry + QUEUE_ENTRY_LINK);
+
+    /* If the entry already holds a request, mark that request as displaced. */
+    if (prev != 0) {
+        ST32(prev + QUEUE_ENTRY_LINK, QUEUE_PREV_MARK);
+        ST8(prev + 0xB, QUEUE_PREV_STATE);
+    }
+
+    ST8(entry + QUEUE_ENTRY_KIND, kind);
+    ST32(entry + QUEUE_ENTRY_LINK, payload);
+    ST32(entry + QUEUE_ENTRY_AUX, aux);
+    ST8(entry + QUEUE_ENTRY_STATE, 1);
+
+    out.r1 = 1;
+    out.r3 = prev;
+    return out;
+}
+
+/* Full entry (battle_queueEffectRequest): mirror the effect id into slots 0 and 1, then queue. */
+static QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux) {
+    u32 slot0 = call_byte_203CF00_getEntryPtr_800BF5C_battle_queueEffectRequest(0).r0;
+    ST8(slot0 + QUEUE_ENTRY_EFFECT, effect_id);
+
+    u32 slot1 = call_byte_203CF00_getEntryPtr_800BF5C_battle_queueEffectRequest(1).r0;
+    ST8(slot1 + QUEUE_ENTRY_EFFECT, effect_id);
+
+    return queue_effect_body(effect_id, kind, payload, aux);
+}
+
+/* battle_queueEffectRequest: r0 = effect id, r1 = kind, r2 = payload, r5 = aux. */
+Next battle_queueEffectRequest(void) {
+    /* The original pops r4 on return; the callees clobber it, so restore it. */
+    u32 saved_r4 = R4;
+    QueueResult q = queue_effect_with_head(R0, R1, R2, R5);
+    R1 = q.r1;
+    R3 = q.r3;
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* loc_800BF30: same body without the head. Its own push {r4,lr} is not modeled,
+ * so the return is a plain RETURN_TO_CALLER, not RETURN_POP_FRAME. */
+Next loc_800BF30(void) {
+    u32 saved_r4 = R4;
+    QueueResult q = queue_effect_body(R0, R1, R2, R5);
+    R1 = q.r1;
+    R3 = q.r3;
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── byte_203CF00_getEntryPtr_800BF5C ── */
 /* Each entry in the byte_203CF00 table is 0x50 bytes long. */
 #define BYTE_203CF00_ENTRY_SIZE 0x50
@@ -4912,7 +5003,7 @@ static inline u32 call_object_isValidPanel_sub_800D120(u32 column, u32 row) {
 /* Scan along a row, starting at (startX, startY) and stepping xStep panels at a time
  * until leaving the field. Returns the X of the last panel that satisfies the panel
  * parameters, or 0 if that is still the starting X (including when none matched). */
-static u32 find_last_matching_panel_x(u32 startX, u32 startY, u32 requiredFlags,
+u32 find_last_matching_panel_x(u32 startX, u32 startY, u32 requiredFlags,
                                       u32 forbiddenFlags, u32 xStep) {
     u32 panelX = startX;
     u32 lastMatchX = startX;
@@ -6200,6 +6291,34 @@ Next battle_checkPanelGroupAlliance(void) {
     R3 = out.r3;
     SET_FLAGS_CMP(out.cmp_lhs, out.cmp_rhs);
     SET_FLAGS_NZ(out.nz_result);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_countPanelEntriesWithByte3 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getPanelDataOffset_result_object_countPanelEntriesWithByte3;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_countPanelEntriesWithByte3 call_object_getPanelDataOffset_object_countPanelEntriesWithByte3(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_countPanelEntriesWithByte3){ R0 };
+}
+
+/* Count how many of the object's panel entries (indices 1..3) have byte 3 equal to target. */
+static u32 count_panel_entries_with_byte3(u32 object, u32 target) {
+    u32 count = 0;
+    for (u32 index = 1; index <= 3; index++) {
+        u32 panel = call_object_getPanelDataOffset_object_countPanelEntriesWithByte3(object, index).r0;
+        if ((u32)LD8(panel + 3) == target)
+            count++;
+    }
+    return count;
+}
+
+/* object_countPanelEntriesWithByte3(r0 = object, r1 = target) -> r0 = match count */
+Next object_countPanelEntriesWithByte3(void) {
+    R0 = count_panel_entries_with_byte3(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -7978,7 +8097,7 @@ static inline void call_ZeroFillByHalfword(u32 dest, u32 size) {
 
 /* Reset part of a battle object's collision state: clear a set of its flag2 bits,
  * then zero the 0xE bytes at offset 0x80 of its collision data. */
-static void reset_collision_state(BattleObject *obj) {
+void reset_collision_state_sub_800E9FA(BattleObject *obj) {
     call_object_clearFlag2_sub_800E9FA(COLLISION_FLAGS2_TO_CLEAR, (u32)(uintptr_t)obj);
 
     CollisionData *collision_data = obj->CollisionDataPtr;
@@ -7987,7 +8106,7 @@ static void reset_collision_state(BattleObject *obj) {
 
 /* sub_800E9FA(r5 = battle object); r3 is left as ZeroFillByHalfword leaves it */
 Next sub_800E9FA(void) {
-    reset_collision_state(G(BattleObject, R5));
+    reset_collision_state_sub_800E9FA(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

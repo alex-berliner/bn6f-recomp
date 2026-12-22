@@ -403,6 +403,34 @@ Next ow_cutsceneLoadEntry(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── camera_setUnk0314 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result_camera_setUnk0314;
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline call_camera_writeUnk03_14_80301b2_result_camera_setUnk0314 call_camera_writeUnk03_14_80301b2_camera_setUnk0314(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_writeUnk03_14_80301b2);
+    return (call_camera_writeUnk03_14_80301b2_result_camera_setUnk0314){ R2 };
+}
+
+/* camera_setUnk0314: passes 1 and the address of the camera state block's
+ * +0x1C field to camera_writeUnk03_14_80301b2. The state block is reached
+ * through the toolkit's pointer at +0x3C and then the pointer at +0x18. */
+static u32 camera_set_unk0314(void) {
+    u32 owner = LD32(A_eToolkit + 0x3C);
+    u32 state = LD32(owner + 0x18);
+    call_camera_writeUnk03_14_80301b2_camera_setUnk0314(1, state + 0x1C);
+    return 0;
+}
+
+/* camera_setUnk0314(void) -> r0 = 0; the original's final MOV sets N = 0, Z = 1 */
+Next camera_setUnk0314(void) {
+    R0 = camera_set_unk0314();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── RunLMessageTextScript ── */
 /* RunLMessageTextScript: at 0x08099218
  *
@@ -1652,6 +1680,185 @@ Next ow_bugfragTraderDrawScreen(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── mysteryData_clearFlagsAndInitEffects_809A4EC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result_mysteryData_clearFlagsAndInitEffects_809A4EC;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_mysteryData_clearFlagsAndInitEffects_809A4EC call_ClearEventFlagFromImmediate_mysteryData_clearFlagsAndInitEffects_809A4EC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_mysteryData_clearFlagsAndInitEffects_809A4EC){ R3 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; bool v; } call_doPETEffect_8033fc0_result_mysteryData_clearFlagsAndInitEffects_809A4EC;
+/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
+static inline call_doPETEffect_8033fc0_result_mysteryData_clearFlagsAndInitEffects_809A4EC call_doPETEffect_8033fc0_mysteryData_clearFlagsAndInitEffects_809A4EC(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(doPETEffect_8033fc0);
+    return (call_doPETEffect_8033fc0_result_mysteryData_clearFlagsAndInitEffects_809A4EC){ R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
+}
+
+void copy_init_data_blocks(void);
+/* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
+static inline void call_copyMemory_8001850_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
+    copy_init_data_blocks();
+}
+
+void load_map_gfx(void);
+/* generated wrapper: gfxTransfer_8033978 calls its typed function load_map_gfx directly (C values, no guest registers) */
+static inline void call_gfxTransfer_8033978_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
+    load_map_gfx();
+}
+
+void init_effect_state(void);
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
+    init_effect_state();
+}
+
+void init_struct_2001010(void);
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
+    init_struct_2001010();
+}
+
+void clear_effect_active_flag(void);
+/* generated wrapper: scenario_ClearEffectActiveFlag_800399A calls its typed function clear_effect_active_flag directly (C values, no guest registers) */
+static inline void call_scenario_ClearEffectActiveFlag_800399A_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
+    clear_effect_active_flag();
+}
+
+typedef struct { u32 r1; } call_event_ackNewFlagByte_8003AEA_result_mysteryData_clearFlagsAndInitEffects_809A4EC;
+/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
+static inline call_event_ackNewFlagByte_8003AEA_result_mysteryData_clearFlagsAndInitEffects_809A4EC call_event_ackNewFlagByte_8003AEA_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
+    GUEST_CALL(event_ackNewFlagByte_8003AEA);
+    return (call_event_ackNewFlagByte_8003AEA_result_mysteryData_clearFlagsAndInitEffects_809A4EC){ R1 };
+}
+
+/* Clear two event flags, run the PET effect setup, reset the effect state, and
+ * acknowledge the new-flag byte. The original ends with r0 = 0. r2 is passed
+ * through to doPETEffect_8033fc0 unchanged. */
+static u32 mysteryData_clearFlagsAndInitEffects(u32 r2) {
+    /* movflag EVENT_F5 */
+    call_ClearEventFlagFromImmediate_mysteryData_clearFlagsAndInitEffects_809A4EC(0x00, 0xF5);
+    /* movflag EVENT_1725 */
+    call_ClearEventFlagFromImmediate_mysteryData_clearFlagsAndInitEffects_809A4EC(0x17, 0x25);
+
+    call_doPETEffect_8033fc0_mysteryData_clearFlagsAndInitEffects_809A4EC(1, r2);
+    call_copyMemory_8001850_mysteryData_clearFlagsAndInitEffects_809A4EC();
+    call_gfxTransfer_8033978_mysteryData_clearFlagsAndInitEffects_809A4EC();
+    call_scenario_initEffectState_8003962_mysteryData_clearFlagsAndInitEffects_809A4EC();
+    call_zeroFill_8003AB2_mysteryData_clearFlagsAndInitEffects_809A4EC();
+    call_scenario_ClearEffectActiveFlag_800399A_mysteryData_clearFlagsAndInitEffects_809A4EC();
+    call_event_ackNewFlagByte_8003AEA_mysteryData_clearFlagsAndInitEffects_809A4EC();
+
+    return 0;
+}
+
+/* mysteryData_clearFlagsAndInitEffects_809A4EC: r2 -> r0 */
+Next mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
+    R0 = mysteryData_clearFlagsAndInitEffects(R2);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── menu_drawTraderTilesAndText_809A80C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result_menu_drawTraderTilesAndText_809A80C;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_menu_drawTraderTilesAndText_809A80C call_CopyBackgroundTiles_menu_drawTraderTilesAndText_809A80C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_menu_drawTraderTilesAndText_809A80C){ R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result_menu_drawTraderTilesAndText_809A80C;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_menu_drawTraderTilesAndText_809A80C call_renderTextGfx_8045F8C_menu_drawTraderTilesAndText_809A80C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_menu_drawTraderTilesAndText_809A80C){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Draws the two background tile blocks and the trader text.
+ * First copies the source record's word at +0x70 into the toolkit's
+ * Unk200a220 buffer at +8. */
+void draw_trader_tiles_and_text(u32 tile_column, u32 source_ptr) {
+    u32 buffer = LD32(A_eToolkit + oToolkit_Unk200a220_Ptr);
+    ST32(buffer + 8, LD32(source_ptr + 0x70));
+
+    /* Large block: 9x5 tiles at the given column, row 0. */
+    call_CopyBackgroundTiles_menu_drawTraderTilesAndText_809A80C(tile_column, 0, 0, A_tileIds86C5790, 9, 5);
+
+    /* Small block: 6x2 tiles, two columns right of the first, row 2. */
+    call_CopyBackgroundTiles_menu_drawTraderTilesAndText_809A80C(tile_column + 2, 2, 0, A_tileIds8099E78, 6, 2);
+
+    /* Render the trader's text into the 0x600D400 tile area. */
+    call_renderTextGfx_8045F8C_menu_drawTraderTilesAndText_809A80C(A_eTextScript2033404, 6, A_unk_200EF40, 0x600D400,
+                               6, 1, A_textFontGlyphTiles_86A5D60, 4);
+}
+
+Next menu_drawTraderTilesAndText_809A80C(void) {
+    /* The callee wrappers overwrite r4-r7 with their own arguments.
+     * The original pushes and pops them, so put the entry values back. */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    draw_trader_tiles_and_text(R0, R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_setVar4CFromTable ── */
+/* Copy one byte from the table at dword_809A890, indexed by the word at [r5 + 0x88],
+ * into the chatbox's variable slot 4C, then clear the companion slot 50. */
+static void set_chatbox_var4c_from_table(u32 base) {
+    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    u32 index = LD32(base + 0x88);
+    u8 entry = LD8(A_dword_809A890 + index);
+
+    ST32(chatbox + 0x4C, entry);
+    ST32(chatbox + 0x50, 0);
+}
+
+/* chatbox_setVar4CFromTable(r5 = base) -> no outputs */
+Next chatbox_setVar4CFromTable(void) {
+    set_chatbox_var4c_from_table(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── get_bugfragTraderCost ── */
+/* r5 field holding the index of the bugfrag being traded. */
+#define OBJ_BUGFRAG_INDEX_OFFSET 0x88
+
+/* Trader cost for the bugfrag at index `index`: one byte from the table
+ * at A_dword_809A890 (bytes 0x0A, 0x14, 0x1E, 0x32). */
+static u32 bugfrag_trader_cost(u32 object) {
+    u32 index = LD32(object + OBJ_BUGFRAG_INDEX_OFFSET);
+    return LD8(A_dword_809A890 + index);
+}
+
+/* get_bugfragTraderCost(r5 = object) -> r0 */
+Next get_bugfragTraderCost(void) {
+    R0 = bugfrag_trader_cost(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── scenario_initScreenFromPendingRequest_809A8E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r10; } call_doPETEffect_8033fc0_result_sub_809A8E4;
@@ -2432,6 +2639,44 @@ u32 lookup_id_pair(u32 id) {
 /* get_valueFromIdPairTable(r0 = id) -> r0. The original restores r1-r7 on both paths. */
 Next get_valueFromIdPairTable(void) {
     R0 = lookup_id_pair(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── lottery_clearFlagAndRunScript_809AC70 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline void call_ClearEventFlag_lottery_clearFlagAndRunScript_809AC70(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result_lottery_clearFlagAndRunScript_809AC70;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_lottery_clearFlagAndRunScript_809AC70 call_chatbox_runScript_lottery_clearFlagAndRunScript_809AC70(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_lottery_clearFlagAndRunScript_809AC70){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Game-term names for the lottery state struct fields used here. */
+#define LOTTERY_STATE_SCRIPT_IDX_OFS  0x74  /* script index to run after the flag is cleared */
+#define LOTTERY_STATE_FLAG_OFS        0x78  /* event flag bitfield to clear */
+
+/* Clear the lottery's event flag, then run its result text script. */
+static void lottery_clear_flag_and_run_script(u32 lottery_state) {
+    u32 entry_flag_bitfield = LD32(lottery_state + LOTTERY_STATE_FLAG_OFS);
+    u32 script_idx = LD32(lottery_state + LOTTERY_STATE_SCRIPT_IDX_OFS);
+
+    call_ClearEventFlag_lottery_clearFlagAndRunScript_809AC70(entry_flag_bitfield);
+    call_chatbox_runScript_lottery_clearFlagAndRunScript_809AC70(A_TextScriptLottery86C67E4, script_idx);
+}
+
+/* lottery_clearFlagAndRunScript_809AC70: r5 = lottery state; returns r0 = 0 */
+Next lottery_clearFlagAndRunScript_809AC70(void) {
+    lottery_clear_flag_and_run_script(R5);
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4948,6 +5193,766 @@ Next ow_lookupScenarioTileData_809CA84(void) {
     struct TileLookupResult res = tile_lookup(G(Toolkit, R10), R2);
     R0 = res.value;
     R2 = res.stride;
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_runEffect0AndChatbox30 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_doPETEffect_8033fc0_result_pet_runEffect0AndChatbox30;
+/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
+static inline call_doPETEffect_8033fc0_result_pet_runEffect0AndChatbox30 call_doPETEffect_8033fc0_pet_runEffect0AndChatbox30(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(doPETEffect_8033fc0);
+    return (call_doPETEffect_8033fc0_result_pet_runEffect0AndChatbox30){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r5; } call_pet_setEffectStateFlagIfActive_8003984_result_pet_runEffect0AndChatbox30;
+/* register form: generated wrapper: pet_setEffectStateFlagIfActive_8003984 has no typed C interface yet */
+static inline call_pet_setEffectStateFlagIfActive_8003984_result_pet_runEffect0AndChatbox30 call_pet_setEffectStateFlagIfActive_8003984_pet_runEffect0AndChatbox30(void) {
+    GUEST_CALL(pet_setEffectStateFlagIfActive_8003984);
+    return (call_pet_setEffectStateFlagIfActive_8003984_result_pet_runEffect0AndChatbox30){ R1, R5 };
+}
+
+typedef struct { u32 r5; } call_e_setFlag2001010Bit7_result_pet_runEffect0AndChatbox30;
+/* register form: generated wrapper: e_setFlag2001010Bit7 has no typed C interface yet */
+static inline call_e_setFlag2001010Bit7_result_pet_runEffect0AndChatbox30 call_e_setFlag2001010Bit7_pet_runEffect0AndChatbox30(void) {
+    GUEST_CALL(e_setFlag2001010Bit7);
+    return (call_e_setFlag2001010Bit7_result_pet_runEffect0AndChatbox30){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_chatbox_runScript_result_pet_runEffect0AndChatbox30;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_pet_runEffect0AndChatbox30 call_chatbox_runScript_pet_runEffect0AndChatbox30(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_pet_runEffect0AndChatbox30){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Script index for the PET chatbox message shown by this routine. */
+#define PET_EFFECT0_CHATBOX_SCRIPT 0x1E
+
+/* Runs PET effect 0 with the caller's r2 argument, sets the effect-state and event flags,
+ * shows the chatbox script, then clears two fields of the object that the script call left
+ * in r5. Returns 0, the value the original leaves in r0. */
+static u32 run_pet_effect0_and_chatbox30(u32 effect_arg) {
+    call_doPETEffect_8033fc0_pet_runEffect0AndChatbox30(0, effect_arg);
+    call_pet_setEffectStateFlagIfActive_8003984_pet_runEffect0AndChatbox30();
+    call_e_setFlag2001010Bit7_pet_runEffect0AndChatbox30();
+
+    call_chatbox_runScript_result_pet_runEffect0AndChatbox30 chatbox =
+        call_chatbox_runScript_pet_runEffect0AndChatbox30(A_eTextScript2033404, PET_EFFECT0_CHATBOX_SCRIPT);
+
+    /* The object pointer is the r5 that the chatbox call left behind. */
+    u32 object = chatbox.r5;
+    ST8(object + 8, 0);
+    ST32(object + 0x70, 0);
+    return 0;
+}
+
+/* doPETEffect0AndChatbox30 entry point (r2 = effect argument). */
+Next pet_runEffect0AndChatbox30(void) {
+    u32 entry_r5 = R5;   /* the original pops r5 back from its stack save on return */
+    R0 = run_pet_effect0_and_chatbox30(R2);
+    SET_FLAGS_NZ(R0);
+    R5 = entry_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── petNaviSelectDialogStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_petNaviSelectDialogStep;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_petNaviSelectDialogStep call_chatbox_mask_eFlags2009F38_petNaviSelectDialogStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_petNaviSelectDialogStep){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_chatbox_runScript_result_petNaviSelectDialogStep;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_petNaviSelectDialogStep call_chatbox_runScript_petNaviSelectDialogStep(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_petNaviSelectDialogStep){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_petNaviSelectDialogStep;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result_petNaviSelectDialogStep call_chatbox_GetState_8045F4C_petNaviSelectDialogStep(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result_petNaviSelectDialogStep){ R0 };
+}
+
+typedef struct { u32 r1; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_petNaviSelectDialogStep;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_petNaviSelectDialogStep call_TestEventFlagFromImmediate_petNaviSelectDialogStep(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_petNaviSelectDialogStep){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(Toolkit *toolkit);
+/* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
+static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6_petNaviSelectDialogStep(void) {
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(G(Toolkit, A_eToolkit));
+}
+
+/* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
+static inline void call_SetCurPETNavi_petNaviSelectDialogStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCurPETNavi);
+}
+
+/* Run text script `scriptIdx` from the pet-navi select archive, store the next
+ * dialog step in the dialog object, and return 0. */
+static u32 run_text_and_set_step(u32 dialog, u32 scriptIdx, u32 nextStep) {
+    call_chatbox_runScript_petNaviSelectDialogStep(A_eTextScript2033404, scriptIdx);
+    ST32(dialog + 8, nextStep);
+    return 0;
+}
+
+/* Test event flag 0x63 (EVENT_163). TestEventFlagFromImmediate leaves Z clear when the flag is set. */
+static bool event_163_is_set(void) {
+    return !call_TestEventFlagFromImmediate_petNaviSelectDialogStep(1, 0x63).z;
+}
+
+/* One step of the pet-navi selection dialog. Returns the value for r0 (1 or 0). */
+static u32 pet_navi_select_dialog_step(u32 dialog) {
+    /* Mask 8 clear: nothing to select, the dialog is done. */
+    if (call_chatbox_mask_eFlags2009F38_petNaviSelectDialogStep(8).z)
+        return 1;
+
+    /* Mask 0x100 set: show the selection prompt and move to step 2. */
+    if (!call_chatbox_mask_eFlags2009F38_petNaviSelectDialogStep(0x100).z)
+        return run_text_and_set_step(dialog, 0x20, 2);
+
+    if (call_chatbox_GetState_8045F4C_petNaviSelectDialogStep().r0 == 0) {
+        if (event_163_is_set()) {
+            /* Flag set: make pet navi 0 the current navi, then finish. */
+            call_writeCurPETNaviToS2001c04_Unk07_80010c6_petNaviSelectDialogStep();
+            call_SetCurPETNavi_petNaviSelectDialogStep(0);
+            ST32(dialog + 0x70, 0);
+            return run_text_and_set_step(dialog, 0x20, 0);
+        }
+        /* Flag clear: show the "not available" text and move to step 1. */
+        return run_text_and_set_step(dialog, 0x1F, 1);
+    }
+
+    if (event_163_is_set())
+        return run_text_and_set_step(dialog, 0x1F, 1);
+    return run_text_and_set_step(dialog, 0x20, 0);
+}
+
+/* petNaviSelectDialogStep(r5 = dialog) -> r0 */
+Next petNaviSelectDialogStep(void) {
+    R0 = pet_navi_select_dialog_step(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_waitLink ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_clear_e200AD04_result;
+/* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
+static inline call_clear_e200AD04_result call_clear_e200AD04(void) {
+    GUEST_CALL(clear_e200AD04);
+    return (call_clear_e200AD04_result){ R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_resetStateForNewBattle_803F6B0_result;
+/* register form: generated wrapper: battle_resetStateForNewBattle_803F6B0 has no typed C interface yet */
+static inline call_battle_resetStateForNewBattle_803F6B0_result call_battle_resetStateForNewBattle_803F6B0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_resetStateForNewBattle_803F6B0);
+    return (call_battle_resetStateForNewBattle_803F6B0_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11; bool z, n; } call_battle_getLinkStateCode_803F560_result_battle_waitLink;
+/* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
+static inline call_battle_getLinkStateCode_803F560_result_battle_waitLink call_battle_getLinkStateCode_803F560_battle_waitLink(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_getLinkStateCode_803F560);
+    return (call_battle_getLinkStateCode_803F560_result_battle_waitLink){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; } call_setByte_200AD04_803F4EC_result;
+/* register form: generated wrapper: setByte_200AD04_803F4EC has no typed C interface yet */
+static inline call_setByte_200AD04_803F4EC_result call_setByte_200AD04_803F4EC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setByte_200AD04_803F4EC);
+    return (call_setByte_200AD04_803F4EC_result){ R1 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result_battle_waitLink;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_battle_waitLink call_chatbox_runScript_battle_waitLink(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_battle_waitLink){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct {
+    u32 waiting;         /* r0: 1 while the caller should keep waiting */
+    u32 r1;              /* r1 as the path taken leaves it */
+    u32 flagLhs;         /* operands of an addition that yields the final C and V */
+    u32 flagRhs;
+} WaitLinkResult;
+
+/* register form: loc_803F512 has no generated wrapper, and the r1 it leaves is part of the result */
+static u32 battle_waitLink_call803F512(void) {
+    GUEST_CALL(loc_803F512);
+    return R1;
+}
+
+static WaitLinkResult battle_waitLink_result(u32 waiting, u32 r1, bool carry, bool overflow) {
+    /* operand pairs for C/V = 0/0, 0/1, 1/0, 1/1 */
+    static const u32 lhs[4] = { 0, 0x7FFFFFFF, 0xFFFFFFFF, 0x80000000 };
+    static const u32 rhs[4] = { 0, 1, 1, 0x80000000 };
+    u32 index = (carry ? 2 : 0) + (overflow ? 1 : 0);
+    WaitLinkResult result;
+
+    result.waiting = waiting;
+    result.r1 = r1;
+    result.flagLhs = lhs[index];
+    result.flagRhs = rhs[index];
+    return result;
+}
+
+/* Wait for the link partner before a battle. */
+static WaitLinkResult battle_waitLink_step(u32 state, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 startChatbox = 1;
+    u32 r1;
+
+    /* first call: start the wait and reset the battle/link state */
+    if (LD32(state + 0x70) == 0) {
+        ST32(state + 0x70, 1);
+        call_clear_e200AD04();
+        call_battle_resetStateForNewBattle_803F6B0_result reset =
+            call_battle_resetStateForNewBattle_803F6B0(0);
+        r1 = battle_waitLink_call803F512();
+        return battle_waitLink_result(1, r1, reset.c, reset.v);
+    }
+
+    if (!call_battle_getLinkStateCode_803F560_battle_waitLink(1, state, r8, r9, r11, r12).z) {
+        u32 delay = LD16(A_word_200AD06);
+
+        startChatbox = 0;
+        /* count down before reporting that the wait is over */
+        if (delay != 0) {
+            ST16(A_word_200AD06, delay - 1);
+            return battle_waitLink_result(1, A_word_200AD04, true, false);
+        }
+    }
+
+    r1 = call_setByte_200AD04_803F4EC(startChatbox).r1;
+    ST8(state + 8, startChatbox);
+    if (startChatbox == 0)
+        return battle_waitLink_result(0, r1, false, false);
+
+    call_chatbox_runScript_result_battle_waitLink chat = call_chatbox_runScript_battle_waitLink(A_eTextScript2033404, 0x22);
+    return battle_waitLink_result(0, chat.r1, chat.c, chat.v);
+}
+
+/* battle_waitLink(r5 = state) -> r0 = still waiting */
+Next battle_waitLink(void) {
+    u32 entryR4 = R4, entryR12 = R12;
+    WaitLinkResult result = battle_waitLink_step(R5, R8, R9, R11, R12);
+    SET_FLAGS_ADD(result.flagLhs, result.flagRhs);
+    R0 = result.waiting;
+    SET_FLAGS_NZ(R0);
+    R1 = result.r1;
+    R4 = entryR4, R12 = entryR12;
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_confirmNaviSelect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_checkLinkPartnerCamera_result;
+/* register form: generated wrapper: battle_checkLinkPartnerCamera has no typed C interface yet */
+static inline call_battle_checkLinkPartnerCamera_result call_battle_checkLinkPartnerCamera(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_checkLinkPartnerCamera);
+    return (call_battle_checkLinkPartnerCamera_result){ R1, R2, R3, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_pet_confirmNaviSelect;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_pet_confirmNaviSelect call_chatbox_mask_eFlags2009F38_pet_confirmNaviSelect(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_pet_confirmNaviSelect){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; bool c, v; } call_SetEventFlagFromImmediate_result_pet_confirmNaviSelect;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_pet_confirmNaviSelect call_SetEventFlagFromImmediate_pet_confirmNaviSelect(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_pet_confirmNaviSelect){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(Toolkit *toolkit);
+/* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
+static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6_pet_confirmNaviSelect(void) {
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(G(Toolkit, A_eToolkit));
+}
+
+typedef struct { u32 r3; } call_SetCurPETNavi_result_pet_confirmNaviSelect;
+/* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
+static inline call_SetCurPETNavi_result_pet_confirmNaviSelect call_SetCurPETNavi_pet_confirmNaviSelect(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCurPETNavi);
+    return (call_SetCurPETNavi_result_pet_confirmNaviSelect){ R3 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_pet_confirmNaviSelect;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_pet_confirmNaviSelect call_PlaySoundEffect_pet_confirmNaviSelect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_pet_confirmNaviSelect){ R1, R2, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_result_pet_confirmNaviSelect;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_pet_confirmNaviSelect call_chatbox_runScript_pet_confirmNaviSelect(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_pet_confirmNaviSelect){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result_pet_confirmNaviSelect;
+/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_pet_confirmNaviSelect call_link_resetHardwareAndClearLinkBuffers_81440D8_pet_confirmNaviSelect(void) {
+    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_pet_confirmNaviSelect){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle object and toolkit fields used by the navi confirm step. */
+#define PETCONFIRM_CURSOR       0x74  /* battle object: menu cursor value */
+#define PETCONFIRM_NAVI_ID      0x78  /* battle object: navi id chosen by the cursor */
+#define PETCONFIRM_DONE         0x08  /* battle object: byte set when the step has finished */
+#define PETCONFIRM_TK_MENU      0x40  /* toolkit: menu state pointer */
+#define PETCONFIRM_TK_PET       0x2C  /* toolkit: PET state pointer */
+#define PETCONFIRM_TK_INPUT     0x04  /* toolkit: input state pointer (key bits at +2) */
+
+#define PETCONFIRM_RANGE_COUNT  7     /* cursor ranges, one word each */
+#define PETCONFIRM_RANGE_SPAN   0xF   /* each range covers 15 cursor values */
+#define PETCONFIRM_RANGE_TABLE  A_byte_809CCF8  /* range start values */
+#define PETCONFIRM_NAVI_TABLE   A_byte_809CD18  /* navi id for each range */
+
+/* Ends the navi selection: reset the link hardware and mark the step done. */
+static void close_navi_select(u32 battle_obj) {
+    call_link_resetHardwareAndClearLinkBuffers_81440D8_pet_confirmNaviSelect();
+    ST8(battle_obj + PETCONFIRM_DONE, 1);
+}
+
+/* Confirms the navi under the cursor. Returns 0xFF-style "handled" as 0 and
+ * "nothing to do" as 1, matching the original return values. */
+static u32 confirm_navi_select(u32 battle_obj, u32 arg_r8, u32 arg_r9,
+                               u32 arg_r11, u32 arg_r12) {
+    /* Link camera check failed: clear the done flag and report not handled. */
+    if (!call_battle_checkLinkPartnerCamera(battle_obj, arg_r8, arg_r9, arg_r11, arg_r12).z) {
+        ST8(battle_obj + PETCONFIRM_DONE, 0);
+        return 0;
+    }
+
+    /* Flag 8 is not set for this menu: nothing to confirm. */
+    if (call_chatbox_mask_eFlags2009F38_pet_confirmNaviSelect(8).z)
+        return 1;
+
+    u32 cursor = LD32(battle_obj + PETCONFIRM_CURSOR);
+
+    /* Find the cursor range that contains the current cursor value. */
+    for (u32 i = 0; i < PETCONFIRM_RANGE_COUNT * 4; i += 4) {
+        s32 range_start = (s32)LD32(PETCONFIRM_RANGE_TABLE + i);
+        if ((s32)cursor < range_start || (s32)cursor >= range_start + PETCONFIRM_RANGE_SPAN)
+            continue;
+
+        /* A navi was picked: record it and start the navi change. */
+        u32 navi_id = LD32(PETCONFIRM_NAVI_TABLE + i);
+        u32 menu = LD32(A_eToolkit + PETCONFIRM_TK_MENU);
+        ST32(menu + 0x30, cursor);
+        ST32(battle_obj + PETCONFIRM_NAVI_ID, navi_id);
+
+        call_SetEventFlagFromImmediate_pet_confirmNaviSelect(1, 0x63);   /* sets EVENT_163 */
+        call_writeCurPETNaviToS2001c04_Unk07_80010c6_pet_confirmNaviSelect();
+
+        u32 pet_state = LD32(A_eToolkit + PETCONFIRM_TK_PET);
+        ST32(pet_state + 0x4C, navi_id);
+        call_SetCurPETNavi_pet_confirmNaviSelect(navi_id);
+        call_PlaySoundEffect_pet_confirmNaviSelect(0x8D, pet_state);
+        call_chatbox_runScript_pet_confirmNaviSelect(A_eTextScript2033404, 0x23);
+
+        close_navi_select(battle_obj);
+        return 0;
+    }
+
+    /* No range matched: cancel if the cancel key (bit 1) is held. */
+    u16 keys = LD16(LD32(A_eToolkit + PETCONFIRM_TK_INPUT) + 2);
+    if ((keys & 2) == 0)
+        return 1;
+
+    call_PlaySoundEffect_pet_confirmNaviSelect(SOUND_UNSELECT_68, PETCONFIRM_RANGE_TABLE);
+    call_writeCurPETNaviToS2001c04_Unk07_80010c6_pet_confirmNaviSelect();
+    call_chatbox_runScript_pet_confirmNaviSelect(A_eTextScript2033404, 0x20);
+
+    close_navi_select(battle_obj);
+    return 0;
+}
+
+/* pet_confirmNaviSelect(r5 = battle object, r8/r9/r11/r12 passed through) -> r0 */
+Next pet_confirmNaviSelect(void) {
+    R0 = confirm_navi_select(R5, R8, R9, R11, R12);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_runGlobalScript21 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result_chatbox_runGlobalScript21;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_chatbox_runGlobalScript21 call_chatbox_runScript_chatbox_runGlobalScript21(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_chatbox_runGlobalScript21){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the global text script 0x21 from the global text-script archive.
+ * The original always returns 0 in r0. */
+static u32 chatbox_run_global_script_21(void) {
+    call_chatbox_runScript_chatbox_runGlobalScript21(A_eTextScript2033404, 0x21);
+    return 0;
+}
+
+/* chatbox_runGlobalScript21: 0809CD34-0809CD44 THUMB
+ * inputs: r10 lr; outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr; preserved: r4 r5 r6 r7 */
+Next chatbox_runGlobalScript21(void) {
+    R0 = chatbox_run_global_script_21();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_endScenarioEffect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_doPETEffect_8033fc0_result_ow_endScenarioEffect;
+/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
+static inline call_doPETEffect_8033fc0_result_ow_endScenarioEffect call_doPETEffect_8033fc0_ow_endScenarioEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(doPETEffect_8033fc0);
+    return (call_doPETEffect_8033fc0_result_ow_endScenarioEffect){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+void init_effect_state(void);
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962_ow_endScenarioEffect(void) {
+    init_effect_state();
+}
+
+void init_struct_2001010(void);
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2_ow_endScenarioEffect(void) {
+    init_struct_2001010();
+}
+
+void clear_effect_active_flag(void);
+/* generated wrapper: scenario_ClearEffectActiveFlag_800399A calls its typed function clear_effect_active_flag directly (C values, no guest registers) */
+static inline void call_scenario_ClearEffectActiveFlag_800399A_ow_endScenarioEffect(void) {
+    clear_effect_active_flag();
+}
+
+typedef struct { u32 r1; } call_event_ackNewFlagByte_8003AEA_result_ow_endScenarioEffect;
+/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
+static inline call_event_ackNewFlagByte_8003AEA_result_ow_endScenarioEffect call_event_ackNewFlagByte_8003AEA_ow_endScenarioEffect(void) {
+    GUEST_CALL(event_ackNewFlagByte_8003AEA);
+    return (call_event_ackNewFlagByte_8003AEA_result_ow_endScenarioEffect){ R1 };
+}
+
+/* Teardown for the overworld scenario effect: plays the PET effect with
+ * argument 1, resets the effect state, clears the fill, clears the active
+ * flag, and acknowledges the new flag byte. The entry r2 is passed through
+ * to the PET effect call. */
+static void end_scenario_effect(u32 r2) {
+    call_doPETEffect_8033fc0_ow_endScenarioEffect(1, r2);
+    call_scenario_initEffectState_8003962_ow_endScenarioEffect();
+    call_zeroFill_8003AB2_ow_endScenarioEffect();
+    call_scenario_ClearEffectActiveFlag_800399A_ow_endScenarioEffect();
+    call_event_ackNewFlagByte_8003AEA_ow_endScenarioEffect();
+}
+
+/* ow_endScenarioEffect(r2 = entry r2) -> r0 = 0 */
+Next ow_endScenarioEffect(void) {
+    end_scenario_effect(R2);
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── petNaviGrantElementFolderEvent ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_petNaviGrantElementFolderEvent;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_petNaviGrantElementFolderEvent call_GetCurPETNavi_petNaviGrantElementFolderEvent(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_petNaviGrantElementFolderEvent){ R0, R3 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_pet_copyNaviStatsFieldsToFirstNavi_result;
+/* register form: generated wrapper: pet_copyNaviStatsFieldsToFirstNavi has no typed C interface yet */
+static inline call_pet_copyNaviStatsFieldsToFirstNavi_result call_pet_copyNaviStatsFieldsToFirstNavi(void) {
+    GUEST_CALL(pet_copyNaviStatsFieldsToFirstNavi);
+    return (call_pet_copyNaviStatsFieldsToFirstNavi_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviBaseStats_8120df0_result_petNaviGrantElementFolderEvent;
+/* register form: generated wrapper: reloadCurNaviBaseStats_8120df0 has no typed C interface yet */
+static inline call_reloadCurNaviBaseStats_8120df0_result_petNaviGrantElementFolderEvent call_reloadCurNaviBaseStats_8120df0_petNaviGrantElementFolderEvent(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(reloadCurNaviBaseStats_8120df0);
+    return (call_reloadCurNaviBaseStats_8120df0_result_petNaviGrantElementFolderEvent){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result;
+/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
+static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
+    return (call_reloadCurNaviStatBoosts_813c3ac_result){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_petNaviTryGiveElementFolder_8120D10_result;
+/* register form: generated wrapper: petNaviTryGiveElementFolder_8120D10 has no typed C interface yet */
+static inline call_petNaviTryGiveElementFolder_8120D10_result call_petNaviTryGiveElementFolder_8120D10(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(petNaviTryGiveElementFolder_8120D10);
+    return (call_petNaviTryGiveElementFolder_8120D10_result){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_petNaviGrantElementFolderEvent;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_petNaviGrantElementFolderEvent call_chatbox_runScript_petNaviGrantElementFolderEvent(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_petNaviGrantElementFolderEvent){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* petNaviGrantElementFolderEvent: 0809CDD4-0809CE14 THUMB, bn6f asm28_0.s:5456.
+ *
+ * Refreshes the navi's stats, tries to grant the element folder, and if the grant
+ * happened, shows the matching chatbox message. Always returns 0.
+ *
+ * The C/V flags are not set here: the original's last flag-setting instruction is
+ * MOVS r0, #0, which only changes N and Z, so C/V stay as the last callee left them.
+ * The adapter's SET_FLAGS_NZ matches that. */
+
+/* Stat refresh picks its source by the navi: navi 0 copies the first navi's stat
+ * fields, any other navi uses the base-stat reload. Chip stat boosts are applied
+ * afterwards, then the folder grant is attempted. */
+static void grant_element_folder_event(u32 entry_r5, u32 entry_r8, u32 entry_r9,
+                                       u32 entry_r11, u32 entry_r12) {
+    u32 r4, r5, r6, r7;
+    u32 r8 = entry_r8;
+    u32 r9 = entry_r9;
+    u32 r11 = entry_r11;
+    u32 r12 = entry_r12;
+
+    if (call_GetCurPETNavi_petNaviGrantElementFolderEvent().r0 == 0) {
+        /* Navi 0: copy the stat fields of the first navi. */
+        call_pet_copyNaviStatsFieldsToFirstNavi_result copied =
+            call_pet_copyNaviStatsFieldsToFirstNavi();
+        r4 = copied.r4;
+        r5 = copied.r5;
+        r6 = copied.r6;
+        r7 = copied.r7;
+    } else {
+        /* Any other navi: reload its base stats. */
+        call_reloadCurNaviBaseStats_8120df0_result_petNaviGrantElementFolderEvent base =
+            call_reloadCurNaviBaseStats_8120df0_petNaviGrantElementFolderEvent(entry_r5, r8, r9, r11, r12);
+        r4 = base.r4;
+        r5 = base.r5;
+        r6 = base.r6;
+        r7 = base.r7;
+        r8 = base.r8;
+        r9 = base.r9;
+        r11 = base.r11;
+        r12 = base.r12;
+    }
+
+    /* Apply the chip stat boosts on top of the refreshed stats. */
+    call_reloadCurNaviStatBoosts_813c3ac(r4, r5, r6, r7, r9, r11, r12);
+
+    /* Try to grant the element folder (argument 0). Z set means nothing was granted. */
+    call_petNaviTryGiveElementFolder_8120D10_result folder =
+        call_petNaviTryGiveElementFolder_8120D10(0);
+    if (folder.z)
+        return;
+
+    /* Pick the chatbox script by the folder id returned in r1:
+     * 0x10 -> 0x32, 0xF -> 0x34, anything else -> 0x33. */
+    u32 script_index;
+    if (folder.r1 == 0x10)
+        script_index = 0x32;
+    else if (folder.r1 == 0xF)
+        script_index = 0x34;
+    else
+        script_index = 0x33;
+
+    call_chatbox_runScript_petNaviGrantElementFolderEvent(A_eTextScript2033404, script_index);
+}
+
+/* sub_809CDD4 entry: r5 r8 r9 r11 r12 are the inputs the typed function reads. */
+Next petNaviGrantElementFolderEvent(void) {
+    grant_element_folder_event(R5, R8, R9, R11, R12);
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_checkLinkPartnerCamera ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11; } call_battle_getLinkStateCode_803F560_result;
+/* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
+static inline call_battle_getLinkStateCode_803F560_result call_battle_getLinkStateCode_803F560(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_getLinkStateCode_803F560);
+    return (call_battle_getLinkStateCode_803F560_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11 };
+}
+
+typedef struct { u32 r1, r2, r3, r4; bool z, n; } call_sub_803F644_result;
+/* register form: generated wrapper: sub_803F644 has no typed C interface yet */
+static inline call_sub_803F644_result call_sub_803F644(void) {
+    GUEST_CALL(sub_803F644);
+    return (call_sub_803F644_result){ R1, R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r4, r5; } call_link_getSlotState_803F740_result;
+/* register form: generated wrapper: link_getSlotState_803F740 has no typed C interface yet */
+static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F740(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(link_getSlotState_803F740);
+    return (call_link_getSlotState_803F740_result){ R1, R2, R4, R5 };
+}
+
+/* battle_checkLinkPartnerCamera (0809CE14).
+ * Checks whether the link partner's camera data can be used. If the link state
+ * code, the link check and the slot-4 state query all succeed, stores that slot
+ * state into the camera record at +0x74 and returns 0. Otherwise returns the
+ * r4 value the original would have left in r0 (flags come from it). */
+#define CAMERA_RECORD_SLOT_STATE 0x74u
+#define PARTNER_CAMERA_SLOT      4u
+
+static u32 check_link_partner_camera(u32 camera, u32 r8, u32 r9, u32 r11, u32 r12) {
+    /* The callee's r5 is not used here: the original stores through r5 as
+     * last set by link_getSlotState (slot.r5 below). */
+    call_battle_getLinkStateCode_803F560_result link =
+        call_battle_getLinkStateCode_803F560(1, camera, r8, r9, r11, r12);
+    if (link.r0 != 0)
+        return link.r4;
+
+    call_sub_803F644_result link_check = call_sub_803F644();
+    if (link_check.z)                  /* Z set: link not active */
+        return link_check.r4;
+
+    call_link_getSlotState_803F740_result slot =
+        call_link_getSlotState_803F740(PARTNER_CAMERA_SLOT);
+    if (slot.r1 != 0)                  /* slot query reported an error */
+        return slot.r4;
+
+    /* Store through r5 as left by link_getSlotState, as the original does. */
+    ST32(slot.r5 + CAMERA_RECORD_SLOT_STATE, slot.r2);
+    return 0;
+}
+
+/* battle_checkLinkPartnerCamera(r5 = camera record, r8, r9, r11, r12) -> flags from r0 */
+Next battle_checkLinkPartnerCamera(void) {
+    /* The generated callees overwrite r4, r5 and r12; the original restores them
+     * on exit (pop / mov r12, r7), so write the entry values back. */
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r12 = R12;
+    R0 = check_link_partner_camera(entry_r5, R8, R9, R11, entry_r12);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R12 = entry_r12;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_copyNaviStatsFieldsToFirstNavi ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+/* generated wrapper: GetCurPETNaviStatsByte calls its typed function find_curpet_navi_stats_byte directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNaviStatsByte(u32 pet_navi, u32 byte_offset) {
+    return find_curpet_navi_stats_byte(pet_navi, byte_offset).value;
+}
+
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+/* generated wrapper: SetCurPETNaviStatsByte calls its typed function store_cur_pet_navi_stats_byte directly (C values, no guest registers) */
+static inline void call_SetCurPETNaviStatsByte_pet_copyNaviStatsFieldsToFirstNavi(u32 navi_arg, u32 offset, u32 value) {
+    store_cur_pet_navi_stats_byte(navi_arg, offset, (u8)value);
+}
+
+/* Stat ids copied between NAVI slots, from the ROM table at A_byte_809CE84.
+ * The list ends at the 0xFFFFFFFF sentinel. */
+static const u32 navi_stat_ids[] = {
+    0x2D, 0x2E, 0x2F, 0x30, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B,
+    0xFFFFFFFF
+};
+#define NAVI_STAT_LIST_END 0xFFFFFFFFu
+#define NAVI_STAT_MAX      10
+
+/* Read each stat of the currently selected PET NAVI (the NAVI id is the byte
+ * at +7 of the NAVI struct that the toolkit points to at +0x40), then write
+ * those values into the first NAVI slot. */
+static void copy_navi_stats_to_first_navi(void) {
+    u32 source_navi = LD8(LD32(A_eToolkit + 0x40) + 7);
+    u32 saved[NAVI_STAT_MAX];
+    u32 i;
+
+    /* Read every stat into a local buffer first. */
+    for (i = 0; navi_stat_ids[i] != NAVI_STAT_LIST_END; i++)
+        saved[i] = call_GetCurPETNaviStatsByte(source_navi, navi_stat_ids[i]);
+
+    /* Then write them to NAVI slot 0. */
+    for (i = 0; navi_stat_ids[i] != NAVI_STAT_LIST_END; i++)
+        call_SetCurPETNaviStatsByte_pet_copyNaviStatsFieldsToFirstNavi(0, navi_stat_ids[i], saved[i]);
+}
+
+Next pet_copyNaviStatsFieldsToFirstNavi(void) {
+    copy_navi_stats_to_first_navi();
     RETURN_TO_CALLER();
 }
 

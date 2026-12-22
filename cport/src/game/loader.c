@@ -5800,6 +5800,18 @@ Next nullsub_86(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_87 ── */
+/* nullsub_87 (0807CFFA, THUMB): a placeholder that does nothing and returns to its caller.
+ * Callers pass it where a callback is required but no work is needed. */
+static void do_nothing_nullsub_87(void) {
+}
+
+/* nullsub_87(lr) -> (none): returns straight to the caller. */
+Next nullsub_87(void) {
+    do_nothing_nullsub_87();
+    RETURN_TO_CALLER();
+}
+
 /* ── Undernet_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap;
@@ -6063,6 +6075,18 @@ Next GraveyardImmortalArea_UnkFunction_807ee68(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_88 ── */
+/* nullsub_88 (0807EE8C): an empty stub. Callers use it as a no-op hook,
+ * so it does nothing and returns straight to the caller. */
+static void do_nothing_nullsub_88(void) {
+}
+
+/* nullsub_88(lr = return address): no inputs or outputs, returns to LR. */
+Next nullsub_88(void) {
+    do_nothing_nullsub_88();
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_89 ── */
 /* Empty stub in the original game: does nothing. */
 static void do_nothing_89(void) {
@@ -6071,6 +6095,18 @@ static void do_nothing_89(void) {
 /* nullsub_89() */
 Next nullsub_89(void) {
     do_nothing_89();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_90 ── */
+/* nullsub_90 (0807EE90): empty stub. It does nothing and returns to its caller. */
+static void nullsub_90_body(void) {
+    /* No work: the original is just `mov pc, lr`. */
+}
+
+/* nullsub_90: inputs lr; outputs none. */
+Next nullsub_90(void) {
+    nullsub_90_body();
     RETURN_TO_CALLER();
 }
 

@@ -5154,7 +5154,7 @@ static inline void call_shop_copy_item_table(u32 gs) {
 /* Reset game state for entering a new map location.
  * Clears the game-state struct, resets auxiliary tracking data and event flags,
  * allows player movement, and refreshes the shop item table. */
-static void reset_state_for_new_location(Toolkit *toolkit) {
+void reset_state_for_new_location(Toolkit *toolkit) {
     GameState *gs = toolkit->GameStatePtr;
 
     /* EnterMap subsystem: clear index, set fade params, zero interaction fields */

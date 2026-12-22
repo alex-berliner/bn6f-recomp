@@ -4597,6 +4597,58 @@ Next MapScriptCutsceneCmd_jump_if_current_navi_not_equal(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── CutsceneCmd_write_byte_to_extended_var_plus_param ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u8 read_map_script_byte(u32 base, u32 offset);
+typedef struct { u32 result; u32 base; } call_ReadMapScriptByte_result_CutsceneCmd_write_byte_to_extended_var_plus_param;
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_write_byte_to_extended_var_plus_param call_ReadMapScriptByte_CutsceneCmd_write_byte_to_extended_var_plus_param(u32 offset, u32 base) {
+    u32 result = read_map_script_byte(base, offset);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_write_byte_to_extended_var_plus_param){ result, base };
+}
+
+/* Script command: write one byte into the memory block that an extended
+ * variable slot points to. Three script operands follow the opcode:
+ *   1. the slot index, which selects an entry in owMapObjectPtrs,
+ *   2. the byte offset within that block,
+ *   3. the byte value to store.
+ * The script cursor advances past the four command bytes. */
+typedef struct {
+    u32 written_byte;       /* value stored (r4) */
+    u32 cursor;             /* script cursor after the command (r7 + 4) */
+    u32 cursor_before_add;  /* cursor before the + 4, for the add's flags */
+} ExtendedVarWriteResult;
+
+static ExtendedVarWriteResult write_byte_to_extended_var(u32 state, u32 cursor) {
+    ExtendedVarWriteResult out;
+    call_ReadMapScriptByte_result_CutsceneCmd_write_byte_to_extended_var_plus_param slot = call_ReadMapScriptByte_CutsceneCmd_write_byte_to_extended_var_plus_param(1, cursor);
+    u32 entryOffset = (slot.result << 2) + oCutsceneState_owMapObjectPtrs_44;
+
+    call_ReadMapScriptByte_result_CutsceneCmd_write_byte_to_extended_var_plus_param field = call_ReadMapScriptByte_CutsceneCmd_write_byte_to_extended_var_plus_param(2, slot.base);
+    u32 blockBase = LD32(state + entryOffset);
+    u32 target = blockBase + field.result;
+
+    call_ReadMapScriptByte_result_CutsceneCmd_write_byte_to_extended_var_plus_param value = call_ReadMapScriptByte_CutsceneCmd_write_byte_to_extended_var_plus_param(3, field.base);
+    ST8(target, value.result);
+
+    out.written_byte = value.result;
+    out.cursor_before_add = value.base;
+    out.cursor = value.base + 4;
+    return out;
+}
+
+/* CutsceneCmd_write_byte_to_extended_var_plus_param: 08037A06-08037A2A THUMB */
+Next CutsceneCmd_write_byte_to_extended_var_plus_param(void) {
+    ExtendedVarWriteResult res = write_byte_to_extended_var(R5, R7);
+    R0 = 1;
+    R4 = res.written_byte;
+    R6 = 3;                 /* last ReadMapScriptByte selector */
+    R7 = res.cursor;
+    SET_FLAGS_ADD(res.cursor_before_add, 4);  /* ADDS r7, #4 sets C and V */
+    SET_FLAGS_NZ(R0);                         /* MOV r0, #1 overrides N and Z */
+    RETURN_TO_CALLER();
+}
+
 /* ── CutsceneCmd_set_var ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 read_map_script_byte(u32 base, u32 offset);

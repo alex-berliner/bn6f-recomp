@@ -61,3 +61,45 @@ Next sub_80871F4(void) {
     R4 = copy.wordCount;
     RETURN_TO_CALLER();
 }
+
+/* ── init_copyPlayerTrailFromSave ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void set_event_flag_e17_b0_f7(void);
+/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
+static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
+    set_event_flag_e17_b0_f7();
+}
+
+/* Save-state trail layout: a 9-byte header is copied from the save state into the
+ * trail buffer, then 33 words of trail data follow from offset 0x5C. */
+#define TRAIL_HEADER_BYTES    9
+#define TRAIL_HEADER_SRC_OFS  1     /* first header byte in the save state */
+#define TRAIL_HEADER_DST_OFS  5     /* first header byte in the trail buffer */
+#define TRAIL_WORDS           0x21
+#define TRAIL_WORD_SRC_OFS    0x5C  /* first trail word in the save state */
+#define TRAIL_WORD_DST_OFS    0x10  /* first trail word in the trail buffer */
+
+/* Copies the player trail from the save state into the trail buffer at `trail`,
+ * then sets the trail-copied flag. Returns the save-state offset just past the
+ * last copied word (0xE0), which the original leaves in r2. */
+static u32 copy_player_trail_from_save(u32 trail) {
+    u32 save = LD32(A_beastStartScreenCutscene_8086D1C);
+    u32 i;
+
+    for (i = 0; i < TRAIL_HEADER_BYTES; i++)
+        ST8(trail + TRAIL_HEADER_DST_OFS + i, LD8(save + TRAIL_HEADER_SRC_OFS + i));
+
+    for (i = 0; i < TRAIL_WORDS; i++)
+        ST32(trail + TRAIL_WORD_DST_OFS + 4 * i,
+             LD32(save + TRAIL_WORD_SRC_OFS + 4 * i));
+
+    call_reqBBS_setFlag_e17b0f7_8140A00();
+    return TRAIL_WORD_SRC_OFS + 4 * TRAIL_WORDS;
+}
+
+/* init_copyPlayerTrailFromSave(r5 = trail buffer) -> r2.
+ * r4 and r7 are restored by the original's pop, so they keep their entry values. */
+Next init_copyPlayerTrailFromSave(void) {
+    R2 = copy_player_trail_from_save(R5);
+    RETURN_TO_CALLER();
+}

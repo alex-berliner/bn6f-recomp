@@ -43,6 +43,121 @@ Next CopyBackgroundTiles812EAAC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_collectUnassignedKeyPresses ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 submenu_state_address(void);
+/* generated wrapper: submenu_getStatePtr calls its typed function submenu_state_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getStatePtr_battle_collectUnassignedKeyPresses(void) {
+    return submenu_state_address();
+}
+
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
+}
+
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+/* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
+static inline u32 call_CheckKeyItem(u32 keyIndex) {
+    return check_key_item_CheckKeyItem(keyIndex, &eToolkit).r0;
+}
+
+Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
+/* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
+static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC(u32 index) {
+    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+}
+
+u32 battle_object_slot_address(u32 index);
+/* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
+static inline u32 call_battleObject_getByIndex_813B780(u32 index) {
+    return battle_object_slot_address(index);
+}
+
+/* Caller-visible registers that the original restores from its push/pop. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} CallerRegs;
+
+/* Submenu state fields this routine updates (offsets into submenu_getStatePtr's struct). */
+#define STATE_ENTRY_COUNT   0x1E   /* number of entries collected */
+#define STATE_SCROLL_TOP    0x20   /* first visible row */
+#define STATE_CURSOR        0x24   /* selected row within the window */
+
+#define KEY_ID_FIRST        0x91
+#define KEY_ID_LIMIT        0x14C
+#define KEY_ID_TO_OBJ_INDEX 0x90   /* key ID minus this gives the battle object index */
+#define TOOLKIT_SLOT_COUNT  0x31
+#define VISIBLE_ROWS        7
+
+/* Build the list of held key items that are not yet assigned to a toolkit slot.
+ * Each entry is {u16 keyId, u16 count}, written from A_word_2023FA0 + 4. */
+static CallerRegs collect_unassigned_key_presses(CallerRegs caller) {
+    u32 state = call_submenu_getStatePtr_battle_collectUnassignedKeyPresses();
+    u32 list_base = A_word_2023FA0;
+    u32 cursor = list_base + 4;          /* next free list entry */
+
+    call_ZeroFillByEightWords(list_base, 0xBC << 2);
+    ST16(list_base, 0x90);
+    ST16(list_base + 2, 1);
+
+    for (u32 key = KEY_ID_FIRST; key < KEY_ID_LIMIT; key++) {
+        u32 count = call_CheckKeyItem(key);   /* nonzero if the key item is held */
+        if (count == 0)
+            continue;
+
+        /* Discount every toolkit slot that already uses this key. */
+        for (u32 slot = 0; slot < TOOLKIT_SLOT_COUNT; slot++) {
+            u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC(slot);
+            if ((u32)LD16(entry) + 0x90 == key)
+                count--;
+        }
+        if (count == 0)
+            continue;
+
+        /* Only list keys whose battle object is flagged. */
+        u32 obj = call_battleObject_getByIndex_813B780(key - KEY_ID_TO_OBJ_INDEX);
+        if (LD8(obj + 3) != 0) {
+            ST16(cursor, key);
+            ST16(cursor + 2, count);
+            cursor += 4;
+        }
+    }
+
+    /* Number of entries collected, then clamp the scroll window. */
+    u32 entry_count = (cursor - list_base) >> 2;
+    ST16(state + STATE_ENTRY_COUNT, entry_count);
+
+    if ((s32)entry_count >= VISIBLE_ROWS) {
+        s32 overflow = (s32)entry_count - VISIBLE_ROWS;
+        if ((s32)LD16(state + STATE_CURSOR) > overflow) {
+            ST16(state + STATE_CURSOR, overflow);
+            s32 top = (s32)LD16(state + STATE_SCROLL_TOP) - overflow;
+            if (top > VISIBLE_ROWS)
+                ST16(state + STATE_SCROLL_TOP, top);
+        }
+    } else {
+        s32 top = (s32)LD16(state + STATE_SCROLL_TOP);
+        if (top >= (s32)entry_count)
+            top = (s32)entry_count;
+        ST16(state + STATE_SCROLL_TOP, top);
+        ST16(state + STATE_CURSOR, 0);
+    }
+
+    return caller;   /* r4-r7 are restored by the original's pop */
+}
+
+Next battle_collectUnassignedKeyPresses(void) {
+    CallerRegs regs = {R4, R5, R6, R7};
+    regs = collect_unassigned_key_presses(regs);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── submenu_spawnEStructRecordsFromTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 spawn_emotion_records(u32 record);
@@ -416,6 +531,167 @@ Next submenu_getSelectedTile(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_restoreMapBackground ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillGFX30025c0_result_battle_restoreMapBackground;
+/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+static inline call_ZeroFillGFX30025c0_result_battle_restoreMapBackground call_ZeroFillGFX30025c0(void) {
+    GUEST_CALL(ZeroFillGFX30025c0);
+    return (call_ZeroFillGFX30025c0_result_battle_restoreMapBackground){ R2, R3 };
+}
+
+typedef struct { u32 r6, r7; } call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground call_battle_resetEStructRecords_8046664_battle_restoreMapBackground(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground){ R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r6, r7; } call_CopyBackgroundTiles_result_battle_restoreMapBackground;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_battle_restoreMapBackground call_CopyBackgroundTiles_battle_restoreMapBackground(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_battle_restoreMapBackground){ R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_sub_812EB92_result;
+/* register form: generated wrapper: sub_812EB92 has no typed C interface yet */
+static inline call_sub_812EB92_result call_sub_812EB92(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_812EB92);
+    return (call_sub_812EB92_result){ R5 };
+}
+
+typedef struct { u32 r0, r2, r4, r5; } call_battleSetSelectedWindow_result;
+/* register form: generated wrapper: battleSetSelectedWindow has no typed C interface yet */
+static inline call_battleSetSelectedWindow_result call_battleSetSelectedWindow(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battleSetSelectedWindow);
+    return (call_battleSetSelectedWindow_result){ R0, R2, R4, R5 };
+}
+
+typedef struct { u32 r4, r5; } call_t3_renderTextByWindowId_result;
+/* register form: generated wrapper: t3_renderTextByWindowId has no typed C interface yet */
+static inline call_t3_renderTextByWindowId_result call_t3_renderTextByWindowId(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(t3_renderTextByWindowId);
+    return (call_t3_renderTextByWindowId_result){ R4, R5 };
+}
+
+/* register form: generated wrapper: battle_spawnTableEntryIfSlotFree_812EBB8 has no typed C interface yet */
+static inline void call_battle_spawnTableEntryIfSlotFree_812EBB8(void) {
+    GUEST_CALL(battle_spawnTableEntryIfSlotFree_812EBB8);
+}
+
+typedef struct { u32 r2; } call_battle_spawnSceneEStructRecords_812EDE4_result;
+/* register form: generated wrapper: battle_spawnSceneEStructRecords_812EDE4 has no typed C interface yet */
+static inline call_battle_spawnSceneEStructRecords_812EDE4_result call_battle_spawnSceneEStructRecords_812EDE4(void) {
+    GUEST_CALL(battle_spawnSceneEStructRecords_812EDE4);
+    return (call_battle_spawnSceneEStructRecords_812EDE4_result){ R2 };
+}
+
+/* Offset in the r5 battle structure of the value given to the first selected window. */
+#define STATE_WINDOW_VALUE 0x2A
+
+/* loc_812EE38 has no generated wrapper (r0 = its argument). */
+static void call_loc_812ee38(u32 arg) { /* register form: calls loc_812EE38, which has no typed C interface yet (noted by the tool) */
+    R0 = arg;
+    GUEST_CALL(loc_812EE38);
+}
+
+/* Rebuild the battle screen: clear the graphics, redraw the 30x20 map tilemap,
+ * reopen the selected window with its text and respawn the scene objects.
+ * state is the caller's r5 structure; r6 is only handed on to sub_812EB92. */
+static void restore_map_background(u32 state, u32 r6) {
+    call_ZeroFillGFX30025c0();
+    call_battle_resetEStructRecords_8046664_battle_restoreMapBackground();
+
+    /* Copy the battle map (30x20 tiles) to tile block 1 at (0, 0). */
+    u32 tiles_r4 = call_CopyBackgroundTiles_battle_restoreMapBackground(0, 0, 1, A_battleMapTilemapBuffer, 30, 20).r4;
+
+    /* The original keeps the state pointer in r7 across the calls above. */
+    u32 battle = call_sub_812EB92(tiles_r4, state, r6, state).r5;
+
+    u32 window = call_battleSetSelectedWindow(LD16(battle + STATE_WINDOW_VALUE), 0, 4).r0;
+    call_t3_renderTextByWindowId(window, 0);
+
+    call_loc_812ee38(0);
+    call_battle_spawnTableEntryIfSlotFree_812EBB8();
+
+    call_battleSetSelectedWindow(0x90, 1, 4);
+    call_battle_spawnSceneEStructRecords_812EDE4();
+}
+
+/* battle_restoreMapBackground(r5 = battle state, r6); r2 is left by the last callee.
+ * r4-r7 come back as they were on entry. */
+Next battle_restoreMapBackground(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    restore_map_background(saved_r5, saved_r6);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnSceneEStructRecords_812EDE4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnSceneEStructRecords_812EDE4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_spawnSceneEStructRecords_812EDE4: 0812EDE4-0812EDFC THUMB, bn6f asm35.s:510
+ *
+ * Spawns the E-struct records for a scene. The head selects the scene's record
+ * table (byte_812DAD4); loc_812EDEA selects the other table (byte_812DADC). Both
+ * then share the same spawn call. The flags and r0-r2 come from the callee's last
+ * flag-setting instruction, which the call wrapper leaves in place. */
+
+/* Shared body: spawn the E-struct records described by one table. */
+static call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4
+battle_spawnSceneEStructRecords(u32 recordTable) {
+    return call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnSceneEStructRecords_812EDE4(recordTable);
+}
+
+/* Entry at 0812EDE4: scene table A (byte_812DAD4). Returns to the entry lr. */
+Next battle_spawnSceneEStructRecords_812EDE4(void) {
+    call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 res =
+        battle_spawnSceneEStructRecords(A_byte_812DAD4);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    RETURN_TO_CALLER();
+}
+
+/* Entry at 0812EDEA: scene table B (byte_812DADC). The original executes its own
+ * push {lr} at this label and the shared code's pop {pc} undoes it, so the net
+ * effect is a plain return to the entry lr with the guest stack unchanged. The
+ * port keeps no guest stack, so there is nothing to pop here. */
+Next loc_812EDEA(void) {
+    call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 res =
+        battle_spawnSceneEStructRecords(A_byte_812DADC);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_renderTextByWindowId ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; } call_t3_renderIndexedText_result;
@@ -463,6 +739,93 @@ Next t3_renderTextByWindowId(void) {
     R0 = result.r0;
     R4 = result.r4;
     R5 = result.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── copy_drawEntry8x2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7; } call_call_sub_3005EBA_result_copy_drawEntry8x2;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_copy_drawEntry8x2 call_call_sub_3005EBA_copy_drawEntry8x2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_copy_drawEntry8x2){ R6, R7 };
+}
+
+typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_copy_drawEntry8x2;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_copy_drawEntry8x2 call_CopyBackgroundTiles_copy_drawEntry8x2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_copy_drawEntry8x2){ R2, R3 };
+}
+
+enum {
+    ENTRY_WIDTH = 8,            /* tiles */
+    ENTRY_HEIGHT = 2,           /* tiles */
+    ENTRY_BG_BLOCK = 2,
+    FIRST_ENTRY_COLUMN = 4,
+    FIRST_ENTRY_ROW_OFFSET = 16,
+    oDrawEntry_SlideStep = 0x30
+};
+
+/* Clear the entry's 8x2 area at its resting column, then copy its tiles in,
+ * shifted right by the current slide offset. */
+static void draw_entry_8x2(u32 tile_ids, u32 column, u32 slid_column, u32 row) {
+    call_call_sub_3005EBA_copy_drawEntry8x2(column, row, ENTRY_BG_BLOCK, 0, ENTRY_WIDTH, ENTRY_HEIGHT);
+    call_CopyBackgroundTiles_copy_drawEntry8x2(slid_column, row, ENTRY_BG_BLOCK, tile_ids,
+                             ENTRY_WIDTH, ENTRY_HEIGHT);
+}
+
+/* The first entry: fixed column and row, with its own slide-offset table. */
+static void draw_first_entry_8x2(u32 state) {
+    u32 tile_ids = LD32(A_off_812EEB0);
+    u32 slide = LD8(A_off_812EED8 + LD16(state + oDrawEntry_SlideStep));
+    u32 row = LD32(A_byte_812EEBC + FIRST_ENTRY_ROW_OFFSET);
+
+    draw_entry_8x2(tile_ids, FIRST_ENTRY_COLUMN, FIRST_ENTRY_COLUMN + slide, row);
+}
+
+/* Any entry chosen by index: column and row come from the position table. */
+static void draw_indexed_entry_8x2(u32 index, u32 state) {
+    u32 offset = index << 2;
+    u32 tile_ids = LD32(A_off_812EEB0 + offset);
+    u32 column = LD32(A_byte_812EEBC + offset);
+    u32 slide = LD8(A_byte_812EEE1 + LD16(state + oDrawEntry_SlideStep));
+    u32 row = LD32(A_byte_812EEBC + offset + 8);
+
+    draw_entry_8x2(tile_ids, column, column + slide, row);
+}
+
+/* copy_drawEntry8x2(r5 = state) */
+Next copy_drawEntry8x2(void) {
+    u32 saved_r4 = R4;
+    u32 state = R5;
+    draw_first_entry_8x2(state);
+    R4 = saved_r4;
+    R5 = state;
+    RETURN_TO_CALLER();
+}
+
+/* loc_812EE38(r0 = entry index, r5 = state)
+ * This label does its own push {r4-r7,lr}, so no frame is waiting on the stack:
+ * it returns to its caller like any other function. */
+Next loc_812EE38(void) {
+    u32 saved_r4 = R4;
+    u32 state = R5;
+    draw_indexed_entry_8x2(R0, state);
+    R4 = saved_r4;
+    R5 = state;
     RETURN_TO_CALLER();
 }
 

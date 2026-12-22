@@ -127,6 +127,58 @@ Next cutscene_runCrowPeckEffectFrame_808C378(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_teleportPlayerToMapEntrySpot ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
+/* generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 calls its typed function move_overworld_player directly (C values, no guest registers) */
+static inline void call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(u32 new_x, u32 new_y, u32 new_z) {
+    move_overworld_player(new_x, new_y, new_z);
+}
+
+u32 set_ow_player_facing_direction(u8 facing);
+/* generated wrapper: SetOWPlayerFacingDirection calls its typed function set_ow_player_facing_direction directly (C values, no guest registers) */
+static inline void call_SetOWPlayerFacingDirection(u32 facing) {
+    set_ow_player_facing_direction((u8)facing);
+}
+
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_teleportPlayerToMapEntrySpot(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
+}
+
+/* ow_teleportPlayerToMapEntrySpot: picks the map-entry spot for the current map group
+ * from a 16-byte-per-entry table (x, y, facing, animation as halfwords) and places the
+ * overworld player there. Map group 0x85 always uses entry 3; other groups read their
+ * entry index from GameState+5. */
+static void teleport_player_to_map_entry_spot(void) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+    u32 entryIndex;
+
+    if (mapGroup == 0x85)
+        entryIndex = 3;
+    else
+        entryIndex = LD8(gameState + 5);
+
+    /* Each table entry is 16 bytes: +0 x, +2 y, +4 facing, +6 animation (halfwords). */
+    u32 entry = A_byte_808C684 + (entryIndex << 4);
+
+    /* x and y are stored in the upper halfword of the 32-bit coordinates. */
+    u32 x = (u32)LD16(entry) << 16;
+    u32 y = (u32)LD16(entry + 2) << 16;
+    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(x, y, 0);
+
+    call_SetOWPlayerFacingDirection(LD16(entry + 4));
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_teleportPlayerToMapEntrySpot(LD16(entry + 6));
+}
+
+/* ow_teleportPlayerToMapEntrySpot: no outputs; the original's final r0 = 0 is not a result. */
+Next ow_teleportPlayerToMapEntrySpot(void) {
+    teleport_player_to_map_entry_spot();
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_awardOverflowHPStatOnce ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce;
@@ -201,6 +253,175 @@ static u32 award_overflow_hp_stat_once(u32 r2) {
 /* pet_awardOverflowHPStatOnce(r2) -> nz */
 Next pet_awardOverflowHPStatOnce(void) {
     R0 = award_overflow_hp_stat_once(R2);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── camera_runScriptedMove ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline void call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_writeUnk03_14_80301b2);
+}
+
+typedef struct { u32 r2, r4, r5, r10; } call_submenu_loadSelectedEntryGfx_result;
+/* register form: generated wrapper: submenu_loadSelectedEntryGfx has no typed C interface yet */
+static inline call_submenu_loadSelectedEntryGfx_result call_submenu_loadSelectedEntryGfx(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(submenu_loadSelectedEntryGfx);
+    return (call_submenu_loadSelectedEntryGfx_result){ R2, R4, R5, R10 };
+}
+
+typedef struct { u32 r1, r3; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate_camera_runScriptedMove(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R1, R3 };
+}
+
+typedef struct { u32 r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_camera_runScriptedMove;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_camera_runScriptedMove call_PlaySoundEffect_camera_runScriptedMove(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_camera_runScriptedMove){ R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_GetCameraXYZ_result;
+/* register form: generated wrapper: GetCameraXYZ has no typed C interface yet */
+static inline call_GetCameraXYZ_result call_GetCameraXYZ(void) {
+    GUEST_CALL(GetCameraXYZ);
+    return (call_GetCameraXYZ_result){ R0, R1 };
+}
+
+typedef struct { u32 r0, r4, r7, r8, r9; } call_sub_80303FC_result;
+/* register form: generated wrapper: sub_80303FC has no typed C interface yet */
+static inline call_sub_80303FC_result call_sub_80303FC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80303FC);
+    return (call_sub_80303FC_result){ R0, R4, R7, R8, R9 };
+}
+
+typedef struct { u32 r7; } call_sprite_queueIndexedOamEntry_result;
+/* register form: generated wrapper: sprite_queueIndexedOamEntry has no typed C interface yet */
+static inline call_sprite_queueIndexedOamEntry_result call_sprite_queueIndexedOamEntry(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_queueIndexedOamEntry);
+    return (call_sprite_queueIndexedOamEntry_result){ R7 };
+}
+
+typedef struct { u32 r3; } call_SetCameraXYZ_result;
+/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
+static inline call_SetCameraXYZ_result call_SetCameraXYZ(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCameraXYZ);
+    return (call_SetCameraXYZ_result){ R3 };
+}
+
+typedef struct { u32 r2, r3; bool c, v; } call_sprite_runFrameAlternatingLists_result;
+/* register form: generated wrapper: sprite_runFrameAlternatingLists has no typed C interface yet */
+static inline call_sprite_runFrameAlternatingLists_result call_sprite_runFrameAlternatingLists(void) {
+    GUEST_CALL(sprite_runFrameAlternatingLists);
+    return (call_sprite_runFrameAlternatingLists_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define KEY_B 0x0002   /* keypad bit 1 (B): selects the second move table */
+#define KEY_L 0x0200   /* keypad bit 9 (L): cancels the scripted move */
+
+/* Index of the first entry in byte_808CA18 whose bits are all held in keys, or 8 if none. */
+static u32 find_scripted_direction(u32 keys) {
+    for (u32 i = 0; i < 8; i++) {
+        u32 mask = LD8(A_byte_808CA18 + i);
+        if ((keys & mask) == mask)
+            return i;
+    }
+    return 8;
+}
+
+/* One frame of the scripted camera move. Returns 0 if the L button cancelled it, else 1.
+ * unk_r1 and unk_r2 are the caller's r1 and r2, passed through to the calls that use them. */
+static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
+    u32 state = A_unk_2000B40;            /* byte +1 holds the move phase */
+    u32 phase = LD8(state + 1);
+    u32 r2_value = unk_r2;                /* r2 as left by the last callee that set it */
+
+    if (phase == 0) {
+        /* First frame of the move: reset the camera setup and read the sub-menu gfx. */
+        call_camera_writeUnk03_14_80301b2(0, unk_r1);
+        r2_value = call_submenu_loadSelectedEntryGfx(1).r2;
+        phase = phase + 1;
+        ST8(state + 1, phase);
+    }
+
+    /* Keypad state is read through the toolkit's pointer at +4. */
+    u32 keys = LD16(LD32(A_eToolkit + 4));
+
+    if (keys & KEY_L) {
+        /* Cancel: clear the move phase, clear EVENT_9D4 (passed as r0 = 9, r1 = 0xD4),
+         * play the cancel sound and stop. */
+        ST8(state + 1, 0);
+        call_ClearEventFlagFromImmediate_camera_runScriptedMove(0x9, 0xD4);
+        call_PlaySoundEffect_camera_runScriptedMove(0x83, r2_value);
+        return 0;
+    }
+
+    call_GetCameraXYZ_result cam = call_GetCameraXYZ();
+    u32 cam_x = cam.r0;
+    u32 cam_y = cam.r1;
+
+    /* Pick a scripted direction from the held keys. With no match the target is the
+     * current camera position, and the raw key bits are passed on as the queue argument. */
+    u32 dir = find_scripted_direction(keys);
+    u32 target_x = cam_x;
+    u32 target_y = cam_y;
+    u32 queue_arg = keys;
+    if (dir < 8) {
+        u32 b_offset = (keys & KEY_B) ? 0x10 : 0;
+        u32 entry = A_byte_808CA24 + dir * 2 + b_offset;
+        s32 dx = LDS8(entry);
+        s32 dy = LDS8(entry + 1);
+        target_x = cam_x + ((u32)dx << 16);
+        target_y = cam_y + ((u32)dy << 16);
+        queue_arg = dir;
+    }
+
+    /* register form: the 12-byte move record lives on the guest stack and its address is
+     * passed to sub_80303FC, which reads or writes it. */
+    SP -= 12;
+    u32 record = SP;
+    ST32(record, target_x);
+    ST32(record + 4, target_y);
+    ST32(record + 8, 0);
+
+    u32 reached = call_sub_80303FC(record).r0;
+    if (reached != 0) {
+        /* Target reached: queue the move's sprite and keep the camera where it is. */
+        call_sprite_queueIndexedOamEntry(queue_arg);
+        call_SetCameraXYZ(cam_x, cam_y, 0);
+    } else {
+        /* Still moving: put the camera at the target (the record may have been updated). */
+        call_SetCameraXYZ(LD32(record), LD32(record + 4), LD32(record + 8));
+    }
+    call_sprite_runFrameAlternatingLists();
+
+    SP += 12;
+    return 1;
+}
+
+/* camera_runScriptedMove: 0808C948-0808CA68 THUMB
+ * r1 and r2 are passed through; the result is 0 if the move was cancelled, else 1. */
+Next camera_runScriptedMove(void) {
+    u32 saved_r8 = R8;                    /* the original pushes r8 on entry and pops it back on exit */
+    R0 = camera_scriptedMoveStep(R1, R2);
+    R1 = saved_r8;
+    R8 = saved_r8;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1032,6 +1253,36 @@ void store_player_pos(u32 playerObj) {
 /* ow_storePlayerPosDup(r5 = player object, r10 = coords source) -> no outputs */
 Next ow_storePlayerPosDup(void) {
     store_player_pos(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_snapPosToPlayer ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+OWPlayerCoords read_ow_player_coords(void);
+typedef struct { u32 x; u32 y; } call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer;
+/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
+static inline call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer call_ReadOWPlayerObjectCoords_object_snapPosToPlayer(void) {
+    OWPlayerCoords result = read_ow_player_coords();
+    return (call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer){ result.x, result.y };
+}
+
+/* Snap an object's position to the player's overworld coordinates.
+ * ReadOWPlayerObjectCoords returns 16.16 fixed-point x (r0) and y (r1);
+ * the object stores the integer part at +0x16/+0x18 and +0x1A/+0x1C. */
+static void snap_object_to_player_position(u32 object) {
+    call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer player = call_ReadOWPlayerObjectCoords_object_snapPosToPlayer();
+    u16 x = (u16)((s32)player.x >> 16);
+    u16 y = (u16)((s32)player.y >> 16);
+
+    ST16(object + 0x1A, x);
+    ST16(object + 0x1C, y);
+    ST16(object + 0x16, x);
+    ST16(object + 0x18, y);
+}
+
+/* object_snapPosToPlayer(r5 = object) */
+Next object_snapPosToPlayer(void) {
+    snap_object_to_player_position(R5);
     RETURN_TO_CALLER();
 }
 

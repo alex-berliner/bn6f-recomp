@@ -13488,7 +13488,7 @@ Next battle_endBattleEscaped(void) {
 /* ── sub_800AAE8 ── */
 /* Mark the battle as ending: sets the pending battle-end action to 1 in the
  * current battle state (reached through the toolkit). */
-static void request_battle_end(void) {
+void request_battle_end(void) {
     u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
     ST16(battle_state + oBattleState_PendingBattleEndAction, 1);
 }
@@ -16617,5 +16617,47 @@ static void do_nothing(void) {
 /* nullsub_2() */
 Next nullsub_2(void) {
     do_nothing();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_naviStatsRaiseByFourCapped_800B80E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_naviStatsRaiseByFourCapped_800B80E(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E){ R0, R6 };
+}
+
+typedef struct { u32 r0, r1, r6, r7; bool z, n, c, v; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E;
+/* register form: generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_naviStatsRaiseByFourCapped_800B80E(u32 r1, u32 r2, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E){ R0, R1, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Raise one battle navi stat byte by four, capped at 7.
+ * The stat offset 0x18 is passed as the first argument to both helpers.
+ * Writes the new value back through the Set helper, which leaves the
+ * result registers and flags as the original does. */
+#define NAVI_STAT_BYTE_RAISE_OFFSET 0x18
+#define NAVI_STAT_MAX_battle_naviStatsRaiseByFourCapped_800B80E 7
+
+static void raise_navi_stat_by_four_capped(u32 alliance) {
+    u32 current = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_naviStatsRaiseByFourCapped_800B80E(NAVI_STAT_BYTE_RAISE_OFFSET, alliance).r0;
+    s32 raised = (s32)(current + 4);
+    if (raised > NAVI_STAT_MAX_battle_naviStatsRaiseByFourCapped_800B80E)
+        raised = NAVI_STAT_MAX_battle_naviStatsRaiseByFourCapped_800B80E;
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_naviStatsRaiseByFourCapped_800B80E(NAVI_STAT_BYTE_RAISE_OFFSET, (u32)raised, alliance);
+}
+
+/* battle_naviStatsRaiseByFourCapped_800B80E: inputs r5 (alliance), lr */
+Next battle_naviStatsRaiseByFourCapped_800B80E(void) {
+    raise_navi_stat_by_four_capped(R5);
     RETURN_TO_CALLER();
 }
