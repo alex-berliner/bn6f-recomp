@@ -5207,41 +5207,73 @@ Next ow_spawnCurNaviNpc(void) {
 
 /* ── sub_80A6D38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-struct AnimPtrResult set_anim_ptr_from_id(BattleObject *object, u32 slot_id);
-/* generated wrapper: sprite_setAnimPtrFromId calls its typed function set_anim_ptr_from_id directly (C values, no guest registers) */
-static inline void call_sprite_setAnimPtrFromId_sub_80A6D38(u32 object, u32 slot_id) {
-    set_anim_ptr_from_id(G(BattleObject, object), slot_id);
+typedef struct { u32 r1; bool c, v; } call_sprite_setAnimPtrFromId_result_sub_80A6D38;
+/* register form: generated wrapper: sprite_setAnimPtrFromId has no typed C interface yet */
+static inline call_sprite_setAnimPtrFromId_result_sub_80A6D38 call_sprite_setAnimPtrFromId_sub_80A6D38(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sprite_setAnimPtrFromId);
+    return (call_sprite_setAnimPtrFromId_result_sub_80A6D38){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
+
+/* Addends that make an ADD produce a given C/V combination. */
+#define ADDEND_SIGN_BIT  0x80000000u  /* SIGN_BIT + SIGN_BIT: C set, V set */
+#define ADDEND_ALL_ONES  0xFFFFFFFFu  /* ALL_ONES + 1: C set, V clear */
+#define ADDEND_MAX_S32   0x7FFFFFFFu  /* MAX_S32 + 1: C clear, V set */
+
+/* Results of sub_80A6D38: its return value and a pair of
+ * addends whose sum produces the callee's C and V flags. */
+struct SetAnimResult {
+    u32 status;
+    u32 carry_overflow_lhs;
+    u32 carry_overflow_rhs;
+};
 
 /* Run sprite_setAnimPtrFromId(r5, r6), then return 1 in r0.
- * The callee's r1, C and V results stay as the call left them. */
-static u32 set_anim_and_return_one(u32 anim_id, u32 sprite_slot) {
-    call_sprite_setAnimPtrFromId_sub_80A6D38(anim_id, sprite_slot);
-    return 1;
+ * The callee's r1, C and V results are passed on to the caller. */
+static struct SetAnimResult set_anim_and_return_one(u32 anim_id, u32 sprite_slot) {
+    call_sprite_setAnimPtrFromId_result_sub_80A6D38 anim = call_sprite_setAnimPtrFromId_sub_80A6D38(anim_id, sprite_slot);
+    struct SetAnimResult result;
+
+    result.status = 1;
+
+    if (anim.c && anim.v) {
+        result.carry_overflow_lhs = ADDEND_SIGN_BIT;
+        result.carry_overflow_rhs = ADDEND_SIGN_BIT;
+    } else if (anim.c) {
+        result.carry_overflow_lhs = ADDEND_ALL_ONES;
+        result.carry_overflow_rhs = 1;
+    } else if (anim.v) {
+        result.carry_overflow_lhs = ADDEND_MAX_S32;
+        result.carry_overflow_rhs = 1;
+    } else {
+        result.carry_overflow_lhs = 0;
+        result.carry_overflow_rhs = 0;
+    }
+    return result;
 }
 
-/* sub_80A6D38(r5 = anim id, r6 = sprite slot) -> r0 = 1 */
+/* sub_80A6D38(r5 = anim id, r6 = sprite slot) -> r0 = 1, r1/C/V from the callee */
 Next sub_80A6D38(void) {
-    R0 = set_anim_and_return_one(R5, R6);
-    SET_FLAGS_NZ(R0);
+    struct SetAnimResult result = set_anim_and_return_one(R5, R6);
+    R0 = result.status;
+    SET_FLAGS_ADD(result.carry_overflow_lhs, result.carry_overflow_rhs);  /* C, V */
+    SET_FLAGS_NZ(R0);                                                     /* N, Z */
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_playAnimFromListPair_80A6D42 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
-static inline u32 call_battleObject_getFromListPair_80A6E78_battleObject_playAnimFromListPair_80A6D42(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_getFromListPair_80A6E78);
-    return R0;
+u32 battleObject_loadListPairEntry(u32 listBase, u32 pairOffset);
+/* generated wrapper: battleObject_getFromListPair_80A6E78 calls its typed function battleObject_loadListPairEntry directly (C values, no guest registers) */
+static inline u32 call_battleObject_getFromListPair_80A6E78_battleObject_playAnimFromListPair_80A6D42(u32 listBase, u32 pairOffset) {
+    return battleObject_loadListPairEntry(listBase, pairOffset);
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battleObject_playAnimFromListPair_80A6D42(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_battleObject_playAnimFromListPair_80A6D42(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
 typedef struct { u32 r2, r3, r4, r5; } call_sprite_loadAnimationData_result_battleObject_playAnimFromListPair_80A6D42;
@@ -5252,14 +5284,10 @@ static inline call_sprite_loadAnimationData_result_battleObject_playAnimFromList
     return (call_sprite_loadAnimationData_result_battleObject_playAnimFromListPair_80A6D42){ R2, R3, R4, R5 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_battleObject_playAnimFromListPair_80A6D42;
-/* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
-static inline call_addToWordAt_80A6E70_result_battleObject_playAnimFromListPair_80A6D42 call_addToWordAt_80A6E70_battleObject_playAnimFromListPair_80A6D42(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(addToWordAt_80A6E70);
-    return (call_addToWordAt_80A6E70_result_battleObject_playAnimFromListPair_80A6D42){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 add_to_word(u32 *word, u32 addend);
+/* generated wrapper: addToWordAt_80A6E70 calls its typed function add_to_word directly (C values, no guest registers) */
+static inline u32 call_addToWordAt_80A6E70_battleObject_playAnimFromListPair_80A6D42(u32 addend, u32 r5, u32 r6) {
+    return add_to_word(G(u32, r5 + r6), addend);
 }
 
 typedef struct {
@@ -5278,9 +5306,9 @@ static play_anim_from_list_pair_result play_anim_from_list_pair(u32 r5, u32 r6) 
 
     /* Use the r5 returned by the loader: the original passes that value on. */
     call_sprite_loadAnimationData_result_battleObject_playAnimFromListPair_80A6D42 loaded = call_sprite_loadAnimationData_battleObject_playAnimFromListPair_80A6D42(r5);
-    call_addToWordAt_80A6E70_result_battleObject_playAnimFromListPair_80A6D42 advanced = call_addToWordAt_80A6E70_battleObject_playAnimFromListPair_80A6D42(4, loaded.r5, r6);
+    u32 advanced = call_addToWordAt_80A6E70_battleObject_playAnimFromListPair_80A6D42(4, loaded.r5, r6);
 
-    return (play_anim_from_list_pair_result){ 1, advanced.r1 };
+    return (play_anim_from_list_pair_result){ 1, advanced };
 }
 
 /* battleObject_playAnimFromListPair_80A6D42(r5 = object, r6 = word offset) -> r0 = 1, r1 = advanced word */
@@ -5468,31 +5496,22 @@ Next battleObject_resetActionStateForKind_80A6DAC(void) {
 
 /* ── battleObject_setAlphaAndAdvanceStep_80A6DC6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
-static inline u32 call_battleObject_getFromListPair_80A6E78_battleObject_setAlphaAndAdvanceStep_80A6DC6(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_getFromListPair_80A6E78);
-    return R0;
+u32 battleObject_loadListPairEntry(u32 listBase, u32 pairOffset);
+/* generated wrapper: battleObject_getFromListPair_80A6E78 calls its typed function battleObject_loadListPairEntry directly (C values, no guest registers) */
+static inline u32 call_battleObject_getFromListPair_80A6E78_battleObject_setAlphaAndAdvanceStep_80A6DC6(u32 listBase, u32 pairOffset) {
+    return battleObject_loadListPairEntry(listBase, pairOffset);
 }
 
-typedef struct { u32 r2, r3, r7; } call_sprite_setAlpha_8002c7a_result;
-/* register form: generated wrapper: sprite_setAlpha_8002c7a has no typed C interface yet */
-static inline call_sprite_setAlpha_8002c7a_result call_sprite_setAlpha_8002c7a(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAlpha_8002c7a);
-    return (call_sprite_setAlpha_8002c7a_result){ R2, R3, R7 };
+void set_sprite_alpha_blend(u32 alpha_level, u32 object);
+/* generated wrapper: sprite_setAlpha_8002c7a calls its typed function set_sprite_alpha_blend directly (C values, no guest registers) */
+static inline void call_sprite_setAlpha_8002c7a(u32 alpha_level, u32 object) {
+    set_sprite_alpha_blend(alpha_level, object);
 }
 
-typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_battleObject_setAlphaAndAdvanceStep_80A6DC6;
-/* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
-static inline call_addToWordAt_80A6E70_result_battleObject_setAlphaAndAdvanceStep_80A6DC6 call_addToWordAt_80A6E70_battleObject_setAlphaAndAdvanceStep_80A6DC6(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(addToWordAt_80A6E70);
-    return (call_addToWordAt_80A6E70_result_battleObject_setAlphaAndAdvanceStep_80A6DC6){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 add_to_word(u32 *word, u32 addend);
+/* generated wrapper: addToWordAt_80A6E70 calls its typed function add_to_word directly (C values, no guest registers) */
+static inline u32 call_addToWordAt_80A6E70_battleObject_setAlphaAndAdvanceStep_80A6DC6(u32 addend, u32 r5, u32 r6) {
+    return add_to_word(G(u32, r5 + r6), addend);
 }
 
 /* Look up the battle object from the list pair, apply the alpha value stored at
@@ -5502,7 +5521,7 @@ static u32 battleObject_setAlphaAndAdvanceStep(u32 listPairA, u32 listPairB) {
     u32 battleObject = call_battleObject_getFromListPair_80A6E78_battleObject_setAlphaAndAdvanceStep_80A6DC6(listPairA, listPairB);
     u16 alpha = LD16(battleObject + 2);
     call_sprite_setAlpha_8002c7a(alpha, listPairA);
-    return call_addToWordAt_80A6E70_battleObject_setAlphaAndAdvanceStep_80A6DC6(4, listPairA, listPairB).r1;
+    return call_addToWordAt_80A6E70_battleObject_setAlphaAndAdvanceStep_80A6DC6(4, listPairA, listPairB);
 }
 
 /* battleObject_setAlphaAndAdvanceStep_80A6DC6(r5, r6) -> r0 = 1, r1 = new step word,
@@ -5525,14 +5544,10 @@ static inline call_sprite_disableAlpha_result call_sprite_disableAlpha_battleObj
     return (call_sprite_disableAlpha_result){ R3 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result;
-/* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
-static inline call_addToWordAt_80A6E70_result call_addToWordAt_80A6E70_battleObject_clearAlphaAndAdvanceStep_80A6DDC(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(addToWordAt_80A6E70);
-    return (call_addToWordAt_80A6E70_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 add_to_word(u32 *word, u32 addend);
+/* generated wrapper: addToWordAt_80A6E70 calls its typed function add_to_word directly (C values, no guest registers) */
+static inline u32 call_addToWordAt_80A6E70_battleObject_clearAlphaAndAdvanceStep_80A6DDC(u32 addend, u32 r5, u32 r6) {
+    return add_to_word(G(u32, r5 + r6), addend);
 }
 
 /* battleObject_clearAlphaAndAdvanceStep_80A6DDC (080A6DDC):
@@ -5542,7 +5557,7 @@ static inline call_addToWordAt_80A6E70_result call_addToWordAt_80A6E70_battleObj
  * sprite_disableAlpha left it. */
 static u32 battleObject_clearAlphaAndAdvanceStep(u32 object, u32 addr) {
     call_sprite_disableAlpha_battleObject_clearAlphaAndAdvanceStep_80A6DDC(object);
-    return call_addToWordAt_80A6E70_battleObject_clearAlphaAndAdvanceStep_80A6DDC(2, object, addr).r1;
+    return call_addToWordAt_80A6E70_battleObject_clearAlphaAndAdvanceStep_80A6DDC(2, object, addr);
 }
 
 /* battleObject_clearAlphaAndAdvanceStep_80A6DDC(r5 = object, r6 = address) -> r0 = 1, r1 = advanced word, C/V of the add */
@@ -5556,14 +5571,10 @@ Next battleObject_clearAlphaAndAdvanceStep_80A6DDC(void) {
 
 /* ── battleObject_setStateByteAndAdvance_80A6DEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_battleObject_setStateByteAndAdvance_80A6DEC;
-/* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
-static inline call_addToWordAt_80A6E70_result_battleObject_setStateByteAndAdvance_80A6DEC call_addToWordAt_80A6E70_battleObject_setStateByteAndAdvance_80A6DEC(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(addToWordAt_80A6E70);
-    return (call_addToWordAt_80A6E70_result_battleObject_setStateByteAndAdvance_80A6DEC){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 add_to_word(u32 *word, u32 addend);
+/* generated wrapper: addToWordAt_80A6E70 calls its typed function add_to_word directly (C values, no guest registers) */
+static inline u32 call_addToWordAt_80A6E70_battleObject_setStateByteAndAdvance_80A6DEC(u32 addend, u32 r5, u32 r6) {
+    return add_to_word(G(u32, r5 + r6), addend);
 }
 
 /* battleObject_setStateByteAndAdvance_80A6DEC: stores state 3 into the object's state byte,
@@ -5571,7 +5582,7 @@ static inline call_addToWordAt_80A6E70_result_battleObject_setStateByteAndAdvanc
  * word back through advanced_word. Returns 1, which the original leaves in r0. */
 static u32 set_state_byte_and_advance(u32 state_byte_addr, u32 word_addr, u32 *advanced_word) {
     ST8(state_byte_addr, 3);
-    *advanced_word = call_addToWordAt_80A6E70_battleObject_setStateByteAndAdvance_80A6DEC(2, state_byte_addr, word_addr).r1;
+    *advanced_word = call_addToWordAt_80A6E70_battleObject_setStateByteAndAdvance_80A6DEC(2, state_byte_addr, word_addr);
     return 1;
 }
 
@@ -5612,12 +5623,10 @@ Next sub_80A6DFC(void) {
 
 /* ── battleObject_playSoundEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
-static inline u32 call_battleObject_getFromListPair_80A6E78_battleObject_playSoundEffect(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_getFromListPair_80A6E78);
-    return R0;
+u32 battleObject_loadListPairEntry(u32 listBase, u32 pairOffset);
+/* generated wrapper: battleObject_getFromListPair_80A6E78 calls its typed function battleObject_loadListPairEntry directly (C values, no guest registers) */
+static inline u32 call_battleObject_getFromListPair_80A6E78_battleObject_playSoundEffect(u32 listBase, u32 pairOffset) {
+    return battleObject_loadListPairEntry(listBase, pairOffset);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battleObject_playSoundEffect;
@@ -5629,14 +5638,10 @@ static inline call_PlaySoundEffect_result_battleObject_playSoundEffect call_Play
     return (call_PlaySoundEffect_result_battleObject_playSoundEffect){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_battleObject_playSoundEffect;
-/* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
-static inline call_addToWordAt_80A6E70_result_battleObject_playSoundEffect call_addToWordAt_80A6E70_battleObject_playSoundEffect(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(addToWordAt_80A6E70);
-    return (call_addToWordAt_80A6E70_result_battleObject_playSoundEffect){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 add_to_word(u32 *word, u32 addend);
+/* generated wrapper: addToWordAt_80A6E70 calls its typed function add_to_word directly (C values, no guest registers) */
+static inline u32 call_addToWordAt_80A6E70_battleObject_playSoundEffect(u32 addend, u32 r5, u32 r6) {
+    return add_to_word(G(u32, r5 + r6), addend);
 }
 
 #define SOUND_LIST_WORD_STEP 4
@@ -5649,7 +5654,7 @@ static u32 battleObject_play_sound_effect(u32 list_index, u32 pair_index, u32 so
     u32 entry = call_battleObject_getFromListPair_80A6E78_battleObject_playSoundEffect(list_index, pair_index);
     u32 sound_id = LD16(entry + 2);                       /* sound id stored at entry+2 */
     call_PlaySoundEffect_battleObject_playSoundEffect(sound_id, sound_param);
-    *word_after = call_addToWordAt_80A6E70_battleObject_playSoundEffect(SOUND_LIST_WORD_STEP, list_index, pair_index).r1;  /* add 4 to the word */
+    *word_after = call_addToWordAt_80A6E70_battleObject_playSoundEffect(SOUND_LIST_WORD_STEP, list_index, pair_index);  /* add 4 to the word */
     return 1;
 }
 
@@ -5683,15 +5688,23 @@ static inline call_sprite_setMosaicSize_result call_sprite_setMosaicSize(u32 r0,
 
 u32 add_to_word(u32 *word, u32 addend);
 /* generated wrapper: addToWordAt_80A6E70 calls its typed function add_to_word directly (C values, no guest registers) */
-static inline void call_addToWordAt_80A6E70_sub_80A6E22(u32 addend, u32 r5, u32 r6) {
-    add_to_word(G(u32, r5 + r6), addend);
+static inline u32 call_addToWordAt_80A6E70_sub_80A6E22(u32 addend, u32 r5, u32 r6) {
+    return add_to_word(G(u32, r5 + r6), addend);
 }
 
+/* What sub_80A6E22 leaves behind: its return value and the advanced word. */
+typedef struct {
+    u32 status;
+    u32 advanced_word;
+} apply_object_mosaic_result;
+
+#define MOSAIC_WORD_STEP 4
+
 /* Set the mosaic of the sprite behind a battle object (from its byte at +2),
- * then add 4 to the word at the object's list pair. Returns 1.
+ * then add 4 to the word at the object's list pair. Returns 1 and the new word.
  * list_pair_a and list_pair_b are passed on in the same registers the original
  * uses (r5 and r6), so they are unchanged when the function returns. */
-static u32 apply_object_mosaic(u32 list_pair_a, u32 list_pair_b) {
+static apply_object_mosaic_result apply_object_mosaic(u32 list_pair_a, u32 list_pair_b) {
     u32 object = call_battleObject_getFromListPair_80A6E78_sub_80A6E22(list_pair_a, list_pair_b);
     u32 mosaic_size = LD8(object + 2);
 
@@ -5700,14 +5713,19 @@ static u32 apply_object_mosaic(u32 list_pair_a, u32 list_pair_b) {
     call_sprite_setMosaicSize(mosaic_size, mosaic_size, list_pair_a);
 
     /* addToWordAt_80A6E70(r0 = 4, r5 = list pair a, r6 = list pair b).
-     * Its r1 and C/V results are left in the registers for the caller. */
-    call_addToWordAt_80A6E70_sub_80A6E22(4, list_pair_a, list_pair_b);
-    return 1;
+     * Its r1 (the new word) and C/V results are passed back to the caller. */
+    u32 added =
+        call_addToWordAt_80A6E70_sub_80A6E22(MOSAIC_WORD_STEP, list_pair_a, list_pair_b);
+    return (apply_object_mosaic_result){ 1, added };
 }
 
-/* sub_80A6E22(r5 = list pair a, r6 = list pair b) -> r0 = 1 */
+/* sub_80A6E22(r5 = list pair a, r6 = list pair b) -> r0 = 1, r1 = new word,
+ * C/V from the word addition, N/Z from r0 */
 Next sub_80A6E22(void) {
-    R0 = apply_object_mosaic((u32)R5, (u32)R6);
+    apply_object_mosaic_result result = apply_object_mosaic((u32)R5, (u32)R6);
+    R0 = result.status;
+    R1 = result.advanced_word;
+    SET_FLAGS_ADD(result.advanced_word - MOSAIC_WORD_STEP, MOSAIC_WORD_STEP);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5722,23 +5740,31 @@ static inline call_sprite_clearMosaic_result call_sprite_clearMosaic(u32 r5) {
     return (call_sprite_clearMosaic_result){ R3 };
 }
 
-u32 add_to_word(u32 *word, u32 addend);
-/* generated wrapper: addToWordAt_80A6E70 calls its typed function add_to_word directly (C values, no guest registers) */
-static inline void call_addToWordAt_80A6E70_sub_80A6E3A(u32 addend, u32 r5, u32 r6) {
-    add_to_word(G(u32, r5 + r6), addend);
+typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_sub_80A6E3A;
+/* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
+static inline call_addToWordAt_80A6E70_result_sub_80A6E3A call_addToWordAt_80A6E70_sub_80A6E3A(u32 r0, u32 r5, u32 r6) {
+    R0 = r0;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(addToWordAt_80A6E70);
+    return (call_addToWordAt_80A6E70_result_sub_80A6E3A){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* sub_80A6E3A: clears the sprite's mosaic effect, then runs addToWordAt_80A6E70 with
- * the value 2. Returns nothing; the flags and r1/r3 are left as the callees set them. */
-static void clear_mosaic_and_add_word(u32 sprite, u32 word_addr_arg) {
+ * the value 2. Returns that call's result (r1 = the word after the add); r3 is left as
+ * sprite_clearMosaic set it. */
+static call_addToWordAt_80A6E70_result_sub_80A6E3A clear_mosaic_and_add_word(u32 sprite, u32 word_addr_arg) {
     call_sprite_clearMosaic(sprite);
-    call_addToWordAt_80A6E70_sub_80A6E3A(2, sprite, word_addr_arg);
+    return call_addToWordAt_80A6E70_sub_80A6E3A(2, sprite, word_addr_arg);
 }
 
-/* sub_80A6E3A(r5 = sprite, r6 = word address argument) -> r0 = 1 */
+/* sub_80A6E3A(r5 = sprite, r6 = word address argument) -> r0 = 1, r1 = updated word,
+ * c/v from the add, nz from r0 */
 Next sub_80A6E3A(void) {
-    clear_mosaic_and_add_word(R5, R6);
+    call_addToWordAt_80A6E70_result_sub_80A6E3A sum = clear_mosaic_and_add_word(R5, R6);
     R0 = 1;
+    R1 = sum.r1;
+    SET_FLAGS_ADD(sum.r1 - 2, 2);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -14698,11 +14724,10 @@ static inline call_sprite_load_result_owMapObject_weatherTornado_init_80A8E9C ca
     return (call_sprite_load_result_owMapObject_weatherTornado_init_80A8E9C){ R4, R5 };
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_owMapObject_weatherTornado_init_80A8E9C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_owMapObject_weatherTornado_init_80A8E9C(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
 typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_owMapObject_weatherTornado_init_80A8E9C;
@@ -14713,10 +14738,10 @@ static inline call_sprite_loadAnimationData_result_owMapObject_weatherTornado_in
     return (call_sprite_loadAnimationData_result_owMapObject_weatherTornado_init_80A8E9C){ R2, R4, R5 };
 }
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_owMapObject_weatherTornado_init_80A8E9C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow_owMapObject_weatherTornado_init_80A8E9C(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_init_80A8E9C;
@@ -14734,19 +14759,17 @@ static inline void call_sprite_setPriority_8002E14_owMapObject_weatherTornado_in
     GUEST_CALL(sprite_setPriority_8002E14);
 }
 
-/* register form: generated wrapper: owMapObject_weatherTornado_loadHome_80A90B0 has no typed C interface yet */
-static inline void call_owMapObject_weatherTornado_loadHome_80A90B0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owMapObject_weatherTornado_loadHome_80A90B0);
+void load_tornado_home(OverworldMapObject *obj);
+/* generated wrapper: owMapObject_weatherTornado_loadHome_80A90B0 calls its typed function load_tornado_home directly (C values, no guest registers) */
+static inline void call_owMapObject_weatherTornado_loadHome_80A90B0(u32 obj) {
+    load_tornado_home(G(OverworldMapObject, obj));
 }
 
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_owMapObject_weatherTornado_init_80A8E9C;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_owMapObject_weatherTornado_init_80A8E9C call_TestEventFlagFromImmediate_owMapObject_weatherTornado_init_80A8E9C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_owMapObject_weatherTornado_init_80A8E9C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_owMapObject_weatherTornado_init_80A8E9C(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { bool z, n; } call_owMapObject_weatherTornado_isCaught_80A91D4_result;
@@ -14765,17 +14788,16 @@ static inline call_owMapObject_weatherTornado_free_80A8FFC_result call_owMapObje
     return (call_owMapObject_weatherTornado_free_80A8FFC_result){ R2 };
 }
 
-/* register form: generated wrapper: owMapObject_weatherTornado_restoreState_80A9268 has no typed C interface yet */
-static inline void call_owMapObject_weatherTornado_restoreState_80A9268(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(owMapObject_weatherTornado_restoreState_80A9268);
+void restore_tornado_state(u32 object, u32 save);
+/* generated wrapper: owMapObject_weatherTornado_restoreState_80A9268 calls its typed function restore_tornado_state directly (C values, no guest registers) */
+static inline void call_owMapObject_weatherTornado_restoreState_80A9268(u32 object, u32 save) {
+    restore_tornado_state(object, save);
 }
 
-/* register form: generated wrapper: owMapObject_weatherTornado_loadParams_80A908C has no typed C interface yet */
-static inline void call_owMapObject_weatherTornado_loadParams_80A908C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owMapObject_weatherTornado_loadParams_80A908C);
+void load_tornado_params(OverworldMapObject *obj);
+/* generated wrapper: owMapObject_weatherTornado_loadParams_80A908C calls its typed function load_tornado_params directly (C values, no guest registers) */
+static inline void call_owMapObject_weatherTornado_loadParams_80A908C(u32 obj) {
+    load_tornado_params(G(OverworldMapObject, obj));
 }
 
 typedef struct { u32 r2, r10, r11; } call_owMapObject_weatherTornado_active_80A8F08_result;
@@ -14832,7 +14854,7 @@ static u32 owMapObject_weatherTornado_init_impl(OverworldMapObject *obj_addr, u3
 
     /* Test event flag BFB - Z set means the flag has NOT been set yet */
     bool flag_result =
-        call_TestEventFlagFromImmediate_owMapObject_weatherTornado_init_80A8E9C(EVENT_BFB_PAGE, EVENT_BFB_OFFSET).z;
+        call_TestEventFlagFromImmediate_owMapObject_weatherTornado_init_80A8E9C(EVENT_BFB_PAGE, EVENT_BFB_OFFSET);
 
     if (flag_result) {
         /* Flag not set: tornado starts dormant */
@@ -17365,41 +17387,33 @@ Next object_fadeWhiteUpdate(void) {
 
 /* ── owMapObject_weatherOrb_checkRingClosed_80A979C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owMapObject_weatherOrb_checkRingClosed_80A979C;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_owMapObject_weatherOrb_checkRingClosed_80A979C call_TestEventFlagFromImmediate_owMapObject_weatherOrb_checkRingClosed_80A979C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_owMapObject_weatherOrb_checkRingClosed_80A979C){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_owMapObject_weatherOrb_checkRingClosed_80A979C(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+OWPlayerCoords read_ow_player_coords(void);
+typedef struct { u32 x; u32 y; } call_ReadOWPlayerObjectCoords_result;
+/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
 static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords_owMapObject_weatherOrb_checkRingClosed_80A979C(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result){ R0, R1 };
+    OWPlayerCoords result = read_ow_player_coords();
+    return (call_ReadOWPlayerObjectCoords_result){ result.x, result.y };
 }
 
-typedef struct { u32 r0, r2; } call_overworldObject_withinBoxCheck_signed_80011D6_result;
-/* register form: generated wrapper: overworldObject_withinBoxCheck_signed_80011D6 has no typed C interface yet */
-static inline call_overworldObject_withinBoxCheck_signed_80011D6_result call_overworldObject_withinBoxCheck_signed_80011D6_owMapObject_weatherOrb_checkRingClosed_80A979C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(overworldObject_withinBoxCheck_signed_80011D6);
-    return (call_overworldObject_withinBoxCheck_signed_80011D6_result){ R0, R2 };
+BoxCheckResult overworld_box_check(u32 x, u32 y, u32 box_x, u32 box_y, u32 size);
+typedef struct { u32 inside; u32 extent; } call_overworldObject_withinBoxCheck_signed_80011D6_result;
+/* generated wrapper: overworldObject_withinBoxCheck_signed_80011D6 calls its typed function overworld_box_check directly (C values, no guest registers) */
+static inline call_overworldObject_withinBoxCheck_signed_80011D6_result call_overworldObject_withinBoxCheck_signed_80011D6_owMapObject_weatherOrb_checkRingClosed_80A979C(u32 x, u32 y, u32 box_x, u32 box_y, u32 size) {
+    BoxCheckResult result = overworld_box_check(x, y, box_x, box_y, size);
+    return (call_overworldObject_withinBoxCheck_signed_80011D6_result){ result.inside, result.extent };
 }
 
-typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_owMapObject_weatherOrb_checkRingClosed_80A979C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R1, R3 };
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_owMapObject_weatherOrb_checkRingClosed_80A979C(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
 typedef struct { u32 r2, r5, r6, r7, r10; } call_PlaySoundEffect_result_owMapObject_weatherOrb_checkRingClosed_80A979C;
@@ -17427,7 +17441,7 @@ static void check_ring_closed(OverworldMapObject *obj, u32 state) {
     u32 expected_index;
     u32 obj_x, obj_y;
 
-    if (!call_TestEventFlagFromImmediate_owMapObject_weatherOrb_checkRingClosed_80A979C(EVENT_BE8 >> 8, EVENT_BE8 & 0xFF).z)
+    if (!call_TestEventFlagFromImmediate_owMapObject_weatherOrb_checkRingClosed_80A979C(EVENT_BE8 >> 8, EVENT_BE8 & 0xFF))
         return;                                   /* already closed */
     if (LD8(state + 6) < RING_MIN_STEP)
         return;
@@ -17440,21 +17454,21 @@ static void check_ring_closed(OverworldMapObject *obj, u32 state) {
     if (ring_index != expected_index)
         return;
 
-    if (call_TestEventFlagFromImmediate_owMapObject_weatherOrb_checkRingClosed_80A979C(EVENT_BE4 >> 8, EVENT_BE4 & 0xFF).z)
+    if (call_TestEventFlagFromImmediate_owMapObject_weatherOrb_checkRingClosed_80A979C(EVENT_BE4 >> 8, EVENT_BE4 & 0xFF))
         return;
 
     call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords_owMapObject_weatherOrb_checkRingClosed_80A979C();
     obj_x = (u32)obj->X;
     obj_y = (u32)obj->Y;
     call_overworldObject_withinBoxCheck_signed_80011D6_result box =
-        call_overworldObject_withinBoxCheck_signed_80011D6_owMapObject_weatherOrb_checkRingClosed_80A979C(obj_x, obj_y, player.r0, player.r1,
+        call_overworldObject_withinBoxCheck_signed_80011D6_owMapObject_weatherOrb_checkRingClosed_80A979C(obj_x, obj_y, player.x, player.y,
                                                            RING_BOX_RANGE);
-    if (box.r0 != 1)
+    if (box.inside != 1)
         return;
 
     call_SetEventFlagFromImmediate_owMapObject_weatherOrb_checkRingClosed_80A979C(EVENT_BE8 >> 8, EVENT_BE8 & 0xFF);
     /* the sound routine also takes r2: it is still what the box check left there */
-    call_PlaySoundEffect_owMapObject_weatherOrb_checkRingClosed_80A979C(SOUND_RING_CLOSED, box.r2);
+    call_PlaySoundEffect_owMapObject_weatherOrb_checkRingClosed_80A979C(SOUND_RING_CLOSED, box.extent);
 }
 
 /* owMapObject_weatherOrb_checkRingClosed_80A979C(r5 = map object, r6 = state) */

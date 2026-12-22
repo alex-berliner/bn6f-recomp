@@ -5281,18 +5281,16 @@ Next GetNaviStatsAddrGivenCurPETNavi(void) {
 
 /* ── battle_playerHPRegenTick_8014040 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r6; } call_battle_findPlayer_result_battle_playerHPRegenTick_8014040;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battle_playerHPRegenTick_8014040 call_battle_findPlayer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_playerHPRegenTick_8014040){ R0, R2, R4, R6 };
+FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+/* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
+static inline u32 call_battle_findPlayer(u32 alliance) {
+    return find_player_actor(alliance, &eToolkit).actor;
 }
 
-/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_playerHPRegenTick_8014040(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
+    return get_battle_effects_GetBattleEffects(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040;
@@ -5313,11 +5311,10 @@ static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result call_
     return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result){ R0, R6 };
 }
 
-/* register form: generated wrapper: object_addHP has no typed C interface yet */
-static inline void call_object_addHP(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_addHP);
+void object_add_hp(BattleObject *object, s32 amount);
+/* generated wrapper: object_addHP calls its typed function object_add_hp directly (C values, no guest registers) */
+static inline void call_object_addHP(u32 r0, u32 object) {
+    object_add_hp(G(BattleObject, object), (s32)r0);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040;
@@ -5331,13 +5328,10 @@ static inline call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_801
     return (call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R2, R3, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* Battle-side constants used by the HP regeneration tick. */
@@ -5383,7 +5377,7 @@ static void battle_tryPlayerHPRegen(u32 playerAddr) {
  * the regen tick. Restores the saved registers as the original's pop does. */
 Next battle_playerHPRegenTick_8014040(void) {
     u32 savedR4 = R4, savedR5 = R5;
-    u32 playerAddr = call_battle_findPlayer(R0).r0;
+    u32 playerAddr = call_battle_findPlayer(R0);
     battle_tryPlayerHPRegen(playerAddr);
     R4 = savedR4;
     R5 = savedR5;
@@ -14629,10 +14623,12 @@ Next battle_getPlayerEmotionPriority(void) {
 
 /* ── battle_setPlayerNaviStatsField0E_8015BEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
-/* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline u32 call_battle_findPlayer_battle_setPlayerNaviStatsField0E_8015BEC(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+typedef struct { u32 r0, r1, r2, r4, r6; } call_battle_findPlayer_result_battle_setPlayerNaviStatsField0E_8015BEC;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_battle_setPlayerNaviStatsField0E_8015BEC call_battle_findPlayer_battle_setPlayerNaviStatsField0E_8015BEC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_battle_setPlayerNaviStatsField0E_8015BEC){ R0, R1, R2, R4, R6 };
 }
 
 u32 counter_hit_chain_flag(BattleObject *battle_object);
@@ -14651,12 +14647,12 @@ static inline call_battle_checkAIDataUnk36IsNonZero_8014490_result call_battle_c
     return (call_battle_checkAIDataUnk36IsNonZero_8014490_result){ result, result == 0, (s32)result < 0, true, false };
 }
 
-typedef struct { u32 r0, r1; bool z, n, c, v; } call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC;
-/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
-static inline call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC call_GetBattleNaviStatsAddr_battle_setPlayerNaviStatsField0E_8015BEC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleNaviStatsAddr);
-    return (call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviStatsAddr navi_stats_addr(u32 navi_index);
+typedef struct { u32 entry_address; u32 table_base; bool z; bool n; bool c; bool v; } call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC;
+/* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
+static inline call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC call_GetBattleNaviStatsAddr_battle_setPlayerNaviStatsField0E_8015BEC(u32 navi_index) {
+    NaviStatsAddr result = navi_stats_addr(navi_index);
+    return (call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC){ result.entry_address, result.table_base, (u32)result.entry_offset + (u32)result.table_base == 0, (s32)((u32)result.entry_offset + (u32)result.table_base) < 0, (u32)result.entry_offset + (u32)result.table_base < (u32)result.entry_offset, ((~((u32)result.entry_offset ^ (u32)result.table_base) & ((u32)result.entry_offset ^ ((u32)result.entry_offset + (u32)result.table_base))) >> 31) != 0 };
 }
 
 /* Operands for SET_FLAGS_CMP(lhs, rhs), which sets N, Z, C, V from lhs - rhs. */
@@ -14666,13 +14662,12 @@ typedef struct {
 } CmpOperands;
 
 /* Result of the function: r0, the flags the original leaves behind, and the
- * registers the original restores from its push/pop (r4, r5, r6). */
+ * r1/r2 left by the callees. */
 typedef struct {
     u32 r0;
+    u32 r1;
+    u32 r2;
     CmpOperands flags;
-    u32 r4;
-    u32 r5;
-    u32 r6;
 } NaviFieldResult;
 
 /* Returns CMP operands that reproduce the given N, Z, C, V.
@@ -14714,22 +14709,19 @@ static void set_callee_outcome(NaviFieldResult *res, u32 r0, bool z, bool n, boo
 }
 
 /* Sets the navi stats byte at offset 0xE for the player on the given side,
- * but only if that player exists and is not busy with AI data.
- * The original restores r4, r5 and r6 from its stack on every path, so the
- * entry values are passed in and returned unchanged. */
-static NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value,
-                                                u32 entry_r4, u32 entry_r5, u32 entry_r6) {
+ * but only if that player exists and is not busy with AI data. */
+static NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value) {
     NaviFieldResult res;
     u32 player;
+    call_battle_findPlayer_result_battle_setPlayerNaviStatsField0E_8015BEC found;
     call_battle_aiAIDataUnk32IsZero_801445C_result ai;
     call_battle_checkAIDataUnk36IsNonZero_8014490_result check;
     call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC navi;
 
-    res.r4 = entry_r4;
-    res.r5 = entry_r5;
-    res.r6 = entry_r6;
-
-    player = call_battle_findPlayer_battle_setPlayerNaviStatsField0E_8015BEC(alliance);
+    found = call_battle_findPlayer_battle_setPlayerNaviStatsField0E_8015BEC(alliance);
+    player = found.r0;
+    res.r1 = found.r1;
+    res.r2 = found.r2;
     if (player == 0) {
         /* cmp r0, #0 is the last flag-setting instruction on this path */
         res.r0 = player;
@@ -14751,18 +14743,20 @@ static NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value,
     }
 
     navi = call_GetBattleNaviStatsAddr_battle_setPlayerNaviStatsField0E_8015BEC(alliance);
-    ST8(navi.r0 + 0xE, value);
-    set_callee_outcome(&res, navi.r0, navi.z, navi.n, navi.c, navi.v);
+    res.r1 = navi.table_base;
+    ST8(navi.entry_address + 0xE, value);
+    set_callee_outcome(&res, navi.entry_address, navi.z, navi.n, navi.c, navi.v);
     return res;
 }
 
-/* battle_setPlayerNaviStatsField0E_8015BEC(r0 = alliance, r1 = value) -> r0, flags */
+/* battle_setPlayerNaviStatsField0E_8015BEC(r0 = alliance, r1 = value) -> r1, r2 */
 Next battle_setPlayerNaviStatsField0E_8015BEC(void) {
-    NaviFieldResult res = set_player_navi_field_0e(R0, R1, R4, R5, R6);
+    u32 saved_r5 = R5;   /* the AI data checks take the player in r5 */
+    NaviFieldResult res = set_player_navi_field_0e(R0, R1);
     R0 = res.r0;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
+    R1 = res.r1;
+    R2 = res.r2;
+    R5 = saved_r5;
     SET_FLAGS_CMP(res.flags.lhs, res.flags.rhs);
     RETURN_TO_CALLER();
 }

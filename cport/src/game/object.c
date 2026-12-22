@@ -2432,12 +2432,10 @@ Next battle_updatePanels_800C746(void) {
 
 /* ── battle_setPanelState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getPanelDataPtr_800C6E0 has no typed C interface yet */
-static inline u32 call_battle_getPanelDataPtr_800C6E0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_getPanelDataPtr_800C6E0);
-    return R0;
+u32 panel_data_ptr(u32 column, u32 row);
+/* generated wrapper: battle_getPanelDataPtr_800C6E0 calls its typed function panel_data_ptr directly (C values, no guest registers) */
+static inline u32 call_battle_getPanelDataPtr_800C6E0(u32 column, u32 row) {
+    return panel_data_ptr(column, row);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_updatePanelParameters_result_battle_setPanelState;
@@ -3154,13 +3152,12 @@ static inline call_object_getPanelDataOffset_result_object_breakPanel_dup3 call_
     return (call_object_getPanelDataOffset_result_object_breakPanel_dup3){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_object_breakPanel_dup3;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_breakPanel_dup3 call_PlaySoundEffect_object_breakPanel_dup3(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_breakPanel_dup3){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+typedef struct { u32 sound_param; bool c; bool v; } call_PlaySoundEffect_result_object_breakPanel_dup3;
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline call_PlaySoundEffect_result_object_breakPanel_dup3 call_PlaySoundEffect_object_breakPanel_dup3(u32 sound_id, u32 sound_param) {
+    SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
+    return (call_PlaySoundEffect_result_object_breakPanel_dup3){ sound_param, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
 #define PANEL_FLAG_SOLID_object_breakPanel_dup3      0x10        /* panel can be broken or cracked */
@@ -3227,7 +3224,7 @@ static BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
     call_PlaySoundEffect_result_object_breakPanel_dup3 sound = call_PlaySoundEffect_object_breakPanel_dup3(SFX_PANEL_BREAK, type);
     result.changed = 1;
     result.r1 = flags;      /* PlaySoundEffect preserves r1: the new panel flags remain */
-    result.r2 = sound.r2;
+    result.r2 = sound.sound_param;
     set_exit_flag_operands(&result, sound.c, sound.v);
     return result;
 }
@@ -8630,7 +8627,7 @@ Next sub_800EB4E(void) {
 
 /* ── battle_findPlayerByAlliance_800EB6C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flipped_alliance, unused_1, unused_2; } call_battle_networkInvert_result;
+typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result;
 /* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
 static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0) {
     R0 = r0;
@@ -8638,7 +8635,7 @@ static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0)
     return (call_battle_networkInvert_result){ R0, R1, R2 };
 }
 
-typedef struct { u32 player, unused_1, unused_2, unused_4, unused_6; } call_battle_findPlayer_result;
+typedef struct { u32 r0, r1, r2, r4, r6; } call_battle_findPlayer_result;
 /* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
 static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
     R0 = r0;
@@ -8648,12 +8645,19 @@ static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
 
 u32 object_read_flags(BattleObject *object);
 /* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_battle_findPlayerByAlliance_800EB6C(BattleObject *object) {
-    return object_read_flags(object);
+static inline u32 call_object_getFlag_battle_findPlayerByAlliance_800EB6C(u32 object) {
+    return object_read_flags(G(BattleObject, object));
 }
 
 /* Object flag bit that rejects a player object (dword_800ECE4 = 0x2000). */
 #define OBJ_FLAG_REJECT 0x2000u
+
+/* register form: the original's `mov r5, r0` after battle_findPlayer (adds r5, r0, #0)
+ * clears C, and only on the path that runs the lookup; on the other path C stays as
+ * battle_networkInvert left it, so the branch-free adapter cannot set it. */
+static void set_flags_from_found_player(u32 player) {
+    SET_FLAGS_ADD(player, 0);
+}
 
 /* Returns 0 if the player object for this alliance is found and does not have
  * OBJ_FLAG_REJECT set. Returns 1 otherwise, including when the alliance has no
@@ -8661,15 +8665,16 @@ static inline u32 call_object_getFlag_battle_findPlayerByAlliance_800EB6C(Battle
  * The original also loads the toolkit's battle state pointer here, but nothing
  * reads that value, so the load is dropped. */
 u32 find_player_by_alliance(u32 alliance) {
-    u32 invert_result = call_battle_networkInvert(alliance).flipped_alliance;
+    u32 invert_result = call_battle_networkInvert(alliance).r0;
     if (invert_result == 0)
         return 1;
 
-    u32 player = call_battle_findPlayer(alliance ^ 1).player;
+    u32 player = call_battle_findPlayer(alliance ^ 1).r0;
+    set_flags_from_found_player(player);
     if (player == 0)
         return 1;
 
-    u32 flags = call_object_getFlag_battle_findPlayerByAlliance_800EB6C(G(BattleObject, player));
+    u32 flags = call_object_getFlag_battle_findPlayerByAlliance_800EB6C(player);
     if (flags & OBJ_FLAG_REJECT)
         return 0;
     return 1;
@@ -8677,8 +8682,9 @@ u32 find_player_by_alliance(u32 alliance) {
 
 /* battle_findPlayerByAlliance_800EB6C(alliance) -> result
  * The original restores its saved callee registers on exit, so their entry values
- * are put back here after the callee wrappers have overwritten them. C and V are
- * left by the callee wrappers and nz is clobbered, so no flags are set here. */
+ * are put back here after the callee wrappers have overwritten them. C is left by
+ * battle_networkInvert or cleared after the player lookup, and nz and V are
+ * clobbered, so no flags are set here. */
 Next battle_findPlayerByAlliance_800EB6C(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;

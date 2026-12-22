@@ -1364,37 +1364,30 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
     return result;
 }
 
-typedef struct {
-    SpriteUpdateResult regs;
-    u32 carry_overflow;     /* x such that x + x produces the final C and V flags */
-} SpriteUpdateOutputs;
-
-/* Run the update and work out the carry and overflow flags it leaves behind. */
-static SpriteUpdateOutputs update_sprite_with_flags(ObjectSprite *sprite, u32 r3_in) {
-    SpriteUpdateOutputs out;
-    out.regs = update_sprite_animation(sprite, r3_in);
-
-    /* V: signed overflow of (record offset + resource base), which gave the record address.
-     * C: the last bit shifted out of the palette byte (bit 3). */
-    u32 record = out.regs.r2;
-    u32 base = sprite->AnimationResourcePtr + out.regs.r0;
+/* The C and V the update leaves: x such that x + x produces them. REGS: what the update returned.
+ * V: signed overflow of (record offset + resource base), which gave the record address.
+ * C: the last bit shifted out of the palette byte (bit 3). */
+u32 sprite_update_carry_overflow(const ObjectSprite *sprite, SpriteUpdateResult regs) {
+    u32 record = regs.r2;
+    u32 base = sprite->AnimationResourcePtr + regs.r0;
     u32 record_offset = record - base;
     u32 overflow = (~(record_offset ^ base) & (base ^ record)) >> 31;
     u32 carry = (LD8(record + 4) >> 3) & 1;
 
-    out.carry_overflow = (carry << 31) | ((carry ^ overflow) << 30);
-    return out;
+    return (carry << 31) | ((carry ^ overflow) << 30);
 }
 
 /* _sprite_update: r5 = sprite -> r0..r3, flags */
 Next _sprite_update(void) {
-    SpriteUpdateOutputs res = update_sprite_with_flags(G(ObjectSprite, R5), R3);
-    R0 = res.regs.r0;
-    R1 = res.regs.r1;
-    R2 = res.regs.r2;
-    R3 = res.regs.r3;
-    SET_FLAGS_ADD(res.carry_overflow, res.carry_overflow);  /* C and V */
-    SET_FLAGS_NZ(res.regs.r1);                              /* N and Z */
+    ObjectSprite *sprite = G(ObjectSprite, R5);
+    SpriteUpdateResult regs = update_sprite_animation(sprite, R3);
+    u32 carry_overflow = sprite_update_carry_overflow(sprite, regs);
+    R0 = regs.r0;
+    R1 = regs.r1;
+    R2 = regs.r2;
+    R3 = regs.r3;
+    SET_FLAGS_ADD(carry_overflow, carry_overflow);  /* C and V */
+    SET_FLAGS_NZ(regs.r1);                          /* N and Z */
     RETURN_TO_CALLER();
 }
 

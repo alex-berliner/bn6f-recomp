@@ -1467,16 +1467,20 @@ static inline call_ReadMapScriptByte_result_MapScriptCmd_cmd_8035cd6 call_ReadMa
 }
 
 MapScriptWord map_script_word_at(u32 offset, u32 script);
+typedef struct { u32 word; u32 first_byte; } call_ReadMapScriptWord_result_MapScriptCmd_cmd_8035cd6;
 /* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
-static inline u32 call_ReadMapScriptWord_MapScriptCmd_cmd_8035cd6(u32 offset, u32 script) {
-    return map_script_word_at(offset, script).word;
+static inline call_ReadMapScriptWord_result_MapScriptCmd_cmd_8035cd6 call_ReadMapScriptWord_MapScriptCmd_cmd_8035cd6(u32 offset, u32 script) {
+    MapScriptWord result = map_script_word_at(offset, script);
+    return (call_ReadMapScriptWord_result_MapScriptCmd_cmd_8035cd6){ result.word, result.first_byte };
 }
 
 /* Result of one map-script cutscene command: the new script cursor (r7), the
- * value read (r4), and the operands of the last flag-setting add (for C/V). */
+ * value read (r4), the read offset left in r6, and the operands of the last
+ * flag-setting add (for C/V). */
 typedef struct {
     u32 cursor;
     u32 value;
+    u32 offset;
     u32 flag_lhs;
     u32 flag_rhs;
 } MapScriptStep;
@@ -1494,27 +1498,28 @@ static MapScriptStep map_script_cutscene_check(u32 cursor) {
         /* Not this tier: skip the entry. The ADD sets the C and V flags. */
         step.cursor = after_byte + 6;
         step.value = script_byte;
+        step.offset = 1;
         step.flag_lhs = after_byte;
         step.flag_rhs = 6;
         return step;
     }
 
     /* Tier matches: read the jump target word and go there.
-     * Note: the C and V flags on this path come from ReadMapScriptWord's
-     * internal flag-setting code, which the wrapper does not expose. They are
-     * set to 0 here as a placeholder and may need checking against the test. */
-    u32 word_read = call_ReadMapScriptWord_MapScriptCmd_cmd_8035cd6(2, after_byte);
-    step.cursor = word_read;
-    step.value = word_read;
+     * Moving the word into the cursor is an add of 0, which clears C and V. */
+    call_ReadMapScriptWord_result_MapScriptCmd_cmd_8035cd6 word_read = call_ReadMapScriptWord_MapScriptCmd_cmd_8035cd6(2, after_byte);
+    step.cursor = word_read.word;
+    step.value = word_read.word;
+    step.offset = word_read.first_byte;
     step.flag_lhs = 0;
     step.flag_rhs = 0;
     return step;
 }
 
-/* sub_8035CD6(r7 = script cursor) -> r0 = 1, r4 = value, r7 = new cursor */
+/* sub_8035CD6(r7 = script cursor) -> r0 = 1, r4 = value, r6 = read offset, r7 = new cursor */
 Next MapScriptCmd_cmd_8035cd6(void) {
     MapScriptStep step = map_script_cutscene_check(R7);
     R4 = step.value;
+    R6 = step.offset;
     R7 = step.cursor;
     R0 = 1;
     SET_FLAGS_ADD(step.flag_lhs, step.flag_rhs);
@@ -1563,9 +1568,8 @@ typedef struct {
  *
  * Flags: the original's last flag-setting instruction is MOVS r0, #1 (N and Z only), so
  * C and V come from the last ADDS. On the match path that is ADDS r7, #6, so the adapter
- * sets them from (cursor, 6). On the non-match path C and V are whatever
- * ReadMapScriptWord left behind. No wrapper exposes those, so they are approximated as
- * ADDS(0, 0) (C = 0, V = 0) here. */
+ * sets them from (cursor, 6). On the non-match path it is MOV r7, r4 (encoded as
+ * ADDS r7, r4, #0), which always gives C = 0, V = 0, the same as ADDS(0, 0). */
 static script_step advance_script_cursor_by_time_tier(u32 cursor) {
     script_step step;
 
@@ -1591,13 +1595,14 @@ static script_step advance_script_cursor_by_time_tier(u32 cursor) {
     return step;
 }
 
-/* MapScriptCmd_cmd_8035cf8: new cursor in r7. r0 is clobbered and ends as 1, so N and Z
+/* MapScriptCmd_cmd_8035cf8: new cursor in r7. r0 ends as 1 on both paths, so N and Z
  * are cleared. C and V come from the last ADDS (see the note above). */
 Next MapScriptCmd_cmd_8035cf8(void) {
     script_step step = advance_script_cursor_by_time_tier(R7);
     R7 = step.cursor;
+    R0 = 1;
     SET_FLAGS_ADD(step.flag_lhs, step.flag_rhs);
-    SET_FLAGS_NZ(1);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2479,14 +2484,15 @@ static MapScriptWriteHwordResult write_hword_cutscene_cmd(u32 script_cursor) {
     return result;
 }
 
-/* MapScriptCutsceneCmd_write_hword(r7 = script cursor, lr) -> nz c v r4 r6 r7 lr */
+/* MapScriptCutsceneCmd_write_hword(r7 = script cursor, lr) -> nz c v r0 r4 r6 r7 lr */
 Next MapScriptCutsceneCmd_write_hword(void) {
     MapScriptWriteHwordResult w = write_hword_cutscene_cmd(R7);
     R4 = w.value;
     R6 = w.r6;
     R7 = w.r7;
+    R0 = 1;
     SET_FLAGS_ADD(w.r7_before, 7);   /* C and V from ADDS r7, #7 */
-    SET_FLAGS_NZ(1);                 /* N and Z from MOVS r0, #1 */
+    SET_FLAGS_NZ(R0);                /* N and Z from MOVS r0, #1 */
     RETURN_TO_CALLER();
 }
 
@@ -7667,13 +7673,15 @@ static CutsceneCursorStep cutscene_write_unk20(u32 script_cursor) {
 }
 
 /* ReadMapScriptWord leaves r4, r6, r7 in guest state; the owPlayer call leaves r1.
- * Only r7 changes here, and the flags follow the original's last flag-setting
- * instructions: ADDS r7, #5 sets C and V, then MOVS r0, #1 sets N and Z. */
+ * Here r7 advances past the command and r0 is set to 1. The flags follow the
+ * original's last flag-setting instructions: ADDS r7, #5 sets C and V, then
+ * MOVS r0, #1 sets N and Z. */
 Next CutsceneCmd_write_S200ace0_unk_20(void) {
     CutsceneCursorStep step = cutscene_write_unk20(R7);
     R7 = step.cursor_after;
+    R0 = 1;
     SET_FLAGS_ADD(step.cursor_before, 5);
-    SET_FLAGS_NZ(1);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -8095,10 +8103,11 @@ static NpcPlayerCoordsResult set_player_coords_anim_facing_as_npc(u32 scriptPtr)
 }
 
 /* CutsceneCmd_set_player_coords_anim_facing_as_npc (0x08037DE0).
- * Returns r0 = 1 in the original (clobbered, so not set here).
+ * Returns r0 = 1.
  * Flags: ADDS r7, #3 sets C/V; the final MOVS r0, #1 sets N/Z. */
 Next CutsceneCmd_set_player_coords_anim_facing_as_npc(void) {
     NpcPlayerCoordsResult res = set_player_coords_anim_facing_as_npc(R7);
+    R0 = 1;
     R4 = res.facingByte;
     R7 = res.scriptPtrAfter;
     SET_FLAGS_ADD(res.scriptPtrBefore, 3);
@@ -9062,13 +9071,12 @@ Next MapScriptCutsceneCmd_sound_cmd_80380ea(void) {
 
 /* ── MapScriptCutsceneCmd_sound_cmd_803810e ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e){ R4, R7 };
+u8 read_map_script_byte(u32 base, u32 offset);
+typedef struct { u32 result; u32 base; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e;
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(u32 offset, u32 base) {
+    u32 result = read_map_script_byte(base, offset);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e){ result, base };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sound_dispatchCueHandler_800068A_result;
@@ -9111,11 +9119,11 @@ static CutsceneSoundCmdResult map_script_cutscene_sound_cmd(u32 script_pos) {
         call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(SOUND_CMD_FIRST_ARG_OFFSET, script_pos);
 
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e second =
-        call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(SOUND_CMD_SECOND_ARG_OFFSET, first.r7);
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(SOUND_CMD_SECOND_ARG_OFFSET, first.base);
 
     /* The cue handler takes the second byte first and the first byte second. */
     call_sound_dispatchCueHandler_800068A_result sound =
-        dispatch_script_cue(second.r4, first.r4, second.r4);
+        dispatch_script_cue(second.result, first.result, second.result);
 
     /* Read the game state after the cue, as the original does. */
     GameState *state = eToolkit.GameStatePtr;
@@ -9694,9 +9702,10 @@ static u32 read_script_byte_and_get_pointer(u32 script_ptr) {
 
 /* CutsceneCmd_nop_8038246: no-op cutscene command. Reads and discards one script
  * byte, then steps the script pointer r7 forward by 2. The original ends with
- * MOVS r0, #1, so N and Z are cleared; C and V come from the final ADDS. */
+ * MOVS r0, #1, so r0 is 1 and N and Z are cleared; C and V come from the final ADDS. */
 Next CutsceneCmd_nop_8038246(void) {
     u32 ptr = read_script_byte_and_get_pointer(R7);
+    R0 = 1;
     R6 = 1;
     R7 = ptr + 2;
     SET_FLAGS_ADD(ptr, 2);
@@ -10155,7 +10164,8 @@ Next CutsceneCmd_encryption_cmd_80382de(void) {
     u32 cursor = encryption_cmd_cursor(R7);
     SET_FLAGS_ADD(cursor, 3);
     R7 = cursor + 3;
-    SET_FLAGS_NZ(1);
+    R0 = 1;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -10879,20 +10889,16 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progr
     return (call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c){ R4, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_storeGameProgressToGameProgressBuffer_8035364_result;
-/* register form: generated wrapper: storeGameProgressToGameProgressBuffer_8035364 has no typed C interface yet */
-static inline call_storeGameProgressToGameProgressBuffer_8035364_result call_storeGameProgressToGameProgressBuffer_8035364(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(storeGameProgressToGameProgressBuffer_8035364);
-    return (call_storeGameProgressToGameProgressBuffer_8035364_result){ R4, R5, R6, R7 };
+void store_game_progress(u32 slot);
+/* generated wrapper: storeGameProgressToGameProgressBuffer_8035364 calls its typed function store_game_progress directly (C values, no guest registers) */
+static inline void call_storeGameProgressToGameProgressBuffer_8035364(u32 slot) {
+    store_game_progress(slot);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_loadGameProgressFromGameProgressBuffer_8035354_result;
-/* register form: generated wrapper: loadGameProgressFromGameProgressBuffer_8035354 has no typed C interface yet */
-static inline call_loadGameProgressFromGameProgressBuffer_8035354_result call_loadGameProgressFromGameProgressBuffer_8035354(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(loadGameProgressFromGameProgressBuffer_8035354);
-    return (call_loadGameProgressFromGameProgressBuffer_8035354_result){ R4, R5, R6, R7 };
+void copy_game_progress_byte(u32 save_offset);
+/* generated wrapper: loadGameProgressFromGameProgressBuffer_8035354 calls its typed function copy_game_progress_byte directly (C values, no guest registers) */
+static inline void call_loadGameProgressFromGameProgressBuffer_8035354(u32 save_offset) {
+    copy_game_progress_byte(save_offset);
 }
 
 /* Cutscene script command: reads a 1-byte progress-slot ID and a 1-byte selector

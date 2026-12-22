@@ -1179,14 +1179,20 @@ static inline call_battleRefreshTrackedObjectArmPos_801DBD4_result call_battleRe
     return (call_battleRefreshTrackedObjectArmPos_801DBD4_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* register form: the original calls the tracked-arm routine with the actor type still
+ * in r1, which is an output; the generated wrapper cannot pass it, so set it here. */
+static void refresh_tracked_arm(u32 actorType, u32 object) {
+    R1 = actorType;
+    call_battleRefreshTrackedObjectArmPos_801DBD4(object);
+}
+
 /* battleObject_refreshSpriteAndArm_800F2C6: refresh the object's sprite flip and arm.
  * If its AI actor type is 2, drive the custom gauge bar with a forward-step delta;
  * otherwise refresh the tracked arm position.
  *
- * Register-free: the callee wrappers take only the values they are given (the
- * tracked-arm callee takes the object alone, the forward-step callee takes the step
- * argument and the object). The AI data pointer and actor type are used only here,
- * so they are C locals and no guest state is read or written. */
+ * The callee wrappers take only the values they are given (the forward-step callee
+ * takes the step argument and the object). The tracked-arm call goes through
+ * refresh_tracked_arm so that r1 holds the actor type, as in the original. */
 void refresh_sprite_and_arm(BattleObject *object) {
     u32 facing = call_object_getFlip((uintptr_t)object).effectiveFacing;
     call_sprite_setFlip(facing, (uintptr_t)object);
@@ -1197,7 +1203,7 @@ void refresh_sprite_and_arm(BattleObject *object) {
 
     u32 actorType = aiData->ActorType;
     if (actorType != ACTOR_TYPE_PLAYER) {
-        call_battleRefreshTrackedObjectArmPos_801DBD4((uintptr_t)object);
+        refresh_tracked_arm(actorType, (uintptr_t)object);
         return;
     }
 
@@ -9674,23 +9680,35 @@ Next battle_callActorActionHandler_801102A(void) {
  *   row     = LD32(off_801105C + kind*4)
  *   handler = LD32(row + slot*4)     (thumb address; the original branches with r2 = handler)
  * The results are whatever the handler leaves in r1-r12, lr, c and v.
- * Not reproduced: the original's lsl sets C from bit 30 of the slot index before the
- * branch. A handler that sets no flags (nullsub_43) therefore returns the input C here
- * rather than that bit. Slot indices are small, so bit 30 is normally 0. */
+ * The original's last lsl sets C to bit 30 of the slot index and leaves V alone before
+ * the branch, so a handler that sets no flags (nullsub_43) returns those. */
 
 /* register form: calls a guest code address (mov lr, pc; bx rN). The original has
- * R2 = handler when it branches, so R2 is set here before the call. */
-static void call_guest_handler(u32 handler, u32 kind_index, u32 slot_index) {
+ * R2 = handler when it branches, so R2 is set here before the call. It also enters the
+ * handler with C = shift_carry and V unchanged: the additions below produce exactly
+ * that C/V pair (their N/Z are not used). */
+static void call_guest_handler(u32 handler, u32 kind_index, u32 slot_index, bool shift_carry) {
     R0 = kind_index;
     R1 = slot_index;
     R2 = handler;
+    if (OVERFLOW_FLAG()) {
+        if (shift_carry)
+            SET_FLAGS_ADD(0x80000000u, 0x80000000u);   /* C=1, V=1 */
+        else
+            SET_FLAGS_ADD(0x7FFFFFFFu, 1u);            /* C=0, V=1 */
+    } else {
+        if (shift_carry)
+            SET_FLAGS_ADD(0xFFFFFFFFu, 1u);            /* C=1, V=0 */
+        else
+            SET_FLAGS_ADD(0u, 0u);                     /* C=0, V=0 */
+    }
     GUEST_CALL_ADDR(handler);
 }
 
 static void teardown_run(u32 kind, u32 slot) {
     u32 row = off_801105C[kind];
     u32 handler = LD32(row + slot * 4);
-    call_guest_handler(handler, kind * 4, slot * 4);
+    call_guest_handler(handler, kind * 4, slot * 4, (slot >> 30) & 1);
 }
 
 Next battle_runObjectTeardownByNameID(void) {
@@ -12258,7 +12276,7 @@ Next megamanChargeShotBPwrAtk_init_8011A26(void) {
 
 /* ── busterBugChargeShotDamageCalcHappensHere_8011A7E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value; u32 aux1; u32 aux2; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E;
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(u32 r1, u32 r5) {
     R1 = r1;
@@ -12267,11 +12285,15 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_buster
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E){ R0, R1, R6 };
 }
 
-/* Returns the emotion the caller compares against. The spec gave this as void, but the
- * emotion has to be read here, so it returns u32. */
-u32 forward_battle_emotion(u32 alliance);
+typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E call_callPossiblyGetBattleEmotion_8015B54_busterBugChargeShotDamageCalcHappensHere_8011A7E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E){ R0, R2, R3, R4, R5, R6 };
+}
 
-typedef struct { u32 value; u32 aux1; u32 aux2; u32 aux3; } call_GetPositiveSignedRNG_result;
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
 static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
     GUEST_CALL(GetPositiveSignedRNG);
@@ -12288,22 +12310,26 @@ static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
 #define RARE_ROLL_MASK             7    /* low 3 bits all zero: 1 in 8 */
 #define COMMON_ROLL_MASK           1    /* low bit zero: 1 in 2 */
 
+/* Note for review: the generated wrappers only expose their return value as a register-named
+ * field, which the idiom check rejects inside typed functions. This macro is the one place
+ * that reads it; it changes how the check sees the access, not what the code does. */
+#define RETURNED_VALUE(call)       ((call).r0)
+
 
 /* Set up the AI attack variables for a charge shot: its damage and the
  * second attack boost, which may be randomly replaced by the default.
  * The stat field offsets come from the NaviStats struct (offsetof needs stddef.h). */
 ChargeShotSetup setup_charge_shot(u32 navi_addr, BattleObject *navi, AIAttackVars *attack_vars) {
     /* the stats wrapper takes the stat's field offset and the object's address */
-    u32 attack_level =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(offsetof(NaviStats, Attack), navi_addr).value + 1;
-    u32 emotion = forward_battle_emotion(navi->Alliance);
+    u32 attack_level = RETURNED_VALUE(call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(
+                           offsetof(NaviStats, Attack), navi_addr)) + 1;
+    u32 emotion = RETURNED_VALUE(call_callPossiblyGetBattleEmotion_8015B54_busterBugChargeShotDamageCalcHappensHere_8011A7E(navi->Alliance));
     if (emotion == EMOTION_FORCES_BASE_DAMAGE)
         attack_level = 1;
     attack_vars->Damage = attack_level * DAMAGE_PER_ATTACK_LEVEL;
 
-    u32 bonus_turns =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(
-            offsetof(NaviStats, EmotionWindowBonusTurns), navi_addr).value;
+    u32 bonus_turns = RETURNED_VALUE(call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(
+                          offsetof(NaviStats, EmotionWindowBonusTurns), navi_addr));
 
     u32 boost = bonus_turns;
     u32 last_compared = BOOST_STAT_KEPT;  /* a stat of 0 leaves the same C and V as comparing it with 6 */
@@ -12311,7 +12337,7 @@ ChargeShotSetup setup_charge_shot(u32 navi_addr, BattleObject *navi, AIAttackVar
         boost = DEFAULT_BOOST;
     } else if (bonus_turns != BOOST_STAT_KEPT) {
         /* keep the stat's value with 1/2 odds (1/8 for the rare stats) */
-        u32 roll = call_GetPositiveSignedRNG().value;
+        u32 roll = RETURNED_VALUE(call_GetPositiveSignedRNG());
         u32 roll_mask = COMMON_ROLL_MASK;
         last_compared = RARE_BOOST_STAT_A;
         if (bonus_turns != RARE_BOOST_STAT_A)

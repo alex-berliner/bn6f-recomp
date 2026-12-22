@@ -3521,11 +3521,10 @@ static inline call_PlaySoundEffect_result_battle_panelTargetCursorUpdate call_Pl
     return (call_PlaySoundEffect_result_battle_panelTargetCursorUpdate){ R3, R4, R5, R6, R7, R10 };
 }
 
-/* register form: generated wrapper: battle_getEnemySpriteBySlot has no typed C interface yet */
-static inline u32 call_battle_getEnemySpriteBySlot(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getEnemySpriteBySlot);
-    return R0;
+u32 get_enemy_sprite_by_slot(u32 object);
+/* generated wrapper: battle_getEnemySpriteBySlot calls its typed function get_enemy_sprite_by_slot directly (C values, no guest registers) */
+static inline u32 call_battle_getEnemySpriteBySlot(u32 object) {
+    return get_enemy_sprite_by_slot(object);
 }
 
 typedef struct { u32 r1, r2, r5; } call_object_setFlag80000_result;
@@ -3545,12 +3544,10 @@ static inline call_chatbox_runScript_result_battle_panelTargetCursorUpdate call_
     return (call_chatbox_runScript_result_battle_panelTargetCursorUpdate){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r5; bool z, n, c, v; } call_battle_placeEnemyOnSlotPanel_802AF0E_result;
-/* register form: generated wrapper: battle_placeEnemyOnSlotPanel_802AF0E has no typed C interface yet */
-static inline call_battle_placeEnemyOnSlotPanel_802AF0E_result call_battle_placeEnemyOnSlotPanel_802AF0E(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_placeEnemyOnSlotPanel_802AF0E);
-    return (call_battle_placeEnemyOnSlotPanel_802AF0E_result){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void place_enemy_on_slot_panel(u32 slot_record);
+/* generated wrapper: battle_placeEnemyOnSlotPanel_802AF0E calls its typed function place_enemy_on_slot_panel directly (C values, no guest registers) */
+static inline void call_battle_placeEnemyOnSlotPanel_802AF0E(u32 slot_record) {
+    place_enemy_on_slot_panel(slot_record);
 }
 
 /* Button bits of Joypad_LowSensitivityHeld */
@@ -5401,13 +5398,17 @@ Next stateMachine_alwaysTrueHandler_802B766(void) {
 
 /* ── chip_previewDispatchStep_802B76C ── */
 /* register form: the handlers are reached through a code address and take the
- * state block in r5, which this function has to hand back to its caller unchanged. */
+ * state block in r5, which this function has to hand back to its caller unchanged.
+ * They also run 8 bytes down the stack (the original's push {r5,lr}), because a
+ * stack address a handler leaves in r3 is returned to the caller. */
 static void call_state_handler(u32 tableOffset, u32 handler, u32 stateBlock) {
     u32 callerR5 = R5;
     R0 = tableOffset;
     R1 = handler;
     R5 = stateBlock;
+    SP -= 8;
     GUEST_CALL_ADDR(handler);
+    SP += 8;
     R5 = callerR5;
 }
 
@@ -8402,16 +8403,10 @@ Next battle_drawChipSelectRowTilemapBlock_802C810(void) {
 
 /* ── battle_chipSelectDrawMeterBlocks_802C85C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result;
-/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
-static inline call_blitTileBlockToRowBuffer_802C4B6_result call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
-    return (call_blitTileBlockToRowBuffer_802C4B6_result){ R5, R6, R7 };
+u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+/* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
+static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(u32 column, u32 row, u32 src, u32 width, u32 height) {
+    copy_tile_block_rows(column, row, src, width, height);
 }
 
 /* battle_chipSelectDrawMeterBlocks_802C85C: 0802C85C-0802C8B0 THUMB, bn6f asm03_0.s:14067 */
@@ -12448,12 +12443,10 @@ static inline call_battle_getObjectNameID_8011020_result call_battle_getObjectNa
     return (call_battle_getObjectNameID_8011020_result){ R3, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0; } call_GetBattleNaviStatsAddr_result;
-/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
-static inline call_GetBattleNaviStatsAddr_result call_GetBattleNaviStatsAddr(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleNaviStatsAddr);
-    return (call_GetBattleNaviStatsAddr_result){ R0 };
+NaviStatsAddr navi_stats_addr(u32 navi_index);
+/* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
+static inline u32 call_GetBattleNaviStatsAddr(u32 navi_index) {
+    return navi_stats_addr(navi_index).entry_address;
 }
 
 typedef struct { u32 r2, r3; } call_CopyWords_result_battle_initNaviObjectFromStats;
@@ -12466,13 +12459,10 @@ static inline call_CopyWords_result_battle_initNaviObjectFromStats call_CopyWord
     return (call_CopyWords_result_battle_initNaviObjectFromStats){ R2, R3 };
 }
 
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result_battle_initNaviObjectFromStats;
-/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_result_battle_initNaviObjectFromStats call_GetBattleNaviStatsByte_battle_initNaviObjectFromStats(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetBattleNaviStatsByte);
-    return (call_GetBattleNaviStatsByte_result_battle_initNaviObjectFromStats){ R0, R6 };
+u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
+/* generated wrapper: GetBattleNaviStatsByte calls its typed function get_navi_stats_byte_GetBattleNaviStatsByte directly (C values, no guest registers) */
+static inline u32 call_GetBattleNaviStatsByte_battle_initNaviObjectFromStats(u32 alliance, u32 offset) {
+    return get_navi_stats_byte_GetBattleNaviStatsByte(alliance, offset);
 }
 
 typedef struct { u32 r0, r6; bool v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_initNaviObjectFromStats;
@@ -12614,10 +12604,10 @@ static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battl
     return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_initNaviObjectFromStats){ R0, R1, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_801E0D0 has no typed C interface yet */
-static inline void call_sub_801E0D0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_801E0D0);
+void set_struct2035280_byte_1c(u8 value);
+/* generated wrapper: sub_801E0D0 calls its typed function set_struct2035280_byte_1c directly (C values, no guest registers) */
+static inline void call_sub_801E0D0(u32 value) {
+    set_struct2035280_byte_1c((u8)value);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battleRefreshTrackedObjectArmPos_801DBD4_result;
@@ -12711,14 +12701,14 @@ static NaviInitResult init_navi_object_from_stats(u32 obj, u32 entry_r4) {
 
     /* Copy this alliance's navi stats block into the working slot. */
     u32 alliance = LD8(obj + oBattleObject_Alliance);
-    u32 stats_dest = call_GetBattleNaviStatsAddr(alliance).r0;
+    u32 stats_dest = call_GetBattleNaviStatsAddr(alliance);
     u32 stats_src = A_eBattleNaviStats2034A60 + alliance * NAVI_STATS_BLOCK_SIZE;
     call_CopyWords_battle_initNaviObjectFromStats(stats_src, stats_dest, NAVI_STATS_BLOCK_SIZE);
 
     /* AI index comes from the stats; the navi name ID is the AI index plus 0x1A0. */
     u32 ai_data = LD32(obj + oBattleObject_AIDataPtr);
     keep_ai_data_in_r4(ai_data);
-    u32 ai_index = call_GetBattleNaviStatsByte_battle_initNaviObjectFromStats(alliance, 0x29).r0;
+    u32 ai_index = call_GetBattleNaviStatsByte_battle_initNaviObjectFromStats(alliance, 0x29);
     ST8(ai_data + oAIData_AIIndex, ai_index);
     ST16(obj + oBattleObject_NameID, ai_index + 0x1A0);
 
@@ -19082,9 +19072,8 @@ static inline call_sub_802EF74_result call_sub_802EF74(u32 r0, u32 r5) {
  * destroy event 0 and then event 1. The second call receives the object state
  * the first call left.
  *
- * Flag caveat: the zero path reproduces the compare of 0 with 0 exactly. The
- * non-zero path should keep the flags left by the last sub_802EF74 call, but
- * SET_FLAGS_CMP always overwrites them. This needs review before the port is trusted. */
+ * Flags: from the compare of the test's result with 0 when it is not set, else as the last
+ * sub_802EF74 call left them. */
 
 DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state) {
     DispatchDestroyResult res;
@@ -19095,6 +19084,7 @@ DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state) {
         res.result = flag;
         res.cmp_lhs = flag;   /* equals 0 on this path */
         res.cmp_rhs = 0u;
+        SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);     /* register form: the other path keeps the callee's flags */
         return res;
     }
 
@@ -19103,7 +19093,7 @@ DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state) {
     call_sub_802EF74_result second = call_sub_802EF74(1u, first.object_state);
 
     res.result = second.result;
-    res.cmp_lhs = second.result;   /* placeholder: see flag caveat above */
+    res.cmp_lhs = second.result;   /* not used: the flags are the callee's */
     res.cmp_rhs = 0u;
     return res;
 }
@@ -19112,7 +19102,6 @@ DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state) {
 Next battle_dispatchDestroyEvents_802EF5C(void) {
     DispatchDestroyResult res = dispatch_destroy_events(R5);
     R0 = res.result;
-    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 

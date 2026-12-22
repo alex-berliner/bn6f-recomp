@@ -204,16 +204,16 @@ static inline call_link_initAndClear_8144158_result call_link_initAndClear_81441
     return (call_link_initAndClear_8144158_result){ R4 };
 }
 
-/* register form: generated wrapper: ereader_updateTimerEnable_8144380 has no typed C interface yet */
+void update_timer_enable(void);
+/* generated wrapper: ereader_updateTimerEnable_8144380 calls its typed function update_timer_enable directly (C values, no guest registers) */
 static inline void call_ereader_updateTimerEnable_8144380(void) {
-    GUEST_CALL(ereader_updateTimerEnable_8144380);
+    update_timer_enable();
 }
 
-typedef struct { u32 r4; } call_sub_81443AC_result;
-/* register form: generated wrapper: sub_81443AC has no typed C interface yet */
-static inline call_sub_81443AC_result call_sub_81443AC(void) {
-    GUEST_CALL(sub_81443AC);
-    return (call_sub_81443AC_result){ R4 };
+void arm_timer3_irq(void);
+/* generated wrapper: sub_81443AC calls its typed function arm_timer3_irq directly (C values, no guest registers) */
+static inline void call_sub_81443AC(void) {
+    arm_timer3_irq();
 }
 
 typedef struct { u32 r4, r6, r8, r9, r10; } call_sub_81443FC_result;
@@ -224,12 +224,10 @@ static inline call_sub_81443FC_result call_sub_81443FC(u32 r0) {
     return (call_sub_81443FC_result){ R4, R6, R8, R9, R10 };
 }
 
-typedef struct { u32 r4, r8, r9, r10; } call_sub_81444E4_result;
-/* register form: generated wrapper: sub_81444E4 has no typed C interface yet */
-static inline call_sub_81444E4_result call_sub_81444E4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_81444E4);
-    return (call_sub_81444E4_result){ R4, R8, R9, R10 };
+void refresh_timer_rows(u32 rows);
+/* generated wrapper: sub_81444E4 calls its typed function refresh_timer_rows directly (C values, no guest registers) */
+static inline void call_sub_81444E4(u32 rows) {
+    refresh_timer_rows(rows);
 }
 
 enum {
@@ -489,7 +487,7 @@ static void copy_timer_rows(u32 rows) {
 
 /* Rebuild the timer rows into the buffer, with the interrupt master enable
  * switched off for the duration and restored afterwards. */
-static void refresh_timer_rows(u32 rows) {
+void refresh_timer_rows(u32 rows) {
     Rec_eTimerEnable200F460 *timer = &eTimerEnable200F460;
 
     u16 saved_ime = REG_IME;

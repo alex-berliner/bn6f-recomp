@@ -1092,10 +1092,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_useSelecte
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChip){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_useSelectedChip(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_somethingWriteChipParams_80126E4_result_battle_useSelectedChip;
@@ -3870,10 +3870,10 @@ static inline call_battle_getAttackTargetCountByNameRange_result call_battle_get
     return (call_battle_getAttackTargetCountByNameRange_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
-static inline void call_object_clearInvulnerableTime(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearInvulnerableTime);
+void clear_invulnerable_time(BattleObject *object);
+/* generated wrapper: object_clearInvulnerableTime calls its typed function clear_invulnerable_time directly (C values, no guest registers) */
+static inline void call_object_clearInvulnerableTime(u32 object) {
+    clear_invulnerable_time(G(BattleObject, object));
 }
 
 /* Registers the original leaves behind after clearing the AI attack's invulnerabilities. */

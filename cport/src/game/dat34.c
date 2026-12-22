@@ -142,11 +142,10 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812DD2C call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812DD2C){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r4; bool c, v; } call_camera_copyLinkStateToEnd_result_sub_812DD2C;
-/* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
-static inline call_camera_copyLinkStateToEnd_result_sub_812DD2C call_camera_copyLinkStateToEnd_sub_812DD2C(void) {
-    GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_sub_812DD2C){ R0, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 copy_link_state_to_end(void);
+/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
+static inline u32 call_camera_copyLinkStateToEnd_sub_812DD2C(void) {
+    return copy_link_state_to_end();
 }
 
 typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result_sub_812DD2C;
@@ -156,16 +155,16 @@ static inline call_eStruct200BC30_getJumpOffset00_result_sub_812DD2C call_eStruc
     return (call_eStruct200BC30_getJumpOffset00_result_sub_812DD2C){ R0, R1 };
 }
 
-/* register form: generated wrapper: link_getELinkStateAddress_803E8F8 has no typed C interface yet */
+u32 eLinkState_address(void);
+/* generated wrapper: link_getELinkStateAddress_803E8F8 calls its typed function eLinkState_address directly (C values, no guest registers) */
 static inline u32 call_link_getELinkStateAddress_803E8F8_sub_812DD2C(void) {
-    GUEST_CALL(link_getELinkStateAddress_803E8F8);
-    return R0;
+    return eLinkState_address();
 }
 
-/* register form: generated wrapper: get_eLinkStateUnk38 has no typed C interface yet */
+u32 get_link_state_unk38(void);
+/* generated wrapper: get_eLinkStateUnk38 calls its typed function get_link_state_unk38 directly (C values, no guest registers) */
 static inline u32 call_get_eLinkStateUnk38_sub_812DD2C(void) {
-    GUEST_CALL(get_eLinkStateUnk38);
-    return R0;
+    return get_link_state_unk38();
 }
 
 typedef struct { u32 r0, r2, r6, r7; } call_sub_81323B0_result_sub_812DD2C;
@@ -315,9 +314,9 @@ static FadeFlow fade_flow(u32 r3, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r1
     if ((bits & 0x10) == 0) {
         /* Copy the link-state rectangle into the camera's end entry.
          * The mode bits are unaffected by this call. */
-        call_camera_copyLinkStateToEnd_result_sub_812DD2C cam = call_camera_copyLinkStateToEnd_sub_812DD2C();
-        ST16(cam.r0 + 8, LD16(r5 + 0x26));
-        ST16(cam.r0 + 0xA, LD16(r5 + 0x2A));
+        u32 cam = call_camera_copyLinkStateToEnd_sub_812DD2C();
+        ST16(cam + 8, LD16(r5 + 0x26));
+        ST16(cam + 0xA, LD16(r5 + 0x2A));
     }
     if ((bits & 8) != 0) {
         call_eStruct200BC30_getJumpOffset00_result_sub_812DD2C jump = call_eStruct200BC30_getJumpOffset00_sub_812DD2C();

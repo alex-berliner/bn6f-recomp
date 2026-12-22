@@ -2971,27 +2971,27 @@ static inline void call_SetEventFlag(u32 flag) {
  * Returns 1 if a capture occurred, 0 otherwise. */
 u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base) {
     /* Gate: only act when event flag 0xBE8 is set. */
-    bool gate =
-        call_TestEventFlagFromImmediate_weatherComp_checkRingCapture_809019C(0xB, 0xE8);
+    bool gate = call_TestEventFlagFromImmediate_weatherComp_checkRingCapture_809019C(0xB, 0xE8);
     if (gate)
         return 0;
 
     u32 found = 0;
-    for (u32 ring = 0; ring < LD8(weather_comp_ptr + 0xA); ring++) {
+    u32 ring = 0;
+    /* The ring count is only checked after each pass, so ring 0 is always examined. */
+    do {
         /* Skip rings with no tornado. */
-        bool t =
-            call_weatherComp_isTornadoInRing_809022C(ring, weather_comp_ptr);
+        bool t = call_weatherComp_isTornadoInRing_809022C(ring, weather_comp_ptr);
         if (t)
             continue;
 
         /* Skip rings whose "processed" event flag is already set. */
-        u32 processed_flag = byte_8090226[ring];
+        u32 processed_flag = LD16(A_byte_8090226 + ring * 2);
         bool pf = call_TestEventFlag_weatherComp_checkRingCapture_809019C(processed_flag);
         if (!pf)
             continue;
 
         /* Capture this ring: set its "captured" event flag. */
-        u32 captured_flag = byte_8090220[ring];
+        u32 captured_flag = LD16(A_byte_8090220 + ring * 2);
         call_SetEventFlag(captured_flag);
         found = 1;
 
@@ -3000,7 +3000,7 @@ u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base) {
         ST8(weather_comp_ptr + 0xB, remaining);
         if (remaining == 0)
             break;
-    }
+    } while ((s32)++ring < (s32)LD8(weather_comp_ptr + 0xA));
 
     return found;
 }

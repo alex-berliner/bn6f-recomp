@@ -48,7 +48,8 @@ static void restore_pointer_regs(u32 entryR4, u32 entryR6, u32 entryR7) {
 
 /* Calls one AI attack handler through its code address. The handler sees
  * r0 = its address, r1 = table offset, r2 = r2Value, r4/r6/r7 = AI pointers,
- * and the other registers as on entry. Restores r4, r6, r7 afterwards.
+ * the flags of the offset shift, and the other registers as on entry.
+ * Restores r4, r6, r7 afterwards.
  * register form: the handler call takes its arguments in guest registers. */
 static AIAttackRegs call_attack_handler(u32 handler, u32 tableOffset, u32 r2Value,
                                         u32 aiData, u32 aiState, u32 attackVars,
@@ -59,6 +60,8 @@ static AIAttackRegs call_attack_handler(u32 handler, u32 tableOffset, u32 r2Valu
     R4 = aiData;
     R6 = aiState;
     R7 = attackVars;
+    /* N/Z from the offset, C = V = 0 (the offset is at most 0x3FC) */
+    SET_FLAGS_ADD(tableOffset, 0);
     GUEST_CALL_ADDR(handler);
     restore_pointer_regs(savedR4, savedR6, savedR7);
     return (AIAttackRegs){ R1, R3, R5, R8, R9, R10, R11, R12 };
@@ -5927,18 +5930,20 @@ Next sprite_queueZeroedGfxBlocks(void) {
 
 /* ── battle_advanceAnimCounters ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_battle_isPaused_result_battle_advanceAnimCounters;
-/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+BattlePauseQuery query_battle_paused(void);
+typedef struct { u32 paused; u32 value; } call_battle_isPaused_result_battle_advanceAnimCounters;
+/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
 static inline call_battle_isPaused_result_battle_advanceAnimCounters call_battle_isPaused_battle_advanceAnimCounters(void) {
-    GUEST_CALL(battle_isPaused);
-    return (call_battle_isPaused_result_battle_advanceAnimCounters){ R0, R1 };
+    BattlePauseQuery result = query_battle_paused();
+    return (call_battle_isPaused_result_battle_advanceAnimCounters){ result.paused, (u32)(uintptr_t)result.game_state };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battle_advanceAnimCounters;
-/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+u32 battle_time_stop_flag(void);
+typedef struct { u32 result; u32 value; bool z; bool n; } call_battle_isTimeStop_result_battle_advanceAnimCounters;
+/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
 static inline call_battle_isTimeStop_result_battle_advanceAnimCounters call_battle_isTimeStop_battle_advanceAnimCounters(void) {
-    GUEST_CALL(battle_isTimeStop);
-    return (call_battle_isTimeStop_result_battle_advanceAnimCounters){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+    u32 result = battle_time_stop_flag();
+    return (call_battle_isTimeStop_result_battle_advanceAnimCounters){ result, 4, result == 0, (s32)result < 0 };
 }
 
 /* r0/r1 as the original leaves them, plus what its flags come from. */
@@ -5953,19 +5958,19 @@ typedef struct {
 /* Advance the six-frame animation cycle every six active battle ticks. */
 static AnimCounterResult advance_anim_counters(u32 battle) {
     call_battle_isPaused_result_battle_advanceAnimCounters paused = call_battle_isPaused_battle_advanceAnimCounters();
-    if (paused.r0 != 0)
-        return (AnimCounterResult){ paused.r0, paused.r1, paused.r0, false, 0 };
+    if (paused.paused != 0)
+        return (AnimCounterResult){ paused.paused, paused.value, paused.paused, false, 0 };
 
     call_battle_isTimeStop_result_battle_advanceAnimCounters timeStop = call_battle_isTimeStop_battle_advanceAnimCounters();
     if (!timeStop.z) {
         u32 nz_value = timeStop.n ? 0x80000000u : 1u;
-        return (AnimCounterResult){ timeStop.r0, timeStop.r1, nz_value, false, 0 };
+        return (AnimCounterResult){ timeStop.result, timeStop.value, nz_value, false, 0 };
     }
 
     u32 ticks = LD16(battle + 0x34) + 1;
     if (ticks < 6) {
         ST16(battle + 0x34, ticks);
-        return (AnimCounterResult){ ticks, timeStop.r1, ticks - 6, true, ticks };
+        return (AnimCounterResult){ ticks, timeStop.value, ticks - 6, true, ticks };
     }
 
     u32 next_frame = LD16(battle + 0x36) + 1;
@@ -6136,21 +6141,29 @@ static inline call_dispatch_801DACC_result_object_countdownDispatch call_dispatc
     return (call_dispatch_801DACC_result_object_countdownDispatch){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear and dispatch the countdown flag when the object's timer expires. */
-static void tick_object_countdown(u32 object) {
+/* register form: the SUB's flags must be set before the calls; setting them in the adapter would overwrite dispatch_801DACC's flags on the expiry path */
+static void set_countdown_flags(u32 timer) {
+    SET_FLAGS_CMP(timer, 1);
+}
+
+/* Clear and dispatch the countdown flag when the object's timer expires.
+ * Returns the decremented timer while it is running, else dispatch_801DACC's r0. */
+static u32 tick_object_countdown(u32 object) {
     const u32 countdown_flag = 1u << 21;
-    u8 remaining = LD8(object + 0x1B) - 1;
+    u32 timer = LD8(object + 0x1B);
+    u32 remaining = timer - 1;
     ST8(object + 0x1B, remaining);
+    set_countdown_flags(timer);
 
     if (remaining != 0)
-        return;
+        return remaining;
 
     call_flags_clearBits_eStruct2035280_801BED6_object_countdownDispatch(countdown_flag);
-    call_dispatch_801DACC_object_countdownDispatch(countdown_flag);
+    return call_dispatch_801DACC_object_countdownDispatch(countdown_flag).r0;
 }
 
 Next object_countdownDispatch(void) {
-    tick_object_countdown(R5);
+    R0 = tick_object_countdown(R5);
     RETURN_TO_CALLER();
 }
 

@@ -3244,13 +3244,12 @@ static inline call_IsNotSlipRunningAndNotInCutscene_result call_IsNotSlipRunning
     return (call_IsNotSlipRunningAndNotInCutscene_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlagFromImmediate_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6;
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlagFromImmediate_cutscene_tryJackInOrJackOut_8034CB6(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6){ result.mask, (result.value & result.mask) == 0 };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result;
@@ -3261,30 +3260,24 @@ static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTri
     return (call_checkCoordinateTrigger_8031a7a_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r2; } call_StartCutscene_result;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){ R2 };
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
-typedef struct { u32 r2, r10; } call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6 call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6){ R2, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline u32 call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
+    return sound_param;
 }
 
 /* cutscene_tryJackInOrJackOut_8034CB6: 08034CB6-08034D7C THUMB, bn6f asm03_1_0.s:2198
@@ -3345,7 +3338,7 @@ static u32 start_cutscene_keeping_r2(u32 script, u32 param, u32 r2) {
 
 /* Plays the "can't jack in" sound and refuses the request (r0 = 1). */
 static jack_in_result refuse_jack_in(u32 r2) {
-    u32 r2_after_sound = call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(SOUND_CANT_JACK_IN, r2).r2;
+    u32 r2_after_sound = call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(SOUND_CANT_JACK_IN, r2);
     return (jack_in_result){ 1, r2_after_sound };
 }
 
@@ -3372,7 +3365,7 @@ static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
     /* High map groups (0x80 and up) offer a jack-out instead.
      * The original passes r1 from the flag check unchanged. */
     if (map_group >= MAP_GROUP_REAL_WORLD_START) {
-        u32 r2_after_ask = start_cutscene_keeping_r2(A_CutsceneScriptAskJackOut_80988E4, immediate.r1, buttons);
+        u32 r2_after_ask = start_cutscene_keeping_r2(A_CutsceneScriptAskJackOut_80988E4, immediate.mask, buttons);
         return (jack_in_result){ 1, r2_after_ask };
     }
 
@@ -3391,7 +3384,7 @@ static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
     u32 index = trigger.value - 0x40;
 
     /* Flag 0x16D0 + index set means this tile is already used. */
-    bool blocked = call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(0x16D0 + index).z;
+    bool blocked = call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(0x16D0 + index);
     if (!blocked)
         return refuse_jack_in(0x16D0);
 
@@ -3434,13 +3427,10 @@ static inline call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCu
     return (call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C){ result.mask, (result.value & result.mask) == 0 };
 }
 
-typedef struct { u32 r2; } call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C){ R2 };
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
 /* cutscene_tryStartLMessageCutscene_8034D7C (08034D7C-08034DB0 THUMB, bn6f asm03_1_0.s:2298)
@@ -3448,17 +3438,14 @@ static inline call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7
  * Starts the L-message cutscene when the player may start one: not slipping and not
  * already in a cutscene, L (0x200) held on the joypad, and the L-message event flag clear.
  *
- * Returns the value of r2 the original leaves behind. The r0 result (0 = started, 1 = not)
- * is clobbered for every caller, so it is not returned.
- *
- * Caveat: on the two early exits that follow a call (IsNotSlip says no, or the flag is
- * set), the original leaves r2 as that callee wrote it. The generated wrappers do not
- * return r2, so those paths return 0 here. Verify them against the original on real states.
+ * Returns the value of r2 the original leaves behind: the incoming r2 if IsNotSlip says no,
+ * otherwise the joypad halfword (StartCutscene preserves r2). The r0
+ * result (0 = started, 1 = not) is clobbered for every caller, so it is not returned.
  */
-u32 try_start_l_message_cutscene(Toolkit *toolkit) {
+static u32 try_start_l_message_cutscene_keeping_r2(Toolkit *toolkit, u32 r2) {
     /* beq: IsNotSlip reported slipping or in a cutscene */
     if (call_IsNotSlipRunningAndNotInCutscene_cutscene_tryStartLMessageCutscene_8034D7C().z)
-        return 0;
+        return r2;
 
     /* Read the joypad's held-buttons halfword and check for L */
     Joypad *joypad = toolkit->JoypadPtr;
@@ -3468,20 +3455,24 @@ u32 try_start_l_message_cutscene(Toolkit *toolkit) {
 
     /* EVENT_L_MESSAGE_ACTIVE (movflag expands to r0 = 0x17, r1 = 0x28).
      * bne: the flag is already set, so do not start the cutscene. */
-    call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C flag =
-        call_TestEventFlagFromImmediate_cutscene_tryStartLMessageCutscene_8034D7C(0x17, 0x28);
+    call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C flag = call_TestEventFlagFromImmediate_cutscene_tryStartLMessageCutscene_8034D7C(0x17, 0x28);
     if (!flag.z)
-        return 0;
+        return held;
 
-    /* Start the L-message cutscene script; r1 is passed through from the flag test */
-    call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C started =
-        call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(A_CutsceneScriptLMessage_80991F4, flag.mask);
-    return started.r2;
+    /* Start the L-message cutscene script; r1 is passed through from the flag test.
+     * StartCutscene preserves r2, so it still holds the joypad halfword. */
+    call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(A_CutsceneScriptLMessage_80991F4, flag.mask);
+    return held;
 }
 
-/* 08034D7C: entry point. Inputs: r10 (toolkit). Outputs: r2. */
+/* Entry for direct C callers, which have no incoming r2 to keep. */
+u32 try_start_l_message_cutscene(Toolkit *toolkit) {
+    return try_start_l_message_cutscene_keeping_r2(toolkit, 0);
+}
+
+/* 08034D7C: entry point. Inputs: r10 (toolkit), r2 (kept on the first early exit). Outputs: r2. */
 Next cutscene_tryStartLMessageCutscene_8034D7C(void) {
-    R2 = try_start_l_message_cutscene(G(Toolkit, R10));
+    R2 = try_start_l_message_cutscene_keeping_r2(G(Toolkit, R10), R2);
     RETURN_TO_CALLER();
 }
 
@@ -4570,7 +4561,7 @@ Next initGameProgressBuffer_803532c(void) {
 /* ── loadGameProgressFromGameProgressBuffer_8035354 ── */
 /* Copy one byte of game-progress data from the save buffer into the live GameState.
  * save_offset selects the byte within gameProgressBuffer. */
-static void copy_game_progress_byte(u32 save_offset) {
+void copy_game_progress_byte(u32 save_offset) {
     u8 *src = &gameProgressBuffer_20010f0[save_offset];
     GameState *gameState = eToolkit.GameStatePtr;
 
@@ -4588,7 +4579,7 @@ Next loadGameProgressFromGameProgressBuffer_8035354(void) {
 enum { NO_PROGRESS_TO_SAVE = 0xFF };
 
 /* Archive the current progress and prevent it from being saved twice. */
-static void store_game_progress(u32 slot) {
+void store_game_progress(u32 slot) {
     GameState *state = eToolkit.GameStatePtr;
 
     gameProgressBuffer_20010f0[slot] = state->GameProgress;
@@ -4994,12 +4985,10 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     return (call_TestEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Table at byte_8035670: 4-byte entries of { u16 key, u16 event flag },

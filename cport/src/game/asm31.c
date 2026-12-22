@@ -54835,12 +54835,12 @@ Next battle_spawnEffectAdvanceToPhase4(void) {
 
 /* ── object_snapToEnemyPlayerPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
-typedef struct { u32 actor; bool c; bool v; } call_battle_findPlayer_result_object_snapToEnemyPlayerPanel;
-/* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline call_battle_findPlayer_result_object_snapToEnemyPlayerPanel call_battle_findPlayer_object_snapToEnemyPlayerPanel(u32 alliance) {
-    FindPlayerResult result = find_player_actor(alliance, &eToolkit);
-    return (call_battle_findPlayer_result_object_snapToEnemyPlayerPanel){ result.actor, (u32)result.flags_lhs >= (u32)result.flags_rhs, ((((u32)result.flags_lhs ^ (u32)result.flags_rhs) & ((u32)result.flags_lhs ^ ((u32)result.flags_lhs - (u32)result.flags_rhs))) >> 31) != 0 };
+typedef struct { u32 r0, r1, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result call_battle_findPlayer_object_snapToEnemyPlayerPanel(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result){ R0, R1, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 void set_coordinates_from_panels(BattleObject *battleObject);
@@ -54904,9 +54904,9 @@ static PanelSnapResult snap_to_enemy_panel(u32 obj, u32 r3_in) {
 
     /* Find the player on the opposite side of this object. */
     u32 alliance = LD8(obj + oBattleObject_Alliance);
-    call_battle_findPlayer_result_object_snapToEnemyPlayerPanel found = call_battle_findPlayer_object_snapToEnemyPlayerPanel(alliance ^ 1);
+    call_battle_findPlayer_result found = call_battle_findPlayer_object_snapToEnemyPlayerPanel(alliance ^ 1);
 
-    if (found.actor == 0) {
+    if (found.r0 == 0) {
         /* No player found: destroy the object. */
         ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
         out.r0 = CUR_STATE_DESTROY;
@@ -54915,8 +54915,8 @@ static PanelSnapResult snap_to_enemy_panel(u32 obj, u32 r3_in) {
     }
 
     /* Snap to the player's panel, in both the object and its collision data. */
-    u32 panelX = LD8(found.actor + oBattleObject_PanelX);
-    u32 panelY = LD8(found.actor + oBattleObject_PanelY);
+    u32 panelX = LD8(found.r0 + oBattleObject_PanelX);
+    u32 panelY = LD8(found.r0 + oBattleObject_PanelY);
     ST8(obj + oBattleObject_PanelX, panelX);
     ST8(obj + oBattleObject_PanelY, panelY);
 
@@ -54937,7 +54937,7 @@ static PanelSnapResult snap_to_enemy_panel(u32 obj, u32 r3_in) {
     return out;
 }
 
-/* sub_80C3368(r5 = object, r3 = pass-through) -> r0, r3, flags */
+/* sub_80C3368(r5 = object, r3 = pass-through) -> r0, r3, flags; r1 is left as the callees leave it */
 Next object_snapToEnemyPlayerPanel(void) {
     PanelSnapResult res = snap_to_enemy_panel(R5, R3);
     R0 = res.r0;
@@ -63904,29 +63904,24 @@ Next battle_t3id3_main_80c52b0(void) {
 
 /* ── battleObject_stepInitializeChainedCollision_80C52D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_isCurrentPanelValid_result;
-/* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
-static inline call_object_isCurrentPanelValid_result call_object_isCurrentPanelValid_battleObject_stepInitializeChainedCollision_80C52D0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_isCurrentPanelValid);
-    return (call_object_isCurrentPanelValid_result){ R0 };
+call_object_isValidPanel_result_object_isCurrentPanelValid check_current_panel(BattleObject *battleObject);
+/* generated wrapper: object_isCurrentPanelValid calls its typed function check_current_panel directly (C values, no guest registers) */
+static inline u32 call_object_isCurrentPanelValid_battleObject_stepInitializeChainedCollision_80C52D0(u32 battleObject) {
+    return check_current_panel(G(BattleObject, battleObject)).resultX;
 }
 
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_battleObject_stepInitializeChainedCollision_80C52D0;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_battleObject_stepInitializeChainedCollision_80C52D0 call_object_getCoordinatesForPanels_battleObject_stepInitializeChainedCollision_80C52D0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_battleObject_stepInitializeChainedCollision_80C52D0){ R0, R1 };
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+typedef struct { u32 x; u32 y; } call_object_getCoordinatesForPanels_result_battleObject_stepInitializeChainedCollision_80C52D0;
+/* generated wrapper: object_getCoordinatesForPanels calls its typed function panel_to_screen_coords directly (C values, no guest registers) */
+static inline call_object_getCoordinatesForPanels_result_battleObject_stepInitializeChainedCollision_80C52D0 call_object_getCoordinatesForPanels_battleObject_stepInitializeChainedCollision_80C52D0(u32 column, u32 row) {
+    PanelPos_object_getCoordinatesForPanels result = panel_to_screen_coords(column, row);
+    return (call_object_getCoordinatesForPanels_result_battleObject_stepInitializeChainedCollision_80C52D0){ result.x, result.y };
 }
 
-typedef struct { u32 r0, r4; } call_object_createCollisionData_result_battleObject_stepInitializeChainedCollision_80C52D0;
-/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
-static inline call_object_createCollisionData_result_battleObject_stepInitializeChainedCollision_80C52D0 call_object_createCollisionData_battleObject_stepInitializeChainedCollision_80C52D0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_createCollisionData);
-    return (call_object_createCollisionData_result_battleObject_stepInitializeChainedCollision_80C52D0){ R0, R4 };
+CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+/* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
+static inline u32 call_object_createCollisionData_battleObject_stepInitializeChainedCollision_80C52D0(u32 object) {
+    return create_collision_data(G(BattleObject, object), &eToolkit).data;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battleObject_stepInitializeChainedCollision_80C52D0;
@@ -63949,32 +63944,22 @@ static inline call_object_setupCollisionData_result_battleObject_stepInitializeC
     return (call_object_setupCollisionData_result_battleObject_stepInitializeChainedCollision_80C52D0){ R2, R4, R6, R7 };
 }
 
-typedef struct { u32 r3; } call_object_setCollisionHitEffect_result_battleObject_stepInitializeChainedCollision_80C52D0;
-/* register form: generated wrapper: object_setCollisionHitEffect has no typed C interface yet */
-static inline call_object_setCollisionHitEffect_result_battleObject_stepInitializeChainedCollision_80C52D0 call_object_setCollisionHitEffect_battleObject_stepInitializeChainedCollision_80C52D0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionHitEffect);
-    return (call_object_setCollisionHitEffect_result_battleObject_stepInitializeChainedCollision_80C52D0){ R3 };
+u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
+/* generated wrapper: object_setCollisionHitEffect calls its typed function set_collision_hit_effect directly (C values, no guest registers) */
+static inline void call_object_setCollisionHitEffect_battleObject_stepInitializeChainedCollision_80C52D0(u32 hit_effect, u32 battle_object) {
+    set_collision_hit_effect(G(BattleObject, battle_object), (u8)hit_effect);
 }
 
-typedef struct { u32 r3; } call_object_setCollisionStatusEffect1_result_battleObject_stepInitializeChainedCollision_80C52D0;
-/* register form: generated wrapper: object_setCollisionStatusEffect1 has no typed C interface yet */
-static inline call_object_setCollisionStatusEffect1_result_battleObject_stepInitializeChainedCollision_80C52D0 call_object_setCollisionStatusEffect1_battleObject_stepInitializeChainedCollision_80C52D0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionStatusEffect1);
-    return (call_object_setCollisionStatusEffect1_result_battleObject_stepInitializeChainedCollision_80C52D0){ R3 };
+u32 set_collision_status_effect(u8 status, BattleObject *object);
+/* generated wrapper: object_setCollisionStatusEffect1 calls its typed function set_collision_status_effect directly (C values, no guest registers) */
+static inline void call_object_setCollisionStatusEffect1_battleObject_stepInitializeChainedCollision_80C52D0(u32 status, u32 object) {
+    set_collision_status_effect((u8)status, G(BattleObject, object));
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_battle_collisionSetPackedParam_result;
-/* register form: generated wrapper: battle_collisionSetPackedParam has no typed C interface yet */
-static inline call_battle_collisionSetPackedParam_result call_battle_collisionSetPackedParam_battleObject_stepInitializeChainedCollision_80C52D0(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_collisionSetPackedParam);
-    return (call_battle_collisionSetPackedParam_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+PackedParamResult set_collision_packed_param(BattleObject *object, u32 low, u32 high);
+/* generated wrapper: battle_collisionSetPackedParam calls its typed function set_collision_packed_param directly (C values, no guest registers) */
+static inline u32 call_battle_collisionSetPackedParam_battleObject_stepInitializeChainedCollision_80C52D0(u32 low, u32 high, u32 object) {
+    return set_collision_packed_param(G(BattleObject, object), low, high).packed;
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8; } call_object_presentCollisionData_result_battleObject_stepInitializeChainedCollision_80C52D0;
@@ -64003,7 +63988,7 @@ static inline call_battle_object_stepLifetimeDestroyOnHit_80C532E_result call_ba
  * its panel is invalid or no collision data could be created.
  * The final r5/r8 are whatever the last callee leaves in those registers. */
 static void init_chained_collision(BattleObject *obj, u32 r8) {
-    if (call_object_isCurrentPanelValid_battleObject_stepInitializeChainedCollision_80C52D0((uintptr_t)obj).r0 == 0) {
+    if (call_object_isCurrentPanelValid_battleObject_stepInitializeChainedCollision_80C52D0((uintptr_t)obj) == 0) {
         call_object_freeMemory_battleObject_stepInitializeChainedCollision_80C52D0((uintptr_t)obj);
         return;
     }
@@ -64013,10 +63998,10 @@ static void init_chained_collision(BattleObject *obj, u32 r8) {
     u32 panel_y = obj->PanelY;
     call_object_getCoordinatesForPanels_result_battleObject_stepInitializeChainedCollision_80C52D0 pos =
         call_object_getCoordinatesForPanels_battleObject_stepInitializeChainedCollision_80C52D0(panel_x, panel_y);
-    obj->XCoord = pos.r0;
-    obj->YCoord = pos.r1;
+    obj->XCoord = pos.x;
+    obj->YCoord = pos.y;
 
-    u32 collision = call_object_createCollisionData_battleObject_stepInitializeChainedCollision_80C52D0((uintptr_t)obj).r0;
+    u32 collision = call_object_createCollisionData_battleObject_stepInitializeChainedCollision_80C52D0((uintptr_t)obj);
     if (collision == 0) {
         call_object_freeMemory_battleObject_stepInitializeChainedCollision_80C52D0((uintptr_t)obj);
         return;
@@ -64041,7 +64026,7 @@ static void init_chained_collision(BattleObject *obj, u32 r8) {
     u32 packed_param = obj->ExtraWord68;
     if (packed_param != 0) {
         u32 packed_arg = obj->ExtraWord6c;
-        present_r1 = call_battle_collisionSetPackedParam_battleObject_stepInitializeChainedCollision_80C52D0(packed_param, packed_arg, (uintptr_t)obj).r1;
+        present_r1 = call_battle_collisionSetPackedParam_battleObject_stepInitializeChainedCollision_80C52D0(packed_param, packed_arg, (uintptr_t)obj);
     }
 
     call_object_presentCollisionData_result_battleObject_stepInitializeChainedCollision_80C52D0 presented =

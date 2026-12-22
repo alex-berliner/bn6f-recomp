@@ -1289,6 +1289,13 @@ static inline call_LoadBGAnimData_result_RobotControlComp_LoadBGAnim call_LoadBG
     return (call_LoadBGAnimData_result_RobotControlComp_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* register form: LoadBGAnimData leaves r1 as it found it on some paths, and callers
+ * see it, so r1 must hold the pointer table offset at the call */
+static void load_bg_anim_data_RobotControlComp_LoadBGAnim(u32 bg_anim_data, u32 table_offset) {
+    R1 = table_offset;
+    call_LoadBGAnimData_RobotControlComp_LoadBGAnim(bg_anim_data);
+}
+
 /* Set up the Robot Control Comp's animated background for the current map:
  * install its scroll callbacks, turn on the LCD control bits it needs and
  * load its background animation. */
@@ -1307,10 +1314,10 @@ void load_robot_control_comp_bg_anim(Toolkit *toolkit) {
 
     /* Per-map table of BG animation data pointers */
     u32 map = game_state->MapNumber;
-    call_LoadBGAnimData_RobotControlComp_LoadBGAnim(off_80664F8[map]);
+    load_bg_anim_data_RobotControlComp_LoadBGAnim(off_80664F8[map], map * 4);
 }
 
-/* RobotControlComp_LoadBGAnim(r10 = toolkit); r0-r3 and flags are left as LoadBGAnimData sets them */
+/* RobotControlComp_LoadBGAnim(r10 = toolkit); r0-r3 and flags are left as LoadBGAnimData leaves them */
 Next RobotControlComp_LoadBGAnim(void) {
     load_robot_control_comp_bg_anim(G(Toolkit, R10));
     RETURN_TO_CALLER();
@@ -1581,6 +1588,13 @@ static inline call_LoadBGAnimData_result call_LoadBGAnimData(u32 r0) {
 #define SCROLL_ENTRY_CALLBACK2       0x8
 #define SCROLL_ENTRY_LCD_BITS        0xC
 
+/* register form: r1 is an output and LoadBGAnimData can return it as it received it,
+ * but its wrapper passes only r0, so r1 (the table offset) must be set before the call */
+static void load_bg_anim_data(u32 anim_data, u32 table_offset) {
+    R1 = table_offset;
+    call_LoadBGAnimData(anim_data);
+}
+
 /* Install the current map's BG scroll callbacks, enable its extra LCD control
  * bits, then load the map's BG animation data. */
 void aquarium_comp_load_bg_anim(Toolkit *toolkit) {
@@ -1597,7 +1611,7 @@ void aquarium_comp_load_bg_anim(Toolkit *toolkit) {
 
     /* The map number is re-read here, as the original does. */
     map_number = game_state->MapNumber;
-    call_LoadBGAnimData(off_8067CF4[map_number]);
+    load_bg_anim_data(off_8067CF4[map_number], map_number << 2);
 }
 
 /* AquariumComp_LoadBGAnim(r10 = toolkit); r0-r3 and flags are left by LoadBGAnimData */
@@ -2192,6 +2206,12 @@ static inline call_LoadBGAnimData_result_MrWeatherComp_LoadBGAnim call_LoadBGAni
     return (call_LoadBGAnimData_result_MrWeatherComp_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* register form: LoadBGAnimData can return with r1 untouched and r1 is an output here,
+ * so it must hold the table offset at the call; the generated wrapper only takes r0 */
+static inline void set_bg_anim_table_offset_register(u32 offset) {
+    R1 = offset;
+}
+
 /* Per-map background setup for Mr. Weather's computer area.
  * Each map has a 16-byte entry in off_806A158:
  *   +0x0, +0x4, +0x8  arguments for SetBGScrollCallbacks
@@ -2219,6 +2239,7 @@ void mr_weather_comp_load_bg_anim(Toolkit *toolkit) {
 
     /* Start this map's background animation */
     map_number = game_state->MapNumber;
+    set_bg_anim_table_offset_register(map_number << 2);
     call_LoadBGAnimData_MrWeatherComp_LoadBGAnim(off_806A18C[map_number]);
 }
 
@@ -2871,6 +2892,13 @@ static inline call_LoadBGAnimData_result_HomePages_LoadBGAnim call_LoadBGAnimDat
 #define HOMEPAGE_BG_SCROLL_CB2      0x8
 #define HOMEPAGE_BG_LCD_CONTROL     0xC
 
+/* register form: LoadBGAnimData can return with r1 as it found it, and r1 is an
+ * output, so the original's table offset has to be in r1 at the call. */
+static void load_bg_anim_data_HomePages_LoadBGAnim(u32 bgAnimData, u32 tableOffset) {
+    R1 = tableOffset;
+    call_LoadBGAnimData_HomePages_LoadBGAnim(bgAnimData);
+}
+
 /* Set up the animated background of the current home page map: install its
  * BG scroll callbacks, enable the BG layers it uses in the LCD control
  * register, and start its BG animation data. */
@@ -2888,7 +2916,7 @@ void homepages_load_bg_anim(Toolkit *toolkit) {
 
     /* Map number is reread, as the original does. */
     mapNumber = gameState->MapNumber;
-    call_LoadBGAnimData_HomePages_LoadBGAnim(off_806C408[mapNumber]);
+    load_bg_anim_data_HomePages_LoadBGAnim(off_806C408[mapNumber], mapNumber << 2);
 }
 
 /* HomePages_LoadBGAnim(r10 = toolkit) -> r0-r3 and flags as left by LoadBGAnimData */
@@ -4515,6 +4543,12 @@ static inline call_LoadBGAnimData_result_SeasideArea_LoadBGAnim call_LoadBGAnimD
     return (call_LoadBGAnimData_result_SeasideArea_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* register form: LoadBGAnimData can return with r1 as it found it, and r1 is an output here;
+ * its generated wrapper only sets r0, so r1 has to be loaded separately before the call. */
+static inline void set_load_bg_anim_entry_r1_SeasideArea_LoadBGAnim(u32 r1) {
+    R1 = r1;
+}
+
 /* Per-map BG setup entry: three BG scroll callback arguments, then LCD control bits to enable. */
 enum {
     BG_SETUP_SCROLL_ARG0_SeasideArea_LoadBGAnim = 0x0,
@@ -4539,6 +4573,7 @@ void load_seaside_area_bg_anim(Toolkit *toolkit) {
 
     /* The map number is read again to pick the animation data. */
     u32 map = game_state->MapNumber;
+    set_load_bg_anim_entry_r1_SeasideArea_LoadBGAnim(map << 2);   /* the table byte offset stays in r1 */
     call_LoadBGAnimData_SeasideArea_LoadBGAnim(off_807559C[map]);
 }
 
@@ -5390,16 +5425,16 @@ static inline void call_SetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim(u32 r0) {
     GUEST_CALL(SetRenderInfoLCDControl);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_SkyACDCArea_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_SkyACDCArea_LoadBGAnim call_LoadBGAnimData_SkyACDCArea_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_SkyACDCArea_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* Per-map tables for the Sky/ACDC areas, indexed by the current map number. */
 #define SKYACDC_SCROLL_ENTRY_SIZE 16   /* { scroll cb 0, scroll cb 1, scroll cb 2, LCD control bits } */
+
+/* register form: LoadBGAnimData can return without writing r1, which is an output here, so r1
+ * must hold the animation table offset at the call, as in the original */
+static void load_bg_anim_data_SkyACDCArea_LoadBGAnim(u32 bg_anim_data, u32 table_offset) {
+    R0 = bg_anim_data;
+    R1 = table_offset;
+    GUEST_CALL(LoadBGAnimData);
+}
 
 /* Set up the BG scroll callbacks and LCD control bits for the current map,
  * then load its BG animation data. */
@@ -5416,7 +5451,7 @@ void skyacdc_area_load_bg_anim(Toolkit *toolkit) {
 
     /* BG animation data for this map; registers and flags are left as it leaves them */
     map_number = game_state->MapNumber;
-    call_LoadBGAnimData_SkyACDCArea_LoadBGAnim(off_807AA68[map_number]);
+    load_bg_anim_data_SkyACDCArea_LoadBGAnim(off_807AA68[map_number], map_number << 2);
 }
 
 /* SkyACDCArea_LoadBGAnim(r10 = toolkit) -> r0-r3 and flags as left by LoadBGAnimData */

@@ -2444,7 +2444,7 @@ Next clock_breakPlayTimeIntoHMSF_8000DE0(void) {
 #define GAME_TIME_FRAME_CAP 0x14988F0
 
 /* Result of the head: the S2001c04 block pointer (r3), the capped frame count (r0), and the
- * uncapped count, which sets the flags exactly as the original's cmp r0, r1 does. */
+ * uncapped count, which sets the flags as the original's compare does unless the cap applies. */
 typedef struct {
     u32 state;
     u32 frames;
@@ -2472,13 +2472,16 @@ static GameTimeTick increment_and_cap_game_time(void) {
 }
 
 /* CapIncrementGameTimeFrames: 08000E10
- * Outputs: r0 = capped frame count, r1 = cap, r3 = S2001c04 block, flags from (incremented - cap). */
+ * Outputs: r0 = capped frame count, r1 = cap, r3 = S2001c04 block, flags from (incremented - cap), or from the cap when it applies. */
 Next CapIncrementGameTimeFrames(void) {
     GameTimeTick tick = increment_and_cap_game_time();
     R0 = tick.frames;
     R1 = GAME_TIME_FRAME_CAP;
     R3 = tick.state;
-    SET_FLAGS_CMP(tick.incremented, GAME_TIME_FRAME_CAP);
+    if (tick.frames == tick.incremented)
+        SET_FLAGS_CMP(tick.incremented, GAME_TIME_FRAME_CAP);
+    else
+        SET_FLAGS_ADD(GAME_TIME_FRAME_CAP, 0);  /* the original moves the cap into r0 after the compare */
     RETURN_TO_CALLER();
 }
 

@@ -9424,27 +9424,21 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
     return (call_QueueEightWordAlignedGFXTransfer_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r7; bool z, n, c, v; } call_fifo_pushRecord16_8009FF8_result_sub_802899C;
+typedef struct { u32 r7; bool z, n, c, v; } call_fifo_pushRecord16_8009FF8_result_battleStreamingGfxTransfer_802899C;
 /* register form: generated wrapper: fifo_pushRecord16_8009FF8 has no typed C interface yet */
-static inline call_fifo_pushRecord16_8009FF8_result_sub_802899C call_fifo_pushRecord16_8009FF8_sub_802899C(u32 r0, u32 r1, u32 r2, u32 r3) {
+static inline call_fifo_pushRecord16_8009FF8_result_battleStreamingGfxTransfer_802899C call_fifo_pushRecord16_8009FF8_battleStreamingGfxTransfer_802899C(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     GUEST_CALL(fifo_pushRecord16_8009FF8);
-    return (call_fifo_pushRecord16_8009FF8_result_sub_802899C){ R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_fifo_pushRecord16_8009FF8_result_battleStreamingGfxTransfer_802899C){ R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* battleStreamingGfxTransfer_802899C: 0802899C-080289E4 THUMB, bn6f asm03_0.s:5444
  * Per-frame sprite-tile upload. While the battle is active, uploads the tile block
  * for the object's current animation frame (only on frames whose low 3 bits are 0),
- * then pushes one FIFO record.
- *
- * Porting caveat: on the queued path the original leaves r0-r3 and the flags as the
- * last callee (fifo_pushRecord16_8009FF8) left them. The wrapper does not return r0-r3,
- * so the adapter below reproduces those values only on the inactive path (r0 = 0, flags
- * from CMP 0, 0). On the queued path it does not match the original and needs a
- * conversion rule for callee leftovers before it can be used. */
+ * then pushes one FIFO record. */
 
 #define BATTLE_ACTIVE_OFFSET   0x17
 #define FRAME_INDEX_MASK       0x7
@@ -9457,7 +9451,8 @@ static inline call_fifo_pushRecord16_8009FF8_result_sub_802899C call_fifo_pushRe
 #define FIFO_RECORD_VALUE      0xB766
 #define OBJ_FRAME_FIELD        0x40
 
-/* Returns the active byte: 0 when the battle is inactive (nothing is done). */
+/* Returns what the original leaves in r0: 0 when the battle is inactive (nothing is
+ * done), else the FIFO record address passed to the final push. */
 u32 queue_frame_tiles(S20364C0 *object_ptr, Toolkit *toolkit_ptr) {
     BattleState *battle_state = toolkit_ptr->BattleStatePtr;
     u32 active = battle_state->BeastOutFlag;
@@ -9472,8 +9467,8 @@ u32 queue_frame_tiles(S20364C0 *object_ptr, Toolkit *toolkit_ptr) {
                                               TILE_VRAM_DEST, TILE_UPLOAD_SIZE);
     }
 
-    call_fifo_pushRecord16_8009FF8_sub_802899C(FIFO_RECORD_ADDR, FIFO_RECORD_VALUE, 1, 0);
-    return active;
+    call_fifo_pushRecord16_8009FF8_battleStreamingGfxTransfer_802899C(FIFO_RECORD_ADDR, FIFO_RECORD_VALUE, 1, 0);
+    return FIFO_RECORD_ADDR;
 }
 
 /* Adapter. Inputs: r5 = object pointer, r10 = toolkit pointer. */
@@ -10949,13 +10944,10 @@ Next customScreen_ExitAction_8029032(void) {
 
 /* ── custMenu_confirmAndProcessSelectedChips_8029110 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R2 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_custMenu_confirmAndProcessSelectedChips_8029110;
@@ -10991,12 +10983,10 @@ static inline call_battle_chipEffectDispatcher_80109A4_result_custMenu_confirmAn
     return (call_battle_chipEffectDispatcher_80109A4_result_custMenu_confirmAndProcessSelectedChips_8029110){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r2; } call_getChip8021DA8_result_custMenu_confirmAndProcessSelectedChips_8029110;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_custMenu_confirmAndProcessSelectedChips_8029110 call_getChip8021DA8_custMenu_confirmAndProcessSelectedChips_8029110(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_custMenu_confirmAndProcessSelectedChips_8029110){ R0, R2 };
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
+static inline u32 call_getChip8021DA8_custMenu_confirmAndProcessSelectedChips_8029110(u32 which_chip) {
+    return chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_custMenu_matchChipComboPattern_result;
@@ -11012,23 +11002,18 @@ static inline call_custMenu_matchChipComboPattern_result call_custMenu_matchChip
     return (call_custMenu_matchChipComboPattern_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r3, r4; } call_custMenu_countUsedChipQueueEntries_8029328_result;
-/* register form: generated wrapper: custMenu_countUsedChipQueueEntries_8029328 has no typed C interface yet */
-static inline call_custMenu_countUsedChipQueueEntries_8029328_result call_custMenu_countUsedChipQueueEntries_8029328(u32 r1, u32 r2) {
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(custMenu_countUsedChipQueueEntries_8029328);
-    return (call_custMenu_countUsedChipQueueEntries_8029328_result){ R0, R3, R4 };
+u32 count_used_list_entries(u32 record_offset, u32 length);
+typedef struct { u32 result; u32 value; } call_custMenu_countUsedChipQueueEntries_8029328_result;
+/* generated wrapper: custMenu_countUsedChipQueueEntries_8029328 calls its typed function count_used_list_entries directly (C values, no guest registers) */
+static inline call_custMenu_countUsedChipQueueEntries_8029328_result call_custMenu_countUsedChipQueueEntries_8029328(u32 record_offset, u32 length) {
+    u32 result = count_used_list_entries(record_offset, length);
+    return (call_custMenu_countUsedChipQueueEntries_8029328_result){ result, 0xFE };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_custMenu_formProgramAdvance_80292CC_result;
-/* register form: generated wrapper: custMenu_formProgramAdvance_80292CC has no typed C interface yet */
-static inline call_custMenu_formProgramAdvance_80292CC_result call_custMenu_formProgramAdvance_80292CC(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(custMenu_formProgramAdvance_80292CC);
-    return (call_custMenu_formProgramAdvance_80292CC_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void form_program_advance(u32 chipId, u32 handOffset, u32 used, Toolkit *toolkit);
+/* generated wrapper: custMenu_formProgramAdvance_80292CC calls its typed function form_program_advance directly (C values, no guest registers) */
+static inline void call_custMenu_formProgramAdvance_80292CC(u32 chipId, u32 handOffset, u32 used) {
+    form_program_advance(chipId, handOffset, used, &eToolkit);
 }
 
 typedef struct { u32 r3, r5; } call_submenu_storeHalfwordListRecord_result;
@@ -11046,10 +11031,10 @@ static inline call_submenu_storeHalfwordListRecord_result call_submenu_storeHalf
     return (call_submenu_storeHalfwordListRecord_result){ R3, R5 };
 }
 
-/* register form: generated wrapper: processChipCommandQueue_8029224 has no typed C interface yet */
-static inline void call_processChipCommandQueue_8029224(u32 r3) {
-    R3 = r3;
-    GUEST_CALL(processChipCommandQueue_8029224);
+void process_chip_command_queue(u32 target_obj);
+/* generated wrapper: processChipCommandQueue_8029224 calls its typed function process_chip_command_queue directly (C values, no guest registers) */
+static inline void call_processChipCommandQueue_8029224(u32 target_obj) {
+    process_chip_command_queue(target_obj);
 }
 
 #define CHIP_BUFFER          A_dword_2033000  /* scratch table built from the selection */
@@ -11139,7 +11124,7 @@ static u32 confirm_selected_chips(S20364C0 *menu, Toolkit *toolkit) {
                 u32 effect = call_battle_chipEffectDispatcher_80109A4_custMenu_confirmAndProcessSelectedChips_8029110(chip_id, battle_state->PlayerSide).r0;
                 ST16(buffer_slot + BUF_EFFECT, effect);
 
-                u32 chip_data = call_getChip8021DA8_custMenu_confirmAndProcessSelectedChips_8029110(chip_id).r0;
+                u32 chip_data = call_getChip8021DA8_custMenu_confirmAndProcessSelectedChips_8029110(chip_id);
                 ST16(buffer_slot + BUF_CHIP_DATA_BYTE, LD8(chip_data + 6));
 
                 buffer_slot += 2;
@@ -11156,9 +11141,9 @@ static u32 confirm_selected_chips(S20364C0 *menu, Toolkit *toolkit) {
         if (match.r0 != 0) {
             call_custMenu_countUsedChipQueueEntries_8029328_result check =
                 call_custMenu_countUsedChipQueueEntries_8029328(match.r1, match.r2);
-            queue_arg = check.r3;
+            queue_arg = check.value;
 
-            if (check.r0 == 0) {
+            if (check.result == 0) {
                 call_custMenu_formProgramAdvance_80292CC(match.r0, match.r1, match.r2);
                 queue_arg = call_submenu_storeHalfwordListRecord(
                                 match.r0, match.r1 >> 1, match.r2,

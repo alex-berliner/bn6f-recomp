@@ -3122,34 +3122,22 @@ Next object_sendHelperToRandomColumnPanel_80C776C(void) {
 
 /* ── object_sendHelperToRandomPanel_80C780C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_object_sendHelperToRandomPanel_80C780C;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_object_sendHelperToRandomPanel_80C780C call_GetPositiveSignedRNG_object_sendHelperToRandomPanel_80C780C(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_object_sendHelperToRandomPanel_80C780C){ R0, R2, R3, R7 };
+PositiveRngResult step_positive_rng(void);
+/* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
+static inline u32 call_GetPositiveSignedRNG_object_sendHelperToRandomPanel_80C780C(void) {
+    return step_positive_rng().value;
 }
 
-typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_object_sendHelperToRandomPanel_80C780C;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_object_sendHelperToRandomPanel_80C780C call_object_checkPanelParameters_object_sendHelperToRandomPanel_80C780C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_object_sendHelperToRandomPanel_80C780C){ R0, R4, R5 };
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+/* generated wrapper: object_checkPanelParameters calls its typed function check_panel_flags directly (C values, no guest registers) */
+static inline u32 call_object_checkPanelParameters_object_sendHelperToRandomPanel_80C780C(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
+    return check_panel_flags(object, aux, wanted_set, wanted_clear).result;
 }
 
-typedef struct { u32 r0, r4, r5, r6; } call_object_getPanelsInColumnIgnoreRowFiltered_result_object_sendHelperToRandomPanel_80C780C;
-/* register form: generated wrapper: object_getPanelsInColumnIgnoreRowFiltered has no typed C interface yet */
-static inline call_object_getPanelsInColumnIgnoreRowFiltered_result_object_sendHelperToRandomPanel_80C780C call_object_getPanelsInColumnIgnoreRowFiltered_object_sendHelperToRandomPanel_80C780C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(object_getPanelsInColumnIgnoreRowFiltered);
-    return (call_object_getPanelsInColumnIgnoreRowFiltered_result_object_sendHelperToRandomPanel_80C780C){ R0, R4, R5, R6 };
+u32 scan_panel_column_object_getPanelsInColumnIgnoreRowFiltered(u32 column, u32 ignored_row, u32 required_flags, u32 forbidden_flags, u8 *out_panels);
+/* generated wrapper: object_getPanelsInColumnIgnoreRowFiltered calls its typed function scan_panel_column_object_getPanelsInColumnIgnoreRowFiltered directly (C values, no guest registers) */
+static inline u32 call_object_getPanelsInColumnIgnoreRowFiltered_object_sendHelperToRandomPanel_80C780C(u32 column, u32 ignored_row, u32 required_flags, u32 forbidden_flags, u32 out_panels) {
+    return scan_panel_column_object_getPanelsInColumnIgnoreRowFiltered(column, ignored_row, required_flags, forbidden_flags, G(u8, out_panels));
 }
 
 enum {
@@ -3182,12 +3170,12 @@ static void send_helper_to_random_panel_sub_80C780C(u32 obj, u32 skip_column, u3
     /* First choice: panels of this side's columns in the requested row */
     R4 = (u32)same_row_odds;
     R6 = count;
-    if ((s32)(call_GetPositiveSignedRNG_object_sendHelperToRandomPanel_80C780C().r0 & 3) < same_row_odds) {
+    if ((s32)(call_GetPositiveSignedRNG_object_sendHelperToRandomPanel_80C780C() & 3) < same_row_odds) {
         for (i = 0; i < COLUMNS_PER_SIDE_sub_80C780C; i++) {
             u32 column = LD8(A_byte_80C78D4 + LD8(obj + oBattleObject_Alliance) * COLUMNS_PER_SIDE_sub_80C780C + i);
 
             R4 = i;
-            if (call_object_checkPanelParameters_object_sendHelperToRandomPanel_80C780C(column, row, required_flags, forbidden_flags).r0 != 0) {
+            if (call_object_checkPanelParameters_object_sendHelperToRandomPanel_80C780C(column, row, required_flags, forbidden_flags) != 0) {
                 R7 = panels;
                 ST8(panels + count, column | (row << 4));
                 count++;
@@ -3204,7 +3192,7 @@ static void send_helper_to_random_panel_sub_80C780C(u32 obj, u32 skip_column, u3
                 R4 = i;
                 R6 = count;
                 count += call_object_getPanelsInColumnIgnoreRowFiltered_object_sendHelperToRandomPanel_80C780C(
-                             column, row, required_flags, forbidden_flags, panels + count).r0;
+                             column, row, required_flags, forbidden_flags, panels + count);
             }
         }
     }
@@ -3212,7 +3200,7 @@ static void send_helper_to_random_panel_sub_80C780C(u32 obj, u32 skip_column, u3
     if (count != 0) {
         R4 = i;
         R6 = count;
-        u32 random = call_GetPositiveSignedRNG_object_sendHelperToRandomPanel_80C780C().r0;
+        u32 random = call_GetPositiveSignedRNG_object_sendHelperToRandomPanel_80C780C();
         u32 panel = LD8(panels + (u32)((s32)random % (s32)count));
         u32 panel_x = panel & 7;
         u32 panel_y = panel >> 4;
@@ -41350,21 +41338,17 @@ static inline call_object_checkPanelParameters_result_sub_80CF250 call_object_ch
     return (call_object_checkPanelParameters_result_sub_80CF250){ R0, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; } call_object_clearCollisionRegion_result_sub_80CF250;
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline call_object_clearCollisionRegion_result_sub_80CF250 call_object_clearCollisionRegion_sub_80CF250(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-    return (call_object_clearCollisionRegion_result_sub_80CF250){ R1 };
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+/* generated wrapper: object_clearCollisionRegion calls its typed function clear_collision_region_object_clearCollisionRegion directly (C values, no guest registers) */
+static inline u32 call_object_clearCollisionRegion_sub_80CF250(u32 battle_object) {
+    clear_collision_region_object_clearCollisionRegion(G(BattleObject, battle_object));
+    return 0;
 }
 
-typedef struct { u32 r1; } call_object_setCollisionRegion_result_sub_80CF250;
-/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
-static inline call_object_setCollisionRegion_result_sub_80CF250 call_object_setCollisionRegion_sub_80CF250(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionRegion);
-    return (call_object_setCollisionRegion_result_sub_80CF250){ R1 };
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
+/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
+static inline u32 call_object_setCollisionRegion_sub_80CF250(u32 region, u32 object) {
+    return set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_80CF250;
@@ -41404,7 +41388,7 @@ static FallResult_sub_80CF250 fall_result(u32 r0, u32 r1, bool carry, bool overf
 /* The object failed to land on usable ground: drop its collision, zero its HP
  * and switch it to action 2. */
 static FallResult_sub_80CF250 destroy_on_landing(BattleObject *obj, bool carry, bool overflow) {
-    u32 r1 = call_object_clearCollisionRegion_sub_80CF250((uintptr_t)obj).r1;
+    u32 r1 = call_object_clearCollisionRegion_sub_80CF250((uintptr_t)obj);
 
     obj->HP = 0;
     obj->CurAction = CUR_ACTION_ENTER;
@@ -41440,7 +41424,7 @@ static FallResult_sub_80CF250 update_falling_object_sub_80CF250(BattleObject *ob
     if (panel.r0 == 0)
         return destroy_on_landing(obj, panel.c, panel.v);
 
-    u32 r1 = call_object_setCollisionRegion_sub_80CF250(1, (uintptr_t)obj).r1;
+    u32 r1 = call_object_setCollisionRegion_sub_80CF250(1, (uintptr_t)obj);
     call_PlaySoundEffect_result_sub_80CF250 sound = call_PlaySoundEffect_sub_80CF250(0xC0, panel.r2);
 
     obj->CurAction = CUR_ACTION_DELAY_WAIT;
@@ -48799,8 +48783,9 @@ static CmpOperands cmp_operands_for_flags(bool z, bool n, bool c, bool v) {
 }
 
 /* Phase 0: start the countdown. */
-static CountdownResult_battle_countdownPhaseHandler countdown_start(u32 obj, u32 r2) {
+static CountdownResult_battle_countdownPhaseHandler countdown_start(u32 obj) {
     CountdownResult_battle_countdownPhaseHandler res;
+    call_object_spawnElementPanelHitbox_result hitbox;
     call_PlaySoundEffect_result_battle_countdownPhaseHandler sound;
     CmpOperands flags;
     u32 table;
@@ -48808,8 +48793,9 @@ static CountdownResult_battle_countdownPhaseHandler countdown_start(u32 obj, u32
     u32 duration;
 
     ST8(obj + oBattleObject_CurPhase, BATTLE_OBJECT_PHASE_WAIT);
-    call_object_spawnElementPanelHitbox(obj);
-    sound = call_PlaySoundEffect_battle_countdownPhaseHandler(0xB7, r2);
+    hitbox = call_object_spawnElementPanelHitbox(obj);
+    /* r2 goes into the sound call as the hitbox spawn left it. */
+    sound = call_PlaySoundEffect_battle_countdownPhaseHandler(0xB7, hitbox.r2);
 
     /* Countdown length comes from a table indexed by Param1. */
     table = A_byte_80D0914;
@@ -48872,15 +48858,15 @@ static CountdownResult_battle_countdownPhaseHandler countdown_tick(u32 obj) {
 }
 
 /* Phase dispatch: phase 0 starts the countdown, any other phase ticks it. */
-static CountdownResult_battle_countdownPhaseHandler battle_countdown_phase(u32 obj, u32 r2) {
+static CountdownResult_battle_countdownPhaseHandler battle_countdown_phase(u32 obj) {
     if (LD8(obj + oBattleObject_CurPhase) == 0)
-        return countdown_start(obj, r2);
+        return countdown_start(obj);
     return countdown_tick(obj);
 }
 
-/* battle_countdownPhaseHandler(r2 = unused by the tick path, r5 = battle object) */
+/* battle_countdownPhaseHandler(r5 = battle object) */
 Next battle_countdownPhaseHandler(void) {
-    CountdownResult_battle_countdownPhaseHandler res = battle_countdown_phase(R5, R2);
+    CountdownResult_battle_countdownPhaseHandler res = battle_countdown_phase(R5);
     R0 = res.r0;
     R1 = res.r1;
     SET_FLAGS_CMP(res.flagLeft, res.flagRight);
@@ -59635,12 +59621,10 @@ static inline call_battle_spawnLinkedType71Object_80D2B8E_result call_battle_spa
     return (call_battle_spawnLinkedType71Object_80D2B8E_result){ R0, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r4; } call_object_createCollisionData_result_battle_initSpawnObjectCollision;
-/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
-static inline call_object_createCollisionData_result_battle_initSpawnObjectCollision call_object_createCollisionData_battle_initSpawnObjectCollision(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_createCollisionData);
-    return (call_object_createCollisionData_result_battle_initSpawnObjectCollision){ R0, R4 };
+CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+/* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
+static inline u32 call_object_createCollisionData_battle_initSpawnObjectCollision(u32 object) {
+    return create_collision_data(G(BattleObject, object), &eToolkit).data;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_initSpawnObjectCollision;
@@ -59671,22 +59655,16 @@ static inline call_battle_syncToPanelInFrontOfRelated_result call_battle_syncToP
     return (call_battle_syncToPanelInFrontOfRelated_result){ R4 };
 }
 
-typedef struct { u32 r1; } call_object_setCollisionRegion_result;
-/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
-static inline call_object_setCollisionRegion_result call_object_setCollisionRegion_battle_initSpawnObjectCollision(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionRegion);
-    return (call_object_setCollisionRegion_result){ R1 };
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
+/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
+static inline void call_object_setCollisionRegion_battle_initSpawnObjectCollision(u32 region, u32 object) {
+    set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
 }
 
-typedef struct { u32 r3; } call_object_setCollisionHitEffect_result_battle_initSpawnObjectCollision;
-/* register form: generated wrapper: object_setCollisionHitEffect has no typed C interface yet */
-static inline call_object_setCollisionHitEffect_result_battle_initSpawnObjectCollision call_object_setCollisionHitEffect_battle_initSpawnObjectCollision(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionHitEffect);
-    return (call_object_setCollisionHitEffect_result_battle_initSpawnObjectCollision){ R3 };
+u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
+/* generated wrapper: object_setCollisionHitEffect calls its typed function set_collision_hit_effect directly (C values, no guest registers) */
+static inline void call_object_setCollisionHitEffect_battle_initSpawnObjectCollision(u32 hit_effect, u32 battle_object) {
+    set_collision_hit_effect(G(BattleObject, battle_object), (u8)hit_effect);
 }
 
 typedef struct { u32 r5, r8; } call_battle_objectUpdatePulsingAttacker_result;
@@ -59704,7 +59682,7 @@ static inline call_battle_objectUpdatePulsingAttacker_result call_battle_objectU
  * the r4 left by this function (Param1, or what the companion spawner returned). */
 static u32 create_collision_data_with_r4(u32 r4, u32 object) {
     R4 = r4;
-    return call_object_createCollisionData_battle_initSpawnObjectCollision(object).r0;
+    return call_object_createCollisionData_battle_initSpawnObjectCollision(object);
 }
 
 /* battle_initSpawnObjectCollision — set up the collision half of a battle object
@@ -82311,7 +82289,7 @@ static inline call_object_spawnType3_result_object_spawnElementPanel call_object
  * The new object inherits the parent's alliance and facing direction.
  * spawn_r1..spawn_r4 are handed straight to the object spawner.
  * Returns `parent`, which the caller keeps in r5. */
-static u32 spawn_element_panel(u32 panel_x, u32 panel_y, u32 element,
+u32 spawn_element_panel(u32 panel_x, u32 panel_y, u32 element,
                                u32 spawn_r3, u32 spawn_r4, BattleObject *parent) {
     call_object_spawnType3_result_object_spawnElementPanel spawned =
         call_object_spawnType3_object_spawnElementPanel(ELEMENT_PANEL_TYPE3_INDEX, panel_y, element, spawn_r3, spawn_r4);
@@ -93556,24 +93534,22 @@ Next t3_0xa2_80D954C(void) {
 
 /* ── battle_initCollisionBodyState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_copyPanelPosFromRelated has no typed C interface yet */
-static inline void call_battle_copyPanelPosFromRelated(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_copyPanelPosFromRelated);
+void copy_panel_pos_from_related(BattleObject *obj);
+/* generated wrapper: battle_copyPanelPosFromRelated calls its typed function copy_panel_pos_from_related directly (C values, no guest registers) */
+static inline void call_battle_copyPanelPosFromRelated(u32 obj) {
+    copy_panel_pos_from_related(G(BattleObject, obj));
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battle_initCollisionBodyState(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(BattleObject *battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_initCollisionBodyState(u32 battleObject) {
+    set_coordinates_from_panels(G(BattleObject, battleObject));
 }
 
-typedef struct { u32 r0; } call_object_createCollisionData_result_battle_initCollisionBodyState;
-/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
-static inline call_object_createCollisionData_result_battle_initCollisionBodyState call_object_createCollisionData_battle_initCollisionBodyState(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_createCollisionData);
-    return (call_object_createCollisionData_result_battle_initCollisionBodyState){ R0 };
+CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+/* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
+static inline u32 call_object_createCollisionData_battle_initCollisionBodyState(u32 object) {
+    return create_collision_data(G(BattleObject, object), &eToolkit).data;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_initCollisionBodyState;
@@ -93596,13 +93572,10 @@ static inline call_object_setupCollisionData_result_battle_initCollisionBodyStat
     return (call_object_setupCollisionData_result_battle_initCollisionBodyState){ R2, R4, R6, R7 };
 }
 
-typedef struct { u32 r3; } call_object_setCollisionHitEffect_result_battle_initCollisionBodyState;
-/* register form: generated wrapper: object_setCollisionHitEffect has no typed C interface yet */
-static inline call_object_setCollisionHitEffect_result_battle_initCollisionBodyState call_object_setCollisionHitEffect_battle_initCollisionBodyState(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionHitEffect);
-    return (call_object_setCollisionHitEffect_result_battle_initCollisionBodyState){ R3 };
+u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
+/* generated wrapper: object_setCollisionHitEffect calls its typed function set_collision_hit_effect directly (C values, no guest registers) */
+static inline void call_object_setCollisionHitEffect_battle_initCollisionBodyState(u32 hit_effect, u32 battle_object) {
+    set_collision_hit_effect(G(BattleObject, battle_object), (u8)hit_effect);
 }
 
 typedef struct { u32 r3, r5, r6, r7, r8; bool c, v; } call_object_presentCollisionData_result_battle_initCollisionBodyState;
@@ -93628,7 +93601,7 @@ static void init_collision_body_state(BattleObject *object, u32 r8) {
     call_battle_copyPanelPosFromRelated((uintptr_t)object);
     call_object_setCoordinatesFromPanels_battle_initCollisionBodyState((uintptr_t)object);
 
-    u32 collision = call_object_createCollisionData_battle_initCollisionBodyState((uintptr_t)object).r0;
+    u32 collision = call_object_createCollisionData_battle_initCollisionBodyState((uintptr_t)object);
     u32 saved_r4 = R4;
     R4 = collision;
     if (collision == 0) {
@@ -96649,19 +96622,18 @@ static inline void call_object_setCollisionRegion_object_landFlightOnTargetPanel
     set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
 }
 
-typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_object_landFlightOnTargetPanel;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_landFlightOnTargetPanel call_PlaySoundEffect_object_landFlightOnTargetPanel(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_landFlightOnTargetPanel){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+typedef struct { u32 sound_param; bool c; bool v; } call_PlaySoundEffect_result_object_landFlightOnTargetPanel;
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline call_PlaySoundEffect_result_object_landFlightOnTargetPanel call_PlaySoundEffect_object_landFlightOnTargetPanel(u32 sound_id, u32 sound_param) {
+    SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
+    return (call_PlaySoundEffect_result_object_landFlightOnTargetPanel){ sound_param, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_landFlightOnTargetPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(BattleObject *battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_landFlightOnTargetPanel(u32 battleObject) {
+    set_coordinates_from_panels(G(BattleObject, battleObject));
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_80E1D7A_result_object_landFlightOnTargetPanel;
@@ -96777,7 +96749,7 @@ static LandResult land_flight_on_target_panel(BattleObject *obj) {
         obj->CurPhaseAndPhaseInitialized = 0;
         res.r0 = 0;                 /* mov r0, #0 before the return */
         res.r1 = FLIGHT_LANDED_FLAG;   /* mov r1, #0x10, kept across PlaySoundEffect */
-        res.r2 = snd.r2;
+        res.r2 = snd.sound_param;
         res.r3 = solid.r3;          /* from the solidity check, kept across both later calls */
         res.nz_value = 0;           /* last N/Z setter: mov r0, #0 */
         set_cv_operands_object_landFlightOnTargetPanel(&res, snd.c, snd.v);   /* C/V left by PlaySoundEffect */

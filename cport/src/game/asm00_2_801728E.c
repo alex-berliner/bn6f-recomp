@@ -7324,11 +7324,11 @@ Next battleObject_handleFlashingInvisTick_801A5EE(void) {
 
 /* ── battle_clearInvisFlashTimer_801A648 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_battle_isPaused_result_battle_clearInvisFlashTimer_801A648;
-/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
-static inline call_battle_isPaused_result_battle_clearInvisFlashTimer_801A648 call_battle_isPaused_battle_clearInvisFlashTimer_801A648(void) {
-    GUEST_CALL(battle_isPaused);
-    return (call_battle_isPaused_result_battle_clearInvisFlashTimer_801A648){ ZERO_FLAG(), NEGATIVE_FLAG() };
+BattlePauseQuery query_battle_paused(void);
+/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
+static inline bool call_battle_isPaused_battle_clearInvisFlashTimer_801A648(void) {
+    BattlePauseQuery result = query_battle_paused();
+    return result.paused == 0;
 }
 
 /* Clears a flashing-invisibility timer on a battle object once its collision
@@ -7342,7 +7342,7 @@ static inline call_battle_isPaused_result_battle_clearInvisFlashTimer_801A648 ca
 
 static u32 clear_invis_flash_timer_keeping_r3(u32 battle_object, u32 previous_r3) {
     /* Z set means running; Z clear means paused, so leave. */
-    if (!call_battle_isPaused_battle_clearInvisFlashTimer_801A648().z)
+    if (!call_battle_isPaused_battle_clearInvisFlashTimer_801A648())
         return previous_r3;
 
     u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
@@ -12203,7 +12203,7 @@ static inline call_hideSummonsWhenBlind_80181F6_result_object_updateAction call_
 #define oCollisionData_DamageTaken 0x80   /* halfword: damage dealt to the object this frame */
 
 #define COLLISION_FLAGS_INSTANT_DELETE 0x800002
-#define FLAG2_HP_ZERO_ALLOWED          0x8000   /* object is not deleted just because HP is 0 */
+#define FLAG2_DELETE_NOW               0x8000   /* object is deleted whatever its HP */
 #define FLAG2_DELETED                  0x1
 #define FLAG2_ANIM_HANDLER             0xC00
 #define FLAG2_STEP_ANIM_object_updateAction                0x3000
@@ -12244,8 +12244,8 @@ static void apply_damage(BattleObject *obj, CollisionData *collision, AnimRegs *
         if (collision->FlagsFromCollision & COLLISION_FLAGS_INSTANT_DELETE) {
             obj->HP = 0;
             deleted = true;
-        } else if (!(call_object_getFlag2_object_updateAction((uintptr_t)obj) & FLAG2_HP_ZERO_ALLOWED)
-                   && obj->HP == 0) {
+        } else if ((call_object_getFlag2_object_updateAction((uintptr_t)obj) & FLAG2_DELETE_NOW)
+                   || obj->HP == 0) {
             deleted = true;
         }
     }

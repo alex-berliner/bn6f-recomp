@@ -76,6 +76,8 @@ static void call_object_update_routine(u32 updateRoutine, u32 indexTimes4,
     /* dispatch returns through LR; setting it to the address of the original `pop {r7}` makes
      * the guest pop r7 back off the stack, exactly matching the disassembly. */
     LR = 0x08003200 | 1u;
+    /* handlers see the flags of `lsl r1, r1, #2`: N/Z from index*4, C and V clear */
+    SET_FLAGS_ADD(indexTimes4, 0);
     GUEST_CALL_ADDR(updateRoutine);
 
     R0 = savedR0; R1 = savedR1;
@@ -1649,26 +1651,28 @@ static inline call_checkOWObjectInteractionAreasOverlap_8003894_result call_chec
  * the snap-player flag (0x200000 in Unk_08), copy area j's X/Y/Z to the player.
  * Clears eNumOWObjectInteractionAreas to 0 before returning. */
 
-typedef struct { u32 r4; u32 r6; } OWPairResult;
+typedef struct { u32 r4; u32 r6; u32 r7; } OWPairResult;
 
-static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in) {
+static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in, u32 r7_in) {
     u32 num = eNumOWObjectInteractionAreas;
     if ((s32)num <= 1) {
         eNumOWObjectInteractionAreas = 0;
-        OWPairResult passthrough = { r4_in, r6_in };
+        OWPairResult passthrough = { r4_in, r6_in, r7_in };
         return passthrough;
     }
 
     u32 base = A_eOWObjectInteractionAreas;
     u32 r4 = r4_in;
     u32 r6 = 0;
+    u32 r7 = r7_in;
 
     /* Outer loop: i = 0 .. num-1 */
     for (u32 i = 0; i < num; i++) {
         OWObjectInteractionArea *outer = G(OWObjectInteractionArea, base + i * sizeof(OWObjectInteractionArea));
 
         /* Inner loop: j = 0 .. num-1, skip j == i */
-        for (u32 j = 0; j < num; j++) {
+        u32 j;
+        for (j = 0; j < num; j++) {
             if (i == j)
                 continue;
             OWObjectInteractionArea *inner = G(OWObjectInteractionArea, base + j * sizeof(OWObjectInteractionArea));
@@ -1709,19 +1713,22 @@ static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in) {
         }
 
         r6 = i + 1;
+        r7 = j;     /* r7 is left holding the inner index after its last pass */
     }
 
     eNumOWObjectInteractionAreas = 0;
-    OWPairResult out = { r4, r6 };
+    OWPairResult out = { r4, r6, r7 };
     return out;
 }
 
-/* checkOWObjectInteractions_80037f4() -> r4 r5 r6 */
+/* checkOWObjectInteractions_80037f4() -> r4 r6 r7 (r5 preserved) */
 Next checkOWObjectInteractions_80037f4(void) {
-    OWPairResult result = scan_ow_pairs(R4, R6);
+    u32 saved_r5 = R5;
+    OWPairResult result = scan_ow_pairs(R4, R6, R7);
     R4 = result.r4;
-    R5 = R5;
+    R5 = saved_r5;
     R6 = result.r6;
+    R7 = result.r7;
     RETURN_TO_CALLER();
 }
 
@@ -1826,13 +1833,17 @@ static u32 current_scenario_effect_entry(void) {
     return A_jt_80038E8 + effect_index * SCENARIO_EFFECT_ENTRY_SIZE;
 }
 
-/* Calls the custom end function `function`, which expects the registers the
- * original leaves in place: r1 = entry size, r5 = state block, r7 = jump-table
- * entry. The original pushes r4-r7 and lr before the call and pops r4-r7 after
- * it, so the stack frame and the restored registers are reproduced here.
+/* Calls the custom end function `function`, which expects the registers and
+ * flags the original leaves in place: r0 = the function, r1 = entry size,
+ * r5 = state block, r7 = jump-table entry, C/V from the entry address addition
+ * and N/Z from testing the function pointer. The original pushes r4-r7 and lr
+ * before the call and pops r4-r7 after it, so the stack frame and the restored
+ * registers are reproduced here.
  * Register form: the callee reads guest registers that C cannot pass as
  * parameters, and the stack frame is set up with SP. */
 static void call_custom_end_function(u32 function) {
+    u32 entry;
+
     SP -= 20;
     ST32(SP, R4);
     ST32(SP + 4, R5);
@@ -1840,9 +1851,13 @@ static void call_custom_end_function(u32 function) {
     ST32(SP + 12, R7);
     ST32(SP + 16, LR);
 
+    entry = current_scenario_effect_entry();
+    R0 = function;
     R1 = SCENARIO_EFFECT_ENTRY_SIZE;
     R5 = A_eScenarioEffectState2000780;
-    R7 = current_scenario_effect_entry();
+    R7 = entry;
+    SET_FLAGS_ADD(A_jt_80038E8, entry - A_jt_80038E8);
+    SET_FLAGS_NZ(function);
     GUEST_CALL_ADDR(function);
 
     R4 = LD32(SP);

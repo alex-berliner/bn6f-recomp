@@ -373,10 +373,10 @@ Next battleSetSelectedWindow(void) {
 
 /* ── sub_812ECAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: submenu_getStatePtr has no typed C interface yet */
+u32 submenu_state_address(void);
+/* generated wrapper: submenu_getStatePtr calls its typed function submenu_state_address directly (C values, no guest registers) */
 static inline u32 call_submenu_getStatePtr(void) {
-    GUEST_CALL(submenu_getStatePtr);
-    return R0;
+    return submenu_state_address();
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r6, r8, r9, r10, r12; } call_menu_adjustCursorOrValue_811F7F8_result;

@@ -13656,10 +13656,11 @@ static inline call_sub_803C612_result_link_stepCommState call_sub_803C612_link_s
 
 typedef struct { u32 r0, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_link_stepCommState;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_link_stepCommState call_link_dispatchModeHandler_803EAE4_link_stepCommState(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_link_stepCommState call_link_dispatchModeHandler_803EAE4_link_stepCommState(u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
+    R7 = r7;        /* the mode handlers can read the state offset */
     R8 = r8;
     R9 = r9;
     R11 = r11;
@@ -13736,7 +13737,7 @@ static CommStepResult comm_result_after_cmp(u32 r0, u32 lhs, u32 rhs) {
  * has been wound down (with or without a jump offset pending). */
 static CommStepResult step_comm_mode(u32 r3, u32 r4, u32 comm, u32 r6, u32 stateOffset,
                                      u32 r8, u32 r9, u32 r11, u32 r12) {
-    u32 mode = call_link_dispatchModeHandler_803EAE4_link_stepCommState(r3, r4, r6, r8, r9, r11, r12).r0;
+    u32 mode = call_link_dispatchModeHandler_803EAE4_link_stepCommState(r3, r4, r6, stateOffset, r8, r9, r11, r12).r0;
 
     if (call_eStruct200BC30_getJumpOffset00_link_stepCommState().r0 != 0) {
         if (mode != 4) {

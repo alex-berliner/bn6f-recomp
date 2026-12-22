@@ -1,6 +1,7 @@
 {
  "comment": "tools/abi/lint.py --write-baseline: register-level code accepted today, per function (category counts)",
  "functions": {
+  "CapIncrementGameTimeFrames": {"flags": 2, "regs": 3, "return": 1},
   "ClearEventFlagRange": {"next_call": 1, "regs": 1},
   "ClearEventFlagRangeFromImmediate": {"next_call": 1},
   "CopyByEightWords": {"cpu": 1, "flags": 1, "guest_call": 1, "lr": 2, "regs": 12, "return": 1, "sp": 3},
@@ -25,6 +26,7 @@
   "ToggleEventFlagRange": {"next_call": 1, "regs": 1},
   "ToggleEventFlagRangeFromImmediate": {"next_call": 1},
   "TryUpdateEachOverworldNPCObject_800461E": {"cpu": 2, "flags": 2, "guest_call": 2, "regs": 32, "return": 1},
+  "_sprite_update": {"flags": 2, "regs": 6, "return": 1},
   "anticheat_modCardsInit_8007036": {"guest_call": 1, "regs": 17, "return": 1},
   "applyLayerEffectToOWObject_8035694": {"guest_call": 1, "regs": 15, "return": 1},
   "asm00_1_800801C.c:update_battle_end_wait": {"regs": 1},
@@ -158,7 +160,7 @@
   "sprite_queueOamEntry": {"flags": 4, "regs": 7, "return": 1},
   "sprite_setFlip": {"cpu": 1, "flags": 2, "regs": 7, "return": 1},
   "sprite_setPriority_8002E14": {"cpu": 1, "flags": 2, "regs": 15, "return": 1},
-  "sprite_update": {"flags": 1, "regs": 9, "return": 1},
+  "sprite_update": {"flags": 2, "regs": 9, "return": 1},
   "stateDispatcher_3states_8116E10": {"guest_call": 3, "regs": 3, "return": 1},
   "storeObfuscatedRandomToken_804733C": {"cpu": 1, "flags": 2, "guest_call": 1, "regs": 14, "return": 1},
   "sub_8021D36": {"guest_call": 5, "regs": 14, "return": 1},

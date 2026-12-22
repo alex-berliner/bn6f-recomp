@@ -21,6 +21,7 @@ enum { OBJ_TYPE_AND_SPRITE_OFFSET = 0x02 };   /* bn6f include/structs/ObjectHead
  * r0-r3, LR and the condition flags are handed back exactly as the callee
  * left them. */
 SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3);
+u32 sprite_update_carry_overflow(const ObjectSprite *sprite, SpriteUpdateResult regs);
 
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header) {
     return update_sprite_animation(object_sprite(header), object_sprite_offset(header));
@@ -28,13 +29,16 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header) {
 
 Next sprite_update(void) {
     u32 r4 = R4, r5 = R5;
-    SpriteUpdateResult update = sprite_update_frame(G(ObjectHeader, R5));
+    ObjectHeader *header = G(ObjectHeader, R5);
+    SpriteUpdateResult update = sprite_update_frame(header);
+    u32 carry_overflow = sprite_update_carry_overflow(object_sprite(header), update);
     R4 = r4;
     R5 = r5;
     R0 = update.r0;
     R1 = update.r1;
     R2 = update.r2;
     R3 = update.r3;
+    SET_FLAGS_ADD(carry_overflow, carry_overflow);  /* C and V */
     SET_FLAGS_NZ(update.r1);
     RETURN_TO_CALLER();
 }

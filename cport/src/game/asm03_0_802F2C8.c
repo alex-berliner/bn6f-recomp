@@ -4824,46 +4824,23 @@ static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollS
  * The original pushes r0, r1, r2 and r5 at entry and pops them before returning, so the
  * adapter writes the entry values back. The shared tail at loc_803150E pops the frame itself.
  *
- * Flags: SET_FLAGS_CMP(a, b) computes a - b, so the typed code returns compare operands.
- * Carry is a >= b (unsigned) and overflow is signed overflow of a - b. Some flag states
- * cannot be produced by any subtraction (for example result 0 with carry clear, or N=0 with
- * C=0 and V=1). For those the nearest state is returned.
+ * Flags: the typed code returns compare operands for C and V, and the value N and Z follow.
  */
 
-/* Operands for SET_FLAGS_CMP(a, b). */
+/* Operands for SET_FLAGS_CMP(a, b), which give C and V, and the value N and Z follow. */
 typedef struct {
     u32 a;
     u32 b;
+    u32 nz;
 } CmpOperands_battle_scrollStep_80314CC;
 
-/* Compare operands that give N and Z from `result`, C = carry and V = overflow. */
+/* Compare operands that give C = carry and V = overflow, with N and Z from `result`. */
 static CmpOperands_battle_scrollStep_80314CC cmp_operands_for_flags_battle_scrollStep_80314CC(u32 result, bool carry, bool overflow) {
     CmpOperands_battle_scrollStep_80314CC o;
-    bool negative = (result >> 31) != 0;
 
-    if (!negative) {
-        if (carry && overflow) {
-            o.a = 0x80000000u;
-            o.b = 0x80000000u - result;
-        } else if (carry) {
-            o.a = result;
-            o.b = 0;
-        } else {
-            o.a = result - 1;
-            o.b = 0xFFFFFFFFu;
-        }
-    } else {
-        if (carry) {
-            o.a = result;
-            o.b = 0;
-        } else if (overflow) {
-            o.a = result - 0x80000000u;
-            o.b = 0x80000000u;
-        } else {
-            o.a = result - 1;
-            o.b = 0xFFFFFFFFu;
-        }
-    }
+    o.a = overflow ? (carry ? 0x80000000u : 0x7FFFFFFFu) : carry;
+    o.b = overflow ? (carry ? 1u : 0xFFFFFFFFu) : !carry;
+    o.nz = result;
     return o;
 }
 
@@ -4933,6 +4910,7 @@ static StepResult battle_scroll_step(u32 entry_r0, u32 entry_r5, u32 scroll_bits
         s.scroll_bits = bits;
         s.flags.a = 1;
         s.flags.b = 1;
+        s.flags.nz = 0;
         return s;
     }
 
@@ -4961,6 +4939,7 @@ Next battle_scrollStep_80314CC(void) {
     R3 = s.r3, R4 = s.r4, R6 = s.r6, R7 = s.r7, R8 = s.r8, R9 = s.r9, R12 = s.scroll_bits;
     R0 = entry_r0, R1 = entry_r1, R2 = entry_r2, R5 = entry_r5;
     SET_FLAGS_CMP(s.flags.a, s.flags.b);
+    SET_FLAGS_NZ(s.flags.nz);
     RETURN_TO_CALLER();
 }
 
@@ -4970,6 +4949,7 @@ Next loc_803150E(void) {
     TailResult t = scroll_tail(R1, R12);
     R3 = t.r3, R4 = t.r4, R6 = t.r6, R12 = t.scroll_bits;
     SET_FLAGS_CMP(t.flags.a, t.flags.b);
+    SET_FLAGS_NZ(t.flags.nz);
     RETURN_POP_FRAME(0x27);
 }
 

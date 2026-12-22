@@ -3783,12 +3783,31 @@ static inline call_sprite_setCoordinates_result_sprite_spawnEffect call_sprite_s
 #define EFFECT_X            0xC0
 #define EFFECT_Y            0x64
 
-/* Final sprite-record pointer, plus the flags and r3 of the last call (sprite_setCoordinates). */
+/* Final sprite-record pointer, the coordinates left in r0/r1, r3 of the last call
+ * (sprite_setCoordinates), and two addends that reproduce that call's flags. */
 typedef struct {
+    u32 r0, r1;
     u32 r3;
     u32 r5;
-    bool z, n, c, v;
+    u32 flag_a, flag_b;
 } spawn_effect_result;
+
+/* Picks addends a, b so that ADDS a, b yields the given N, Z, C and V. */
+static void flag_addends(bool z, bool n, bool c, bool v, u32 *a, u32 *b) {
+    if (c && v) {
+        *a = 0x80000000u;
+        *b = z ? 0x80000000u : 0x80000001u;
+    } else if (c) {
+        *a = 0xFFFFFFFFu;
+        *b = z ? 1u : (n ? 0xFFFFFFFFu : 2u);
+    } else if (v) {
+        *a = 0x7FFFFFFFu;
+        *b = 1u;
+    } else {
+        *a = z ? 0u : (n ? 0x80000000u : 1u);
+        *b = 0u;
+    }
+}
 
 /* Sets up a new effect sprite in the record at r5 and plays its two sounds.
  * r1_in is passed through to initGuiSprite as the original leaves it. */
@@ -3827,23 +3846,22 @@ static spawn_effect_result spawn_effect(u32 r1_in, u32 r5) {
     call_sprite_setCoordinates_result_sprite_spawnEffect pos =
         call_sprite_setCoordinates_sprite_spawnEffect(EFFECT_X, EFFECT_Y, r5);
 
+    res.r0 = EFFECT_X;
+    res.r1 = EFFECT_Y;
     res.r3 = pos.block;
     res.r5 = r5;
-    res.z = pos.z;
-    res.n = pos.n;
-    res.c = pos.c;
-    res.v = pos.v;
+    flag_addends(pos.z, pos.n, pos.c, pos.v, &res.flag_a, &res.flag_b);
     return res;
 }
 
-/* sprite_spawnEffect(r1 = input, r5 = sprite record) -> r3, r5, flags */
+/* sprite_spawnEffect(r1 = input, r5 = sprite record) -> r0, r1, r3, r5, flags */
 Next sprite_spawnEffect(void) {
     spawn_effect_result res = spawn_effect(R1, R5);
+    R0 = res.r0;
+    R1 = res.r1;
     R3 = res.r3;
     R5 = res.r5;
-    /* The original's last flag-setting instruction is in sprite_setCoordinates,
-     * so NZCV must equal res.z/res.n/res.c/res.v. The adapter has no
-     * SET_FLAGS form for arbitrary flags, so this step is not expressed here. */
+    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -13867,13 +13885,11 @@ ChipLimitCheck check_element_chip_limits(u32 element) {
 }
 
 /* petNaviCheckElementChipLimits(r0 = element) -> r0 = 1 if over a limit, else 0.
- * Flags come from the last compare the original made (NZCV), then N and Z
- * are set from the result, as its final TST does. */
+ * The original moves the result into r0 and tests it: N and Z of it, C and V clear. */
 Next petNaviCheckElementChipLimits(void) {
     ChipLimitCheck check = check_element_chip_limits(R0);
     R0 = check.over_limit;
-    SET_FLAGS_CMP(check.count, check.limit);
-    SET_FLAGS_NZ(R0);
+    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 

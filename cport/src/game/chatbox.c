@@ -10181,8 +10181,9 @@ static inline call_protectedZennyOrZero_803D06C_result call_protectedZennyOrZero
 
 typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_8042B38;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
-static inline call_chatbox_config_80408D0_result_chatbox_8042B38 call_chatbox_config_80408D0_chatbox_8042B38(u32 r1, u32 r5) {
+static inline call_chatbox_config_80408D0_result_chatbox_8042B38 call_chatbox_config_80408D0_chatbox_8042B38(u32 r1, u32 r4, u32 r5) {
     R1 = r1;
+    R4 = r4;        /* the script pointer; a callee before this can have changed the register */
     R5 = r5;
     GUEST_CALL(chatbox_config_80408D0);
     return (call_chatbox_config_80408D0_result_chatbox_8042B38){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
@@ -10199,8 +10200,11 @@ typedef struct {
     u32 r0, r2, r3, r4, r5;
 } ChatboxRegs_chatbox_8042B38;
 
-/* Little-endian 32-bit value stored in four script bytes. */
+/* Little-endian 32-bit value stored in four script bytes.
+ * register form: the original leaves the shifted bytes in r2 and r3, which some callees hand back as they were. */
 static u32 read_u32_at(u32 addr) {
+    R2 = LD8(addr + 2) << 16;
+    R3 = LD8(addr + 3) << 24;
     return LD8(addr) | (LD8(addr + 1) << 8)
          | (LD8(addr + 2) << 16) | (LD8(addr + 3) << 24);
 }
@@ -10217,7 +10221,7 @@ static ChatboxRegs_chatbox_8042B38 finish_entry(u32 next_byte, u32 r2, u32 r3, u
         out.r3 = r3;
         out.r4 = r4 + 9;
     } else {
-        call_chatbox_config_80408D0_result_chatbox_8042B38 cfg = call_chatbox_config_80408D0_chatbox_8042B38(next_byte, r5);
+        call_chatbox_config_80408D0_result_chatbox_8042B38 cfg = call_chatbox_config_80408D0_chatbox_8042B38(next_byte, r4, r5);
         out.r2 = cfg.r2;
         out.r3 = cfg.r3;
         out.r4 = cfg.r4;
@@ -10233,10 +10237,9 @@ static ChatboxRegs_chatbox_8042B38 give_zenny_command(u32 script, Chatbox *chatb
     chatbox->ParamC = value;
 
     call_GiveZenny_result give = call_GiveZenny(value);
-    /* PlaySoundEffect leaves r4 changed, and the next byte is read relative to it. */
     call_PlaySoundEffect_result_chatbox_8042B38 sfx = call_PlaySoundEffect_chatbox_8042B38(SOUND_UNK_73, give.r2);
-    u32 next_byte = LD8(sfx.r4 + give.r0 + 6);
-    return finish_entry(next_byte, sfx.r2, sfx.r3, sfx.r4, sfx.r5);
+    u32 next_byte = LD8(script + give.r0 + 6);
+    return finish_entry(next_byte, sfx.r2, sfx.r3, script, (uintptr_t)chatbox);
 }
 
 /* Opcode 0x0F: take zenny. */
@@ -10258,8 +10261,8 @@ static ChatboxRegs_chatbox_8042B38 protect_zenny_command(u32 script, u32 chatbox
     out.r0 = 1;
     out.r2 = sfx.r2;
     out.r3 = sfx.r3;
-    out.r4 = sfx.r4 + 6;
-    out.r5 = sfx.r5;
+    out.r4 = script + 6;
+    out.r5 = chatbox;
     return out;
 }
 
@@ -10349,8 +10352,9 @@ static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_
 
 typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_8042C18;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
-static inline call_chatbox_config_80408D0_result_chatbox_8042C18 call_chatbox_config_80408D0_chatbox_8042C18(u32 r1, u32 r5) {
+static inline call_chatbox_config_80408D0_result_chatbox_8042C18 call_chatbox_config_80408D0_chatbox_8042C18(u32 r1, u32 r4, u32 r5) {
     R1 = r1;
+    R4 = r4;        /* the script pointer; a callee before this can have changed the register */
     R5 = r5;
     GUEST_CALL(chatbox_config_80408D0);
     return (call_chatbox_config_80408D0_result_chatbox_8042C18){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
@@ -10367,8 +10371,11 @@ typedef struct {
     u32 r4;   /* script pointer after this entry */
 } ChatboxStepResult_chatbox_8042C18;
 
-/* Reads the 32-bit operand stored little-endian at script + 2..5. */
+/* Reads the 32-bit operand stored little-endian at script + 2..5.
+ * register form: the original leaves the shifted bytes in r2 and r3, which some callees hand back as they were. */
 static u32 read_entry_operand(u32 script) {
+    R2 = LD8(script + 4) << 16;
+    R3 = LD8(script + 5) << 24;
     return LD8(script + 2)
          | (LD8(script + 3) << 8)
          | (LD8(script + 4) << 16)
@@ -10385,7 +10392,7 @@ static ChatboxStepResult_chatbox_8042C18 finish_entry_chatbox_8042C18(u32 script
         out.r4 = script + 9;
         return out;
     }
-    call_chatbox_config_80408D0_result_chatbox_8042C18 cfg = call_chatbox_config_80408D0_chatbox_8042C18(action, chatbox);
+    call_chatbox_config_80408D0_result_chatbox_8042C18 cfg = call_chatbox_config_80408D0_chatbox_8042C18(action, script, chatbox);
     out.r2 = cfg.r2;
     out.r3 = cfg.r3;
     out.r4 = cfg.r4;
@@ -10403,7 +10410,7 @@ static ChatboxStepResult_chatbox_8042C18 chatbox_step_chatbox_8042C18(u32 script
         chatbox->ParamC = operand;
         call_GiveBugfrags_result given = call_GiveBugfrags(operand);
         call_PlaySoundEffect_result_chatbox_8042C18 snd = call_PlaySoundEffect_chatbox_8042C18(SOUND_UNK_73, given.r2);
-        return finish_entry_chatbox_8042C18(snd.r4, snd.r5, snd.r2, snd.r3, LD8(snd.r4 + given.r0 + 6));
+        return finish_entry_chatbox_8042C18(script, (uintptr_t)chatbox, snd.r2, snd.r3, LD8(script + given.r0 + 6));
     }
 
     if (kind == 1) {
@@ -10419,7 +10426,7 @@ static ChatboxStepResult_chatbox_8042C18 chatbox_step_chatbox_8042C18(u32 script
         ChatboxStepResult_chatbox_8042C18 out;
         out.r2 = snd.r2;
         out.r3 = snd.r3;
-        out.r4 = snd.r4 + 6;
+        out.r4 = script + 6;
         return out;
     }
 

@@ -29,7 +29,9 @@ TASK = """
 
 This function is already converted: the code below is what is installed in the port, with its generated wrappers. It fails
 the test. Find where it differs from the assembly and correct that, and change nothing else: keep its names, its helper
-functions and its comments, except a comment that says the wrong thing. Reply with the whole corrected code.
+functions and its comments, except a comment that says the wrong thing. A wrapper that calls a typed function directly
+stays so, whatever wrapper of that callee is listed above; use the register form (GUEST_CALL) only where the correction
+needs a register or flag the typed function does not return. Reply with the whole corrected code.
 """
 
 

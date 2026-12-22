@@ -1188,12 +1188,13 @@ static inline call_battle_networkInvert_result_battle_objectCleanup call_battle_
     return (call_battle_networkInvert_result_battle_objectCleanup){ R0, R1, R2 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_dispatch_801DACC_result_battle_objectCleanup;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_battle_objectCleanup call_dispatch_801DACC_battle_objectCleanup(u32 r0) {
-    R0 = r0;
+typedef struct { u32 r1, r2, r3; bool v; } DispatchResult;
+/* register form: dispatch_801DACC can hand r3 back unchanged, so r3 must hold its current value at the call */
+static DispatchResult dispatch_801DACC_with_r3(u32 flags, u32 r3) {
+    R0 = flags;
+    R3 = r3;
     GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_battle_objectCleanup){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+    return (DispatchResult){ R1, R2, R3, OVERFLOW_FLAG() };
 }
 
 u32 clear_object_field_64(BattleState *obj_addr);
@@ -1301,7 +1302,7 @@ static CleanupResult cleanup_battle_object(u32 object_addr, u32 skipMask, u32 ca
         result.r1 = side.r1;
         result.r2 = side.r2;
         if (side.r0 != 1) {
-            call_dispatch_801DACC_result_battle_objectCleanup dispatched = call_dispatch_801DACC_battle_objectCleanup(2);
+            DispatchResult dispatched = dispatch_801DACC_with_r3(2, result.r3);
             result.r1 = dispatched.r1;
             result.r2 = dispatched.r2;
             result.r3 = dispatched.r3;
@@ -20682,11 +20683,17 @@ Next battle_spawnHitOnFlaggedPanel_80E5068(void) {
 
 /* ── t4_0x40_80E50C4 ── */
 /* Calls the state handler at `handler`. The handler takes its object in r5 and
- * its state in r0, so both are set before the call. */
-static void invoke_state_handler(u32 handler, u32 state, u32 obj) { /* register form: calls through a guest code address (noted by the tool) */
+ * its state in r0, and is entered with its own address still in r1 (the original
+ * does `bx r1`), so all three are set before the call. The return address stays
+ * pushed during the call, so the handler runs at the original's stack depth. */
+static void invoke_state_handler(u32 handler, u32 state, u32 obj) { /* register form: calls through a guest code address (noted by the tool), with the original's stack frame */
+    SP -= 4;
+    ST32(SP, LR);
     R5 = obj;
     R0 = state;
+    R1 = handler;
     GUEST_CALL_ADDR(handler);
+    SP += 4;
 }
 
 /* Looks up the handler for the object's current state and runs it. The table is
@@ -50540,10 +50547,10 @@ static inline call_object_updateCollisionPanels_result_battleObject_slashBeastWa
     return (call_object_updateCollisionPanels_result_battleObject_slashBeastWaveUpdate_80EAE28){ R1, R2, R3, R4, R6 };
 }
 
-/* register form: generated wrapper: GetBattlePanelColumnPattern has no typed C interface yet */
+u32 get_battle_panel_column_pattern(Toolkit *toolkit);
+/* generated wrapper: GetBattlePanelColumnPattern calls its typed function get_battle_panel_column_pattern directly (C values, no guest registers) */
 static inline u32 call_GetBattlePanelColumnPattern_battleObject_slashBeastWaveUpdate_80EAE28(void) {
-    GUEST_CALL(GetBattlePanelColumnPattern);
-    return R0;
+    return get_battle_panel_column_pattern(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_battleObject_faceTargetObject_800F2FC_result;
@@ -50859,7 +50866,8 @@ static inline call_object_exitAttackState_801171C_result_object_endPwrAtkAction_
 #define ATTACK_COUNTER_AFTER_FIRE 0x0C
 
 /* Calls the AIAttackJumptable handler at handler_addr with the battle object in r5,
- * the AI state in r6 and the attack state in r7 (register form: mov lr, pc; bx r0). */
+ * the AI state in r6 and the attack state in r7 (register form: mov lr, pc; bx r0).
+ * Some handlers read the flags, left by the table-offset shift: N/Z of the offset, C and V clear. */
 static void run_attack_handler(u32 handler_addr, u32 table_offset, u32 battle_object,
                                u32 ai_state, u32 attack_state) {
     R0 = handler_addr;
@@ -50867,6 +50875,7 @@ static void run_attack_handler(u32 handler_addr, u32 table_offset, u32 battle_ob
     R5 = battle_object;
     R6 = ai_state;
     R7 = attack_state;
+    SET_FLAGS_ADD(table_offset, 0);
     GUEST_CALL_ADDR(handler_addr);
 }
 
@@ -53558,11 +53567,10 @@ Next aiAttack_BeginAttackSequence_80EB84C(void) {
 
 /* ── battleAi_spawnTempAttackObjectStep_80EB862 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setAnimation has no typed C interface yet */
-static inline void call_object_setAnimation_battleAi_spawnTempAttackObjectStep_80EB862(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAnimation);
+SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
+/* generated wrapper: object_setAnimation calls its typed function set_object_animation_object_setAnimation directly (C values, no guest registers) */
+static inline void call_object_setAnimation_battleAi_spawnTempAttackObjectStep_80EB862(u32 animation, u32 object) {
+    set_object_animation_object_setAnimation(G(BattleObject, object), animation);
 }
 
 typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_RunObjectActorEndHandler_8011450_result;
@@ -53581,38 +53589,32 @@ static inline call_object_setDefaultCounterTime_result_battleAi_spawnTempAttackO
     return (call_object_setDefaultCounterTime_result_battleAi_spawnTempAttackObjectStep_80EB862){ R2, R3 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battleAi_spawnTempAttackObjectStep_80EB862;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battleAi_spawnTempAttackObjectStep_80EB862 call_PlaySoundEffect_battleAi_spawnTempAttackObjectStep_80EB862(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battleAi_spawnTempAttackObjectStep_80EB862){ R3, R4, R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_battleAi_spawnTempAttackObjectStep_80EB862(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct { u32 r0, r2, r7; } call_battle_getSpecialActorSlotIfAiMatches_80EBB78_result;
-/* register form: generated wrapper: battle_getSpecialActorSlotIfAiMatches_80EBB78 has no typed C interface yet */
-static inline call_battle_getSpecialActorSlotIfAiMatches_80EBB78_result call_battle_getSpecialActorSlotIfAiMatches_80EBB78(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getSpecialActorSlotIfAiMatches_80EBB78);
-    return (call_battle_getSpecialActorSlotIfAiMatches_80EBB78_result){ R0, R2, R7 };
+AiMatchResult battle_getSpecialActorSlotIfAiMatches(BattleObject *object);
+typedef struct { u32 slot; u32 version; } call_battle_getSpecialActorSlotIfAiMatches_80EBB78_result;
+/* generated wrapper: battle_getSpecialActorSlotIfAiMatches_80EBB78 calls its typed function battle_getSpecialActorSlotIfAiMatches directly (C values, no guest registers) */
+static inline call_battle_getSpecialActorSlotIfAiMatches_80EBB78_result call_battle_getSpecialActorSlotIfAiMatches_80EBB78(u32 object) {
+    AiMatchResult result = battle_getSpecialActorSlotIfAiMatches(G(BattleObject, object));
+    return (call_battle_getSpecialActorSlotIfAiMatches_80EBB78_result){ result.slot, result.version };
 }
 
-typedef struct { u32 r0, r4, r7; } call_battle_getNaviIdFromActor_result;
-/* register form: generated wrapper: battle_getNaviIdFromActor has no typed C interface yet */
-static inline call_battle_getNaviIdFromActor_result call_battle_getNaviIdFromActor(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getNaviIdFromActor);
-    return (call_battle_getNaviIdFromActor_result){ R0, R4, R7 };
+NaviIdResult resolve_navi_id_from_actor(BattleObject *battleObj);
+/* generated wrapper: battle_getNaviIdFromActor calls its typed function resolve_navi_id_from_actor directly (C values, no guest registers) */
+static inline u32 call_battle_getNaviIdFromActor(u32 battleObj) {
+    return resolve_navi_id_from_actor(G(BattleObject, battleObj)).naviId;
 }
 
-typedef struct { u32 r0, r1, r4; } call_aiAttack_lookupTierAttackValue_80EBB34_result;
-/* register form: generated wrapper: aiAttack_lookupTierAttackValue_80EBB34 has no typed C interface yet */
-static inline call_aiAttack_lookupTierAttackValue_80EBB34_result call_aiAttack_lookupTierAttackValue_80EBB34(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(aiAttack_lookupTierAttackValue_80EBB34);
-    return (call_aiAttack_lookupTierAttackValue_80EBB34_result){ R0, R1, R4 };
+AttackTierResult ai_attack_tier(BattleObject *battle_obj, AIAttackVars *attack_vars);
+typedef struct { u32 value; u32 ai_index; } call_aiAttack_lookupTierAttackValue_80EBB34_result;
+/* generated wrapper: aiAttack_lookupTierAttackValue_80EBB34 calls its typed function ai_attack_tier directly (C values, no guest registers) */
+static inline call_aiAttack_lookupTierAttackValue_80EBB34_result call_aiAttack_lookupTierAttackValue_80EBB34(u32 battle_obj, u32 attack_vars) {
+    AttackTierResult result = ai_attack_tier(G(BattleObject, battle_obj), G(AIAttackVars, attack_vars));
+    return (call_aiAttack_lookupTierAttackValue_80EBB34_result){ result.value, result.ai_index };
 }
 
 typedef struct { u32 r3, r4, r5, r6; bool v; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result_battleAi_spawnTempAttackObjectStep_80EB862;
@@ -53629,54 +53631,42 @@ static inline call_spawn_t1_0x5_tempAttackObject_80B8E30_result_battleAi_spawnTe
     return (call_spawn_t1_0x5_tempAttackObject_80B8E30_result_battleAi_spawnTempAttackObjectStep_80EB862){ R3, R4, R5, R6, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2; } call_object_setFlag1_result_battleAi_spawnTempAttackObjectStep_80EB862;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_battleAi_spawnTempAttackObjectStep_80EB862 call_object_setFlag1_battleAi_spawnTempAttackObjectStep_80EB862(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result_battleAi_spawnTempAttackObjectStep_80EB862){ R2 };
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+/* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
+static inline void call_object_setFlag1_battleAi_spawnTempAttackObjectStep_80EB862(u32 flagBits, u32 object) {
+    object_set_flag1(flagBits, G(BattleObject, object));
 }
 
-typedef struct { u32 r0; } call_object_getFrontDirection_result_battleAi_spawnTempAttackObjectStep_80EB862;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_battleAi_spawnTempAttackObjectStep_80EB862 call_object_getFrontDirection_battleAi_spawnTempAttackObjectStep_80EB862(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_battleAi_spawnTempAttackObjectStep_80EB862){ R0 };
+FrontDirection front_direction_of(BattleObject *obj);
+/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
+static inline u32 call_object_getFrontDirection_battleAi_spawnTempAttackObjectStep_80EB862(u32 obj) {
+    return front_direction_of(G(BattleObject, obj)).facing_multiplier;
 }
 
-/* register form: generated wrapper: nullsub_12 has no typed C interface yet */
+void nullsub_12_body(void);
+/* generated wrapper: nullsub_12 calls its typed function nullsub_12_body directly (C values, no guest registers) */
 static inline void call_nullsub_12(void) {
-    GUEST_CALL(nullsub_12);
+    nullsub_12_body();
 }
 
-typedef struct { u32 r0; } call_object_getFlip_result_battleAi_spawnTempAttackObjectStep_80EB862;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_battleAi_spawnTempAttackObjectStep_80EB862 call_object_getFlip_battleAi_spawnTempAttackObjectStep_80EB862(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_battleAi_spawnTempAttackObjectStep_80EB862){ R0 };
+ObjectFlip read_object_flip(BattleObject *obj);
+/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
+static inline u32 call_object_getFlip_battleAi_spawnTempAttackObjectStep_80EB862(u32 obj) {
+    return read_object_flip(G(BattleObject, obj)).flipped;
 }
 
-/* register form: generated wrapper: battleObject_runEmptyNameHook_800F2AA has no typed C interface yet */
-static inline void call_battleObject_runEmptyNameHook_800F2AA_battleAi_spawnTempAttackObjectStep_80EB862(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_runEmptyNameHook_800F2AA);
+void run_name_id_hook(void);
+/* generated wrapper: battleObject_runEmptyNameHook_800F2AA calls its typed function run_name_id_hook directly (C values, no guest registers) */
+static inline void call_battleObject_runEmptyNameHook_800F2AA_battleAi_spawnTempAttackObjectStep_80EB862(u32 unused_r5) {
+    run_name_id_hook();
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_spawnIllusionObject_80E33FA_result_battleAi_spawnTempAttackObjectStep_80EB862;
-/* register form: generated wrapper: spawnIllusionObject_80E33FA has no typed C interface yet */
-static inline call_spawnIllusionObject_80E33FA_result_battleAi_spawnTempAttackObjectStep_80EB862 call_spawnIllusionObject_80E33FA_battleAi_spawnTempAttackObjectStep_80EB862(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(spawnIllusionObject_80E33FA);
-    return (call_spawnIllusionObject_80E33FA_result_battleAi_spawnTempAttackObjectStep_80EB862){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+illusion_spawn_result spawn_illusion_object(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *parent, u32 extra0, u32 extra1);
+typedef struct { u32 value; u32 value2; } call_spawnIllusionObject_80E33FA_result_battleAi_spawnTempAttackObjectStep_80EB862;
+/* generated wrapper: spawnIllusionObject_80E33FA calls its typed function spawn_illusion_object directly (C values, no guest registers) */
+static inline call_spawnIllusionObject_80E33FA_result_battleAi_spawnTempAttackObjectStep_80EB862 call_spawnIllusionObject_80E33FA_battleAi_spawnTempAttackObjectStep_80EB862(u32 r1, u32 r2, u32 r3, u32 r4, u32 parent, u32 extra0, u32 extra1) {
+    illusion_spawn_result result = spawn_illusion_object(r1, r2, r3, r4, G(BattleObject, parent), extra0, extra1);
+    return (call_spawnIllusionObject_80E33FA_result_battleAi_spawnTempAttackObjectStep_80EB862){ result.r1, result.r3 };
 }
 
 typedef struct { u32 r0, r1; } call_getSpawnTablePos_result_battleAi_spawnTempAttackObjectStep_80EB862;
@@ -53760,15 +53750,15 @@ static TempAttackStepResult start_temp_attack(u32 *obj, u32 *vars) {
     /* Spawn parameter: (actorSlot << 16 | naviId) << 8 + tier attack value */
     call_battle_getSpecialActorSlotIfAiMatches_80EBB78_result slot =
         call_battle_getSpecialActorSlotIfAiMatches_80EBB78(*obj);
-    u32 spawnParam = slot.r0 << 16;
-    spawnParam += call_battle_getNaviIdFromActor(*obj).r0;
+    u32 spawnParam = slot.slot << 16;
+    spawnParam += call_battle_getNaviIdFromActor(*obj);
     spawnParam <<= 8;
     call_aiAttack_lookupTierAttackValue_80EBB34_result tierAttack =
         call_aiAttack_lookupTierAttackValue_80EBB34(*obj, *vars);
-    spawnParam += tierAttack.r0;
+    spawnParam += tierAttack.value;
     /* r3 is still what the counter time call left; last argument: address of the object's related-object slot */
     call_spawn_t1_0x5_tempAttackObject_80B8E30_battleAi_spawnTempAttackObjectStep_80EB862(
-        tierAttack.r0, tierAttack.r1, slot.r2, counter.r3,
+        tierAttack.value, tierAttack.ai_index, slot.version, counter.r3,
         spawnParam, *obj, *obj + __builtin_offsetof(BattleObject, RelatedObject1Ptr));
 
     call_object_setFlag1_battleAi_spawnTempAttackObjectStep_80EB862(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, *obj);
@@ -53789,25 +53779,25 @@ static TempAttackStepResult start_temp_attack(u32 *obj, u32 *vars) {
 static TempAttackStepResult spawn_attack_illusions(BattleObject *attacker, u32 vars) {
     TempAttackStepResult result;
     u32 position = (u32)(uintptr_t)attacker + OBJECT_POSITION_OFFSET;
-    u32 flip = call_object_getFlip_battleAi_spawnTempAttackObjectStep_80EB862((u32)(uintptr_t)attacker).r0;
+    u32 flip = call_object_getFlip_battleAi_spawnTempAttackObjectStep_80EB862((u32)(uintptr_t)attacker);
     call_battleObject_runEmptyNameHook_800F2AA_battleAi_spawnTempAttackObjectStep_80EB862((u32)(uintptr_t)attacker);
     u32 param = ((((flip << 8) + 5) << 16) + 0xFF);
     call_spawnIllusionObject_80E33FA_battleAi_spawnTempAttackObjectStep_80EB862(LD32(position), LD32(position + 4), LD32(position + 8),
                                      param, (u32)(uintptr_t)attacker, 0xFFE0, 0x101001E);
 
-    flip = call_object_getFlip_battleAi_spawnTempAttackObjectStep_80EB862((u32)(uintptr_t)attacker).r0;
+    flip = call_object_getFlip_battleAi_spawnTempAttackObjectStep_80EB862((u32)(uintptr_t)attacker);
     param = flip << 8;
-    param += call_battle_getNaviIdFromActor((u32)(uintptr_t)attacker).r0;
+    param += call_battle_getNaviIdFromActor((u32)(uintptr_t)attacker);
     param <<= 8;
     call_aiAttack_lookupTierAttackValue_80EBB34_result tierAttack =
         call_aiAttack_lookupTierAttackValue_80EBB34((u32)(uintptr_t)attacker, vars);
-    call_getSpawnTablePos_result_battleAi_spawnTempAttackObjectStep_80EB862 pos = call_getSpawnTablePos_battleAi_spawnTempAttackObjectStep_80EB862(tierAttack.r0);
+    call_getSpawnTablePos_result_battleAi_spawnTempAttackObjectStep_80EB862 pos = call_getSpawnTablePos_battleAi_spawnTempAttackObjectStep_80EB862(tierAttack.value);
     param = ((param + pos.r1) << 8) + pos.r0;
     call_spawnIllusionObject_80E33FA_result_battleAi_spawnTempAttackObjectStep_80EB862 illusion =
         call_spawnIllusionObject_80E33FA_battleAi_spawnTempAttackObjectStep_80EB862(LD32(position), LD32(position + 4), LD32(position + 8),
                                          param, (u32)(uintptr_t)attacker, 0xFFE0, 0x1E);
-    result.leftoverValue = illusion.r1;
-    result.leftoverParam = illusion.r3;
+    result.leftoverValue = illusion.value;
+    result.leftoverParam = illusion.value2;
     result.object = (u32)(uintptr_t)attacker;
     return result;
 }
@@ -53818,7 +53808,7 @@ static TempAttackStepResult spawn_attack_hit(BattleObject *obj, AIAttackVars *at
     u32 tier = attackVars->AiDifficultyTier;
     u32 hitFlags = G(u32, *G(u32, A_off_80EBA00))[tier];
 
-    u32 panelX = call_object_getFrontDirection_battleAi_spawnTempAttackObjectStep_80EB862((u32)(uintptr_t)obj).r0 + obj->PanelX;
+    u32 panelX = call_object_getFrontDirection_battleAi_spawnTempAttackObjectStep_80EB862((u32)(uintptr_t)obj) + obj->PanelX;
     u32 panelY = obj->PanelY;
     u32 tierIdx = attackVars->AiDifficultyTier;
     u32 params = tier_collision_params(tierIdx);
@@ -53835,7 +53825,7 @@ static TempAttackStepResult spawn_attack_hit(BattleObject *obj, AIAttackVars *at
     }
 
     /* Hit effect: flip << 8 | effect id, plus a variant for tiers 0xC..0xF */
-    u32 flip = call_object_getFlip_battleAi_spawnTempAttackObjectStep_80EB862((u32)(uintptr_t)obj).r0;
+    u32 flip = call_object_getFlip_battleAi_spawnTempAttackObjectStep_80EB862((u32)(uintptr_t)obj);
     u32 effect = (flip << 8) + G(u8, A_byte_80EBAD8)[tierIdx];
     if (tierIdx >= 0xC && tierIdx <= 0xF)
         effect |= (tierIdx - 0xB) << 16;
@@ -54336,11 +54326,10 @@ static inline call_object_setDefaultCounterTime_result call_object_setDefaultCou
     return (call_object_setDefaultCounterTime_result){ R3 };
 }
 
-/* register form: generated wrapper: battle_getAiIndexFlag_80EBD68 has no typed C interface yet */
-static inline u32 call_battle_getAiIndexFlag_80EBD68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiIndexFlag_80EBD68);
-    return R0;
+u32 get_ai_index_flag(BattleObject *battle_object);
+/* generated wrapper: battle_getAiIndexFlag_80EBD68 calls its typed function get_ai_index_flag directly (C values, no guest registers) */
+static inline u32 call_battle_getAiIndexFlag_80EBD68(u32 battle_object) {
+    return get_ai_index_flag(G(BattleObject, battle_object));
 }
 
 typedef struct { u32 r3, r4, r5, r6; bool v; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result;
@@ -54407,19 +54396,16 @@ static inline call_spawnIllusionObject_80E33FA_result_battleAi_chargeThenFireAtt
     return (call_spawnIllusionObject_80E33FA_result_battleAi_chargeThenFireAttackStep_80EBC28){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battleObject_runEmptyNameHook_800F2AA has no typed C interface yet */
-static inline void call_battleObject_runEmptyNameHook_800F2AA_battleAi_chargeThenFireAttackStep_80EBC28(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_runEmptyNameHook_800F2AA);
+void run_name_id_hook(void);
+/* generated wrapper: battleObject_runEmptyNameHook_800F2AA calls its typed function run_name_id_hook directly (C values, no guest registers) */
+static inline void call_battleObject_runEmptyNameHook_800F2AA_battleAi_chargeThenFireAttackStep_80EBC28(u32 unused_r5) {
+    run_name_id_hook();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect_battleAi_chargeThenFireAttackStep_80EBC28(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R2, R3, R4, R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_battleAi_chargeThenFireAttackStep_80EBC28(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 typedef struct { u32 r0; } call_object_getFrontDirection_result_battleAi_chargeThenFireAttackStep_80EBC28;

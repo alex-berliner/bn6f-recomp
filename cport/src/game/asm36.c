@@ -3454,27 +3454,28 @@ Next submenu_getStateBlockPtr_81312F4(void) {
 
 /* ── init_cutsceneSceneState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_81312EC has no typed C interface yet */
+u32 unk_2037780_address(void);
+/* generated wrapper: sub_81312EC calls its typed function unk_2037780_address directly (C values, no guest registers) */
 static inline u32 call_sub_81312EC_init_cutsceneSceneState(void) {
-    GUEST_CALL(sub_81312EC);
-    return R0;
+    return unk_2037780_address();
 }
 
-typedef struct { u32 r2, r3; } call_zeroFillVRAM_result;
-/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
-static inline call_zeroFillVRAM_result call_zeroFillVRAM_init_cutsceneSceneState(void) {
-    GUEST_CALL(zeroFillVRAM);
-    return (call_zeroFillVRAM_result){ R2, R3 };
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM_init_cutsceneSceneState(void) {
+    zero_fill_vram_zeroFillVRAM();
 }
 
-/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
 static inline void call_ZeroFill_byte_3001960_init_cutsceneSceneState(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
+    zero_fill_palette_3001960();
 }
 
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_init_cutsceneSceneState(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
+    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result_init_cutsceneSceneState;
@@ -3485,18 +3486,16 @@ static inline call_toolkit_applyOverlayPalette_80015FC_result_init_cutsceneScene
     return (call_toolkit_applyOverlayPalette_80015FC_result_init_cutsceneSceneState){ R3 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_resetEStructRecords_8046664_result_init_cutsceneSceneState;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_init_cutsceneSceneState call_battle_resetEStructRecords_8046664_init_cutsceneSceneState(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_init_cutsceneSceneState){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_battle_resetEStructRecords_8046664_init_cutsceneSceneState(void) {
+    reset_entity_records();
 }
 
-typedef struct { u32 r2, r5; } call_chatbox_8040818_result_init_cutsceneSceneState;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_init_cutsceneSceneState call_chatbox_8040818_init_cutsceneSceneState(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_init_cutsceneSceneState){ R2, R5 };
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818_init_cutsceneSceneState(void) {
+    hide_chatbox_visible(&eToolkit);
 }
 
 /* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
@@ -3506,18 +3505,16 @@ static inline void call_ZeroFillByEightWords_init_cutsceneSceneState(u32 r0, u32
     GUEST_CALL(ZeroFillByEightWords);
 }
 
-typedef struct { u32 r4, r5, r7; } call_init_loadCutsceneSceneAssets_result;
-/* register form: generated wrapper: init_loadCutsceneSceneAssets has no typed C interface yet */
-static inline call_init_loadCutsceneSceneAssets_result call_init_loadCutsceneSceneAssets(void) {
-    GUEST_CALL(init_loadCutsceneSceneAssets);
-    return (call_init_loadCutsceneSceneAssets_result){ R4, R5, R7 };
+void load_cutscene_scene_assets(void);
+/* generated wrapper: init_loadCutsceneSceneAssets calls its typed function load_cutscene_scene_assets directly (C values, no guest registers) */
+static inline void call_init_loadCutsceneSceneAssets(void) {
+    load_cutscene_scene_assets();
 }
 
-typedef struct { u32 r4, r5, r7; } call_init_loadSceneBackground_result;
-/* register form: generated wrapper: init_loadSceneBackground has no typed C interface yet */
-static inline call_init_loadSceneBackground_result call_init_loadSceneBackground(void) {
-    GUEST_CALL(init_loadSceneBackground);
-    return (call_init_loadSceneBackground_result){ R4, R5, R7 };
+void load_scene_background_init_loadSceneBackground(void);
+/* generated wrapper: init_loadSceneBackground calls its typed function load_scene_background_init_loadSceneBackground directly (C values, no guest registers) */
+static inline void call_init_loadSceneBackground(void) {
+    load_scene_background_init_loadSceneBackground();
 }
 
 typedef struct { u32 r0, r1; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_cutsceneSceneState;
@@ -3529,11 +3526,10 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_cutsc
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_cutsceneSceneState){ R0, R1 };
 }
 
-typedef struct { u32 r4, r5; } call_init_cutsceneEmotionEntries_result;
-/* register form: generated wrapper: init_cutsceneEmotionEntries has no typed C interface yet */
-static inline call_init_cutsceneEmotionEntries_result call_init_cutsceneEmotionEntries(void) {
-    GUEST_CALL(init_cutsceneEmotionEntries);
-    return (call_init_cutsceneEmotionEntries_result){ R4, R5 };
+void init_cutscene_emotion_entries(void);
+/* generated wrapper: init_cutsceneEmotionEntries calls its typed function init_cutscene_emotion_entries directly (C values, no guest registers) */
+static inline void call_init_cutsceneEmotionEntries(void) {
+    init_cutscene_emotion_entries();
 }
 
 typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_init_loadCutsceneTextGlyphs_result_init_cutsceneSceneState;

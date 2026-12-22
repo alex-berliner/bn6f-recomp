@@ -1427,10 +1427,12 @@ static void leave_dispatch(const SavedRegs_battle_callAIDispatch_8046818 *saved)
     R12 = saved->r12;
 }
 
-/* register form: the AI handlers take the slot pointer in r5 and the slot index in r7 */
+/* register form: the AI handlers take the slot pointer in r5 and the slot index in r7,
+ * and see N/Z of the handler table offset */
 static void call_ai_handler(u32 handler, u32 slot, u32 index) {
     R5 = slot;
     R7 = index;
+    SET_FLAGS_NZ((u32)LD8(slot + 1) << 2);
     GUEST_CALL_ADDR(handler);
 }
 
