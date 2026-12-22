@@ -6,6 +6,13 @@ summary: Unidentified 16-byte data block (4 x .word, 1 x macro thumb_func_end, 1
   by stateDispatchTablePtr_812E594
 evidence:
 - method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat34.c:101 LD32(A_off_812E598
+    + state_index)). all 4 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_812E598
+  result: jump table, 4 entries; all 4 words are Thumb code addresses inside the ROM
+- method: data-inspection
   date: '2026-12-10'
   detail: 'off_812E598 sits at 0x0812E598 in bn6f/data/dat34.s, 16 bytes up to sub_812E5A8; 4 x .word, 1 x macro
     thumb_func_end, 1 x macro thumb_local_start. Neighbours: stateDispatchTablePtr_812E594 (Proposed name: stateDispatchTablePtr_812E594.

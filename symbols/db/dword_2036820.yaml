@@ -1,0 +1,23 @@
+name: dword_2036820
+address: '0x02036820'
+kind: ram
+previous_names: []
+status: probable
+summary: table of records (Rec_dword_2036820, stride 8) read by the typed C (2 accesses of 16/32 bits); the type
+  is the shape of the accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_dword_2036820, a table of records (stride 8) of 8 bytes (2 accesses of 16/32 bits in 2 places
+    of the typed C: asm00_2_8012BA2.c:774 LD16(A_dword_2036820 + NAVI_JOYPAD_STRIDE * navi + NAVI_JOYPAD_OFFSET);
+    clearBattleCounters_800A0C6 (attempt):3 ST32(A_dword_2036820, 0)). Fields (an offset name, not a meaning): unk_00
+    u32 at 0x0, unk_02 u16 at 0x2. stride 8, 8 bytes, 2 fields at offsets 0x0/32, 0x2/16; its bytes also hold 1
+    other symbol(s) of bn6f.elf (dword_2036824); the symbol is 4 bytes, not a whole number of records: the table
+    is unsized. The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show dword_2036820
+  result: record array, Rec_dword_2036820, 8 bytes, 2 fields
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

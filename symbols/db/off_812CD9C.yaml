@@ -6,6 +6,13 @@ summary: Unidentified 16-byte data block (4 x .word, 1 x macro thumb_func_end, 1
   by off_812CD98
 evidence:
 - method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat33.c:62 LD32(A_off_812CD9C
+    + index)). all 4 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_812CD9C
+  result: jump table, 4 entries; all 4 words are Thumb code addresses inside the ROM
+- method: data-inspection
   date: '2026-12-10'
   detail: 'off_812CD9C sits at 0x0812CD9C in bn6f/data/dat33.s, 16 bytes up to sub_812CDAC; 4 x .word, 1 x macro
     thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_812CD98 (Proposed name: activeStructHandlerTableRef_812CD98.

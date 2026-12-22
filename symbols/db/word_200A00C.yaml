@@ -6,6 +6,12 @@ status: confirmed
 summary: The battle reward actually given (packed u16; eStruct200A008 + 4, set by eStruct200A008_setUnk04 from the
   result record).
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as the u16 scalar (1 16-bit accesses in 1 places of the typed C: eStruct200A008_setUnk04 (attempt):5
+    ST16(A_word_200A00C, value)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show word_200A00C
+  result: scalar
 - method: runtime
   date: '2026-10-13'
   detail: The reward the game gives follows this word.

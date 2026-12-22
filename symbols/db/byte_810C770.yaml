@@ -6,6 +6,12 @@ summary: Unidentified 6-byte data block (1 x .byte, 1 x macro thumb_func_end, 1 
   by sniperAttackStepTimerTablePtr_810C76C
 evidence:
 - method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 1 8-bit accesses in 1 places of the typed C: dat31.c:242 LD8(A_byte_810C770
+    + version)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_810C770
+  result: array, 6 entries
+- method: data-inspection
   date: '2026-12-10'
   detail: 'byte_810C770 sits at 0x0810C770 in bn6f/data/dat31.s, 6 bytes up to sub_810C776; 1 x .byte, 1 x macro
     thumb_func_end, 1 x macro thumb_local_start. Neighbours: sniperAttackStepTimerTablePtr_810C76C (Proposed name:

@@ -1,0 +1,19 @@
+name: eScenarioEffectState2000780
+address: '0x02000780'
+kind: ram
+previous_names: []
+status: probable
+summary: array of u8 read by the typed C (12 accesses of 8 bits); the type is the shape of the accesses, the meaning
+  is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (12 8-bit accesses in 8 places of the typed C: asm00_1.c:1880 LD8(A_eScenarioEffectState2000780);
+    asm00_1.c:1883 LD8(A_eScenarioEffectState2000780 + 1)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eScenarioEffectState2000780
+  result: array, 2 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

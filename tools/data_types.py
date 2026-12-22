@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import datetime
 import json
 import re
 import subprocess
@@ -67,7 +68,7 @@ GBA = ROOT / "bn6f" / "bn6f.gba"
 GAME = ROOT / "cport" / "src" / "game"
 IDIOM = ROOT / "build-claude-convert" / "_idiomatic"
 DB = ROOT / "symbols" / "db"
-TODAY = "2026-12-18"
+TODAY = datetime.date.today().isoformat()
 ROM_BASE = 0x08000000
 ACCESS = re.compile(r"\b(LDS|LD|ST)(8|16|32)\s*\(")
 ROM_REGIONS = range(0x08, 0x0E)

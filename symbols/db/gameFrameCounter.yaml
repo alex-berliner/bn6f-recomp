@@ -9,6 +9,13 @@ details: The game initializes the word to zero and increments it by one. main_aw
   counter. Its label bounds indicate 16 reserved bytes, but the observed accesses are 32-bit and define
   only the first counter.
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as the u32 scalar (2 32-bit accesses in 1 places of the typed C: asm38.c:34 LD32(A_gameFrameCounter);
+    asm38.c:35 ST32(A_gameFrameCounter, previous + 1)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show gameFrameCounter
+  result: scalar
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/start.s:80 initializes the counter to zero.; bn6f/asm/asm38.s:164 increments the counter

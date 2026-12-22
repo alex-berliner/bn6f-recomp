@@ -10,6 +10,12 @@ details: sub_8143314 scans these slots (state 0 = free, cap 6 active), sets +0 =
   spawn cooldown lives at 0x0200101C (eStruct2001010+0xC, re-rolled by sub_814343A — always the 5 weight, so 2-8
   calls burnt).
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (1 8-bit accesses in 1 places of the typed C: asm37_1.c:3169 LD8(A_byte_2000D20 +
+    slot * 0x14)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_2000D20
+  result: array, 8 entries
 - method: assembly-reading
   date: '2026-10-13'
   detail: sub_8143314 body read end to end.

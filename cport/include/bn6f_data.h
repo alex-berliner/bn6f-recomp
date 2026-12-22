@@ -16,6 +16,7 @@
 #define battleBestTimes ((u16 *)(uintptr_t)A_battleBestTimes)   /* 0x02000260 array, 24 entries */
 #define dword_2000330 (*(u32 *)(uintptr_t)A_dword_2000330)   /* 0x02000330 scalar */
 #define byte_20004E0 ((u8 *)(uintptr_t)A_byte_20004E0)   /* 0x020004E0 array, 400 entries */
+#define eScenarioEffectState2000780 ((u8 *)(uintptr_t)A_eScenarioEffectState2000780)   /* 0x02000780 array, 2 entries */
 #define byte_200078E (*(u8 *)(uintptr_t)A_byte_200078E)   /* 0x0200078E scalar */
 #define dword_2000790 (*(u32 *)(uintptr_t)A_dword_2000790)   /* 0x02000790 scalar */
 #define byte_2000798 (*(u32 *)(uintptr_t)A_byte_2000798)   /* 0x02000798 scalar */
@@ -27,6 +28,7 @@
 #define dword_2000B30 (*(Rec_dword_2000B30 *)(uintptr_t)A_dword_2000B30)   /* 0x02000B30 record */
 #define unk_2000B40 (*(Rec_unk_2000B40 *)(uintptr_t)A_unk_2000B40)   /* 0x02000B40 record */
 #define byte_2000B48 (*(u8 *)(uintptr_t)A_byte_2000B48)   /* 0x02000B48 scalar */
+#define byte_2000D20 ((u8 *)(uintptr_t)A_byte_2000D20)   /* 0x02000D20 array, 8 entries */
 #define byte_2000EC0 (*(u8 *)(uintptr_t)A_byte_2000EC0)   /* 0x02000EC0 scalar */
 #define byte_2000ED6 (*(u8 *)(uintptr_t)A_byte_2000ED6)   /* 0x02000ED6 scalar */
 #define dword_2000F94 (*(u32 *)(uintptr_t)A_dword_2000F94)   /* 0x02000F94 scalar */
@@ -42,6 +44,7 @@
 #define dword_200102C (*(u32 *)(uintptr_t)A_dword_200102C)   /* 0x0200102C scalar */
 #define eUnusedExtraToolkitPtrsOffset (*(Rec_eUnusedExtraToolkitPtrsOffset *)(uintptr_t)A_eUnusedExtraToolkitPtrsOffset)   /* 0x02001060 record */
 #define eActiveOverworldNPCObjectsBitfield (*(u32 *)(uintptr_t)A_eActiveOverworldNPCObjectsBitfield)   /* 0x020010E0 scalar */
+#define gameProgressBuffer_20010f0 ((u8 *)(uintptr_t)A_gameProgressBuffer_20010f0)   /* 0x020010F0 array, 48 entries */
 #define eSecondaryRngSeed (*(u32 *)(uintptr_t)A_eSecondaryRngSeed)   /* 0x02001120 scalar */
 #define byte_2001130 ((s8 *)(uintptr_t)A_byte_2001130)   /* 0x02001130 array, 16 entries */
 #define dword_2001140 (*(Rec_dword_2001140 *)(uintptr_t)A_dword_2001140)   /* 0x02001140 record */
@@ -81,20 +84,25 @@
 #define eDecompInitRefsBuffer ((u32 *)(uintptr_t)A_eDecompInitRefsBuffer)   /* 0x020096E0 array, 24 entries */
 #define byte_20098A8 (*(Rec_byte_20098A8 *)(uintptr_t)A_byte_20098A8)   /* 0x020098A8 record */
 #define word_20098AA (*(u16 *)(uintptr_t)A_word_20098AA)   /* 0x020098AA scalar */
+#define byte_2009940 ((u16 *)(uintptr_t)A_byte_2009940)   /* 0x02009940 array, 32 entries */
 #define dword_2009A2C (*(u32 *)(uintptr_t)A_dword_2009A2C)   /* 0x02009A2C scalar */
 #define eActiveOWPlayerObjectBitfield (*(u32 *)(uintptr_t)A_eActiveOWPlayerObjectBitfield)   /* 0x02009F34 scalar */
 #define eFlags2009F38 (*(u32 *)(uintptr_t)A_eFlags2009F38)   /* 0x02009F38 scalar */
 #define eOWPlayerObjectEnd (*(Rec_eOWPlayerObjectEnd *)(uintptr_t)A_eOWPlayerObjectEnd)   /* 0x0200A008 record */
+#define byte_200A00A (*(u8 *)(uintptr_t)A_byte_200A00A)   /* 0x0200A00A scalar */
+#define word_200A00C (*(u16 *)(uintptr_t)A_word_200A00C)   /* 0x0200A00C scalar */
 #define word_200A00E (*(u16 *)(uintptr_t)A_word_200A00E)   /* 0x0200A00E scalar */
 #define iCurrFrame (*(u16 *)(uintptr_t)A_iCurrFrame)   /* 0x0200A210 scalar */
 #define dword_200A23C (*(u32 *)(uintptr_t)A_dword_200A23C)   /* 0x0200A23C scalar */
 #define dword_200A240 (*(u32 *)(uintptr_t)A_dword_200A240)   /* 0x0200A240 scalar */
+#define dword_200A250 (*(u32 *)(uintptr_t)A_dword_200A250)   /* 0x0200A250 scalar */
 #define dword_200A258 (*(u32 *)(uintptr_t)A_dword_200A258)   /* 0x0200A258 scalar */
 #define unk_200A284 (*(u32 *)(uintptr_t)A_unk_200A284)   /* 0x0200A284 scalar */
 #define eS200A290 (*(u8 *)(uintptr_t)A_eS200A290)   /* 0x0200A290 scalar */
 #define word_200A2B2 (*(u16 *)(uintptr_t)A_word_200A2B2)   /* 0x0200A2B2 scalar */
 #define word_200A2B4 (*(u16 *)(uintptr_t)A_word_200A2B4)   /* 0x0200A2B4 scalar */
 #define word_200A2B6 (*(u16 *)(uintptr_t)A_word_200A2B6)   /* 0x0200A2B6 scalar */
+#define gameFrameCounter (*(u32 *)(uintptr_t)A_gameFrameCounter)   /* 0x0200A870 scalar */
 #define eNumOWObjectInteractionAreas (*(u32 *)(uintptr_t)A_eNumOWObjectInteractionAreas)   /* 0x0200AC18 scalar */
 #define eGfxTransferQueueCount (*(u32 *)(uintptr_t)A_eGfxTransferQueueCount)   /* 0x0200AC1C scalar */
 #define dword_200ACB0 (*(u32 *)(uintptr_t)A_dword_200ACB0)   /* 0x0200ACB0 scalar */
@@ -102,6 +110,7 @@
 #define dword_200ACD0 (*(u32 *)(uintptr_t)A_dword_200ACD0)   /* 0x0200ACD0 scalar */
 #define word_200AD04 (*(u8 *)(uintptr_t)A_word_200AD04)   /* 0x0200AD04 scalar */
 #define word_200AD06 (*(u16 *)(uintptr_t)A_word_200AD06)   /* 0x0200AD06 scalar */
+#define BattleSettings_200AF60 (*(Rec_BattleSettings_200AF60 *)(uintptr_t)A_BattleSettings_200AF60)   /* 0x0200AF60 record */
 #define eStartScreenAnimationControl200B1A0 (*(u8 *)(uintptr_t)A_eStartScreenAnimationControl200B1A0)   /* 0x0200B1A0 scalar */
 #define eStruct200BC30 (*(Rec_eStruct200BC30 *)(uintptr_t)A_eStruct200BC30)   /* 0x0200BC30 record */
 #define byte_200BC60 (*(u8 *)(uintptr_t)A_byte_200BC60)   /* 0x0200BC60 scalar */
@@ -110,6 +119,7 @@
 #define byte_200DF28 (*(u8 *)(uintptr_t)A_byte_200DF28)   /* 0x0200DF28 scalar */
 #define dword_200F340 (*(u32 *)(uintptr_t)A_dword_200F340)   /* 0x0200F340 scalar */
 #define dword_200F350 (*(u32 *)(uintptr_t)A_dword_200F350)   /* 0x0200F350 scalar */
+#define eStruct200F360 (*(u8 *)(uintptr_t)A_eStruct200F360)   /* 0x0200F360 scalar */
 #define eBattleResult (*(u32 *)(uintptr_t)A_eBattleResult)   /* 0x0200F3B0 scalar */
 #define eFreezeCounterByAlliance ((u32 *)(uintptr_t)A_eFreezeCounterByAlliance)   /* 0x0200F3B8 array, 3 entries */
 #define dword_200F3D0 (*(u32 *)(uintptr_t)A_dword_200F3D0)   /* 0x0200F3D0 scalar */
@@ -120,6 +130,8 @@
 #define byte_200F448 (*(u8 *)(uintptr_t)A_byte_200F448)   /* 0x0200F448 scalar */
 #define byte_200F450 (*(u8 *)(uintptr_t)A_byte_200F450)   /* 0x0200F450 scalar */
 #define byte_200F462 (*(u8 *)(uintptr_t)A_byte_200F462)   /* 0x0200F462 scalar */
+#define word_200F476 (*(u16 *)(uintptr_t)A_word_200F476)   /* 0x0200F476 scalar */
+#define byte_200FDF4 (*(u8 *)(uintptr_t)A_byte_200FDF4)   /* 0x0200FDF4 scalar */
 #define byte_2010B90 (*(u8 *)(uintptr_t)A_byte_2010B90)   /* 0x02010B90 scalar */
 #define off_2010CA0 ((u32 *)(uintptr_t)A_off_2010CA0)   /* 0x02010CA0 array, 3 entries */
 #define dword_2010CAC (*(u32 *)(uintptr_t)A_dword_2010CAC)   /* 0x02010CAC scalar */
@@ -129,6 +141,9 @@
 #define dword_2010CC8 (*(u32 *)(uintptr_t)A_dword_2010CC8)   /* 0x02010CC8 scalar */
 #define pSTWIWork (*(u32 *)(uintptr_t)A_pSTWIWork)   /* 0x02010CCC scalar */
 #define byte_2010CD0 ((u32 *)(uintptr_t)A_byte_2010CD0)   /* 0x02010CD0 array, unsized */
+#define word_2010CD2 (*(u16 *)(uintptr_t)A_word_2010CD2)   /* 0x02010CD2 scalar */
+#define word_2010CD4 (*(u16 *)(uintptr_t)A_word_2010CD4)   /* 0x02010CD4 scalar */
+#define word_2010CDA (*(u16 *)(uintptr_t)A_word_2010CDA)   /* 0x02010CDA scalar */
 #define byte_2011860 ((u8 *)(uintptr_t)A_byte_2011860)   /* 0x02011860 array, 2 entries */
 #define dword_2011A34 (*(u32 *)(uintptr_t)A_dword_2011A34)   /* 0x02011A34 scalar */
 #define byte_2011A40 (*(u8 *)(uintptr_t)A_byte_2011A40)   /* 0x02011A40 scalar */
@@ -160,13 +175,19 @@
 #define word_201DA80 ((u16 *)(uintptr_t)A_word_201DA80)   /* 0x0201DA80 array, 80 entries */
 #define eBattleState_TrackedObjectTags ((u8 *)(uintptr_t)A_eBattleState_TrackedObjectTags)   /* 0x02022B70 array, 6 entries */
 #define reqBBS_eRequestEntriesIDs ((u8 *)(uintptr_t)A_reqBBS_eRequestEntriesIDs)   /* 0x02023A00 array, 416 entries */
+#define word_2023FA0 ((Rec_word_2023FA0 *)(uintptr_t)A_word_2023FA0)   /* 0x02023FA0 record array, unsized, stride 4 */
 #define unk_20251A0 ((u32 *)(uintptr_t)A_unk_20251A0)   /* 0x020251A0 array, 4 entries */
+#define dword_202522C ((u32 *)(uintptr_t)A_dword_202522C)   /* 0x0202522C array, 4 entries */
+#define unk_202523C ((u16 *)(uintptr_t)A_unk_202523C)   /* 0x0202523C array, 32 entries */
+#define unk_202527C ((u16 *)(uintptr_t)A_unk_202527C)   /* 0x0202527C array, 32 entries */
+#define unk_202708C ((u16 *)(uintptr_t)A_unk_202708C)   /* 0x0202708C array, 48 entries */
 #define dword_2027590 ((u32 *)(uintptr_t)A_dword_2027590)   /* 0x02027590 array, 1 entries */
 #define unk_2031000 ((u16 *)(uintptr_t)A_unk_2031000)   /* 0x02031000 array, 256 entries */
 #define dword_20349A0 (*(u32 *)(uintptr_t)A_dword_20349A0)   /* 0x020349A0 scalar */
 #define dword_20349A8 (*(u32 *)(uintptr_t)A_dword_20349A8)   /* 0x020349A8 scalar */
 #define word_20349AC (*(u16 *)(uintptr_t)A_word_20349AC)   /* 0x020349AC scalar */
 #define byte_20349B0 (*(u8 *)(uintptr_t)A_byte_20349B0)   /* 0x020349B0 scalar */
+#define unk_2034F60 ((u32 *)(uintptr_t)A_unk_2034F60)   /* 0x02034F60 array, 40 entries */
 #define eActiveCollisionDataBitfield (*(u32 *)(uintptr_t)A_eActiveCollisionDataBitfield)   /* 0x02035310 scalar */
 #define unk_2036120 (*(Rec_unk_2036120 *)(uintptr_t)A_unk_2036120)   /* 0x02036120 record */
 #define unk_20362F0 (*(Rec_unk_20362F0 *)(uintptr_t)A_unk_20362F0)   /* 0x020362F0 record */
@@ -180,6 +201,7 @@
 #define dword_20367E0 (*(Rec_dword_20367E0 *)(uintptr_t)A_dword_20367E0)   /* 0x020367E0 record */
 #define dword_20367F0 (*(Rec_dword_20367F0 *)(uintptr_t)A_dword_20367F0)   /* 0x020367F0 record */
 #define byte_20367F4 (*(u8 *)(uintptr_t)A_byte_20367F4)   /* 0x020367F4 scalar */
+#define dword_2036820 ((Rec_dword_2036820 *)(uintptr_t)A_dword_2036820)   /* 0x02036820 record array, unsized, stride 8 */
 #define dword_2036824 (*(Rec_dword_2036824 *)(uintptr_t)A_dword_2036824)   /* 0x02036824 record */
 #define dword_203682C (*(Rec_dword_203682C *)(uintptr_t)A_dword_203682C)   /* 0x0203682C record */
 #define byte_2036830 (*(u8 *)(uintptr_t)A_byte_2036830)   /* 0x02036830 scalar */
@@ -187,7 +209,16 @@
 #define word_2036842 (*(u16 *)(uintptr_t)A_word_2036842)   /* 0x02036842 scalar */
 #define byte_2036846 (*(u8 *)(uintptr_t)A_byte_2036846)   /* 0x02036846 scalar */
 #define byte_2036848 (*(u8 *)(uintptr_t)A_byte_2036848)   /* 0x02036848 scalar */
+#define unk_2036850 (*(Rec_unk_2036850 *)(uintptr_t)A_unk_2036850)   /* 0x02036850 record */
+#define word_2036852 (*(u16 *)(uintptr_t)A_word_2036852)   /* 0x02036852 scalar */
+#define byte_2036858 (*(u8 *)(uintptr_t)A_byte_2036858)   /* 0x02036858 scalar */
+#define unk_2037700 (*(Rec_unk_2037700 *)(uintptr_t)A_unk_2037700)   /* 0x02037700 record */
+#define byte_203770C (*(u8 *)(uintptr_t)A_byte_203770C)   /* 0x0203770C scalar */
+#define byte_2037770 (*(u8 *)(uintptr_t)A_byte_2037770)   /* 0x02037770 scalar */
 #define unk_2037780 (*(Rec_unk_2037780 *)(uintptr_t)A_unk_2037780)   /* 0x02037780 record */
+#define word_203779E (*(u16 *)(uintptr_t)A_word_203779E)   /* 0x0203779E scalar */
+#define word_20377A0 (*(u16 *)(uintptr_t)A_word_20377A0)   /* 0x020377A0 scalar */
+#define word_20377A4 (*(u16 *)(uintptr_t)A_word_20377A4)   /* 0x020377A4 scalar */
 #define byte_203C960 (*(u8 *)(uintptr_t)A_byte_203C960)   /* 0x0203C960 scalar */
 #define word_203C962 (*(u16 *)(uintptr_t)A_word_203C962)   /* 0x0203C962 scalar */
 #define dword_203C964 (*(u32 *)(uintptr_t)A_dword_203C964)   /* 0x0203C964 scalar */
@@ -216,10 +247,12 @@
 #define byte_203F694 (*(u32 *)(uintptr_t)A_byte_203F694)   /* 0x0203F694 scalar */
 #define eUsedAIDataBitfield (*(u32 *)(uintptr_t)A_eUsedAIDataBitfield)   /* 0x0203F6A0 scalar */
 #define battleAllianceLists ((u32 *)(uintptr_t)A_battleAllianceLists)   /* 0x0203F7E0 array, unsized */
+#define iInterruptCallbackTable ((u32 *)(uintptr_t)A_iInterruptCallbackTable)   /* 0x03000E70 array, 1 entries */
 #define byte_3000EA8 (*(u32 *)(uintptr_t)A_byte_3000EA8)   /* 0x03000EA8 scalar */
 #define iSpritePoolUsed (*(u32 *)(uintptr_t)A_iSpritePoolUsed)   /* 0x03001950 scalar */
 #define unk_30019E0 ((u16 *)(uintptr_t)A_unk_30019E0)   /* 0x030019E0 array, 16 entries */
 #define word_3001B2C (*(u16 *)(uintptr_t)A_word_3001B2C)   /* 0x03001B2C scalar */
+#define dword_3001D60 (*(u32 *)(uintptr_t)A_dword_3001D60)   /* 0x03001D60 scalar */
 #define CopyJumpTable8000AA8 ((const u32 *)(uintptr_t)A_CopyJumpTable8000AA8)   /* 0x08000AA8 jump table, 4 entries */
 #define dword_8000AFC ((const u32 *)(uintptr_t)A_dword_8000AFC)   /* 0x08000AFC array, 5 entries */
 #define off_8000C34 ((const u32 *)(uintptr_t)A_off_8000C34)   /* 0x08000C34 array, 8 entries */
@@ -306,10 +339,12 @@
 #define off_801C33C ((const u32 *)(uintptr_t)A_off_801C33C)   /* 0x0801C33C jump table, 2 entries */
 #define off_801C34C ((const u32 *)(uintptr_t)A_off_801C34C)   /* 0x0801C34C array, 3 entries */
 #define byte_801C6E8 ((const u16 *)(uintptr_t)A_byte_801C6E8)   /* 0x0801C6E8 array, 3 entries */
+#define dword_801CA7C ((const u8 *)(uintptr_t)A_dword_801CA7C)   /* 0x0801CA7C array, 4 entries */
 #define off_801CD08 ((const u32 *)(uintptr_t)A_off_801CD08)   /* 0x0801CD08 array, 23 entries */
 #define byte_801CDDC ((const u8 *)(uintptr_t)A_byte_801CDDC)   /* 0x0801CDDC array, 16 entries */
 #define off_801CE5C ((const u32 *)(uintptr_t)A_off_801CE5C)   /* 0x0801CE5C jump table, 4 entries */
 #define off_801CF28 ((const u32 *)(uintptr_t)A_off_801CF28)   /* 0x0801CF28 jump table, 5 entries */
+#define off_801E4A0 ((const u32 *)(uintptr_t)A_off_801E4A0)   /* 0x0801E4A0 array, 3 entries */
 #define byte_801E6F4 ((const u8 *)(uintptr_t)A_byte_801E6F4)   /* 0x0801E6F4 array, 8 entries */
 #define byte_801E700 ((const u8 *)(uintptr_t)A_byte_801E700)   /* 0x0801E700 array, 28 entries */
 #define off_801E944 ((const u32 *)(uintptr_t)A_off_801E944)   /* 0x0801E944 jump table, 5 entries */
@@ -327,6 +362,7 @@
 #define byte_8020E54 ((const u16 *)(uintptr_t)A_byte_8020E54)   /* 0x08020E54 array, 198 entries */
 #define crossNaviByteTable_8020FE0 ((const u8 *)(uintptr_t)A_crossNaviByteTable_8020FE0)   /* 0x08020FE0 array, 252 entries */
 #define battleModeFolderPtrs ((const u32 *)(uintptr_t)A_battleModeFolderPtrs)   /* 0x0802137C array, 12 entries */
+#define byte_80269BC ((const u8 *)(uintptr_t)A_byte_80269BC)   /* 0x080269BC array, 12 entries */
 #define off_8026A3C ((const u32 *)(uintptr_t)A_off_8026A3C)   /* 0x08026A3C jump table, 3 entries */
 #define off_8026EBC ((const u32 *)(uintptr_t)A_off_8026EBC)   /* 0x08026EBC jump table, 3 entries */
 #define off_8027014 ((const u32 *)(uintptr_t)A_off_8027014)   /* 0x08027014 array, 3 entries */
@@ -338,6 +374,8 @@
 #define TextScriptFirstBattleTutorials ((const u32 *)(uintptr_t)A_TextScriptFirstBattleTutorials)   /* 0x08027BD0 array, 3 entries */
 #define off_8027BEC ((const u32 *)(uintptr_t)A_off_8027BEC)   /* 0x08027BEC array, 7 entries */
 #define off_8027C84 ((const u32 *)(uintptr_t)A_off_8027C84)   /* 0x08027C84 array, 7 entries */
+#define off_8027D2C ((const u32 *)(uintptr_t)A_off_8027D2C)   /* 0x08027D2C array, 1 entries */
+#define off_8027D50 ((const u32 *)(uintptr_t)A_off_8027D50)   /* 0x08027D50 array, 1 entries */
 #define byte_8027FD0 ((const u8 *)(uintptr_t)A_byte_8027FD0)   /* 0x08027FD0 array, 12 entries */
 #define byte_8028028 ((const u8 *)(uintptr_t)A_byte_8028028)   /* 0x08028028 array, 12 entries */
 #define off_802818C ((const u8 *)(uintptr_t)A_off_802818C)   /* 0x0802818C array, 12 entries */
@@ -371,6 +409,7 @@
 #define off_802C888 ((const u32 *)(uintptr_t)A_off_802C888)   /* 0x0802C888 array, 2 entries */
 #define off_802CCB4 ((const u32 *)(uintptr_t)A_off_802CCB4)   /* 0x0802CCB4 jump table, 34 entries */
 #define off_802D34C ((const u32 *)(uintptr_t)A_off_802D34C)   /* 0x0802D34C jump table, 3 entries */
+#define off_802D4E4 ((const u32 *)(uintptr_t)A_off_802D4E4)   /* 0x0802D4E4 jump table, 3 entries */
 #define off_802E260 ((const u32 *)(uintptr_t)A_off_802E260)   /* 0x0802E260 array, 8 entries */
 #define byte_802F960 ((const u32 *)(uintptr_t)A_byte_802F960)   /* 0x0802F960 array, 3 entries */
 #define byte_802F970 ((const u16 *)(uintptr_t)A_byte_802F970)   /* 0x0802F970 array, 18 entries */
@@ -405,17 +444,28 @@
 #define off_803B054 ((const u32 *)(uintptr_t)A_off_803B054)   /* 0x0803B054 array, 2 entries */
 #define TextScriptNetworkEnterFolderNamePtrs ((const u32 *)(uintptr_t)A_TextScriptNetworkEnterFolderNamePtrs)   /* 0x0803BB74 array, 2 entries */
 #define byte_803BCE4 ((const u16 *)(uintptr_t)A_byte_803BCE4)   /* 0x0803BCE4 array, 24 entries */
+#define off_803C208 ((const u32 *)(uintptr_t)A_off_803C208)   /* 0x0803C208 array, 8 entries */
 #define off_803D1E4 ((const u32 *)(uintptr_t)A_off_803D1E4)   /* 0x0803D1E4 jump table, 5 entries */
+#define jt_803E138 ((const u32 *)(uintptr_t)A_jt_803E138)   /* 0x0803E138 jump table, 5 entries */
+#define off_803E180 ((const u32 *)(uintptr_t)A_off_803E180)   /* 0x0803E180 jump table, 6 entries */
+#define off_803E21C ((const u32 *)(uintptr_t)A_off_803E21C)   /* 0x0803E21C jump table, 4 entries */
+#define off_803E248 ((const u32 *)(uintptr_t)A_off_803E248)   /* 0x0803E248 jump table, 6 entries */
+#define off_803E578 ((const u32 *)(uintptr_t)A_off_803E578)   /* 0x0803E578 jump table, 6 entries */
+#define dword_803E7D4 ((const u8 *)(uintptr_t)A_dword_803E7D4)   /* 0x0803E7D4 array, 4 entries */
 #define off_803EA8C ((const u32 *)(uintptr_t)A_off_803EA8C)   /* 0x0803EA8C jump table, 3 entries */
+#define off_803ED40 ((const u32 *)(uintptr_t)A_off_803ED40)   /* 0x0803ED40 jump table, 2 entries */
 #define dword_803F734 ((const u32 *)(uintptr_t)A_dword_803F734)   /* 0x0803F734 array, 1 entries */
 #define EXE6_InfoText_timestamp ((const u8 *)(uintptr_t)A_EXE6_InfoText_timestamp)   /* 0x0803F780 array, 24 entries */
 #define byte_803FC50 ((const u8 *)(uintptr_t)A_byte_803FC50)   /* 0x0803FC50 array, 20 entries */
 #define byte_803FCE4 ((const u32 *)(uintptr_t)A_byte_803FCE4)   /* 0x0803FCE4 array, 3 entries */
+#define jt_803FF30 ((const u32 *)(uintptr_t)A_jt_803FF30)   /* 0x0803FF30 jump table, 2 entries */
+#define off_803FF3C (*(const u32 *)(uintptr_t)A_off_803FF3C)   /* 0x0803FF3C scalar */
 #define off_8040770 ((const u32 *)(uintptr_t)A_off_8040770)   /* 0x08040770 array, 5 entries */
 #define mapPtrs80407C0 ((const u32 *)(uintptr_t)A_mapPtrs80407C0)   /* 0x080407C0 array, 2 entries */
 #define mapPtrs80407FC ((const u32 *)(uintptr_t)A_mapPtrs80407FC)   /* 0x080407FC array, 3 entries */
 #define off_8040898 ((const u32 *)(uintptr_t)A_off_8040898)   /* 0x08040898 array, 2 entries */
 #define dword_80409B2 (*(const Rec_dword_80409B2 *)(uintptr_t)A_dword_80409B2)   /* 0x080409B2 record */
+#define byte_8040D98 ((const u32 *)(uintptr_t)A_byte_8040D98)   /* 0x08040D98 array, 9 entries */
 #define TextScriptBytecodeJumptable ((const u32 *)(uintptr_t)A_TextScriptBytecodeJumptable)   /* 0x08040E24 jump table, 27 entries */
 #define off_8041184 ((const u32 *)(uintptr_t)A_off_8041184)   /* 0x08041184 jump table, 5 entries */
 #define byte_8041AB4 ((const u8 *)(uintptr_t)A_byte_8041AB4)   /* 0x08041AB4 array, 8 entries */
@@ -430,6 +480,8 @@
 #define off_8042FEC ((const u32 *)(uintptr_t)A_off_8042FEC)   /* 0x08042FEC jump table, 2 entries */
 #define word_80436A8 ((const u16 *)(uintptr_t)A_word_80436A8)   /* 0x080436A8 array, 4 entries */
 #define off_8043C64 ((const u32 *)(uintptr_t)A_off_8043C64)   /* 0x08043C64 array, 8 entries */
+#define off_8043C8C ((const u32 *)(uintptr_t)A_off_8043C8C)   /* 0x08043C8C array, 6 entries */
+#define byte_8043CA4 ((const u8 *)(uintptr_t)A_byte_8043CA4)   /* 0x08043CA4 array, 480 entries */
 #define spritePtrArr8045CEC ((const u32 *)(uintptr_t)A_spritePtrArr8045CEC)   /* 0x08045CEC array, 56 entries */
 #define off_8046284 ((const u32 *)(uintptr_t)A_off_8046284)   /* 0x08046284 array, 3 entries */
 #define off_804679C ((const u32 *)(uintptr_t)A_off_804679C)   /* 0x0804679C jump table, 5 entries */
@@ -530,6 +582,7 @@
 #define npcStateEventFlagTable ((const u16 *)(uintptr_t)A_npcStateEventFlagTable)   /* 0x080871D8 array, 14 entries */
 #define jt_80895C0 ((const u32 *)(uintptr_t)A_jt_80895C0)   /* 0x080895C0 jump table, 35 entries */
 #define byte_80896A8 ((const u8 *)(uintptr_t)A_byte_80896A8)   /* 0x080896A8 array, 8 entries */
+#define off_8089A40 ((const u32 *)(uintptr_t)A_off_8089A40)   /* 0x08089A40 array, 8 entries */
 #define cutsceneControllerStateHandlers_8089EB0 ((const u32 *)(uintptr_t)A_cutsceneControllerStateHandlers_8089EB0)   /* 0x08089EB0 jump table, 3 entries */
 #define off_808A048 ((const u32 *)(uintptr_t)A_off_808A048)   /* 0x0808A048 jump table, 3 entries */
 #define dword_808CA44 (*(const u32 *)(uintptr_t)A_dword_808CA44)   /* 0x0808CA44 scalar */
@@ -599,6 +652,7 @@
 #define off_80A72C8 ((const u32 *)(uintptr_t)A_off_80A72C8)   /* 0x080A72C8 jump table, 3 entries */
 #define off_80A754C ((const u32 *)(uintptr_t)A_off_80A754C)   /* 0x080A754C array, 4 entries */
 #define off_80A7580 ((const u32 *)(uintptr_t)A_off_80A7580)   /* 0x080A7580 array, 4 entries */
+#define off_80A75CC ((const u32 *)(uintptr_t)A_off_80A75CC)   /* 0x080A75CC array, 4 entries */
 #define off_80A77BC ((const u32 *)(uintptr_t)A_off_80A77BC)   /* 0x080A77BC jump table, 3 entries */
 #define off_80A7830 ((const u32 *)(uintptr_t)A_off_80A7830)   /* 0x080A7830 jump table, 3 entries */
 #define off_80A78D0 ((const u32 *)(uintptr_t)A_off_80A78D0)   /* 0x080A78D0 jump table, 4 entries */
@@ -614,6 +668,8 @@
 #define dword_80A7D7C (*(const u32 *)(uintptr_t)A_dword_80A7D7C)   /* 0x080A7D7C scalar */
 #define dword_80A7D80 (*(const u32 *)(uintptr_t)A_dword_80A7D80)   /* 0x080A7D80 scalar */
 #define dword_80A7D84 (*(const u32 *)(uintptr_t)A_dword_80A7D84)   /* 0x080A7D84 scalar */
+#define off_80A7E2C ((const u32 *)(uintptr_t)A_off_80A7E2C)   /* 0x080A7E2C jump table, 6 entries */
+#define off_80A7EEC ((const u32 *)(uintptr_t)A_off_80A7EEC)   /* 0x080A7EEC jump table, 3 entries */
 #define off_80A8034 ((const u8 *)(uintptr_t)A_off_80A8034)   /* 0x080A8034 array, 4 entries */
 #define byte_80A8044 ((const u8 *)(uintptr_t)A_byte_80A8044)   /* 0x080A8044 array, 8 entries */
 #define off_80A821C ((const u32 *)(uintptr_t)A_off_80A821C)   /* 0x080A821C jump table, 3 entries */
@@ -651,6 +707,7 @@
 #define off_80AA154 ((const u32 *)(uintptr_t)A_off_80AA154)   /* 0x080AA154 jump table, 3 entries */
 #define off_80AA388 ((const u32 *)(uintptr_t)A_off_80AA388)   /* 0x080AA388 jump table, 3 entries */
 #define word_80AA754 ((const u8 *)(uintptr_t)A_word_80AA754)   /* 0x080AA754 array, 2 entries */
+#define off_80B8204 ((const u32 *)(uintptr_t)A_off_80B8204)   /* 0x080B8204 jump table, 3 entries */
 #define off_80B8220 ((const u32 *)(uintptr_t)A_off_80B8220)   /* 0x080B8220 jump table, 3 entries */
 #define off_80B82B4 ((const u32 *)(uintptr_t)A_off_80B82B4)   /* 0x080B82B4 jump table, 3 entries */
 #define off_80B82D8 ((const u32 *)(uintptr_t)A_off_80B82D8)   /* 0x080B82D8 jump table, 2 entries */
@@ -833,6 +890,7 @@
 #define off_80C551C ((const u32 *)(uintptr_t)A_off_80C551C)   /* 0x080C551C jump table, 1 entries */
 #define off_80C55C8 ((const u32 *)(uintptr_t)A_off_80C55C8)   /* 0x080C55C8 jump table, 3 entries */
 #define off_80C56AC ((const u32 *)(uintptr_t)A_off_80C56AC)   /* 0x080C56AC jump table, 2 entries */
+#define off_80C58D8 ((const u32 *)(uintptr_t)A_off_80C58D8)   /* 0x080C58D8 jump table, 2 entries */
 #define off_80C5A4C ((const u32 *)(uintptr_t)A_off_80C5A4C)   /* 0x080C5A4C jump table, 3 entries */
 #define dword_80C5D7C ((const u8 *)(uintptr_t)A_dword_80C5D7C)   /* 0x080C5D7C array, 4 entries */
 #define dword_80C5D80 ((const u8 *)(uintptr_t)A_dword_80C5D80)   /* 0x080C5D80 array, 4 entries */
@@ -927,6 +985,7 @@
 #define byte_80CC200 ((const u32 *)(uintptr_t)A_byte_80CC200)   /* 0x080CC200 array, 2 entries */
 #define off_80CC3CC ((const u32 *)(uintptr_t)A_off_80CC3CC)   /* 0x080CC3CC jump table, 4 entries */
 #define off_80CC4E0 ((const u32 *)(uintptr_t)A_off_80CC4E0)   /* 0x080CC4E0 jump table, 3 entries */
+#define off_80CC6E4 ((const u32 *)(uintptr_t)A_off_80CC6E4)   /* 0x080CC6E4 jump table, 1 entries */
 #define off_80CC784 ((const u32 *)(uintptr_t)A_off_80CC784)   /* 0x080CC784 jump table, 3 entries */
 #define off_80CC850 ((const u32 *)(uintptr_t)A_off_80CC850)   /* 0x080CC850 jump table, 3 entries */
 #define byte_80CC860 ((const u32 *)(uintptr_t)A_byte_80CC860)   /* 0x080CC860 array, 2 entries */
@@ -938,6 +997,7 @@
 #define off_80CD10C ((const u32 *)(uintptr_t)A_off_80CD10C)   /* 0x080CD10C jump table, 2 entries */
 #define off_80CD158 ((const u32 *)(uintptr_t)A_off_80CD158)   /* 0x080CD158 jump table, 2 entries */
 #define off_80CD410 ((const u32 *)(uintptr_t)A_off_80CD410)   /* 0x080CD410 jump table, 1 entries */
+#define byte_80CD828 ((const u32 *)(uintptr_t)A_byte_80CD828)   /* 0x080CD828 array, 2 entries */
 #define off_80CD900 ((const u32 *)(uintptr_t)A_off_80CD900)   /* 0x080CD900 jump table, 3 entries */
 #define off_80CDAEC ((const u32 *)(uintptr_t)A_off_80CDAEC)   /* 0x080CDAEC jump table, 4 entries */
 #define off_80CDD58 ((const u32 *)(uintptr_t)A_off_80CDD58)   /* 0x080CDD58 jump table, 3 entries */
@@ -946,6 +1006,7 @@
 #define off_80CE264 ((const u32 *)(uintptr_t)A_off_80CE264)   /* 0x080CE264 jump table, 3 entries */
 #define off_80CE300 ((const u32 *)(uintptr_t)A_off_80CE300)   /* 0x080CE300 jump table, 2 entries */
 #define byte_80CE3AC (*(const Rec_byte_80CE3AC *)(uintptr_t)A_byte_80CE3AC)   /* 0x080CE3AC record */
+#define byte_80CE41E ((const u8 *)(uintptr_t)A_byte_80CE41E)   /* 0x080CE41E array, 2 entries */
 #define off_80CE644 ((const u32 *)(uintptr_t)A_off_80CE644)   /* 0x080CE644 jump table, 2 entries */
 #define off_80CE7C0 ((const u32 *)(uintptr_t)A_off_80CE7C0)   /* 0x080CE7C0 jump table, 1 entries */
 #define off_80CE8CC ((const u32 *)(uintptr_t)A_off_80CE8CC)   /* 0x080CE8CC jump table, 3 entries */
@@ -970,6 +1031,7 @@
 #define off_80CF7E8 ((const u32 *)(uintptr_t)A_off_80CF7E8)   /* 0x080CF7E8 array, 2 entries */
 #define off_80CF804 ((const u32 *)(uintptr_t)A_off_80CF804)   /* 0x080CF804 jump table, 3 entries */
 #define byte_80CF8A8 ((const u8 *)(uintptr_t)A_byte_80CF8A8)   /* 0x080CF8A8 array, 8 entries */
+#define off_80CF968 ((const u32 *)(uintptr_t)A_off_80CF968)   /* 0x080CF968 jump table, 3 entries */
 #define off_80CFD10 ((const u32 *)(uintptr_t)A_off_80CFD10)   /* 0x080CFD10 jump table, 3 entries */
 #define off_80CFD78 ((const u32 *)(uintptr_t)A_off_80CFD78)   /* 0x080CFD78 jump table, 2 entries */
 #define off_80CFEB8 ((const u32 *)(uintptr_t)A_off_80CFEB8)   /* 0x080CFEB8 array, 2 entries */
@@ -1026,6 +1088,9 @@
 #define off_80D386C ((const u32 *)(uintptr_t)A_off_80D386C)   /* 0x080D386C jump table, 3 entries */
 #define off_80D409C ((const u32 *)(uintptr_t)A_off_80D409C)   /* 0x080D409C jump table, 3 entries */
 #define dword_80D42C8 ((const u8 *)(uintptr_t)A_dword_80D42C8)   /* 0x080D42C8 array, 4 entries */
+#define byte_80D43B8 ((const u32 *)(uintptr_t)A_byte_80D43B8)   /* 0x080D43B8 array, 2 entries */
+#define off_80D46CC ((const u32 *)(uintptr_t)A_off_80D46CC)   /* 0x080D46CC jump table, 3 entries */
+#define JumpTable80D489C ((const u32 *)(uintptr_t)A_JumpTable80D489C)   /* 0x080D489C jump table, 3 entries */
 #define off_80D4A3C ((const u32 *)(uintptr_t)A_off_80D4A3C)   /* 0x080D4A3C jump table, 3 entries */
 #define off_80D4AFC ((const u32 *)(uintptr_t)A_off_80D4AFC)   /* 0x080D4AFC jump table, 1 entries */
 #define off_80D4B7C ((const u32 *)(uintptr_t)A_off_80D4B7C)   /* 0x080D4B7C jump table, 3 entries */
@@ -1036,6 +1101,7 @@
 #define off_80D5154 ((const u32 *)(uintptr_t)A_off_80D5154)   /* 0x080D5154 jump table, 3 entries */
 #define off_80D5230 ((const u32 *)(uintptr_t)A_off_80D5230)   /* 0x080D5230 jump table, 2 entries */
 #define off_80D5380 ((const u32 *)(uintptr_t)A_off_80D5380)   /* 0x080D5380 jump table, 3 entries */
+#define off_80D543C ((const u32 *)(uintptr_t)A_off_80D543C)   /* 0x080D543C jump table, 3 entries */
 #define off_80D56C4 ((const u32 *)(uintptr_t)A_off_80D56C4)   /* 0x080D56C4 array, 3 entries */
 #define off_80D5758 ((const u32 *)(uintptr_t)A_off_80D5758)   /* 0x080D5758 jump table, 3 entries */
 #define off_80D5954 ((const u32 *)(uintptr_t)A_off_80D5954)   /* 0x080D5954 jump table, 2 entries */
@@ -1101,7 +1167,10 @@
 #define byte_80D941C ((const u32 *)(uintptr_t)A_byte_80D941C)   /* 0x080D941C array, 6 entries */
 #define off_80D9488 ((const u32 *)(uintptr_t)A_off_80D9488)   /* 0x080D9488 jump table, 4 entries */
 #define off_80D9560 ((const u32 *)(uintptr_t)A_off_80D9560)   /* 0x080D9560 jump table, 3 entries */
+#define off_80D9A68 ((const u32 *)(uintptr_t)A_off_80D9A68)   /* 0x080D9A68 jump table, 3 entries */
 #define byte_80D9D24 ((const u32 *)(uintptr_t)A_byte_80D9D24)   /* 0x080D9D24 array, 2 entries */
+#define off_80D9D60 ((const u32 *)(uintptr_t)A_off_80D9D60)   /* 0x080D9D60 jump table, 3 entries */
+#define off_80D9E88 ((const u32 *)(uintptr_t)A_off_80D9E88)   /* 0x080D9E88 jump table, 3 entries */
 #define off_80DA064 ((const u32 *)(uintptr_t)A_off_80DA064)   /* 0x080DA064 jump table, 3 entries */
 #define dword_80DA104 ((const u8 *)(uintptr_t)A_dword_80DA104)   /* 0x080DA104 array, 4 entries */
 #define off_80DA190 ((const u32 *)(uintptr_t)A_off_80DA190)   /* 0x080DA190 jump table, 5 entries */
@@ -1135,6 +1204,8 @@
 #define off_80DC30C ((const u32 *)(uintptr_t)A_off_80DC30C)   /* 0x080DC30C jump table, 1 entries */
 #define off_80DC410 ((const u32 *)(uintptr_t)A_off_80DC410)   /* 0x080DC410 jump table, 3 entries */
 #define off_80DC514 ((const u32 *)(uintptr_t)A_off_80DC514)   /* 0x080DC514 jump table, 3 entries */
+#define off_80DC724 ((const u32 *)(uintptr_t)A_off_80DC724)   /* 0x080DC724 jump table, 3 entries */
+#define off_80DC7EC ((const u32 *)(uintptr_t)A_off_80DC7EC)   /* 0x080DC7EC jump table, 4 entries */
 #define off_80DCB40 ((const u32 *)(uintptr_t)A_off_80DCB40)   /* 0x080DCB40 jump table, 3 entries */
 #define off_80DCBC8 ((const u32 *)(uintptr_t)A_off_80DCBC8)   /* 0x080DCBC8 jump table, 1 entries */
 #define off_80DCD70 ((const u32 *)(uintptr_t)A_off_80DCD70)   /* 0x080DCD70 jump table, 1 entries */
@@ -1175,6 +1246,7 @@
 #define byte_80DEDD8 ((const u8 *)(uintptr_t)A_byte_80DEDD8)   /* 0x080DEDD8 array, 8 entries */
 #define off_80DEE78 ((const u32 *)(uintptr_t)A_off_80DEE78)   /* 0x080DEE78 jump table, 3 entries */
 #define dword_80DEEE4 ((const u8 *)(uintptr_t)A_dword_80DEEE4)   /* 0x080DEEE4 array, 4 entries */
+#define off_80DEF10 ((const u32 *)(uintptr_t)A_off_80DEF10)   /* 0x080DEF10 jump table, 3 entries */
 #define dword_80DF098 ((const u8 *)(uintptr_t)A_dword_80DF098)   /* 0x080DF098 array, 4 entries */
 #define off_80DF340 ((const u32 *)(uintptr_t)A_off_80DF340)   /* 0x080DF340 jump table, 3 entries */
 #define dword_80DF484 ((const u8 *)(uintptr_t)A_dword_80DF484)   /* 0x080DF484 array, 4 entries */
@@ -1242,14 +1314,18 @@
 #define off_80E3D84 ((const u32 *)(uintptr_t)A_off_80E3D84)   /* 0x080E3D84 jump table, 3 entries */
 #define off_80E3E10 ((const u32 *)(uintptr_t)A_off_80E3E10)   /* 0x080E3E10 jump table, 9 entries */
 #define off_80E3FF0 ((const u32 *)(uintptr_t)A_off_80E3FF0)   /* 0x080E3FF0 jump table, 3 entries */
+#define byte_80E40C0 ((const u8 *)(uintptr_t)A_byte_80E40C0)   /* 0x080E40C0 array, 2 entries */
 #define off_80E4100 ((const u32 *)(uintptr_t)A_off_80E4100)   /* 0x080E4100 jump table, 3 entries */
 #define off_80E4120 ((const u32 *)(uintptr_t)A_off_80E4120)   /* 0x080E4120 jump table, 4 entries */
 #define off_80E419C ((const u32 *)(uintptr_t)A_off_80E419C)   /* 0x080E419C jump table, 3 entries */
 #define off_80E41BC ((const u32 *)(uintptr_t)A_off_80E41BC)   /* 0x080E41BC jump table, 4 entries */
 #define off_80E41E0 ((const u32 *)(uintptr_t)A_off_80E41E0)   /* 0x080E41E0 jump table, 4 entries */
 #define off_80E4358 ((const u32 *)(uintptr_t)A_off_80E4358)   /* 0x080E4358 jump table, 3 entries */
+#define off_80E46E8 ((const u32 *)(uintptr_t)A_off_80E46E8)   /* 0x080E46E8 jump table, 3 entries */
 #define off_80E4924 ((const u32 *)(uintptr_t)A_off_80E4924)   /* 0x080E4924 jump table, 3 entries */
 #define off_80E4A40 ((const u32 *)(uintptr_t)A_off_80E4A40)   /* 0x080E4A40 jump table, 3 entries */
+#define off_80E4DC4 ((const u32 *)(uintptr_t)A_off_80E4DC4)   /* 0x080E4DC4 jump table, 3 entries */
+#define off_80E4EA8 ((const u32 *)(uintptr_t)A_off_80E4EA8)   /* 0x080E4EA8 jump table, 4 entries */
 #define off_80E50D8 ((const u32 *)(uintptr_t)A_off_80E50D8)   /* 0x080E50D8 jump table, 3 entries */
 #define off_80E52A8 ((const u32 *)(uintptr_t)A_off_80E52A8)   /* 0x080E52A8 jump table, 2 entries */
 #define off_80E55D4 ((const u32 *)(uintptr_t)A_off_80E55D4)   /* 0x080E55D4 jump table, 3 entries */
@@ -1329,6 +1405,8 @@
 #define off_80EB074 ((const u32 *)(uintptr_t)A_off_80EB074)   /* 0x080EB074 jump table, 5 entries */
 #define jt_80EB448 ((const u32 *)(uintptr_t)A_jt_80EB448)   /* 0x080EB448 jump table, 2 entries */
 #define off_80EB63C ((const u32 *)(uintptr_t)A_off_80EB63C)   /* 0x080EB63C jump table, 2 entries */
+#define off_80EB6F8 ((const u32 *)(uintptr_t)A_off_80EB6F8)   /* 0x080EB6F8 jump table, 16 entries */
+#define byte_80EB738 ((const u16 *)(uintptr_t)A_byte_80EB738)   /* 0x080EB738 array, 16 entries */
 #define off_80EB788 ((const u32 *)(uintptr_t)A_off_80EB788)   /* 0x080EB788 jump table, 5 entries */
 #define byte_80EBB64 ((const u8 *)(uintptr_t)A_byte_80EBB64)   /* 0x080EBB64 array, 20 entries */
 #define off_80EBC20 ((const u32 *)(uintptr_t)A_off_80EBC20)   /* 0x080EBC20 jump table, 2 entries */
@@ -1345,6 +1423,7 @@
 #define byte_80EC784 ((const u8 *)(uintptr_t)A_byte_80EC784)   /* 0x080EC784 array, 14 entries */
 #define off_80EC898 ((const u32 *)(uintptr_t)A_off_80EC898)   /* 0x080EC898 jump table, 2 entries */
 #define off_80EC974 ((const u32 *)(uintptr_t)A_off_80EC974)   /* 0x080EC974 jump table, 2 entries */
+#define dword_80ECA08 ((const u8 *)(uintptr_t)A_dword_80ECA08)   /* 0x080ECA08 array, 4 entries */
 #define off_80ECA48 ((const u32 *)(uintptr_t)A_off_80ECA48)   /* 0x080ECA48 jump table, 2 entries */
 #define off_80ECADC ((const u32 *)(uintptr_t)A_off_80ECADC)   /* 0x080ECADC jump table, 3 entries */
 #define off_80ECBC4 ((const u32 *)(uintptr_t)A_off_80ECBC4)   /* 0x080ECBC4 jump table, 2 entries */
@@ -1423,6 +1502,7 @@
 #define off_80F343C ((const u32 *)(uintptr_t)A_off_80F343C)   /* 0x080F343C jump table, 9 entries */
 #define dword_80F3780 ((const u8 *)(uintptr_t)A_dword_80F3780)   /* 0x080F3780 array, 4 entries */
 #define byte_80F3824 ((const s8 *)(uintptr_t)A_byte_80F3824)   /* 0x080F3824 array, 8 entries */
+#define off_80F3A20 ((const u32 *)(uintptr_t)A_off_80F3A20)   /* 0x080F3A20 jump table, 1 entries */
 #define off_80F3D38 ((const u32 *)(uintptr_t)A_off_80F3D38)   /* 0x080F3D38 jump table, 3 entries */
 #define off_80F3E3C ((const u32 *)(uintptr_t)A_off_80F3E3C)   /* 0x080F3E3C jump table, 3 entries */
 #define off_80F3ED8 ((const u32 *)(uintptr_t)A_off_80F3ED8)   /* 0x080F3ED8 jump table, 6 entries */
@@ -1432,6 +1512,8 @@
 #define byte_80F41B0 ((const u32 *)(uintptr_t)A_byte_80F41B0)   /* 0x080F41B0 array, 4 entries */
 #define off_80F42AC ((const u32 *)(uintptr_t)A_off_80F42AC)   /* 0x080F42AC jump table, 7 entries */
 #define byte_80F4374 ((const u32 *)(uintptr_t)A_byte_80F4374)   /* 0x080F4374 array, 4 entries */
+#define off_80F48E4 ((const u32 *)(uintptr_t)A_off_80F48E4)   /* 0x080F48E4 jump table, 1 entries */
+#define byte_80F494C ((const u8 *)(uintptr_t)A_byte_80F494C)   /* 0x080F494C array, 16 entries */
 #define off_80F4C38 ((const u32 *)(uintptr_t)A_off_80F4C38)   /* 0x080F4C38 jump table, 3 entries */
 #define off_80F4D30 ((const u32 *)(uintptr_t)A_off_80F4D30)   /* 0x080F4D30 jump table, 8 entries */
 #define dword_80F4DBC (*(const Rec_dword_80F4DBC *)(uintptr_t)A_dword_80F4DBC)   /* 0x080F4DBC record */
@@ -1440,12 +1522,15 @@
 #define off_80F5294 ((const u32 *)(uintptr_t)A_off_80F5294)   /* 0x080F5294 jump table, 5 entries */
 #define dword_80F56FC (*(const u32 *)(uintptr_t)A_dword_80F56FC)   /* 0x080F56FC scalar */
 #define dword_80F5700 (*(const u32 *)(uintptr_t)A_dword_80F5700)   /* 0x080F5700 scalar */
+#define off_80F5944 ((const u32 *)(uintptr_t)A_off_80F5944)   /* 0x080F5944 jump table, 2 entries */
+#define dword_80F59E4 ((const u8 *)(uintptr_t)A_dword_80F59E4)   /* 0x080F59E4 array, 4 entries */
 #define off_80F5C78 ((const u32 *)(uintptr_t)A_off_80F5C78)   /* 0x080F5C78 jump table, 6 entries */
 #define dword_80F5D70 ((const u8 *)(uintptr_t)A_dword_80F5D70)   /* 0x080F5D70 array, 4 entries */
 #define off_80F5DE4 ((const u32 *)(uintptr_t)A_off_80F5DE4)   /* 0x080F5DE4 jump table, 13 entries */
 #define dword_80F5F90 (*(const u32 *)(uintptr_t)A_dword_80F5F90)   /* 0x080F5F90 scalar */
 #define dword_80F5F94 (*(const u32 *)(uintptr_t)A_dword_80F5F94)   /* 0x080F5F94 scalar */
 #define dword_80F6360 ((const s8 *)(uintptr_t)A_dword_80F6360)   /* 0x080F6360 array, 4 entries */
+#define off_80F64A8 ((const u32 *)(uintptr_t)A_off_80F64A8)   /* 0x080F64A8 jump table, 2 entries */
 #define off_80F6550 ((const u32 *)(uintptr_t)A_off_80F6550)   /* 0x080F6550 array, 4 entries */
 #define off_80F6700 ((const u32 *)(uintptr_t)A_off_80F6700)   /* 0x080F6700 jump table, 1 entries */
 #define off_80F68D8 ((const u32 *)(uintptr_t)A_off_80F68D8)   /* 0x080F68D8 jump table, 8 entries */
@@ -1471,15 +1556,23 @@
 #define byte_80F722C ((const u8 *)(uintptr_t)A_byte_80F722C)   /* 0x080F722C array, 12 entries */
 #define byte_80F7380 ((const s8 *)(uintptr_t)A_byte_80F7380)   /* 0x080F7380 array, 20 entries */
 #define byte_80F74D0 ((const u32 *)(uintptr_t)A_byte_80F74D0)   /* 0x080F74D0 array, 12 entries */
+#define off_80F768C ((const u32 *)(uintptr_t)A_off_80F768C)   /* 0x080F768C jump table, 1 entries */
 #define dword_80F781C (*(const u32 *)(uintptr_t)A_dword_80F781C)   /* 0x080F781C scalar */
 #define dword_80F7820 (*(const u32 *)(uintptr_t)A_dword_80F7820)   /* 0x080F7820 scalar */
 #define off_80F7A04 ((const u32 *)(uintptr_t)A_off_80F7A04)   /* 0x080F7A04 jump table, 3 entries */
 #define off_80F7AE4 ((const u32 *)(uintptr_t)A_off_80F7AE4)   /* 0x080F7AE4 jump table, 6 entries */
+#define off_80F7C70 ((const u32 *)(uintptr_t)A_off_80F7C70)   /* 0x080F7C70 jump table, 7 entries */
 #define dword_80F7E2C ((const u8 *)(uintptr_t)A_dword_80F7E2C)   /* 0x080F7E2C array, 4 entries */
+#define dword_80F7E64 ((const u8 *)(uintptr_t)A_dword_80F7E64)   /* 0x080F7E64 array, 4 entries */
 #define off_80F7EB8 ((const u32 *)(uintptr_t)A_off_80F7EB8)   /* 0x080F7EB8 jump table, 8 entries */
+#define dword_80F7F74 (*(const u32 *)(uintptr_t)A_dword_80F7F74)   /* 0x080F7F74 scalar */
+#define dword_80F7F78 (*(const u32 *)(uintptr_t)A_dword_80F7F78)   /* 0x080F7F78 scalar */
 #define dword_80F8010 ((const u8 *)(uintptr_t)A_dword_80F8010)   /* 0x080F8010 array, 4 entries */
+#define off_80F8444 ((const u32 *)(uintptr_t)A_off_80F8444)   /* 0x080F8444 jump table, 1 entries */
+#define dword_80F853C ((const u8 *)(uintptr_t)A_dword_80F853C)   /* 0x080F853C array, 4 entries */
 #define off_80F8810 ((const u32 *)(uintptr_t)A_off_80F8810)   /* 0x080F8810 jump table, 7 entries */
 #define off_80F8B58 ((const u32 *)(uintptr_t)A_off_80F8B58)   /* 0x080F8B58 jump table, 7 entries */
+#define off_80F8FFC ((const u32 *)(uintptr_t)A_off_80F8FFC)   /* 0x080F8FFC jump table, 1 entries */
 #define off_80F92E4 ((const u32 *)(uintptr_t)A_off_80F92E4)   /* 0x080F92E4 jump table, 3 entries */
 #define off_80F93D4 ((const u32 *)(uintptr_t)A_off_80F93D4)   /* 0x080F93D4 jump table, 5 entries */
 #define off_80F9550 ((const u32 *)(uintptr_t)A_off_80F9550)   /* 0x080F9550 jump table, 4 entries */
@@ -1492,6 +1585,7 @@
 #define dword_80F9AE0 (*(const u32 *)(uintptr_t)A_dword_80F9AE0)   /* 0x080F9AE0 scalar */
 #define dword_80F9AE4 (*(const u32 *)(uintptr_t)A_dword_80F9AE4)   /* 0x080F9AE4 scalar */
 #define byte_80F9C18 ((const u32 *)(uintptr_t)A_byte_80F9C18)   /* 0x080F9C18 array, 4 entries */
+#define off_80F9D90 ((const u32 *)(uintptr_t)A_off_80F9D90)   /* 0x080F9D90 jump table, 1 entries */
 #define off_80FA0C4 ((const u32 *)(uintptr_t)A_off_80FA0C4)   /* 0x080FA0C4 jump table, 3 entries */
 #define off_80FA1C0 ((const u32 *)(uintptr_t)A_off_80FA1C0)   /* 0x080FA1C0 jump table, 6 entries */
 #define byte_80FA374 ((const u32 *)(uintptr_t)A_byte_80FA374)   /* 0x080FA374 array, 2 entries */
@@ -1499,6 +1593,7 @@
 #define byte_80FA63C ((const u32 *)(uintptr_t)A_byte_80FA63C)   /* 0x080FA63C array, 2 entries */
 #define off_80FA6E8 ((const u32 *)(uintptr_t)A_off_80FA6E8)   /* 0x080FA6E8 jump table, 8 entries */
 #define byte_80FA960 ((const u32 *)(uintptr_t)A_byte_80FA960)   /* 0x080FA960 array, 2 entries */
+#define off_80FADEC ((const u32 *)(uintptr_t)A_off_80FADEC)   /* 0x080FADEC jump table, 1 entries */
 #define off_80FB128 ((const u32 *)(uintptr_t)A_off_80FB128)   /* 0x080FB128 jump table, 3 entries */
 #define off_80FB218 ((const u32 *)(uintptr_t)A_off_80FB218)   /* 0x080FB218 jump table, 6 entries */
 #define off_80FB40C ((const u32 *)(uintptr_t)A_off_80FB40C)   /* 0x080FB40C jump table, 6 entries */
@@ -1514,19 +1609,24 @@
 #define off_80FC9DC ((const u32 *)(uintptr_t)A_off_80FC9DC)   /* 0x080FC9DC jump table, 7 entries */
 #define dword_80FCB5C ((const u8 *)(uintptr_t)A_dword_80FCB5C)   /* 0x080FCB5C array, 4 entries */
 #define byte_80FCF80 ((const u32 *)(uintptr_t)A_byte_80FCF80)   /* 0x080FCF80 array, 4 entries */
+#define off_80FD154 ((const u32 *)(uintptr_t)A_off_80FD154)   /* 0x080FD154 jump table, 1 entries */
 #define byte_80FD3A4 ((const u8 *)(uintptr_t)A_byte_80FD3A4)   /* 0x080FD3A4 array, 32 entries */
 #define off_80FD5C0 ((const u32 *)(uintptr_t)A_off_80FD5C0)   /* 0x080FD5C0 jump table, 6 entries */
 #define byte_80FD6F0 ((const u8 *)(uintptr_t)A_byte_80FD6F0)   /* 0x080FD6F0 array, 4 entries */
 #define dword_80FD8AC ((const u8 *)(uintptr_t)A_dword_80FD8AC)   /* 0x080FD8AC array, 4 entries */
 #define off_80FD8E8 ((const u32 *)(uintptr_t)A_off_80FD8E8)   /* 0x080FD8E8 jump table, 7 entries */
 #define byte_80FDB80 ((const u8 *)(uintptr_t)A_byte_80FDB80)   /* 0x080FDB80 array, 4 entries */
+#define off_80FDE00 ((const u32 *)(uintptr_t)A_off_80FDE00)   /* 0x080FDE00 jump table, 1 entries */
 #define byte_80FE1A4 ((const u32 *)(uintptr_t)A_byte_80FE1A4)   /* 0x080FE1A4 array, 4 entries */
 #define off_80FE230 ((const u32 *)(uintptr_t)A_off_80FE230)   /* 0x080FE230 jump table, 4 entries */
 #define off_80FE464 ((const u32 *)(uintptr_t)A_off_80FE464)   /* 0x080FE464 jump table, 2 entries */
+#define off_80FE8E0 ((const u32 *)(uintptr_t)A_off_80FE8E0)   /* 0x080FE8E0 jump table, 1 entries */
 #define byte_80FEAD0 ((const u16 *)(uintptr_t)A_byte_80FEAD0)   /* 0x080FEAD0 array, 4 entries */
 #define off_80FF25C ((const u32 *)(uintptr_t)A_off_80FF25C)   /* 0x080FF25C jump table, 10 entries */
+#define off_80FF900 ((const u32 *)(uintptr_t)A_off_80FF900)   /* 0x080FF900 jump table, 1 entries */
 #define off_80FFE38 ((const u32 *)(uintptr_t)A_off_80FFE38)   /* 0x080FFE38 jump table, 4 entries */
 #define off_80FFF1C ((const u32 *)(uintptr_t)A_off_80FFF1C)   /* 0x080FFF1C jump table, 2 entries */
+#define off_8100304 ((const u32 *)(uintptr_t)A_off_8100304)   /* 0x08100304 jump table, 1 entries */
 #define off_8100770 ((const u32 *)(uintptr_t)A_off_8100770)   /* 0x08100770 jump table, 3 entries */
 #define off_8100860 ((const u32 *)(uintptr_t)A_off_8100860)   /* 0x08100860 jump table, 4 entries */
 #define byte_810090C ((const u8 *)(uintptr_t)A_byte_810090C)   /* 0x0810090C array, 8 entries */
@@ -1538,6 +1638,15 @@
 #define dword_81011FC (*(const u32 *)(uintptr_t)A_dword_81011FC)   /* 0x081011FC scalar */
 #define dword_8101200 (*(const u32 *)(uintptr_t)A_dword_8101200)   /* 0x08101200 scalar */
 #define off_810137C ((const u32 *)(uintptr_t)A_off_810137C)   /* 0x0810137C jump table, 4 entries */
+#define off_8101A84 ((const u32 *)(uintptr_t)A_off_8101A84)   /* 0x08101A84 jump table, 7 entries */
+#define off_8101AC4 ((const u32 *)(uintptr_t)A_off_8101AC4)   /* 0x08101AC4 jump table, 4 entries */
+#define off_81022A4 ((const u32 *)(uintptr_t)A_off_81022A4)   /* 0x081022A4 jump table, 3 entries */
+#define off_81023B4 ((const u32 *)(uintptr_t)A_off_81023B4)   /* 0x081023B4 jump table, 3 entries */
+#define off_81024BC ((const u32 *)(uintptr_t)A_off_81024BC)   /* 0x081024BC jump table, 4 entries */
+#define off_8102578 ((const u32 *)(uintptr_t)A_off_8102578)   /* 0x08102578 jump table, 4 entries */
+#define off_810259C ((const u32 *)(uintptr_t)A_off_810259C)   /* 0x0810259C jump table, 3 entries */
+#define off_8102674 ((const u32 *)(uintptr_t)A_off_8102674)   /* 0x08102674 jump table, 3 entries */
+#define off_81028A8 ((const u32 *)(uintptr_t)A_off_81028A8)   /* 0x081028A8 jump table, 3 entries */
 #define off_8102974 ((const u32 *)(uintptr_t)A_off_8102974)   /* 0x08102974 jump table, 6 entries */
 #define off_8102BDC ((const u32 *)(uintptr_t)A_off_8102BDC)   /* 0x08102BDC array, 3 entries */
 #define off_81030B4 ((const u32 *)(uintptr_t)A_off_81030B4)   /* 0x081030B4 jump table, 3 entries */
@@ -1553,6 +1662,7 @@
 #define dword_8103B00 ((const u8 *)(uintptr_t)A_dword_8103B00)   /* 0x08103B00 array, 4 entries */
 #define dword_8103B80 (*(const u32 *)(uintptr_t)A_dword_8103B80)   /* 0x08103B80 scalar */
 #define dword_8103B84 (*(const u32 *)(uintptr_t)A_dword_8103B84)   /* 0x08103B84 scalar */
+#define off_81054D4 ((const u32 *)(uintptr_t)A_off_81054D4)   /* 0x081054D4 jump table, 1 entries */
 #define byte_81055C0 ((const u8 *)(uintptr_t)A_byte_81055C0)   /* 0x081055C0 array, 8 entries */
 #define byte_81055CC ((const u16 *)(uintptr_t)A_byte_81055CC)   /* 0x081055CC array, 4 entries */
 #define off_8105984 ((const u32 *)(uintptr_t)A_off_8105984)   /* 0x08105984 jump table, 4 entries */
@@ -1582,25 +1692,53 @@
 #define dword_81075E4 (*(const u32 *)(uintptr_t)A_dword_81075E4)   /* 0x081075E4 scalar */
 #define byte_8107A24 ((const u32 *)(uintptr_t)A_byte_8107A24)   /* 0x08107A24 array, 2 entries */
 #define dword_8107A60 ((const u8 *)(uintptr_t)A_dword_8107A60)   /* 0x08107A60 array, 4 entries */
+#define off_8107C68 ((const u32 *)(uintptr_t)A_off_8107C68)   /* 0x08107C68 jump table, 5 entries */
+#define off_8108230 ((const u32 *)(uintptr_t)A_off_8108230)   /* 0x08108230 jump table, 3 entries */
+#define off_8108310 ((const u32 *)(uintptr_t)A_off_8108310)   /* 0x08108310 jump table, 3 entries */
+#define off_81083D8 ((const u32 *)(uintptr_t)A_off_81083D8)   /* 0x081083D8 jump table, 4 entries */
+#define off_81084D4 ((const u32 *)(uintptr_t)A_off_81084D4)   /* 0x081084D4 jump table, 10 entries */
+#define dword_8108550 (*(const u32 *)(uintptr_t)A_dword_8108550)   /* 0x08108550 scalar */
+#define dword_8108554 (*(const u32 *)(uintptr_t)A_dword_8108554)   /* 0x08108554 scalar */
+#define off_810875C ((const u32 *)(uintptr_t)A_off_810875C)   /* 0x0810875C jump table, 12 entries */
+#define dword_81087E8 (*(const u32 *)(uintptr_t)A_dword_81087E8)   /* 0x081087E8 scalar */
+#define dword_81087EC (*(const u32 *)(uintptr_t)A_dword_81087EC)   /* 0x081087EC scalar */
+#define dword_8108934 (*(const u32 *)(uintptr_t)A_dword_8108934)   /* 0x08108934 scalar */
+#define dword_8108938 (*(const u32 *)(uintptr_t)A_dword_8108938)   /* 0x08108938 scalar */
+#define byte_8108E58 ((const u32 *)(uintptr_t)A_byte_8108E58)   /* 0x08108E58 array, 2 entries */
+#define dword_8108E94 ((const u8 *)(uintptr_t)A_dword_8108E94)   /* 0x08108E94 array, 4 entries */
+#define dword_8108F24 ((const u8 *)(uintptr_t)A_dword_8108F24)   /* 0x08108F24 array, 4 entries */
 #define off_8109050 ((const u32 *)(uintptr_t)A_off_8109050)   /* 0x08109050 array, 32 entries */
 #define off_81091D0 ((const u32 *)(uintptr_t)A_off_81091D0)   /* 0x081091D0 jump table, 32 entries */
 #define off_8109818 ((const u32 *)(uintptr_t)A_off_8109818)   /* 0x08109818 jump table, 2 entries */
 #define off_8109964 ((const u32 *)(uintptr_t)A_off_8109964)   /* 0x08109964 jump table, 4 entries */
 #define off_8109CF8 ((const u32 *)(uintptr_t)A_off_8109CF8)   /* 0x08109CF8 jump table, 4 entries */
+#define byte_8109F28 ((const u32 *)(uintptr_t)A_byte_8109F28)   /* 0x08109F28 array, 6 entries */
+#define byte_8109F40 ((const u8 *)(uintptr_t)A_byte_8109F40)   /* 0x08109F40 array, 6 entries */
 #define byte_8109F46 ((const u8 *)(uintptr_t)A_byte_8109F46)   /* 0x08109F46 array, 6 entries */
 #define off_8109FF0 ((const u32 *)(uintptr_t)A_off_8109FF0)   /* 0x08109FF0 jump table, 5 entries */
 #define off_810A3C0 ((const u32 *)(uintptr_t)A_off_810A3C0)   /* 0x0810A3C0 jump table, 7 entries */
+#define byte_810A580 ((const u32 *)(uintptr_t)A_byte_810A580)   /* 0x0810A580 array, 6 entries */
+#define byte_810A598 ((const u32 *)(uintptr_t)A_byte_810A598)   /* 0x0810A598 array, 6 entries */
+#define byte_810A5B0 ((const u8 *)(uintptr_t)A_byte_810A5B0)   /* 0x0810A5B0 array, 6 entries */
+#define byte_810A5B6 ((const u8 *)(uintptr_t)A_byte_810A5B6)   /* 0x0810A5B6 array, 6 entries */
+#define byte_810A5BC ((const u8 *)(uintptr_t)A_byte_810A5BC)   /* 0x0810A5BC array, 6 entries */
 #define off_810A604 ((const u32 *)(uintptr_t)A_off_810A604)   /* 0x0810A604 jump table, 3 entries */
 #define off_810A940 ((const u32 *)(uintptr_t)A_off_810A940)   /* 0x0810A940 jump table, 3 entries */
 #define byte_810A9E4 ((const u32 *)(uintptr_t)A_byte_810A9E4)   /* 0x0810A9E4 array, 2 entries */
+#define byte_810AA20 ((const u8 *)(uintptr_t)A_byte_810AA20)   /* 0x0810AA20 array, 8 entries */
+#define byte_810AA28 ((const u8 *)(uintptr_t)A_byte_810AA28)   /* 0x0810AA28 array, 8 entries */
 #define byte_810AA30 ((const u16 *)(uintptr_t)A_byte_810AA30)   /* 0x0810AA30 array, 6 entries */
 #define byte_810AA3C ((const u32 *)(uintptr_t)A_byte_810AA3C)   /* 0x0810AA3C array, 6 entries */
 #define byte_810AA54 ((const u32 *)(uintptr_t)A_byte_810AA54)   /* 0x0810AA54 array, 6 entries */
+#define byte_810AB38 ((const u32 *)(uintptr_t)A_byte_810AB38)   /* 0x0810AB38 array, 2 entries */
 #define byte_810AC2C ((const u8 *)(uintptr_t)A_byte_810AC2C)   /* 0x0810AC2C array, 8 entries */
 #define off_810AF44 ((const u32 *)(uintptr_t)A_off_810AF44)   /* 0x0810AF44 jump table, 3 entries */
 #define off_810B054 ((const u32 *)(uintptr_t)A_off_810B054)   /* 0x0810B054 jump table, 1 entries */
 #define off_810B07C ((const u32 *)(uintptr_t)A_off_810B07C)   /* 0x0810B07C jump table, 5 entries */
 #define off_810B184 ((const u32 *)(uintptr_t)A_off_810B184)   /* 0x0810B184 jump table, 5 entries */
+#define off_810B364 ((const u32 *)(uintptr_t)A_off_810B364)   /* 0x0810B364 jump table, 2 entries */
+#define off_810B3B4 ((const u32 *)(uintptr_t)A_off_810B3B4)   /* 0x0810B3B4 jump table, 6 entries */
+#define byte_810B5F4 ((const u32 *)(uintptr_t)A_byte_810B5F4)   /* 0x0810B5F4 array, 6 entries */
 #define byte_810B74C ((const u8 *)(uintptr_t)A_byte_810B74C)   /* 0x0810B74C array, 6 entries */
 #define byte_810B752 ((const u8 *)(uintptr_t)A_byte_810B752)   /* 0x0810B752 array, 6 entries */
 #define off_810B8DC ((const u32 *)(uintptr_t)A_off_810B8DC)   /* 0x0810B8DC jump table, 4 entries */
@@ -1610,41 +1748,75 @@
 #define dword_810BA90 ((const s8 *)(uintptr_t)A_dword_810BA90)   /* 0x0810BA90 array, 4 entries */
 #define dword_810BB58 ((const s8 *)(uintptr_t)A_dword_810BB58)   /* 0x0810BB58 array, 4 entries */
 #define dword_810BB60 ((const u8 *)(uintptr_t)A_dword_810BB60)   /* 0x0810BB60 array, 4 entries */
+#define byte_810BBC8 ((const u8 *)(uintptr_t)A_byte_810BBC8)   /* 0x0810BBC8 array, 8 entries */
+#define byte_810BBD0 ((const u8 *)(uintptr_t)A_byte_810BBD0)   /* 0x0810BBD0 array, 8 entries */
 #define byte_810BBE0 ((const u8 *)(uintptr_t)A_byte_810BBE0)   /* 0x0810BBE0 array, 8 entries */
 #define byte_810BBE8 ((const u8 *)(uintptr_t)A_byte_810BBE8)   /* 0x0810BBE8 array, 8 entries */
+#define byte_810BBF0 ((const u8 *)(uintptr_t)A_byte_810BBF0)   /* 0x0810BBF0 array, 6 entries */
 #define off_810BC94 ((const u32 *)(uintptr_t)A_off_810BC94)   /* 0x0810BC94 jump table, 3 entries */
 #define off_810BD7C ((const u32 *)(uintptr_t)A_off_810BD7C)   /* 0x0810BD7C array, 3 entries */
 #define off_810BDAC ((const u32 *)(uintptr_t)A_off_810BDAC)   /* 0x0810BDAC array, 3 entries */
 #define off_810BE5C ((const u32 *)(uintptr_t)A_off_810BE5C)   /* 0x0810BE5C array, 3 entries */
 #define off_810BFCC ((const u32 *)(uintptr_t)A_off_810BFCC)   /* 0x0810BFCC jump table, 5 entries */
+#define byte_810C19C ((const u32 *)(uintptr_t)A_byte_810C19C)   /* 0x0810C19C array, 6 entries */
+#define byte_810C1B4 ((const u8 *)(uintptr_t)A_byte_810C1B4)   /* 0x0810C1B4 array, 6 entries */
+#define byte_810C1BA ((const u8 *)(uintptr_t)A_byte_810C1BA)   /* 0x0810C1BA array, 6 entries */
+#define byte_810C1C0 ((const u8 *)(uintptr_t)A_byte_810C1C0)   /* 0x0810C1C0 array, 6 entries */
+#define byte_810C1C6 ((const u8 *)(uintptr_t)A_byte_810C1C6)   /* 0x0810C1C6 array, 6 entries */
+#define byte_810C1CC ((const u8 *)(uintptr_t)A_byte_810C1CC)   /* 0x0810C1CC array, 6 entries */
+#define byte_810C1D2 ((const u8 *)(uintptr_t)A_byte_810C1D2)   /* 0x0810C1D2 array, 6 entries */
+#define off_810C1EC ((const u32 *)(uintptr_t)A_off_810C1EC)   /* 0x0810C1EC jump table, 2 entries */
 #define off_810C45C ((const u32 *)(uintptr_t)A_off_810C45C)   /* 0x0810C45C jump table, 4 entries */
 #define off_810C538 ((const u32 *)(uintptr_t)A_off_810C538)   /* 0x0810C538 jump table, 3 entries */
+#define byte_810C770 ((const u8 *)(uintptr_t)A_byte_810C770)   /* 0x0810C770 array, 6 entries */
 #define aiScriptStateHandlerTable_810D148 ((const u32 *)(uintptr_t)A_aiScriptStateHandlerTable_810D148)   /* 0x0810D148 jump table, 2 entries */
 #define off_810D26C ((const u32 *)(uintptr_t)A_off_810D26C)   /* 0x0810D26C jump table, 5 entries */
+#define byte_810DC34 ((const u32 *)(uintptr_t)A_byte_810DC34)   /* 0x0810DC34 array, 6 entries */
+#define byte_810DCBC ((const u8 *)(uintptr_t)A_byte_810DCBC)   /* 0x0810DCBC array, 6 entries */
+#define byte_810DCC2 ((const u8 *)(uintptr_t)A_byte_810DCC2)   /* 0x0810DCC2 array, 6 entries */
+#define byte_810DCC8 ((const u8 *)(uintptr_t)A_byte_810DCC8)   /* 0x0810DCC8 array, 6 entries */
 #define off_810DE30 ((const u32 *)(uintptr_t)A_off_810DE30)   /* 0x0810DE30 jump table, 3 entries */
 #define off_810DF98 ((const u32 *)(uintptr_t)A_off_810DF98)   /* 0x0810DF98 array, 2 entries */
 #define off_810E0A4 ((const u32 *)(uintptr_t)A_off_810E0A4)   /* 0x0810E0A4 array, 3 entries */
+#define byte_810E154 ((const u8 *)(uintptr_t)A_byte_810E154)   /* 0x0810E154 array, 8 entries */
+#define byte_810E15C ((const u8 *)(uintptr_t)A_byte_810E15C)   /* 0x0810E15C array, 16 entries */
+#define byte_810E16C ((const u8 *)(uintptr_t)A_byte_810E16C)   /* 0x0810E16C array, 8 entries */
 #define byte_810E174 ((const u8 *)(uintptr_t)A_byte_810E174)   /* 0x0810E174 array, 6 entries */
 #define off_810E1B0 ((const u32 *)(uintptr_t)A_off_810E1B0)   /* 0x0810E1B0 jump table, 3 entries */
 #define off_810E590 ((const u32 *)(uintptr_t)A_off_810E590)   /* 0x0810E590 jump table, 8 entries */
 #define byte_810E7E4 ((const u32 *)(uintptr_t)A_byte_810E7E4)   /* 0x0810E7E4 array, 6 entries */
 #define byte_810E7FC ((const u8 *)(uintptr_t)A_byte_810E7FC)   /* 0x0810E7FC array, 8 entries */
+#define byte_810E80A ((const u8 *)(uintptr_t)A_byte_810E80A)   /* 0x0810E80A array, 6 entries */
+#define byte_810E810 ((const u8 *)(uintptr_t)A_byte_810E810)   /* 0x0810E810 array, 8 entries */
+#define byte_810E818 ((const u8 *)(uintptr_t)A_byte_810E818)   /* 0x0810E818 array, 6 entries */
 #define off_810EA60 ((const u32 *)(uintptr_t)A_off_810EA60)   /* 0x0810EA60 jump table, 4 entries */
 #define off_810EDAC ((const u32 *)(uintptr_t)A_off_810EDAC)   /* 0x0810EDAC jump table, 3 entries */
+#define off_810EFB0 ((const u32 *)(uintptr_t)A_off_810EFB0)   /* 0x0810EFB0 array, 9 entries */
 #define off_810F088 ((const u32 *)(uintptr_t)A_off_810F088)   /* 0x0810F088 array, 2 entries */
+#define off_810F0D4 ((const u32 *)(uintptr_t)A_off_810F0D4)   /* 0x0810F0D4 jump table, 1 entries */
+#define byte_810F18C ((const u8 *)(uintptr_t)A_byte_810F18C)   /* 0x0810F18C array, 6 entries */
+#define byte_810F192 ((const u8 *)(uintptr_t)A_byte_810F192)   /* 0x0810F192 array, 18 entries */
+#define byte_810F1A4 ((const u8 *)(uintptr_t)A_byte_810F1A4)   /* 0x0810F1A4 array, 18 entries */
 #define off_810F300 ((const u32 *)(uintptr_t)A_off_810F300)   /* 0x0810F300 jump table, 4 entries */
 #define byte_810F3C8 ((const u32 *)(uintptr_t)A_byte_810F3C8)   /* 0x0810F3C8 array, 6 entries */
 #define byte_810F3E0 ((const u8 *)(uintptr_t)A_byte_810F3E0)   /* 0x0810F3E0 array, 6 entries */
 #define byte_810F3E6 ((const u8 *)(uintptr_t)A_byte_810F3E6)   /* 0x0810F3E6 array, 6 entries */
 #define byte_810F3EC ((const u8 *)(uintptr_t)A_byte_810F3EC)   /* 0x0810F3EC array, 6 entries */
 #define byte_810F3F2 ((const u8 *)(uintptr_t)A_byte_810F3F2)   /* 0x0810F3F2 array, 6 entries */
+#define off_810F448 ((const u32 *)(uintptr_t)A_off_810F448)   /* 0x0810F448 jump table, 1 entries */
 #define byte_810F640 ((const u32 *)(uintptr_t)A_byte_810F640)   /* 0x0810F640 array, 6 entries */
 #define dword_810F888 ((const u8 *)(uintptr_t)A_dword_810F888)   /* 0x0810F888 array, 4 entries */
 #define byte_810F890 ((const u32 *)(uintptr_t)A_byte_810F890)   /* 0x0810F890 array, 2 entries */
 #define byte_810FA98 ((const u32 *)(uintptr_t)A_byte_810FA98)   /* 0x0810FA98 array, 2 entries */
 #define byte_810FC9C ((const u8 *)(uintptr_t)A_byte_810FC9C)   /* 0x0810FC9C array, 6 entries */
 #define byte_810FCC4 ((const u32 *)(uintptr_t)A_byte_810FCC4)   /* 0x0810FCC4 array, 2 entries */
+#define byte_810FD14 ((const u8 *)(uintptr_t)A_byte_810FD14)   /* 0x0810FD14 array, 6 entries */
+#define byte_810FD1A ((const u8 *)(uintptr_t)A_byte_810FD1A)   /* 0x0810FD1A array, 6 entries */
 #define byte_810FD20 ((const u8 *)(uintptr_t)A_byte_810FD20)   /* 0x0810FD20 array, 8 entries */
+#define byte_810FD28 ((const u8 *)(uintptr_t)A_byte_810FD28)   /* 0x0810FD28 array, 8 entries */
+#define byte_810FD30 ((const u8 *)(uintptr_t)A_byte_810FD30)   /* 0x0810FD30 array, 8 entries */
+#define byte_810FD38 ((const u32 *)(uintptr_t)A_byte_810FD38)   /* 0x0810FD38 array, 6 entries */
+#define byte_810FD50 ((const u8 *)(uintptr_t)A_byte_810FD50)   /* 0x0810FD50 array, 8 entries */
 #define off_810FDE4 ((const u32 *)(uintptr_t)A_off_810FDE4)   /* 0x0810FDE4 jump table, 3 entries */
 #define byte_8110108 ((const u32 *)(uintptr_t)A_byte_8110108)   /* 0x08110108 array, 7 entries */
 #define off_8110390 ((const u32 *)(uintptr_t)A_off_8110390)   /* 0x08110390 jump table, 4 entries */
@@ -1652,21 +1824,41 @@
 #define byte_8110506 ((const u8 *)(uintptr_t)A_byte_8110506)   /* 0x08110506 array, 6 entries */
 #define byte_811050C ((const u8 *)(uintptr_t)A_byte_811050C)   /* 0x0811050C array, 6 entries */
 #define byte_8110512 ((const u8 *)(uintptr_t)A_byte_8110512)   /* 0x08110512 array, 6 entries */
+#define off_8110570 ((const u32 *)(uintptr_t)A_off_8110570)   /* 0x08110570 jump table, 1 entries */
 #define off_8110728 ((const u32 *)(uintptr_t)A_off_8110728)   /* 0x08110728 jump table, 1 entries */
 #define off_81108B4 ((const u32 *)(uintptr_t)A_off_81108B4)   /* 0x081108B4 jump table, 11 entries */
+#define byte_8110DF4 ((const u32 *)(uintptr_t)A_byte_8110DF4)   /* 0x08110DF4 array, 6 entries */
 #define byte_8110E0C ((const u32 *)(uintptr_t)A_byte_8110E0C)   /* 0x08110E0C array, 6 entries */
+#define byte_8110E24 ((const u16 *)(uintptr_t)A_byte_8110E24)   /* 0x08110E24 array, 6 entries */
+#define byte_8110E30 ((const u8 *)(uintptr_t)A_byte_8110E30)   /* 0x08110E30 array, 8 entries */
+#define byte_8110E38 ((const u8 *)(uintptr_t)A_byte_8110E38)   /* 0x08110E38 array, 8 entries */
 #define byte_8110E40 ((const u8 *)(uintptr_t)A_byte_8110E40)   /* 0x08110E40 array, 8 entries */
 #define byte_8110E48 ((const u8 *)(uintptr_t)A_byte_8110E48)   /* 0x08110E48 array, 8 entries */
+#define byte_8110E50 ((const u8 *)(uintptr_t)A_byte_8110E50)   /* 0x08110E50 array, 8 entries */
+#define byte_8110E58 ((const u8 *)(uintptr_t)A_byte_8110E58)   /* 0x08110E58 array, 8 entries */
+#define byte_8110E60 ((const u8 *)(uintptr_t)A_byte_8110E60)   /* 0x08110E60 array, 8 entries */
+#define byte_8110E68 ((const u8 *)(uintptr_t)A_byte_8110E68)   /* 0x08110E68 array, 8 entries */
+#define byte_8110E70 ((const u8 *)(uintptr_t)A_byte_8110E70)   /* 0x08110E70 array, 6 entries */
 #define off_8110EAC ((const u32 *)(uintptr_t)A_off_8110EAC)   /* 0x08110EAC jump table, 3 entries */
+#define off_8110ED4 ((const u32 *)(uintptr_t)A_off_8110ED4)   /* 0x08110ED4 jump table, 1 entries */
 #define off_8111230 ((const u32 *)(uintptr_t)A_off_8111230)   /* 0x08111230 jump table, 3 entries */
 #define off_8111288 ((const u8 *)(uintptr_t)A_off_8111288)   /* 0x08111288 array, 4 entries */
 #define off_81112D8 ((const u8 *)(uintptr_t)A_off_81112D8)   /* 0x081112D8 array, 4 entries */
 #define byte_8111328 ((const u8 *)(uintptr_t)A_byte_8111328)   /* 0x08111328 array, 8 entries */
+#define byte_811136C ((const u8 *)(uintptr_t)A_byte_811136C)   /* 0x0811136C array, 8 entries */
+#define byte_8111374 ((const u8 *)(uintptr_t)A_byte_8111374)   /* 0x08111374 array, 8 entries */
+#define byte_811137C ((const u8 *)(uintptr_t)A_byte_811137C)   /* 0x0811137C array, 8 entries */
 #define off_81113B8 ((const u32 *)(uintptr_t)A_off_81113B8)   /* 0x081113B8 jump table, 3 entries */
 #define byte_8111524 ((const s8 *)(uintptr_t)A_byte_8111524)   /* 0x08111524 array, 8 entries */
+#define off_8111624 (*(const Rec_off_8111624 *)(uintptr_t)A_off_8111624)   /* 0x08111624 record */
 #define off_8111704 ((const u32 *)(uintptr_t)A_off_8111704)   /* 0x08111704 jump table, 2 entries */
 #define off_8111A14 ((const u32 *)(uintptr_t)A_off_8111A14)   /* 0x08111A14 jump table, 5 entries */
 #define off_8111B5C ((const u32 *)(uintptr_t)A_off_8111B5C)   /* 0x08111B5C jump table, 5 entries */
+#define off_8111E10 ((const u32 *)(uintptr_t)A_off_8111E10)   /* 0x08111E10 jump table, 1 entries */
+#define byte_8111EF0 ((const u8 *)(uintptr_t)A_byte_8111EF0)   /* 0x08111EF0 array, 6 entries */
+#define byte_8111EF6 ((const u8 *)(uintptr_t)A_byte_8111EF6)   /* 0x08111EF6 array, 6 entries */
+#define byte_8111EFC ((const u8 *)(uintptr_t)A_byte_8111EFC)   /* 0x08111EFC array, 6 entries */
+#define byte_8111F02 ((const u8 *)(uintptr_t)A_byte_8111F02)   /* 0x08111F02 array, 6 entries */
 #define byte_8112260 ((const u8 *)(uintptr_t)A_byte_8112260)   /* 0x08112260 array, 6 entries */
 #define off_8112294 ((const u32 *)(uintptr_t)A_off_8112294)   /* 0x08112294 jump table, 3 entries */
 #define off_8112584 ((const u32 *)(uintptr_t)A_off_8112584)   /* 0x08112584 array, 5 entries */
@@ -1687,28 +1879,53 @@
 #define off_8113148 ((const u32 *)(uintptr_t)A_off_8113148)   /* 0x08113148 jump table, 3 entries */
 #define off_8113344 ((const u32 *)(uintptr_t)A_off_8113344)   /* 0x08113344 jump table, 3 entries */
 #define off_81134A0 ((const u32 *)(uintptr_t)A_off_81134A0)   /* 0x081134A0 jump table, 4 entries */
+#define byte_81135FC ((const u32 *)(uintptr_t)A_byte_81135FC)   /* 0x081135FC array, 6 entries */
+#define byte_8113614 ((const u8 *)(uintptr_t)A_byte_8113614)   /* 0x08113614 array, 6 entries */
+#define byte_811361A ((const u8 *)(uintptr_t)A_byte_811361A)   /* 0x0811361A array, 6 entries */
+#define byte_8113620 ((const u8 *)(uintptr_t)A_byte_8113620)   /* 0x08113620 array, 6 entries */
+#define off_811366C ((const u32 *)(uintptr_t)A_off_811366C)   /* 0x0811366C jump table, 2 entries */
 #define off_8113854 ((const u32 *)(uintptr_t)A_off_8113854)   /* 0x08113854 jump table, 10 entries */
 #define off_8113894 ((const u32 *)(uintptr_t)A_off_8113894)   /* 0x08113894 array, 2 entries */
 #define byte_8113D84 ((const u8 *)(uintptr_t)A_byte_8113D84)   /* 0x08113D84 array, 6 entries */
+#define byte_8113D90 ((const u8 *)(uintptr_t)A_byte_8113D90)   /* 0x08113D90 array, 8 entries */
+#define byte_8113D98 ((const u8 *)(uintptr_t)A_byte_8113D98)   /* 0x08113D98 array, 8 entries */
+#define byte_8113DA0 ((const u8 *)(uintptr_t)A_byte_8113DA0)   /* 0x08113DA0 array, 8 entries */
+#define byte_8113DB8 ((const u8 *)(uintptr_t)A_byte_8113DB8)   /* 0x08113DB8 array, 8 entries */
 #define byte_8113DC0 ((const u32 *)(uintptr_t)A_byte_8113DC0)   /* 0x08113DC0 array, 6 entries */
 #define off_8113DEC ((const u32 *)(uintptr_t)A_off_8113DEC)   /* 0x08113DEC jump table, 4 entries */
 #define off_8114100 ((const u32 *)(uintptr_t)A_off_8114100)   /* 0x08114100 array, 16 entries */
+#define off_8114228 ((const u32 *)(uintptr_t)A_off_8114228)   /* 0x08114228 jump table, 4 entries */
 #define off_81144D8 ((const u32 *)(uintptr_t)A_off_81144D8)   /* 0x081144D8 jump table, 4 entries */
+#define byte_8114744 ((const u16 *)(uintptr_t)A_byte_8114744)   /* 0x08114744 array, 6 entries */
+#define byte_8114750 ((const u8 *)(uintptr_t)A_byte_8114750)   /* 0x08114750 array, 8 entries */
 #define byte_8114758 ((const u8 *)(uintptr_t)A_byte_8114758)   /* 0x08114758 array, 8 entries */
+#define byte_8114760 ((const u16 *)(uintptr_t)A_byte_8114760)   /* 0x08114760 array, 6 entries */
 #define off_8114818 ((const u32 *)(uintptr_t)A_off_8114818)   /* 0x08114818 jump table, 3 entries */
 #define off_8114D14 ((const u32 *)(uintptr_t)A_off_8114D14)   /* 0x08114D14 jump table, 6 entries */
 #define off_8115004 ((const u32 *)(uintptr_t)A_off_8115004)   /* 0x08115004 array, 2 entries */
 #define off_8115010 ((const u32 *)(uintptr_t)A_off_8115010)   /* 0x08115010 array, 2 entries */
 #define off_81151B4 ((const u32 *)(uintptr_t)A_off_81151B4)   /* 0x081151B4 jump table, 6 entries */
+#define off_8115234 ((const u8 *)(uintptr_t)A_off_8115234)   /* 0x08115234 array, 8 entries */
+#define byte_8115538 ((const u32 *)(uintptr_t)A_byte_8115538)   /* 0x08115538 array, 6 entries */
+#define byte_8115550 ((const u8 *)(uintptr_t)A_byte_8115550)   /* 0x08115550 array, 6 entries */
+#define byte_8115556 ((const u8 *)(uintptr_t)A_byte_8115556)   /* 0x08115556 array, 6 entries */
+#define off_8115590 ((const u32 *)(uintptr_t)A_off_8115590)   /* 0x08115590 jump table, 2 entries */
 #define off_8115804 ((const u32 *)(uintptr_t)A_off_8115804)   /* 0x08115804 jump table, 6 entries */
+#define byte_8115998 ((const u8 *)(uintptr_t)A_byte_8115998)   /* 0x08115998 array, 6 entries */
+#define off_8115A20 ((const u32 *)(uintptr_t)A_off_8115A20)   /* 0x08115A20 jump table, 3 entries */
 #define off_8115CEC ((const u32 *)(uintptr_t)A_off_8115CEC)   /* 0x08115CEC jump table, 3 entries */
+#define byte_8115E14 ((const u8 *)(uintptr_t)A_byte_8115E14)   /* 0x08115E14 array, 8 entries */
+#define byte_8115E1C ((const u8 *)(uintptr_t)A_byte_8115E1C)   /* 0x08115E1C array, 8 entries */
 #define byte_8115E34 ((const u8 *)(uintptr_t)A_byte_8115E34)   /* 0x08115E34 array, 8 entries */
+#define byte_8115E3C ((const u8 *)(uintptr_t)A_byte_8115E3C)   /* 0x08115E3C array, 8 entries */
+#define byte_8115E44 ((const u8 *)(uintptr_t)A_byte_8115E44)   /* 0x08115E44 array, 8 entries */
 #define off_8115E84 ((const u32 *)(uintptr_t)A_off_8115E84)   /* 0x08115E84 jump table, 4 entries */
 #define off_81160C4 ((const u32 *)(uintptr_t)A_off_81160C4)   /* 0x081160C4 array, 6 entries */
 #define off_81160E0 ((const u32 *)(uintptr_t)A_off_81160E0)   /* 0x081160E0 array, 6 entries */
 #define off_8116554 ((const u32 *)(uintptr_t)A_off_8116554)   /* 0x08116554 array, 3 entries */
 #define byte_8116594 ((const u8 *)(uintptr_t)A_byte_8116594)   /* 0x08116594 array, 16 entries */
 #define byte_81167F4 ((const u8 *)(uintptr_t)A_byte_81167F4)   /* 0x081167F4 array, 64 entries */
+#define off_81168A8 ((const u32 *)(uintptr_t)A_off_81168A8)   /* 0x081168A8 jump table, 3 entries */
 #define off_8116938 ((const u32 *)(uintptr_t)A_off_8116938)   /* 0x08116938 jump table, 3 entries */
 #define off_8116B90 (*(const u32 *)(uintptr_t)A_off_8116B90)   /* 0x08116B90 scalar */
 #define off_8116BB4 ((const u32 *)(uintptr_t)A_off_8116BB4)   /* 0x08116BB4 jump table, 3 entries */
@@ -1730,8 +1947,10 @@
 #define off_8117DB4 ((const u32 *)(uintptr_t)A_off_8117DB4)   /* 0x08117DB4 array, 2 entries */
 #define byte_8117DC4 ((const u8 *)(uintptr_t)A_byte_8117DC4)   /* 0x08117DC4 array, 4 entries */
 #define off_8117E00 ((const u32 *)(uintptr_t)A_off_8117E00)   /* 0x08117E00 jump table, 7 entries */
+#define off_8117EDC ((const u32 *)(uintptr_t)A_off_8117EDC)   /* 0x08117EDC jump table, 3 entries */
 #define off_8117F44 ((const u32 *)(uintptr_t)A_off_8117F44)   /* 0x08117F44 array, 7 entries */
 #define byte_8117F68 ((const u16 *)(uintptr_t)A_byte_8117F68)   /* 0x08117F68 array, 8 entries */
+#define off_8117F94 ((const u32 *)(uintptr_t)A_off_8117F94)   /* 0x08117F94 jump table, 2 entries */
 #define off_8117FE0 ((const u32 *)(uintptr_t)A_off_8117FE0)   /* 0x08117FE0 jump table, 6 entries */
 #define off_811819C ((const u32 *)(uintptr_t)A_off_811819C)   /* 0x0811819C array, 7 entries */
 #define byte_81181C0 ((const u32 *)(uintptr_t)A_byte_81181C0)   /* 0x081181C0 array, 7 entries */
@@ -1740,10 +1959,12 @@
 #define off_81183E8 ((const u32 *)(uintptr_t)A_off_81183E8)   /* 0x081183E8 jump table, 15 entries */
 #define off_81187FC ((const u32 *)(uintptr_t)A_off_81187FC)   /* 0x081187FC jump table, 3 entries */
 #define off_8118890 ((const u32 *)(uintptr_t)A_off_8118890)   /* 0x08118890 jump table, 15 entries */
+#define off_8118BB8 ((const u32 *)(uintptr_t)A_off_8118BB8)   /* 0x08118BB8 jump table, 3 entries */
 #define off_8118C48 ((const u32 *)(uintptr_t)A_off_8118C48)   /* 0x08118C48 jump table, 15 entries */
 #define off_8118D74 ((const u32 *)(uintptr_t)A_off_8118D74)   /* 0x08118D74 jump table, 3 entries */
 #define off_8118DF8 ((const u32 *)(uintptr_t)A_off_8118DF8)   /* 0x08118DF8 jump table, 1 entries */
 #define off_8118E14 ((const u32 *)(uintptr_t)A_off_8118E14)   /* 0x08118E14 array, 2 entries */
+#define off_8118E98 ((const u32 *)(uintptr_t)A_off_8118E98)   /* 0x08118E98 jump table, 3 entries */
 #define off_8118F38 ((const u32 *)(uintptr_t)A_off_8118F38)   /* 0x08118F38 jump table, 3 entries */
 #define off_8118FD8 ((const u32 *)(uintptr_t)A_off_8118FD8)   /* 0x08118FD8 jump table, 2 entries */
 #define off_811905C ((const u32 *)(uintptr_t)A_off_811905C)   /* 0x0811905C array, 3 entries */
@@ -1765,6 +1986,7 @@
 #define dword_811963C ((const u8 *)(uintptr_t)A_dword_811963C)   /* 0x0811963C array, 4 entries */
 #define off_81196DC ((const u32 *)(uintptr_t)A_off_81196DC)   /* 0x081196DC jump table, 5 entries */
 #define off_81197B0 ((const u32 *)(uintptr_t)A_off_81197B0)   /* 0x081197B0 jump table, 1 entries */
+#define byte_81197F8 ((const u8 *)(uintptr_t)A_byte_81197F8)   /* 0x081197F8 array, 8 entries */
 #define off_8119990 ((const u32 *)(uintptr_t)A_off_8119990)   /* 0x08119990 jump table, 3 entries */
 #define off_8119AE0 ((const u32 *)(uintptr_t)A_off_8119AE0)   /* 0x08119AE0 jump table, 3 entries */
 #define byte_8119CCC ((const s16 *)(uintptr_t)A_byte_8119CCC)   /* 0x08119CCC array, 68 entries */
@@ -1787,12 +2009,39 @@
 #define dword_811A69C ((const u8 *)(uintptr_t)A_dword_811A69C)   /* 0x0811A69C array, 4 entries */
 #define dword_811A6B0 ((const u8 *)(uintptr_t)A_dword_811A6B0)   /* 0x0811A6B0 array, 4 entries */
 #define dword_811A700 ((const u8 *)(uintptr_t)A_dword_811A700)   /* 0x0811A700 array, 4 entries */
+#define dword_811A714 ((const u8 *)(uintptr_t)A_dword_811A714)   /* 0x0811A714 array, 4 entries */
 #define off_811A740 ((const u32 *)(uintptr_t)A_off_811A740)   /* 0x0811A740 array, 4 entries */
 #define byte_811A754 ((const u32 *)(uintptr_t)A_byte_811A754)   /* 0x0811A754 array, 4 entries */
+#define off_811A86C ((const u32 *)(uintptr_t)A_off_811A86C)   /* 0x0811A86C jump table, 3 entries */
+#define byte_811A938 ((const u32 *)(uintptr_t)A_byte_811A938)   /* 0x0811A938 array, 2 entries */
+#define off_811A98C ((const u32 *)(uintptr_t)A_off_811A98C)   /* 0x0811A98C jump table, 3 entries */
+#define byte_811A9F8 ((const u16 *)(uintptr_t)A_byte_811A9F8)   /* 0x0811A9F8 array, 12 entries */
+#define byte_811AAEC ((const u32 *)(uintptr_t)A_byte_811AAEC)   /* 0x0811AAEC array, 3 entries */
+#define byte_811AB00 ((const u32 *)(uintptr_t)A_byte_811AB00)   /* 0x0811AB00 array, 3 entries */
+#define off_811AB28 ((const u32 *)(uintptr_t)A_off_811AB28)   /* 0x0811AB28 array, 7 entries */
+#define off_811AB70 ((const u32 *)(uintptr_t)A_off_811AB70)   /* 0x0811AB70 jump table, 3 entries */
+#define off_811ABF0 ((const u32 *)(uintptr_t)A_off_811ABF0)   /* 0x0811ABF0 jump table, 2 entries */
+#define off_811AC6C ((const u32 *)(uintptr_t)A_off_811AC6C)   /* 0x0811AC6C array, 3 entries */
+#define byte_811AC7C ((const u32 *)(uintptr_t)A_byte_811AC7C)   /* 0x0811AC7C array, 3 entries */
+#define byte_811ACF0 ((const u32 *)(uintptr_t)A_byte_811ACF0)   /* 0x0811ACF0 array, 3 entries */
 #define off_811B200 ((const u32 *)(uintptr_t)A_off_811B200)   /* 0x0811B200 jump table, 3 entries */
 #define off_811B278 ((const u32 *)(uintptr_t)A_off_811B278)   /* 0x0811B278 array, 2 entries */
 #define off_811B2E4 ((const u32 *)(uintptr_t)A_off_811B2E4)   /* 0x0811B2E4 array, 2 entries */
 #define off_811B2F0 ((const u32 *)(uintptr_t)A_off_811B2F0)   /* 0x0811B2F0 array, 2 entries */
+#define jt_811B4C0 ((const u32 *)(uintptr_t)A_jt_811B4C0)   /* 0x0811B4C0 jump table, 3 entries */
+#define off_811B530 ((const u32 *)(uintptr_t)A_off_811B530)   /* 0x0811B530 array, 9 entries */
+#define byte_811B55C ((const u16 *)(uintptr_t)A_byte_811B55C)   /* 0x0811B55C array, 10 entries */
+#define jt_811B58C ((const u32 *)(uintptr_t)A_jt_811B58C)   /* 0x0811B58C jump table, 2 entries */
+#define jt_811B5DC ((const u32 *)(uintptr_t)A_jt_811B5DC)   /* 0x0811B5DC jump table, 6 entries */
+#define off_811B784 ((const u32 *)(uintptr_t)A_off_811B784)   /* 0x0811B784 array, 9 entries */
+#define byte_811B7B0 ((const u32 *)(uintptr_t)A_byte_811B7B0)   /* 0x0811B7B0 array, 9 entries */
+#define off_811B878 ((const u32 *)(uintptr_t)A_off_811B878)   /* 0x0811B878 array, 10 entries */
+#define byte_811B8A4 ((const u32 *)(uintptr_t)A_byte_811B8A4)   /* 0x0811B8A4 array, 9 entries */
+#define byte_811B904 ((const u16 *)(uintptr_t)A_byte_811B904)   /* 0x0811B904 array, 8 entries */
+#define byte_811B974 ((const u32 *)(uintptr_t)A_byte_811B974)   /* 0x0811B974 array, 3 entries */
+#define off_811B9C8 ((const u32 *)(uintptr_t)A_off_811B9C8)   /* 0x0811B9C8 jump table, 3 entries */
+#define off_811BA4C ((const u32 *)(uintptr_t)A_off_811BA4C)   /* 0x0811BA4C array, 2 entries */
+#define off_811BA80 ((const u32 *)(uintptr_t)A_off_811BA80)   /* 0x0811BA80 jump table, 2 entries */
 #define off_811BDE8 ((const u32 *)(uintptr_t)A_off_811BDE8)   /* 0x0811BDE8 jump table, 1 entries */
 #define byte_811BF94 ((const u8 *)(uintptr_t)A_byte_811BF94)   /* 0x0811BF94 array, 34 entries */
 #define byte_811BFB6 ((const u8 *)(uintptr_t)A_byte_811BFB6)   /* 0x0811BFB6 array, 34 entries */
@@ -1823,6 +2072,10 @@
 #define off_811FBD4 ((const u32 *)(uintptr_t)A_off_811FBD4)   /* 0x0811FBD4 array, 5 entries */
 #define byte_811FF60 ((const u8 *)(uintptr_t)A_byte_811FF60)   /* 0x0811FF60 array, 12 entries */
 #define off_8120178 ((const u32 *)(uintptr_t)A_off_8120178)   /* 0x08120178 array, 2 entries */
+#define off_8120218 ((const u32 *)(uintptr_t)A_off_8120218)   /* 0x08120218 array, 2 entries */
+#define off_8120220 (*(const u32 *)(uintptr_t)A_off_8120220)   /* 0x08120220 scalar */
+#define off_8120270 ((const u32 *)(uintptr_t)A_off_8120270)   /* 0x08120270 array, 2 entries */
+#define off_8120278 (*(const u32 *)(uintptr_t)A_off_8120278)   /* 0x08120278 scalar */
 #define off_8120A14 ((const u32 *)(uintptr_t)A_off_8120A14)   /* 0x08120A14 array, 3 entries */
 #define byte_8120A20 ((const u8 *)(uintptr_t)A_byte_8120A20)   /* 0x08120A20 array, 20 entries */
 #define byte_8120BB4 ((const u32 *)(uintptr_t)A_byte_8120BB4)   /* 0x08120BB4 array, 5 entries */
@@ -1870,8 +2123,10 @@
 #define off_8129670 ((const u32 *)(uintptr_t)A_off_8129670)   /* 0x08129670 jump table, 7 entries */
 #define off_81297F4 ((const u32 *)(uintptr_t)A_off_81297F4)   /* 0x081297F4 jump table, 5 entries */
 #define off_8129C40 ((const u32 *)(uintptr_t)A_off_8129C40)   /* 0x08129C40 jump table, 13 entries */
+#define byte_8129E48 ((const u8 *)(uintptr_t)A_byte_8129E48)   /* 0x08129E48 array, 12 entries */
 #define off_8129F1C ((const u32 *)(uintptr_t)A_off_8129F1C)   /* 0x08129F1C jump table, 3 entries */
 #define off_8129FF4 ((const u32 *)(uintptr_t)A_off_8129FF4)   /* 0x08129FF4 jump table, 5 entries */
+#define off_812AE30 ((const u32 *)(uintptr_t)A_off_812AE30)   /* 0x0812AE30 jump table, 3 entries */
 #define off_812B024 ((const u32 *)(uintptr_t)A_off_812B024)   /* 0x0812B024 array, 24 entries */
 #define byte_812B394 ((const u8 *)(uintptr_t)A_byte_812B394)   /* 0x0812B394 array, 8 entries */
 #define dword_812B3B0 ((const u8 *)(uintptr_t)A_dword_812B3B0)   /* 0x0812B3B0 array, 4 entries */
@@ -1880,6 +2135,40 @@
 #define dword_812B3F8 ((const u8 *)(uintptr_t)A_dword_812B3F8)   /* 0x0812B3F8 array, 4 entries */
 #define dword_812B410 ((const u8 *)(uintptr_t)A_dword_812B410)   /* 0x0812B410 array, 4 entries */
 #define off_812B55C ((const u32 *)(uintptr_t)A_off_812B55C)   /* 0x0812B55C array, 3 entries */
+#define JumpTable812B5F4 ((const u32 *)(uintptr_t)A_JumpTable812B5F4)   /* 0x0812B5F4 jump table, 5 entries */
+#define off_812B7AC ((const u32 *)(uintptr_t)A_off_812B7AC)   /* 0x0812B7AC array, 6 entries */
+#define off_812B858 ((const u32 *)(uintptr_t)A_off_812B858)   /* 0x0812B858 jump table, 7 entries */
+#define off_812B8C0 ((const u32 *)(uintptr_t)A_off_812B8C0)   /* 0x0812B8C0 jump table, 7 entries */
+#define off_812BC28 ((const u32 *)(uintptr_t)A_off_812BC28)   /* 0x0812BC28 jump table, 4 entries */
+#define off_812BDD4 ((const u32 *)(uintptr_t)A_off_812BDD4)   /* 0x0812BDD4 jump table, 4 entries */
+#define off_812BE48 ((const u32 *)(uintptr_t)A_off_812BE48)   /* 0x0812BE48 array, 20 entries */
+#define byte_812BE9C ((const u32 *)(uintptr_t)A_byte_812BE9C)   /* 0x0812BE9C array, 20 entries */
+#define off_812C0E0 ((const u32 *)(uintptr_t)A_off_812C0E0)   /* 0x0812C0E0 jump table, 3 entries */
+#define off_812C4FC ((const u32 *)(uintptr_t)A_off_812C4FC)   /* 0x0812C4FC jump table, 4 entries */
+#define off_812CD9C ((const u32 *)(uintptr_t)A_off_812CD9C)   /* 0x0812CD9C jump table, 4 entries */
+#define off_812D94C ((const u32 *)(uintptr_t)A_off_812D94C)   /* 0x0812D94C array, 2 entries */
+#define off_812D9D4 ((const u32 *)(uintptr_t)A_off_812D9D4)   /* 0x0812D9D4 array, 2 entries */
+#define byte_812D9E0 ((const u32 *)(uintptr_t)A_byte_812D9E0)   /* 0x0812D9E0 array, 4 entries */
+#define off_812DD1C ((const u32 *)(uintptr_t)A_off_812DD1C)   /* 0x0812DD1C jump table, 4 entries */
+#define off_812E598 ((const u32 *)(uintptr_t)A_off_812E598)   /* 0x0812E598 jump table, 4 entries */
+#define off_812EE18 ((const u32 *)(uintptr_t)A_off_812EE18)   /* 0x0812EE18 array, 2 entries */
+#define byte_812EEBC ((const u32 *)(uintptr_t)A_byte_812EEBC)   /* 0x0812EEBC array, 5 entries */
+#define off_812F2C0 ((const u32 *)(uintptr_t)A_off_812F2C0)   /* 0x0812F2C0 jump table, 4 entries */
+#define off_812FC40 ((const u32 *)(uintptr_t)A_off_812FC40)   /* 0x0812FC40 jump table, 4 entries */
+#define off_8130240 (*(const u32 *)(uintptr_t)A_off_8130240)   /* 0x08130240 scalar */
+#define dword_8130248 (*(const u32 *)(uintptr_t)A_dword_8130248)   /* 0x08130248 scalar */
+#define dword_8130280 (*(const u32 *)(uintptr_t)A_dword_8130280)   /* 0x08130280 scalar */
+#define dword_813028C (*(const u32 *)(uintptr_t)A_dword_813028C)   /* 0x0813028C scalar */
+#define dword_8130400 ((const u8 *)(uintptr_t)A_dword_8130400)   /* 0x08130400 array, 4 entries */
+#define dword_8130618 ((const u8 *)(uintptr_t)A_dword_8130618)   /* 0x08130618 array, 4 entries */
+#define dword_8130688 ((const u8 *)(uintptr_t)A_dword_8130688)   /* 0x08130688 array, 4 entries */
+#define dword_81312D4 ((const u8 *)(uintptr_t)A_dword_81312D4)   /* 0x081312D4 array, 4 entries */
+#define byte_81313B0 ((const u32 *)(uintptr_t)A_byte_81313B0)   /* 0x081313B0 array, 4 entries */
+#define off_8131600 ((const u32 *)(uintptr_t)A_off_8131600)   /* 0x08131600 array, 3 entries */
+#define byte_8131BF4 ((const u16 *)(uintptr_t)A_byte_8131BF4)   /* 0x08131BF4 array, 4 entries */
+#define byte_8131BFC ((const u16 *)(uintptr_t)A_byte_8131BFC)   /* 0x08131BFC array, 4 entries */
+#define off_8131C20 ((const u32 *)(uintptr_t)A_off_8131C20)   /* 0x08131C20 jump table, 3 entries */
+#define off_8131C6C ((const u32 *)(uintptr_t)A_off_8131C6C)   /* 0x08131C6C array, 16 entries */
 #define jt_81322AC ((const u32 *)(uintptr_t)A_jt_81322AC)   /* 0x081322AC jump table, 3 entries */
 #define byte_81322C4 ((const u8 *)(uintptr_t)A_byte_81322C4)   /* 0x081322C4 array, 4 entries */
 #define off_8132304 ((const u32 *)(uintptr_t)A_off_8132304)   /* 0x08132304 jump table, 3 entries */
@@ -1912,6 +2201,7 @@
 #define byte_8135030 ((const u32 *)(uintptr_t)A_byte_8135030)   /* 0x08135030 array, 2 entries */
 #define off_8135078 ((const u32 *)(uintptr_t)A_off_8135078)   /* 0x08135078 array, 2 entries */
 #define byte_813523C ((const u8 *)(uintptr_t)A_byte_813523C)   /* 0x0813523C array, 8 entries */
+#define dword_8135310 ((const u8 *)(uintptr_t)A_dword_8135310)   /* 0x08135310 array, 4 entries */
 #define off_813539C ((const u32 *)(uintptr_t)A_off_813539C)   /* 0x0813539C array, 2 entries */
 #define byte_81353A8 ((const u32 *)(uintptr_t)A_byte_81353A8)   /* 0x081353A8 array, 2 entries */
 #define byte_81353B4 ((const u8 *)(uintptr_t)A_byte_81353B4)   /* 0x081353B4 array, 4 entries */
@@ -1919,6 +2209,7 @@
 #define off_81357E0 ((const u32 *)(uintptr_t)A_off_81357E0)   /* 0x081357E0 jump table, 15 entries */
 #define off_8135D80 ((const u32 *)(uintptr_t)A_off_8135D80)   /* 0x08135D80 array, 3 entries */
 #define off_8135EDC ((const u32 *)(uintptr_t)A_off_8135EDC)   /* 0x08135EDC array, 4 entries */
+#define byte_81362E0 ((const u8 *)(uintptr_t)A_byte_81362E0)   /* 0x081362E0 array, 24 entries */
 #define byte_8136310 ((const u8 *)(uintptr_t)A_byte_8136310)   /* 0x08136310 array, 8 entries */
 #define off_81366A0 ((const u32 *)(uintptr_t)A_off_81366A0)   /* 0x081366A0 array, 2 entries */
 #define byte_81366C8 ((const u8 *)(uintptr_t)A_byte_81366C8)   /* 0x081366C8 array, 8 entries */
@@ -1945,6 +2236,7 @@
 #define navicust_jt_NCPs ((const u32 *)(uintptr_t)A_navicust_jt_NCPs)   /* 0x0813C74C jump table, 47 entries */
 #define byte_813D410 ((const u8 *)(uintptr_t)A_byte_813D410)   /* 0x0813D410 array, 12 entries */
 #define off_813DAB8 ((const u32 *)(uintptr_t)A_off_813DAB8)   /* 0x0813DAB8 jump table, 2 entries */
+#define byte_813DBAC ((const u32 *)(uintptr_t)A_byte_813DBAC)   /* 0x0813DBAC array, 4 entries */
 #define reqBBS_jtDraw_813E0CC ((const u32 *)(uintptr_t)A_reqBBS_jtDraw_813E0CC)   /* 0x0813E0CC jump table, 11 entries */
 #define off_813E294 ((const u32 *)(uintptr_t)A_off_813E294)   /* 0x0813E294 array, 5 entries */
 #define off_813E758 ((const u32 *)(uintptr_t)A_off_813E758)   /* 0x0813E758 array, 5 entries */

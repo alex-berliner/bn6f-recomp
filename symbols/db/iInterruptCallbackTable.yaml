@@ -10,6 +10,12 @@ details: This is an IWRAM array of 32-bit interrupt callback pointers. _SetInter
   main LCD interrupt table also identifies this array as the interrupt-callback storage. The uses support
   naming it as the interrupt callback table rather than a single callback variable.
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (1 32-bit accesses in 1 places of the typed C: asm38.c:193 ST32(A_iInterruptCallbackTable
+    + interrupt_idx, callback)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show iInterruptCallbackTable
+  result: array, 1 entries
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/asm38.s:310 _SetInterruptCallback writes a function pointer into the table at an index

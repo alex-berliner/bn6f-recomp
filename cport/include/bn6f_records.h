@@ -137,6 +137,17 @@ _Static_assert(sizeof(Rec_eOWPlayerObjectEnd) == 2, "Rec_eOWPlayerObjectEnd");
 _Static_assert(offsetof(Rec_eOWPlayerObjectEnd, unk_00) == 0x0, "Rec_eOWPlayerObjectEnd.unk_00");
 _Static_assert(offsetof(Rec_eOWPlayerObjectEnd, unk_01) == 0x1, "Rec_eOWPlayerObjectEnd.unk_01");
 
+/* 0x0200AF60 BattleSettings_200AF60: one record, 12 bytes; field names are offsets, not meanings (python3 tools/data_types.py show BattleSettings_200AF60) */
+typedef struct Rec_BattleSettings_200AF60 {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u32 unk_08;   /* 0x08 */
+} Rec_BattleSettings_200AF60;
+_Static_assert(sizeof(Rec_BattleSettings_200AF60) == 12, "Rec_BattleSettings_200AF60");
+_Static_assert(offsetof(Rec_BattleSettings_200AF60, unk_04) == 0x4, "Rec_BattleSettings_200AF60.unk_04");
+_Static_assert(offsetof(Rec_BattleSettings_200AF60, unk_08) == 0x8, "Rec_BattleSettings_200AF60.unk_08");
+
 /* 0x0200BC30 eStruct200BC30: one record, 13 bytes; field names are offsets, not meanings (python3 tools/data_types.py show eStruct200BC30) */
 typedef struct Rec_eStruct200BC30 {
     u8 unk_00;   /* 0x00 */
@@ -146,6 +157,21 @@ typedef struct Rec_eStruct200BC30 {
 _Static_assert(sizeof(Rec_eStruct200BC30) == 13, "Rec_eStruct200BC30");
 _Static_assert(offsetof(Rec_eStruct200BC30, unk_00) == 0x0, "Rec_eStruct200BC30.unk_00");
 _Static_assert(offsetof(Rec_eStruct200BC30, unk_0C) == 0xC, "Rec_eStruct200BC30.unk_0C");
+
+/* 0x02010CD0 byte_2010CD0: one record, 12 bytes; field names are offsets, not meanings (python3 tools/data_types.py show byte_2010CD0) */
+typedef struct Rec_byte_2010CD0 {
+    union {
+        u32 unk_00;   /* 0x00 */
+        u8 unk_00_u8;   /* 0x00 */
+    };
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_byte_2010CD0;
+_Static_assert(sizeof(Rec_byte_2010CD0) == 12, "Rec_byte_2010CD0");
+_Static_assert(offsetof(Rec_byte_2010CD0, unk_00) == 0x0, "Rec_byte_2010CD0.unk_00");
+_Static_assert(offsetof(Rec_byte_2010CD0, unk_00_u8) == 0x0, "Rec_byte_2010CD0.unk_00_u8");
+_Static_assert(offsetof(Rec_byte_2010CD0, unk_04) == 0x4, "Rec_byte_2010CD0.unk_04");
+_Static_assert(offsetof(Rec_byte_2010CD0, unk_08) == 0x8, "Rec_byte_2010CD0.unk_08");
 
 /* 0x02011A90 unk_2011A90: one record, 13 bytes; field names are offsets, not meanings (python3 tools/data_types.py show unk_2011A90) */
 typedef struct Rec_unk_2011A90 {
@@ -181,6 +207,19 @@ typedef struct Rec_word_201C4E0 {
 _Static_assert(sizeof(Rec_word_201C4E0) == 4, "Rec_word_201C4E0");
 _Static_assert(offsetof(Rec_word_201C4E0, unk_00) == 0x0, "Rec_word_201C4E0.unk_00");
 _Static_assert(offsetof(Rec_word_201C4E0, unk_02) == 0x2, "Rec_word_201C4E0.unk_02");
+
+/* 0x02023FA0 word_2023FA0: a table of records, stride 4, 4 bytes; field names are offsets, not meanings (python3 tools/data_types.py show word_2023FA0) */
+typedef struct Rec_word_2023FA0 {
+    union {
+        u16 unk_00;   /* 0x00 */
+        u8 unk_00_u8;   /* 0x00 */
+    };
+    u16 unk_02;   /* 0x02 */
+} Rec_word_2023FA0;
+_Static_assert(sizeof(Rec_word_2023FA0) == 4, "Rec_word_2023FA0");
+_Static_assert(offsetof(Rec_word_2023FA0, unk_00) == 0x0, "Rec_word_2023FA0.unk_00");
+_Static_assert(offsetof(Rec_word_2023FA0, unk_00_u8) == 0x0, "Rec_word_2023FA0.unk_00_u8");
+_Static_assert(offsetof(Rec_word_2023FA0, unk_02) == 0x2, "Rec_word_2023FA0.unk_02");
 
 /* 0x02036120 unk_2036120: one record, 46 bytes; field names are offsets, not meanings (python3 tools/data_types.py show unk_2036120) */
 typedef struct Rec_unk_2036120 {
@@ -231,6 +270,21 @@ _Static_assert(offsetof(Rec_dword_20367F0, unk_00) == 0x0, "Rec_dword_20367F0.un
 _Static_assert(offsetof(Rec_dword_20367F0, unk_00_u8) == 0x0, "Rec_dword_20367F0.unk_00_u8");
 _Static_assert(offsetof(Rec_dword_20367F0, unk_04) == 0x4, "Rec_dword_20367F0.unk_04");
 
+/* 0x02036820 dword_2036820: a table of records, stride 8, 8 bytes; field names are offsets, not meanings (python3 tools/data_types.py show dword_2036820) */
+typedef struct Rec_dword_2036820 {
+    union {
+        u32 unk_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[2];   /* 0x00 */
+            u16 unk_02;   /* 0x02 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+} Rec_dword_2036820;
+_Static_assert(sizeof(Rec_dword_2036820) == 8, "Rec_dword_2036820");
+_Static_assert(offsetof(Rec_dword_2036820, unk_00) == 0x0, "Rec_dword_2036820.unk_00");
+_Static_assert(offsetof(Rec_dword_2036820, unk_02) == 0x2, "Rec_dword_2036820.unk_02");
+
 /* 0x02036824 dword_2036824: one record, 4 bytes; field names are offsets, not meanings (python3 tools/data_types.py show dword_2036824) */
 typedef struct Rec_dword_2036824 {
     union {
@@ -262,6 +316,38 @@ typedef struct Rec_byte_2036840 {
 _Static_assert(sizeof(Rec_byte_2036840) == 9, "Rec_byte_2036840");
 _Static_assert(offsetof(Rec_byte_2036840, unk_00) == 0x0, "Rec_byte_2036840.unk_00");
 _Static_assert(offsetof(Rec_byte_2036840, unk_08) == 0x8, "Rec_byte_2036840.unk_08");
+
+/* 0x02036850 unk_2036850: one record, 13 bytes; field names are offsets, not meanings (python3 tools/data_types.py show unk_2036850) */
+typedef struct Rec_unk_2036850 {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[5];   /* 0x04 */
+    u8 unk_09;   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+    u8 unk_0C;   /* 0x0C */
+} Rec_unk_2036850;
+_Static_assert(sizeof(Rec_unk_2036850) == 13, "Rec_unk_2036850");
+_Static_assert(offsetof(Rec_unk_2036850, unk_02) == 0x2, "Rec_unk_2036850.unk_02");
+_Static_assert(offsetof(Rec_unk_2036850, unk_03) == 0x3, "Rec_unk_2036850.unk_03");
+_Static_assert(offsetof(Rec_unk_2036850, unk_09) == 0x9, "Rec_unk_2036850.unk_09");
+_Static_assert(offsetof(Rec_unk_2036850, unk_0A) == 0xA, "Rec_unk_2036850.unk_0A");
+_Static_assert(offsetof(Rec_unk_2036850, unk_0B) == 0xB, "Rec_unk_2036850.unk_0B");
+_Static_assert(offsetof(Rec_unk_2036850, unk_0C) == 0xC, "Rec_unk_2036850.unk_0C");
+
+/* 0x02037700 unk_2037700: one record, 100 bytes; field names are offsets, not meanings (python3 tools/data_types.py show unk_2037700) */
+typedef struct Rec_unk_2037700 {
+    u8 pad_00[28];   /* 0x00 */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[62];   /* 0x1E */
+    u32 unk_5C;   /* 0x5C */
+    u32 unk_60;   /* 0x60 */
+} Rec_unk_2037700;
+_Static_assert(sizeof(Rec_unk_2037700) == 100, "Rec_unk_2037700");
+_Static_assert(offsetof(Rec_unk_2037700, unk_1C) == 0x1C, "Rec_unk_2037700.unk_1C");
+_Static_assert(offsetof(Rec_unk_2037700, unk_5C) == 0x5C, "Rec_unk_2037700.unk_5C");
+_Static_assert(offsetof(Rec_unk_2037700, unk_60) == 0x60, "Rec_unk_2037700.unk_60");
 
 /* 0x02037780 unk_2037780: one record, 13 bytes; field names are offsets, not meanings (python3 tools/data_types.py show unk_2037780) */
 typedef struct Rec_unk_2037780 {
@@ -299,6 +385,14 @@ typedef struct Rec_off_8034400 {
 } Rec_off_8034400;
 _Static_assert(sizeof(Rec_off_8034400) == 12, "Rec_off_8034400");
 _Static_assert(offsetof(Rec_off_8034400, unk_08) == 0x8, "Rec_off_8034400.unk_08");
+
+/* 0x0803FCE4 byte_803FCE4: one record, 12 bytes; field names are offsets, not meanings (python3 tools/data_types.py show byte_803FCE4) */
+typedef struct Rec_byte_803FCE4 {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+} Rec_byte_803FCE4;
+_Static_assert(sizeof(Rec_byte_803FCE4) == 12, "Rec_byte_803FCE4");
+_Static_assert(offsetof(Rec_byte_803FCE4, unk_08) == 0x8, "Rec_byte_803FCE4.unk_08");
 
 /* 0x080409B2 dword_80409B2: one record, 22 bytes; field names are offsets, not meanings (python3 tools/data_types.py show dword_80409B2) */
 typedef struct Rec_dword_80409B2 {
@@ -370,6 +464,15 @@ typedef struct Rec_dword_8107214 {
 _Static_assert(sizeof(Rec_dword_8107214) == 8, "Rec_dword_8107214");
 _Static_assert(offsetof(Rec_dword_8107214, unk_00) == 0x0, "Rec_dword_8107214.unk_00");
 _Static_assert(offsetof(Rec_dword_8107214, unk_04) == 0x4, "Rec_dword_8107214.unk_04");
+
+/* 0x08111624 off_8111624: one record, 8 bytes; field names are offsets, not meanings (python3 tools/data_types.py show off_8111624) */
+typedef struct Rec_off_8111624 {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_off_8111624;
+_Static_assert(sizeof(Rec_off_8111624) == 8, "Rec_off_8111624");
+_Static_assert(offsetof(Rec_off_8111624, unk_00) == 0x0, "Rec_off_8111624.unk_00");
+_Static_assert(offsetof(Rec_off_8111624, unk_04) == 0x4, "Rec_off_8111624.unk_04");
 
 /* 0x08116BEC byte_8116BEC: a table of records, stride 2, 2 bytes; field names are offsets, not meanings (python3 tools/data_types.py show byte_8116BEC) */
 typedef struct Rec_byte_8116BEC {
