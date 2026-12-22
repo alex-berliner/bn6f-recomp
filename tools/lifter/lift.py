@@ -1080,6 +1080,12 @@ def main():
             out.extend(body)
             out.append("}")
         else:
+            # the original of an overridden unit that calls its own inner label (`bl loc_80C37BC` in 080C37AC): the C
+            # does not define that label, so the call goes to the original's (the host test did not link, 2026-12-22)
+            for n in [names[e] for e in ents if is_over and e in dropped]:
+                if any(re.search(rf"\b{n}\b", ln) and not ln.lstrip().startswith("/*") for ln in body):
+                    out.append(f"Next L_{n}(void);")
+                    body = [ln if ln.lstrip().startswith("/*") else re.sub(rf"(?<!L_)\b{n}\b", f"L_{n}", ln) for ln in body]
             out.append(f"static {attr}Next {pfx}U_{u.start:08X}(u32 entry) {{")
             out.extend(decls)
             out.append("    switch (entry) {")

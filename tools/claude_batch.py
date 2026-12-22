@@ -977,6 +977,11 @@ def _apply(pairs: list[tuple[str, str]], applied: list[tuple[str, str]], failed:
                        "again failed: " + what + " / " + (r.stdout + r.stderr)[-300:])
         ok, what = True, sh("git rev-parse HEAD").stdout.strip()
         say("record", len(pairs), "renames: committed after tools/snapshot_names.py", what)
+    if not ok and sh("git status --porcelain -- bn6f").stdout.strip():
+        # bn6f and symbols/db already have the new names, only a later step failed: smaller groups cannot work, the old
+        # names are gone (2026-12-22: 300 renames retried for an hour, because the host test program did not link)
+        raise Stop("a record run failed after it renamed (bn6f moved, nothing committed here); fix the cause, then commit "
+                   "its changes: " + what)
     if ok:
         applied += pairs
     elif len(pairs) == 1:
