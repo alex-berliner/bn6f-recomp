@@ -34760,6 +34760,214 @@ Next battle_chaseTowardEnemyPanelPhase(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_fallingImpactObjectUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_battle_fallingImpactObjectUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result_battle_fallingImpactObjectUpdate;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_battle_fallingImpactObjectUpdate call_object_getPanelParameters_battle_fallingImpactObjectUpdate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_battle_fallingImpactObjectUpdate){ R0, R2, R3 };
+}
+
+typedef struct { u32 r2, r3, r5; bool c, v; } call_spawn_t1_0x0_EffectObject_result_battle_fallingImpactObjectUpdate;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_battle_fallingImpactObjectUpdate call_spawn_t1_0x0_EffectObject_battle_fallingImpactObjectUpdate(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_battle_fallingImpactObjectUpdate){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_fallingImpactObjectUpdate;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_fallingImpactObjectUpdate call_PlaySoundEffect_battle_fallingImpactObjectUpdate(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_fallingImpactObjectUpdate){ R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
+static inline void call_camera_initShakeEffect_80302a8_battle_fallingImpactObjectUpdate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_initShakeEffect_80302a8);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_object_spawnDimmingCollisionRegion_result_battle_fallingImpactObjectUpdate;
+/* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
+static inline call_object_spawnDimmingCollisionRegion_result_battle_fallingImpactObjectUpdate call_object_spawnDimmingCollisionRegion_battle_fallingImpactObjectUpdate(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_spawnDimmingCollisionRegion);
+    return (call_object_spawnDimmingCollisionRegion_result_battle_fallingImpactObjectUpdate){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r6, r7, r10; } call_object_crackPanelsWithOffsetPattern_result;
+/* register form: generated wrapper: object_crackPanelsWithOffsetPattern has no typed C interface yet */
+static inline call_object_crackPanelsWithOffsetPattern_result call_object_crackPanelsWithOffsetPattern(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_crackPanelsWithOffsetPattern);
+    return (call_object_crackPanelsWithOffsetPattern_result){ R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8; } call_battleObject_spawnPanelEffects_801BD3C_result;
+/* register form: generated wrapper: battleObject_spawnPanelEffects_801BD3C has no typed C interface yet */
+static inline call_battleObject_spawnPanelEffects_801BD3C_result call_battleObject_spawnPanelEffects_801BD3C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R7 = r7;
+    GUEST_CALL(battleObject_spawnPanelEffects_801BD3C);
+    return (call_battleObject_spawnPanelEffects_801BD3C_result){ R1, R2, R3, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r2, r3, r5; bool c, v; } call_battle_spawnExtraVarsObject_result_battle_fallingImpactObjectUpdate;
+/* register form: generated wrapper: battle_spawnExtraVarsObject has no typed C interface yet */
+static inline call_battle_spawnExtraVarsObject_result_battle_fallingImpactObjectUpdate call_battle_spawnExtraVarsObject_battle_fallingImpactObjectUpdate(u32 r1, u32 r2, u32 r3, u32 r4, u32 r7) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R7 = r7;
+    GUEST_CALL(battle_spawnExtraVarsObject);
+    return (call_battle_spawnExtraVarsObject_result_battle_fallingImpactObjectUpdate){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_battle_fallingImpactObjectUpdate;
+/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
+static inline call_object_setPanelsFromCoordinates_result_battle_fallingImpactObjectUpdate call_object_setPanelsFromCoordinates_battle_fallingImpactObjectUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setPanelsFromCoordinates);
+    return (call_object_setPanelsFromCoordinates_result_battle_fallingImpactObjectUpdate){ R5, R6 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_updateCollisionPanels_result_battle_fallingImpactObjectUpdate;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_battle_fallingImpactObjectUpdate call_object_updateCollisionPanels_battle_fallingImpactObjectUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_battle_fallingImpactObjectUpdate){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define PANEL_PARAM_IMPACT_MASK   0xF800010
+#define OBJ_FLAG_BIT_2            0x02
+#define PHASE_LANDED              8
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 flags_nz;   /* value whose N/Z flags the adapter must reproduce */
+} FallingImpactResult;
+
+/* Turn the callee's N/Z flags into a value with the same N and Z. */
+static u32 nz_value_from_flags(bool z, bool n) {
+    if (z)
+        return 0;
+    return n ? 0x80000000 : 1;
+}
+
+/* Per-frame update of a falling object (e.g. a dropped block): move it each frame,
+ * and when the timer runs out, land it. If the panel is "impact" type, play a thud,
+ * shake the camera, crack the panels and spawn effects; otherwise spawn a small effect. */
+static FallingImpactResult falling_impact_update(u32 obj) {
+    FallingImpactResult res;
+    u32 timer = (LD16(obj + oBattleObject_Timer) - 1) & 0xFFFF;
+    ST16(obj + oBattleObject_Timer, timer);
+
+    if (timer != 0) {
+        /* Still falling: advance position and refresh panel data. */
+        ST32(obj + oBattleObject_X, LD32(obj + oBattleObject_X) + LD32(obj + oBattleObject_XVelocity));
+        ST32(obj + oBattleObject_Z, LD32(obj + oBattleObject_Z) + LD32(obj + oBattleObject_ZVelocity));
+        call_object_setPanelsFromCoordinates_battle_fallingImpactObjectUpdate(obj);
+        call_object_updateCollisionPanels_result_battle_fallingImpactObjectUpdate cr = call_object_updateCollisionPanels_battle_fallingImpactObjectUpdate(obj);
+        res.r0 = cr.r0;
+        res.r1 = cr.r1;
+        res.flags_nz = nz_value_from_flags(cr.z, cr.n);
+        return res;
+    }
+
+    /* Landed. */
+    call_object_setCoordinatesFromPanels_battle_fallingImpactObjectUpdate(obj);
+    ST32(obj + oBattleObject_Z, 0);
+
+    u32 panelX = LD8(obj + oBattleObject_PanelX);
+    u32 panelY = LD8(obj + oBattleObject_PanelY);
+    call_object_getPanelParameters_result_battle_fallingImpactObjectUpdate pp = call_object_getPanelParameters_battle_fallingImpactObjectUpdate(panelX, panelY);
+
+    if ((pp.r0 & PANEL_PARAM_IMPACT_MASK) == 0) {
+        /* Ordinary panel: small effect at the object's position, raised a bit. */
+        u32 x = LD32(obj + 0x34);
+        u32 y = LD32(obj + 0x38);
+        u32 z = LD32(obj + 0x3C) + (0x10 << 16);
+        call_spawn_t1_0x0_EffectObject_battle_fallingImpactObjectUpdate(x, y, z, 0x12);
+    } else {
+        call_PlaySoundEffect_battle_fallingImpactObjectUpdate(0xC3, pp.r2);
+        call_camera_initShakeEffect_80302a8_battle_fallingImpactObjectUpdate(3, 0x1E);
+
+        panelX = LD8(obj + oBattleObject_PanelX);
+        panelY = LD8(obj + oBattleObject_PanelY);
+        u32 damageDisabler = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+        call_object_spawnDimmingCollisionRegion_result_battle_fallingImpactObjectUpdate dim =
+            call_object_spawnDimmingCollisionRegion_battle_fallingImpactObjectUpdate(panelX, panelY, 0, 0, 0xA05FF0F, obj, damageDisabler, 3);
+
+        panelX = LD8(obj + oBattleObject_PanelX);
+        panelY = LD8(obj + oBattleObject_PanelY);
+        call_object_crackPanelsWithOffsetPattern_result crack =
+            call_object_crackPanelsWithOffsetPattern(panelX, panelY, dim.r2, 0xF);
+
+        panelX = LD8(obj + oBattleObject_PanelX);
+        panelY = LD8(obj + oBattleObject_PanelY);
+        u32 alliance = LD8(obj + oBattleObject_Alliance);
+        call_battleObject_spawnPanelEffects_801BD3C_result fx =
+            call_battleObject_spawnPanelEffects_801BD3C(panelX, panelY, 5, 0xF, alliance, crack.r7);
+
+        call_battle_spawnExtraVarsObject_battle_fallingImpactObjectUpdate(fx.r1, fx.r2, fx.r3, 0x11E00, fx.r7);
+    }
+
+    /* Switch to the landed phase and clear flag bit 1. */
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, PHASE_LANDED);
+    u32 flags = LD8(obj + oObjectHeader_Flags) & ~OBJ_FLAG_BIT_2;
+    ST8(obj + oObjectHeader_Flags, flags);
+
+    res.r0 = flags;
+    res.r1 = OBJ_FLAG_BIT_2;
+    res.flags_nz = flags;
+    return res;
+}
+
+/* battle_fallingImpactObjectUpdate(r5 = object)
+ * The original saves and restores r4, r6, r7, so the adapter does the same. */
+Next battle_fallingImpactObjectUpdate(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    FallingImpactResult res = falling_impact_update(R5);
+    R0 = res.r0, R1 = res.r1;
+    SET_FLAGS_NZ(res.flags_nz);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_wait60ThenDestroy ── */
 /* Result of one countdown tick, with what the caller's flags depend on. */
 typedef struct {
@@ -58707,6 +58915,29 @@ static u32 spawn_counter_pink_ring(u32 x, u32 y, u32 z, u32 params, BattleObject
 
 Next SpawnCounterPinkRingMaybe_80C4C12(void) {
     R5 = spawn_counter_pink_ring(R1, R2, R3, R4, G(BattleObject, R5), R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_resetAnimFrame ── */
+/* Offsets inside the object structure used by the animation code. */
+#define OBJ_ANIM_FRAME_STATE  0x08   /* animation frame/state word */
+#define OBJ_ANIM_PTR          0x64   /* pointer to the animation's frame-counter word */
+#define ANIM_FRAME_STATE_RESET 8
+
+/* Reset an object's animation: set its state word (+8) to 8, then clear
+ * the word its animation pointer (+0x64) points to. The store order
+ * matters in case the pointer aliases the state word. */
+void object_reset_anim_frame(u32 obj) {
+    u32 animPtr;
+
+    ST32(obj + OBJ_ANIM_FRAME_STATE, ANIM_FRAME_STATE_RESET);
+    animPtr = LD32(obj + OBJ_ANIM_PTR);
+    ST32(animPtr, 0);
+}
+
+/* object_resetAnimFrame(r0 = object) */
+Next object_resetAnimFrame(void) {
+    object_reset_anim_frame(R0);
     RETURN_TO_CALLER();
 }
 

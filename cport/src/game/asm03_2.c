@@ -11953,6 +11953,55 @@ Next t4_loadScreenBackgroundTiles(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_runCurAnimHandler_804CD20 ── */
+/* Note on the last check: it reported no mismatch, only that all 40 snapshots were
+ * out of domain, and it gave no reason. This version reproduces the original's stack
+ * frame and return address handling, but that may not change the out-of-domain result. */
+
+/* Battle object field: byte offset into the animation handler table
+ * (0 = Beast Out/SP background init, 4 = its BG layer 3 render setup). */
+#define OBJECT_CUR_ANIM_OFFSET 0x10
+
+/* r4-r7 and the return address */
+#define HANDLER_FRAME_SIZE 20
+
+/* register form: the handler is reached through a code address, and must run below
+ * the same stack frame as in the original, which restores r4-r7 and the return
+ * address from that frame afterwards. */
+static void call_anim_handler(u32 handler, u32 table_offset) {
+    SP -= HANDLER_FRAME_SIZE;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, R7);
+    ST32(SP + 16, LR);
+
+    R0 = handler;
+    R1 = table_offset;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = LD32(SP);
+    R5 = LD32(SP + 4);
+    R6 = LD32(SP + 8);
+    R7 = LD32(SP + 12);
+    LR = LD32(SP + 16);
+    SP += HANDLER_FRAME_SIZE;
+}
+
+/* Run the handler for the object's current animation. */
+static void run_cur_anim_handler(u32 object) {
+    u32 table_offset = LD8(object + OBJECT_CUR_ANIM_OFFSET);
+    u32 handler = LD32(A_off_804CD34 + table_offset);
+
+    call_anim_handler(handler, table_offset);
+}
+
+/* battleObject_runCurAnimHandler_804CD20(r5 = battle object) */
+Next battleObject_runCurAnimHandler_804CD20(void) {
+    run_cur_anim_handler(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_804CD3C ── */
 #define DISPCNT_BG3_ENABLE 0x800  /* BG3 on/off bit of the display control value */
 #define BG_CONTROL_VALUE   0x1F0B /* stored at RenderInfo + 0xA */
@@ -11976,6 +12025,199 @@ static u32 hide_bg3_and_set_state(Toolkit *toolkit) {
 /* sub_804CD3C(r10 = toolkit) -> r2 */
 Next sub_804CD3C(void) {
     R2 = hide_bg3_and_set_state(G(Toolkit, R10));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initBeastspBackground ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_battle_initBeastspBackground;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_initBeastspBackground call_QueueEightWordAlignedGFXTransfer_battle_initBeastspBackground(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_initBeastspBackground){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 install_dummy_bg_scroll_callbacks(void);
+/* generated wrapper: SetDummyBGScrollCallbacks calls its typed function install_dummy_bg_scroll_callbacks directly (C values, no guest registers) */
+static inline void call_SetDummyBGScrollCallbacks_battle_initBeastspBackground(void) {
+    install_dummy_bg_scroll_callbacks();
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result;
+/* register form: generated wrapper: battle_renderBgLayer3TilesAndHandleEvent_804CDD4 has no typed C interface yet */
+static inline call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_renderBgLayer3TilesAndHandleEvent_804CDD4);
+    return (call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3; } call_battle_initBeastspBgRenderLayer3_result;
+/* register form: generated wrapper: battle_initBeastspBgRenderLayer3 has no typed C interface yet */
+static inline call_battle_initBeastspBgRenderLayer3_result call_battle_initBeastspBgRenderLayer3(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_initBeastspBgRenderLayer3);
+    return (call_battle_initBeastspBgRenderLayer3_result){ R2, R3 };
+}
+
+#define BEASTSP_BG_TILES_VRAM  0x0600CC00
+#define BEASTSP_BG_TILES_SIZE  0xA0
+#define BEASTSP_BG_GFX_SIZE    0x20
+#define BEASTSP_BG3_CONTROL    0x1F09
+
+/* Set up the Beast Out / SP background on BG layer 3: queue its graphics,
+ * configure the layer and reset the background's state at `state`. */
+static void init_beastsp_background(u32 state) {
+    call_QueueEightWordAlignedGFXTransfer_battle_initBeastspBackground(A_battleBeastspBgTiles_86A3EA0,
+                                          BEASTSP_BG_TILES_VRAM,
+                                          BEASTSP_BG_TILES_SIZE);
+    call_QueueEightWordAlignedGFXTransfer_battle_initBeastspBackground(A_beastspBackgroundGfx,
+                                          A_byte_3001B00,
+                                          BEASTSP_BG_GFX_SIZE);
+
+    /* BG3 control value, and scroll the layer back to the origin */
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + 0xA, BEASTSP_BG3_CONTROL);
+    ST16(render_info + 0x1A, 0);
+    ST16(render_info + 0x18, 0);
+
+    u32 bg_params = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+    ST8(bg_params + 0, 0x48);
+    ST8(bg_params + 1, 0x37);
+    ST8(bg_params + 2, 0x10);
+    ST8(bg_params + 3, 0);
+
+    ST8(state + 0x13, 0);
+    ST8(state + 0x14, 0);
+    ST8(state + 0x11, 0);
+    ST8(state + 0x15, 2);
+
+    call_SetDummyBGScrollCallbacks_battle_initBeastspBackground();
+
+    /* draw the layer's tiles; the renderer's r4-r7 feed the next step */
+    call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result tiles =
+        call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(state);
+    ST8(tiles.r5 + 0x10, 4);
+
+    /* leaves the r2 output behind for our caller */
+    call_battle_initBeastspBgRenderLayer3(tiles.r4, tiles.r5, tiles.r6, tiles.r7);
+}
+
+/* battle_initBeastspBackground(r5 = background state) -> r2 (left by the last callee) */
+Next battle_initBeastspBackground(void) {
+    init_beastsp_background(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_renderBgLayer3TilesAndHandleEvent_804CDD4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4 call_TestEventFlagFromImmediate_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5; } call_battle_stepBgBlendCounters_804CE3C_result;
+/* register form: generated wrapper: battle_stepBgBlendCounters_804CE3C has no typed C interface yet */
+static inline call_battle_stepBgBlendCounters_804CE3C_result call_battle_stepBgBlendCounters_804CE3C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_stepBgBlendCounters_804CE3C);
+    return (call_battle_stepBgBlendCounters_804CE3C_result){ R5 };
+}
+
+void add_drift_to_bg3_scroll(u32 state);
+/* generated wrapper: battle_addDriftToBg3Scroll_804CE0C calls its typed function add_drift_to_bg3_scroll directly (C values, no guest registers) */
+static inline void call_battle_addDriftToBg3Scroll_804CE0C(u32 state) {
+    add_drift_to_bg3_scroll(state);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4 call_CopyBackgroundTiles_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* BG3 enable bit in the display control value at the start of the render info */
+#define DISPCNT_BG3_ON 0x800
+
+/* Turn on BG layer 3 for the battle background, advance its effects and
+ * redraw its 32x32 tile map. */
+static void render_battle_bg_layer3(u32 battleState) {
+    u32 renderInfo = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    ST16(renderInfo, LD16(renderInfo) | DISPCNT_BG3_ON);
+
+    /* event flag 0xBF0 (passed as high and low byte): run the blend counters */
+    if (!call_TestEventFlagFromImmediate_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(0x0B, 0xF0).z)
+        battleState = call_battle_stepBgBlendCounters_804CE3C(battleState).r5;
+
+    call_battle_addDriftToBg3Scroll_804CE0C(battleState);
+
+    /* tile (0, 0), screen block 3, 32x32 tiles */
+    call_CopyBackgroundTiles_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(0, 0, 3, A_battleBgLayer3TileMap, 32, 32);
+}
+
+Next battle_renderBgLayer3TilesAndHandleEvent_804CDD4(void) {
+    /* the calls below load r4/r5 with their own arguments; the caller's values are kept */
+    u32 savedR4 = R4;
+    u32 savedR5 = R5;
+    render_battle_bg_layer3(savedR5);
+    R4 = savedR4;
+    R5 = savedR5;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_addDriftToBg3Scroll_804CE0C ── */
+/* NOTE FOR REVIEW: the last check compared nothing (all 40 calls "out of domain"), so this
+ * function is still unverified. The likely cause is in the original itself: it reads address 9,
+ * in protected BIOS memory, on every call. The check does not report that reason, so this is
+ * an inference. The read is kept, because replacing it with a constant would mean guessing the
+ * value the BIOS bus returns. It needs a harness that can model this read, or a porter's
+ * decision on what value the port should use. */
+enum {
+    DRIFT_STATE_TOTAL_X = 0x13,  /* accumulated X drift (byte) in the r5 struct */
+    DRIFT_STATE_TOTAL_Y = 0x14,  /* accumulated Y drift (byte) in the r5 struct */
+    RENDER_INFO_BG3_X = 0x18,    /* BG3 horizontal scroll (halfword) */
+    RENDER_INFO_BG3_Y = 0x1A     /* BG3 vertical scroll (halfword) */
+};
+
+/* Grow the running drift on each axis and add it to the BG3 scroll position,
+ * so the background's scroll speed changes every call as the byte totals grow and wrap. */
+void add_drift_to_bg3_scroll(u32 state) {
+    u32 driftX = LD8(A_dword_804CE38);
+    /* Original behaviour: the X drift value (8) is used as the address base here,
+     * so the Y drift comes from BIOS address 9, not from the table. */
+    u32 driftY = LD8(driftX + 1);
+    u32 renderInfo = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+
+    u32 scrollX = LD16(renderInfo + RENDER_INFO_BG3_X);
+    u32 totalX = LD8(state + DRIFT_STATE_TOTAL_X) + driftX;
+    ST8(state + DRIFT_STATE_TOTAL_X, totalX);
+    ST16(renderInfo + RENDER_INFO_BG3_X, scrollX + totalX);
+
+    u32 scrollY = LD16(renderInfo + RENDER_INFO_BG3_Y);
+    u32 totalY = LD8(state + DRIFT_STATE_TOTAL_Y) + driftY;
+    ST8(state + DRIFT_STATE_TOTAL_Y, totalY);
+    ST16(renderInfo + RENDER_INFO_BG3_Y, scrollY + totalY);
+}
+
+/* battle_addDriftToBg3Scroll_804CE0C(r5 = drift state) */
+Next battle_addDriftToBg3Scroll_804CE0C(void) {
+    add_drift_to_bg3_scroll(R5);
     RETURN_TO_CALLER();
 }
 

@@ -4196,6 +4196,78 @@ Next spawnMysteryData_8007424(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── spawnRock_8007450 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_object_getPanelParameters_result_spawnRock_8007450;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_spawnRock_8007450 call_object_getPanelParameters_spawnRock_8007450(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_spawnRock_8007450){ R0, R3 };
+}
+
+typedef struct { u32 r0, r5, r7; } call_sub_80D2430_result;
+/* register form: generated wrapper: sub_80D2430 has no typed C interface yet */
+static inline call_sub_80D2430_result call_sub_80D2430(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_80D2430);
+    return (call_sub_80D2430_result){ R0, R5, R7 };
+}
+
+/* Note on the failed check: both captured calls were "out of domain", so nothing
+ * was compared and no difference in behaviour was reported. Rechecking against
+ * the assembly turned up no mismatch in the code, so its logic is unchanged.
+ * It is still unverified: it needs an in-domain snapshot, or a look at why the
+ * harness rejected these two. */
+
+#define ROCK_SLOTS_OFFSET   0xB8        /* two object pointers in the r5 struct */
+#define ROCK_PANEL_BYTE     1           /* setup byte: panel x (bits 0-2), y (bits 4-7) */
+#define ROCK_PANEL_FLAG     0x20        /* panel parameter bit handed to the rock */
+#define ROCK_SPAWN_ARG_R6   0xC8
+
+/* Spawn a rock on the panel given by the enemy setup entry and store the new
+ * object in a rock slot. Nothing is spawned if both slots are in use. */
+static void spawn_rock(u32 battle_data, u32 enemy_setup) {
+    u32 slot = battle_data + ROCK_SLOTS_OFFSET;
+    if (LD32(slot) != 0) {
+        slot += 4;
+        if (LD32(slot) != 0)
+            return;
+    }
+
+    u32 panel = LD8(enemy_setup + ROCK_PANEL_BYTE);
+    call_object_getPanelParameters_result_spawnRock_8007450 params =
+        call_object_getPanelParameters_spawnRock_8007450(panel & 7, panel >> 4);
+    u32 panel_flag = (params.r0 & ROCK_PANEL_FLAG) >> 5;
+
+    /* the setup byte is read again, as in the original */
+    panel = LD8(enemy_setup + ROCK_PANEL_BYTE);
+    call_sub_80D2430_result rock =
+        call_sub_80D2430(panel & 7, panel >> 4, 0, params.r3,
+                         panel_flag, ROCK_SPAWN_ARG_R6, slot);
+
+    /* the slot address comes back from the spawn routine in r7 */
+    ST32(rock.r7, rock.r0);
+}
+
+/* spawnRock_8007450(r5 = battle data, r6 = enemy setup entry)
+ * r4, r6 and r7 are preserved across the call. */
+Next spawnRock_8007450(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    spawn_rock(R5, R6);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── spawnMetalCube_800748A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_object_getPanelParameters_result;

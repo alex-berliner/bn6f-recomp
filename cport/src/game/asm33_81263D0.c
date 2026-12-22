@@ -7213,6 +7213,252 @@ Next sub_8128CBC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── init_eventSceneState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_init_eventSceneState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R3 };
+}
+
+typedef struct { u32 r2, r3; } call_zeroFillVRAM_result_init_eventSceneState;
+/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
+static inline call_zeroFillVRAM_result_init_eventSceneState call_zeroFillVRAM_init_eventSceneState(void) {
+    GUEST_CALL(zeroFillVRAM);
+    return (call_zeroFillVRAM_result_init_eventSceneState){ R2, R3 };
+}
+
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
+static inline void call_ZeroFill_byte_3001960_init_eventSceneState(void) {
+    zero_fill_palette_3001960();
+}
+
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0_init_eventSceneState(void) {
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
+}
+
+typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;
+/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
+static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC_init_eventSceneState(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+    return (call_toolkit_applyOverlayPalette_80015FC_result){ R3 };
+}
+
+typedef struct { u32 r5; } call_init_loadEventGfxData_result;
+/* register form: generated wrapper: init_loadEventGfxData has no typed C interface yet */
+static inline call_init_loadEventGfxData_result call_init_loadEventGfxData(void) {
+    GUEST_CALL(init_loadEventGfxData);
+    return (call_init_loadEventGfxData_result){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_initSequentialIndices_result;
+/* register form: generated wrapper: sprite_initSequentialIndices has no typed C interface yet */
+static inline call_sprite_initSequentialIndices_result call_sprite_initSequentialIndices(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_initSequentialIndices);
+    return (call_sprite_initSequentialIndices_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_eventScene_fill3x3TileGrid_8129104_result;
+/* register form: generated wrapper: eventScene_fill3x3TileGrid_8129104 has no typed C interface yet */
+static inline call_eventScene_fill3x3TileGrid_8129104_result call_eventScene_fill3x3TileGrid_8129104(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(eventScene_fill3x3TileGrid_8129104);
+    return (call_eventScene_fill3x3TileGrid_8129104_result){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_init_eventSceneState;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result_init_eventSceneState call_battle_resetEStructRecords_8046664_init_eventSceneState(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result_init_eventSceneState){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_init_eventSceneState;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_init_eventSceneState call_battle_spawnEStructRecordsFromTable_80465A0_init_eventSceneState(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_init_eventSceneState){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_getEventFlagList_result;
+/* register form: generated wrapper: getEventFlagList has no typed C interface yet */
+static inline call_getEventFlagList_result call_getEventFlagList(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getEventFlagList);
+    return (call_getEventFlagList_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_tilemap_writeTileBlock4x3_802B51C_result;
+/* register form: generated wrapper: tilemap_writeTileBlock4x3_802B51C has no typed C interface yet */
+static inline call_tilemap_writeTileBlock4x3_802B51C_result call_tilemap_writeTileBlock4x3_802B51C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(tilemap_writeTileBlock4x3_802B51C);
+    return (call_tilemap_writeTileBlock4x3_802B51C_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState call_battleObject_advanceAnimTableBy0xFF_8120CC8_init_eventSceneState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState){ R0, R1 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderChipSelectNames_result_init_eventSceneState;
+/* register form: generated wrapper: battle_renderChipSelectNames has no typed C interface yet */
+static inline call_battle_renderChipSelectNames_result_init_eventSceneState call_battle_renderChipSelectNames_init_eventSceneState(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_renderChipSelectNames);
+    return (call_battle_renderChipSelectNames_result_init_eventSceneState){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_queueBcdDigitTiles_result_init_eventSceneState;
+/* register form: generated wrapper: queueBcdDigitTiles has no typed C interface yet */
+static inline call_queueBcdDigitTiles_result_init_eventSceneState call_queueBcdDigitTiles_init_eventSceneState(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(queueBcdDigitTiles);
+    return (call_queueBcdDigitTiles_result_init_eventSceneState){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_81290A4_result_init_eventSceneState;
+/* register form: generated wrapper: sub_81290A4 has no typed C interface yet */
+static inline call_sub_81290A4_result_init_eventSceneState call_sub_81290A4_init_eventSceneState(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_81290A4);
+    return (call_sub_81290A4_result_init_eventSceneState){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r5; } call_e_renderBgTilemapLayers_result;
+/* register form: generated wrapper: e_renderBgTilemapLayers has no typed C interface yet */
+static inline call_e_renderBgTilemapLayers_result call_e_renderBgTilemapLayers(void) {
+    GUEST_CALL(e_renderBgTilemapLayers);
+    return (call_e_renderBgTilemapLayers_result){ R2, R5 };
+}
+
+typedef struct { u32 r2, r3, r5; bool v; } call_SetScreenFade_result_init_eventSceneState;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_init_eventSceneState call_SetScreenFade_init_eventSceneState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_init_eventSceneState){ R2, R3, R5, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_init_eventSceneState;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_init_eventSceneState call_entity_runAllUpdateHandlers_80465BC_init_eventSceneState(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_init_eventSceneState){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_updateEStructSprites_80465F8_result_init_eventSceneState;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_init_eventSceneState call_battle_updateEStructSprites_80465F8_init_eventSceneState(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_init_eventSceneState){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Note on the last check: it reported 0 failures, but its only snapshot was out of
+ * domain, so nothing was compared. I rechecked this code against the assembly and found
+ * no difference to fix, so the logic is unchanged. It is still unverified by the test:
+ * it needs an in-domain snapshot, or a look at why the harness rejects this one. */
+
+/* Fields of the event scene state block (r5). */
+enum {
+    SCENE_STEP              = 0x01,
+    SCENE_ANIM_VALUE_0      = 0x0C,
+    SCENE_ANIM_VALUE_1      = 0x0D,
+    SCENE_BYTE_0F           = 0x0F,
+    SCENE_BYTE_10           = 0x10,
+    SCENE_FLAG_LIST_RESULT  = 0x1E
+};
+
+/* One-time setup of the event scene: reset graphics, load the scene's tiles and
+ * sprite records, draw the event flag list if it has any entries, then fade in
+ * and run the first update of the scene's objects.
+ * The last object-update call leaves the result registers and flags. */
+static void init_event_scene_state(u32 scene) {
+    call_SetEventFlagFromImmediate_init_eventSceneState(EVENT_197 >> 8, EVENT_197 & 0xFF);
+    call_SetEventFlagFromImmediate_init_eventSceneState(EVENT_1AD >> 8, EVENT_1AD & 0xFF);
+
+    /* Clear video memory and graphics work buffers. */
+    call_zeroFillVRAM_init_eventSceneState();
+    call_ZeroFill_byte_3001960_init_eventSceneState();
+    call_ZeroFillGFX30025c0_init_eventSceneState();
+    call_toolkit_applyOverlayPalette_80015FC_init_eventSceneState(8);
+
+    /* Set the display control value and zero the background scroll values. */
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info, 0x1F40);
+    for (u32 offset = 0x10; offset <= 0x1A; offset += 2)
+        ST16(render_info + offset, 0);
+
+    /* Load the scene graphics and build its tilemaps. */
+    call_init_loadEventGfxData();
+    call_sprite_initSequentialIndices(A_byte_201BB60, 0x9070, 0x6008E00);
+    call_eventScene_fill3x3TileGrid_8129104(A_byte_201BB60, 0x9060);
+
+    /* Recreate the scene's sprite records. */
+    call_battle_resetEStructRecords_8046664_init_eventSceneState();
+    call_battle_spawnEStructRecordsFromTable_80465A0_init_eventSceneState(A_byte_8128CB0);
+
+    /* Collect the event flag list; draw its tile block only if it is not empty. */
+    u32 flag_list_result = call_getEventFlagList(A_byte_201BDB8).r0;
+    ST16(scene + SCENE_FLAG_LIST_RESULT, flag_list_result);
+    if (flag_list_result != 0)
+        call_tilemap_writeTileBlock4x3_802B51C(A_byte_201BB60, 0x90D4);
+
+    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState anim =
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_init_eventSceneState(0, A_dword_8129180);
+    ST8(scene + SCENE_ANIM_VALUE_0, anim.r0);
+    ST8(scene + SCENE_ANIM_VALUE_1, anim.r1);
+
+    ST8(scene + SCENE_BYTE_0F, 0);
+    ST8(scene + SCENE_BYTE_10, 0xFF);
+    ST8(scene + SCENE_BYTE_10, 0xFF);   /* the original stores this twice */
+
+    /* Render the list's names and numbers. */
+    if (LD16(scene + SCENE_FLAG_LIST_RESULT) != 0) {
+        call_battle_renderChipSelectNames_init_eventSceneState(A_byte_201BDB8, A_eDecompBuffer2013A00, scene);
+        call_queueBcdDigitTiles_init_eventSceneState(A_eTextScript201BA00, A_byte_201BDB8, scene);
+        call_sub_81290A4_init_eventSceneState(A_byte_201BDB8, scene);
+    }
+
+    /* Show the backgrounds, start the screen fade and advance to step 4. */
+    call_e_renderBgTilemapLayers();
+    call_SetScreenFade_init_eventSceneState(8, 0x10);
+    ST8(scene + SCENE_STEP, 4);
+
+    /* First update and sprite pass for the scene's objects. */
+    call_entity_runAllUpdateHandlers_80465BC_init_eventSceneState();
+    call_battle_updateEStructSprites_80465F8_init_eventSceneState();
+}
+
+/* init_eventSceneState(r5 = event scene state) */
+Next init_eventSceneState(void) {
+    init_event_scene_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_tickStateAndEntities ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_tickStateAndEntities;

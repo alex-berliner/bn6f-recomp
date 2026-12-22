@@ -28647,6 +28647,59 @@ Next battle_setSweepSectorTowardEnemy(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_initRandomPanelState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r7; bool c, v; } call_GetRNG_result_ai_initRandomPanelState;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result_ai_initRandomPanelState call_GetRNG_ai_initRandomPanelState(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result_ai_initRandomPanelState){ R0, R3, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_object_setFlag1_result_ai_initRandomPanelState;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_ai_initRandomPanelState call_object_setFlag1_ai_initRandomPanelState(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_ai_initRandomPanelState){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Byte offsets of the random-panel AI state inside the battle object. */
+#define AI_PANEL_DIR_OFFSET        0x68  /* random direction 0..3 */
+#define AI_PANEL_START_X_OFFSET    0x69  /* panel X when the AI started */
+#define AI_PANEL_START_Y_OFFSET    0x6A  /* panel Y when the AI started */
+#define AI_PANEL_COUNTER_OFFSET    0x6B  /* step counter, reset to 0 */
+
+/* Reset the random-panel AI state of an object: pick a random direction,
+ * remember the current panel, clear the extra vars and forbid sliding. */
+static void ai_init_random_panel_state(u32 obj) {
+    u32 rng;
+    u32 panel_x;
+    u32 panel_y;
+
+    ST32(obj + oBattleObject_ExtraVars + 4, 0);
+
+    rng = call_GetRNG_ai_initRandomPanelState().r0;
+    ST8(obj + AI_PANEL_DIR_OFFSET, rng & 3);
+
+    panel_x = LD8(obj + oBattleObject_PanelX);
+    panel_y = LD8(obj + oBattleObject_PanelY);
+    ST8(obj + AI_PANEL_START_X_OFFSET, panel_x);
+    ST8(obj + AI_PANEL_START_Y_OFFSET, panel_y);
+    ST8(obj + AI_PANEL_COUNTER_OFFSET, 0);
+
+    ST32(obj + oBattleObject_ExtraVars, 0);
+
+    call_object_setFlag1_ai_initRandomPanelState(OBJECT_FLAGS_CANNOT_SLIDE, obj);
+}
+
+/* ai_initRandomPanelState(r5 = battle object) */
+Next ai_initRandomPanelState(void) {
+    ai_init_random_panel_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_81162AA ── */
 /* Empty routine: the original only saves and restores registers.
  * Callers read r5 afterwards, so the value passes through unchanged. */
@@ -28961,6 +29014,69 @@ static u16 kill_when_counter_elapsed(BattleObject *object) {
 
 Next battle_objectKillWhenCounterElapsed(void) {
     R1 = kill_when_counter_elapsed(G(BattleObject, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── object_setupOfffieldHpReciprocal ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion_object_setupOfffieldHpReciprocal(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_object_setupOfffieldHpReciprocal(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r2, r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_object_setupOfffieldHpReciprocal;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_object_setupOfffieldHpReciprocal call_object_updateCollisionPanels_object_setupOfffieldHpReciprocal(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_object_setupOfffieldHpReciprocal){ R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* NOTE ON THE LAST CHECK: its only captured call was out of domain, so nothing was compared.
+ * It reported no mismatch, but this function is still unverified. Rechecking it against the
+ * assembly turned up no behaviour to change. It needs a game state whose captured call is
+ * in domain; the report does not say why this one was rejected. */
+enum {
+    OFFFIELD_PANEL_X = 7,              /* panel column past the field's right edge */
+    HP_RECIPROCAL_NUMERATOR = 0x4000,
+    BATTLE_OBJECT_HP_RECIPROCAL = 0x80 /* object offset of the stored 0x4000 / MaxHP */
+};
+
+/* BIOS Div (svc 6): returns the quotient. The BIOS also leaves its usual values in r1 and r3. */
+static u32 bios_div_object_setupOfffieldHpReciprocal(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Place a battle object off the field and store the reciprocal of its max HP.
+ * Returns that reciprocal. */
+static u32 setup_offfield_hp_reciprocal(u32 object) {
+    u32 reciprocal;
+
+    call_object_clearCollisionRegion_object_setupOfffieldHpReciprocal(object);
+    ST8(object + oBattleObject_PanelX, OFFFIELD_PANEL_X);
+    call_object_setCoordinatesFromPanels_object_setupOfffieldHpReciprocal(object);
+    call_object_updateCollisionPanels_object_setupOfffieldHpReciprocal(object);
+
+    reciprocal = bios_div_object_setupOfffieldHpReciprocal(HP_RECIPROCAL_NUMERATOR, LD16(object + oBattleObject_MaxHP));
+    ST16(object + BATTLE_OBJECT_HP_RECIPROCAL, reciprocal);
+    return reciprocal;
+}
+
+/* object_setupOfffieldHpReciprocal(r5 = battle object) -> r0 = 0x4000 / MaxHP */
+Next object_setupOfffieldHpReciprocal(void) {
+    R0 = setup_offfield_hp_reciprocal(R5);
+    R1 = BATTLE_OBJECT_HP_RECIPROCAL; /* the original leaves the store offset in r1 */
+    SET_FLAGS_NZ(R1);                 /* c and v stay as the last callee left them */
     RETURN_TO_CALLER();
 }
 

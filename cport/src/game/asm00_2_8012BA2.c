@@ -5033,6 +5033,75 @@ Next SetBeastOutCounterTo3(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_initPlayerMaxHPFromStats_80141C8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; bool c, v; } call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battleObject_initPlayerMaxHPFromStats_80141C8;
+/* register form: generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battleObject_initPlayerMaxHPFromStats_80141C8 call_GetBattleNaviStatsHword_AllianceFromBattleObject_battleObject_initPlayerMaxHPFromStats_80141C8(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsHword_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battleObject_initPlayerMaxHPFromStats_80141C8){ R0, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battleObject_initPlayerMaxHPFromStats_80141C8(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r2; bool z, n; } call_battle_networkInvert_result;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+void sync_hud_shown_hp(void);
+/* generated wrapper: battle_syncHudShownHp calls its typed function sync_hud_shown_hp directly (C values, no guest registers) */
+static inline void call_battle_syncHudShownHp(void) {
+    sync_hud_shown_hp();
+}
+
+/* Note on the last check: it reported 0 failures, but all 8 captured calls were
+ * out of domain, so nothing was compared. It named no mismatch or compile error.
+ * The logic below matches the assembly on reading, but is still unverified by
+ * test. The harness's out-of-domain reason or new snapshots need checking. */
+
+/* Stat ids for GetBattleNaviStatsHword. */
+enum {
+    NAVI_STAT_CUR_HP = 0x40,
+    NAVI_STAT_MAX_HP = 0x42
+};
+
+/* When this battle effect bit is set, HP stays at the max HP value
+ * instead of being replaced by the navi's stored current HP. */
+#define BATTLE_EFFECT_START_AT_MAX_HP 4
+
+/* Set a player battle object's HP and max HP from its navi stats, then sync
+ * the HUD's shown HP if battle_networkInvert returns zero for its alliance. */
+static void init_player_hp_from_stats(u32 object) {
+    u32 max_hp = call_GetBattleNaviStatsHword_AllianceFromBattleObject_battleObject_initPlayerMaxHPFromStats_80141C8(NAVI_STAT_MAX_HP, object).r0;
+    ST16(object + oBattleObject_HP, max_hp);
+    ST16(object + oBattleObject_MaxHP, max_hp);
+
+    if (!(call_GetBattleEffects_battleObject_initPlayerMaxHPFromStats_80141C8() & BATTLE_EFFECT_START_AT_MAX_HP)) {
+        u32 cur_hp = call_GetBattleNaviStatsHword_AllianceFromBattleObject_battleObject_initPlayerMaxHPFromStats_80141C8(NAVI_STAT_CUR_HP, object).r0;
+        ST16(object + oBattleObject_HP, cur_hp);
+    }
+
+    if (call_battle_networkInvert(LD8(object + oBattleObject_Alliance)).z)
+        call_battle_syncHudShownHp();
+}
+
+/* battleObject_initPlayerMaxHPFromStats_80141C8(r5 = battle object)
+ * r2 and r6 are left as the callees set them. */
+Next battleObject_initPlayerMaxHPFromStats_80141C8(void) {
+    init_player_hp_from_stats(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_panel_column_pattern(u32 toolkit);
@@ -7682,6 +7751,172 @@ Next battle_runBeastTransformationAction_8014A38(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_commitMoveLanding_8014B18 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetAIDataUnk0x48Flag has no typed C interface yet */
+static inline void call_SetAIDataUnk0x48Flag_battleObject_commitMoveLanding_8014B18(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SetAIDataUnk0x48Flag);
+}
+
+typedef struct { u32 r3; } call_object_removePanelReserve_result_battleObject_commitMoveLanding_8014B18;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_battleObject_commitMoveLanding_8014B18 call_object_removePanelReserve_battleObject_commitMoveLanding_8014B18(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_battleObject_commitMoveLanding_8014B18){ R3 };
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_battleObject_commitMoveLanding_8014B18(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_battleObject_commitMoveLanding_8014B18;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_battleObject_commitMoveLanding_8014B18 call_object_updateCollisionPanels_battleObject_commitMoveLanding_8014B18(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_battleObject_commitMoveLanding_8014B18){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result_battleObject_commitMoveLanding_8014B18;
+/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
+static inline call_object_clearInvulnerableTime_result_battleObject_commitMoveLanding_8014B18 call_object_clearInvulnerableTime_battleObject_commitMoveLanding_8014B18(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearInvulnerableTime);
+    return (call_object_clearInvulnerableTime_result_battleObject_commitMoveLanding_8014B18){ R1, R2 };
+}
+
+u32 check_emerge_direction_flip(u32 battleObject_addr);
+/* generated wrapper: battle_checkEmergeDirectionFlip calls its typed function check_emerge_direction_flip directly (C values, no guest registers) */
+static inline u32 call_battle_checkEmergeDirectionFlip_battleObject_commitMoveLanding_8014B18(u32 battleObject_addr) {
+    return check_emerge_direction_flip(battleObject_addr);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_battleObject_refreshSpriteAndArm_800F2C6_result_battleObject_commitMoveLanding_8014B18;
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_battleObject_commitMoveLanding_8014B18 call_battleObject_refreshSpriteAndArm_800F2C6_battleObject_commitMoveLanding_8014B18(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    return (call_battleObject_refreshSpriteAndArm_800F2C6_result_battleObject_commitMoveLanding_8014B18){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_battleObject_clearPwrAtkState_8012EA8_result_battleObject_commitMoveLanding_8014B18;
+/* register form: generated wrapper: battleObject_clearPwrAtkState_8012EA8 has no typed C interface yet */
+static inline call_battleObject_clearPwrAtkState_8012EA8_result_battleObject_commitMoveLanding_8014B18 call_battleObject_clearPwrAtkState_8012EA8_battleObject_commitMoveLanding_8014B18(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearPwrAtkState_8012EA8);
+    return (call_battleObject_clearPwrAtkState_8012EA8_result_battleObject_commitMoveLanding_8014B18){ R3 };
+}
+
+void object_reset_anim_frame(u32 obj);
+/* generated wrapper: object_resetAnimFrame calls its typed function object_reset_anim_frame directly (C values, no guest registers) */
+static inline void call_object_resetAnimFrame_battleObject_commitMoveLanding_8014B18(u32 obj) {
+    object_reset_anim_frame(obj);
+}
+
+/* register form: generated wrapper: battleObject_clearStatusAndTimers_80158FA has no typed C interface yet */
+static inline void call_battleObject_clearStatusAndTimers_80158FA_battleObject_commitMoveLanding_8014B18(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearStatusAndTimers_80158FA);
+}
+
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_commitMoveLanding_8014B18;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_commitMoveLanding_8014B18 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_commitMoveLanding_8014B18(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_commitMoveLanding_8014B18){ R0, R1, R6 };
+}
+
+typedef struct { u32 r1, r3; } call_ClearAIDataUnk0x48Flag_result_battleObject_commitMoveLanding_8014B18;
+/* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_ClearAIDataUnk0x48Flag_result_battleObject_commitMoveLanding_8014B18 call_ClearAIDataUnk0x48Flag_battleObject_commitMoveLanding_8014B18(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIDataUnk0x48Flag);
+    return (call_ClearAIDataUnk0x48Flag_result_battleObject_commitMoveLanding_8014B18){ R1, R3 };
+}
+
+/* AI data flag held while the move is being committed */
+#define AI_FLAG_80000 0x80000
+
+/* Navi stats byte 0x2C, and the value of it that needs extra cleanup after landing in anim 0x16 */
+#define NAVI_STAT_BYTE_2C    0x2C
+#define NAVI_STAT_2C_SPECIAL 9
+#define LANDING_SPECIAL_ANIM 0x16
+
+/* Flag bits set on the second related object when it is released */
+#define RELATED_OBJECT_RELEASE_FLAGS 0x14
+
+/* End the special landing state: drop the attached attack objects and tell the
+ * second related object (if any) to finish. */
+static void end_special_landing(u32 obj) {
+    ST8(obj + oBattleObject_CurAnim, 0);
+    ST32(obj + oBattleObject_RelatedObject1Ptr, 0);
+    ST32(LD32(obj + oBattleObject_AIDataPtr) + oAIData_TempAttackObjectPtr, 0);
+    call_ClearAIDataUnk0x48Flag_battleObject_commitMoveLanding_8014B18(AI_FLAG_80000, obj);
+
+    u32 related = LD32(obj + oBattleObject_RelatedObject2Ptr);
+    if (related != 0) {
+        ST8(related + oBattleObject_Param3, 1);
+        ST8(related + oObjectHeader_Flags,
+            LD8(related + oObjectHeader_Flags) | RELATED_OBJECT_RELEASE_FLAGS);
+    }
+}
+
+/* Land a battle object on its destination panel and reset its movement,
+ * animation and status state. */
+static void commit_move_landing(u32 obj, u32 attack_vars) {
+    call_SetAIDataUnk0x48Flag_battleObject_commitMoveLanding_8014B18(AI_FLAG_80000, obj);
+
+    /* the future panel becomes the current panel, and its reservation is released */
+    u32 panel_x = LD8(obj + oBattleObject_FuturePanelX);
+    ST8(obj + oBattleObject_PanelX, panel_x);
+    u32 panel_y = LD8(obj + oBattleObject_FuturePanelY);
+    ST8(obj + oBattleObject_PanelY, panel_y);
+    call_object_removePanelReserve_battleObject_commitMoveLanding_8014B18(panel_x, panel_y, obj);
+
+    call_object_setCoordinatesFromPanels_battleObject_commitMoveLanding_8014B18(obj);
+    call_object_updateCollisionPanels_battleObject_commitMoveLanding_8014B18(obj);
+    call_object_clearInvulnerableTime_battleObject_commitMoveLanding_8014B18(obj);
+    ST8(obj + oBattleObject_DirectionFlip, call_battle_checkEmergeDirectionFlip_battleObject_commitMoveLanding_8014B18(obj));
+
+    /* carry on with the object and attack vars pointers the refresh hands back */
+    call_battleObject_refreshSpriteAndArm_800F2C6_result_battleObject_commitMoveLanding_8014B18 refreshed =
+        call_battleObject_refreshSpriteAndArm_800F2C6_battleObject_commitMoveLanding_8014B18(obj);
+    obj = refreshed.r5;
+    attack_vars = refreshed.r7;
+
+    call_battleObject_clearPwrAtkState_8012EA8_battleObject_commitMoveLanding_8014B18(obj);
+
+    u32 ai_data = LD32(obj + oBattleObject_AIDataPtr);
+    call_object_resetAnimFrame_battleObject_commitMoveLanding_8014B18(LD32(ai_data + oAIData_AIScriptOffset));
+    call_battleObject_clearStatusAndTimers_80158FA_battleObject_commitMoveLanding_8014B18(obj);
+    ST16(attack_vars + oAIAttackVars_StepTimer, 6);
+
+    u32 navi_stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_commitMoveLanding_8014B18(NAVI_STAT_BYTE_2C, obj).r0;
+    if (navi_stat == NAVI_STAT_2C_SPECIAL
+            && LD8(obj + oBattleObject_CurAnim) == LANDING_SPECIAL_ANIM)
+        end_special_landing(obj);
+
+    ST16(attack_vars + oAIAttackVars_HitElement, 4);
+}
+
+/* battleObject_commitMoveLanding_8014B18(r5 = battle object, r7 = attack vars) -> r5 */
+Next battleObject_commitMoveLanding_8014B18(void) {
+    u32 saved_r4 = R4;   /* callees change r4; the original saves and restores it */
+    commit_move_landing(R5, R7);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── aiAttack_windUpAndFlashTick_8014B98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_battle_ai_getActorInfo_801595E_result_sub_8014B98;
@@ -8179,6 +8414,145 @@ static void battle_aiAttackTickBeastSp(u32 battleObj_addr, u32 exitArg, u32 atta
 /* battle_aiAttackTickBeastSp_8014CC0: r5 = battle object, r6 = exit argument, r7 = attack vars. */
 Next battle_aiAttackTickBeastSp_8014CC0(void) {
     battle_aiAttackTickBeastSp(R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_relocateToFuturePanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_object_removePanelReserve_result_ai_relocateToFuturePanel;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_ai_relocateToFuturePanel call_object_removePanelReserve_ai_relocateToFuturePanel(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_ai_relocateToFuturePanel){ R3 };
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_ai_relocateToFuturePanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_ai_relocateToFuturePanel;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_ai_relocateToFuturePanel call_object_updateCollisionPanels_ai_relocateToFuturePanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_ai_relocateToFuturePanel){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result_ai_relocateToFuturePanel;
+/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
+static inline call_object_clearInvulnerableTime_result_ai_relocateToFuturePanel call_object_clearInvulnerableTime_ai_relocateToFuturePanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearInvulnerableTime);
+    return (call_object_clearInvulnerableTime_result_ai_relocateToFuturePanel){ R1, R2 };
+}
+
+u32 check_emerge_direction_flip(u32 battleObject_addr);
+/* generated wrapper: battle_checkEmergeDirectionFlip calls its typed function check_emerge_direction_flip directly (C values, no guest registers) */
+static inline u32 call_battle_checkEmergeDirectionFlip_ai_relocateToFuturePanel(u32 battleObject_addr) {
+    return check_emerge_direction_flip(battleObject_addr);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_relocateToFuturePanel;
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_relocateToFuturePanel call_battleObject_refreshSpriteAndArm_800F2C6_ai_relocateToFuturePanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    return (call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_relocateToFuturePanel){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_battleObject_clearPwrAtkState_8012EA8_result_ai_relocateToFuturePanel;
+/* register form: generated wrapper: battleObject_clearPwrAtkState_8012EA8 has no typed C interface yet */
+static inline call_battleObject_clearPwrAtkState_8012EA8_result_ai_relocateToFuturePanel call_battleObject_clearPwrAtkState_8012EA8_ai_relocateToFuturePanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearPwrAtkState_8012EA8);
+    return (call_battleObject_clearPwrAtkState_8012EA8_result_ai_relocateToFuturePanel){ R3 };
+}
+
+void object_reset_anim_frame(u32 obj);
+/* generated wrapper: object_resetAnimFrame calls its typed function object_reset_anim_frame directly (C values, no guest registers) */
+static inline void call_object_resetAnimFrame_ai_relocateToFuturePanel(u32 obj) {
+    object_reset_anim_frame(obj);
+}
+
+/* register form: generated wrapper: battleObject_clearStatusAndTimers_80158FA has no typed C interface yet */
+static inline void call_battleObject_clearStatusAndTimers_80158FA_ai_relocateToFuturePanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearStatusAndTimers_80158FA);
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r12; bool c, v; } call_sprite_decompressTemp_result_ai_relocateToFuturePanel;
+/* register form: generated wrapper: sprite_decompressTemp has no typed C interface yet */
+static inline call_sprite_decompressTemp_result_ai_relocateToFuturePanel call_sprite_decompressTemp_ai_relocateToFuturePanel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_decompressTemp);
+    return (call_sprite_decompressTemp_result_ai_relocateToFuturePanel){ R1, R2, R3, R5, R6, R7, R8, R9, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Note on the last check: it reported no mismatch. Both captured calls were out of
+ * domain, so nothing was compared and this function is still unverified. I found no
+ * behaviour difference to fix on rereading it against the assembly, so the code is
+ * unchanged. It needs an in-domain snapshot, or a look at why the harness rejects
+ * these two. */
+
+/* Animation id the object switches to once it has arrived. */
+#define ANIM_AFTER_RELOCATE 0x11
+/* Flag bits set on the second related object. */
+#define RELATED_OBJECT_FLAGS 0x14
+
+/* Move the battle object onto its reserved future panel: release the reservation,
+ * refresh position, collision and sprite, reset its attack and status state,
+ * then set up the next attack step. */
+static void relocate_to_future_panel(u32 object, u32 attackVars) {
+    u32 panelX = LD8(object + oBattleObject_FuturePanelX);
+    ST8(object + oBattleObject_PanelX, panelX);
+    u32 panelY = LD8(object + oBattleObject_FuturePanelY);
+    ST8(object + oBattleObject_PanelY, panelY);
+
+    call_object_removePanelReserve_ai_relocateToFuturePanel(panelX, panelY, object);
+    call_object_setCoordinatesFromPanels_ai_relocateToFuturePanel(object);
+    call_object_updateCollisionPanels_ai_relocateToFuturePanel(object);
+    call_object_clearInvulnerableTime_ai_relocateToFuturePanel(object);
+
+    u32 directionFlip = call_battle_checkEmergeDirectionFlip_ai_relocateToFuturePanel(object);
+    ST8(object + oBattleObject_DirectionFlip, directionFlip);
+
+    call_battleObject_refreshSpriteAndArm_800F2C6_ai_relocateToFuturePanel(object);
+    call_battleObject_clearPwrAtkState_8012EA8_ai_relocateToFuturePanel(object);
+
+    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+    call_object_resetAnimFrame_ai_relocateToFuturePanel(LD32(aiData + oAIData_AIScriptOffset));
+
+    /* Drop the links to any attack object. */
+    ST32(object + oBattleObject_RelatedObject1Ptr, 0);
+    aiData = LD32(object + oBattleObject_AIDataPtr);
+    ST32(aiData + oAIData_TempAttackObjectPtr, 0);
+
+    call_battleObject_clearStatusAndTimers_80158FA_ai_relocateToFuturePanel(object);
+    ST8(object + oBattleObject_CurAnim, ANIM_AFTER_RELOCATE);
+
+    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+    if (related != 0) {
+        ST8(related + oBattleObject_Param3, 1);
+        u32 flags = LD8(related + oObjectHeader_Flags);
+        ST8(related + oObjectHeader_Flags, flags | RELATED_OBJECT_FLAGS);
+    }
+
+    ST16(attackVars + oAIAttackVars_StepTimer, 6);
+    call_sprite_decompressTemp_ai_relocateToFuturePanel(0xC, 5);
+    ST16(attackVars + oAIAttackVars_HitElement, 4);
+}
+
+/* ai_relocateToFuturePanel(r5 = battle object, r7 = AI attack vars) */
+Next ai_relocateToFuturePanel(void) {
+    u32 savedR4 = R4;   /* callees overwrite r4, which the caller expects to keep */
+    relocate_to_future_panel(R5, R7);
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 
@@ -8762,6 +9136,144 @@ Next object_aiAttackVarsExitState_8014F04(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_attackStepLandAtTargetPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_object_removePanelReserve_result_ai_attackStepLandAtTargetPanel;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_ai_attackStepLandAtTargetPanel call_object_removePanelReserve_ai_attackStepLandAtTargetPanel(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_ai_attackStepLandAtTargetPanel){ R3 };
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_ai_attackStepLandAtTargetPanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_ai_attackStepLandAtTargetPanel;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_ai_attackStepLandAtTargetPanel call_object_updateCollisionPanels_ai_attackStepLandAtTargetPanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_ai_attackStepLandAtTargetPanel){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result;
+/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
+static inline call_object_clearInvulnerableTime_result call_object_clearInvulnerableTime_ai_attackStepLandAtTargetPanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearInvulnerableTime);
+    return (call_object_clearInvulnerableTime_result){ R1, R2 };
+}
+
+u32 check_emerge_direction_flip(u32 battleObject_addr);
+/* generated wrapper: battle_checkEmergeDirectionFlip calls its typed function check_emerge_direction_flip directly (C values, no guest registers) */
+static inline u32 call_battle_checkEmergeDirectionFlip_ai_attackStepLandAtTargetPanel(u32 battleObject_addr) {
+    return check_emerge_direction_flip(battleObject_addr);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_attackStepLandAtTargetPanel;
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_attackStepLandAtTargetPanel call_battleObject_refreshSpriteAndArm_800F2C6_ai_attackStepLandAtTargetPanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    return (call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_attackStepLandAtTargetPanel){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_battleObject_clearPwrAtkState_8012EA8_result;
+/* register form: generated wrapper: battleObject_clearPwrAtkState_8012EA8 has no typed C interface yet */
+static inline call_battleObject_clearPwrAtkState_8012EA8_result call_battleObject_clearPwrAtkState_8012EA8_ai_attackStepLandAtTargetPanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearPwrAtkState_8012EA8);
+    return (call_battleObject_clearPwrAtkState_8012EA8_result){ R3 };
+}
+
+void object_reset_anim_frame(u32 obj);
+/* generated wrapper: object_resetAnimFrame calls its typed function object_reset_anim_frame directly (C values, no guest registers) */
+static inline void call_object_resetAnimFrame(u32 obj) {
+    object_reset_anim_frame(obj);
+}
+
+/* register form: generated wrapper: battleObject_clearStatusAndTimers_80158FA has no typed C interface yet */
+static inline void call_battleObject_clearStatusAndTimers_80158FA(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearStatusAndTimers_80158FA);
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r12; bool c, v; } call_sprite_decompressTemp_result;
+/* register form: generated wrapper: sprite_decompressTemp has no typed C interface yet */
+static inline call_sprite_decompressTemp_result call_sprite_decompressTemp(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_decompressTemp);
+    return (call_sprite_decompressTemp_result){ R1, R2, R3, R5, R6, R7, R8, R9, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Note on the last test run: it reported no compile error or mismatch, but its only
+ * captured call was out of domain, so nothing was compared. The logic below is
+ * checked against the assembly by reading only and is still unverified by test.
+ * The code is unchanged apart from comments; a usable captured state is needed. */
+enum {
+    ANIM_AFTER_LANDING = 0x11,
+    RELATED_OBJECT2_FLAGS = 0x14,
+    LANDING_STEP_TIMER = 6,
+    LANDING_HIT_ELEMENT = 4
+};
+
+/* Attack step: land the object on its target panel, reset its collision, sprite
+ * and status state, signal the second related object (if any), and set up the
+ * timer and hit element in the attack variables. */
+static void land_at_target_panel(u32 obj, u32 attackVars) {
+    u32 panelX = LD8(obj + oBattleObject_FuturePanelX);
+    ST8(obj + oBattleObject_PanelX, panelX);
+    u32 panelY = LD8(obj + oBattleObject_FuturePanelY);
+    ST8(obj + oBattleObject_PanelY, panelY);
+
+    /* Take up the new panel. */
+    call_object_removePanelReserve_ai_attackStepLandAtTargetPanel(panelX, panelY, obj);
+    call_object_setCoordinatesFromPanels_ai_attackStepLandAtTargetPanel(obj);
+    call_object_updateCollisionPanels_ai_attackStepLandAtTargetPanel(obj);
+    call_object_clearInvulnerableTime_ai_attackStepLandAtTargetPanel(obj);
+
+    ST8(obj + oBattleObject_DirectionFlip, call_battle_checkEmergeDirectionFlip_ai_attackStepLandAtTargetPanel(obj));
+    call_battleObject_refreshSpriteAndArm_800F2C6_ai_attackStepLandAtTargetPanel(obj);
+    call_battleObject_clearPwrAtkState_8012EA8_ai_attackStepLandAtTargetPanel(obj);
+
+    u32 aiData = LD32(obj + oBattleObject_AIDataPtr);
+    call_object_resetAnimFrame(LD32(aiData + oAIData_AIScriptOffset));
+
+    /* Forget the temporary attack object. */
+    ST32(obj + oBattleObject_RelatedObject1Ptr, 0);
+    aiData = LD32(obj + oBattleObject_AIDataPtr);
+    ST32(aiData + oAIData_TempAttackObjectPtr, 0);
+
+    call_battleObject_clearStatusAndTimers_80158FA(obj);
+    ST8(obj + oBattleObject_CurAnim, ANIM_AFTER_LANDING);
+
+    u32 related = LD32(obj + oBattleObject_RelatedObject2Ptr);
+    if (related != 0) {
+        ST8(related + oBattleObject_Param3, 1);
+        u32 flags = LD8(related + oObjectHeader_Flags);
+        ST8(related + oObjectHeader_Flags, flags | RELATED_OBJECT2_FLAGS);
+    }
+
+    ST16(attackVars + oAIAttackVars_StepTimer, LANDING_STEP_TIMER);
+    call_sprite_decompressTemp(0xC, 5);
+    ST16(attackVars + oAIAttackVars_HitElement, LANDING_HIT_ELEMENT);
+}
+
+/* ai_attackStepLandAtTargetPanel(r5 = battle object, r7 = attack variables) */
+Next ai_attackStepLandAtTargetPanel(void) {
+    u32 savedR4 = R4;   /* the original push/pops r4 around its callees */
+    land_at_target_panel(R5, R7);
+    R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_attackStepRiseUp ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; } call_SetAIDataUnk0x48Flag_result_ai_attackStepRiseUp;
@@ -9217,6 +9729,141 @@ Next ai_stepForwardAttackUpdate(void) {
     u32 final_object;
     R4 = step_forward_attack_update(R4, R5, R6, R7, &final_object);
     R5 = final_object;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_landOnFuturePanel_801516C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_object_removePanelReserve_result_battleObject_landOnFuturePanel_801516C;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_battleObject_landOnFuturePanel_801516C call_object_removePanelReserve_battleObject_landOnFuturePanel_801516C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_battleObject_landOnFuturePanel_801516C){ R3 };
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_battleObject_landOnFuturePanel_801516C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_battleObject_landOnFuturePanel_801516C;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_battleObject_landOnFuturePanel_801516C call_object_updateCollisionPanels_battleObject_landOnFuturePanel_801516C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_battleObject_landOnFuturePanel_801516C){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result_battleObject_landOnFuturePanel_801516C;
+/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
+static inline call_object_clearInvulnerableTime_result_battleObject_landOnFuturePanel_801516C call_object_clearInvulnerableTime_battleObject_landOnFuturePanel_801516C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearInvulnerableTime);
+    return (call_object_clearInvulnerableTime_result_battleObject_landOnFuturePanel_801516C){ R1, R2 };
+}
+
+u32 check_emerge_direction_flip(u32 battleObject_addr);
+/* generated wrapper: battle_checkEmergeDirectionFlip calls its typed function check_emerge_direction_flip directly (C values, no guest registers) */
+static inline u32 call_battle_checkEmergeDirectionFlip_battleObject_landOnFuturePanel_801516C(u32 battleObject_addr) {
+    return check_emerge_direction_flip(battleObject_addr);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_battleObject_refreshSpriteAndArm_800F2C6_result_battleObject_landOnFuturePanel_801516C;
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_battleObject_landOnFuturePanel_801516C call_battleObject_refreshSpriteAndArm_800F2C6_battleObject_landOnFuturePanel_801516C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    return (call_battleObject_refreshSpriteAndArm_800F2C6_result_battleObject_landOnFuturePanel_801516C){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_battleObject_clearPwrAtkState_8012EA8_result_battleObject_landOnFuturePanel_801516C;
+/* register form: generated wrapper: battleObject_clearPwrAtkState_8012EA8 has no typed C interface yet */
+static inline call_battleObject_clearPwrAtkState_8012EA8_result_battleObject_landOnFuturePanel_801516C call_battleObject_clearPwrAtkState_8012EA8_battleObject_landOnFuturePanel_801516C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearPwrAtkState_8012EA8);
+    return (call_battleObject_clearPwrAtkState_8012EA8_result_battleObject_landOnFuturePanel_801516C){ R3 };
+}
+
+void object_reset_anim_frame(u32 obj);
+/* generated wrapper: object_resetAnimFrame calls its typed function object_reset_anim_frame directly (C values, no guest registers) */
+static inline void call_object_resetAnimFrame_battleObject_landOnFuturePanel_801516C(u32 obj) {
+    object_reset_anim_frame(obj);
+}
+
+/* register form: generated wrapper: battleObject_clearStatusAndTimers_80158FA has no typed C interface yet */
+static inline void call_battleObject_clearStatusAndTimers_80158FA_battleObject_landOnFuturePanel_801516C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearStatusAndTimers_80158FA);
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r12; bool c, v; } call_sprite_decompressTemp_result_battleObject_landOnFuturePanel_801516C;
+/* register form: generated wrapper: sprite_decompressTemp has no typed C interface yet */
+static inline call_sprite_decompressTemp_result_battleObject_landOnFuturePanel_801516C call_sprite_decompressTemp_battleObject_landOnFuturePanel_801516C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_decompressTemp);
+    return (call_sprite_decompressTemp_result_battleObject_landOnFuturePanel_801516C){ R1, R2, R3, R5, R6, R7, R8, R9, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Move a battle object onto its "future" panel and reset it for its landing state:
+ * snap its coordinates and collision there, refresh its sprite, drop attack and
+ * status state, and switch to the landing animation.
+ * Returns the value written to the attack's HitElement, which the original leaves in r0. */
+static u32 land_on_future_panel(u32 object, u32 attack_vars) {
+    u32 panel_x = LD8(object + oBattleObject_FuturePanelX);
+    ST8(object + oBattleObject_PanelX, panel_x);
+    u32 panel_y = LD8(object + oBattleObject_FuturePanelY);
+    ST8(object + oBattleObject_PanelY, panel_y);
+
+    call_object_removePanelReserve_battleObject_landOnFuturePanel_801516C(panel_x, panel_y, object);
+    call_object_setCoordinatesFromPanels_battleObject_landOnFuturePanel_801516C(object);
+    call_object_updateCollisionPanels_battleObject_landOnFuturePanel_801516C(object);
+    call_object_clearInvulnerableTime_battleObject_landOnFuturePanel_801516C(object);
+
+    u32 direction_flip = call_battle_checkEmergeDirectionFlip_battleObject_landOnFuturePanel_801516C(object);
+    ST8(object + oBattleObject_DirectionFlip, direction_flip);
+    call_battleObject_refreshSpriteAndArm_800F2C6_battleObject_landOnFuturePanel_801516C(object);
+    call_battleObject_clearPwrAtkState_8012EA8_battleObject_landOnFuturePanel_801516C(object);
+
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    call_object_resetAnimFrame_battleObject_landOnFuturePanel_801516C(LD32(ai_data + oAIData_AIScriptOffset));
+
+    /* forget the attack objects spawned by the previous action */
+    ST32(object + oBattleObject_RelatedObject1Ptr, 0);
+    ai_data = LD32(object + oBattleObject_AIDataPtr);
+    ST32(ai_data + oAIData_TempAttackObjectPtr, 0);
+
+    call_battleObject_clearStatusAndTimers_80158FA_battleObject_landOnFuturePanel_801516C(object);
+    ST8(object + oBattleObject_CurAnim, 0x11);
+
+    /* signal the second related object, if there is one */
+    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+    if (related != 0) {
+        ST8(related + oBattleObject_Param3, 1);
+        u32 header_flags = LD8(related + oObjectHeader_Flags);
+        ST8(related + oObjectHeader_Flags, header_flags | 0x14);
+    }
+
+    ST16(attack_vars + oAIAttackVars_StepTimer, 6);
+    call_sprite_decompressTemp_battleObject_landOnFuturePanel_801516C(0xC, 5);
+
+    u32 hit_element = 4;
+    ST16(attack_vars + oAIAttackVars_HitElement, hit_element);
+    return hit_element;
+}
+
+/* battleObject_landOnFuturePanel_801516C(r5 = battle object, r7 = attack vars) -> r0, nz
+ * r4 is preserved across the callees that change it.
+ * The other output registers, c and v are left as the callees set them. */
+Next battleObject_landOnFuturePanel_801516C(void) {
+    u32 saved_r4 = R4;
+    R0 = land_on_future_panel(R5, R7);
+    R4 = saved_r4;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -9900,6 +10547,129 @@ Next ai_attackStateTimeout(void) {
     R2 = result.auxValue;
     SET_FLAGS_CMP(result.cvLeft, result.cvRight);
     SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_finishPanelEmerge ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetAIDataUnk0x48Flag has no typed C interface yet */
+static inline void call_SetAIDataUnk0x48Flag_ai_finishPanelEmerge(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SetAIDataUnk0x48Flag);
+}
+
+typedef struct { u32 r3; } call_object_removePanelReserve_result_ai_finishPanelEmerge;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_ai_finishPanelEmerge call_object_removePanelReserve_ai_finishPanelEmerge(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_ai_finishPanelEmerge){ R3 };
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_ai_finishPanelEmerge(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_ai_finishPanelEmerge;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_ai_finishPanelEmerge call_object_updateCollisionPanels_ai_finishPanelEmerge(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_ai_finishPanelEmerge){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result_ai_finishPanelEmerge;
+/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
+static inline call_object_clearInvulnerableTime_result_ai_finishPanelEmerge call_object_clearInvulnerableTime_ai_finishPanelEmerge(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearInvulnerableTime);
+    return (call_object_clearInvulnerableTime_result_ai_finishPanelEmerge){ R1, R2 };
+}
+
+u32 check_emerge_direction_flip(u32 battleObject_addr);
+/* generated wrapper: battle_checkEmergeDirectionFlip calls its typed function check_emerge_direction_flip directly (C values, no guest registers) */
+static inline u32 call_battle_checkEmergeDirectionFlip_ai_finishPanelEmerge(u32 battleObject_addr) {
+    return check_emerge_direction_flip(battleObject_addr);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_finishPanelEmerge;
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_finishPanelEmerge call_battleObject_refreshSpriteAndArm_800F2C6_ai_finishPanelEmerge(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    return (call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_finishPanelEmerge){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_battleObject_clearPwrAtkState_8012EA8_result_ai_finishPanelEmerge;
+/* register form: generated wrapper: battleObject_clearPwrAtkState_8012EA8 has no typed C interface yet */
+static inline call_battleObject_clearPwrAtkState_8012EA8_result_ai_finishPanelEmerge call_battleObject_clearPwrAtkState_8012EA8_ai_finishPanelEmerge(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearPwrAtkState_8012EA8);
+    return (call_battleObject_clearPwrAtkState_8012EA8_result_ai_finishPanelEmerge){ R3 };
+}
+
+void object_reset_anim_frame(u32 obj);
+/* generated wrapper: object_resetAnimFrame calls its typed function object_reset_anim_frame directly (C values, no guest registers) */
+static inline void call_object_resetAnimFrame_ai_finishPanelEmerge(u32 obj) {
+    object_reset_anim_frame(obj);
+}
+
+/* register form: generated wrapper: battleObject_clearStatusAndTimers_80158FA has no typed C interface yet */
+static inline void call_battleObject_clearStatusAndTimers_80158FA_ai_finishPanelEmerge(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearStatusAndTimers_80158FA);
+}
+
+/* Note on the last check: it reported no failures, but its only captured call was out of
+ * domain, so nothing was compared. That report names no compile error, behaviour difference
+ * or register violation, and rechecking against the assembly turned up none. The logic is
+ * therefore unchanged, and it still needs a comparable game state to be verified. */
+
+/* Finish a panel emerge: the object takes its place on the destination panel, gets its
+ * collision, facing, sprite and status reset, and the attack moves on to its next step. */
+static void finish_panel_emerge(u32 obj, u32 attackVars) {
+    u32 panelX, panelY, aiData, related;
+
+    call_SetAIDataUnk0x48Flag_ai_finishPanelEmerge(0x80000, obj);
+
+    /* move onto the destination panel and release its reservation */
+    panelX = LD8(obj + oBattleObject_FuturePanelX);
+    ST8(obj + oBattleObject_PanelX, panelX);
+    panelY = LD8(obj + oBattleObject_FuturePanelY);
+    ST8(obj + oBattleObject_PanelY, panelY);
+    call_object_removePanelReserve_ai_finishPanelEmerge(panelX, panelY, obj);
+
+    call_object_setCoordinatesFromPanels_ai_finishPanelEmerge(obj);
+    call_object_updateCollisionPanels_ai_finishPanelEmerge(obj);
+    call_object_clearInvulnerableTime_ai_finishPanelEmerge(obj);
+
+    ST8(obj + oBattleObject_DirectionFlip, call_battle_checkEmergeDirectionFlip_ai_finishPanelEmerge(obj));
+    call_battleObject_refreshSpriteAndArm_800F2C6_ai_finishPanelEmerge(obj);
+    call_battleObject_clearPwrAtkState_8012EA8_ai_finishPanelEmerge(obj);
+
+    aiData = LD32(obj + oBattleObject_AIDataPtr);
+    call_object_resetAnimFrame_ai_finishPanelEmerge(LD32(aiData + oAIData_AIScriptOffset));
+    call_battleObject_clearStatusAndTimers_80158FA_ai_finishPanelEmerge(obj);
+
+    /* signal the second related object, if there is one */
+    related = LD32(obj + oBattleObject_RelatedObject2Ptr);
+    if (related != 0) {
+        ST8(related + oBattleObject_Param3, 1);
+        ST8(related + oObjectHeader_Flags, LD8(related + oObjectHeader_Flags) | 0x14);
+    }
+
+    ST16(attackVars + oAIAttackVars_StepTimer, 6);
+    ST16(attackVars + oAIAttackVars_HitElement, 4);
+}
+
+/* ai_finishPanelEmerge(r5 = battle object, r7 = AI attack vars) */
+Next ai_finishPanelEmerge(void) {
+    finish_panel_emerge(R5, R7);
     RETURN_TO_CALLER();
 }
 

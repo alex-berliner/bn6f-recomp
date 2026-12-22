@@ -4206,6 +4206,96 @@ Next battle_toggleAllianceAndAccumulateCollisionToAiData_801A308(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_applyCounterHealAndSpawnEffect_801A324 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6; } call_battle_getPlayerAIData_8010022_result_battle_applyCounterHealAndSpawnEffect_801A324;
+/* register form: generated wrapper: battle_getPlayerAIData_8010022 has no typed C interface yet */
+static inline call_battle_getPlayerAIData_8010022_result_battle_applyCounterHealAndSpawnEffect_801A324 call_battle_getPlayerAIData_8010022_battle_applyCounterHealAndSpawnEffect_801A324(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getPlayerAIData_8010022);
+    return (call_battle_getPlayerAIData_8010022_result_battle_applyCounterHealAndSpawnEffect_801A324){ R0, R5, R6 };
+}
+
+/* register form: generated wrapper: object_addHP has no typed C interface yet */
+static inline void call_object_addHP_battle_applyCounterHealAndSpawnEffect_801A324(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_addHP);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_applyCounterHealAndSpawnEffect_801A324;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_applyCounterHealAndSpawnEffect_801A324 call_PlaySoundEffect_battle_applyCounterHealAndSpawnEffect_801A324(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_applyCounterHealAndSpawnEffect_801A324){ R5, R6, R7, R10 };
+}
+
+/* NOTE: the last check compared nothing (all 40 captures were out of domain) and did not say why.
+ * Using plain division instead of the BIOS call is an untested guess at the cause. If the captures
+ * are still out of domain, check the harness or capture set: equivalence has not been verified. */
+
+/* Offset in CollisionData of the amount added to the opponent's counter-heal tally. */
+#define COLLISION_COUNTER_HEAL_AMOUNT 0x92
+
+enum {
+    COUNTER_HEAL_HP_DIVISOR = 10,
+    COUNTER_HEAL_EFFECT = 6
+};
+
+/* Add this object's counter-heal amount to the opposing player's tally, then
+ * consume this object's own tally: heal a tenth of max HP per point, with a
+ * visual and sound effect at the object's position. */
+static void apply_counter_heal(u32 self) {
+    u32 opponent_side = LD8(self + oBattleObject_Alliance) ^ 1;
+    u32 opponent_ai = call_battle_getPlayerAIData_8010022_battle_applyCounterHealAndSpawnEffect_801A324(opponent_side).r0;
+
+    u32 collision = LD32(self + oBattleObject_CollisionDataPtr);
+    u32 amount = LD16(collision + COLLISION_COUNTER_HEAL_AMOUNT);
+    u32 opponent_tally = LD8(opponent_ai + oAIData_CounterHealDamage);
+    ST8(opponent_ai + oAIData_CounterHealDamage, opponent_tally + amount);
+
+    u32 own_ai = LD32(self + oBattleObject_AIDataPtr);
+    u32 own_tally = LD8(own_ai + oAIData_CounterHealDamage);
+    ST8(own_ai + oAIData_CounterHealDamage, 0);
+
+    /* Max HP is an unsigned halfword, so this matches the BIOS signed divide. */
+    u32 max_hp = LD16(self + oBattleObject_MaxHP);
+    u32 heal = (max_hp / COUNTER_HEAL_HP_DIVISOR) * own_tally;
+    if (heal == 0)
+        return;
+
+    call_object_addHP_battle_applyCounterHealAndSpawnEffect_801A324(heal, self);
+
+    u32 x = LD32(self + oBattleObject_X);
+    u32 y = LD32(self + oBattleObject_X + 4);
+    u32 z = LD32(self + oBattleObject_X + 8);
+    u32 spawn_r2 = call_spawn_t1_0x0_EffectObject(x, y, z, COUNTER_HEAL_EFFECT).r2;
+
+    /* PlaySoundEffect also takes r2, as left by the spawn. */
+    call_PlaySoundEffect_battle_applyCounterHealAndSpawnEffect_801A324(SOUND_UNK_8A, spawn_r2);
+}
+
+/* battle_applyCounterHealAndSpawnEffect_801A324(r5 = battle object) */
+Next battle_applyCounterHealAndSpawnEffect_801A324(void) {
+    u32 saved_r4 = R4;
+    apply_counter_heal(R5);
+    R4 = saved_r4;   /* the effect spawn takes its type in r4 */
+    RETURN_TO_CALLER();
+}
+
 /* ── object_tickIcePanelFreeze_801A36A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_battle_isPaused_result;

@@ -4913,6 +4913,349 @@ Next battleObject_dispatchUpdateByState_8133200(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initChipSelectFromOverlay_8133228 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0_battle_initChipSelectFromOverlay_8133228(void) {
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
+}
+
+/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
+static inline void call_toolkit_applyOverlayPalette_80015FC_battle_initChipSelectFromOverlay_8133228(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+}
+
+typedef struct { u32 r2, r3, r5; } call_SetScreenFade_result_battle_initChipSelectFromOverlay_8133228;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_battle_initChipSelectFromOverlay_8133228 call_SetScreenFade_battle_initChipSelectFromOverlay_8133228(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_battle_initChipSelectFromOverlay_8133228){ R2, R3, R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result call_battle_resetEStructRecords_8046664_battle_initChipSelectFromOverlay_8133228(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_initChipSelectFromOverlay_8133228;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_initChipSelectFromOverlay_8133228 call_battleObject_advanceAnimTableBy0xFF_8120CC8_battle_initChipSelectFromOverlay_8133228(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_initChipSelectFromOverlay_8133228){ R0, R1, R2, R3 };
+}
+
+typedef struct { bool z, n; } call_submenu_isOpen_81355D8_result_battle_initChipSelectFromOverlay_8133228;
+/* register form: generated wrapper: submenu_isOpen_81355D8 has no typed C interface yet */
+static inline call_submenu_isOpen_81355D8_result_battle_initChipSelectFromOverlay_8133228 call_submenu_isOpen_81355D8_battle_initChipSelectFromOverlay_8133228(void) {
+    GUEST_CALL(submenu_isOpen_81355D8);
+    return (call_submenu_isOpen_81355D8_result_battle_initChipSelectFromOverlay_8133228){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: CopyBytes has no typed C interface yet */
+static inline void call_CopyBytes_battle_initChipSelectFromOverlay_8133228(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyBytes);
+}
+
+typedef struct { u32 r4, r5, r7; bool z, n; } call_battle_buildChipPackFromFolderEntriesAltEntry_result;
+/* register form: generated wrapper: battle_buildChipPackFromFolderEntriesAltEntry has no typed C interface yet */
+static inline call_battle_buildChipPackFromFolderEntriesAltEntry_result call_battle_buildChipPackFromFolderEntriesAltEntry(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_buildChipPackFromFolderEntriesAltEntry);
+    return (call_battle_buildChipPackFromFolderEntriesAltEntry_result){ R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r7; bool z, n; } call_battle_buildChipPackFromFolderEntries_811FCB8_result;
+/* register form: generated wrapper: battle_buildChipPackFromFolderEntries_811FCB8 has no typed C interface yet */
+static inline call_battle_buildChipPackFromFolderEntries_811FCB8_result call_battle_buildChipPackFromFolderEntries_811FCB8_battle_initChipSelectFromOverlay_8133228(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_buildChipPackFromFolderEntries_811FCB8);
+    return (call_battle_buildChipPackFromFolderEntries_811FCB8_result){ R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r7; } call_screen_initData_8133EC0_result;
+/* register form: generated wrapper: screen_initData_8133EC0 has no typed C interface yet */
+static inline call_screen_initData_8133EC0_result call_screen_initData_8133EC0(void) {
+    GUEST_CALL(screen_initData_8133EC0);
+    return (call_screen_initData_8133EC0_result){ R4, R5, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_initChipSelectFromOverlay_8133228;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_initChipSelectFromOverlay_8133228 call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_initChipSelectFromOverlay_8133228(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_initChipSelectFromOverlay_8133228){ R2, R3, R4, R5, R6, R7 };
+}
+
+void battle_clear_buffer(u32 dst);
+/* generated wrapper: battle_ClearBuffer_811FE34 calls its typed function battle_clear_buffer directly (C values, no guest registers) */
+static inline void call_battle_ClearBuffer_811FE34_battle_initChipSelectFromOverlay_8133228(u32 dst) {
+    battle_clear_buffer(dst);
+}
+
+void zero_fill_0xA000_words(u32 dst);
+/* generated wrapper: zeroFill_0xA000Words_811FF6C calls its typed function zero_fill_0xA000_words directly (C values, no guest registers) */
+static inline void call_zeroFill_0xA000Words_811FF6C(u32 dst) {
+    zero_fill_0xA000_words(dst);
+}
+
+typedef struct { u32 r4, r5, r7; bool z, n; } call_sub_811FDB8_result;
+/* register form: generated wrapper: sub_811FDB8 has no typed C interface yet */
+static inline call_sub_811FDB8_result call_sub_811FDB8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_811FDB8);
+    return (call_sub_811FDB8_result){ R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r5; } call_buildChipSearchTable_811FE7C_result;
+/* register form: generated wrapper: buildChipSearchTable_811FE7C has no typed C interface yet */
+static inline call_buildChipSearchTable_811FE7C_result call_buildChipSearchTable_811FE7C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(buildChipSearchTable_811FE7C);
+    return (call_buildChipSearchTable_811FE7C_result){ R0, R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_fieldLockDispatch_8120018_result_battle_initChipSelectFromOverlay_8133228;
+/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
+static inline call_battle_fieldLockDispatch_8120018_result_battle_initChipSelectFromOverlay_8133228 call_battle_fieldLockDispatch_8120018_battle_initChipSelectFromOverlay_8133228(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R8 = r8;
+    GUEST_CALL(battle_fieldLockDispatch_8120018);
+    return (call_battle_fieldLockDispatch_8120018_result_battle_initChipSelectFromOverlay_8133228){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r7; } call_battle_setupChipSelectEStructs_result;
+/* register form: generated wrapper: battle_setupChipSelectEStructs has no typed C interface yet */
+static inline call_battle_setupChipSelectEStructs_result call_battle_setupChipSelectEStructs(u32 r7) {
+    R7 = r7;
+    GUEST_CALL(battle_setupChipSelectEStructs);
+    return (call_battle_setupChipSelectEStructs_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_battle_spawnChipSelectHeaderEntries_81340DC_result;
+/* register form: generated wrapper: battle_spawnChipSelectHeaderEntries_81340DC has no typed C interface yet */
+static inline call_battle_spawnChipSelectHeaderEntries_81340DC_result call_battle_spawnChipSelectHeaderEntries_81340DC(void) {
+    GUEST_CALL(battle_spawnChipSelectHeaderEntries_81340DC);
+    return (call_battle_spawnChipSelectHeaderEntries_81340DC_result){ R5, R7 };
+}
+
+typedef struct { u32 r5; } call_battleObject_handleMoveAlignment_81352A0_result;
+/* register form: generated wrapper: battleObject_handleMoveAlignment_81352A0 has no typed C interface yet */
+static inline call_battleObject_handleMoveAlignment_81352A0_result call_battleObject_handleMoveAlignment_81352A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battleObject_handleMoveAlignment_81352A0);
+    return (call_battleObject_handleMoveAlignment_81352A0_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_registerBattleStartScript_81355EC_result;
+/* register form: generated wrapper: registerBattleStartScript_81355EC has no typed C interface yet */
+static inline call_registerBattleStartScript_81355EC_result call_registerBattleStartScript_81355EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(registerBattleStartScript_81355EC);
+    return (call_registerBattleStartScript_81355EC_result){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_battle_setFieldsFromObj_81340FC_result_battle_initChipSelectFromOverlay_8133228;
+/* register form: generated wrapper: battle_setFieldsFromObj_81340FC has no typed C interface yet */
+static inline call_battle_setFieldsFromObj_81340FC_result_battle_initChipSelectFromOverlay_8133228 call_battle_setFieldsFromObj_81340FC_battle_initChipSelectFromOverlay_8133228(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_setFieldsFromObj_81340FC);
+    return (call_battle_setFieldsFromObj_81340FC_result_battle_initChipSelectFromOverlay_8133228){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the chip select work struct (r5, handed back by the callees). */
+#define oChipSelect_State          0x01
+#define oChipSelect_SubState       0x02
+#define oChipSelect_FolderIndex    0x0C
+#define oChipSelect_ResultCount    0x28
+
+#define TOOLKIT_UNK_PTR_40         0x40   /* toolkit pointer written after the field lock */
+#define FOLDER_DATA_SIZE           0x3C
+#define CHIP_SELECT_STATE_RUNNING  4
+#define CHIP_SELECT_SUBSTATE_ERROR 8
+
+/* Set the display control and zero the background scroll registers for chip select. */
+static void reset_render_info(void) {
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    u32 offset;
+
+    ST16(render_info, 0x1F40);
+    for (offset = 0x10; offset <= 0x1A; offset += 2)
+        ST16(render_info + offset, 0);
+}
+
+/* Clear the chip select work struct to its starting values. */
+static void reset_chip_select_work(u32 work) {
+    u32 packed_frames;
+
+    ST16(work + 0x18, 0);
+    ST16(work + 0x1A, 0);
+    ST8(work + 0x0E, 0);
+    ST8(work + 0x0F, 0);
+    ST16(work + 0x24, 0);
+    ST16(work + 0x20, 0);
+    ST16(work + 0x26, 0);
+    ST16(work + 0x22, 0);
+    ST16(work + 0x2E, 0);
+    ST16(work + 0x2A, 0);
+    ST16(work + 0x30, 0);
+    ST16(work + 0x2C, 0);
+    ST16(work + 0x38, 0);
+    ST16(work + 0x34, 0);
+    ST16(work + 0x3A, 0);
+    ST16(work + 0x36, 0);
+    ST8(work + 0x10, 0);
+    ST8(work + 0x11, 0);
+    ST32(work + 0x4C, 0);
+    ST32(work + 0x44, 0);
+    ST32(work + 0x48, 0);
+
+    /* two animation table results packed into one byte (low and high nibble) */
+    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_initChipSelectFromOverlay_8133228 anim =
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_battle_initChipSelectFromOverlay_8133228(0, A_dword_81331FC);
+    packed_frames = anim.r0 | (anim.r1 << 4);
+    ST8(work + 0x12, packed_frames);
+    ST8(work + 0x13, packed_frames);
+    ST8(work + 0x15, packed_frames);
+    ST8(work + 0x16, packed_frames);
+
+    ST16(work + 0x1E, 0x1E);
+    ST8(work + 0x17, 0x1E);
+    ST16(work + 0x1C, 0xFFFF);
+    ST32(work + 0x5C, 0xFFFF);
+    ST32(work + 0x60, 0xFFFF);
+    ST32(work + 0x64, 0);
+}
+
+/* Set up the chip select screen: build the chip pack from the folder (showing an
+ * error script if that fails), then create the screen's objects.
+ * Returns the new state number, which is also left in r0. */
+static u32 init_chip_select(u32 r8) {
+    bool pack_failed;
+    u32 r7;
+
+    call_ZeroFillGFX30025c0_battle_initChipSelectFromOverlay_8133228();
+    call_toolkit_applyOverlayPalette_80015FC_battle_initChipSelectFromOverlay_8133228(0x10);
+    reset_render_info();
+    call_SetScreenFade_battle_initChipSelectFromOverlay_8133228(8, 0x10);
+
+    call_battle_resetEStructRecords_8046664_result records =
+        call_battle_resetEStructRecords_8046664_battle_initChipSelectFromOverlay_8133228();
+    reset_chip_select_work(records.r5);
+
+    if (!call_submenu_isOpen_81355D8_battle_initChipSelectFromOverlay_8133228().z) {
+        call_CopyBytes_battle_initChipSelectFromOverlay_8133228(A_unk_20251A0, A_unk_20376AC, FOLDER_DATA_SIZE);
+        pack_failed = !call_battle_buildChipPackFromFolderEntriesAltEntry(
+            A_unk_20251A0, A_word_202A020, 1, A_unk_20343E0,
+            records.r4, records.r5, records.r6, records.r7).z;
+    } else {
+        pack_failed = !call_battle_buildChipPackFromFolderEntries_811FCB8_battle_initChipSelectFromOverlay_8133228(
+            LD8(records.r5 + oChipSelect_FolderIndex), A_word_202A020, 0, A_unk_20343E0,
+            records.r4, records.r5, records.r6, records.r7).z;
+    }
+
+    if (!pack_failed) {
+        call_screen_initData_8133EC0_result screen = call_screen_initData_8133EC0();
+
+        if (!call_submenu_isOpen_81355D8_battle_initChipSelectFromOverlay_8133228().z) {
+            call_zeroFill_0xA000Words_811FF6C(A_unk_202A3E0);
+            ST16(screen.r5 + oChipSelect_ResultCount, 0);
+            ST8(screen.r5 + oChipSelect_SubState, 0);
+            r7 = screen.r7;
+        } else if (!call_sub_811FDB8(LD8(screen.r5 + oChipSelect_FolderIndex)).z) {
+            pack_failed = true;
+        } else {
+            call_buildChipSearchTable_811FE7C_result table =
+                call_buildChipSearchTable_811FE7C(A_unk_202A3E0, 0);
+            ST16(table.r5 + oChipSelect_ResultCount, table.r0);
+
+            call_battle_fieldLockDispatch_8120018_result_battle_initChipSelectFromOverlay_8133228 lock =
+                call_battle_fieldLockDispatch_8120018_battle_initChipSelectFromOverlay_8133228(A_unk_202A3E0, table.r0, 7, 0, r8);
+            u32 toolkit_data = LD32(A_eToolkit + TOOLKIT_UNK_PTR_40);
+            ST8(toolkit_data + 2, 7);
+            ST8(toolkit_data + 3, 0);
+            ST8(lock.r5 + oChipSelect_SubState, 0);
+            r7 = lock.r7;
+        }
+    }
+
+    if (pack_failed) {
+        call_screen_initData_8133EC0_result screen = call_screen_initData_8133EC0();
+        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_initChipSelectFromOverlay_8133228 chatbox =
+            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_initChipSelectFromOverlay_8133228(0, screen.r4, screen.r5);
+        call_battle_ClearBuffer_811FE34_battle_initChipSelectFromOverlay_8133228(A_word_202A020);
+        call_zeroFill_0xA000Words_811FF6C(A_unk_202A3E0);
+        ST8(chatbox.r5 + oChipSelect_SubState, CHIP_SELECT_SUBSTATE_ERROR);
+        r7 = chatbox.r7;
+    }
+
+    call_battle_setupChipSelectEStructs(r7);
+    call_battle_spawnChipSelectHeaderEntries_81340DC_result header =
+        call_battle_spawnChipSelectHeaderEntries_81340DC();
+    u32 work = header.r5;
+
+    if (call_submenu_isOpen_81355D8_battle_initChipSelectFromOverlay_8133228().z) {
+        call_battleObject_handleMoveAlignment_81352A0_result aligned =
+            call_battleObject_handleMoveAlignment_81352A0(
+                A_word_202A020, A_byte_8133154, 0xA5, 0x28, 4, work, header.r7);
+        work = call_registerBattleStartScript_81355EC(aligned.r5).r5;
+    }
+
+    work = call_battle_setFieldsFromObj_81340FC_battle_initChipSelectFromOverlay_8133228(work).r5;
+    ST8(work + oChipSelect_State, CHIP_SELECT_STATE_RUNNING);
+    return CHIP_SELECT_STATE_RUNNING;
+}
+
+/* battle_initChipSelectFromOverlay_8133228(r8 passed on to the field lock) -> r0, nz
+ * r4-r7 are preserved: the callees overwrite them, so restore the entry values. */
+Next battle_initChipSelectFromOverlay_8133228(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = init_chip_select(R8);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchObjectUpdateOrEffect_81333A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_setFieldsFromObj_81340FC_result;

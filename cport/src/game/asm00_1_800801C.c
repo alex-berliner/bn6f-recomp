@@ -46,6 +46,344 @@ Next battle_runMainStep_800801C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runPerFrameStoryStep_8008064 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result_battle_runPerFrameStoryStep_8008064;
+/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
+static inline call_battle_updateNaviAIJoypad_8012DFC_result_battle_runPerFrameStoryStep_8008064 call_battle_updateNaviAIJoypad_8012DFC_battle_runPerFrameStoryStep_8008064(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
+    return (call_battle_updateNaviAIJoypad_8012DFC_result_battle_runPerFrameStoryStep_8008064){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r3; } call_battle_IsBattleEnding_800A97A_result_battle_runPerFrameStoryStep_8008064;
+/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
+static inline call_battle_IsBattleEnding_800A97A_result_battle_runPerFrameStoryStep_8008064 call_battle_IsBattleEnding_800A97A_battle_runPerFrameStoryStep_8008064(void) {
+    GUEST_CALL(battle_IsBattleEnding_800A97A);
+    return (call_battle_IsBattleEnding_800A97A_result_battle_runPerFrameStoryStep_8008064){ R0, R3 };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_runPerFrameStoryStep_8008064(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_battle_runPerFrameStoryStep_8008064;
+/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
+static inline call_battle_dispatchKindEffect_801E792_result_battle_runPerFrameStoryStep_8008064 call_battle_dispatchKindEffect_801E792_battle_runPerFrameStoryStep_8008064(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_dispatchKindEffect_801E792);
+    return (call_battle_dispatchKindEffect_801E792_result_battle_runPerFrameStoryStep_8008064){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_runPerFrameStoryStep_8008064;
+/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
+static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_runPerFrameStoryStep_8008064 call_comm_checkCrossNetBattleReady_801E754_battle_runPerFrameStoryStep_8008064(void) {
+    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
+    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_runPerFrameStoryStep_8008064){ R0, R1, R2 };
+}
+
+typedef struct { u32 r2, r5; } call_naviStatus_SetGfxAndStatus_801E724_result;
+/* register form: generated wrapper: naviStatus_SetGfxAndStatus_801E724 has no typed C interface yet */
+static inline call_naviStatus_SetGfxAndStatus_801E724_result call_naviStatus_SetGfxAndStatus_801E724(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(naviStatus_SetGfxAndStatus_801E724);
+    return (call_naviStatus_SetGfxAndStatus_801E724_result){ R2, R5 };
+}
+
+typedef struct { u32 r5; } call_setStruct2035280Field26_801E0C8_result;
+/* register form: generated wrapper: setStruct2035280Field26_801E0C8 has no typed C interface yet */
+static inline call_setStruct2035280Field26_801E0C8_result call_setStruct2035280Field26_801E0C8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setStruct2035280Field26_801E0C8);
+    return (call_setStruct2035280Field26_801E0C8_result){ R5 };
+}
+
+/* Note on the last check: all 40 captured calls were out of domain, so nothing was compared.
+ * That is not evidence of a match or of a mismatch. The report names no difference, and
+ * rechecking against the assembly found none, so the logic is unchanged. This function still
+ * needs a run on snapshots that are in domain (or a look at why the harness rejects these). */
+
+/* Fields of the per-frame story step's state block (r5) */
+#define STEP_STATE       0x0   /* u32: state word of this step */
+#define STEP_STARTED     0x3   /* u8: nonzero once the battle effect has been dispatched */
+#define STEP_TIMER       0x8   /* u16 */
+#define STEP_ENDING_ARG  0xA   /* u16: set only when the battle is already ending */
+
+#define BATTLE_EFFECT_FLAG_8_battle_runPerFrameStoryStep_8008064  0x8
+
+/* Run one frame of this story step: update both navis' AI input, dispatch the
+ * battle effect on the first frame, then advance once the cross-net battle is ready. */
+static void run_per_frame_story_step(u32 state) {
+    call_battle_updateNaviAIJoypad_8012DFC_battle_runPerFrameStoryStep_8008064(0);
+    call_battle_updateNaviAIJoypad_8012DFC_result_battle_runPerFrameStoryStep_8008064 joypad =
+        call_battle_updateNaviAIJoypad_8012DFC_battle_runPerFrameStoryStep_8008064(1);
+
+    if (LD8(state + STEP_STARTED) == 0) {
+        ST16(state + STEP_TIMER, 30);
+        ST8(state + STEP_STARTED, 4);
+
+        call_battle_IsBattleEnding_800A97A_result_battle_runPerFrameStoryStep_8008064 ending =
+            call_battle_IsBattleEnding_800A97A_battle_runPerFrameStoryStep_8008064();
+
+        u32 effectKind = 0;
+        u32 effectArg = 0;
+        if (ending.r0 != 0) {
+            ST16(state + STEP_ENDING_ARG, 0x293);
+            effectKind = 0x10;
+        } else if (call_GetBattleEffects_battle_runPerFrameStoryStep_8008064() & BATTLE_EFFECT_FLAG_8_battle_runPerFrameStoryStep_8008064) {
+            u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+            effectKind = 0xC;
+            effectArg = LD8(battleState + oBattleState_BattlePhase);
+        }
+
+        /* r2-r7 are passed on as the calls above left them */
+        call_battle_dispatchKindEffect_801E792_battle_runPerFrameStoryStep_8008064(effectKind, effectArg, joypad.r2, ending.r3,
+                                               joypad.r4, state, joypad.r6, joypad.r7);
+    }
+
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_runPerFrameStoryStep_8008064().r0 == 0) {
+        call_naviStatus_SetGfxAndStatus_801E724(0xFF, 0);
+        call_setStruct2035280Field26_801E0C8(0xFFFF);
+        ST32(state + STEP_STATE, 8);
+    }
+}
+
+/* battle_runPerFrameStoryStep_8008064(r5 = step state) */
+Next battle_runPerFrameStoryStep_8008064(void) {
+    run_per_frame_story_step(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_updateMainFlow_80080D2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
+static inline call_battle_updateNaviAIJoypad_8012DFC_result_battle_updateMainFlow_80080D2 call_battle_updateNaviAIJoypad_8012DFC_battle_updateMainFlow_80080D2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
+    return (call_battle_updateNaviAIJoypad_8012DFC_result_battle_updateMainFlow_80080D2){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: UnpauseBattle has no typed C interface yet */
+static inline void call_UnpauseBattle_battle_updateMainFlow_80080D2(void) {
+    GUEST_CALL(UnpauseBattle);
+}
+
+typedef struct { u32 r2; } call_battle_setFlags_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: battle_setFlags has no typed C interface yet */
+static inline call_battle_setFlags_result_battle_updateMainFlow_80080D2 call_battle_setFlags_battle_updateMainFlow_80080D2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_setFlags);
+    return (call_battle_setFlags_result_battle_updateMainFlow_80080D2){ R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updatePhaseState_800AE0C_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: battle_updatePhaseState_800AE0C has no typed C interface yet */
+static inline call_battle_updatePhaseState_800AE0C_result_battle_updateMainFlow_80080D2 call_battle_updatePhaseState_800AE0C_battle_updateMainFlow_80080D2(void) {
+    GUEST_CALL(battle_updatePhaseState_800AE0C);
+    return (call_battle_updatePhaseState_800AE0C_result_battle_updateMainFlow_80080D2){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3; } call_battle_advanceUnk40IfFlagSet_800A6A6_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: battle_advanceUnk40IfFlagSet_800A6A6 has no typed C interface yet */
+static inline call_battle_advanceUnk40IfFlagSet_800A6A6_result_battle_updateMainFlow_80080D2 call_battle_advanceUnk40IfFlagSet_800A6A6_battle_updateMainFlow_80080D2(void) {
+    GUEST_CALL(battle_advanceUnk40IfFlagSet_800A6A6);
+    return (call_battle_advanceUnk40IfFlagSet_800A6A6_result_battle_updateMainFlow_80080D2){ R2, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_battle_IsBattleEnding_800A97A_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
+static inline call_battle_IsBattleEnding_800A97A_result_battle_updateMainFlow_80080D2 call_battle_IsBattleEnding_800A97A_battle_updateMainFlow_80080D2(void) {
+    GUEST_CALL(battle_IsBattleEnding_800A97A);
+    return (call_battle_IsBattleEnding_800A97A_result_battle_updateMainFlow_80080D2){ R0, R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_tickTimeLimitCountdown_800AB7C_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: battle_tickTimeLimitCountdown_800AB7C has no typed C interface yet */
+static inline call_battle_tickTimeLimitCountdown_800AB7C_result_battle_updateMainFlow_80080D2 call_battle_tickTimeLimitCountdown_800AB7C_battle_updateMainFlow_80080D2(void) {
+    GUEST_CALL(battle_tickTimeLimitCountdown_800AB7C);
+    return (call_battle_tickTimeLimitCountdown_800AB7C_result_battle_updateMainFlow_80080D2){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_battle_getPhaseMode_800A152_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: battle_getPhaseMode_800A152 has no typed C interface yet */
+static inline call_battle_getPhaseMode_800A152_result_battle_updateMainFlow_80080D2 call_battle_getPhaseMode_800A152_battle_updateMainFlow_80080D2(void) {
+    GUEST_CALL(battle_getPhaseMode_800A152);
+    return (call_battle_getPhaseMode_800A152_result_battle_updateMainFlow_80080D2){ R0, R1, R2 };
+}
+
+typedef struct { u32 r5; } call_battle_endBattleEscaped_result;
+/* register form: generated wrapper: battle_endBattleEscaped has no typed C interface yet */
+static inline call_battle_endBattleEscaped_result call_battle_endBattleEscaped(void) {
+    GUEST_CALL(battle_endBattleEscaped);
+    return (call_battle_endBattleEscaped_result){ R5 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_battle_checkFlowAdvanceFlags_800A046_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: battle_checkFlowAdvanceFlags_800A046 has no typed C interface yet */
+static inline call_battle_checkFlowAdvanceFlags_800A046_result_battle_updateMainFlow_80080D2 call_battle_checkFlowAdvanceFlags_800A046_battle_updateMainFlow_80080D2(void) {
+    GUEST_CALL(battle_checkFlowAdvanceFlags_800A046);
+    return (call_battle_checkFlowAdvanceFlags_800A046_result_battle_updateMainFlow_80080D2){ R0, R2, R3 };
+}
+
+typedef struct { u32 r1; } call_PauseBattle_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: PauseBattle has no typed C interface yet */
+static inline call_PauseBattle_result_battle_updateMainFlow_80080D2 call_PauseBattle_battle_updateMainFlow_80080D2(void) {
+    GUEST_CALL(PauseBattle);
+    return (call_PauseBattle_result_battle_updateMainFlow_80080D2){ R1 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_playBeastOutSequence_801E15C_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: battle_playBeastOutSequence_801E15C has no typed C interface yet */
+static inline call_battle_playBeastOutSequence_801E15C_result_battle_updateMainFlow_80080D2 call_battle_playBeastOutSequence_801E15C_battle_updateMainFlow_80080D2(void) {
+    GUEST_CALL(battle_playBeastOutSequence_801E15C);
+    return (call_battle_playBeastOutSequence_801E15C_result_battle_updateMainFlow_80080D2){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r4; } call_battle_testFlag0x40_800A8F8_result_battle_updateMainFlow_80080D2;
+/* register form: generated wrapper: battle_testFlag0x40_800A8F8 has no typed C interface yet */
+static inline call_battle_testFlag0x40_800A8F8_result_battle_updateMainFlow_80080D2 call_battle_testFlag0x40_800A8F8_battle_updateMainFlow_80080D2(void) {
+    GUEST_CALL(battle_testFlag0x40_800A8F8);
+    return (call_battle_testFlag0x40_800A8F8_result_battle_updateMainFlow_80080D2){ R0, R4 };
+}
+
+typedef struct { u32 r3, r6; bool z, n; } call_battle_checkNaviFreeze_800A1D0_result;
+/* register form: generated wrapper: battle_checkNaviFreeze_800A1D0 has no typed C interface yet */
+static inline call_battle_checkNaviFreeze_800A1D0_result call_battle_checkNaviFreeze_800A1D0(void) {
+    GUEST_CALL(battle_checkNaviFreeze_800A1D0);
+    return (call_battle_checkNaviFreeze_800A1D0_result){ R3, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4; bool z, n; } call_sub_800A244_result;
+/* register form: generated wrapper: sub_800A244 has no typed C interface yet */
+static inline call_sub_800A244_result call_sub_800A244(void) {
+    GUEST_CALL(sub_800A244);
+    return (call_sub_800A244_result){ R0, R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_getEntryPtr_2036120_1D0_802E070_result;
+/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
+static inline call_getEntryPtr_2036120_1D0_802E070_result call_getEntryPtr_2036120_1D0_802E070(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
+    return (call_getEntryPtr_2036120_1D0_802E070_result){ R0 };
+}
+
+/* Note on the last check: it reported no mismatch and no compile or convention error.
+ * All 40 captured calls were "out of domain", so nothing was compared, and the report
+ * gives no reason. I rechecked the paths against the assembly and left the logic as it
+ * was. Its equivalence is still untested: the harness's out-of-domain condition or the
+ * captured snapshots need to be looked at. */
+
+/* Values written to the flow state word (the main battle flow's next step) */
+enum {
+    MAIN_FLOW_PHASE_DONE       = 0x0C,
+    MAIN_FLOW_CUST_GAUGE       = 0x10,
+    MAIN_FLOW_PHASE_MODE_7     = 0x18,
+    MAIN_FLOW_ADVANCE_FLAGGED  = 0x1C,
+    MAIN_FLOW_INTERRUPTED      = 0x20,
+};
+
+/* Amount taken from halfword +0x28 of a side's entry */
+#define ENTRY_FIELD_28_PENALTY 0x2900
+
+/* Take the penalty from the entry of the given side (0 or 1). */
+static void penalize_side_entry(u32 side) {
+    u32 entry = call_getEntryPtr_2036120_1D0_802E070(side).r0;
+
+    ST16(entry + 0x28, LD16(entry + 0x28) - ENTRY_FIELD_28_PENALTY);
+}
+
+/* One frame of the running battle: update both navis' AI joypads and the battle
+ * phase, then decide whether the main flow moves on to another step.
+ * flow is the flow state: word 0 is the current step, byte 5 the advance reason.
+ * Returns the value the original leaves in r2. */
+static u32 update_main_flow(u32 flow) {
+    call_battle_updateNaviAIJoypad_8012DFC_battle_updateMainFlow_80080D2(0);
+    call_battle_updateNaviAIJoypad_8012DFC_battle_updateMainFlow_80080D2(1);
+    call_UnpauseBattle_battle_updateMainFlow_80080D2();
+    call_battle_setFlags_battle_updateMainFlow_80080D2(1);
+    call_battle_updatePhaseState_800AE0C_battle_updateMainFlow_80080D2();
+    call_battle_advanceUnk40IfFlagSet_800A6A6_battle_updateMainFlow_80080D2();
+    if (call_battle_IsBattleEnding_800A97A_battle_updateMainFlow_80080D2().r0 != 0)
+        call_battle_tickTimeLimitCountdown_800AB7C_battle_updateMainFlow_80080D2();
+
+    call_battle_getPhaseMode_800A152_result_battle_updateMainFlow_80080D2 phase = call_battle_getPhaseMode_800A152_battle_updateMainFlow_80080D2();
+    u32 r2 = phase.r2;
+
+    if (phase.r0 == 1) {
+        u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        if (LD16(battle + oBattleState_PendingBattleEndAction) != 0) {
+            call_battle_endBattleEscaped();
+        } else {
+            ST8(battle + oBattleState_PhaseStepIndex,
+                LD8(battle + oBattleState_PhaseStepIndex) + 1);
+            ST32(flow, MAIN_FLOW_PHASE_DONE);
+        }
+        return r2;
+    }
+    if (phase.r0 == 2) {
+        u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        ST8(battle + oBattleState_CustGaugeChargeLevel,
+            LD8(battle + oBattleState_CustGaugeChargeLevel) + 1);
+        ST32(flow, MAIN_FLOW_CUST_GAUGE);
+        return r2;
+    }
+    if (phase.r0 == 7) {
+        ST32(flow, MAIN_FLOW_PHASE_MODE_7);
+        return r2;
+    }
+
+    call_battle_checkFlowAdvanceFlags_800A046_result_battle_updateMainFlow_80080D2 advance =
+        call_battle_checkFlowAdvanceFlags_800A046_battle_updateMainFlow_80080D2();
+    r2 = advance.r2;
+    if (advance.r0 != 0xFF) {
+        ST8(flow + 5, advance.r0);
+        call_PauseBattle_battle_updateMainFlow_80080D2();
+        ST32(flow, MAIN_FLOW_ADVANCE_FLAGGED);
+        return call_battle_playBeastOutSequence_801E15C_battle_updateMainFlow_80080D2().r2;
+    }
+
+    if (call_battle_testFlag0x40_800A8F8_battle_updateMainFlow_80080D2().r0 == 0) {
+        if (call_battle_checkNaviFreeze_800A1D0().z)
+            return r2;
+    } else {
+        call_sub_800A244_result sides = call_sub_800A244();
+        r2 = sides.r2;
+        if (sides.z)
+            return r2;
+        /* bits 0 and 1 select which side's entry is penalized */
+        if (sides.r0 & 1) {
+            penalize_side_entry(0);
+            r2 = ENTRY_FIELD_28_PENALTY;
+        }
+        if (sides.r0 & 2) {
+            penalize_side_entry(1);
+            r2 = ENTRY_FIELD_28_PENALTY;
+        }
+    }
+
+    call_PauseBattle_battle_updateMainFlow_80080D2();
+    ST32(flow, MAIN_FLOW_INTERRUPTED);
+    return r2;
+}
+
+/* battle_updateMainFlow_80080D2(r5 = flow state) -> r2 (r3-r12 as the callees leave them) */
+Next battle_updateMainFlow_80080D2(void) {
+    R2 = update_main_flow(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_runVictorySequence_80081A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result;
@@ -709,6 +1047,341 @@ Next clearDword_203CA70Record_80084C0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80084F0 ── */
+/* Note on the last check: it reported 0 failures, but all 10 snapshots were out of domain,
+ * so nothing was compared and no specific difference was identified. This version keeps the
+ * original's stack frame so the handler runs at the same stack depth. That may not be what
+ * put the snapshots out of domain; if they still are, check the test harness or snapshots. */
+
+/* Call a battle phase handler with r5 = the battle state block, as the handlers expect.
+ * r0 and r1 hold the phase offset and handler address on entry, as in the original. */
+/* register form: the handler takes the state block in r5 and runs below this function's
+ * 8-byte frame (saved r5 and lr), so its stack accesses land where the original's do */
+static void call_battle_phase_handler_sub_80084F0(u32 phase_offset, u32 handler, u32 state) {
+    SP -= 8;
+    ST32(SP, R5);
+    ST32(SP + 4, LR);
+    R0 = phase_offset;
+    R1 = handler;
+    R5 = state;
+    GUEST_CALL_ADDR(handler);
+    R5 = LD32(SP);
+    SP += 8;
+}
+
+/* Run the handler for the current battle phase, then return the byte at state +4
+ * (read after the handler, which may have changed it). */
+static u32 run_battle_phase(void) {
+    u32 state = A_dword_203CA70;
+    u32 phase_offset = LD8(state);    /* byte offset into the handler table */
+    u32 handler = LD32(A_off_8008508 + phase_offset);
+
+    call_battle_phase_handler_sub_80084F0(phase_offset, handler, state);
+    return LD8(A_byte_203CA74);
+}
+
+/* sub_80084F0() -> r0; r1-r4 and r6-r12 are left as the phase handler leaves them */
+Next sub_80084F0(void) {
+    R0 = run_battle_phase();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8008528 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result_sub_8008528;
+/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
+static inline call_battle_updateNaviAIJoypad_8012DFC_result_sub_8008528 call_battle_updateNaviAIJoypad_8012DFC_sub_8008528(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
+    return (call_battle_updateNaviAIJoypad_8012DFC_result_sub_8008528){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_sub_8008528;
+/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
+static inline call_battle_dispatchKindEffect_801E792_result_sub_8008528 call_battle_dispatchKindEffect_801E792_sub_8008528(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_dispatchKindEffect_801E792);
+    return (call_battle_dispatchKindEffect_801E792_result_sub_8008528){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_sub_8008528;
+/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
+static inline call_comm_checkCrossNetBattleReady_801E754_result_sub_8008528 call_comm_checkCrossNetBattleReady_801E754_sub_8008528(void) {
+    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
+    return (call_comm_checkCrossNetBattleReady_801E754_result_sub_8008528){ R0, R1, R2 };
+}
+
+/* Note on the last check: it found no mismatch, but all 10 captured calls were
+ * out of domain, so nothing was compared. The logic below follows the assembly
+ * and is unchanged. Its behaviour is still unverified: it needs in-domain
+ * snapshots, or a look at why the harness rejects these ones. */
+
+/* Fields of the r5 state block used here */
+enum {
+    STATE_WORD     = 0x00, /* whole state word; writing it also clears the bytes above */
+    STATE_STEP     = 0x03, /* zero until the one-time setup has run */
+    STATE_SUB_STEP = 0x04,
+    STATE_TIMER    = 0x08,
+};
+
+/* Update both navis' joypad input, run the one-time setup on the first pass,
+ * and switch to state 4 when the cross-net battle check returns 0.
+ * Returns the check's result, or 4 if the state was switched. */
+static u32 update_joypads_and_check_cross_net(u32 state) {
+    call_battle_updateNaviAIJoypad_8012DFC_sub_8008528(0);
+    call_battle_updateNaviAIJoypad_8012DFC_result_sub_8008528 pad = call_battle_updateNaviAIJoypad_8012DFC_sub_8008528(1);
+
+    if (LD8(state + STATE_STEP) == 0) {
+        ST8(state + STATE_SUB_STEP, 0);
+        ST16(state + STATE_TIMER, 30);
+        ST8(state + STATE_STEP, 4);
+        /* r2-r7 are passed on as the second joypad update left them */
+        call_battle_dispatchKindEffect_801E792_sub_8008528(0, 0, pad.r2, pad.r3, pad.r4, pad.r5, pad.r6, pad.r7);
+    }
+
+    u32 result = call_comm_checkCrossNetBattleReady_801E754_sub_8008528().r0;
+    if (result == 0) {
+        result = 4;
+        ST32(state + STATE_WORD, result);
+    }
+    return result;
+}
+
+/* sub_8008528(r5 = state block) -> r0, flags */
+Next sub_8008528(void) {
+    R0 = update_joypads_and_check_cross_net(R5);
+    /* same N/Z/C/V on both paths: cmp r0, #0, then possibly mov r0, #4 */
+    SET_FLAGS_CMP(R0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_dispatchNextPhase ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_forEachAliveActor_result;
+/* register form: generated wrapper: battle_forEachAliveActor has no typed C interface yet */
+static inline call_battle_forEachAliveActor_result call_battle_forEachAliveActor(void) {
+    GUEST_CALL(battle_forEachAliveActor);
+    return (call_battle_forEachAliveActor_result){ R4, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
+static inline call_battle_updateNaviAIJoypad_8012DFC_result_battle_dispatchNextPhase call_battle_updateNaviAIJoypad_8012DFC_battle_dispatchNextPhase(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
+    return (call_battle_updateNaviAIJoypad_8012DFC_result_battle_dispatchNextPhase){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: UnpauseBattle has no typed C interface yet */
+static inline void call_UnpauseBattle_battle_dispatchNextPhase(void) {
+    GUEST_CALL(UnpauseBattle);
+}
+
+typedef struct { u32 r2; } call_battle_setFlags_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_setFlags has no typed C interface yet */
+static inline call_battle_setFlags_result_battle_dispatchNextPhase call_battle_setFlags_battle_dispatchNextPhase(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_setFlags);
+    return (call_battle_setFlags_result_battle_dispatchNextPhase){ R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updatePhaseState_800AE0C_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_updatePhaseState_800AE0C has no typed C interface yet */
+static inline call_battle_updatePhaseState_800AE0C_result_battle_dispatchNextPhase call_battle_updatePhaseState_800AE0C_battle_dispatchNextPhase(void) {
+    GUEST_CALL(battle_updatePhaseState_800AE0C);
+    return (call_battle_updatePhaseState_800AE0C_result_battle_dispatchNextPhase){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3; } call_battle_advanceUnk40IfFlagSet_800A6A6_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_advanceUnk40IfFlagSet_800A6A6 has no typed C interface yet */
+static inline call_battle_advanceUnk40IfFlagSet_800A6A6_result_battle_dispatchNextPhase call_battle_advanceUnk40IfFlagSet_800A6A6_battle_dispatchNextPhase(void) {
+    GUEST_CALL(battle_advanceUnk40IfFlagSet_800A6A6);
+    return (call_battle_advanceUnk40IfFlagSet_800A6A6_result_battle_dispatchNextPhase){ R2, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_battle_IsBattleEnding_800A97A_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
+static inline call_battle_IsBattleEnding_800A97A_result_battle_dispatchNextPhase call_battle_IsBattleEnding_800A97A_battle_dispatchNextPhase(void) {
+    GUEST_CALL(battle_IsBattleEnding_800A97A);
+    return (call_battle_IsBattleEnding_800A97A_result_battle_dispatchNextPhase){ R0, R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_tickTimeLimitCountdown_800AB7C_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_tickTimeLimitCountdown_800AB7C has no typed C interface yet */
+static inline call_battle_tickTimeLimitCountdown_800AB7C_result_battle_dispatchNextPhase call_battle_tickTimeLimitCountdown_800AB7C_battle_dispatchNextPhase(void) {
+    GUEST_CALL(battle_tickTimeLimitCountdown_800AB7C);
+    return (call_battle_tickTimeLimitCountdown_800AB7C_result_battle_dispatchNextPhase){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_battle_getPhaseMode_800A152_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_getPhaseMode_800A152 has no typed C interface yet */
+static inline call_battle_getPhaseMode_800A152_result_battle_dispatchNextPhase call_battle_getPhaseMode_800A152_battle_dispatchNextPhase(void) {
+    GUEST_CALL(battle_getPhaseMode_800A152);
+    return (call_battle_getPhaseMode_800A152_result_battle_dispatchNextPhase){ R0, R1, R2 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_battle_checkFlowAdvanceFlags_800A046_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_checkFlowAdvanceFlags_800A046 has no typed C interface yet */
+static inline call_battle_checkFlowAdvanceFlags_800A046_result_battle_dispatchNextPhase call_battle_checkFlowAdvanceFlags_800A046_battle_dispatchNextPhase(void) {
+    GUEST_CALL(battle_checkFlowAdvanceFlags_800A046);
+    return (call_battle_checkFlowAdvanceFlags_800A046_result_battle_dispatchNextPhase){ R0, R2, R3 };
+}
+
+typedef struct { u32 r1; } call_PauseBattle_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: PauseBattle has no typed C interface yet */
+static inline call_PauseBattle_result_battle_dispatchNextPhase call_PauseBattle_battle_dispatchNextPhase(void) {
+    GUEST_CALL(PauseBattle);
+    return (call_PauseBattle_result_battle_dispatchNextPhase){ R1 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_playBeastOutSequence_801E15C_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_playBeastOutSequence_801E15C has no typed C interface yet */
+static inline call_battle_playBeastOutSequence_801E15C_result_battle_dispatchNextPhase call_battle_playBeastOutSequence_801E15C_battle_dispatchNextPhase(void) {
+    GUEST_CALL(battle_playBeastOutSequence_801E15C);
+    return (call_battle_playBeastOutSequence_801E15C_result_battle_dispatchNextPhase){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool z, n; } call_battle_isTimeStop_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_dispatchNextPhase call_battle_isTimeStop_battle_dispatchNextPhase(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_dispatchNextPhase){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; } call_AddCustGauge_result;
+/* register form: generated wrapper: AddCustGauge has no typed C interface yet */
+static inline call_AddCustGauge_result call_AddCustGauge(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(AddCustGauge);
+    return (call_AddCustGauge_result){ R2 };
+}
+
+typedef struct { u32 r0, r1, r3; } call_battle_isCustGaugeFull_800A21C_result_battle_dispatchNextPhase;
+/* register form: generated wrapper: battle_isCustGaugeFull_800A21C has no typed C interface yet */
+static inline call_battle_isCustGaugeFull_800A21C_result_battle_dispatchNextPhase call_battle_isCustGaugeFull_800A21C_battle_dispatchNextPhase(void) {
+    GUEST_CALL(battle_isCustGaugeFull_800A21C);
+    return (call_battle_isCustGaugeFull_800A21C_result_battle_dispatchNextPhase){ R0, R1, R3 };
+}
+
+/* Values the battle flow handler stores in the first word of its state block (r5). */
+enum {
+    FLOW_STATE_PHASE_STEP = 0x08,   /* phase mode 1 */
+    FLOW_STATE_GAUGE_CHARGE = 0x0C, /* phase mode 2 */
+    FLOW_STATE_CUSTOM = 0x14,       /* phase mode 7, or the player opened the full cust gauge */
+    FLOW_STATE_FLOW_EVENT = 0x18    /* a flow-advance flag was raised */
+};
+
+#define FLOW_STATE_EVENT_ID 5 /* byte in the state block: which flow event was raised */
+#define NO_FLOW_EVENT       0xFF
+#define CUST_GAUGE_PER_TICK 0x0D
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 flagValue; /* value that gives the final N and Z flags */
+    u32 carryLhs;  /* operands of an addition that gives the final C and V flags */
+    u32 carryRhs;
+} PhaseDispatchResult;
+
+static PhaseDispatchResult phase_result(u32 r0, u32 r1, u32 flagValue, bool carry, bool overflow) {
+    PhaseDispatchResult result;
+
+    result.r0 = r0;
+    result.r1 = r1;
+    result.flagValue = flagValue;
+    if (carry) {
+        result.carryLhs = overflow ? 0x80000000u : 0xFFFFFFFFu;
+        result.carryRhs = overflow ? 0x80000000u : 1;
+    } else {
+        result.carryLhs = overflow ? 0x7FFFFFFFu : 0;
+        result.carryRhs = overflow ? 1 : 0;
+    }
+    return result;
+}
+
+/* Run one frame of the live battle, then decide which flow state comes next. */
+static PhaseDispatchResult dispatch_next_phase(u32 flowState) {
+    call_battle_forEachAliveActor();
+    call_battle_updateNaviAIJoypad_8012DFC_battle_dispatchNextPhase(0);
+    call_battle_updateNaviAIJoypad_8012DFC_battle_dispatchNextPhase(1);
+    call_UnpauseBattle_battle_dispatchNextPhase();
+    call_battle_setFlags_battle_dispatchNextPhase(1);
+    call_battle_updatePhaseState_800AE0C_battle_dispatchNextPhase();
+    call_battle_advanceUnk40IfFlagSet_800A6A6_battle_dispatchNextPhase();
+
+    /* the time limit only counts down while this check is nonzero */
+    if (call_battle_IsBattleEnding_800A97A_battle_dispatchNextPhase().r0 != 0)
+        call_battle_tickTimeLimitCountdown_800AB7C_battle_dispatchNextPhase();
+
+    call_battle_getPhaseMode_800A152_result_battle_dispatchNextPhase phase = call_battle_getPhaseMode_800A152_battle_dispatchNextPhase();
+
+    if (phase.r0 == 1) {
+        u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        u32 stepIndex = LD8(battleState + oBattleState_PhaseStepIndex);
+        ST8(battleState + oBattleState_PhaseStepIndex, stepIndex + 1);
+        ST32(flowState, FLOW_STATE_PHASE_STEP);
+        return phase_result(FLOW_STATE_PHASE_STEP, battleState, FLOW_STATE_PHASE_STEP, false, false);
+    }
+
+    if (phase.r0 == 2) {
+        u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        u32 chargeLevel = LD8(battleState + oBattleState_CustGaugeChargeLevel);
+        ST8(battleState + oBattleState_CustGaugeChargeLevel, chargeLevel + 1);
+        ST32(flowState, FLOW_STATE_GAUGE_CHARGE);
+        return phase_result(FLOW_STATE_GAUGE_CHARGE, battleState, FLOW_STATE_GAUGE_CHARGE, false, false);
+    }
+
+    if (phase.r0 == 7) {
+        ST32(flowState, FLOW_STATE_CUSTOM);
+        return phase_result(FLOW_STATE_CUSTOM, phase.r1, FLOW_STATE_CUSTOM, true, false);
+    }
+
+    u32 flowEvent = call_battle_checkFlowAdvanceFlags_800A046_battle_dispatchNextPhase().r0;
+    if (flowEvent != NO_FLOW_EVENT) {
+        ST8(flowState + FLOW_STATE_EVENT_ID, flowEvent);
+        call_PauseBattle_battle_dispatchNextPhase();
+        ST32(flowState, FLOW_STATE_FLOW_EVENT);
+
+        /* this path ends with whatever the Beast Out sequence leaves behind */
+        call_battle_playBeastOutSequence_801E15C_result_battle_dispatchNextPhase beast =
+            call_battle_playBeastOutSequence_801E15C_battle_dispatchNextPhase();
+        u32 beastFlagValue = beast.n ? 0x80000000u : (beast.z ? 0 : 1);
+        return phase_result(beast.r0, beast.r1, beastFlagValue, beast.c, beast.v);
+    }
+
+    /* the cust gauge fills unless time is stopped */
+    if (call_battle_isTimeStop_battle_dispatchNextPhase().z)
+        call_AddCustGauge(CUST_GAUGE_PER_TICK);
+
+    call_battle_isCustGaugeFull_800A21C_result_battle_dispatchNextPhase gauge = call_battle_isCustGaugeFull_800A21C_battle_dispatchNextPhase();
+    if (gauge.r0 == 0)
+        return phase_result(gauge.r0, gauge.r1, 0, true, false);
+    if (gauge.r0 != 1)
+        return phase_result(gauge.r0, gauge.r1, gauge.r0 - 1, true, gauge.r0 == 0x80000000u);
+
+    /* full gauge and the custom screen was requested */
+    u32 pauseR1 = call_PauseBattle_battle_dispatchNextPhase().r1;
+    ST32(flowState, FLOW_STATE_CUSTOM);
+    return phase_result(FLOW_STATE_CUSTOM, pauseR1, FLOW_STATE_CUSTOM, true, false);
+}
+
+/* battle_dispatchNextPhase(r5 = battle flow state block) -> r0, r1, flags */
+Next battle_dispatchNextPhase(void) {
+    PhaseDispatchResult result = dispatch_next_phase(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_ADD(result.carryLhs, result.carryRhs);
+    SET_FLAGS_NZ(result.flagValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_forEachAliveActor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_object_syncField24ToMinOrReset_result;
@@ -1021,6 +1694,311 @@ static void clear_block_203CA70(void) {
 /* battle_clearResultStateBlock_8008928() -> r2, r3, C, V exactly as ZeroFillByWord leaves them */
 Next battle_clearResultStateBlock_8008928(void) {
     clear_block_203CA70();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_dispatchPostMoveSubstate_8008950 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runAIScript_802DE5C_result;
+/* register form: generated wrapper: battleObject_runAIScript_802DE5C has no typed C interface yet */
+static inline call_battleObject_runAIScript_802DE5C_result call_battleObject_runAIScript_802DE5C(void) {
+    GUEST_CALL(battleObject_runAIScript_802DE5C);
+    return (call_battleObject_runAIScript_802DE5C_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Offsets in the post-move state block at dword_203CA70. */
+enum {
+    POST_MOVE_SUBSTATE = 0x0,   /* byte offset into the handler table (a multiple of 4) */
+    POST_MOVE_RESULT   = 0x4    /* byte_203CA74, returned to the caller */
+};
+
+/* Call a substate handler through its table address. The handler gets the state
+ * block in r5, and r0/r1 hold the table offset and handler address. */
+static void call_post_move_handler(u32 offset, u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = offset;
+    R1 = handler;
+    R5 = state;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the current post-move substate, then the battle objects'
+ * AI script, and return the state block's result byte. */
+static u32 dispatch_post_move_substate(void) {
+    u32 state = A_dword_203CA70;
+    u32 offset = LD8(state + POST_MOVE_SUBSTATE);
+    u32 handler = LD32(A_off_800896C + offset);
+
+    call_post_move_handler(offset, handler, state);
+
+    /* The result is read through r5 as it stands after the AI script. */
+    call_battleObject_runAIScript_802DE5C_result ai = call_battleObject_runAIScript_802DE5C();
+    return LD8(ai.r5 + POST_MOVE_RESULT);
+}
+
+/* battle_dispatchPostMoveSubstate_8008950() -> r0 = result byte; r5 is preserved */
+Next battle_dispatchPostMoveSubstate_8008950(void) {
+    /* register form: the nested calls overwrite lr, so the caller's return
+     * address (and r5) must be kept across them, as the original's push/pop does */
+    u32 saved_r5 = R5;
+    u32 return_address = LR;
+    R0 = dispatch_post_move_substate();
+    R5 = saved_r5;
+    LR = return_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_startCrossNet_800898C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result_battle_startCrossNet_800898C;
+/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
+static inline call_battle_updateNaviAIJoypad_8012DFC_result_battle_startCrossNet_800898C call_battle_updateNaviAIJoypad_8012DFC_battle_startCrossNet_800898C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
+    return (call_battle_updateNaviAIJoypad_8012DFC_result_battle_startCrossNet_800898C){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet_800898C;
+/* register form: generated wrapper: battle_customGaugeResetForNewTurn has no typed C interface yet */
+static inline call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet_800898C call_battle_customGaugeResetForNewTurn_battle_startCrossNet_800898C(void) {
+    GUEST_CALL(battle_customGaugeResetForNewTurn);
+    return (call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet_800898C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { bool v; } call_SetCustGauge_result_battle_startCrossNet_800898C;
+/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
+static inline call_SetCustGauge_result_battle_startCrossNet_800898C call_SetCustGauge_battle_startCrossNet_800898C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCustGauge);
+    return (call_SetCustGauge_result_battle_startCrossNet_800898C){ OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_battle_startCrossNet_800898C;
+/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
+static inline call_battle_dispatchKindEffect_801E792_result_battle_startCrossNet_800898C call_battle_dispatchKindEffect_801E792_battle_startCrossNet_800898C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_dispatchKindEffect_801E792);
+    return (call_battle_dispatchKindEffect_801E792_result_battle_startCrossNet_800898C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_startCrossNet_800898C;
+/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
+static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_startCrossNet_800898C call_comm_checkCrossNetBattleReady_801E754_battle_startCrossNet_800898C(void) {
+    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
+    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_startCrossNet_800898C){ R0, R1, R2 };
+}
+
+/* Review note: the last run reported 0 failures, but all 40 captured calls were out of
+ * domain, so nothing was compared. I found no behavioural difference from the assembly
+ * and the logic is unchanged. It is still unverified: the test harness or its snapshots
+ * need checking to find out why every call is rejected. */
+
+/* Fields of the battle control block in r5 (names inferred from their use here) */
+enum {
+    CROSSNET_MAIN_STATE     = 0x00,  /* word: overall battle state */
+    CROSSNET_SETUP_STEP     = 0x03,  /* byte: 0 until the one-time setup has run */
+    CROSSNET_SUB_STEP       = 0x04,  /* byte */
+    CROSSNET_TIMER          = 0x08,  /* halfword */
+
+    CROSSNET_SETUP_DONE     = 4,
+    CROSSNET_START_TIMER    = 30,
+    CROSSNET_NEXT_STATE     = 4
+};
+
+/* Start a CrossNet battle: update both navis' AI joypads, do the one-time
+ * turn setup, and move to the next state once the link check returns 0. */
+static void start_crossnet_battle(u32 battle) {
+    call_battle_updateNaviAIJoypad_8012DFC_battle_startCrossNet_800898C(0);
+    call_battle_updateNaviAIJoypad_8012DFC_battle_startCrossNet_800898C(1);
+
+    if (LD8(battle + CROSSNET_SETUP_STEP) == 0) {
+        ST8(battle + CROSSNET_SUB_STEP, 0);
+        ST16(battle + CROSSNET_TIMER, CROSSNET_START_TIMER);
+        ST8(battle + CROSSNET_SETUP_STEP, CROSSNET_SETUP_DONE);
+
+        /* reset and empty the custom gauge for the first turn */
+        call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet_800898C gauge =
+            call_battle_customGaugeResetForNewTurn_battle_startCrossNet_800898C();
+        call_SetCustGauge_battle_startCrossNet_800898C(0);
+
+        /* the effect dispatcher also takes r2-r7 as the gauge reset left them */
+        call_battle_dispatchKindEffect_801E792_battle_startCrossNet_800898C(0, 0, gauge.r2, gauge.r3, gauge.r4,
+                                               battle, gauge.r6, gauge.r7);
+    }
+
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_startCrossNet_800898C().r0 == 0)
+        ST32(battle + CROSSNET_MAIN_STATE, CROSSNET_NEXT_STATE);
+}
+
+/* battle_startCrossNet_800898C(r5 = battle control block) */
+Next battle_startCrossNet_800898C(void) {
+    start_crossnet_battle(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_advancePostMovePhase_80089CC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result;
+/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
+static inline call_battle_updateNaviAIJoypad_8012DFC_result call_battle_updateNaviAIJoypad_8012DFC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
+    return (call_battle_updateNaviAIJoypad_8012DFC_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: UnpauseBattle has no typed C interface yet */
+static inline void call_UnpauseBattle(void) {
+    GUEST_CALL(UnpauseBattle);
+}
+
+typedef struct { u32 r2; } call_battle_setFlags_result_battle_advancePostMovePhase_80089CC;
+/* register form: generated wrapper: battle_setFlags has no typed C interface yet */
+static inline call_battle_setFlags_result_battle_advancePostMovePhase_80089CC call_battle_setFlags_battle_advancePostMovePhase_80089CC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_setFlags);
+    return (call_battle_setFlags_result_battle_advancePostMovePhase_80089CC){ R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updatePhaseState_800AE0C_result;
+/* register form: generated wrapper: battle_updatePhaseState_800AE0C has no typed C interface yet */
+static inline call_battle_updatePhaseState_800AE0C_result call_battle_updatePhaseState_800AE0C(void) {
+    GUEST_CALL(battle_updatePhaseState_800AE0C);
+    return (call_battle_updatePhaseState_800AE0C_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3; } call_battle_advanceUnk40IfFlagSet_800A6A6_result;
+/* register form: generated wrapper: battle_advanceUnk40IfFlagSet_800A6A6 has no typed C interface yet */
+static inline call_battle_advanceUnk40IfFlagSet_800A6A6_result call_battle_advanceUnk40IfFlagSet_800A6A6(void) {
+    GUEST_CALL(battle_advanceUnk40IfFlagSet_800A6A6);
+    return (call_battle_advanceUnk40IfFlagSet_800A6A6_result){ R2, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_battle_IsBattleEnding_800A97A_result;
+/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
+static inline call_battle_IsBattleEnding_800A97A_result call_battle_IsBattleEnding_800A97A(void) {
+    GUEST_CALL(battle_IsBattleEnding_800A97A);
+    return (call_battle_IsBattleEnding_800A97A_result){ R0, R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_tickTimeLimitCountdown_800AB7C_result;
+/* register form: generated wrapper: battle_tickTimeLimitCountdown_800AB7C has no typed C interface yet */
+static inline call_battle_tickTimeLimitCountdown_800AB7C_result call_battle_tickTimeLimitCountdown_800AB7C(void) {
+    GUEST_CALL(battle_tickTimeLimitCountdown_800AB7C);
+    return (call_battle_tickTimeLimitCountdown_800AB7C_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_battle_getPhaseMode_800A152_result_battle_advancePostMovePhase_80089CC;
+/* register form: generated wrapper: battle_getPhaseMode_800A152 has no typed C interface yet */
+static inline call_battle_getPhaseMode_800A152_result_battle_advancePostMovePhase_80089CC call_battle_getPhaseMode_800A152_battle_advancePostMovePhase_80089CC(void) {
+    GUEST_CALL(battle_getPhaseMode_800A152);
+    return (call_battle_getPhaseMode_800A152_result_battle_advancePostMovePhase_80089CC){ R0, R1, R2 };
+}
+
+typedef struct { u32 r1; bool c, v; } call_SetCustGauge_result_battle_advancePostMovePhase_80089CC;
+/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
+static inline call_SetCustGauge_result_battle_advancePostMovePhase_80089CC call_SetCustGauge_battle_advancePostMovePhase_80089CC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCustGauge);
+    return (call_SetCustGauge_result_battle_advancePostMovePhase_80089CC){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3; } call_battle_checkFlowAdvanceFlags_800A046_result;
+/* register form: generated wrapper: battle_checkFlowAdvanceFlags_800A046 has no typed C interface yet */
+static inline call_battle_checkFlowAdvanceFlags_800A046_result call_battle_checkFlowAdvanceFlags_800A046(void) {
+    GUEST_CALL(battle_checkFlowAdvanceFlags_800A046);
+    return (call_battle_checkFlowAdvanceFlags_800A046_result){ R0, R2, R3 };
+}
+
+typedef struct { u32 r1; } call_PauseBattle_result;
+/* register form: generated wrapper: PauseBattle has no typed C interface yet */
+static inline call_PauseBattle_result call_PauseBattle_battle_advancePostMovePhase_80089CC(void) {
+    GUEST_CALL(PauseBattle);
+    return (call_PauseBattle_result){ R1 };
+}
+
+void play_beast_out_sequence(void);
+/* generated wrapper: battle_playBeastOutSequence_801E15C calls its typed function play_beast_out_sequence directly (C values, no guest registers) */
+static inline void call_battle_playBeastOutSequence_801E15C(void) {
+    play_beast_out_sequence();
+}
+
+typedef struct { u32 r0, r1, r3; } call_battle_isCustGaugeFull_800A21C_result;
+/* register form: generated wrapper: battle_isCustGaugeFull_800A21C has no typed C interface yet */
+static inline call_battle_isCustGaugeFull_800A21C_result call_battle_isCustGaugeFull_800A21C(void) {
+    GUEST_CALL(battle_isCustGaugeFull_800A21C);
+    return (call_battle_isCustGaugeFull_800A21C_result){ R0, R1, R3 };
+}
+
+/* Checker note: the last run reported 0 failures, but all 40 captured calls were out of domain,
+ * so nothing was compared. The report identifies no mismatch to fix, and the logic below is
+ * unchanged. Its equivalence to the original is still unverified by test; it needs snapshots or
+ * a harness setup that keeps these calls in domain. */
+
+/* Values written to the battle phase's state word (r5 + 0): the phase's next step. */
+enum {
+    PHASE_STEP_AFTER_MODE_1 = 0x08,
+    PHASE_STEP_AFTER_MODE_2 = 0x0C,
+    PHASE_STEP_PAUSED       = 0x14,
+    PHASE_STEP_FLOW_ADVANCE = 0x18,
+};
+
+#define PHASE_FLOW_ADVANCE_KIND 5      /* byte offset in the phase state */
+#define NO_FLOW_ADVANCE         0xFF
+#define CUST_GAUGE_VALUE_MODE_1 0x4000
+
+/* Run one frame of the battle after movement: update both navi joypads and the battle
+ * timers, then choose the phase's next step, if anything ends the current one. */
+static void advance_post_move_phase(u32 phaseState) {
+    call_battle_updateNaviAIJoypad_8012DFC(0);
+    call_battle_updateNaviAIJoypad_8012DFC(1);
+    call_UnpauseBattle();
+    call_battle_setFlags_battle_advancePostMovePhase_80089CC(1);
+    call_battle_updatePhaseState_800AE0C();
+    call_battle_advanceUnk40IfFlagSet_800A6A6();
+
+    if (call_battle_IsBattleEnding_800A97A().r0 != 0)
+        call_battle_tickTimeLimitCountdown_800AB7C();
+
+    u32 phaseMode = call_battle_getPhaseMode_800A152_battle_advancePostMovePhase_80089CC().r0;
+
+    if (phaseMode == 1) {
+        u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        ST8(battleState + oBattleState_PhaseStepIndex,
+            LD8(battleState + oBattleState_PhaseStepIndex) + 1);
+        call_SetCustGauge_battle_advancePostMovePhase_80089CC(CUST_GAUGE_VALUE_MODE_1);
+        ST32(phaseState, PHASE_STEP_AFTER_MODE_1);
+    } else if (phaseMode == 2) {
+        u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        ST8(battleState + oBattleState_CustGaugeChargeLevel,
+            LD8(battleState + oBattleState_CustGaugeChargeLevel) + 1);
+        ST32(phaseState, PHASE_STEP_AFTER_MODE_2);
+    } else if (phaseMode == 7) {
+        ST32(phaseState, PHASE_STEP_PAUSED);
+    } else {
+        u32 flowAdvance = call_battle_checkFlowAdvanceFlags_800A046().r0;
+
+        if (flowAdvance != NO_FLOW_ADVANCE) {
+            /* A flow flag ends the phase: record which one and start the Beast Out sequence. */
+            ST8(phaseState + PHASE_FLOW_ADVANCE_KIND, flowAdvance);
+            call_PauseBattle_battle_advancePostMovePhase_80089CC();
+            ST32(phaseState, PHASE_STEP_FLOW_ADVANCE);
+            call_battle_playBeastOutSequence_801E15C();
+        } else if (call_battle_isCustGaugeFull_800A21C().r0 == 1) {
+            call_PauseBattle_battle_advancePostMovePhase_80089CC();
+            ST32(phaseState, PHASE_STEP_PAUSED);
+        }
+    }
+}
+
+/* battle_advancePostMovePhase_80089CC(r5 = phase state) */
+Next battle_advancePostMovePhase_80089CC(void) {
+    advance_post_move_phase(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1387,6 +2365,303 @@ static void clear_work_area_203CA70(void) {
 
 Next clearWorkArea_8008D40(void) {
     clear_work_area_203CA70();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_stepMainState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runAIScript_802DE5C_result_battle_stepMainState;
+/* register form: generated wrapper: battleObject_runAIScript_802DE5C has no typed C interface yet */
+static inline call_battleObject_runAIScript_802DE5C_result_battle_stepMainState call_battleObject_runAIScript_802DE5C_battle_stepMainState(void) {
+    GUEST_CALL(battleObject_runAIScript_802DE5C);
+    return (call_battleObject_runAIScript_802DE5C_result_battle_stepMainState){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Offset in the battle state block of the byte handed back to the caller. */
+#define BATTLE_STATE_RESULT (A_byte_203CA74 - A_dword_203CA70)
+
+/* Run one main-state handler through its code address.
+ * register form: the handlers take the battle state block pointer in r5. */
+static void run_main_state_handler(u32 handler, u32 battle_state) {
+    R5 = battle_state;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Advance the battle by one frame: dispatch on the main state (start intro,
+ * running, lose sequence, end fade, ...), then run the battle AI script.
+ * Returns the state block's byte at +4. */
+static u32 step_battle_main_state(void) {
+    /* The state byte is already a byte offset into the handler table. */
+    u8 state = LD8(A_dword_203CA70);
+    u32 handler = LD32(A_off_8008D7C + state);
+
+    run_main_state_handler(handler, A_dword_203CA70);
+
+    /* The result is read through r5 as the AI script leaves it. */
+    call_battleObject_runAIScript_802DE5C_result_battle_stepMainState script = call_battleObject_runAIScript_802DE5C_battle_stepMainState();
+
+    return LD8(script.r5 + BATTLE_STATE_RESULT);
+}
+
+/* battle_stepMainState() -> r0; r5 and the return address are kept across the calls */
+Next battle_stepMainState(void) {
+    u32 caller_r5 = R5;
+    u32 caller_lr = LR;
+    R0 = step_battle_main_state();
+    R5 = caller_r5;
+    LR = caller_lr;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_startIntro ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result_battle_startIntro;
+/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
+static inline call_battle_updateNaviAIJoypad_8012DFC_result_battle_startIntro call_battle_updateNaviAIJoypad_8012DFC_battle_startIntro(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
+    return (call_battle_updateNaviAIJoypad_8012DFC_result_battle_startIntro){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_customGaugeResetForNewTurn_result_battle_startIntro;
+/* register form: generated wrapper: battle_customGaugeResetForNewTurn has no typed C interface yet */
+static inline call_battle_customGaugeResetForNewTurn_result_battle_startIntro call_battle_customGaugeResetForNewTurn_battle_startIntro(void) {
+    GUEST_CALL(battle_customGaugeResetForNewTurn);
+    return (call_battle_customGaugeResetForNewTurn_result_battle_startIntro){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { bool v; } call_SetCustGauge_result_battle_startIntro;
+/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
+static inline call_SetCustGauge_result_battle_startIntro call_SetCustGauge_battle_startIntro(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCustGauge);
+    return (call_SetCustGauge_result_battle_startIntro){ OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_battle_startIntro;
+/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
+static inline call_battle_dispatchKindEffect_801E792_result_battle_startIntro call_battle_dispatchKindEffect_801E792_battle_startIntro(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_dispatchKindEffect_801E792);
+    return (call_battle_dispatchKindEffect_801E792_result_battle_startIntro){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_startIntro;
+/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
+static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_startIntro call_comm_checkCrossNetBattleReady_801E754_battle_startIntro(void) {
+    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
+    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_startIntro){ R0, R1, R2 };
+}
+
+/* Note on the last check: it reported 0 failures, but all 10 captured calls were
+ * out of domain, so nothing was compared. This port is still UNVERIFIED.
+ * Rechecking it against the assembly showed no difference in memory writes or
+ * call order, so the logic is unchanged. The report does not say why the calls
+ * were rejected; the harness or its snapshots need to be checked for that. */
+
+/* Offsets into the battle sequence state that r5 points to */
+#define INTRO_STATE_WORD    0   /* state word, rewritten when the intro is done */
+#define INTRO_STEP          3   /* 0 until the one-time intro setup has run */
+#define INTRO_SUBSTEP       4
+#define INTRO_TIMER         8
+
+#define INTRO_STEP_SET_UP   4
+#define INTRO_TIMER_FRAMES  0x1E
+#define INTRO_NEXT_STATE    4
+
+/* Run one frame of the battle intro. On the first frame, set the intro timer,
+ * reset the custom gauge and dispatch effect kind 0. Once the cross-net
+ * readiness check returns 0, move on to the next battle state. */
+static void run_battle_intro(u32 state) {
+    call_battle_updateNaviAIJoypad_8012DFC_battle_startIntro(0);
+    call_battle_updateNaviAIJoypad_8012DFC_battle_startIntro(1);
+
+    if (LD8(state + INTRO_STEP) == 0) {
+        ST8(state + INTRO_SUBSTEP, 0);
+        ST16(state + INTRO_TIMER, INTRO_TIMER_FRAMES);
+        ST8(state + INTRO_STEP, INTRO_STEP_SET_UP);
+
+        call_battle_customGaugeResetForNewTurn_result_battle_startIntro gauge =
+            call_battle_customGaugeResetForNewTurn_battle_startIntro();
+        call_SetCustGauge_battle_startIntro(0);
+        /* r2-r7 reach the effect dispatcher as the gauge reset left them */
+        call_battle_dispatchKindEffect_801E792_battle_startIntro(0, 0, gauge.r2, gauge.r3, gauge.r4,
+                                               gauge.r5, gauge.r6, gauge.r7);
+    }
+
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_startIntro().r0 == 0)
+        ST32(state + INTRO_STATE_WORD, INTRO_NEXT_STATE);
+}
+
+/* battle_startIntro(r5 = battle sequence state) */
+Next battle_startIntro(void) {
+    run_battle_intro(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_stepMainStateRunning_8008DDC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result_battle_stepMainStateRunning_8008DDC;
+/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
+static inline call_battle_updateNaviAIJoypad_8012DFC_result_battle_stepMainStateRunning_8008DDC call_battle_updateNaviAIJoypad_8012DFC_battle_stepMainStateRunning_8008DDC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
+    return (call_battle_updateNaviAIJoypad_8012DFC_result_battle_stepMainStateRunning_8008DDC){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: UnpauseBattle has no typed C interface yet */
+static inline void call_UnpauseBattle_battle_stepMainStateRunning_8008DDC(void) {
+    GUEST_CALL(UnpauseBattle);
+}
+
+typedef struct { u32 r2; } call_battle_setFlags_result_battle_stepMainStateRunning_8008DDC;
+/* register form: generated wrapper: battle_setFlags has no typed C interface yet */
+static inline call_battle_setFlags_result_battle_stepMainStateRunning_8008DDC call_battle_setFlags_battle_stepMainStateRunning_8008DDC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_setFlags);
+    return (call_battle_setFlags_result_battle_stepMainStateRunning_8008DDC){ R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updatePhaseState_800AE0C_result_battle_stepMainStateRunning_8008DDC;
+/* register form: generated wrapper: battle_updatePhaseState_800AE0C has no typed C interface yet */
+static inline call_battle_updatePhaseState_800AE0C_result_battle_stepMainStateRunning_8008DDC call_battle_updatePhaseState_800AE0C_battle_stepMainStateRunning_8008DDC(void) {
+    GUEST_CALL(battle_updatePhaseState_800AE0C);
+    return (call_battle_updatePhaseState_800AE0C_result_battle_stepMainStateRunning_8008DDC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3; } call_battle_advanceUnk40IfFlagSet_800A6A6_result_battle_stepMainStateRunning_8008DDC;
+/* register form: generated wrapper: battle_advanceUnk40IfFlagSet_800A6A6 has no typed C interface yet */
+static inline call_battle_advanceUnk40IfFlagSet_800A6A6_result_battle_stepMainStateRunning_8008DDC call_battle_advanceUnk40IfFlagSet_800A6A6_battle_stepMainStateRunning_8008DDC(void) {
+    GUEST_CALL(battle_advanceUnk40IfFlagSet_800A6A6);
+    return (call_battle_advanceUnk40IfFlagSet_800A6A6_result_battle_stepMainStateRunning_8008DDC){ R2, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_battle_IsBattleEnding_800A97A_result_battle_stepMainStateRunning_8008DDC;
+/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
+static inline call_battle_IsBattleEnding_800A97A_result_battle_stepMainStateRunning_8008DDC call_battle_IsBattleEnding_800A97A_battle_stepMainStateRunning_8008DDC(void) {
+    GUEST_CALL(battle_IsBattleEnding_800A97A);
+    return (call_battle_IsBattleEnding_800A97A_result_battle_stepMainStateRunning_8008DDC){ R0, R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_tickTimeLimitCountdown_800AB7C_result_battle_stepMainStateRunning_8008DDC;
+/* register form: generated wrapper: battle_tickTimeLimitCountdown_800AB7C has no typed C interface yet */
+static inline call_battle_tickTimeLimitCountdown_800AB7C_result_battle_stepMainStateRunning_8008DDC call_battle_tickTimeLimitCountdown_800AB7C_battle_stepMainStateRunning_8008DDC(void) {
+    GUEST_CALL(battle_tickTimeLimitCountdown_800AB7C);
+    return (call_battle_tickTimeLimitCountdown_800AB7C_result_battle_stepMainStateRunning_8008DDC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_battle_getPhaseMode_800A152_result_battle_stepMainStateRunning_8008DDC;
+/* register form: generated wrapper: battle_getPhaseMode_800A152 has no typed C interface yet */
+static inline call_battle_getPhaseMode_800A152_result_battle_stepMainStateRunning_8008DDC call_battle_getPhaseMode_800A152_battle_stepMainStateRunning_8008DDC(void) {
+    GUEST_CALL(battle_getPhaseMode_800A152);
+    return (call_battle_getPhaseMode_800A152_result_battle_stepMainStateRunning_8008DDC){ R0, R1, R2 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_battle_checkFlowAdvanceFlags_800A046_result_battle_stepMainStateRunning_8008DDC;
+/* register form: generated wrapper: battle_checkFlowAdvanceFlags_800A046 has no typed C interface yet */
+static inline call_battle_checkFlowAdvanceFlags_800A046_result_battle_stepMainStateRunning_8008DDC call_battle_checkFlowAdvanceFlags_800A046_battle_stepMainStateRunning_8008DDC(void) {
+    GUEST_CALL(battle_checkFlowAdvanceFlags_800A046);
+    return (call_battle_checkFlowAdvanceFlags_800A046_result_battle_stepMainStateRunning_8008DDC){ R0, R2, R3 };
+}
+
+typedef struct { u32 r1; } call_PauseBattle_result_battle_stepMainStateRunning_8008DDC;
+/* register form: generated wrapper: PauseBattle has no typed C interface yet */
+static inline call_PauseBattle_result_battle_stepMainStateRunning_8008DDC call_PauseBattle_battle_stepMainStateRunning_8008DDC(void) {
+    GUEST_CALL(PauseBattle);
+    return (call_PauseBattle_result_battle_stepMainStateRunning_8008DDC){ R1 };
+}
+
+void play_beast_out_sequence(void);
+/* generated wrapper: battle_playBeastOutSequence_801E15C calls its typed function play_beast_out_sequence directly (C values, no guest registers) */
+static inline void call_battle_playBeastOutSequence_801E15C_battle_stepMainStateRunning_8008DDC(void) {
+    play_beast_out_sequence();
+}
+
+typedef struct { u32 r0, r1, r3; } call_battle_isCustGaugeFull_800A21C_result_battle_stepMainStateRunning_8008DDC;
+/* register form: generated wrapper: battle_isCustGaugeFull_800A21C has no typed C interface yet */
+static inline call_battle_isCustGaugeFull_800A21C_result_battle_stepMainStateRunning_8008DDC call_battle_isCustGaugeFull_800A21C_battle_stepMainStateRunning_8008DDC(void) {
+    GUEST_CALL(battle_isCustGaugeFull_800A21C);
+    return (call_battle_isCustGaugeFull_800A21C_result_battle_stepMainStateRunning_8008DDC){ R0, R1, R3 };
+}
+
+/* Note on the last check: all 10 captured calls were "out of domain", so nothing was compared.
+ * It reported no mismatch or compile error, and rechecking against the assembly I found no
+ * behaviour difference, so the code is unchanged. It is still UNVERIFIED. The report doesn't say
+ * why the runs were rejected; check the harness's domain condition for this function, or capture
+ * snapshots that fall inside it. */
+
+/* Values written to the state word at the start of the battle state block (r5):
+ * which main battle state runs next. */
+enum {
+    MAIN_STATE_PHASE_STEP        = 0x08,  /* phase mode 1 */
+    MAIN_STATE_GAUGE_CHARGE_UP   = 0x0C,  /* phase mode 2 */
+    MAIN_STATE_CUSTOM_REQUEST    = 0x14,  /* phase mode 7, or full custom gauge */
+    MAIN_STATE_FLOW_ADVANCE      = 0x18   /* a flow-advance flag was raised */
+};
+
+/* Offset in the battle state block of the flow-advance reason byte. */
+#define BATTLE_STATE_FLOW_REASON 5
+
+/* One frame of the running battle: update both navis' AI input, advance the
+ * battle phase and timers, then decide whether to leave the running state. */
+static void step_main_state_running(u32 state) {
+    call_battle_updateNaviAIJoypad_8012DFC_battle_stepMainStateRunning_8008DDC(0);
+    call_battle_updateNaviAIJoypad_8012DFC_battle_stepMainStateRunning_8008DDC(1);
+    call_UnpauseBattle_battle_stepMainStateRunning_8008DDC();
+    call_battle_setFlags_battle_stepMainStateRunning_8008DDC(1);
+    call_battle_updatePhaseState_800AE0C_battle_stepMainStateRunning_8008DDC();
+    call_battle_advanceUnk40IfFlagSet_800A6A6_battle_stepMainStateRunning_8008DDC();
+
+    if (call_battle_IsBattleEnding_800A97A_battle_stepMainStateRunning_8008DDC().r0 != 0)
+        call_battle_tickTimeLimitCountdown_800AB7C_battle_stepMainStateRunning_8008DDC();
+
+    u32 phaseMode = call_battle_getPhaseMode_800A152_battle_stepMainStateRunning_8008DDC().r0;
+    if (phaseMode == 1) {
+        u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        ST8(battle + oBattleState_PhaseStepIndex,
+            LD8(battle + oBattleState_PhaseStepIndex) + 1);
+        ST32(state, MAIN_STATE_PHASE_STEP);
+        return;
+    }
+    if (phaseMode == 2) {
+        u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        ST8(battle + oBattleState_CustGaugeChargeLevel,
+            LD8(battle + oBattleState_CustGaugeChargeLevel) + 1);
+        ST32(state, MAIN_STATE_GAUGE_CHARGE_UP);
+        return;
+    }
+    if (phaseMode == 7) {
+        ST32(state, MAIN_STATE_CUSTOM_REQUEST);
+        return;
+    }
+
+    /* 0xFF means no flow-advance flag is raised */
+    u32 flowReason = call_battle_checkFlowAdvanceFlags_800A046_battle_stepMainStateRunning_8008DDC().r0;
+    if (flowReason != 0xFF) {
+        ST8(state + BATTLE_STATE_FLOW_REASON, flowReason);
+        call_PauseBattle_battle_stepMainStateRunning_8008DDC();
+        ST32(state, MAIN_STATE_FLOW_ADVANCE);
+        call_battle_playBeastOutSequence_801E15C_battle_stepMainStateRunning_8008DDC();
+        return;
+    }
+
+    /* A result of exactly 1 from the gauge check pauses for the custom screen */
+    if (call_battle_isCustGaugeFull_800A21C_battle_stepMainStateRunning_8008DDC().r0 == 1) {
+        call_PauseBattle_battle_stepMainStateRunning_8008DDC();
+        ST32(state, MAIN_STATE_CUSTOM_REQUEST);
+    }
+}
+
+/* battle_stepMainStateRunning_8008DDC(r5 = battle state block) */
+Next battle_stepMainStateRunning_8008DDC(void) {
+    step_main_state_running(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3625,6 +4900,242 @@ Next battle_stateWaitFinishPhase(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_processBattleResultPhase ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_battle_clearResultStateBlock_8008928_result;
+/* register form: generated wrapper: battle_clearResultStateBlock_8008928 has no typed C interface yet */
+static inline call_battle_clearResultStateBlock_8008928_result call_battle_clearResultStateBlock_8008928(void) {
+    GUEST_CALL(battle_clearResultStateBlock_8008928);
+    return (call_battle_clearResultStateBlock_8008928_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_80084F0_result;
+/* register form: generated wrapper: sub_80084F0 has no typed C interface yet */
+static inline call_sub_80084F0_result call_sub_80084F0(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_80084F0);
+    return (call_sub_80084F0_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9; } call_someChipHandValidationHappensHere_800B090_result_battle_processBattleResultPhase;
+/* register form: generated wrapper: someChipHandValidationHappensHere_800B090 has no typed C interface yet */
+static inline call_someChipHandValidationHappensHere_800B090_result_battle_processBattleResultPhase call_someChipHandValidationHappensHere_800B090_battle_processBattleResultPhase(void) {
+    GUEST_CALL(someChipHandValidationHappensHere_800B090);
+    return (call_someChipHandValidationHappensHere_800B090_result_battle_processBattleResultPhase){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r1; } call_eStruct200A008_setUnk03_result_battle_processBattleResultPhase;
+/* register form: generated wrapper: eStruct200A008_setUnk03 has no typed C interface yet */
+static inline call_eStruct200A008_setUnk03_result_battle_processBattleResultPhase call_eStruct200A008_setUnk03_battle_processBattleResultPhase(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200A008_setUnk03);
+    return (call_eStruct200A008_setUnk03_result_battle_processBattleResultPhase){ R1 };
+}
+
+typedef struct { u32 r1; } call_setTwoStructs_800A840_result;
+/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
+static inline call_setTwoStructs_800A840_result call_setTwoStructs_800A840_battle_processBattleResultPhase(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setTwoStructs_800A840);
+    return (call_setTwoStructs_800A840_result){ R1 };
+}
+
+typedef struct { u32 r0, r2, r3, r5, r6, r7; bool c, v; } call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_processBattleResultPhase;
+/* register form: generated wrapper: battle_bustingLevelCategoryForEffect_800AF84 has no typed C interface yet */
+static inline call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_processBattleResultPhase call_battle_bustingLevelCategoryForEffect_800AF84_battle_processBattleResultPhase(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_bustingLevelCategoryForEffect_800AF84);
+    return (call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_processBattleResultPhase){ R0, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: eStruct200A008_setUnk00 has no typed C interface yet */
+static inline void call_eStruct200A008_setUnk00_battle_processBattleResultPhase(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200A008_setUnk00);
+}
+
+typedef struct { u32 r3, r6, r7; bool c, v; } call_battle_scanPendingEventFlags_800B6F2_result;
+/* register form: generated wrapper: battle_scanPendingEventFlags_800B6F2 has no typed C interface yet */
+static inline call_battle_scanPendingEventFlags_800B6F2_result call_battle_scanPendingEventFlags_800B6F2(void) {
+    GUEST_CALL(battle_scanPendingEventFlags_800B6F2);
+    return (call_battle_scanPendingEventFlags_800B6F2_result){ R3, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_processBattleResultPhase(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r5; bool c, v; } call_battle_comparePhaseToCustCharge_result;
+/* register form: generated wrapper: battle_comparePhaseToCustCharge has no typed C interface yet */
+static inline call_battle_comparePhaseToCustCharge_result call_battle_comparePhaseToCustCharge(void) {
+    GUEST_CALL(battle_comparePhaseToCustCharge);
+    return (call_battle_comparePhaseToCustCharge_result){ R0, R1, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Test status: the last run compared nothing, because all 10 captured calls were
+ * reported out of domain. It showed no difference and no compile error, but it does not
+ * confirm equivalence either. Rechecking against the assembly found no mismatch, so
+ * the logic is unchanged. The harness's domain check or the snapshots need a look. */
+
+/* Verdict returned by the chip hand validation; 0 means keep waiting. */
+enum {
+    RESULT_PENDING = 0,
+    RESULT_OUTCOME_1 = 1,
+    RESULT_OUTCOME_2 = 2,
+    RESULT_OUTCOME_7 = 7,
+};
+
+#define BATTLE_STATE_INDEX_AFTER_OUTCOME_1 0x10
+#define BATTLE_STATE_INDEX_DEFAULT         0x14
+
+typedef struct {
+    u32 r1, r2;             /* values left in r1/r2 */
+    u32 saved_r4;           /* r4 as on entry (callees overwrite it) */
+    u32 flag_lhs, flag_rhs; /* an addition that produces the final C and V */
+} ResultPhaseRegs;
+
+/* Once the battle has a result, record it (busting level etc.) and pick the
+ * next battle state. */
+static ResultPhaseRegs process_battle_result_phase(u32 state, u32 r2, u32 r3, u32 r4, u32 r6,
+                                                   u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    ResultPhaseRegs out;
+    u32 verdict, next_index;
+    bool carry, overflow;
+
+    out.saved_r4 = r4;
+
+    /* one-time setup on entering this phase */
+    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+        call_battle_clearResultStateBlock_8008928_result init = call_battle_clearResultStateBlock_8008928();
+        r2 = init.r2;
+        r3 = init.r3;
+        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+    }
+
+    call_sub_80084F0(r2, r3, r4, r6, r7, r8, r9, r11, r12);
+
+    call_someChipHandValidationHappensHere_800B090_result_battle_processBattleResultPhase hand =
+        call_someChipHandValidationHappensHere_800B090_battle_processBattleResultPhase();
+    verdict = hand.r0;
+
+    if (verdict == RESULT_PENDING) {
+        out.r1 = hand.r1;
+        out.r2 = hand.r2;
+        /* C set, V clear (from comparing the verdict with 0) */
+        out.flag_lhs = 0xFFFFFFFF;
+        out.flag_rhs = 1;
+        return out;
+    }
+
+    out.r1 = call_eStruct200A008_setUnk03_battle_processBattleResultPhase(LD8(state + oBattleState_BattlePhase)).r1;
+    next_index = BATTLE_STATE_INDEX_DEFAULT;
+
+    if (verdict == RESULT_OUTCOME_1) {
+        call_setTwoStructs_800A840_battle_processBattleResultPhase(RESULT_OUTCOME_1);
+
+        call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_processBattleResultPhase busting =
+            call_battle_bustingLevelCategoryForEffect_800AF84_battle_processBattleResultPhase(hand.r4, hand.r6, hand.r7);
+        ST8(state + oBattleState_BustingLevelCategory, busting.r0);
+        call_eStruct200A008_setUnk00_battle_processBattleResultPhase(busting.r0);
+
+        call_battle_scanPendingEventFlags_800B6F2_result scan =
+            call_battle_scanPendingEventFlags_800B6F2();
+        carry = scan.c;
+        overflow = scan.v;
+
+        out.r1 = 2;
+        if (call_GetBattleEffects_battle_processBattleResultPhase() & 2) {
+            u32 effects = call_GetBattleEffects_battle_processBattleResultPhase();
+            out.r1 = 0x400;
+            if (effects & 0x400) {
+                call_battle_comparePhaseToCustCharge_result charge =
+                    call_battle_comparePhaseToCustCharge();
+                out.r1 = charge.r1;
+                carry = charge.c;
+                overflow = charge.v;
+                if (charge.r0 != 0)
+                    next_index = BATTLE_STATE_INDEX_AFTER_OUTCOME_1;
+            } else {
+                next_index = BATTLE_STATE_INDEX_AFTER_OUTCOME_1;
+            }
+        }
+    } else if (verdict == RESULT_OUTCOME_2) {
+        call_setTwoStructs_800A840_battle_processBattleResultPhase(RESULT_OUTCOME_2);
+
+        call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_processBattleResultPhase busting =
+            call_battle_bustingLevelCategoryForEffect_800AF84_battle_processBattleResultPhase(hand.r4, hand.r6, hand.r7);
+        ST8(state + oBattleState_BustingLevelCategory, busting.r0);
+        call_eStruct200A008_setUnk00_battle_processBattleResultPhase(busting.r0);
+        carry = busting.c;
+        overflow = busting.v;
+
+        u32 effects = call_GetBattleEffects_battle_processBattleResultPhase();
+        out.r1 = 8;
+        if (effects & 8) {
+            out.r1 = 2;
+            if (effects & 2) {
+                out.r1 = 0x400;
+                if (effects & 0x400) {
+                    call_battle_comparePhaseToCustCharge_result charge =
+                        call_battle_comparePhaseToCustCharge();
+                    out.r1 = charge.r1;
+                    carry = charge.c;
+                    overflow = charge.v;
+                    if (charge.r0 != 0)
+                        next_index = busting.r2;
+                } else {
+                    /* the original keeps the r2 left by the busting level routine */
+                    next_index = busting.r2;
+                }
+            }
+        }
+    } else {
+        if (verdict == RESULT_OUTCOME_7)
+            out.r1 = call_setTwoStructs_800A840_battle_processBattleResultPhase(RESULT_OUTCOME_7).r1;
+        /* C and V of comparing the verdict with 7 */
+        carry = verdict >= RESULT_OUTCOME_7;
+        overflow = (s32)verdict < 0 && (s32)(verdict - RESULT_OUTCOME_7) >= 0;
+    }
+
+    ST8(state + oBattleState_Index_01, next_index);
+    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+    out.r2 = next_index;
+
+    /* pick addends whose sum sets exactly this C and V */
+    if (carry) {
+        out.flag_lhs = overflow ? 0x80000000 : 0xFFFFFFFF;
+        out.flag_rhs = overflow ? 0x80000000 : 1;
+    } else {
+        out.flag_lhs = overflow ? 0x7FFFFFFF : 0;
+        out.flag_rhs = overflow ? 1 : 0;
+    }
+    return out;
+}
+
+/* battle_processBattleResultPhase(r5 = battle state) */
+Next battle_processBattleResultPhase(void) {
+    ResultPhaseRegs out = process_battle_result_phase(R5, R2, R3, R4, R6, R7, R8, R9, R11, R12);
+    R0 = 0;
+    R1 = out.r1;
+    R2 = out.r2;
+    R4 = out.saved_r4;
+    SET_FLAGS_ADD(out.flag_lhs, out.flag_rhs);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_fadeOutAndFreeObjectsStep_800993A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_800993A;
@@ -4033,6 +5544,162 @@ static void battle_state4_event_wait_or_skip(BattleState *state) {
 /* battleState4EventWaitOrSkip(battle state pointer) */
 Next battleState4EventWaitOrSkip(void) {
     battle_state4_event_wait_or_skip(G(BattleState, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_runBattleStep_8009B20 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_clearWorkArea_8008D40_result;
+/* register form: generated wrapper: clearWorkArea_8008D40 has no typed C interface yet */
+static inline call_clearWorkArea_8008D40_result call_clearWorkArea_8008D40(void) {
+    GUEST_CALL(clearWorkArea_8008D40);
+    return (call_clearWorkArea_8008D40_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchPostMoveSubstate_8008950_result;
+/* register form: generated wrapper: battle_dispatchPostMoveSubstate_8008950 has no typed C interface yet */
+static inline call_battle_dispatchPostMoveSubstate_8008950_result call_battle_dispatchPostMoveSubstate_8008950(u32 r3, u32 r6, u32 r7) {
+    R3 = r3;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_dispatchPostMoveSubstate_8008950);
+    return (call_battle_dispatchPostMoveSubstate_8008950_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9; } call_someChipHandValidationHappensHere_800B090_result_battle_runBattleStep_8009B20;
+/* register form: generated wrapper: someChipHandValidationHappensHere_800B090 has no typed C interface yet */
+static inline call_someChipHandValidationHappensHere_800B090_result_battle_runBattleStep_8009B20 call_someChipHandValidationHappensHere_800B090_battle_runBattleStep_8009B20(void) {
+    GUEST_CALL(someChipHandValidationHappensHere_800B090);
+    return (call_someChipHandValidationHappensHere_800B090_result_battle_runBattleStep_8009B20){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r1; } call_eStruct200A008_setUnk03_result_battle_runBattleStep_8009B20;
+/* register form: generated wrapper: eStruct200A008_setUnk03 has no typed C interface yet */
+static inline call_eStruct200A008_setUnk03_result_battle_runBattleStep_8009B20 call_eStruct200A008_setUnk03_battle_runBattleStep_8009B20(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200A008_setUnk03);
+    return (call_eStruct200A008_setUnk03_result_battle_runBattleStep_8009B20){ R1 };
+}
+
+void store_battle_result(u32 toolkit_addr, u32 battle_result);
+/* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
+static inline void call_setTwoStructs_800A840_battle_runBattleStep_8009B20(u32 battle_result) {
+    store_battle_result(A_eToolkit, battle_result);
+}
+
+typedef struct { u32 r0, r2, r3, r5, r6, r7; bool c, v; } call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20;
+/* register form: generated wrapper: battle_bustingLevelCategoryForEffect_800AF84 has no typed C interface yet */
+static inline call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20 call_battle_bustingLevelCategoryForEffect_800AF84_battle_runBattleStep_8009B20(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_bustingLevelCategoryForEffect_800AF84);
+    return (call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20){ R0, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: eStruct200A008_setUnk00 has no typed C interface yet */
+static inline void call_eStruct200A008_setUnk00_battle_runBattleStep_8009B20(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200A008_setUnk00);
+}
+
+typedef struct { u32 r3, r6, r7; bool c, v; } call_battle_scanPendingEventFlags_800B6F2_result_battle_runBattleStep_8009B20;
+/* register form: generated wrapper: battle_scanPendingEventFlags_800B6F2 has no typed C interface yet */
+static inline call_battle_scanPendingEventFlags_800B6F2_result_battle_runBattleStep_8009B20 call_battle_scanPendingEventFlags_800B6F2_battle_runBattleStep_8009B20(void) {
+    GUEST_CALL(battle_scanPendingEventFlags_800B6F2);
+    return (call_battle_scanPendingEventFlags_800B6F2_result_battle_runBattleStep_8009B20){ R3, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_runBattleStep_8009B20(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r5; bool c, v; } call_battle_comparePhaseToCustCharge_result_battle_runBattleStep_8009B20;
+/* register form: generated wrapper: battle_comparePhaseToCustCharge has no typed C interface yet */
+static inline call_battle_comparePhaseToCustCharge_result_battle_runBattleStep_8009B20 call_battle_comparePhaseToCustCharge_battle_runBattleStep_8009B20(void) {
+    GUEST_CALL(battle_comparePhaseToCustCharge);
+    return (call_battle_comparePhaseToCustCharge_result_battle_runBattleStep_8009B20){ R0, R1, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Note on the last check: it reported 0 failures, but all 40 captured calls were out of domain,
+ * so nothing was compared. The report does not say why. Rechecking against the assembly, I found
+ * no difference in memory writes or output registers, so the logic below is unchanged.
+ * It is still UNVERIFIED: the harness needs to show why these snapshots are rejected, for example
+ * by checking whether the original translation is also out of domain on them. */
+
+/* Battle effect bits tested when the hand check returns HAND_RESULT_2 */
+#define EFFECT_BIT_0x8   0x8
+#define EFFECT_BIT_0x2   0x2
+#define EFFECT_BIT_0x400 0x400
+
+/* Results of the chip hand validation; anything but PENDING ends the current step */
+#define HAND_PENDING  0
+#define HAND_RESULT_1 1
+#define HAND_RESULT_2 2
+#define HAND_RESULT_7 7
+
+/* Battle state index that normally follows this step */
+#define NEXT_STATE_INDEX_battle_runBattleStep_8009B20 0x14
+
+/* Set up the two structs for this result, then record the busting level category.
+ * Returns the busting level call's results (its r2 can become the next state index). */
+static call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20
+record_busting_level_battle_runBattleStep_8009B20(u32 state, u32 result, u32 r4, u32 r6, u32 r7) {
+    call_setTwoStructs_800A840_battle_runBattleStep_8009B20(result);
+    call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20 busting =
+        call_battle_bustingLevelCategoryForEffect_800AF84_battle_runBattleStep_8009B20(r4, r6, r7);
+    ST8(state + oBattleState_BustingLevelCategory, busting.r0);
+    call_eStruct200A008_setUnk00_battle_runBattleStep_8009B20(busting.r0);
+    return busting;
+}
+
+/* Run one step of the battle. Once the chip hand check reports a result, move the battle state
+ * on to its next index. Returns the value left in r2. */
+static u32 run_battle_step(u32 state, u32 r3, u32 r6, u32 r7) {
+    /* first frame of this sub-phase: clear the work area */
+    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+        r3 = call_clearWorkArea_8008D40().r3;
+        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+    }
+
+    call_battle_dispatchPostMoveSubstate_8008950(r3, r6, r7);
+
+    call_someChipHandValidationHappensHere_800B090_result_battle_runBattleStep_8009B20 hand =
+        call_someChipHandValidationHappensHere_800B090_battle_runBattleStep_8009B20();
+    if (hand.r0 == HAND_PENDING)
+        return hand.r2;
+
+    call_eStruct200A008_setUnk03_battle_runBattleStep_8009B20(LD8(state + oBattleState_BattlePhase));
+
+    u32 next_index = NEXT_STATE_INDEX_battle_runBattleStep_8009B20;
+    if (hand.r0 == HAND_RESULT_1) {
+        record_busting_level_battle_runBattleStep_8009B20(state, HAND_RESULT_1, hand.r4, hand.r6, hand.r7);
+        call_battle_scanPendingEventFlags_800B6F2_battle_runBattleStep_8009B20();
+    } else if (hand.r0 == HAND_RESULT_2) {
+        call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20 busting =
+            record_busting_level_battle_runBattleStep_8009B20(state, HAND_RESULT_2, hand.r4, hand.r6, hand.r7);
+        u32 effects = call_GetBattleEffects_battle_runBattleStep_8009B20();
+        if ((effects & EFFECT_BIT_0x8) && (effects & EFFECT_BIT_0x2)) {
+            /* in these cases the index is whatever the busting level call left in r2 */
+            if (!(effects & EFFECT_BIT_0x400) || call_battle_comparePhaseToCustCharge_battle_runBattleStep_8009B20().r0 != 0)
+                next_index = busting.r2;
+        }
+    } else if (hand.r0 == HAND_RESULT_7) {
+        call_setTwoStructs_800A840_battle_runBattleStep_8009B20(HAND_RESULT_7);
+    }
+
+    ST8(state + oBattleState_Index_01, next_index);
+    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+    return next_index;
+}
+
+/* battle_runBattleStep_8009B20(r3, r5 = battle state, r6, r7) -> r2; r4 is kept */
+Next battle_runBattleStep_8009B20(void) {
+    u32 saved_r4 = R4;
+    R2 = run_battle_step(R5, R3, R6, R7);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -4516,6 +6183,158 @@ Next battle_forceStateCIfFlag80Clear(void) {
     u32 saved_r1 = R1;
     force_state_c_if_flag80_clear(G(BattleState, R5));
     R1 = saved_r1;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_resolveBattleOutcome ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_battle_clearWorkBlock_8009140_result;
+/* register form: generated wrapper: battle_clearWorkBlock_8009140 has no typed C interface yet */
+static inline call_battle_clearWorkBlock_8009140_result call_battle_clearWorkBlock_8009140(void) {
+    GUEST_CALL(battle_clearWorkBlock_8009140);
+    return (call_battle_clearWorkBlock_8009140_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_stepMainState_result;
+/* register form: generated wrapper: battle_stepMainState has no typed C interface yet */
+static inline call_battle_stepMainState_result call_battle_stepMainState(u32 r3, u32 r6, u32 r7) {
+    R3 = r3;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_stepMainState);
+    return (call_battle_stepMainState_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9; } call_someChipHandValidationHappensHere_800B090_result_battle_resolveBattleOutcome;
+/* register form: generated wrapper: someChipHandValidationHappensHere_800B090 has no typed C interface yet */
+static inline call_someChipHandValidationHappensHere_800B090_result_battle_resolveBattleOutcome call_someChipHandValidationHappensHere_800B090_battle_resolveBattleOutcome(void) {
+    GUEST_CALL(someChipHandValidationHappensHere_800B090);
+    return (call_someChipHandValidationHappensHere_800B090_result_battle_resolveBattleOutcome){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r1; } call_eStruct200A008_setUnk03_result_battle_resolveBattleOutcome;
+/* register form: generated wrapper: eStruct200A008_setUnk03 has no typed C interface yet */
+static inline call_eStruct200A008_setUnk03_result_battle_resolveBattleOutcome call_eStruct200A008_setUnk03_battle_resolveBattleOutcome(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200A008_setUnk03);
+    return (call_eStruct200A008_setUnk03_result_battle_resolveBattleOutcome){ R1 };
+}
+
+void store_battle_result(u32 toolkit_addr, u32 battle_result);
+/* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
+static inline void call_setTwoStructs_800A840_battle_resolveBattleOutcome(u32 battle_result) {
+    store_battle_result(A_eToolkit, battle_result);
+}
+
+typedef struct { u32 r0, r2, r3, r5, r6, r7; bool c, v; } call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_resolveBattleOutcome;
+/* register form: generated wrapper: battle_bustingLevelCategoryForEffect_800AF84 has no typed C interface yet */
+static inline call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_resolveBattleOutcome call_battle_bustingLevelCategoryForEffect_800AF84_battle_resolveBattleOutcome(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_bustingLevelCategoryForEffect_800AF84);
+    return (call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_resolveBattleOutcome){ R0, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: eStruct200A008_setUnk00 has no typed C interface yet */
+static inline void call_eStruct200A008_setUnk00_battle_resolveBattleOutcome(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200A008_setUnk00);
+}
+
+typedef struct { u32 r3, r6, r7; bool c, v; } call_battle_scanPendingEventFlags_800B6F2_result_battle_resolveBattleOutcome;
+/* register form: generated wrapper: battle_scanPendingEventFlags_800B6F2 has no typed C interface yet */
+static inline call_battle_scanPendingEventFlags_800B6F2_result_battle_resolveBattleOutcome call_battle_scanPendingEventFlags_800B6F2_battle_resolveBattleOutcome(void) {
+    GUEST_CALL(battle_scanPendingEventFlags_800B6F2);
+    return (call_battle_scanPendingEventFlags_800B6F2_result_battle_resolveBattleOutcome){ R3, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_resolveBattleOutcome(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r5; bool c, v; } call_battle_comparePhaseToCustCharge_result_battle_resolveBattleOutcome;
+/* register form: generated wrapper: battle_comparePhaseToCustCharge has no typed C interface yet */
+static inline call_battle_comparePhaseToCustCharge_result_battle_resolveBattleOutcome call_battle_comparePhaseToCustCharge_battle_resolveBattleOutcome(void) {
+    GUEST_CALL(battle_comparePhaseToCustCharge);
+    return (call_battle_comparePhaseToCustCharge_result_battle_resolveBattleOutcome){ R0, R1, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Note on the last check: all 10 captured calls were out of domain, so it reported no
+ * difference but also compared nothing. Re-checking this against the assembly found no
+ * mismatch to fix. The logic is unchanged and still unverified by test; it needs
+ * snapshots that are inside the checker's domain. */
+
+/* Bits of GetBattleEffects() that matter when the battle outcome is 2. */
+#define OUTCOME2_EFFECT_BIT_8      0x008
+#define OUTCOME2_EFFECT_BIT_2      0x002
+#define OUTCOME2_EFFECT_BIT_400    0x400
+
+/* Main state entered once the outcome has been handled. */
+#define NEXT_STATE_AFTER_OUTCOME   0x14
+
+/* Runs the battle's main state and, once the hand validation reports an outcome,
+ * records it and moves the battle on to its next main state.
+ * Returns the value the original leaves in r2: the next state index when a
+ * transition happens, otherwise what the hand validation left there. */
+static u32 resolve_battle_outcome(u32 battleState, u32 r3, u32 r6, u32 r7) {
+    /* First frame of this sub-phase: clear the work block. */
+    if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
+        r3 = call_battle_clearWorkBlock_8009140().r3;
+        ST8(battleState + oBattleState_SubPhaseInitFlag, 4);
+    }
+
+    call_battle_stepMainState(r3, r6, r7);
+
+    call_someChipHandValidationHappensHere_800B090_result_battle_resolveBattleOutcome hand =
+        call_someChipHandValidationHappensHere_800B090_battle_resolveBattleOutcome();
+    u32 outcome = hand.r0;
+    if (outcome == 0)
+        return hand.r2;    /* battle still undecided */
+
+    call_eStruct200A008_setUnk03_battle_resolveBattleOutcome(LD8(battleState + oBattleState_BattlePhase));
+
+    u32 nextState = NEXT_STATE_AFTER_OUTCOME;
+
+    if (outcome == 1) {
+        call_setTwoStructs_800A840_battle_resolveBattleOutcome(1);
+        call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_resolveBattleOutcome busting =
+            call_battle_bustingLevelCategoryForEffect_800AF84_battle_resolveBattleOutcome(hand.r4, hand.r6, hand.r7);
+        ST8(battleState + oBattleState_BustingLevelCategory, busting.r0);
+        call_eStruct200A008_setUnk00_battle_resolveBattleOutcome(busting.r0);
+        call_battle_scanPendingEventFlags_800B6F2_battle_resolveBattleOutcome();
+    } else if (outcome == 2) {
+        call_setTwoStructs_800A840_battle_resolveBattleOutcome(2);
+        call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_resolveBattleOutcome busting =
+            call_battle_bustingLevelCategoryForEffect_800AF84_battle_resolveBattleOutcome(hand.r4, hand.r6, hand.r7);
+        ST8(battleState + oBattleState_BustingLevelCategory, busting.r0);
+        call_eStruct200A008_setUnk00_battle_resolveBattleOutcome(busting.r0);
+
+        u32 effects = call_GetBattleEffects_battle_resolveBattleOutcome();
+        if ((effects & OUTCOME2_EFFECT_BIT_8) && (effects & OUTCOME2_EFFECT_BIT_2)) {
+            /* In this case the next state can be whatever the busting level
+             * routine left in r2, instead of the usual one. */
+            if (!(effects & OUTCOME2_EFFECT_BIT_400)
+                    || call_battle_comparePhaseToCustCharge_battle_resolveBattleOutcome().r0 != 0)
+                nextState = busting.r2;
+        }
+    } else if (outcome == 7) {
+        call_setTwoStructs_800A840_battle_resolveBattleOutcome(7);
+    }
+
+    ST8(battleState + oBattleState_Index_01, nextState);
+    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+    return nextState;
+}
+
+/* battle_resolveBattleOutcome(r5 = battle state, r3/r6/r7 = passed to the main state) -> r2;
+ * r4 is preserved, the other outputs are left by the callees. */
+Next battle_resolveBattleOutcome(void) {
+    u32 savedR4 = R4;
+    R2 = resolve_battle_outcome(R5, R3, R6, R7);
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 

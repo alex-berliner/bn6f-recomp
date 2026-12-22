@@ -6792,7 +6792,7 @@ static inline call_ZeroFillByEightWords_result_zeroFill_0xA000Words_811FF6C call
  * The original loads the count from the literal pool at byte_811FF78 (0x0000A000). */
 #define ZERO_FILL_WORD_COUNT 0xA000u
 
-static void zero_fill_0xA000_words(u32 dst) {
+void zero_fill_0xA000_words(u32 dst) {
     call_ZeroFillByEightWords_zeroFill_0xA000Words_811FF6C(dst, ZERO_FILL_WORD_COUNT);
 }
 

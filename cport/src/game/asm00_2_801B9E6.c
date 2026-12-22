@@ -8799,6 +8799,31 @@ Next battle_eStruct2035280_postEvent_801E0A0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_syncHudShownHp ── */
+/* Note on the last check: it reported no mismatch, but all 8 captured calls were
+ * out of domain, so nothing was compared. This code is therefore still unverified.
+ * The report does not give the cause. One possibility is that the tracked-object
+ * pointer is not a valid RAM address in those snapshots, which should be checked
+ * in the harness or with snapshots taken during a battle. No guard is added here,
+ * because the original reads through the pointer unconditionally. */
+
+/* Fields of the battle HUD state at eStruct2035280. */
+#define HUD_SHOWN_HP       0x24  /* u16: HP value the HUD displays */
+#define HUD_TRACKED_OBJECT 0x48  /* address of the battle object whose HP is shown */
+
+/* Snap the HUD's displayed HP to the tracked battle object's current HP. */
+void sync_hud_shown_hp(void) {
+    u32 object = LD32(A_eStruct2035280 + HUD_TRACKED_OBJECT);
+    u16 hp = LD16(object + oBattleObject_HP);
+
+    ST16(A_eStruct2035280 + HUD_SHOWN_HP, hp);
+}
+
+Next battle_syncHudShownHp(void) {
+    sync_hud_shown_hp();
+    RETURN_TO_CALLER();
+}
+
 /* ── setStruct2035280Field26_801E0C8 ── */
 /* Store a halfword into eStruct2035280 at +0x26 (word_20352A6).
  * The original saves and restores r5, so it is left unchanged. */
@@ -9064,7 +9089,7 @@ static inline call_PlaySoundEffect_result_battle_playBeastOutSequence_801E15C ca
 
 /* Starts the beast-out sequence: sets the two bit flags, queues the GFX transfers,
  * then plays the beast-out sound. The final call's flags are left for the caller. */
-static void play_beast_out_sequence(void) {
+void play_beast_out_sequence(void) {
     call_flags_clearBits_eStruct2035280_801BED6(1u << 16);
     call_dispatch_801DACC_battle_playBeastOutSequence_801E15C(1u << 16);
     call_QueueGFXTransfersInList_battle_playBeastOutSequence_801E15C(A_off_801E188);
