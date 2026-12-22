@@ -573,7 +573,11 @@ def _check(args: tuple) -> tuple[str, dict]:
             os.environ["ORACLE_LOW"] = "1"
             r = oracle.compare(d, [unit], None, contract, difftest)[name]
             del os.environ["ORACLE_LOW"]
-        return name, {k: r[k] for k in ("ok", "fail", "ood", "why")}
+        # what a BIOS call leaves in r0-r3 differs from the host's (tools/verify/oracle_triage.md); the function test
+        # runs both sides on the host, so such a call is as good as a matching one
+        bios = [e for e in r["explained"] if "differs the same way" in e and ": REG: " in e
+                and all(re.match(r"r[0-3] lifted", x) for x in e.split(": REG: ", 1)[1].split("; "))]
+        return name, {**{k: r[k] for k in ("ok", "fail", "ood", "why")}, "bios": len(bios)}
 
 
 def check(out: str, jobs: int) -> None:
@@ -603,7 +607,7 @@ def install(out: str, names: list[str], store: Path) -> None:
         dst = store / name
         if dst.exists() and calls(str(dst)):
             continue                                     # real calls are better: never mixed
-        if name in checked and (checked[name]["fail"] or not checked[name]["ok"]):
+        if name in checked and (checked[name]["fail"] or not checked[name]["ok"] and not checked[name].get("bios")):
             continue                                     # the lifted C cannot run them, or differs from the original
         dst.mkdir(exist_ok=True)
         for f in os.listdir(os.path.join(out, "calls", name)):
