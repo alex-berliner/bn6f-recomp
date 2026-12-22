@@ -1388,6 +1388,22 @@ build/north-star-levels.tsv). Repro: `python3 tools/wireless_reach.py --check` p
 disagree"; `python3 -c "import sys; sys.path[:0]=['tools']; import north_star; print(len(north_star.out_of_scope()))"`
 prints 91.
 
+- **End of the goal of 2026-12-19 (2026-12-21 21:48, before the weekly reset 2026-12-22 02:00): north star 58.0%, target
+  51.5%.** Repro: `python3 tools/north_star.py --dry` (the working tree then held batch 416's 39 functions, whose
+  suite cc-416-925 was still running).
+  - **North star:** symbols 57.8% (functions 68.5%: none 0, hypothesis 2,257, probable 8,349, confirmed 2,994; struct
+    fields 48.7%: none 0, hypothesis 619, probable 522, confirmed 2; data labels 45.8%: none 6, hypothesis 7,048,
+    probable 4,229, confirmed 7); C conversion 58.1% (lifted only 2,642, register form 200, typed 8,754, idiomatic
+    2,004). Past 24 h: north star +0.36, symbols -0.00, C +0.72 against 2026-12-20 22:07 (57.60%).
+  - **Where the gain came from:** the rules, not only the work. Dead code by its interface gave +4.2 and the wireless
+    scope +0.2 (both 2026-12-20, above); counting 29 title-screen functions that were already typed C gave about +0.4
+    to the C half (aa39a53e1, 2026-12-21).
+  - **Strict idiomatic check:** 4 of 865 parts that pass the other criteria fail the cast criterion (idiomatic 861).
+    The earlier measure ("before levels" line): 72.9% (symbols 66.7%, C 79.1%). Same command.
+  - **Meaning score** (Claude Haiku, `python3 tools/sig/rank_meaning.py`): start 37.73% (2026-12-15 20:02), 38.01%
+    (2026-12-19 18:10), now 38.05% (functions 60.76%, data 20.54%; 4 model calls, 156 changed texts rescored, 31,419
+    symbols; written to symbols/meaning_scores.tsv). These 156 were scored with Haiku at medium effort
+    (models.CLAUDE_EFFORT, since 31394a806), the cached ones at the CLI's default.
 - **Goal of 2026-12-19 (start 50.7%: symbols 57.1%, C 44.3%; target 51.5%; deadline the weekly reset 2026-12-22
   02:00):** the north star reached 51.5% at 2026-12-19 16:37, row `2026-12-19 16:37  51.54  57.78  45.30` of
   build/north-star-levels.tsv. Repro: `awk -F'\t' '$2>=51.5 && $1>"2026-12-19"{print; exit}' build/north-star-levels.tsv`.
