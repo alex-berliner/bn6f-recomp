@@ -1,0 +1,62 @@
+name: encounterMapTable_group88_80B36BC
+address: '0x080B36BC'
+kind: data
+status: probable
+summary: 'Proposed name: encounterMapTable_group88_80B36BC. Random encounter tables of map group 0x88:
+  one pointer per map number, each to that map''s list of 0x10-byte battle settings records.'
+details: 'Earlier reading by a model, not checked: Pointer table of data blocks that the battle terminate
+  code indexes, with most slots sharing one default block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: eStruct2038160_getBattleTerminate01 references this table in two five-pointer rows that also
+    contain off_80B1B7C as filler.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B36BC|battleTerminateStateTable_80B36BC'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table starts with a mix of byte_80B36FC and a few distinct blocks at slots 1, 3, 5, 6 and
+    7, and the rest repeat byte_80B36FC. This fits a sparse dispatch table with a default.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(off_80B36BC|battleTerminateStateTable_80B36BC)::' bn6f/data/dat30.s
+  result: 'definition and first lines: off_80B36BC:: / .word byte_80B36FC / .word byte_80B3740 / .word
+    byte_80B36FC / .word byte_80B3784'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter map table. The walk of the encounters
+    format gets here from the pointer at 0x08020204 in off_80201E4. 4 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why off_80B36BC
+  result: explained by the encounters walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename off_80B36BC -> encounterMapTable_group88_80B36BC
+  where: bn6f e5620a2e
+  tool: tools/rename_symbol.py
+open_questions:
+- The using function's stated meaning does not explain the table use. The game-level purpose of the distinct
+  blocks is unknown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+previous_names:
+- off_80B36BC

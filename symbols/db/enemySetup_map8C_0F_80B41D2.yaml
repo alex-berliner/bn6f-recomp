@@ -1,0 +1,62 @@
+name: enemySetup_map8C_0F_80B41D2
+address: '0x080B41D2'
+kind: data
+status: probable
+summary: 'Proposed name: enemySetup_map8C_0F_80B41D2. Battle object setup list of record 3 of the random
+  encounter list of map 0x8C:0x0F: 4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0
+  kind.'
+details: 'Earlier reading by a model, not checked: Small 18 byte data block that a larger battle data
+  block points to, sitting just before the battle terminate state table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B3DCC holds a .word pointing at this block, between 0xFF separators, so it is a sub-block
+    of a larger data structure rather than a standalone table.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B41D2|battleTerminateScriptBlock_80B41D2'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B3DCC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is adjacent in the file to off_80B41E4, the table the project note identifies as the
+    battle terminate table, but it is not one of that table's entries.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B41D2|battleTerminateScriptBlock_80B41D2)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B41D2:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x67, 0x0,
+    0x11, 0x34 / .byte 0x0, 0x11, 0x26, 0x7F, 0x0, 0xF0, 0x0 / // symdb: Proposed name: battleTerminateStateTable_80B41E4.  /
+    // symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B3E08 in byte_80B3DCC. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B41D2
+  result: explained by the encounters walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80B41D2 -> enemySetup_map8C_0F_80B41D2
+  where: bn6f e5620a2e
+  tool: tools/rename_symbol.py
+open_questions:
+- What the 18 bytes control and which code reads them is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B41D2
