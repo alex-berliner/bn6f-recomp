@@ -471,6 +471,29 @@ def changed_since_failure(name: str) -> bool:
     return any(_tokens(fn.text) not in old for fn in ns.typed_parts().get(name, []))
 
 
+def failures_then(name: str) -> set[str] | None:
+    """The idiomatic() criteria NAME failed when its rewrite was asked for: the `- function: criterion: code` lines of its
+    prompt. None without a prompt."""
+    f = OUT / "_idiomatic" / name / "prompt.txt"
+    if not f.exists():
+        return None
+    text = f.read_text(errors="replace")
+    return {c for c in ns.CRITERIA if re.search(rf"^- \w+: {re.escape(c)}", text, re.M)}
+
+
+def progress_since_failure(name: str) -> bool:
+    """A pass cleared something since NAME's rewrite failed: its code changed, and it fails fewer criteria now, or a base
+    it reads has a type it did not have (memory_blockers)."""
+    if not changed_since_failure(name):
+        return False
+    then = failures_then(name)
+    now = set(ns.part_failures(name))
+    if then and now < then:
+        return True
+    was, left = record_blockers(name), memory_blockers(name)
+    return any(n and k != "ok" and not left.get(k) for k, n in was.items())
+
+
 def record_blockers(name: str) -> dict[str, int]:
     """The blockers of NAME's failed rewrite at the time it failed (its prompt's code), kept in blockers.json beside
     its result (written once)."""
@@ -487,7 +510,8 @@ def idiomatic_pool(max_bytes: int = 400, order: str = "unlock") -> tuple[list[st
     candidates (executed, captured, small, no untyped callee, no u32 pointer field), less the ones a hard blocker
     holds. A part with a result is offered again only when its rewrite failed while a hard blocker held it, that
     blocker is gone now and its code changed since (blockers.json; the window of 2026-12-20: 16 retries of failures
-    that had no hard blocker, 3 passed). A passed result (installed, stock) or one the route suite took out is never
+    that had no hard blocker, 3 passed), or when a pass took a criterion or an untyped base out of it since
+    (progress_since_failure()). A passed result (installed, stock) or one the route suite took out is never
     offered (batches 338 to 340 named the same 8 taken-out parts and ran none)."""
     import claude_convert as cc
     import claude_batch as cb
@@ -509,7 +533,8 @@ def idiomatic_pool(max_bytes: int = 400, order: str = "unlock") -> tuple[list[st
                 skipped["has a result"] += 1
                 continue
             was = record_blockers(c.name)
-            if any(n and k != "ok" and rate_of(k) < MIN_RATE for k, n in was.items()) and changed_since_failure(c.name):
+            if any(n and k != "ok" and rate_of(k) < MIN_RATE for k, n in was.items()) and changed_since_failure(c.name) \
+                    or progress_since_failure(c.name):
                 retry.append(c.name)
             else:
                 skipped["failed with no hard blocker"] += 1
