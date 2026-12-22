@@ -15,7 +15,7 @@ What counts as register-level, per category (comments and string literals are ig
   guest_call  GUEST_CALL, GUEST_CALL_ADDR, run(), dispatch(), jump_to(), swi_call()
   next_call   a direct call of a `Next` function, e.g. `return f();` (names from this code, and from
               cport/include/lifted.h once a lift has generated it)
-  return      RETURN_TO_CALLER, RETURN_TO, DONE (how a register body returns to its guest caller)
+  return      RETURN_TO_CALLER, RETURN_TO, RETURN_POP_FRAME, DONE (how a register body returns to its guest caller)
 LD*/ST* memory macros and GUEST_PTR are not register-level (struct access replaces them later).
 
 Each hit belongs to its enclosing function, of one of these kinds:
@@ -56,7 +56,7 @@ CATEGORIES: dict[str, re.Pattern[str]] = {
     "flags": re.compile(r"\bSET_FLAGS_\w+|\b(?:ZERO|NEGATIVE|CARRY|OVERFLOW)_FLAG\b"),
     "cpu": re.compile(r"\bcpu\s*\.\s*\w+"),
     "guest_call": re.compile(r"\bGUEST_CALL(?:_ADDR)?\b|\b(?:run|dispatch|jump_to|swi_call)\s*\("),
-    "return": re.compile(r"\bRETURN_TO_CALLER\b|\bRETURN_TO\b|\bDONE\b"),
+    "return": re.compile(r"\bRETURN_TO_CALLER\b|\bRETURN_TO\b|\bRETURN_POP_FRAME\b|\bDONE\b"),
 }
 CALL_RE = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
 MEMORY_RE = re.compile(r"\b(?:LD|LDS|ST)(?:8|16|32)\s*\(")

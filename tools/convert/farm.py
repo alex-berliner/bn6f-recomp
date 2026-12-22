@@ -551,7 +551,8 @@ def _compile(name, code, workdir, wrappers):
     WRAPPERS: with the generated wrappers it calls (their own lines are named apart in errors)."""
     src = os.path.join(workdir, "cand.c")
     so = os.path.join(workdir, "cand.so")
-    renamed = re.sub(rf"\bNext\s+{re.escape(name)}\s*\(\s*void\s*\)", f"Next cand_{name}(void)", code)
+    # every entry point: a shared body has one adapter per entry (claude_convert.py extra_entries)
+    renamed = re.sub(r"^Next\s+(\w+)\s*\(\s*void\s*\)(?=\s*\{)", r"Next cand_\1(void)", code, flags=re.M)
     used = wrappers_used(name, code) if wrappers else ""
     with open(src, "w") as f:   # errors give the candidate's own lines
         f.write('#include "game.h"\n#include "runtime.h"\n'

@@ -193,6 +193,7 @@ class Program:
         self.info = info
         self.insns: dict[tuple[int, bool], Insn] = {}
         self.entries: dict[int, bool] = {}            # addr -> thumb
+        self.ref_words: dict[int, list[int]] = {}     # data-referenced label -> addresses of the words that hold it
         self.units: list[Unit] = []
         self.unit_starts: list[int] = []
         self.data_refs: set[int] = set()              # addrs referenced as data code pointers
@@ -400,6 +401,16 @@ class CodeCopy:
     size: int
 
 
+def _addresses_in(rom: bytes, addrs: set[int]) -> set[int]:
+    """Those of ADDRS whose value, or value + 1 (a THUMB pointer), is in ROM at any byte offset."""
+    import struct
+    found: set[int] = set()
+    for off in range(4):
+        n = (len(rom) - off) // 4
+        found.update(w & ~1 for w in struct.unpack_from("<%dI" % n, rom, off) if (w & ~1) in addrs)
+    return found
+
+
 def build(info: ElfInfo, copies: list[CodeCopy], extra_seeds=()) -> Program:
     from .elfinfo import Section
     for c in copies:
@@ -437,6 +448,7 @@ def build(info: ElfInfo, copies: list[CodeCopy], extra_seeds=()) -> Program:
     n = len(rom) // 4
     words = _st.unpack_from("<%dI" % n, rom, 0)
     datarefs = set()
+    ref_words = p.ref_words     # label -> the words that made it a data ref
     # Only labels on assembled instructions qualify: the DWARF line table has
     # rows for instructions and none for .byte/.word data.
     text_end = next((sec.vma + sec.size for sec in info.sections if sec.name == ".text"), 0x08000000)
@@ -462,26 +474,34 @@ def build(info: ElfInfo, copies: list[CodeCopy], extra_seeds=()) -> Program:
                         and 0x08000000 + idx * 4 >= text_end:
                     continue
                 datarefs.add((a, True))
+                ref_words.setdefault(a, []).append(0x08000000 + idx * 4)
         elif w in label_addrs and w in info.lines:
             k = region_kind(w)
             if k == "a" and w & 3 == 0:
                 datarefs.add((w, False))
+                ref_words.setdefault(w, []).append(0x08000000 + idx * 4)
             elif k == "t" and same_image(0x08000000 + idx * 4, w):
                 # THUMB switch tables consumed by `mov pc, rN` (no mode
                 # change) store plain even addresses: `.word loc_814428C`.
                 # They sit next to their code, so only words inside .text
                 # count (data blobs contain such values by coincidence).
                 datarefs.add((w, True))
+                ref_words.setdefault(w, []).append(0x08000000 + idx * 4)
     # Secondary entries: every global (`name::`) label that sits on code. Another file may
     # jump or call to it, also through a pointer packed unaligned into script bytes
     # (cs_call_native_with_return_value ptr+1), which the word scan above cannot see. An
     # unaligned scan of the whole ROM is not an option: compressed data holds thousands of
-    # chance matches. Each becomes a lifted entry even in the middle of a function.
-    for a in info.global_labels:
-        if a in label_addrs and a in info.lines:
+    # chance matches. Each becomes a lifted entry even in the middle of a function, unless its
+    # address is nowhere in the ROM at any byte offset (with or without the THUMB bit): then no
+    # pointer leads to it, and a branch or call from another unit makes it an entry by itself.
+    exported = {a for a in info.global_labels if a in label_addrs and a in info.lines}
+    pointed = _addresses_in(rom, exported)
+    for a in exported:
+        if a in info.funcs or a in pointed:
             k = region_kind(a)
             if k in ("t", "a"):
                 datarefs.add((a, k == "t"))
+                ref_words.setdefault(a, []).append(0)      # a pointer somewhere, at any alignment
     for a, t in datarefs:
         seeds.append((a, t))
         p.data_refs.add(a)

@@ -83,15 +83,25 @@ static inline void flat_chk(u32 a) {
 }
 /* g_flat_low_stores (set by the difftest for a captured call, -S): the run replays a state of the real game,
  * so a store below 0x02000000 (a field of a null pointer: BIOS ROM or the unused area) is one the game made,
- * and the GBA ignores it (GBATEK): it is dropped. A load there still faults (it reads open bus, which no port
- * is held to), and so does any such store from a random input (out of domain, as before). */
+ * and the GBA ignores it (GBATEK): it is dropped. So is a store to cartridge ROM. A load from the BIOS area
+ * (below 0x4000) reads what the BIOS fetched last, whatever the address: FLAT_BIOS_WORD, its word after a SWI
+ * (GBATEK, "BIOS open bus"); the original and the port get the same one. A typed C access through such a pointer
+ * faults and is answered the same way by the difftest (host/difftest.c low_access). A pointer read from there
+ * points at nothing (0xE3A02004): a load from an unused address reads the CPU's prefetch, which no port is held
+ * to, so both sides get the fixed FLAT_OPEN_WORD, and a store is dropped. On a random input every such access
+ * faults (out of domain, as before). */
+#define FLAT_BIOS_WORD 0xE3A02004u
+#define FLAT_OPEN_WORD 0x46C046C0u
+static inline u32 flat_nowhere(u32 a) { return a < 0x4000u ? FLAT_BIOS_WORD : FLAT_OPEN_WORD; }
 __attribute__((weak)) volatile u32 g_flat_low_stores;
 static inline int flat_st_chk(u32 a) {
-    if (a < 0x02000000u && g_flat_low_stores) return 0;
+    if ((a - 0x02000000u >= 0x0D000000u || a - 0x08000000u < 0x06000000u) && g_flat_low_stores) return 0;
     if (a - 0x02000000u >= 0x0D000000u) { g_flat_bad_addr = a; g_flat_bad_store = 1; __builtin_abort(); }
     return 1;
 }
+static inline int flat_bios(u32 a) { return a - 0x02000000u >= 0x0D000000u && g_flat_low_stores; }
 static inline u32 flat_ld32(u32 a) {
+    if (flat_bios(a)) { u32 s = (a & 3) * 8; return s ? (flat_nowhere(a) >> s) | (flat_nowhere(a) << (32 - s)) : flat_nowhere(a); }
     flat_chk(a);
     u32 v = *(volatile u32 *)(uintptr_t)(a & ~3u), s = (a & 3) * 8;
     flat_sp();
@@ -99,19 +109,24 @@ static inline u32 flat_ld32(u32 a) {
     return s ? (v >> s) | (v << (32 - s)) : v;
 }
 static inline u32 flat_ld16(u32 a) {
+    if (flat_bios(a)) {
+        u32 v = (flat_nowhere(a) >> ((a & 2) * 8)) & 0xFFFF;
+        return (a & 1) ? (v >> 8) | (v << 24) : v;
+    }
     flat_chk(a);
     u32 v = *(volatile u16 *)(uintptr_t)(a & ~1u);
     flat_sp();
     if (a & 1) g_flat_misaligned++;
     return (a & 1) ? (v >> 8) | (v << 24) : v;
 }
-static inline u32 flat_ld8(u32 a) { flat_chk(a); flat_sp(); return *(volatile u8 *)(uintptr_t)a; }
+static inline u32 flat_ld8(u32 a) { if (flat_bios(a)) return (flat_nowhere(a) >> ((a & 3) * 8)) & 0xFF; flat_chk(a); flat_sp(); return *(volatile u8 *)(uintptr_t)a; }
 static inline u32 flat_lds16(u32 a) {
+    if (flat_bios(a)) return (a & 1) ? (u32)(s32)(s8)(flat_nowhere(a) >> ((a & 3) * 8)) : (u32)(s32)(s16)(flat_nowhere(a) >> ((a & 2) * 8));
     flat_chk(a);
     flat_sp();
     return (a & 1) ? (u32)(s32)*(volatile s8 *)(uintptr_t)a : (u32)(s32)*(volatile s16 *)(uintptr_t)a;
 }
-static inline u32 flat_lds8(u32 a) { flat_chk(a); flat_sp(); return (u32)(s32)*(volatile s8 *)(uintptr_t)a; }
+static inline u32 flat_lds8(u32 a) { if (flat_bios(a)) return (u32)(s32)(s8)(flat_nowhere(a) >> ((a & 3) * 8)); flat_chk(a); flat_sp(); return (u32)(s32)*(volatile s8 *)(uintptr_t)a; }
 #define LD32(a)  flat_ld32((u32)(a))
 #define LD16(a)  flat_ld16((u32)(a))
 #define LD8(a)   flat_ld8((u32)(a))

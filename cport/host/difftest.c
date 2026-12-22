@@ -246,9 +246,78 @@ static void die(int sig) {
     _exit(3);
 }
 
+/* A typed C access through a null or near-null pointer in a captured call (cpu.h g_flat_low_stores): the game made
+ * it, so it is carried out as the GBA does: a load gives FLAT_BIOS_WORD, a store does nothing. The host cannot
+ * map page 0, so the faulting instruction runs once with its address register moved, to a page (LOW_SHADOW) that
+ * holds the BIOS word, or the open-bus word for an unused high address, under the trap flag; the trap puts the register back (unless the instruction loaded it)
+ * and the page as it was. */
+#define LOW_SHADOW 0x10000000u
+#define LOW_SIZE 0x4000u
+/* gregs[] indices on i386 (sys/ucontext.h names them only with _GNU_SOURCE) */
+enum { G_EDI = 4, G_ESI, G_EBP, G_ESP, G_EBX, G_EDX, G_ECX, G_EAX, G_EIP = 14, G_EFL = 16 };
+#ifndef MAP_FIXED_NOREPLACE
+#define MAP_FIXED_NOREPLACE 0x100000
+#endif
+static struct { int on, reg; u32 moved, orig; } g_low;
+
+/* LOW_SIZE bytes of the BIOS word, then as many of the open-bus word (an address from 0x10000000 up). */
+static void low_fill(void) {
+    for (u32 a = 0; a < 2 * LOW_SIZE; a += 4)
+        *(volatile u32 *)(uintptr_t)(LOW_SHADOW + a) = a < LOW_SIZE ? FLAT_BIOS_WORD : FLAT_OPEN_WORD;
+}
+
+static int low_access(u32 a, greg_t *g) {
+#ifdef __i386__
+    static const int reg_of[8] = { G_EAX, G_ECX, G_EDX, G_EBX, G_ESP, G_EBP, G_ESI, G_EDI };
+    static int mapped;
+    if (!g_flat_low_stores || (a >= LOW_SIZE && a - 0x02000000u < 0x0D000000u) || g_low.on) return 0;
+    u32 to = LOW_SHADOW + (a < LOW_SIZE ? a : LOW_SIZE + (a & 0xFFF));
+    if (!mapped) {
+        if (mmap((void *)(uintptr_t)LOW_SHADOW, 2 * LOW_SIZE + 0x1000, PROT_READ | PROT_WRITE,
+                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == MAP_FAILED) return 0;
+        mapped = 1;
+        low_fill();
+    }
+    const u8 *p = (const u8 *)(uintptr_t)g[G_EIP];
+    while (*p == 0x66 || *p == 0xF2 || *p == 0xF3 || *p == 0xF0 || *p == 0x2E || *p == 0x3E) p++;
+    if (*p == 0x0F) { p++; if (*p == 0x38 || *p == 0x3A) p++; }
+    else if (*p >= 0xA0 && *p <= 0xAF) return 0;       /* absolute or string forms: no register to move */
+    u8 modrm = p[1], sib = p[2];
+    int rm = modrm & 7, mod = modrm >> 6, r = rm;
+    if (mod == 3 || (mod == 0 && rm == 5)) return 0;
+    if (rm == 4) {
+        r = sib & 7;
+        if (r == 5 && mod == 0) {                      /* index only */
+            r = (sib >> 3) & 7;
+            if (r == 4 || (sib >> 6)) return 0;
+        }
+    }
+    if (r == 4) return 0;
+    g_low.on = 1; g_low.reg = reg_of[r]; g_low.orig = (u32)g[reg_of[r]]; g_low.moved = g_low.orig + (to - a);
+    g[reg_of[r]] = (greg_t)g_low.moved;
+    g[G_EFL] |= 0x100;
+    return 1;
+#else
+    (void)a; (void)g;
+    return 0;
+#endif
+}
+
+static void low_done(int sig, siginfo_t *si, void *ctx) {
+#ifdef __i386__
+    greg_t *g = ((ucontext_t *)ctx)->uc_mcontext.gregs;
+    (void)sig; (void)si;
+    g[G_EFL] &= ~0x100;
+    if (g_low.on && (u32)g[g_low.reg] == g_low.moved) g[g_low.reg] = (greg_t)g_low.orig;
+    g_low.on = 0;
+    low_fill();
+#endif
+}
+
 /* A memory fault: with DIFFTEST_VERBOSE, say where (a store into the
  * read-only ROM is the one cause worth naming: host/memmap.c). */
 static void die_fault(int sig, siginfo_t *si, void *ctx) {
+    if (low_access((u32)(uintptr_t)si->si_addr, ((ucontext_t *)ctx)->uc_mcontext.gregs)) return;
     if (getenv("DIFFTEST_VERBOSE")) {
         u32 a = (u32)(uintptr_t)si->si_addr;
         char msg[128];
@@ -301,6 +370,8 @@ static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u
         struct sigaction fault = { .sa_sigaction = die_fault, .sa_flags = SA_SIGINFO };
         sigaction(SIGSEGV, &fault, NULL);
         sigaction(SIGBUS, &fault, NULL);
+        struct sigaction trap = { .sa_sigaction = low_done, .sa_flags = SA_SIGINFO };
+        sigaction(SIGTRAP, &trap, NULL);
         signal(SIGALRM, die);
         signal(SIGABRT, die);
         signal(SIGFPE, die);

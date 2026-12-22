@@ -113,10 +113,9 @@ def _map_windows(route: Route, functions: tuple[FunctionName, ...]) -> dict[_Win
     if exec_map is None:
         return None
     segments, first = exec_map
-    addresses = _function_addresses()
     by_segment: dict[int, list[FunctionName]] = {}
     for function in functions:
-        index = first.get(addresses.get(function, -1))
+        index = _first_segment(first, function)
         if index is not None:
             by_segment.setdefault(index, []).append(function)
     spans: list[tuple[int, int, list[FunctionName]]] = []
@@ -153,7 +152,7 @@ def _checkpoint_windows(route: Route, functions: tuple[FunctionName, ...]
         pcs = _executed_addresses(profile, profile.stat().st_mtime)
         window = _Window(FrameCount(start), FrameCount(end), None, FrameCount(0), f"{name}_{start:07d}")
         for function in functions:
-            if addresses.get(function) in pcs and not any(function in names for names in windows.values()):
+            if not pcs.isdisjoint(addresses.get(function, ())) and not any(function in names for names in windows.values()):
                 windows.setdefault(window, []).append(function)
     return {window: tuple(names) for window, names in windows.items()}
 
@@ -172,7 +171,6 @@ def routes_executing(functions: tuple[FunctionName, ...], routes: tuple[Route, .
     """For each route with a usable execution map or a coverage profile, which of `functions` it runs cheaply
     enough: a function counts on a route when the frames its capture steps there (its first segment, at least
     MIN_WINDOW; the whole route without a map) are at most CHEAP_ENOUGH times the cheapest route's, or MIN_WINDOW."""
-    addresses = _function_addresses()
     costs: dict[RouteName, dict[FunctionName, int]] = {}
     for route in routes:
         exec_map = _exec_map(route)
@@ -180,13 +178,21 @@ def routes_executing(functions: tuple[FunctionName, ...], routes: tuple[Route, .
             segments, first = exec_map
             costs[route.name] = {function: max(MIN_WINDOW, segments[index + 1] - segments[index])
                                  for function in functions
-                                 for index in [first.get(addresses.get(function, -1))] if index is not None}
+                                 for index in [_first_segment(first, function, by_label=False)] if index is not None}
             continue
         profile = PROFILES / f"{route.trace.resolve().stem}.prof"
         if profile.exists():
             pcs = _executed_addresses(profile, profile.stat().st_mtime)
             costs[route.name] = {function: int(route.length) for function in functions
-                                 if addresses.get(function) in pcs}
+                                 if not pcs.isdisjoint(_function_addresses().get(function, ()))}
+    entered = {function for per_route in costs.values() for function in per_route}
+    for route in routes:                       # shared tails that no route enters from outside: by their label
+        exec_map = _exec_map(route)
+        if exec_map is not None:
+            segments, first = exec_map
+            costs[route.name] |= {function: max(MIN_WINDOW, segments[index + 1] - segments[index])
+                                  for function in functions if function not in entered and function in _tail_labels()
+                                  for index in [_first_segment(first, function)] if index is not None}
     cheapest: dict[FunctionName, int] = {}
     for per_route in costs.values():
         for function, cost in per_route.items():
@@ -225,12 +231,42 @@ def _rom_hash() -> str:
     return hashlib.sha1(ORIGINAL_ROM.read_bytes()).hexdigest()[:16]
 
 
+def _first_segment(first: dict[int, int], function: FunctionName, by_label: bool = True) -> int | None:
+    """The first segment of an execution map that runs `function`, or None. BY_LABEL: a shared tail that no branch
+    from another unit enters there counts where its own unit runs through it: the same code from the same kind of
+    state (its unit pushed the frame), so those calls test it too."""
+    found = min((first[a] for a in _function_addresses().get(function, ()) if a in first), default=None)
+    return found if found is not None or not by_label else first.get(_tail_labels().get(function, -1))
+
+
 @functools.cache
-def _function_addresses() -> dict[FunctionName, int]:
-    """Every lifted unit's start address, from the lifted C's header comments."""
-    header = re.compile(r"^/\* (\w+): ([0-9A-F]{8})-", re.M)
-    return {FunctionName(match[1]): int(match[2], 16)
-            for path in LIFTED.glob("*.c") for match in header.finditer(path.read_text())}
+def _tail_labels() -> dict[FunctionName, int]:
+    """The address of every other entry point of a unit (_function_addresses gives the branches to it)."""
+    entry = re.compile(r"^Next (?:L_)?(\w+)\(void\) \{ return U_\w+\(0x([0-9A-Fa-f]+)\); \}", re.M)
+    return {FunctionName(m[1]): int(m[2], 16) for path in LIFTED.glob("*.c") for m in entry.finditer(path.read_text())}
+
+
+@functools.cache
+def _function_addresses() -> dict[FunctionName, tuple[int, ...]]:
+    """The addresses whose execution shows a call of each function, from the lifted C: a unit's start; for another
+    entry of a unit (a tail that several functions share), the branches and calls to it from other units, because
+    its own address also runs when the unit is entered at its start."""
+    header = re.compile(r"^/\* (\w+): ([0-9A-F]{8})-([0-9A-F]{8})", re.M)
+    entry = re.compile(r"^Next (?:L_)?(\w+)\(void\) \{ return U_\w+\(0x([0-9A-Fa-f]+)\); \}", re.M)
+    jump = re.compile(r"/\* ([0-9A-F]{8}): b\w* (?:\w+\.)?(\w+)")
+    text = [path.read_text() for path in sorted(LIFTED.glob("*.c"))]
+    starts = {int(m[2], 16): (FunctionName(m[1]), int(m[3], 16)) for t in text for m in header.finditer(t)}
+    inner = {FunctionName(m[1]): int(m[2], 16) for t in text for m in entry.finditer(t) if int(m[2], 16) not in starts}
+    out = {name: (start,) for start, (name, _) in starts.items()}
+    sources: dict[str, set[int]] = {}
+    for t in text:
+        for m in jump.finditer(t):
+            if m[2] in inner:
+                sources.setdefault(m[2], set()).add(int(m[1], 16))
+    for name, address in inner.items():
+        start = max(a for a in starts if a <= address)
+        out[name] = tuple(sorted(a for a in sources.get(name, ()) if not start <= a < starts[start][1]))
+    return out
 
 
 @functools.cache

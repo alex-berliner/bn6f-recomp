@@ -531,9 +531,9 @@ def batch_plan(new: int, retype: int, idiomatic: int, max_bytes: int = 400, orde
             "idiomatic": rate_of("ok")}
     levels = {"new": 2, "retype": 1, "idiomatic": 1}
     budget = new * tok["new"] + retype * tok["retype"] + idiomatic * tok["idiomatic"]
-    def open_(retype: bool) -> list[str]:      # what `claude_convert.py pick` offers: one entry point, never tried
+    def open_(retype: bool) -> list[str]:      # what `claude_convert.py pick` offers: every entry captured, never tried
         return [c.name for c in cc.candidates(max_bytes=max_bytes, retype=retype, order=order)
-                if not cc.extra_entries(c.name) and not cc.load_result(c.name)]
+                if not cc.blocked_entries(c.name) and not cc.tried(c.name)]
     pool = {"new": open_(False), "retype": open_(True)}
     fresh, retry, skipped = idiomatic_pool(max_bytes, order)
     kind = {n: kind_of(memory_blockers(n)) for n in retry + fresh}
@@ -563,12 +563,12 @@ def batch_plan(new: int, retype: int, idiomatic: int, max_bytes: int = 400, orde
 def level0_blockers(max_bytes: int = 400) -> Counter:
     """Why the lifted-only units (live: not dead code, not wireless) are not in the new-conversion pool: not executed
     by any route or session, executed with no captured calls (a capture run clears it, no model), over MAX_BYTES,
-    several entry points (the lifter's partial override), tried and failed, or open (in the pool)."""
+    another entry point without captured calls (nothing would test its adapter), tried and failed, or open (in the pool)."""
     import claude_convert as cc
     import funcindex
     units = funcindex.lifted_units(funcindex.LIFTED_DIR)
     readable = set(funcindex.readable_functions(funcindex.GAME_DIR))
-    skip = ns.dead_code() | ns.out_of_scope()
+    skip = ns.dead_code() | ns.out_of_scope() | set(ns.internal_typed())
     out = Counter()
     for n, u in units.items():
         if n in readable or n in skip:
@@ -580,8 +580,8 @@ def level0_blockers(max_bytes: int = 400) -> Counter:
             k = "executed, no captured calls"
         elif u.hi - u.lo > max_bytes:
             k = f"captured, over {max_bytes} bytes"
-        elif cc.extra_entries(n):
-            k = "captured, several entry points"
+        elif cc.blocked_entries(n):
+            k = "captured, another entry point is not"
         elif (r := cc.load_result(n)) and not r.get("passed"):
             k = "tried, failed"
         elif r:

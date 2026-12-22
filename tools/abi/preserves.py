@@ -903,7 +903,7 @@ class Parser:
             return ("goto", t[i + 1], i), i + 3
         if re.match(r"^[A-Za-z_]\w*$", tok) and nxt == ":" and tok not in ("default", "case"):
             return ("label", tok, i), i + 2
-        if tok in ("RETURN_TO_CALLER", "RETURN_TO") and nxt == "(":
+        if tok in ("RETURN_TO_CALLER", "RETURN_TO", "RETURN_POP_FRAME") and nxt == "(":
             end = self.stmt_end(i)
             return ("exit", (i + 2, m[i + 1]) if tok == "RETURN_TO" else (0, 0), i), end + 1
         end = self.stmt_end(i)

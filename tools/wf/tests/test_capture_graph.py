@@ -71,7 +71,7 @@ def test_a_mapped_route_is_stepped_only_around_each_first_call(monkeypatch: pyte
     route = Route(name=RouteName("scn_x"), trace=tmp_path / "scn_x.trace", length=FrameCount(100000))
     segments = (1, 60000, 60256, 60512, 60768, 90000, 90256, 100001)
     monkeypatch.setattr(tools, "_exec_map", lambda _route: (segments, {0x100: 1, 0x200: 3, 0x300: 5, 0x400: 0}))
-    monkeypatch.setattr(tools, "_function_addresses", lambda: {A: 0x100, B: 0x200, C: 0x300, NOWHERE: 0x400})
+    monkeypatch.setattr(tools, "_function_addresses", lambda: {A: (0x100,), B: (0x200,), C: (0x300,), NOWHERE: (0x400,)})
     monkeypatch.setattr(tools, "_cached_states", lambda _route: {1: tmp_path / "1.state", 60000: tmp_path / "a.state",
                                                                  90000: tmp_path / "b.state"})
 

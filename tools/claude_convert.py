@@ -193,6 +193,9 @@ def candidates(source: str | None = None, prefix: str | None = None, max_bytes: 
     pcs = set().union(*coverage.load_maps(str(MAPS)).values())
     executed = {find(pc) for pc in pcs} - {None}
     have_snapshots = set(os.listdir(SNAPSHOTS))
+    if not retype:
+        import north_star
+        readable |= set(north_star.internal_typed())   # typed inside their subsystem's file: nothing to convert
     out = []
     for name in executed:
         unit = units[name]
@@ -294,10 +297,72 @@ def tokens(usage: dict[str, Any]) -> int:
 
 def extra_entries(name: str) -> list[str]:
     """The other entry points of the function's lifted unit (`Next loc_X(void)` lines): the lifter refuses an
-    override that does not define every entry of its unit, and farm.test does not check it."""
+    override that does not define every entry of its unit (an internal one, reached only from its own jump table, is
+    not needed). first_prompt() asks for them and check() tests each."""
     lifted, _ = farm.find_lifted(name)
-    entries = re.findall(r"^Next (\w+)\(void\)", lifted or "", re.M)
+    entries = re.findall(r"^Next (\w+)\(void\)(?!.*/\* internal \*/)", lifted or "", re.M)
     return [e for e in entries if e not in (name, f"L_{name}")]   # a function with an override is lifted as L_NAME
+
+
+def blocked_entries(name: str) -> list[str]:
+    """The other entry points with no captured calls (`wf capture --function LABEL` records them): nothing would test
+    their adapters, so the function waits."""
+    return [e for e in extra_entries(name) if not (SNAPSHOTS / e).is_dir()]
+
+
+ENTRIES = """
+## This function has more than one entry point
+{name} shares its code with other functions, which jump into the middle of it: {labels}. The part must define an
+adapter for every entry: `Next {name}(void)` and {adapters}.
+Write the shared body once, as a typed function whose parameters are what differs between the entries (the registers
+that are live at the label and that the head of {name} would have set), and let each adapter call it. When {name}'s
+head does work of its own, it is a typed function that does it and calls the shared one.
+{frames}The test runs every entry on the game's own calls of it.
+"""
+FRAME = """At {label}, {size} bytes are already on the guest stack: the function that jumps here pushed {regs}, and the shared
+code's final pop takes them off. The typed code uses no guest stack, so {label}'s adapter pops them: it ends with
+`RETURN_POP_FRAME({mask});` instead of RETURN_TO_CALLER() (it restores {kept} and returns to the pushed lr).
+"""
+
+
+def entry_frame(lifted: str, label: str) -> list[str] | None:
+    """The registers on the guest stack at LABEL (lowest address first): what the code above it pushes (a branch or a
+    call leaves the stack as it was); None when that code also pops or moves sp."""
+    m = re.search(r"^Next " + re.escape(label) + r"\(void\) \{ return U_\w+\(0x([0-9A-Fa-f]+)\)", lifted, re.M)
+    if not m:
+        return None
+    head = lifted.split(f"\nL_{int(m[1], 16):08X}:", 1)[0]
+    stack: list[str] = []
+    for text in re.findall(r"/\* [0-9A-F]{8}: ([^*]*?) \*/", head):
+        op = text.split()[0]
+        if op == "push":
+            regs: list[str] = []
+            for item in re.search(r"\{([^}]*)\}", text)[1].replace(" ", "").split(","):
+                lo, _, hi = item.partition("-")
+                regs += [f"r{i}" for i in range(int(lo[1:]), int(hi[1:]) + 1)] if hi else [item]
+            stack = regs + stack
+        elif op == "pop" or re.search(r"\bsp\b", text.split("//")[0]):
+            return None
+    return stack
+
+
+def entries_section(name: str, lifted: str) -> str:
+    """The prompt's section about the other entry points, or ''."""
+    others = extra_entries(name)
+    if not others:
+        return ""
+    frames = ""
+    for label in others:
+        stack = entry_frame(lifted, label)
+        if stack and stack[-1] == "lr":
+            frames += FRAME.format(label=label, size=4 * len(stack), regs="{" + ",".join(stack) + "}",
+                                   kept=", ".join(stack[:-1]) or "no register",
+                                   mask=" | ".join(f"1u << {r[1:]}" for r in stack[:-1]) or "0")
+        elif stack is None or stack:
+            frames += (f"At {label} part of the function's frame may already be on the guest stack: work out from the assembly which "
+                       f"registers the code after it pops, and end {label}'s adapter with `RETURN_POP_FRAME(mask);` "
+                       "(bit N for each popped rN; it also returns to the popped lr) instead of RETURN_TO_CALLER().\n")
+    return ENTRIES.format(name=name, labels=", ".join(others), adapters=", ".join(f"`Next {e}(void)`" for e in others), frames=frames)
 
 
 RETYPE = False          # run --retype: results are marked, install replaces the register-form part
@@ -677,7 +742,8 @@ def _first_prompt(name: str) -> str:
     contract = farm.contract_of(lifted)
     text = "\n".join(f"  {k}: {' '.join(v) or '-'}" for k, v in contract.items())
     return farm.TEMPLATE.format(conventions="" if CACHED_LAYOUT else farm.CONVENTIONS + TOOLKIT_NOTE, name=name,
-                                addr=address, contract=text, asm=asm, lifted=lifted, callees=farm.callees_section(name, lifted))
+                                addr=address, contract=text, asm=asm, lifted=lifted,
+                                callees=farm.callees_section(name, lifted)) + entries_section(name, lifted)
 
 
 def repair_prompt(first: str, report: str, code: str) -> str:
@@ -719,7 +785,16 @@ def check(name: str, code: str) -> tuple[bool, str]:
         lifted, _ = farm.find_lifted(name)
         if lifted is None:  # renamed since it was picked (the batch's names step): nothing to compare against
             return False, f"{name}: no lifted C under this name (renamed?)"
+        others = extra_entries(name)
+        missing = [e for e in others if not re.search(rf"\bNext\s+{e}\s*\(\s*void\s*\)", code)]
+        if missing:
+            return False, "the code must also define " + ", ".join(f"`Next {e}(void)`" for e in missing) + ": other functions jump there"
         ok, report = farm.test(name, code, str(SNAPSHOTS), farm.contract_of(lifted), workdir, leftovers=True)
+        for entry in others if ok else ():     # the compiled candidate is in WORKDIR
+            ok, more = farm._difftest(entry, str(SNAPSHOTS), farm.contract_of(lifted), workdir, code)
+            report += f"\n\nentry {entry}: {more}"
+            if not ok:
+                break
     if ok and (IDIOMATIC or RETYPE):
         import unwrap
         lost = unwrap.keeps_exports(code, unwrap.exports_of(name))
@@ -787,10 +862,10 @@ def convert(name: str, models: tuple[str, ...]) -> dict[str, Any]:
     record is written to build-claude-convert/NAME/result.json."""
     directory = rdir(name)
     directory.mkdir(parents=True, exist_ok=True)
-    others = extra_entries(name)
+    others = blocked_entries(name)
     if others:
         result = {"name": name, "passed": False, "winner": None, "installed": False, "tokens": 0, "attempts": [], "retype": RETYPE, "idiomatic": IDIOMATIC,
-                  "skipped": f"the unit has other entries ({' '.join(others)}): an override must define them all"}
+                  "skipped": f"the unit has other entries with no captured calls ({' '.join(others)})"}
         (directory / "result.json").write_text(json.dumps(result, indent=1) + "\n")
         return result
     first = first_prompt(name)
@@ -840,6 +915,44 @@ def rdir(name: str) -> Path:
 def load_result(name: str) -> dict[str, Any] | None:
     path = rdir(name) / "result.json"
     return json.loads(path.read_text()) if path.exists() else None
+
+
+def tried(name: str) -> dict[str, Any] | None:
+    """NAME's result when a model was asked; None for a skipped one (an entry point had no captured calls then)."""
+    result = load_result(name)
+    return None if not result or result.get("skipped") and not result["attempts"] else result
+
+
+def recheck(name: str) -> dict[str, Any] | None:
+    """Test a failed function's stored attempts again, newest first, with today's harness (no model call): the first
+    that passes becomes its result. None when it has none to test."""
+    result = load_result(name)
+    if not result or result.get("passed") or result.get("taken_out") or blocked_entries(name):
+        return None
+    tried = [a for a in result["attempts"] if (rdir(name) / f"{a['model']}.attempt{a['round']}.c").exists()]
+    for a in reversed(tried):
+        stem = f"{a['model']}.attempt{a['round']}.c"
+        ok, report = check(name, (rdir(name) / stem).read_text().rstrip("\n"))
+        (rdir(name) / f"{a['model']}.report{a['round']}.txt").write_text(report + "\n")
+        a.update(passed=ok, failure=None if ok else failure_kind(report))
+        if ok:
+            result.update(passed=True, winner=(a["model"], a["round"]))
+            break
+    result["rechecked"] = time.strftime("%Y-%m-%d %H:%M")
+    (rdir(name) / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+    return result if tried else None
+
+
+def cmd_recheck(args: argparse.Namespace) -> None:
+    import scheduler
+    done = set(funcindex.readable_functions(funcindex.GAME_DIR))
+    names = args.names or sorted(n for n in (set(funcindex.lifted_units(funcindex.LIFTED_DIR)) & scheduler.snapshots()) - done
+                                 if (r := load_result(n)) and not r.get("passed"))
+    with futures.ThreadPoolExecutor(args.jobs) as pool:
+        rows = [(n, r) for n, r in zip(names, pool.map(recheck, names)) if r]
+    for n, r in rows:
+        print(n, "passes: " + f"{r['winner'][0]} round {r['winner'][1]}" if r["passed"] else r["attempts"][-1]["failure"], sep="\t")
+    print(f"{sum(r['passed'] for _, r in rows)} of {len(rows)} failed functions pass with a stored attempt")
 
 
 def passed_code(name: str) -> str | None:
@@ -940,7 +1053,7 @@ def install(names: list[str]) -> list[str]:
     inbox file, lay it out (tools/layout.py), mark the results. A function whose part cannot land is left out
     and the layout retried; returns the installed names."""
     todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"] and not r.get("retype")
-            and not extra_entries(n)]
+            and not blocked_entries(n)]
     if BLOCKED_FILES:
         todo = [n for n in todo if layout.where([n]).get(n) not in BLOCKED_FILES]
     bodies = [(n, c) for n in sorted(todo) if (c := passed_code(n)) is not None]
@@ -1023,7 +1136,7 @@ def replace_parts(names: list[str], where: dict[str, tuple[str, layout.Part]], m
     for n in names:   # every name left out says why (a silent skip once kept 49 results in the stock for 13 batches)
         r = load_result(n)
         why = ("no result" if not r else "not passed" if not r["passed"] else "already installed" if r["installed"]
-               else f"not a {mark} result" if not r.get(mark) else "extra entries" if extra_entries(n)
+               else f"not a {mark} result" if not r.get(mark) else "extra entries" if blocked_entries(n)
                else f"no {'register-form' if mark == 'retype' else 'typed'} part in the tree" if n not in where else "")
         if why.startswith("not a "):
             continue   # another install path takes it (cmd_install offers every name to both)
@@ -1165,14 +1278,14 @@ def pick(args: argparse.Namespace) -> list[Candidate]:
         units = funcindex.lifted_units(funcindex.LIFTED_DIR)
         return [Candidate(n, units[n].hi - units[n].lo, (units[n].asm or "?").split(":")[0], units[n].lo) for n in args.names]
     if args.idiomatic:
-        found = [c for c in idiomatic_candidates(args.source, args.prefix, args.max_bytes, args.order) if not extra_entries(c.name)]
+        found = [c for c in idiomatic_candidates(args.source, args.prefix, args.max_bytes, args.order) if not blocked_entries(c.name)]
     else:
-        found = [c for c in candidates(args.source, args.prefix, args.max_bytes, args.retype, args.order) if not extra_entries(c.name)]
+        found = [c for c in candidates(args.source, args.prefix, args.max_bytes, args.retype, args.order) if not blocked_entries(c.name)]
     if args.idiomatic and not args.redo:
         for c in found:
             retire_stale_idiomatic(c.name)
     if not args.redo:
-        found = [c for c in found if not (r := load_result(c.name)) or not r["passed"] and args.retry_failed]
+        found = [c for c in found if not (r := tried(c.name)) or not r["passed"] and args.retry_failed]
     return found[: args.limit] if args.limit else found
 
 
@@ -1413,6 +1526,10 @@ def main() -> None:
             p.add_argument("-j", "--jobs", type=int, default=4)
             p.add_argument("--install", action="store_true")
             p.add_argument("--show-existing", action="store_true", help="retype: the register body goes in the prompt")
+    p = sub.add_parser("recheck", help="test the stored attempts of failed functions again (after a harness fix; no model)")
+    p.add_argument("names", nargs="*", help="default: every failed function with captured calls")
+    p.add_argument("-j", "--jobs", type=int, default=4)
+    p.set_defaults(fn=cmd_recheck)
     p = sub.add_parser("install")
     p.add_argument("names", nargs="*")
     p.add_argument("--idiomatic", action="store_true", help="the idiomatic rewrites (build-claude-convert/_idiomatic)")

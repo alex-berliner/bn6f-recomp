@@ -363,6 +363,7 @@ def main():
         if uu is not None and a in uu.insns:
             add_entry(a)
     effects: dict[int, dict[int, list]] = {}
+    outside: set[int] = set()     # entries that another unit branches to or calls
     for u in p.units:
         em = ems[u.start]
         eff = {}
@@ -383,6 +384,8 @@ def main():
                         u.labels.add(x[2])
             eff[a] = e2
             for x in e2:
+                if x[0] == "tail" or x[0] == "call":
+                    outside.update(t for t in x[1:3] if t is not None and t not in u.insns)
                 if x[0] == "tail":
                     add_entry(x[1])
                 elif x[0] == "call":
@@ -396,6 +399,21 @@ def main():
         if len(u.entries) > 1:
             u.labels |= u.entries
         u.labels |= {a for a in p.data_refs if a in u.insns}
+
+    # Internal entries: a label that only its own unit leads to, through its own jump table or literal pool (every
+    # word that holds it lies between the unit's start and the next unit's). Readable C replaces the whole unit, so
+    # an override need not define them, and the dispatch table then has no entry for them.
+    order = sorted(by_start)
+    internal: set[int] = set()
+    for u in p.units:
+        k = bisect.bisect_right(order, u.start)
+        end = order[k] if k < len(order) else u.end
+        for a in u.entries - {u.start} - outside:
+            if any(ct & ~1 == a and site not in u.insns for site, ct in p.const_targets.items()):
+                continue
+            if all(u.start <= word < end for word in p.ref_words.get(a, ())):
+                internal.add(a)
+    print(f"[lift] {len(internal)} inner entries only their own unit leads to")
 
     # ── names ───────────────────────────────────────────────────────────
     names: dict[int, str] = {}
@@ -1008,16 +1026,20 @@ def main():
     t1 = time.time()
     stats = defaultdict(int)
     n_over = 0
+    dropped: set[int] = set()     # internal entries of overridden units: nothing calls them any more
     over_pairs: list[str] = []    # difftest_pairs.h lines
     for u in sorted(p.units, key=lambda x: x.start):
         ent_names = {names[e] for e in u.entries}
         is_over = bool(ent_names & overridden)
         clobbers = may_write[u.start] & ~contract_outputs[u.start] & ~preserved[u.start]
         if is_over:
-            missing = ent_names - overridden
+            missing = ent_names - overridden - {names[e] for e in u.entries & internal}
             if missing:
                 raise SystemExit(f"override of {u.name} must define all its entries: missing {sorted(missing)}")
             for e in sorted(u.entries):
+                if e in internal and names[e] not in overridden:
+                    dropped.add(e)
+                    continue
                 originals.append(f"Next L_{names[e]}(void); /* {e:08X}; {names[e]} is in cport/src/game */")
                 over_pairs.append(difftest_pair(names[e], clobbers, contract_outputs[u.start],
                                                 not may_unwind.get(e, True)))
@@ -1068,12 +1090,15 @@ def main():
             out.extend(body)
             out.append("}")
             for e in ents:
-                out.append(f"Next {pfx}{names[e]}(void) {{ return {pfx}U_{u.start:08X}({h(e)}); }}")
+                out.append(f"Next {pfx}{names[e]}(void) {{ return {pfx}U_{u.start:08X}({h(e)}); }}"
+                           + ("   /* internal */" if e in internal else ""))
             stats["multi_entry_units"] += 1
         out.append("#undef SAVE")
         out.append("#undef LOAD")
         out.append("")
         for e in ents:
+            if e in dropped:
+                continue
             protos.append(f"Next {names[e]}(void); /* {e:08X} */")
     os.makedirs(args.out, exist_ok=True)
     os.makedirs(args.inc, exist_ok=True)
@@ -1164,12 +1189,12 @@ def main():
     _buf.append(f"const u32 g_dispatch_rom_end = 0x{rom_hi:08X}u;\n")
     _buf.append(f"const GuestFn g_dispatch_rom[0x{(rom_hi - rom_lo) >> 1:X}] = {{\n")
     for a in sorted(names):
-        if rom_lo <= a < rom_hi:
+        if rom_lo <= a < rom_hi and a not in dropped:
             _buf.append(f"    [0x{(a - rom_lo) >> 1:X}] = {names[a]},\n")
     _buf.append("};\n\n")
     _buf.append("const GuestFn g_dispatch_iwram[0x4000] = {\n")
     for a in sorted(names):
-        if 0x03000000 <= a < 0x03008000:
+        if 0x03000000 <= a < 0x03008000 and a not in dropped:
             _buf.append(f"    [0x{(a - 0x03000000) >> 1:X}] = {names[a]},\n")
     _buf.append("};\n")
     other = [a for a in names if not (rom_lo <= a < rom_hi or 0x03000000 <= a < 0x03008000)]

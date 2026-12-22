@@ -80,7 +80,7 @@ BRANCH_FLAGS = {"eq": "nz", "ne": "nz", "mi": "nz", "pl": "nz", "cs": "c", "cc":
 FLAG_READS = {"ZERO_FLAG": "nz", "NEGATIVE_FLAG": "nz", "CARRY_FLAG": "c", "OVERFLOW_FLAG": "v",
               "FLAG_Z": "nz", "FLAG_N": "nz", "FLAG_C": "c", "FLAG_V": "v"}
 FLAG_SETTERS = {"SET_FLAGS_NZ": ("nz",), "SET_FLAGS_CMP": ("nz", "c", "v"), "SET_FLAGS_ADD": ("nz", "c", "v")}
-ENDS_PATH = {"RETURN_TO_CALLER", "RETURN_TO", "return"}
+ENDS_PATH = {"RETURN_TO_CALLER", "RETURN_TO", "RETURN_POP_FRAME", "return"}
 EXIT = "<exit>"                  # Read.into for flags that reach the function's return
 COND_KEYWORDS = {"if", "while", "for", "switch"}
 

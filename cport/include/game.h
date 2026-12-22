@@ -82,3 +82,19 @@ static inline ObjectSprite *object_sprite(ObjectHeader *object) {
 /* Return to an explicit guest address (capture LR on entry before using
  * GUEST_CALL, which overwrites it). */
 #define RETURN_TO(addr) do { cpu.ret = (u32)(addr) & ~1u; return DONE; } while (0)
+
+/* The end of an adapter for a shared tail: other functions push {REGS,lr} and jump into the middle of this one,
+ * whose final `pop {REGS,pc}` takes their frame off. The typed code uses no guest stack, so the adapter of that
+ * entry point pops the frame itself. REGS is a mask, bit N for rN: `pop {r5,pc}` is RETURN_POP_FRAME(1u << 5). */
+static inline u32 pop_guest_frame(u32 regs) {
+    u32 sp = SP;
+    for (u32 n = 0; n < 13; n++)
+        if (regs >> n & 1) {
+            cpu.r[n] = LD32(sp);
+            sp += 4;
+        }
+    u32 ret = LD32(sp);
+    SP = sp + 4;
+    return ret;
+}
+#define RETURN_POP_FRAME(regs) RETURN_TO(pop_guest_frame(regs))

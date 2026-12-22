@@ -30,6 +30,9 @@ only: once it is typed C (a typed function with a signature behind a thin adapte
 directly) it counts as idiomatic, whatever its body. dead_code() lists these units. Link cable code counts as
 live code.
 
+A function that lives only inside a converted subsystem (a static typed function its file calls directly, with no
+adapter: the title screen, cport/src/game/start_screen.c) is typed C: level 2. internal_typed() lists these.
+
 Wireless-adapter code is out of scope (user, 2026-12-20): a lifted unit that symbols/coverage-exclude.tsv marks
 wireless (only a GBA wireless adapter session runs it; tools/wireless_reach.py) counts in neither half. It stays
 in the refactor work; it just does not move the north star. out_of_scope() lists these units.
@@ -596,6 +599,25 @@ def idiomatic_without_casts(name: str) -> bool:
     return rewritten(name) and not untyped_callees(name) and not guest_state(name)
 
 
+INTERNAL = re.compile(r"static\s+typed\s+function\s+`(\w+)`")
+
+
+def internal_typed() -> dict[str, str]:
+    """{lifted unit: its static typed function} for the units converted inside their subsystem's file: symbols/db
+    names the file (readable_c) and the function, and the file defines it. Until 2026-12-21 they counted as lifted."""
+    out = {}
+    for path in (ROOT / "symbols" / "db").glob("*.yaml"):
+        text = path.read_text()
+        if "static typed function" not in " ".join(text.split()):
+            continue
+        rc, fn = re.search(r"^readable_c: (\S+)", text, re.M), INTERNAL.search(text)
+        if not rc or not fn or not (ROOT / rc[1]).exists():
+            continue
+        if re.search(rf"^static[^;{{}}]*\b{fn[1]}\([^;{{}}]*\)\s*\{{", (ROOT / rc[1]).read_text(), re.M):
+            out[path.stem] = fn[1]
+    return out
+
+
 def conversion() -> Counter:
     """How many lifted functions sit at each C level 0 to 3 (wireless units left out: out_of_scope())."""
     gone = out_of_scope()
@@ -605,10 +627,11 @@ def conversion() -> Counter:
     import cast_pass
     cast_pass.prefetch([n for n in typed_parts() if idiomatic_without_casts(n)])
     dead = dead_code()
+    internal = internal_typed()
     out = Counter()
     for n in units:
         if n not in readable:
-            out[0] += 1
+            out[2 if n in internal else 0] += 1
         elif kinds.get(n) != "adapter":
             out[1] += 1
         else:
