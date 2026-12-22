@@ -1992,6 +1992,11 @@ class Analyzer:
         for loc in LOCS:
             if loc not in changed or loc in o.free or (loc == "sp" and unwinds):
                 continue
+            # a tail that pops its caller's frame gives the caller's registers back from it, as the original's own pop
+            # does (locret_804CDD2: `pop {r4-r7,pc}`); any other change of such a register still counts
+            if unwinds and loc in o.preserved and changed[loc] \
+                    and all(f"pops {loc} from the caller's frame" in x[2] for x in changed[loc]):
+                continue
             kind = "sp" if loc == "sp" else ("preserved" if loc in o.preserved else "unwritten")
             why = {"preserved": f"the original pushes and pops {loc}",
                    "unwritten": f"the original never writes {loc}",
