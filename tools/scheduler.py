@@ -574,7 +574,7 @@ def level0_blockers(max_bytes: int = 400) -> Counter:
         if n in readable or n in skip:
             continue
         r = None
-        if n not in executed():
+        if n not in executed() and n not in cc.synthetic():
             k = "not executed"
         elif n not in snapshots():
             k = "executed, no captured calls"

@@ -34,8 +34,9 @@ the code as it would be installed (the repair round gets the places left). Resul
 build-claude-convert/_idiomatic/NAME (apart from a conversion's own results, and out of the stock of new conversions);
 install replaces the typed part and keeps the old one in _idiomatic/NAME/old_part.c, uninstall restores it.
 
-Candidates: lifted functions that a route executes (build/intervene/exec-maps-spare), that are not readable
-yet, have captured calls in build-snapshots, and are at most --max-bytes long; --source picks one bn6f
+Candidates: lifted functions that a route executes (build/intervene/exec-maps-spare), or that have synthetic
+calls (tools/synth_calls.py: the original run in the emulator on states made from real ones), that are not readable
+yet, have calls in build-snapshots, and are at most --max-bytes long; --source picks one bn6f
 assembly file (`ow_player.s`) and --subsystem-prefix names a prefix of the function name.
 
 --models is a ladder of tools/models.py rungs (haiku, sonnet, codex:MODEL:EFFORT, opencode:MODEL). Per function, with the
@@ -138,6 +139,13 @@ def index_sources() -> None:
     farm.find_lifted, farm.find_asm = find_lifted, find_asm
 
 
+@functools.cache
+def synthetic() -> frozenset[str]:
+    """The functions no route runs whose calls in build-snapshots are synthetic (tools/synth_calls.py install names
+    them snap_synth_N.bin and never mixes them with captured ones)."""
+    return frozenset(p.parent.name for p in SNAPSHOTS.glob("*/snap_synth_0.bin"))
+
+
 # ── candidates ────────────────────────────────────────────────────────────────────────────────────────────
 
 @dataclasses.dataclass(frozen=True)
@@ -183,7 +191,8 @@ def unlock_key(name: str, counts: dict[str, tuple[int, float]]) -> tuple[int, fl
 
 def candidates(source: str | None = None, prefix: str | None = None, max_bytes: int = 400,
                retype: bool = False, order: str = "unlock") -> list[Candidate]:
-    """Executed (by the routes' execution maps), not readable, with captured calls, at most MAX_BYTES long.
+    """Executed (by the routes' execution maps) or with synthetic calls (synthetic()), not readable, with calls to
+    test on, at most MAX_BYTES long; the executed ones first.
     With RETYPE: the executed register-form bodies instead (queue rows first, then bn6f source order)."""
     import coverage
     parts = register_parts() if retype else {}
@@ -197,7 +206,7 @@ def candidates(source: str | None = None, prefix: str | None = None, max_bytes: 
         import north_star
         readable |= set(north_star.internal_typed())   # typed inside their subsystem's file: nothing to convert
     out = []
-    for name in executed:
+    for name in executed | (synthetic() & set(units)):
         unit = units[name]
         src = (unit.asm or "?").split(":")[0]
         if (name in readable) != retype or name not in have_snapshots or unit.hi - unit.lo > max_bytes:
@@ -217,8 +226,8 @@ def candidates(source: str | None = None, prefix: str | None = None, max_bytes: 
     if order == "unlock":
         import north_star
         counts = north_star.unlock_counts()
-        return sorted(out, key=lambda c: (unlock_key(c.name, counts), c.address))
-    return sorted(out, key=lambda c: c.address)
+        return sorted(out, key=lambda c: (c.name not in executed, unlock_key(c.name, counts), c.address))
+    return sorted(out, key=lambda c: (c.name not in executed, c.address))
 
 
 @functools.cache

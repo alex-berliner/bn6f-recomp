@@ -73,15 +73,68 @@ static int open_bus_message(const char *msg) {
         if (reg == zero[i]) return 0;
     return 1;
 }
+/* --call-trace: what a --call-snaps call did, written to DIR/snap_NAME.cov for tools/synth_calls.py:
+ *   pcs    the instructions run in [entry, entry + 0x4000) (the function's own blocks)
+ *   loads  the first load of each RAM address outside the call's own stack: address:size:value:own
+ *          (own = 1 when the loading instruction is in that range)
+ *   bad    stores outside RAM, I/O, palette, VRAM, OAM and save memory: a null or garbage pointer */
+static int g_call_trace;
+static struct {
+    uint32_t entry, sp, pc;
+    uint8_t pcs[0x2000];
+    struct { uint32_t addr, value; uint8_t size, own; } loads[512];
+    unsigned nloads, nbad;
+    uint32_t bad;
+} g_ct;
+static void trace_load(uint32_t a, unsigned size, uint32_t v) {
+    if ((a >> 24) != 2 && (a >> 24) != 3) return;
+    if (a < g_ct.sp && a >= g_ct.sp - 0x1000) return;
+    for (unsigned i = 0; i < g_ct.nloads; i++)
+        if (g_ct.loads[i].addr == a) return;
+    if (g_ct.nloads == sizeof g_ct.loads / sizeof g_ct.loads[0]) return;
+    unsigned i = g_ct.nloads++;
+    g_ct.loads[i].addr = a, g_ct.loads[i].size = (uint8_t)size, g_ct.loads[i].value = v;
+    g_ct.loads[i].own = g_ct.pc - g_ct.entry < 0x4000;
+}
+static void trace_store(uint32_t a) {
+    if (a >= 0x02000000u && a < 0x08000000u) return;
+    if ((a >> 24) == 0x0E) return;
+    if (!g_ct.nbad++) g_ct.bad = a;
+}
+static uint32_t (*g_load8)(struct ARMCore *, uint32_t, int *);
 static uint32_t (*g_load32)(struct ARMCore *, uint32_t, int *);
 static uint32_t (*g_load16)(struct ARMCore *, uint32_t, int *);
 static uint32_t watched_load32(struct ARMCore *cpu, uint32_t a, int *cycles) {
     if (g_watch_bus && (a & 3)) bus_note("misaligned word load at %08x", a);
-    return g_load32(cpu, a, cycles);
+    uint32_t v = g_load32(cpu, a, cycles);
+    if (g_watch_bus && g_call_trace) trace_load(a, 4, v);
+    return v;
+}
+static uint32_t watched_load8(struct ARMCore *cpu, uint32_t a, int *cycles) {
+    uint32_t v = g_load8(cpu, a, cycles);
+    if (g_watch_bus && g_call_trace) trace_load(a, 1, v & 0xFF);
+    return v;
 }
 static uint32_t watched_load16(struct ARMCore *cpu, uint32_t a, int *cycles) {
     if (g_watch_bus && (a & 1)) bus_note("misaligned halfword load at %08x", a);
-    return g_load16(cpu, a, cycles);
+    uint32_t v = g_load16(cpu, a, cycles);
+    if (g_watch_bus && g_call_trace) trace_load(a, 2, v & 0xFFFF);
+    return v;
+}
+static void (*g_cstore32)(struct ARMCore *, uint32_t, int32_t, int *);
+static void (*g_cstore16)(struct ARMCore *, uint32_t, int16_t, int *);
+static void (*g_cstore8)(struct ARMCore *, uint32_t, int8_t, int *);
+static void traced_store32(struct ARMCore *cpu, uint32_t a, int32_t v, int *cycles) {
+    if (g_watch_bus) trace_store(a);
+    g_cstore32(cpu, a, v, cycles);
+}
+static void traced_store16(struct ARMCore *cpu, uint32_t a, int16_t v, int *cycles) {
+    if (g_watch_bus) trace_store(a);
+    g_cstore16(cpu, a, v, cycles);
+}
+static void traced_store8(struct ARMCore *cpu, uint32_t a, int8_t v, int *cycles) {
+    if (g_watch_bus) trace_store(a);
+    g_cstore8(cpu, a, v, cycles);
 }
 
 /* Checkpoint digests (--digest-every N) and --dump-at-game dumps, and where in
@@ -207,6 +260,11 @@ static void watch_loads(struct mCore *core) {
     struct ARMCore *cpu = core->cpu;
     if (cpu->memory.load32 != watched_load32) { g_load32 = cpu->memory.load32; cpu->memory.load32 = watched_load32; }
     if (cpu->memory.load16 != watched_load16) { g_load16 = cpu->memory.load16; cpu->memory.load16 = watched_load16; }
+    if (!g_call_trace) return;
+    if (cpu->memory.load8 != watched_load8) { g_load8 = cpu->memory.load8; cpu->memory.load8 = watched_load8; }
+    if (cpu->memory.store32 != traced_store32) { g_cstore32 = cpu->memory.store32; cpu->memory.store32 = traced_store32; }
+    if (cpu->memory.store16 != traced_store16) { g_cstore16 = cpu->memory.store16; cpu->memory.store16 = traced_store16; }
+    if (cpu->memory.store8 != traced_store8) { g_cstore8 = cpu->memory.store8; cpu->memory.store8 = traced_store8; }
 }
 
 static void log_cb(struct mLogger *logger, int category, enum mLogLevel level,
@@ -925,7 +983,13 @@ int main(int argc, char **argv) {
      * has no .exit.bin: load its memory and registers into the core (IRQs
      * off), run from its PC until the function returns to its LR at the
      * entry SP, and save the result as snap_*.exit.bin (no exit file if it
-     * does not return within MAXSTEPS instructions). */
+     * does not return within MAXSTEPS instructions). --call-trace: also
+     * snap_*.cov, what the call ran, loaded and stored badly (g_call_trace),
+     * and no exit state. --call-capture FILE OUT MAX: save the state whenever
+     * one of these calls enters a function whose address FILE lists (hex, one
+     * per line), at most MAX times each, as OUT/snap_ADDR_N.bin. */
+    const char *callcap_dir = NULL;
+    unsigned long callcap_max = 0;
     const char *call_dir = NULL;
     unsigned long call_steps = 0;
     /* --dump-save FILE: write the save memory when the run ends (the
@@ -1093,6 +1157,16 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--link-log")) g_link.log = fopen(argv[++i], "w");
         else if (!strcmp(argv[i], "--load-state")) load_state = argv[++i];
         else if (!strcmp(argv[i], "--save")) save_file = argv[++i];
+        else if (!strcmp(argv[i], "--call-trace")) g_call_trace = 1;
+        else if (!strcmp(argv[i], "--call-capture")) {
+            FILE *f = fopen(argv[++i], "r");
+            unsigned a;
+            if (!f) { perror(argv[i]); return 2; }
+            while (fscanf(f, "%x", &a) == 1) snapf_mark(a);
+            fclose(f);
+            callcap_dir = argv[++i];
+            callcap_max = strtoul(argv[++i], 0, 0);
+        }
         else if (!strcmp(argv[i], "--call-snaps")) { call_dir = argv[++i]; call_steps = strtoul(argv[++i], 0, 0); }
         else if (!strcmp(argv[i], "--dump-save")) dump_save = argv[++i];
         else if (!strcmp(argv[i], "--final-digest")) final_digest = 1;
@@ -1315,6 +1389,8 @@ int main(int argc, char **argv) {
                 printf("  sys sp: %08x (want %08x)\n", (uint32_t)v, hdr[2 + 13]);
             }
             uint32_t lr = hdr[2 + 14] & ~1u, sp0 = hdr[2 + 13];
+            memset(&g_ct, 0, sizeof g_ct);
+            g_ct.entry = hdr[17] & ~1u, g_ct.sp = sp0;
             uint8_t swis[64]; unsigned nswis = 0;   /* BIOS calls the function made, for --call-snaps triage */
             unsigned long n;
             int32_t pc = 0, sp = 0;
@@ -1346,6 +1422,14 @@ int main(int argc, char **argv) {
                     n = call_steps;
                     break;
                 }
+                g_ct.pc = (uint32_t)pc & ~1u;
+                if (callcap_dir && n && snapf_wanted(g_ct.pc) && *snapf_counter(g_ct.pc) < callcap_max &&
+                    g_ct.pc != g_ct.entry && !g_nbus && !g_ct.nbad) {
+                    char nm[32];
+                    snprintf(nm, sizeof nm, "%08x_%u", g_ct.pc, (unsigned)(*snapf_counter(g_ct.pc))++);
+                    save_snapshot_named(core, callcap_dir, nm, g_ct.pc, (uint32_t)c1);
+                }
+                if (g_ct.pc - g_ct.entry < 0x4000) g_ct.pcs[(g_ct.pc - g_ct.entry) >> 1] = 1;
                 g_watch_bus = 1;
                 core->step(core);
                 g_watch_bus = 0;
@@ -1353,8 +1437,22 @@ int main(int argc, char **argv) {
             if (n < call_steps) {
                 int32_t c2 = 0;
                 core->readRegister(core, "cpsr", &c2);
-                save_snapshot_named(core, call_dir, name, (uint32_t)pc, (uint32_t)c2);
+                if (!g_call_trace) save_snapshot_named(core, call_dir, name, (uint32_t)pc, (uint32_t)c2);
                 done++;
+                if (g_call_trace) {
+                    char cp[700];
+                    snprintf(cp, sizeof cp, "%s/snap_%.*s.cov", call_dir, (int)(ln - 9), de->d_name + 5);
+                    FILE *o = fopen(cp, "w");
+                    if (o) {
+                        fprintf(o, "pcs");
+                        for (unsigned k = 0; k < sizeof g_ct.pcs; k++) if (g_ct.pcs[k]) fprintf(o, " %x", g_ct.entry + 2 * k);
+                        fprintf(o, "\nloads");
+                        for (unsigned k = 0; k < g_ct.nloads; k++)
+                            fprintf(o, " %x:%u:%x:%u", g_ct.loads[k].addr, g_ct.loads[k].size, g_ct.loads[k].value, g_ct.loads[k].own);
+                        fprintf(o, "\nbad %u %x\nsteps %lu\n", g_ct.nbad, g_ct.bad, n);
+                        fclose(o);
+                    }
+                }
                 if (nswis) {   /* DIR/snap_NAME.swi: the SWI numbers executed, in order */
                     char sp[700];
                     snprintf(sp, sizeof sp, "%s/snap_%.*s.swi", call_dir, (int)(ln - 9), de->d_name + 5);
