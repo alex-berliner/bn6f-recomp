@@ -5,6 +5,12 @@ status: probable
 summary: 'Proposed name: beastPwrAtkScaledBaseTable_80212D4. Two-byte table of values for Beast power
   attack scaling, read per index and passed to the base-scaling routine.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 4 8-bit accesses in 2 places of the typed C: asm00_2.c:6727 LD8(entry); asm00_2.c:6728
+    LD8(entry + 1)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show beastPwrAtkScaledBaseTable_80212D4
+  result: array, 44 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: add_scaled_base_from_index reads the two bytes at byte_80212D4 + index * 2 and passes them to

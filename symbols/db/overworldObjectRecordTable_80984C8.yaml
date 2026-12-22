@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: overworldObjectRecordTable_80984C8. Table of 20-byte setup records for overworld
   objects, indexed by an object''s record number.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 2 8-bit accesses in 2 places of the typed C: dat27.c:484 LD8(record + RECORD_COPIED_BYTE);
+    ow_attachObjectRecordTableEntry_80988CC (attempt):29 LD8(record + RECORD_COPIED_BYTE)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show overworldObjectRecordTable_80984C8
+  result: array, 860 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: getIndexed20ByteTableEntry_80355DE returns entry r0 of this table using 0x14-byte entries, and

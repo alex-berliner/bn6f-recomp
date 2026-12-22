@@ -838,6 +838,12 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     `#define byte_2001802 (*(u8 *)(uintptr_t)A_byte_2001802)`. Data stays at its original address on the GBA and in the host
     build, so a declaration is a cast, like `eToolkit` on the host; ROM data is `const`. Clashes with a bare constant of
     bn6f_equates.h are not declared (the label stays `LDn(A_label ...)`). Rerun it after a part adds a table.
+  - **Local pointers** (2026-12-21, `data_types.label_pointers()`). `u32 e = A_t + i * 8; LD32(e + 4)` is an access of the
+    label too, also after `e += 8` or through a second local. One width with a wider stride is a table of records, and a
+    table whose offsets name a bn6f struct of the stride's size has that struct as its type. `struct_pass` makes the local
+    a pointer: `const Rec_t *e = &t[i]`, `e->unk_04`, `e += 1`; when one value or access does not fit, the local stays.
+    Rerun `header --write` and `symdb --write` when `python3 tools/scheduler.py held` shows `table` blockers: the batch
+    does not.
   - **symbols/db.** `python3 tools/data_types.py symdb --write` adds a `data-inspection` evidence item to the entry of every
     declared label (or creates the entry: kind `data` in ROM, `ram` in RAM, status `probable`) with
     `reproduce: python3 tools/data_types.py show LABEL`. `python3 tools/symdb.py check` stays at 0 problems.

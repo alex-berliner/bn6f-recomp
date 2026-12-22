@@ -5,6 +5,12 @@ status: hypothesis
 summary: A text script archive of short item and part names (None, SuprArmr, Custom1, Custom2) read by index.
 evidence:
 - method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u16 array (const, 1 16-bit accesses in 1 places of the typed C: asm32_811CAEC.c:7257 LD16(table_base
+    + (string_index << 1))). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show TextScript873EA50
+  result: array, 75 entries
+- method: data-inspection
   date: '2026-12-11'
   detail: The definition is a list of short labelled strings such as None, SuprArmr, Custom1 and Custom2, which
     looks like a table of names.

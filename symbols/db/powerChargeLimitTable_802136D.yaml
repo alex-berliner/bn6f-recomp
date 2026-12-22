@@ -5,6 +5,12 @@ status: probable
 summary: 'Proposed name: powerChargeLimitTable_802136D. Byte table giving the power-counter charge limit
   for each team, read when a navi charges a power counter.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 1 8-bit accesses in 1 places of the typed C: asm31_80EBE00.c:23720 LD8(A_powerChargeLimitTable_802136D
+    + team)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show powerChargeLimitTable_802136D
+  result: array, 15 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: find_charge_slot sets charge_limit = LD8(A_byte_802136D + team), so the byte at each team index

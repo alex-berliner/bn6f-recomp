@@ -1,0 +1,22 @@
+name: dword_2035800
+address: '0x02035800'
+kind: ram
+previous_names: []
+status: probable
+summary: table of records (Rec_dword_2035800, stride 4) read by the typed C (8 accesses of 8/16/32 bits); the type
+  is the shape of the accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_dword_2035800, a table of records (stride 4) of 4 bytes (8 accesses of 8/16/32 bits in 1
+    places of the typed C: asm03_2.c:9879 ST16(entry, chip); asm03_2.c:9880 ST8(entry + 2, index)). Fields (an offset
+    name, not a meaning): unk_00 u32 at 0x0, unk_00_u16 u16 at 0x0, unk_02 u8 at 0x2, unk_03 u8 at 0x3. stride 4,
+    4 bytes, 4 fields at offsets 0x0/32, 0x0/16, 0x2/8, 0x3/8; the symbol is 512 bytes = 128 records. The type is
+    in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the
+    reads.'
+  reproduce: python3 tools/data_types.py show dword_2035800
+  result: record array, Rec_dword_2035800, 4 bytes, 4 fields, 128 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

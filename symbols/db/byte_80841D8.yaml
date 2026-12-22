@@ -5,6 +5,13 @@ status: hypothesis
 summary: 'Proposed name: objStateSelectTableA_80841D8. Byte lookup table for an object, used when the object''s
   state byte is 0.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 2 8-bit accesses in 2 places of the typed C: dat21.c:1201 LD8(table + LD8(object
+    + OBJECT_TABLE_INDEX)); sub_80841B0 (attempt):20 LD8(table + table_index)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_80841D8
+  result: array, 6 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: lookup_object_table_byte picks this table when the state byte is 0, and sub_8084180 returns the table

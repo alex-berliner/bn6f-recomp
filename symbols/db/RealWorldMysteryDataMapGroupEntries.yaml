@@ -5,6 +5,13 @@ status: hypothesis
 summary: A small table of 12-byte mystery-data map-group entries for the real world, ended by a 1.
 evidence:
 - method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (const, 2 32-bit accesses in 1 places of the typed C: asm28_1.c:608 LD32(groupTable
+    + mapGroup * 8 + 4); asm28_1.c:772 LD32(table + map_group * 8 + 4)). reads do not feed a call: plain u32 table.
+    Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show RealWorldMysteryDataMapGroupEntries
+  result: 'array, 3 entries; reads do not feed a call: plain u32 table'
+- method: data-inspection
   date: '2026-12-11'
   detail: The body is three .word values (0x0, 0x0, 0x1), which fits a 12-byte entry and the terminator 1 described
     in the symdb comment.

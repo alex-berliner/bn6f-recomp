@@ -1,0 +1,22 @@
+name: word_803562C
+address: '0x0803562C'
+kind: data
+previous_names: []
+status: probable
+summary: Constant table of records (Rec_word_803562C, stride 2) read by the typed C (2 accesses of 8/16 bits); the
+  type is the shape of the accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_word_803562C, a table of records (stride 2) of 2 bytes (const, 2 accesses of 8/16 bits in
+    1 places of the typed C: asm03_1_0.c:4558 LD8(entry); asm03_1_0.c:4564 LD16(entry)). Fields (an offset name,
+    not a meaning): unk_00 u16 at 0x0, unk_00_u8 u8 at 0x0. stride 2, 2 bytes, 2 fields at offsets 0x0/16, 0x0/8;
+    the first record lies inside the ROM (218670 of 8388608 bytes); the symbol is 20 bytes = 10 records. The type
+    is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h; tools/struct_pass.py rewrites
+    the reads.'
+  reproduce: python3 tools/data_types.py show word_803562C
+  result: record array, Rec_word_803562C, 2 bytes, 2 fields, 10 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

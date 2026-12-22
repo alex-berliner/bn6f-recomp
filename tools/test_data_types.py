@@ -277,8 +277,43 @@ def test_the_committed_records_match_the_header():
     """Every record the header declares has its typedef, and every typedef carries its sizeof and offset asserts."""
     text = dt.RECORDS.read_text() if dt.RECORDS.exists() else ""
     for d in dt.declared().values():
-        if d.shape.startswith("record"):
+        if d.shape.startswith("record") and d.ctype.startswith("Rec_"):       # else a struct of bn6f_structs.h
             assert re.search(rf"^typedef struct {d.ctype} \{{", text, re.M), d.name
             assert f"_Static_assert(sizeof({d.ctype}) ==" in text
             if d.shape == "record array":
                 assert f"sizeof({d.ctype}) == {d.stride}," in text, d.name
+
+
+def test_an_access_through_a_local_pointer_is_an_access_of_its_label():
+    got = acc("""static u32 f(BattleObject *obj, u32 n) {
+    u32 entry = A_off_80F2EE8 + (u32)obj->Param1 * 8;
+    u32 a = LD32(entry + 4), walk;
+    walk = A_byte_2001802;
+    while (n--) {
+        ST8(walk + 1, 0);
+        walk += 4;
+    }
+    return a;
+}""")
+    by = {a.label: a for a in got}
+    assert (by["off_80F2EE8"].full, by["off_80F2EE8"].iterms[0][1], by["off_80F2EE8"].via) == (4, 8, True)
+    assert (by["byte_2001802"].full, by["byte_2001802"].iterms[0][1]) == (1, 4)
+
+
+def test_a_local_with_another_value_is_not_followed():
+    assert not acc("""static u32 f(u32 x) {
+    u32 p = A_off_80F2EE8;
+    if (x)
+        p = LD32(x);
+    return LD32(p);
+}""")
+
+
+def test_one_width_and_a_wider_stride_is_a_table_of_records():
+    a = acc("static u32 f(u32 i) {\n    return LD8(A_byte_2001802 + i * 4) + LD8(A_byte_2001802 + i * 4 + 1);\n}")
+    assert dt.wide_stride(a, 1) == 4
+    assert dt.wide_stride(acc("static u32 f(u32 i) {\n    return LD32(A_off_80F2EE8 + i * 4);\n}"), 4) is None
+
+
+def test_an_odd_data_address_is_a_symbol():
+    assert dt.elf_symbols()[0]["byte_2000781"] == 0x02000781

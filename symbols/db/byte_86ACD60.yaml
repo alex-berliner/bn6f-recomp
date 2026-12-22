@@ -5,6 +5,13 @@ status: hypothesis
 summary: 'Proposed name: chatboxFontGlyphTiles_86ACD60. Dialog font glyph tile data, indexed in 0x60-byte steps,
   that the chatbox uses to draw text.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (const, 4 32-bit accesses in 1 places of the typed C: asm38.c:1945 LD32(glyph);
+    asm38.c:1946 LD32(glyph + 4)). reads do not feed a call: plain u32 table. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_86ACD60
+  result: 'array; reads do not feed a call: plain u32 table'
 - method: caller-analysis
   date: '2026-12-09'
   detail: chatbox_blitGlyph reads glyphs from this label at idx times 0x60 with a 12-wide glyph width, and chatbox_renderLineSubtitleGfx_03007038

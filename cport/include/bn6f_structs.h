@@ -5470,6 +5470,12 @@ extern Struct203F7D8 eStruct203F7D8;   /* 0x0203F7D8 */
 #ifndef REG_DISPCNT
 #define REG_DISPCNT (*(volatile u16 *)0x04000000u)
 #endif
+#ifndef REG_DISPSTAT
+#define REG_DISPSTAT (*(volatile u16 *)0x04000004u)
+#endif
+#ifndef REG_VCOUNT
+#define REG_VCOUNT (*(volatile u16 *)0x04000006u)
+#endif
 #ifndef REG_BG0CNT
 #define REG_BG0CNT (*(volatile u16 *)0x04000008u)
 #endif
@@ -5716,6 +5722,9 @@ extern Struct203F7D8 eStruct203F7D8;   /* 0x0203F7D8 */
 #ifndef REG_KEYINPUT
 #define REG_KEYINPUT (*(volatile u16 *)0x04000130u)
 #endif
+#ifndef REG_KEYCNT
+#define REG_KEYCNT (*(volatile u16 *)0x04000132u)
+#endif
 #ifndef REG_RCNT
 #define REG_RCNT (*(volatile u16 *)0x04000134u)
 #endif
@@ -5736,6 +5745,12 @@ extern Struct203F7D8 eStruct203F7D8;   /* 0x0203F7D8 */
 #endif
 #ifndef REG_IF
 #define REG_IF (*(volatile u16 *)0x04000202u)
+#endif
+#ifndef REG_WAITCNT
+#define REG_WAITCNT (*(volatile u16 *)0x04000204u)
+#endif
+#ifndef REG_IME
+#define REG_IME (*(volatile u16 *)0x04000208u)
 #endif
 #ifndef REG_POSTFLG
 #define REG_POSTFLG (*(volatile u8 *)0x04000300u)

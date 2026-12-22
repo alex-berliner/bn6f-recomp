@@ -9,6 +9,18 @@ details: The table is patched during CGB sound-driver initialization, including 
   structure at offset +0x34. sub_814FD74 dereferences the first pointer and passes it to rfu_callFuncByPtr_814DA68.
   The visible sites establish its role as a shared function-pointer table, but do not identify every entry.
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_iSoundDriverFunctionTable, one record of 136 bytes (9 accesses of 32 bits in 1 places of
+    the typed C: libs.c:4148 ST32(fp + 0x20, (A_t3_condScriptVmStep | 1)); libs.c:4149 ST32(fp + 0x44, (A_battle_aiData_processStreamByte_814E7CC
+    | 1))). Fields (an offset name, not a meaning): unk_20 u32 at 0x20, unk_44 u32 at 0x44, unk_4C u32 at 0x4c,
+    unk_70 u32 at 0x70, unk_74 u32 at 0x74, unk_78 u32 at 0x78, unk_7C u32 at 0x7c, unk_80 u32 at 0x80, unk_84 u32
+    at 0x84. single record, 136 bytes, 9 fields at offsets 0x20/32, 0x44/32, 0x4c/32, 0x70/32, 0x74/32, 0x78/32,
+    0x7c/32, 0x80/32...; its bytes also hold 10 other symbol(s) of bn6f.elf (dword_30055B4, dword_30055BC, dword_30055E0,
+    dword_30055E4...). The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show iSoundDriverFunctionTable
+  result: record, Rec_iSoundDriverFunctionTable, 136 bytes, 9 fields
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/libs.s:23564 cgbSoundInit_814EB84 writes handler pointers into table entries +0x20,

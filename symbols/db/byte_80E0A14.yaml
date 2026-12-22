@@ -1,0 +1,23 @@
+name: byte_80E0A14
+address: '0x080E0A14'
+kind: data
+previous_names: []
+status: probable
+summary: Constant table of records (Rec_byte_80E0A14, stride 12) read by the typed C (5 accesses of 8/32 bits);
+  the type is the shape of the accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_byte_80E0A14, a table of records (stride 12) of 12 bytes (const, 5 accesses of 8/32 bits
+    in 1 places of the typed C: asm31_80C6CE4.c:123591 LD8(type_data + TYPE_SPRITE_CATEGORY); asm31_80C6CE4.c:123592
+    LD8(type_data + TYPE_SPRITE_INDEX)). Fields (an offset name, not a meaning): unk_00 u8 at 0x0, unk_01 u8 at
+    0x1, unk_02 u8 at 0x2, unk_03 u8 at 0x3, unk_08 u32 at 0x8. stride 12, 12 bytes, 5 fields at offsets 0x0/8,
+    0x1/8, 0x2/8, 0x3/8, 0x8/32; the first record lies inside the ROM (920096 of 8388608 bytes); the symbol is 192
+    bytes = 16 records. The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_80E0A14
+  result: record array, Rec_byte_80E0A14, 12 bytes, 5 fields, 16 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

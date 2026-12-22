@@ -168,6 +168,10 @@ class Model:
     def struct(self, name: str) -> Struct | None:
         return self.structs.get(self.aliases.get(name, name))
 
+    def data_struct(self, name: str) -> Struct | None:
+        """The struct of a data label: its Rec_ type, or a struct of bn6f_structs.h."""
+        return self.records.get(name) or self.struct(name)
+
     def canon(self, name: str) -> str:
         return self.aliases.get(name, name)
 
@@ -303,6 +307,9 @@ def has_low_precedence(b: str, lo: int, hi: int) -> bool:
         elif depth == 0:
             if b.startswith(("<<", ">>"), k):
                 return True
+            if b.startswith("->", k):           # a member access in a term: `(u32)obj->Param1 * 2`
+                k += 2
+                continue
             if c in "-&|^?:=!<>%/~" and not (c == "-" and b[lo:k].strip() == ""):
                 return True
         k += 1
@@ -389,6 +396,18 @@ class Lv:
     kind: str
 
 
+@dataclasses.dataclass
+class DataPointer:
+    """The type of a local that points into a data label (cport/include/bn6f_data.h): `const Rec_x *` or `const u16 *`."""
+    ctype: str
+    const: bool
+    size: int                  # sizeof(ctype)
+
+    @property
+    def decl(self) -> str:
+        return f"{'const ' if self.const else ''}{self.ctype} *"
+
+
 PREV_TOKEN = re.compile(r"(<<=|>>=|[-+*/%&|^]=|<=|>=|==|!=|&&|\|\||<<|>>|[-+*/%&|^~!<>=?:,;({\[]|\breturn)\s*$")
 NEXT_TOKEN = re.compile(r"\s*(<<=|>>=|[-+*/%&|^]=|<=|>=|==|!=|&&|\|\||<<|>>|[-+*/%&|^~!<>=?:,;)\]}]|$)")
 # The value of LDn is a u32 and the field read has the type int (narrow) or its own: the neighbours that cannot tell
@@ -411,6 +430,7 @@ class FunctionRewriter:
         self.params: set[str] = set()      # typed parameters (renamed name_addr)
         self.assigned: set[str] = set()
         self.last_semicolon = 0
+        self.data_vars: dict[str, DataPointer] = {}    # local pointers to a data label: `const Rec_x *p = &x[i]`
         self.local = local_defines(text)
         self.wait = self.wait_loops()
 
@@ -509,6 +529,8 @@ class FunctionRewriter:
             t = unwrap_casts(b[r[0]:r[1]].strip())
             if t.startswith("A_") and t[2:] in m.data:
                 return self.data_access(terms, r, m.data[t[2:]], width)
+            if t in self.data_vars:
+                return self.pointer_access(terms, r, t, width)
         consts: list[tuple[str, str, int]] = []
         literal = 0
         others: list[tuple[int, int]] = []
@@ -637,7 +659,7 @@ class FunctionRewriter:
         `A_rec + i` (a byte array field) is `rec.unk_00[i]`."""
         import data_types
         b, m = self.b, self.m
-        st = m.records.get(d.ctype)
+        st = m.data_struct(d.ctype)
         if st is None:
             raise Fail(f"no struct {d.ctype} in bn6f_records.h ({d.name})")
         syms = data_types.label_addresses()
@@ -689,6 +711,136 @@ class FunctionRewriter:
         elif idx or literal != lf.offset:
             raise Fail("offset past the field")
         return Lv(text, lf, "data record")
+
+    # -- local pointers into a data label --------------------------------------------------------------
+
+    def offset_parts(self, terms: list[tuple[int, int]], base: tuple[int, int], size: int) -> tuple[int, str]:
+        """(constant bytes, element index text or "") of a sum past its BASE term; one index term, scaled by SIZE."""
+        import data_types
+        literal, idx = 0, []
+        for r in terms:
+            if r == base:
+                continue
+            t = unwrap_casts(self.b[r[0]:r[1]].strip())
+            v = data_types.const_value(t, {**self.local, **enum_constants(self.src)}, self.m.defines,
+                                       data_types.label_addresses(), self.m.offsets)
+            if v is not None:
+                literal += v
+            else:
+                idx.append(r)
+        if len(idx) > 1:
+            raise Fail("more than one index term")
+        if not idx:
+            return literal, ""
+        a, z = strip_range(self.b, *idx[0])
+        while self.b[a] == "(" and match_paren(self.b, a) == z - 1 and size > 1:
+            na, nz = strip_range(self.b, a + 1, z - 1)
+            if not self.has_scale(na, nz, size):
+                break
+            a, z = na, nz
+        return literal, (self.rewrite(a, z) if size == 1 else self.scaled(a, z, size)).strip()
+
+    def pointer_access(self, terms: list[tuple[int, int]], base: tuple[int, int], name: str, width: int) -> Lv:
+        """`p + 4` is `p->unk_04` (a record) or `p[2]` (u16 elements); `p + i * 12 + 4` is `p[i].unk_04`."""
+        d = self.data_vars[name]
+        literal, index = self.offset_parts(terms, base, d.size)
+        st = self.m.data_struct(d.ctype)
+        if st is None:
+            leaf = Leaf(name, 0, d.ctype, 1, None, False)
+            if leaf.width != width:
+                raise Fail(f"{width}-bit access through a {d.ctype} pointer ({name})")
+            if literal % d.size:
+                raise Fail("offset is not a multiple of the element size")
+            k = literal // d.size
+            if not index and not k:
+                return Lv(f"*{name}", leaf, "data pointer")
+            return Lv(f"{name}[{' + '.join(x for x in (index, str(k) if k else '') if x)}]", leaf, "data pointer")
+        k, rest = divmod(literal, d.size)
+        found = [lf for lf in self.m.leaves_at(st, rest, width) if not lf.count]
+        if len(found) != 1:
+            raise Fail(f"{st.name} has {len(found) or 'no'} {width}-bit fields at {rest:#x}")
+        at = " + ".join(x for x in (index, str(k) if k else "") if x)
+        return Lv(f"{name}[{at}].{found[0].path}" if at else f"{name}->{found[0].path}", found[0], "data pointer")
+
+    def pointer_value(self, lo: int, hi: int, name: str, step: bool) -> str:
+        """The value B[lo:hi] of the local pointer NAME as pointer arithmetic: `&x[i]`, `q + 1`; for a step, the elements."""
+        d = self.data_vars[name]
+        terms = sum_terms(self.b, lo, hi)
+        if not terms:
+            raise Fail("value is not a sum")
+        base, text = (-1, -1), ""
+        for r in terms:
+            t = unwrap_casts(self.b[r[0]:r[1]].strip())
+            if t.startswith("A_") and t[2:] in self.m.data:
+                base, text = r, t[2:]
+            elif t in self.data_vars:
+                base, text = r, t
+        literal, index = self.offset_parts(terms, base, d.size)
+        if literal % d.size:
+            raise Fail("a value inside an element")
+        k = literal // d.size
+        at = " + ".join(x for x in (index, str(k) if k else "") if x)
+        if step and not text:
+            return at or "0"
+        if not text:
+            raise Fail("the value's base is not typed")
+        dd = self.m.data.get(text)
+        if dd is not None and dd.shape in ("record", "scalar"):
+            if at:
+                raise Fail("offset past the record")
+            return f"&{text}"
+        return f"&{text}[{at}]" if at and dd is not None else f"{text} + {at}" if at else text
+
+    def type_pointers(self, decls: dict) -> dict[str, list]:
+        """Fill data_vars: the locals data_types.label_pointers() follows whose labels have one declared type and whose
+        every value and access has a typed form. Returns their values (data_types.PointerValue)."""
+        import data_types
+        if "A_" not in self.b[self.lo:self.hi]:
+            return {}
+        values = {n: v for n, v in data_types.label_pointers(self.src, self.b, self.lo, self.hi).items() if n in decls}
+        for n, vals in values.items():
+            ds = [self.m.data.get(v.label) for v in vals]
+            if None in ds or len({d.ctype for d in ds}) != 1:
+                continue
+            st = self.m.data_struct(ds[0].ctype)
+            size = SCALAR[ds[0].ctype][0] // 8 if ds[0].ctype in SCALAR else \
+                data_types.record_sizes().get(ds[0].ctype) or self.m.sizes.get(ds[0].ctype)
+            if size and (st or ds[0].ctype in SCALAR):
+                self.data_vars[n] = DataPointer(ds[0].ctype, any(d.const for d in ds), size)
+        saved = (Counter(self.rep.converted), list(self.rep.left))
+        while True:
+            drop = {n for n in self.data_vars if not self.pointer_ok(n, values[n])}
+            if not drop:
+                break
+            for n in drop:
+                del self.data_vars[n]
+        self.rep.converted, self.rep.left = saved
+        return {n: v for n, v in values.items() if n in self.data_vars}
+
+    def pointer_ok(self, n: str, vals: list) -> bool:
+        try:
+            for v in vals:
+                if v.lo < 0:                          # p++ on an address: one byte
+                    if self.data_vars[n].size != 1:
+                        return False
+                else:
+                    self.pointer_value(v.lo, v.hi, n, v.step)
+            used = 0
+            for ac in ACCESS.finditer(self.b, self.lo, self.hi):
+                p = ac.end() - 1
+                arg = split_top(self.b, p + 1, match_paren(self.b, p))[0]
+                terms = sum_terms(self.b, *arg) or []
+                mine = [r for r in terms if unwrap_casts(self.b[r[0]:r[1]].strip()) == n]
+                if mine:
+                    if any(a <= ac.start() < z for a, z in self.wait):
+                        return False
+                    self.pointer_access(terms, mine[0], n, int(ac[2]))
+                    used += 1
+                elif re.search(rf"(?<![\w.>]){re.escape(n)}\b", self.b[arg[0]:arg[1]]) and not terms:
+                    return False
+            return used > 0
+        except Fail:
+            return False
 
     def address_like(self, a: int, z: int) -> bool:
         t = unwrap_casts(self.b[a:z].strip())
@@ -900,6 +1052,8 @@ class FunctionRewriter:
         if name in self.params and name not in self.assigned:
             return f"{name}_addr"
         before, after = self.b[max(0, at - 12):at], self.b[end:end + 8]
+        if name in self.data_vars and (re.match(r"\s*(?:\+=|\+\+)", after) or before.rstrip().endswith("++")):
+            return None                             # a step of a pointer (pointer_value() scales its amount)
         if re.match(r"\s*(?:=(?!=)|->|\.)", after):
             return None                             # the target of an assignment, or a member access
         if re.match(r"\s*(?:==|!=)\s*0\b(?!x)", after) or before.rstrip().endswith("!") or \
@@ -998,6 +1152,8 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
             init = part[d[1]:d[2]].strip()
             if re.fullmatch(r"A_e\w+", init) and init[2:] in m.globals:
                 fw.alias[n] = init
+    pointers = fw.type_pointers({n: d for n, d in decls.items() if n not in dup})   # locals that walk a data label
+    cand -= set(pointers)
     # the struct of each remaining candidate: the offsets used with it, the pointer field it was loaded from
     evidence: dict[str, set[str]] = {n: set() for n in cand}
     for ac in ACCESS.finditer(b, b0, b1):
@@ -1043,7 +1199,8 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
         if not part[ls:at].strip() and le >= 0 and not part[end:le].strip():
             at, end = ls, le + 1                   # the whole line
         edits.append((at, end, ""))
-    for n in sorted(fw.convert):
+    fw.convert |= set(pointers)
+    for n in sorted(fw.convert - set(pointers)):
         t = fw.vars[n]
         if n in decls and n in cand:
             at, name_end, end = decls[n]
@@ -1053,6 +1210,12 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
                 edits.append((at, end, f"{t} *{n} = G({t}, {fw.rewrite(name_end, end).strip()})"))
         for lo, hi in rhs.get(n, []):
             edits.append((lo, hi, f" G({t}, {fw.rewrite(lo, hi).strip()})"))
+    for n, vals in pointers.items():
+        fw.rep.typed_vars.append(n)
+        at, name_end, end = decls[n]
+        edits.append((at, name_end, f"{fw.data_vars[n].decl}{n}" + (" =" if end is not None else "")))
+        for v in {(v.lo, v.hi, v.step) for v in vals if v.lo >= 0}:
+            edits.append((v[0], v[1], " " + fw.pointer_value(v[0], v[1], n, v[2])))
     edits.sort()
     out, i = [], b0 + 1
     for lo, hi, text in edits:

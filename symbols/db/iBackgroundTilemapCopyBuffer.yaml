@@ -9,6 +9,13 @@ details: The buffer is populated by decompAndCopyData during boot initialization
   tilemap into VRAM. The references establish it as a temporary IWRAM-style copy destination, but do not
   reveal its exact internal structure.
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (3 32-bit accesses in 1 places of the typed C: asm33.c:6174 ST32(buffer + bufOff,
+    resolved); asm33.c:6179 ST32(buffer + bufOff, LD32(table + tableOff))). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show iBackgroundTilemapCopyBuffer
+  result: array, 128 entries
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/asm33.s:4317 initRefs_buildAndDecompressTable_8125280 passes unk_2029000 to decompAndCopyData

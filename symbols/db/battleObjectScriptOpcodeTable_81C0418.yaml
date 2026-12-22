@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: battleObjectScriptOpcodeTable_81C0418. Table of 36 handler addresses (each with
   the Thumb bit set) that the battle object script runner uses to dispatch script commands.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 jump table (const, 2 32-bit accesses in 2 places of the typed C: libs.c:2487 LD32(source);
+    sub_814E09C (attempt):29 LD32(source)). all 36 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show battleObjectScriptOpcodeTable_81C0418
+  result: jump table, 36 entries; all 36 words are Thumb code addresses inside the ROM
 - method: caller-analysis
   date: '2026-12-09'
   detail: The validation routine loads this label and compares script addresses against its range, and

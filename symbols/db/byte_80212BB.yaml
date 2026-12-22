@@ -5,6 +5,13 @@ status: hypothesis
 summary: 'Proposed name: naviBonusStatScaleTable_80212BB. Per-stat scale table for Navi bonus stats, mostly 1 with
   a few larger entries, used to weight stat costs and to count active bonuses.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 3 8-bit accesses in 2 places of the typed C: asm00_2.c:3075 LD8(A_byte_80212BB
+    + index); asm00_2.c:3141 LD8(A_byte_80212BB + statIndex)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_80212BB
+  result: array, 25 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: beast_out_cost_base reads costScale from this table using statIndex. countActiveNaviBonuses_800FE52 indexes

@@ -5,6 +5,12 @@ status: probable
 summary: 'Proposed name: enemyArmPositionTable_8021220. Table of 5-byte records for enemy arm and part
   slots (IDs 0xCD to 0xFF), where the first two bytes are an x and y position.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 10 8-bit accesses in 2 places of the typed C: asm00_2.c:520 LD8(entry); asm00_2.c:521
+    LD8(entry + 1)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show enemyArmPositionTable_8021220
+  result: array, 155 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: enemy_getArmPosition_800F26C returns the 5-byte entry at byte_8021220 + (id - 0xCD) * 5 and

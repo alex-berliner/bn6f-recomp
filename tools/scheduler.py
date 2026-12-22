@@ -47,6 +47,7 @@ import north_star as ns  # noqa: E402
 OUT = ROOT / "build-claude-convert"
 STRUCTS_H = ROOT / "cport/include/bn6f_structs.h"
 DATA_H = ROOT / "cport/include/bn6f_data.h"
+RECORDS_H = ROOT / "cport/include/bn6f_records.h"
 MEM = re.compile(r"\b(?:LDS?|ST)(?:8|16|32)\s*\(")
 NAMED_OFF = re.compile(r"\bo([A-Z]\w*?)_(\w+)\b")
 TYPE_SIZE = {"u8": 1, "s8": 1, "bool8": 1, "u16": 2, "s16": 2, "u32": 4, "s32": 4, "u32_a2": 4, "bool32": 4}
@@ -73,6 +74,8 @@ def layouts() -> tuple[dict[str, list[tuple[int, int, str]]], dict[tuple[str, st
     from bn6f_structs.h. A member's size comes from its type (arrays multiplied); an unknown type covers up to the
     next member. pad_ arrays are not members."""
     text = STRUCTS_H.read_text()
+    if RECORDS_H.exists():       # the record types of data labels (tools/data_types.py)
+        text += "\n" + re.sub(r"^typedef struct (\w+) \{\n(.*?)^\} \1;", r"struct \1 {\n\2};", RECORDS_H.read_text(), flags=re.M | re.S)
     out: dict[str, list[tuple[int, int, str]]] = {}
     types: dict[tuple[str, str], tuple[str, str | None]] = {}
     for m in re.finditer(r"^struct (\w+) \{\n(.*?)^\};", text, re.M | re.S):
@@ -118,6 +121,15 @@ def struct_of(offset_name: str) -> tuple[str, str] | None:
         if body[i:i + 1] == "_" and body[:i] in lay:
             return body[:i], body[i + 1:]
     return None
+
+
+@functools.lru_cache(None)
+def reg_name(label: str) -> str | None:
+    """A_InterruptMasterEnableRegister -> "REG_IME": the volatile REG_ macro of an I/O label (bn6f_structs.h), or None."""
+    import struct_pass as sp
+    m = sp.model()
+    names = m.regs.get(m.io.get(label, 0), [])
+    return names[0][0] if names else None
 
 
 # ── what an LD/ST address is built on ───────────────────────────────────────────────────────────────────────
@@ -168,6 +180,8 @@ def resolve(expr: str, fn_text: str, params: str, depth: int = 0) -> tuple[str, 
             return "ok", named[0][0]
         return "ok", base_struct
     m = re.fullmatch(r"A_(\w+)", expr)
+    if m and (reg := reg_name(expr)):
+        return "ok", reg
     if m:
         return ("ok", labels[m[1]]) if m[1] in labels else ("table", None)
     if re.fullmatch(r"0x0?[2389][0-9A-Fa-f]{6}u?", expr):

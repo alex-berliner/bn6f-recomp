@@ -1,0 +1,23 @@
+name: off_80664D4
+address: '0x080664D4'
+kind: data
+previous_names: []
+status: probable
+summary: Constant table of records (Rec_off_80664D4, stride 16) read by the typed C (4 accesses of 32 bits); the
+  type is the shape of the accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_off_80664D4, a table of records (stride 16) of 16 bytes (const, 4 accesses of 32 bits in
+    1 places of the typed C: loader.c:1339 LD32(scroll_data + oBGScrollCallbacksData_Callback0); loader.c:1340 LD32(scroll_data
+    + oBGScrollCallbacksData_Callback1)). Fields (an offset name, not a meaning): Callback0 u32 at 0x0, Callback1
+    u32 at 0x4, HBlankCallback u32 at 0x8, LCDControlFlags u32 at 0xc. stride 16, 16 bytes, 4 fields at offsets
+    0x0/32, 0x4/32, 0x8/32, 0xc/32; the first record lies inside the ROM (419044 of 8388608 bytes); the symbol is
+    32 bytes = 2 records. The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_80664D4
+  result: record array, Rec_off_80664D4, 16 bytes, 4 fields, 2 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

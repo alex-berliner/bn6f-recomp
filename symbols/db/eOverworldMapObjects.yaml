@@ -6,6 +6,17 @@ status: probable
 summary: '56 overworld map objects of 0x78 bytes: header byte 1 = type (index into OverworldMapObjectUpdateJumptable),
   +4 params (low byte = instance index), X +0xC, Y +0x10 (s16.16).'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_eOverworldMapObjects, a table of records (stride 120) of 120 bytes (2 accesses of 8/32 bits
+    in 1 places of the typed C: asm00_1.c:3677 LD8(object); asm00_1.c:3683 ST32(object + OW_MAP_OBJECT_SPRITE +
+    0x24, 0)). Fields (an offset name, not a meaning): unk_00 u8 at 0x0, unk_64 u32 at 0x64. stride 120, 120 bytes,
+    2 fields at offsets 0x0/8, 0x64/32; its bytes also hold 35 other symbol(s) of bn6f.elf (eOverworldMapObject0_Coords,
+    eOverworldMapObject0_Index, eOverworldMapObject0_ListIndex, eOverworldMapObject0_ObjectID...); the symbol is
+    1 bytes, not a whole number of records: the table is unsized. The type is in cport/include/bn6f_records.h and
+    the label in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eOverworldMapObjects
+  result: record array, Rec_eOverworldMapObjects, 120 bytes, 2 fields
 - method: runtime
   date: '2026-10-13'
   detail: 'One-off emulator probe: dumping the objects showed the types and positions; writing tornado 0''s fields

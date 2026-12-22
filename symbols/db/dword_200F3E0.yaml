@@ -1,0 +1,19 @@
+name: dword_200F3E0
+address: '0x0200F3E0'
+kind: ram
+previous_names: []
+status: probable
+summary: array of u32 read by the typed C (18 accesses of 32 bits); the type is the shape of the accesses, the meaning
+  is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (18 32-bit accesses in 3 places of the typed C: asm03_0_802F2C8.c:3043 ST32(state
+    + 0x18, 0); asm03_0_802F2C8.c:3044 ST32(state + 0x1C, 0)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show dword_200F3E0
+  result: array, 1 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

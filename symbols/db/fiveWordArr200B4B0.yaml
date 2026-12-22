@@ -1,0 +1,19 @@
+name: fiveWordArr200B4B0
+address: '0x0200B4B0'
+kind: ram
+previous_names: []
+status: probable
+summary: array of u32 read by the typed C (15 accesses of 32 bits); the type is the shape of the accesses, the meaning
+  is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (15 32-bit accesses in 2 places of the typed C: asm00_0.c:1018 LD32(entry + GFX_XFER_SRC);
+    asm00_0.c:1019 LD32(entry + GFX_XFER_DEST)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites
+    the reads.'
+  reproduce: python3 tools/data_types.py show fiveWordArr200B4B0
+  result: array, 480 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

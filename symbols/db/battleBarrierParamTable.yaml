@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: battleBarrierParamTable. Table of barrier parameters, one six-byte entry per
   barrier type holding HP, a related value, and a counter.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u16 array (const, 3 16-bit accesses in 1 places of the typed C: asm00_2_801728E.c:5588 LD16(params
+    + BARRIER_PARAMS_HP); asm00_2_801728E.c:5589 LD16(params + BARRIER_PARAMS_RELATED_VALUE)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show battleBarrierParamTable
+  result: array, 48 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_installBarrier multiplies the barrier type by 6, adds this table base, and reads halfwords

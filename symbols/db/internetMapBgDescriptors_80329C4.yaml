@@ -6,6 +6,14 @@ summary: 'Proposed name: internetMapBgDescriptors_80329C4. Table of pointers to 
   the internet map groups (Robot Control, Aquarium, Judgetree, Mr Weather, Pavilion, Homepages, Comps,
   Comps 2), with NULL for groups that have no descriptor.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (const, 2 32-bit accesses in 2 places of the typed C: asm03_0_802F2C8.c:1139 LD32(descriptor_table
+    + map_group * 4); initMapTilesState_803037c (attempt):31 LD32(descriptor_table + map_group * sizeof(u32))).
+    reads do not feed a call: plain u32 table. Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites
+    the reads.'
+  reproduce: python3 tools/data_types.py show internetMapBgDescriptors_80329C4
+  result: 'array, 23 entries; reads do not feed a call: plain u32 table'
 - method: caller-analysis
   date: '2026-12-09'
   detail: initMapTilesState_803037c loads this label as the descriptor table when the map is an internet

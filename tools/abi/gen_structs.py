@@ -844,7 +844,7 @@ def local_macros(pattern: str) -> set[str]:
     found: set[str] = set()
     for dirpath, _dirs, files in os.walk(os.path.join(ROOT, "cport", "src")):
         for f in files:
-            if f.endswith((".c", ".h")):
+            if f.endswith((".c", ".h")) and f != "gba.h":      # gba.h repeats this header's own definitions
                 found |= set(re.findall(rf"^[ \t]*#[ \t]*define[ \t]+({pattern})\b",
                                        open(os.path.join(dirpath, f), errors="replace").read(), re.M))
     return found

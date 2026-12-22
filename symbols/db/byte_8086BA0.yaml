@@ -5,6 +5,13 @@ status: hypothesis
 summary: 'Proposed name: overworldPlayerWarpEntries_8086BA0. Table of 8-byte overworld player warp records, each
   holding a signed position pair and a few flag bytes, picked by index.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u16 array (const, 3 16-bit accesses in 1 places of the typed C: dat21.c:1557 LD16(entry +
+    0); dat21.c:1558 LD16(entry + 2)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the
+    reads.'
+  reproduce: python3 tools/data_types.py show byte_8086BA0
+  result: array, 52 entries
 - method: caller-analysis
   date: '2026-12-10'
   detail: warp_player_to_indexed_position computes an entry address as the table base plus index times the 8-byte

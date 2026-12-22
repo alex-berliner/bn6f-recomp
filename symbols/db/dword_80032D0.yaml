@@ -1,0 +1,23 @@
+name: dword_80032D0
+address: '0x080032D0'
+kind: data
+previous_names: []
+status: probable
+summary: Constant table of records (Rec_dword_80032D0, stride 16) read by the typed C (12 accesses of 8/32 bits);
+  the type is the shape of the accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_dword_80032D0, a table of records (stride 16) of 16 bytes (const, 12 accesses of 8/32 bits
+    in 2 places of the typed C: asm00_1.c:182 LD32(desc + DESC_ACTIVE_BITFIELD); asm00_1.c:183 LD32(desc + DESC_LINKED_LIST)).
+    Fields (an offset name, not a meaning): unk_00 u32 at 0x0, unk_04 u32 at 0x4, unk_08 u32 at 0x8, unk_0C u8 at
+    0xc, unk_0D u8 at 0xd, unk_0E u8 at 0xe. stride 16, 16 bytes, 6 fields at offsets 0x0/32, 0x4/32, 0x8/32, 0xc/8,
+    0xd/8, 0xe/8; the first record lies inside the ROM (13024 of 8388608 bytes); the symbol is 80 bytes = 5 records.
+    The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show dword_80032D0
+  result: record array, Rec_dword_80032D0, 16 bytes, 6 fields, 5 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

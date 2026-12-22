@@ -1,0 +1,19 @@
+name: byte_202F800
+address: '0x0202F800'
+kind: ram
+previous_names: []
+status: probable
+summary: array of u16 read by the typed C (4 accesses of 16 bits); the type is the shape of the accesses, the meaning
+  is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u16 array (4 16-bit accesses in 1 places of the typed C: routine_8047594.c:232 ST16(strip
+    + i * 2, ((LD16(strip + i * 2) & 0xFFF) | mark) + shift); routine_8047594.c:232 LD16(strip + i * 2)). Declared
+    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_202F800
+  result: array, 256 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

@@ -5,6 +5,12 @@ status: probable
 summary: 'Proposed name: battleObjSetupTable_8086584. Table of 20 byte entries that gives setup values
   for a battle object, looked up by the object index in byte 4.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 4 8-bit accesses in 1 places of the typed C: dat21.c:1510 LD8(entry + 0x13);
+    dat21.c:1511 LD8(entry + 0x10)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show battleObjSetupTable_8086584
+  result: array, 40 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8086600 and setup_from_table_entry both index this table by the object index in byte 4,

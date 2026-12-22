@@ -11,6 +11,12 @@ details: 'Struct AIData in include/structs/AIData.inc (also AIState at +0x80, AI
   +0x0C/+0x0D params/panel, +0x10 timer, +0x18 count/delay, +0x1C slot, +0x28 panel-picker callback, +0x2C target
   (the include file marks the AI-state/attack-vars split as uncertain).'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (1 32-bit accesses in 1 places of the typed C: object.c:6969 ST32(slot_addr + AI_DATA_FLAG_OFFSET,
+    bit)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eAIData
+  result: array
 - method: assembly-reading
   date: '2026-10-13'
   detail: Layout from the include file and the allocator in bn6f/asm/object.s.

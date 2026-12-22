@@ -13,6 +13,15 @@ details: Lives at 0x0201C500 in EWRAM, 512 bytes (256 halfwords) — exactly one
   pointer, matching the use as a tilemap staging buffer. The paired nearby EWRAM block unk_201C4F0 (0x30
   bytes earlier) is the analogous buffer used by the previous descriptor in the same table.
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_BandedTilemapBufferA, one record of 8 bytes (8 accesses of 16 bits in 1 places of the typed
+    C: asm36.c:4802 LD16(extra + 0); asm36.c:4803 LD16(extra + 4)). Fields (an offset name, not a meaning): unk_00
+    u16 at 0x0, unk_02 u16 at 0x2, unk_04 u16 at 0x4, unk_06 u16 at 0x6. single record, 8 bytes, 4 fields at offsets
+    0x0/16, 0x2/16, 0x4/16, 0x6/16. The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show BandedTilemapBufferA
+  result: record, Rec_BandedTilemapBufferA, 8 bytes, 4 fields
 - method: caller-analysis
   date: '2026-10-20'
   detail: asm36.s:6389 decomposeTileBlock_8132FD0 loads the pointer from off_81330A0 and indexes it with

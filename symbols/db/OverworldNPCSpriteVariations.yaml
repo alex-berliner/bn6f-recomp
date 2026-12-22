@@ -1,0 +1,18 @@
+name: OverworldNPCSpriteVariations
+address: '0x0809E530'
+kind: data
+previous_names: []
+status: probable
+summary: Constant array of u8 read by the typed C (8 accesses of 8 bits); the type is the shape of the accesses,
+  the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 8 8-bit accesses in 2 places of the typed C: npc.c:1287 LD8(table + offset);
+    npc.c:1292 LD8(table + offset)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show OverworldNPCSpriteVariations
+  result: array, 64 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

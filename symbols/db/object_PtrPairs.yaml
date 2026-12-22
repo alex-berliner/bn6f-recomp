@@ -11,6 +11,12 @@ details: The label is a table of pointer pairs used by the battle-object sprite 
   treats the table as input data. The zero entries delimit or mark unused pairs, and the table also serves
   as an object pointer-pair registry rather than a single scalar state field.
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (1 32-bit accesses in 1 places of the typed C: asm00_1.c:2674 LD32(slot_addr)).
+    Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show object_PtrPairs
+  result: array, 36 entries
 - method: caller-analysis
   date: '2026-10-20'
   detail: 'bn6f/asm/asm00_1.s:1155: object_PtrPairs_800374C stores dword_2039A10 and byte_2036778 as one

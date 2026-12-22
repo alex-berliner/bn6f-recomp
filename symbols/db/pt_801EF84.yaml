@@ -5,6 +5,15 @@ status: hypothesis
 summary: A pointer table of .word entries to dword_ and word_ data labels, read by byte offset at run time.
 evidence:
 - method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (const, 3 32-bit accesses in 2 places of the typed C: asm00_2_801B9E6.c:10347 LD32(A_pt_801EF84
+    + kind); asm00_2_801B9E6.c:10893 LD32(A_pt_801EF84 + 0x50)). all 20 words are addresses of data (RAM, or even
+    ROM addresses), passed to a handler: a u32 table. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show pt_801EF84
+  result: 'array, 20 entries; all 20 words are addresses of data (RAM, or even ROM addresses), passed to a handler:
+    a u32 table'
+- method: data-inspection
   date: '2026-12-11'
   detail: The definition is a list of .word entries, each a pointer to a separate data label, so the pt_ prefix
     matches a pointer table.

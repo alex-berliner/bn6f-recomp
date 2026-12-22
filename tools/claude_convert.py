@@ -599,7 +599,9 @@ def data_hint(text: str) -> str:
             "address; read and write them by name instead. A table index is an element number: `LD32(A_t + i * 4)` is `t[i]`, "
             "`LD8(A_t + i)` is `t[i]`, `LD16(A_t + 6)` is `t[3]`. Where the code's index variable is already a byte offset, "
             "divide it by the element size only where the code guarantees the offset is a multiple of it; otherwise keep the "
-            "offset form (the part then stays at level 2). Do not declare these names again:\n" + "\n".join(lines) + "\n")
+            "offset form (the part then stays at level 2). A `u32` local that holds a table address becomes a pointer to its element: "
+            "`u32 e = A_t + i * 8; LD32(e + 4)` is `const Rec_t *e = &t[i]; e->unk_04` (no `const` for data in RAM), and its step "
+            "`e += 8` is `e++`. Do not declare these names again:\n" + "\n".join(lines) + "\n")
 
 
 def idiomatic_prompt(name: str) -> str:

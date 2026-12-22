@@ -1,0 +1,19 @@
+name: dword_80DE79C
+address: '0x080DE79C'
+kind: data
+previous_names: []
+status: probable
+summary: Constant array of u8 read by the typed C (2 accesses of 8 bits); the type is the shape of the accesses,
+  the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 2 8-bit accesses in 2 places of the typed C: asm31_80C6CE4.c:113347 LD8(typeTable
+    + object->Param1); object_changeSolidPanelType (attempt):80 LD8(typeTable + object->Param1)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show dword_80DE79C
+  result: array, 4 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

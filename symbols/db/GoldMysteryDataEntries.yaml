@@ -6,6 +6,14 @@ summary: Table of Gold Mystery Data entries, 12 bytes each (ID/data pointer/weig
   shown in the definition, used as an array indexed by idx * 12.
 evidence:
 - method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (const, 2 32-bit accesses in 2 places of the typed C: asm28_1.c:1043 LD32(entry
+    + GOLD_MYSTERY_ENTRY_DATA_OFFSET); goldMysteryData_GetEntryDataIfIdMatches_809FE44 (attempt):23 LD32(entry +
+    GOLD_MYSTERY_ENTRY_DATA_OFFSET)). reads do not feed a call: plain u32 table. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show GoldMysteryDataEntries
+  result: 'array, 2 entries; reads do not feed a call: plain u32 table'
+- method: data-inspection
   date: '2026-12-11'
   detail: The definition is a pair of .word values, 0x290 and a pointer to byte_80A357C, which fits a small header-like
     entry rather than a full array of the stated size. The label is placed among the Mystery Data map group tables

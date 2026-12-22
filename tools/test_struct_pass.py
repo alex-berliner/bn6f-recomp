@@ -553,4 +553,42 @@ def test_the_committed_records_header_parses_into_the_model():
     m = sp.model()
     for d in m.data.values():
         if d.shape.startswith("record"):
-            assert d.ctype in m.records and m.records[d.ctype].leaves, d.name
+            st = m.data_struct(d.ctype)
+            assert st and st.leaves, d.name
+
+
+def test_a_local_pointer_into_a_record_table(monkeypatch):
+    import data_types as dt
+    label = "byte_80E36EC"            # a real address label: label_pointers() follows A_ names of bn6f_syms.h
+    rec = _record(monkeypatch, label, [_acc("LD", 32, 0, 8, label=label), _acc("LD", 32, 4, 8, label=label)], "record array",
+                  dt.label_addresses()[label], True, 64, 8)
+    monkeypatch.setattr(dt, "record_sizes", lambda *a: {rec.type: 8})
+    out = body("""static u32 f(BattleObject *obj, u32 n) {
+    u32 e = A_byte_80E36EC + (u32)obj->Alliance * 8;
+    u32 sum = LD32(e) + LD32(e + 4);
+    while (n--) {
+        e += 8;
+        sum += LD32(e + 12);
+    }
+    g(e);
+    return sum;
+}""")
+    assert "const Rec_byte_80E36EC *e = &byte_80E36EC[" in out
+    assert "e->unk_00 + e->unk_04" in out and "e[1].unk_04" in out
+    assert "e += 1;" in out and "g((u32)(uintptr_t)e)" in out and "LD32" not in out
+
+
+def test_a_local_pointer_that_does_not_fit_stays_a_number(monkeypatch):
+    import data_types as dt
+    label = "byte_80E36EC"
+    rec = _record(monkeypatch, label, [_acc("LD", 32, 0, 8, label=label)], "record array", dt.label_addresses()[label], True, 64, 8)
+    monkeypatch.setattr(dt, "record_sizes", lambda *a: {rec.type: 8})
+    for use in ("LD16(e)", "LD32(e + 4)"):            # another width, a field the record does not have
+        out = body("static u32 f(u32 i) {\n    u32 e = A_byte_80E36EC + i * 8;\n    return %s;\n}" % use)
+        assert "u32 e = A_byte_80E36EC + i * 8;" in out and use in out
+
+
+def test_a_member_access_in_an_index_is_not_a_minus():
+    b = "A_x + (u32)obj->Param1 * 2"
+    assert len(sp.sum_terms(b, 0, len(b))) == 2
+    assert sp.sum_terms("a - b", 0, 5) is None

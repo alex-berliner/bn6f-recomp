@@ -1,0 +1,24 @@
+name: byte_203EB50
+address: '0x0203EB50'
+kind: ram
+previous_names: []
+status: probable
+summary: table of records (Rec_byte_203EB50, stride 20) read by the typed C (26 accesses of 8/16/32 bits); the type
+  is the shape of the accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_byte_203EB50, a table of records (stride 20) of 20 bytes (26 accesses of 8/16/32 bits in
+    3 places of the typed C: asm00_2_801B9E6.c:2334 LD8(meter); asm00_2_801B9E6.c:2337 LD32(meter + 0x0C)). Fields
+    (an offset name, not a meaning): unk_00 u8 at 0x0, unk_02 u16 at 0x2, unk_04 u8 at 0x4, unk_05 u8 at 0x5, unk_08
+    u8 at 0x8, unk_09 u8 at 0x9, unk_0C u32 at 0xc, unk_10 u32 at 0x10. stride 20, 20 bytes, 8 fields at offsets
+    0x0/8, 0x2/16, 0x4/8, 0x5/8, 0x8/8, 0x9/8, 0xc/32, 0x10/32; its bytes also hold 7 other symbol(s) of bn6f.elf
+    (byte_203EB54, byte_203EB55, byte_203EB58, byte_203EB59...); the symbol is 2 bytes, not a whole number of records:
+    the table is unsized. The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_203EB50
+  result: record array, Rec_byte_203EB50, 20 bytes, 8 fields
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

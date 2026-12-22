@@ -11,8 +11,6 @@
  */
 #include "game.h"
 
-#define REG_DISPSTAT   0x04000004u
-#define REG_VCOUNT     0x04000006u
 #define VBLANK_COUNT   0x0200A870u   /* gameFrameCounter, incremented by the VBlank IRQ */
 #define FRAMES_PER_STEP 0x02009930u  /* dword_2009930 */
 
@@ -21,7 +19,7 @@ u32 g_frame_stats[3];
 
 Next main_awaitFrame(void) {
     u32 waited = LD32(VBLANK_COUNT);
-    u32 line = LD16(REG_VCOUNT);
+    u32 line = REG_VCOUNT;
     /* Scanlines since the VBlank that ended the previous wait. */
     u32 busy = waited * 228 + (line >= 160 ? line - 160 : line + 68);
     g_frame_stats[0]++;
@@ -33,13 +31,13 @@ Next main_awaitFrame(void) {
     unsigned stuck = 0;    /* VBlank periods seen without the IRQ counting one */
 #endif
     do {
-        while (!(LD16(REG_DISPSTAT) & 1))
+        while (!(REG_DISPSTAT & 1))
             ;
         frames = LD32(VBLANK_COUNT);
         step = LD32(FRAMES_PER_STEP);
 #if defined(BOOT_DIAG)
         if ((s32)frames < (s32)step) {
-            while (LD16(REG_DISPSTAT) & 1)
+            while (REG_DISPSTAT & 1)
                 ;
             if (LD32(VBLANK_COUNT) == frames && ++stuck > 120) {
                 void diag_color(u16 bgr, unsigned frames);

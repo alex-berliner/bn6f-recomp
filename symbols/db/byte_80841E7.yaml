@@ -5,6 +5,13 @@ status: hypothesis
 summary: 'Proposed name: objStateFallbackTable_80841E7. Lookup table of object values used when the object state
   byte is neither 0 nor 1.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u8 array (const, 2 8-bit accesses in 2 places of the typed C: dat21.c:1201 LD8(table + LD8(object
+    + OBJECT_TABLE_INDEX)); sub_80841B0 (attempt):20 LD8(table + table_index)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_80841E7
+  result: array, 9 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'sub_8084180 and lookup_object_table_byte pick one of three 9-byte tables by the object state byte: byte_80841D8

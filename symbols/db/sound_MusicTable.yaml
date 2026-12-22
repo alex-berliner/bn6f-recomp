@@ -6,6 +6,16 @@ summary: A table of 8-byte song entries, each holding a song header pointer and 
   song number.
 evidence:
 - method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as Rec_sound_MusicTable, a table of records (stride 8) of 8 bytes (const, 6 accesses of 16/32 bits
+    in 2 places of the typed C: libs.c:3797 LD16(song + oSound_MusicTable_Tup_Unk_04); libs.c:3799 LD32(song + oSound_MusicTable_Tup_Ptr_00)).
+    Fields (an offset name, not a meaning): MusicTable_Tup_Ptr_00 u32 at 0x0, MusicTable_Tup_Unk_04 u16 at 0x4.
+    stride 8, 8 bytes, 2 fields at offsets 0x0/32, 0x4/16; the first record lies inside the ROM (1410048 of 8388608
+    bytes); the symbol is 3792 bytes = 474 records. The type is in cport/include/bn6f_records.h and the label in
+    cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show sound_MusicTable
+  result: record array, Rec_sound_MusicTable, 8 bytes, 2 fields, 474 entries
+- method: data-inspection
   date: '2026-12-11'
   detail: 'The body is a list of .word pairs: a song header pointer and a player/flag word (0x001F001F), one entry
     per song number starting at SONG_NO_MUSIC. The table is about 3792 bytes, which fits many songs at 8 bytes each.'

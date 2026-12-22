@@ -6,6 +6,13 @@ summary: Unidentified 12-byte data block (3 x .word, 1 x macro thumb_func_end, 1
   by aiAttackScriptInitTablePtr_810C744
 evidence:
 - method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat31.c:210 LD32(table
+    + script_id)). all 3 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_810C748
+  result: jump table, 3 entries; all 3 words are Thumb code addresses inside the ROM
+- method: data-inspection
   date: '2026-12-10'
   detail: 'off_810C748 sits at 0x0810C748 in bn6f/data/dat31.s, 12 bytes up to object_initSniperAttack; 3 x .word,
     1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: aiAttackScriptInitTablePtr_810C744 (Proposed

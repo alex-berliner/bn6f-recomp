@@ -100,7 +100,7 @@ def elf_symbols() -> tuple[dict[str, int], list[int]]:
         for line in out.splitlines():
             p = line.split()
             if len(p) == 3 and not p[2].startswith("$") and int(p[0], 16) >= 0x02000000:
-                names[p[2]] = int(p[0], 16) & ~1
+                names[p[2]] = int(p[0], 16)      # nm shows a Thumb function without its low bit; an odd address is data
         _CACHE["elf"] = (names, sorted(set(names.values())))
     return _CACHE["elf"]
 
@@ -148,6 +148,7 @@ class Access:
     iterms: tuple = ()    # the terms that do not evaluate: (text, scale) with the scale of `x * K` / `x << n`, else None
     hint: str = ""        # the bn6f field name of an o<Struct>_<Field> term
     unknown: bool = False # an o<Struct>_<Field> term that bn6f_syms.h does not define
+    via: bool = False     # through a local pointer to the label (label_pointers)
 
 
 def feeds_call(b: str, lo: int, at: int, end: int, hi: int) -> bool:
@@ -265,6 +266,133 @@ def term_scale(t: str, local: dict, defines: dict, syms: dict, offsets: dict) ->
     return None
 
 
+@dataclasses.dataclass
+class PointerValue:
+    """One value a local pointer takes: `p = A_label + i * 12 + 4` (a set) or `p += 12` (a step)."""
+    label: str
+    full: int                  # the constant part of the offset
+    iterms: tuple              # the terms that do not evaluate: (text, scale)
+    lo: int                    # the value's range in the text (the step's amount for a step)
+    hi: int
+    step: bool = False
+
+
+LOCAL_U32 = re.compile(r"(?<![\w.(])(?:const\s+)?u32\s+(?=\w+\s*(?:=(?!=)|;|,))")
+
+
+def label_pointers(text: str, b: str, lo: int, hi: int, consts: dict | None = None) -> dict[str, list[PointerValue]]:
+    """The `u32` locals of the function body B[lo:hi] whose every value is a data label plus an offset: `u32 entry = A_tbl
+    + i * 12;`, `p += 2`, or another such local plus an offset. An access through one is an access of the label. A local
+    with any other value (a call, a load, a parameter) or whose address is taken is not in the result."""
+    import struct_pass as sp
+    m, syms = sp.model(), label_addresses()
+    if consts is None:
+        consts = {**sp.local_defines(text), **enum_constants(text)}
+    names: Counter = Counter()               # declared once in the function
+    for d in LOCAL_U32.finditer(b, lo, hi):
+        end = d.end()
+        while end < hi and b[end] != ";":    # `u32 a, b = x;`
+            end = sp.match_paren(b, end) + 1 if b[end] in "([{" else end + 1
+        for x, y in sp.split_top(b, d.end(), end):
+            if w := re.match(r"\s*(\w+)\s*(?:=(?!=)|$)", b[x:y]):
+                names[w[1]] += 1
+    head = b[max(0, b.rfind("}", 0, lo)):lo]
+    raw: dict[str, list[tuple[bool, int, int]]] = {}
+    for n in [n for n, k in names.items() if k == 1 and not re.search(rf"\b{re.escape(n)}\b", head)]:
+        vals, ok = [], True
+        for u in re.finditer(rf"(?<![\w.>]){re.escape(n)}\b", b[lo:hi]):
+            at, end = lo + u.start(), lo + u.end()
+            before, after = b[max(lo, at - 4):at].rstrip(), b[end:end + 4]
+            if re.search(r"(?<!&)&$", before) or before.endswith("--") or re.match(r"\s*(?:--|[-*/%&|^]=|<<=|>>=)", after):
+                ok = False
+                break
+            if before.endswith("++") or re.match(r"\s*\+\+", after):
+                vals.append((True, -1, -1))
+                continue
+            s_ = re.match(r"\s*(\+?=)(?!=)", after)
+            if s_:
+                z = sp.expr_end(b, end + s_.end(), hi)
+                vals.append((s_[1] == "+=", end + s_.end(), z))
+        if ok and any(not v[0] for v in vals):
+            raw[n] = vals
+    out: dict[str, list[PointerValue]] = {}
+
+    def parse(name: str, a: int, z: int) -> list[PointerValue] | None:
+        """The values the expression B[a:z] can have (one per value of the local it is built on), None when it is not a label sum."""
+        terms = sp.sum_terms(b, a, z)
+        if not terms:
+            return None
+        bases, full, it, own = [], 0, [], False
+        for x, y in terms:
+            t = sp.unwrap_casts(b[x:y].strip())
+            if t.startswith("A_") and t[2:] in syms and t not in m.io and t[2:] not in m.globals:
+                bases.append([PointerValue(t[2:], 0, (), a, z)])
+            elif t == name:
+                own = True
+            elif t in out:
+                bases.append(out[t])
+            elif t in raw:
+                return None                  # a later round, or never
+            else:
+                v = const_value(t, consts, m.defines, syms, m.offsets)
+                if v is not None:
+                    full += v
+                else:
+                    it.append((t, term_scale(t, consts, m.defines, syms, m.offsets)))
+        if own and not bases:                # p = p + 12: a step
+            if full:
+                it.append((str(full), full))
+            return [PointerValue("", 0, tuple(it), a, z, True)]
+        if len(bases) != 1 or own:
+            return None
+        return [PointerValue(v.label, v.full + full, v.iterms + tuple(it), a, z) for v in bases[0]]
+
+    for _ in range(4):
+        for n, vals in raw.items():
+            if n in out:
+                continue
+            got: list[PointerValue] = []
+            for step, a, z in vals:
+                if step:
+                    if a < 0:
+                        got.append(PointerValue("", 0, (("1", 1),), a, z, True))
+                        continue
+                    v = const_value(b[a:z], consts, m.defines, syms, m.offsets)
+                    k = v if v is not None else term_scale(b[a:z], consts, m.defines, syms, m.offsets)
+                    got.append(PointerValue("", 0, ((b[a:z].strip(), k),), a, z, True))
+                else:
+                    x = parse(n, a, z)
+                    if x is None:
+                        break
+                    got += x
+            else:
+                labels = {v.label for v in got if v.label}
+                if labels:                   # two tables read by one loop: the steps go with each
+                    out[n] = [dataclasses.replace(v, label=lab) for lab in sorted(labels) for v in got if v.label in ("", lab)]
+    return out
+
+
+def pointer_offsets(values: list[PointerValue]) -> list[tuple[str, int, tuple]]:
+    """(label, constant offset, index terms) for each place a local pointer can point to: each set, plus every step's scale."""
+    out: dict = {}
+    for lab in dict.fromkeys(v.label for v in values):
+        mine = [v for v in values if v.label == lab]
+        steps = tuple(t for v in mine if v.step for t in v.iterms)
+        out |= dict.fromkeys((v.label, v.full, merge_scales(v.iterms + steps)) for v in mine if not v.step)
+    return list(out)
+
+
+def merge_scales(iterms: tuple) -> tuple:
+    """Index terms of one scale are one index (`i * 12` and a step of 12); the smallest scale wins when the others are
+    multiples of it (a row of 6 records of 4 bytes: the record is 4)."""
+    scales = [k for _, k in iterms]
+    if len(iterms) > 1 and all(scales):
+        low = min(abs(k) for k in scales)
+        if all(k % low == 0 for k in scales):
+            return (next((t, abs(k)) for t, k in iterms if abs(k) == low),)
+    return iterms
+
+
 def scan_text(text: str, source: str, only: set[str] | None = None) -> list[Access]:
     """The accesses `LDn/STn(A_<label> [+ offset])` of the typed functions of TEXT (the functions struct_pass and
     north_star judge: typed, not a call_ wrapper, no register-form note). Struct globals (A_eName) and I/O are not
@@ -284,6 +412,7 @@ def scan_text(text: str, source: str, only: set[str] | None = None) -> list[Acce
         lo, hi = fn.body[0], fn.body[1] + 1
         local = sp.local_defines(text)
         consts = {**local, **enums}
+        pointers = label_pointers(text, b, lo, hi, consts) if "A_" in b[lo:hi] else {}
         for mm in ACCESS.finditer(b, lo, hi):
             p = mm.end() - 1
             q = sp.match_paren(b, p)
@@ -295,12 +424,16 @@ def scan_text(text: str, source: str, only: set[str] | None = None) -> list[Acce
                 continue
             labels, literal, index, oname = [], 0, False, False
             full, iterms, hint, unknown = 0, [], "", False
+            via: list[PointerValue] = []
             for a, z in terms:
                 t = sp.unwrap_casts(b[a:z].strip())
                 if t.startswith("A_") and (t in m.io or t[2:] in m.globals):
                     labels.append("")
                 elif t.startswith("A_") and t[2:] in syms:
                     labels.append(t[2:])
+                elif t in pointers:
+                    labels.append("*")
+                    via = pointers[t]
                 elif sp.NUM.fullmatch(t):
                     literal += sp.number(t)
                     full += sp.number(t)
@@ -321,12 +454,16 @@ def scan_text(text: str, source: str, only: set[str] | None = None) -> list[Acce
                         full += v
                     else:
                         iterms.append((t, term_scale(t, consts, m.defines, syms, m.offsets)))
-            if len(labels) != 1 or not labels[0] or (only is not None and labels[0] not in only):
+            if len(labels) != 1 or not labels[0]:
                 continue
             line = bisect.bisect_left(nl, mm.start()) + 1
-            out.append(Access(labels[0], mm[1], int(mm[2]), literal, index, oname, source, line,
-                              " ".join(text[mm.start():q + 1].split())[:100], feeds_call(b, lo, mm.start(), q + 1, hi),
-                              full, tuple(iterms), hint, unknown))
+            for label, base, its in (pointer_offsets(via) if via else [(labels[0], 0, ())]):
+                if only is not None and label not in only:
+                    continue
+                all_terms = merge_scales(its + tuple(iterms)) if via else tuple(iterms)
+                out.append(Access(label, mm[1], int(mm[2]), literal + base, index or bool(its), oname, source, line,
+                                  " ".join(text[mm.start():q + 1].split())[:100], feeds_call(b, lo, mm.start(), q + 1, hi),
+                                  full + base, all_terms, hint, unknown, bool(via)))
     return out
 
 
@@ -388,6 +525,16 @@ def code_pointer(v: int) -> bool:
     return v & 1 and ROM_BASE <= v < ROM_BASE + len(rom())
 
 
+def wide_stride(accesses: list[Access], elem: int) -> int | None:
+    """The one stride every scaled index of ACCESSES has, when it is wider than ELEM bytes: records, not elements."""
+    ks = {k for a in accesses for _, k in a.iterms}
+    return ks.pop() if len(ks) == 1 and None not in ks and min(ks) > elem else None
+
+
+def data_pointer(v: int) -> bool:
+    return v >> 24 in RAM_REGIONS or not v & 1 and ROM_BASE <= v < ROM_BASE + len(rom())
+
+
 def judge(label: str, accesses: list[Access]) -> Shape:
     addr = label_addresses()[label]
     region = addr >> 24
@@ -426,6 +573,10 @@ def judge(label: str, accesses: list[Access]) -> Shape:
             return sh
         sh.shape, sh.why = "scalar", f"{len(accesses)} accesses, no offset"
         return sh
+    if wide_stride(accesses, elem) and label not in declared() and not isinstance(
+            infer_record(label, accesses, addr, sh.rom, gap(addr)), str):
+        sh.ctype, sh.why = "", "one width, and a stride wider than it: a table of records"
+        return sh
     size = gap(addr)
     sh.count = size // elem if size and size % elem == 0 and size <= 0x4000 else None
     sh.shape, sh.why = "array", f"{len(accesses)} accesses, an index in {sum(a.index for a in accesses)}"
@@ -439,11 +590,12 @@ def judge(label: str, accesses: list[Access]) -> Shape:
             sh.checked = (f"all {n} words are Thumb code addresses inside the ROM" if run == n else
                           f"the first {run} of the {n} words up to the next symbol are Thumb code addresses inside the ROM "
                           f"(the rest is other data); the entry count is that run")
-        elif feeds:
+        elif feeds and not (n and all(data_pointer(w) for w in words)):
             sh.shape, sh.why = "refused", ("a read of it feeds a call, so it must hold only Thumb code addresses in the ROM: "
                                            + (f"{n - run} of {n} words do not" if n else "its length is unknown (no next symbol within 16 KiB)"))
         else:
-            sh.checked = "reads do not feed a call: plain u32 table"
+            sh.checked = "reads do not feed a call: plain u32 table" if not feeds else \
+                f"all {n} words are addresses of data (RAM, or even ROM addresses), passed to a handler: a u32 table"
     return sh
 
 
@@ -477,10 +629,11 @@ class Record:
     size: int                  # sizeof the struct
     members: list
     checked: str = ""
+    named: str = ""            # the struct of bn6f_structs.h it is an array of (known_struct)
 
     @property
     def type(self) -> str:
-        return f"Rec_{self.label}"
+        return self.named or f"Rec_{self.label}"
 
 
 def infer_record(label: str, accesses: list[Access], addr: int, rom_label: bool, size_of_symbol: int | None) -> Record | str:
@@ -638,6 +791,19 @@ def typedef_text(rec: Record, address: int) -> str:
     return "\n".join(out) + "\n"
 
 
+def known_struct(rec: Record, accesses: list[Access]) -> str:
+    """The struct of bn6f_structs.h whose o<Struct>_<Field> offsets the accesses use, when the stride is its size and it has
+    every field: the table is an array of it. Else "" (a Rec_ type)."""
+    import struct_pass as sp
+    m = sp.model()
+    names = {m.canon(m.offsets[t][0]) for a in accesses for t in re.findall(r"\bo[A-Z]\w*_\w+", a.code) if t in m.offsets}
+    if len(names) != 1 or rec.stride is None:
+        return ""
+    name = names.pop()
+    fits = all(m.at_offset(name, x.offset, x.width) for x in rec.members)
+    return name if m.sizes.get(name) == rec.stride and fits else ""
+
+
 def finalize(sh: Shape) -> Shape:
     """Stage B: a label judge() left as a record gets its struct, or is refused with the reason."""
     if sh.shape != "record":
@@ -647,6 +813,7 @@ def finalize(sh: Shape) -> Shape:
     if isinstance(r, str):
         sh.shape, sh.why = "refused", f"record: {r}"
         return sh
+    r.named = known_struct(r, sh.accesses)
     sh.record, sh.ctype, sh.checked = r, r.type, r.checked
     sh.count = None
     if r.stride:
@@ -734,7 +901,7 @@ def render_records(decl: list[Shape], path: Path = RECORDS) -> str:
             at = re.match(r"/\* 0x([0-9A-Fa-f]{8}) ", m[0])
             blocks[m[1]] = (int(at[1], 16) if at else 0, m[0])
     for sh in decl:
-        if sh.record and sh.record.type not in blocks:
+        if sh.record and not sh.record.named and sh.record.type not in blocks:
             blocks[sh.record.type] = (sh.address, typedef_text(sh.record, sh.address))
     return RECORDS_TOP + "\n".join(t for _, t in sorted(blocks.values(), key=lambda x: x[0])) + ("" if blocks else "")
 
@@ -762,6 +929,11 @@ def declared(path: Path = HEADER) -> dict[str, Decl]:
     return out
 
 
+def record_sizes(path: Path = RECORDS) -> dict[str, int]:
+    """Rec_<label> -> sizeof, from the header's static asserts."""
+    return {m[1]: int(m[2]) for m in re.finditer(r"^_Static_assert\(sizeof\((\w+)\) == (\d+),", path.read_text(), re.M)} if path.exists() else {}
+
+
 # ── symbols/db ─────────────────────────────────────────────────────────────────────────────────────────────
 
 def evidence_text(sh: Shape, indent: str = "") -> str:
@@ -774,7 +946,7 @@ def evidence_text(sh: Shape, indent: str = "") -> str:
         detail = (f"Typed as {r.type}, {'a table of records (stride ' + str(r.stride) + ')' if r.stride else 'one record'} of {r.size} bytes "
                   f"({'const, ' if sh.rom else ''}{len(sh.accesses)} accesses of {'/'.join(str(w) for w in sorted({a.width for a in sh.accesses}))} bits "
                   f"in {len(sites)} places of the typed C: {first}). Fields (an offset name, not a meaning): {fields}. {r.checked}. "
-                  f"The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.")
+                  f"The type is in cport/include/{'bn6f_structs.h' if r.named else 'bn6f_records.h'} and the label in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.")
         result = f"{sh.shape}, {r.type}, {r.size} bytes, {len(r.members)} fields" + (f", {sh.count} entries" if sh.count is not None else "")
         ev = {"method": "data-inspection", "date": TODAY, "detail": detail,
               "reproduce": f"python3 tools/data_types.py show {sh.label}", "result": result}

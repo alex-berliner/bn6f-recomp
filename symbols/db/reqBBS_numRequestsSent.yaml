@@ -1,0 +1,19 @@
+name: reqBBS_numRequestsSent
+address: '0x020065B0'
+kind: ram
+previous_names: []
+status: probable
+summary: array of u32 read by the typed C (4 accesses of 32 bits); the type is the shape of the accesses, the meaning
+  is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u32 array (4 32-bit accesses in 2 places of the typed C: reqBBS.c:3430 LD32(counterAddr +
+    counterOffset); reqBBS.c:3432 ST32(counterAddr + counterOffset, count + 1)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show reqBBS_numRequestsSent
+  result: array, 1 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

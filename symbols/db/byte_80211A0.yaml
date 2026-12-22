@@ -5,6 +5,13 @@ previous_names: []
 status: confirmed
 summary: 'Battle-start mystery data contents: 8 u16 per row (row = setup byte 2 >> 4), entry picked by RNG & 0xE.'
 evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'Typed as a u16 array (const, 2 16-bit accesses in 2 places of the typed C: asm31_80C6CE4.c:96191 LD16(entry
+    + slot_offset); rng_pickRandomHalfwordFromTableEntry_80DA9FE (attempt):20 LD16(entry + halfword_offset)). Declared
+    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_80211A0
+  result: array, 64 entries
 - method: runtime
   date: '2026-10-13'
   detail: The sync driver predicts those contents from it.
