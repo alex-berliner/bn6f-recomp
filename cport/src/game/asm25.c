@@ -431,12 +431,10 @@ static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectl
     return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result){ R7 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 /* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
@@ -781,11 +779,12 @@ Next owPlayer_stepTowardTarget(void) {
 
 /* ── owPlayer_turnTowardTarget_808FA38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+OWPlayerCoords read_ow_player_coords(void);
+typedef struct { u32 x; u32 y; } call_ReadOWPlayerObjectCoords_result;
+/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
 static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result){ R0, R1 };
+    OWPlayerCoords result = read_ow_player_coords();
+    return (call_ReadOWPlayerObjectCoords_result){ result.x, result.y };
 }
 
 u32 angle_octant(u32 dx, u32 dy);
@@ -794,12 +793,10 @@ static inline u32 call_battle_calcAngleOctant_800118A(u32 dx, u32 dy) {
     return angle_octant(dx, dy);
 }
 
-typedef struct { bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_808FA38;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_808FA38 call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_808FA38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_808FA38){ CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_808FA38(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 /*
@@ -828,8 +825,8 @@ void player_turn_toward_target(void) {
     call_ReadOWPlayerObjectCoords_result coords = call_ReadOWPlayerObjectCoords();
 
     /* Target position minus player coordinates, scaled to 16.16 fixed point. */
-    u32 dx = (LD16(player + OWPLAYERTargetX) << 16) - coords.r0;
-    u32 dy = (LD16(player + OWPLAYERTargetY) << 16) - coords.r1;
+    u32 dx = (LD16(player + OWPLAYERTargetX) << 16) - coords.x;
+    u32 dy = (LD16(player + OWPLAYERTargetY) << 16) - coords.y;
 
     u32 octant = call_battle_calcAngleOctant_800118A(dx, dy);
     if (octant == 0)
@@ -922,7 +919,7 @@ Next sub_808FA84(void) {
  * table_select picks the table: 0 uses the 8-byte-stride table, 1 the first 6-byte-stride
  * table, anything else the second 6-byte-stride table. The row comes from the current map
  * group (0x85 uses row 3), and the column from the player's state byte at +0xE. */
-static void load_player_frame_data(u32 table_select) {
+void load_player_frame_data(u32 table_select) {
     u32 player = LD32(A_owPlayerStatePtr_808F5D4);
     u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 map_group = LD8(game_state + oGameState_MapGroup);
@@ -974,11 +971,10 @@ Next loc_808FA90(void) {
 
 /* ── camera_snapToIndexedTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline void call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+/* generated wrapper: camera_writeUnk03_14_80301b2 calls its typed function set_camera_shake_and_source directly (C values, no guest registers) */
+static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 positionSrcPtr) {
+    set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
 }
 
 typedef struct { u32 r3; } call_SetCameraXYZ_result;
@@ -1201,19 +1197,16 @@ Next cutscene_endScenarioEffect_808FCE4(void) {
 
 /* ── ow_startBeastOutHit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+u32 get_ow_player_facing_direction(u32 unused);
+/* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    GUEST_CALL(GetOWPlayerFacingDirection);
-    return R0;
+    return get_ow_player_facing_direction(A_eToolkit);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_ow_startBeastOutHit;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_ow_startBeastOutHit call_PlaySoundEffect_ow_startBeastOutHit(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_ow_startBeastOutHit){ R1, R2, R3, R4, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_ow_startBeastOutHit(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* ow_startBeastOutHit -- overworld "Beast Out seized by a hit" kickoff.
@@ -1402,9 +1395,10 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord_weatherComp_init_80
     return (call_ZeroFillByWord_result){ R2, R3 };
 }
 
-/* register form: generated wrapper: clearWorkArea_808FE64 has no typed C interface yet */
+void clear_work_area_clearWorkArea_808FE64(void);
+/* generated wrapper: clearWorkArea_808FE64 calls its typed function clear_work_area_clearWorkArea_808FE64 directly (C values, no guest registers) */
 static inline void call_clearWorkArea_808FE64(void) {
-    GUEST_CALL(clearWorkArea_808FE64);
+    clear_work_area_clearWorkArea_808FE64();
 }
 
 typedef struct { u32 r2, r4, r5; } call_ClearEventFlagRangeFromImmediate_result;
@@ -1450,11 +1444,10 @@ static inline call_ow_spawnMapObject1b_result_weatherComp_init_808FDC0 call_ow_s
     return (call_ow_spawnMapObject1b_result_weatherComp_init_808FDC0){ R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r7; } call_battle_initAIChipQueueSlot_result;
-/* register form: generated wrapper: battle_initAIChipQueueSlot has no typed C interface yet */
-static inline call_battle_initAIChipQueueSlot_result call_battle_initAIChipQueueSlot(void) {
-    GUEST_CALL(battle_initAIChipQueueSlot);
-    return (call_battle_initAIChipQueueSlot_result){ R7 };
+void init_ai_chip_queue_slot(void);
+/* generated wrapper: battle_initAIChipQueueSlot calls its typed function init_ai_chip_queue_slot directly (C values, no guest registers) */
+static inline void call_battle_initAIChipQueueSlot(void) {
+    init_ai_chip_queue_slot();
 }
 
 typedef struct { u32 r2; } call_spawnSevenOverworldMapObjects_result;
@@ -1613,17 +1606,14 @@ Next ow_initBus(void) {
 
 /* ── clearWorkArea_808FE64 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillByWord_result_sub_808FE64;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_sub_808FE64 call_ZeroFillByWord_sub_808FE64(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_sub_808FE64){ R2 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_sub_808FE64(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Clear the 0x80-byte work area whose address is stored at dword_808FDBC. */
-static void clear_work_area(void) {
+void clear_work_area_clearWorkArea_808FE64(void) {
     u32 area = dword_808FDBC;   /* off_808FDB8 + 4 */
     call_ZeroFillByWord_sub_808FE64(area, 0x80);
 }
@@ -1631,7 +1621,7 @@ static void clear_work_area(void) {
 /* clearWorkArea_808FE64: zero the work area and return 0 in r0 (clobbered, not an output).
  * inputs: lr; outputs: none; clobbers: nz c v r0 r1 lr; preserved: r2 r3 */
 Next clearWorkArea_808FE64(void) {
-    clear_work_area();
+    clear_work_area_clearWorkArea_808FE64();
     RETURN_TO_CALLER();
 }
 
@@ -1644,12 +1634,12 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     return (call_IsScreenFadeActive_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 weather_component, ring_scan_result; bool z, n; } call_weatherComp_checkRingCapture_809019C_result;
-/* register form: generated wrapper: weatherComp_checkRingCapture_809019C has no typed C interface yet */
-static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(weatherComp_checkRingCapture_809019C);
-    return (call_weatherComp_checkRingCapture_809019C_result){ R5, R8, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base);
+typedef struct { u32 weather_component; bool z; } call_weatherComp_checkRingCapture_809019C_result;
+/* generated wrapper: weatherComp_checkRingCapture_809019C calls its typed function check_ring_capture directly (C values, no guest registers) */
+static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(u32 weather_comp_ptr) {
+    u32 result = check_ring_capture(weather_comp_ptr, A_eToolkit);
+    return (call_weatherComp_checkRingCapture_809019C_result){ weather_comp_ptr, result == 0 };
 }
 
 typedef struct { bool z, n; } call_weatherComp_layOrbTrail_809005C_result;
@@ -1660,12 +1650,11 @@ static inline call_weatherComp_layOrbTrail_809005C_result call_weatherComp_layOr
     return (call_weatherComp_layOrbTrail_809005C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 weather_component; } call_weatherComp_spawnObject1DNearPlayer_80900C8_result;
-/* register form: generated wrapper: weatherComp_spawnObject1DNearPlayer_80900C8 has no typed C interface yet */
-static inline call_weatherComp_spawnObject1DNearPlayer_80900C8_result call_weatherComp_spawnObject1DNearPlayer_80900C8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(weatherComp_spawnObject1DNearPlayer_80900C8);
-    return (call_weatherComp_spawnObject1DNearPlayer_80900C8_result){ R5 };
+void spawn_object_near_player(u32 weather);
+/* generated wrapper: weatherComp_spawnObject1DNearPlayer_80900C8 calls its typed function spawn_object_near_player directly (C values, no guest registers) */
+static inline u32 call_weatherComp_spawnObject1DNearPlayer_80900C8(u32 weather) {
+    spawn_object_near_player(weather);
+    return weather;
 }
 
 typedef struct { u32 script_id, script_param, script_extra_a, script_extra_b, state_a, state_b, state_c, state_d, state_e; } call_weatherComp_pickScript_8090104_result;
@@ -1704,7 +1693,7 @@ static void update_cutscene_weather(void) {
     if (capture.z) {
         /* No ring captured: lay the trail, then maybe spawn the object */
         if (!call_weatherComp_layOrbTrail_809005C(weather_component).z)
-            weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather_component).weather_component;
+            weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather_component);
     }
 
     call_weatherComp_pickScript_8090104_result pick =
@@ -1916,27 +1905,22 @@ Next locret_808FF26(void) {
 
 /* ── battle_initAIChipQueueSlot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_initWorkArea5_80468BA_result;
-/* register form: generated wrapper: initWorkArea5_80468BA has no typed C interface yet */
-static inline call_initWorkArea5_80468BA_result call_initWorkArea5_80468BA(void) {
-    GUEST_CALL(initWorkArea5_80468BA);
-    return (call_initWorkArea5_80468BA_result){ R3, R4, R5, R6, R7 };
+work_area_init_result do_work_area_init(void);
+/* generated wrapper: initWorkArea5_80468BA calls its typed function do_work_area_init directly (C values, no guest registers) */
+static inline void call_initWorkArea5_80468BA(void) {
+    do_work_area_init();
 }
 
-typedef struct { u32 r4, r5, r6, r7; bool v; } call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initAIChipQueueSlot;
-/* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
-static inline call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initAIChipQueueSlot call_battleObject_initAIChipQueueSlot_80468C6_battle_initAIChipQueueSlot(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battleObject_initAIChipQueueSlot_80468C6);
-    return (call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initAIChipQueueSlot){ R4, R5, R6, R7, OVERFLOW_FLAG() };
+AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data);
+/* generated wrapper: battleObject_initAIChipQueueSlot_80468C6 calls its typed function init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6 directly (C values, no guest registers) */
+static inline void call_battleObject_initAIChipQueueSlot_80468C6_battle_initAIChipQueueSlot(u32 owner, u32 index, u32 data) {
+    init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(owner, index, data);
 }
 
 /* battle_initAIChipQueueSlot: 0808FF30-0808FF44 THUMB, bn6f asm25.s:1026
  * Initializes the work area, then clears the AI chip queue slot with zero arguments.
  * r7 is left as the callee left it. */
-static void init_ai_chip_queue_slot(void) {
+void init_ai_chip_queue_slot(void) {
     call_initWorkArea5_80468BA();
     call_battleObject_initAIChipQueueSlot_80468C6_battle_initAIChipQueueSlot(0, 0, 0);
 }
@@ -1949,29 +1933,23 @@ Next battle_initAIChipQueueSlot(void) {
 
 /* ── battleObject_togglePlayerAllyLockout_808FF44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result;
-/* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
-static inline call_TestPETMenuDataFlag_result call_TestPETMenuDataFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestPETMenuDataFlag);
-    return (call_TestPETMenuDataFlag_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+PetMenuFlagTest test_pet_menu_flag(u32 mask);
+/* generated wrapper: TestPETMenuDataFlag calls its typed function test_pet_menu_flag directly (C values, no guest registers) */
+static inline bool call_TestPETMenuDataFlag(u32 mask) {
+    PetMenuFlagTest result = test_pet_menu_flag(mask);
+    return result.result == 0;
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_sub_80468BA_result;
-/* register form: generated wrapper: initWorkArea5_80468BA has no typed C interface yet */
-static inline call_sub_80468BA_result call_sub_80468BA(void) {
-    GUEST_CALL(initWorkArea5_80468BA);
-    return (call_sub_80468BA_result){ R3, R4, R5, R6, R7 };
+work_area_init_result do_work_area_init(void);
+/* generated wrapper: initWorkArea5_80468BA calls its typed function do_work_area_init directly (C values, no guest registers) */
+static inline void call_sub_80468BA(void) {
+    do_work_area_init();
 }
 
-typedef struct { u32 r1, r4, r5, r6, r7; } call_battleObject_initAIChipQueueSlot_80468C6_result;
-/* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
-static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleObject_initAIChipQueueSlot_80468C6(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battleObject_initAIChipQueueSlot_80468C6);
-    return (call_battleObject_initAIChipQueueSlot_80468C6_result){ R1, R4, R5, R6, R7 };
+AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data);
+/* generated wrapper: battleObject_initAIChipQueueSlot_80468C6 calls its typed function init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6 directly (C values, no guest registers) */
+static inline void call_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data) {
+    init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(owner, index, data);
 }
 
 /* Toggle the ally lockout state of the player's battle object (byte at +5).
@@ -1980,7 +1958,7 @@ static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleOb
  * unlock it (store 0); if it was already unlocked, do nothing. */
 u32 battleObject_togglePlayerAllyLockout(u32 object) {
     /* TestPETMenuDataFlag: Z clear when the flag is set */
-    if (!call_TestPETMenuDataFlag(1).z) {
+    if (!call_TestPETMenuDataFlag(1)) {
         ST8(object + 5, 1);
     } else if (LD8(object + 5) != 0) {
         call_sub_80468BA();
@@ -2064,7 +2042,7 @@ Next spawnSevenOverworldMapObjects(void) {
 /* ── checkObjectField20Zero_808FF8C ── */
 /* Tests whether the object's timer field (oBattleObject_Timer) is zero.
  * Returns true when it is zero, so the adapter sets Z clear in that case. */
-static bool field_is_zero(BattleObject *object_ptr) {
+bool field_is_zero(BattleObject *object_ptr) {
     return object_ptr->TimerAndTimer2 == 0;
 }
 
@@ -2186,11 +2164,10 @@ Next getAreaTableEntry_808FFC0(void) {
 
 /* ── weatherComp_checkTrigger70_8090004 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_reqBBS_81409E4_result_weatherComp_checkTrigger70_8090004;
-/* register form: generated wrapper: reqBBS_81409E4 has no typed C interface yet */
-static inline call_reqBBS_81409E4_result_weatherComp_checkTrigger70_8090004 call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004(void) {
-    GUEST_CALL(reqBBS_81409E4);
-    return (call_reqBBS_81409E4_result_weatherComp_checkTrigger70_8090004){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+u32 check_player_script_trigger_reqBBS_81409E4(Toolkit *toolkit);
+/* generated wrapper: reqBBS_81409E4 calls its typed function check_player_script_trigger_reqBBS_81409E4 directly (C values, no guest registers) */
+static inline u32 call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004(void) {
+    return check_player_script_trigger_reqBBS_81409E4(&eToolkit);
 }
 
 /* Weather component trigger check (0x08090004).
@@ -2201,7 +2178,7 @@ static inline call_reqBBS_81409E4_result_weatherComp_checkTrigger70_8090004 call
  * Returns whether a weather was selected (the caller tests the Z flag). */
 static bool weatherComp_checkTrigger70(u32 weatherObj)
 {
-    s32 requestId = call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004().r0;
+    s32 requestId = call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004();
 
     if (requestId < 0x70 || requestId > 0x79)
         return false;
@@ -2219,11 +2196,10 @@ Next weatherComp_checkTrigger70_8090004(void)
 
 /* ── weatherComp_checkTrigger60_8090020 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_reqBBS_81409E4_result_weatherComp_checkTrigger60_8090020;
-/* register form: generated wrapper: reqBBS_81409E4 has no typed C interface yet */
-static inline call_reqBBS_81409E4_result_weatherComp_checkTrigger60_8090020 call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020(void) {
-    GUEST_CALL(reqBBS_81409E4);
-    return (call_reqBBS_81409E4_result_weatherComp_checkTrigger60_8090020){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+u32 check_player_script_trigger_reqBBS_81409E4(Toolkit *toolkit);
+/* generated wrapper: reqBBS_81409E4 calls its typed function check_player_script_trigger_reqBBS_81409E4 directly (C values, no guest registers) */
+static inline u32 call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020(void) {
+    return check_player_script_trigger_reqBBS_81409E4(&eToolkit);
 }
 
 /* Weather component "trigger 60" check.
@@ -2235,7 +2211,7 @@ static inline call_reqBBS_81409E4_result_weatherComp_checkTrigger60_8090020 call
  * pops the caller's back, so the result goes out in r0 (`mov r0, r4`) and the
  * caller branches on its Z/N flags (`tst r0, r0`); r4 and r5 are preserved. */
 static u32 weatherComp_checkTrigger60_impl(u32 flag, u32 state_obj) {
-    u32 code = call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020().r0;
+    u32 code = call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020();
 
     if (code >= 0x60 && code <= 0x69) {
         ST8(state_obj + 0xE, code - 0x60);
@@ -2315,42 +2291,37 @@ Next bbs_requestOnEventBE4_809003C(void) {
 
 /* ── weatherComp_layOrbTrail_809005C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_weatherComp_layOrbTrail_809005C;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_weatherComp_layOrbTrail_809005C call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_weatherComp_layOrbTrail_809005C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { bool z, n; } call_sub_808FF8C_result;
-/* register form: generated wrapper: checkObjectField20Zero_808FF8C has no typed C interface yet */
-static inline call_sub_808FF8C_result call_sub_808FF8C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(checkObjectField20Zero_808FF8C);
-    return (call_sub_808FF8C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+bool field_is_zero(BattleObject *object_ptr);
+/* generated wrapper: checkObjectField20Zero_808FF8C calls its typed function field_is_zero directly (C values, no guest registers) */
+static inline bool call_sub_808FF8C(u32 object_ptr) {
+    bool result = field_is_zero(G(BattleObject, object_ptr));
+    return result == 0;
 }
 
-typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result_weatherComp_layOrbTrail_809005C;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_weatherComp_layOrbTrail_809005C call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_weatherComp_layOrbTrail_809005C){ R3 };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
-/* register form: generated wrapper: clearWorkArea_808FE64 has no typed C interface yet */
+void clear_work_area_clearWorkArea_808FE64(void);
+/* generated wrapper: clearWorkArea_808FE64 calls its typed function clear_work_area_clearWorkArea_808FE64 directly (C values, no guest registers) */
 static inline void call_sub_808FE64(void) {
-    GUEST_CALL(clearWorkArea_808FE64);
+    clear_work_area_clearWorkArea_808FE64();
 }
 
-typedef struct { u32 r4; bool z, n; } call_sub_8090308_result;
-/* register form: generated wrapper: ow_checkPlayerPosChanged_8090308 has no typed C interface yet */
-static inline call_sub_8090308_result call_sub_8090308(void) {
-    GUEST_CALL(ow_checkPlayerPosChanged_8090308);
-    return (call_sub_8090308_result){ R4, ZERO_FLAG(), NEGATIVE_FLAG() };
+PlayerCoordsCheck check_player_coords_differ(void);
+/* generated wrapper: ow_checkPlayerPosChanged_8090308 calls its typed function check_player_coords_differ directly (C values, no guest registers) */
+static inline bool call_sub_8090308(void) {
+    PlayerCoordsCheck result = check_player_coords_differ();
+    return result.differs == 0;
 }
 
 /* Event flag bank/offset pairs (from movflag expansions) */
@@ -2372,11 +2343,11 @@ static inline call_sub_8090308_result call_sub_8090308(void) {
  */
 static u32 orb_trail_logic(u32 battle_ptr, Toolkit *toolkit) {
     /* Must have the BE4 "trail ready" event flag set */
-    if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE4_BANK, EVENT_BE4_OFF).z)
+    if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE4_BANK, EVENT_BE4_OFF))
         return 0;
 
     /* Additional per-battle gate check */
-    if (call_sub_808FF8C(battle_ptr).z)
+    if (call_sub_808FF8C(battle_ptr))
         return 0;
 
     u16 timer = LD16(battle_ptr + 6);
@@ -2401,8 +2372,8 @@ static u32 orb_trail_logic(u32 battle_ptr, Toolkit *toolkit) {
     }
 
     /* Button pressed while timer active → decrement the trail counter */
-    call_sub_8090308_result sub_res = call_sub_8090308();
-    if (sub_res.z)
+    bool sub_res = call_sub_8090308();
+    if (sub_res)
         return 0;                        /* ow_checkPlayerPosChanged_8090308 signalled failure */
 
     /* r4 is the original's result register (mov r4, #0 at entry, mov r4, #1 on completion);
@@ -2429,11 +2400,12 @@ Next weatherComp_layOrbTrail_809005C(void) {
 
 /* ── weatherComp_spawnObject1DNearPlayer_80900C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+OWPlayerCoords read_ow_player_coords(void);
+typedef struct { u32 x; u32 y; u32 z; } call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8;
+/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
 static inline call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8 call_ReadOWPlayerObjectCoords_weatherComp_spawnObject1DNearPlayer_80900C8(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8){ R0, R1, R2 };
+    OWPlayerCoords result = read_ow_player_coords();
+    return (call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8){ result.x, result.y, result.z };
 }
 
 typedef struct { u32 r2, r4, r6; } call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8;
@@ -2448,11 +2420,10 @@ static inline call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearP
     return (call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8){ R2, R4, R6 };
 }
 
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_weatherComp_spawnObject1DNearPlayer_80900C8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_weatherComp_spawnObject1DNearPlayer_80900C8(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
 enum {
@@ -2467,11 +2438,11 @@ static void set_event_flag(u32 flag) {
 
 /* Spawn one map object next to the player, count it in the weather component,
  * then set the three related event flags (including "PET disabled"). */
-static void spawn_object_near_player(u32 weather) {
+void spawn_object_near_player(u32 weather) {
     call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8 player = call_ReadOWPlayerObjectCoords_weatherComp_spawnObject1DNearPlayer_80900C8();
-    u32 x = player.r0 + NEARBY_OBJECT_OFFSET;
-    u32 y = player.r1 - NEARBY_OBJECT_OFFSET;
-    u32 z = player.r2 - NEARBY_OBJECT_OFFSET;
+    u32 x = player.x + NEARBY_OBJECT_OFFSET;
+    u32 y = player.y - NEARBY_OBJECT_OFFSET;
+    u32 z = player.z - NEARBY_OBJECT_OFFSET;
     u32 spawn_count = LD16(weather + OFFSET_SPAWN_COUNT);
 
     /* The count is passed in r4, and the increment applies to the r4 handed back. */
@@ -2518,12 +2489,11 @@ static inline call_checkCurrentMapEventFlag_80902DC_result call_checkCurrentMapE
     return (call_checkCurrentMapEventFlag_80902DC_result){ R1, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { bool z, n; } call_checkObjectField20Zero_808FF8C_result;
-/* register form: generated wrapper: checkObjectField20Zero_808FF8C has no typed C interface yet */
-static inline call_checkObjectField20Zero_808FF8C_result call_checkObjectField20Zero_808FF8C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(checkObjectField20Zero_808FF8C);
-    return (call_checkObjectField20Zero_808FF8C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+bool field_is_zero(BattleObject *object_ptr);
+/* generated wrapper: checkObjectField20Zero_808FF8C calls its typed function field_is_zero directly (C values, no guest registers) */
+static inline bool call_checkObjectField20Zero_808FF8C(u32 object_ptr) {
+    bool result = field_is_zero(G(BattleObject, object_ptr));
+    return result == 0;
 }
 
 typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104;
@@ -2578,8 +2548,8 @@ static u32 pick_script(u32 obj) {
         return r4;
 
     /* Object field 0x20 non-zero: EVENT_BF2 must be set, else use the BF2 script. */
-    call_checkObjectField20Zero_808FF8C_result field = call_checkObjectField20Zero_808FF8C(obj);
-    if (!field.z) {
+    bool field = call_checkObjectField20Zero_808FF8C(obj);
+    if (!field) {
         /* movflag EVENT_BF2 -> r0 = 0x0B, r1 = 0xF2 */
         call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 bf2 = call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xF2);
         if (bf2.z)
@@ -2633,61 +2603,56 @@ Next weatherComp_pickScript_8090104(void) {
 
 /* ── weatherComp_checkRingCapture_809019C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_weatherComp_checkRingCapture_809019C;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_weatherComp_checkRingCapture_809019C call_TestEventFlagFromImmediate_weatherComp_checkRingCapture_809019C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_weatherComp_checkRingCapture_809019C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_weatherComp_checkRingCapture_809019C(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5, r6; bool z, n; } call_weatherComp_isTornadoInRing_809022C_result;
-/* register form: generated wrapper: weatherComp_isTornadoInRing_809022C has no typed C interface yet */
-static inline call_weatherComp_isTornadoInRing_809022C_result call_weatherComp_isTornadoInRing_809022C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(weatherComp_isTornadoInRing_809022C);
-    return (call_weatherComp_isTornadoInRing_809022C_result){ R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
+bool is_position_in_tornado_ring(u32 object, u32 slot);
+/* generated wrapper: weatherComp_isTornadoInRing_809022C calls its typed function is_position_in_tornado_ring directly (C values, no guest registers) */
+static inline bool call_weatherComp_isTornadoInRing_809022C(u32 slot, u32 object) {
+    bool result = is_position_in_tornado_ring(object, slot);
+    return ((u32)result) == 0;
 }
 
-typedef struct { bool z, n; } call_TestEventFlag_result_weatherComp_checkRingCapture_809019C;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_weatherComp_checkRingCapture_809019C call_TestEventFlag_weatherComp_checkRingCapture_809019C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_weatherComp_checkRingCapture_809019C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_weatherComp_checkRingCapture_809019C(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline void call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag(u32 flag) {
+    story_flag_set(flag);
 }
 
 /* Check if any tornado in a ring has not yet been captured.
  * For each ring with a tornado whose "processed" flag is clear, set its
  * "captured" flag and decrement the remaining-capture counter.
  * Returns 1 if a capture occurred, 0 otherwise. */
-static u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base) {
+u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base) {
     /* Gate: only act when event flag 0xBE8 is set. */
-    call_TestEventFlagFromImmediate_result_weatherComp_checkRingCapture_809019C gate =
+    bool gate =
         call_TestEventFlagFromImmediate_weatherComp_checkRingCapture_809019C(0xB, 0xE8);
-    if (gate.z)
+    if (gate)
         return 0;
 
     u32 found = 0;
     for (u32 ring = 0; ring < LD8(weather_comp_ptr + 0xA); ring++) {
         /* Skip rings with no tornado. */
-        call_weatherComp_isTornadoInRing_809022C_result t =
+        bool t =
             call_weatherComp_isTornadoInRing_809022C(ring, weather_comp_ptr);
-        if (t.z)
+        if (t)
             continue;
 
         /* Skip rings whose "processed" event flag is already set. */
         u32 processed_flag = byte_8090226[ring];
-        call_TestEventFlag_result_weatherComp_checkRingCapture_809019C pf = call_TestEventFlag_weatherComp_checkRingCapture_809019C(processed_flag);
-        if (!pf.z)
+        bool pf = call_TestEventFlag_weatherComp_checkRingCapture_809019C(processed_flag);
+        if (!pf)
             continue;
 
         /* Capture this ring: set its "captured" event flag. */
@@ -2715,12 +2680,12 @@ Next weatherComp_checkRingCapture_809019C(void) {
 
 /* ── weatherComp_findRingCapture_80901EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+typedef struct { u32 mask; u32 address; bool z; } call_TestEventFlag_result;
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (call_TestEventFlag_result){ result.mask, result.address, (result.value & result.mask) == 0 };
 }
 
 /* Weather computer ring-capture check.
@@ -2753,8 +2718,8 @@ static find_ring_capture_result find_ring_capture(u32 state, u32 r4_in) {
     for (u32 i = 0; i < RING_CAPTURE_FLAG_COUNT; i++) {
         u16 flag = byte_8090220[i];
         call_TestEventFlag_result f = call_TestEventFlag(flag);
-        res.last_r1 = f.r1;
-        res.last_r3 = f.r3;
+        res.last_r1 = f.mask;
+        res.last_r3 = f.address;
         if (!f.z) {                 /* Z clear: this flag is set */
             res.found = 1;
             ST8(state + 0xC, i);
@@ -2785,7 +2750,7 @@ Next weatherComp_findRingCapture_80901EC(void) {
  * edge's start point for the x test. An odd count means inside.
  * The object holds the ring's point count at +6, the crossing counter at +9,
  * x positions at +0x40 and y positions at +0x46. All coordinates are signed. */
-static bool is_position_in_tornado_ring(u32 object, u32 slot) {
+bool is_position_in_tornado_ring(u32 object, u32 slot) {
     u32 ring = off_808FDB8[((A_dword_808FDBC - 0x808FDB8)) / sizeof(*off_808FDB8)];
     s32 i = 0;
     s32 point_count;
@@ -2893,13 +2858,9 @@ static inline call_ReadOWPlayerObjectCoords_result_sub_8090308 call_ReadOWPlayer
     return (call_ReadOWPlayerObjectCoords_result_sub_8090308){ R0, R1 };
 }
 
-typedef struct {
-    u32 differs;            /* 1 if the player's coords differ from the stored pair */
-    u32 storedX, storedY;   /* the pair kept in the player object (NextX, NextY) */
-} PlayerCoordsCheck;
 
 /* Compare the overworld player's coordinates with the pair stored in the player object. */
-static PlayerCoordsCheck check_player_coords_differ(void) {
+PlayerCoordsCheck check_player_coords_differ(void) {
     call_ReadOWPlayerObjectCoords_result_sub_8090308 coords = call_ReadOWPlayerObjectCoords_sub_8090308();
     GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;

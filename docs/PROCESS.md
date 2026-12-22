@@ -1032,14 +1032,30 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   bn6f.gba), a return that may unwind, or no call site means all registers. It knows the callers of 2,939
   functions. Against the lifted outputs it is narrower for 3 and wider for 1,100 (mostly c, v, r1 to r3 through
   unknown callers' callers). So the lifted contracts stay the basis. Dropping what no caller reads
-  (`unwrap.py --real-outputs`) stays off: farm.py's test compares every register its contract does not leave
-  free. Numbers (snapshot of cport/src/game, 2026-12-18): blocked wrapper rows 3,078 before, 1,996 after
+  (`unwrap.py --real-outputs`) stayed off until 2026-12-22 (below): farm.py's test compared every register its
+  contract does not leave free. Numbers (snapshot of cport/src/game, 2026-12-18): blocked wrapper rows 3,078 before, 1,996 after
   ("register it leaves reaches the entry's caller" 1,342 to 891, "caller reads result fields" 720 to 409, "body
   not the generated shape" and the rest 382 to 32; "typed function reads a register the wrapper does not set"
   41 to 79, because those wrappers now get past the earlier checks). `unwrap.py stats` would change 710 parts
   (792 wrappers), all run by a route; 18 of them become `north_star.idiomatic()`. Check:
   `python3 -c "import sys; sys.path[:0]=['tools','tools/abi','tools/verify']; import unwrap, collections;
   print(collections.Counter(unwrap.limit_kind(r[4]) for r in unwrap.blocked()).most_common())"`.
+- **Direct calls past any adapter** (2026-12-22; no model): until then unwrap understood only `[R0 =] typed(R0, ...);`, and
+  about 1,500 of 1,900 clean parts stayed below level 3 for one other callee. Four changes:
+  - `tools/adapters.py` reads a straight-line adapter as expressions over the entry's registers and the typed result
+    (`adapters.py show NAME`), so a wrapper returns the field, argument or flag its callers read, whatever the adapter's
+    shape. A result struct moves from the callee's part to `cport/include/typed_calls.h`; a part must keep it and the
+    signature (`unwrap.keeps_exports`). A static name used twice gets `_ENTRY` when it is exported.
+  - Hand-written `register form: calls X ...` helpers become direct calls too (`unwrap.helper`; they get a `call_` name).
+  - `tools/contract_outputs.py` follows jump tables, shared tails and falling through: callers' reads are known for
+    11,378 of 13,501 functions (2,939 before). What no caller reads is free (`unread()`, cached in
+    `build/real-outputs.json`): `farm.contract_of()` and unwrap use it, so a conversion need not reproduce it.
+    leftovers.py keeps the lifted outputs. `contract_outputs.py pairs` narrows difftest_pairs.h after a lift.
+  - Whether a callee's own guest calls may be reached directly is no longer guessed: `preserves.py` on the whole tree
+    names the entries that break, and those are left out (`UNWRAP_STRICT=1` then converts their safe wrappers).
+  Refused: a callee that reads a register around its typed function (`reads_around`), and a register or flag that
+  reaches a caller who reads it. After a landing rebuild the host difftest (`make -C cport/host BUILD=../build-wf-host`):
+  farm.py's candidates link against the exported functions.
 - **Batch** (2026-12-08; `tools/claude_batch.py`, called as `python3 tools/claude_convert.py batch`): one batch end
   to end, so a batch is one command and not a set of scratch scripts. Steps: wait while `tools/claude_usage.sh` shows the
   5-hour or weekly meter at 80% or more (the weekly one ends the run); pick and convert; install by name (retype

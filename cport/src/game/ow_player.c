@@ -283,20 +283,17 @@ Next owPlayer_main(void) {
 
 /* ── owPlayer_spawnInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetCurPETNavi_result;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result){ R0 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi(void) {
+    return read_cur_pet_navi().navi;
 }
 
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_owPlayer_spawnInit;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_owPlayer_spawnInit call_TestEventFlagFromImmediate_owPlayer_spawnInit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_owPlayer_spawnInit){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_owPlayer_spawnInit(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 r4, r5; } call_sprite_load_result;
@@ -318,13 +315,10 @@ static inline call_sprite_noShadow_result call_sprite_noShadow(u32 r5) {
     return (call_sprite_noShadow_result){ R3 };
 }
 
-typedef struct { bool c, v; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_owPlayer_update_809D348_result;
@@ -349,7 +343,7 @@ static inline call_owPlayer_update_809D348_result call_owPlayer_update_809D348(u
 /* Picks the overworld sprite and animation for the player. Returns the sprite id;
  * *anim_out receives the animation index. */
 static u32 choose_player_sprite(Toolkit *toolkit, u32 *anim_out) {
-    u32 pet_navi = call_GetCurPETNavi().r0;
+    u32 pet_navi = call_GetCurPETNavi();
     u32 sprite = PETNaviToNPCSpriteTable[pet_navi];
     u32 anim = 0x18;
     bool use_internet_table = true;
@@ -359,7 +353,7 @@ static u32 choose_player_sprite(Toolkit *toolkit, u32 *anim_out) {
     if (map_group < INTERNET_MAP_GROUP_START) {
         /* Outside the internet, the copybot event decides the sprite. */
         sprite = 0x37;
-        if (call_TestEventFlagFromImmediate_owPlayer_spawnInit(0x17, 0x29).z) {
+        if (call_TestEventFlagFromImmediate_owPlayer_spawnInit(0x17, 0x29)) {
             /* Flag clear: use the default sprite and skip the table. */
             sprite = 0;
             use_internet_table = false;
@@ -735,13 +729,11 @@ Next owPlayer_tickPerFrame_809D4DC(void) {
 
 /* ── ow_setPlayerAnimByDirection ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_ow_setPlayerAnimByDirection;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_ow_setPlayerAnimByDirection call_TestEventFlagFromImmediate_ow_setPlayerAnimByDirection(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_ow_setPlayerAnimByDirection){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_ow_setPlayerAnimByDirection(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 /* Set the player's overworld animation for its facing direction.
@@ -765,7 +757,7 @@ static void set_player_anim_by_direction(OWPlayerObject *playerObj, Toolkit *too
 
     /* EVENT_1716 is passed as r0 = 0x17, r1 = 0x16. Z clear means the flag is set. */
     animTable = A_off_809D5B0;
-    if (!call_TestEventFlagFromImmediate_ow_setPlayerAnimByDirection(0x17, 0x16).z)
+    if (!call_TestEventFlagFromImmediate_ow_setPlayerAnimByDirection(0x17, 0x16))
         animTable = A_off_809D5BC;
 
     base = LD32(animTable + naviOffset);
@@ -809,13 +801,11 @@ static inline call_checkZCoordModifiers_8031612_result call_checkZCoordModifiers
     return (call_checkZCoordModifiers_8031612_result){ R1, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { bool z, n, c; } call_TestEventFlagFromImmediate_result_owPlayer_applyCountdownUpdate_809D5C4;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_owPlayer_applyCountdownUpdate_809D5C4 call_TestEventFlagFromImmediate_owPlayer_applyCountdownUpdate_809D5C4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_owPlayer_applyCountdownUpdate_809D5C4){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_owPlayer_applyCountdownUpdate_809D5C4(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 /* Applies one frame of the countdown-driven position update.
@@ -843,7 +833,7 @@ static void apply_countdown_update(OWPlayerObject *obj) {
          * which cancels the doubling. The flag is passed as two bytes. */
         shift = 1;
         state = 2;
-        if (!call_TestEventFlagFromImmediate_owPlayer_applyCountdownUpdate_809D5C4(0x17, 0x16).z) {
+        if (!call_TestEventFlagFromImmediate_owPlayer_applyCountdownUpdate_809D5C4(0x17, 0x16)) {
             shift = 0;
             state = 1;
         }
@@ -1057,12 +1047,11 @@ typedef struct {
     u32 entry_offset;  /* facing direction * 12 (entry stride) */
 } FacingAnimResult;
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool test_event_flag(u16 flag) {
-    R0 = flag >> 8;             /* movflag passes the flag id as two bytes */
-    R1 = flag & 0xFF;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();        /* Z set when the flag is clear */
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_test_event_flag(u16 flag) {
+    EventFlagByte result = story_flag_test_from_immediate(flag >> 8, flag & 0xFF);
+    return !((result.value & result.mask) == 0);
 }
 
 /* Apply the overworld player animation for the current facing direction
@@ -1088,8 +1077,8 @@ static FacingAnimResult load_facing_anim(u32 r3, OWPlayerObject *player, Toolkit
     /* Pick the table: default unless EVENT_1716 says we are in the
      * SlipRun sequence and EVENT_173F does not override it. */
     u32 table_addr = A_off_809D71C;
-    if (test_event_flag(EVENT_1716)) {
-        if (test_event_flag(EVENT_IN_SLIPRUN_STATE) || !test_event_flag(EVENT_173F))
+    if (call_test_event_flag(EVENT_1716)) {
+        if (call_test_event_flag(EVENT_IN_SLIPRUN_STATE) || !call_test_event_flag(EVENT_173F))
             table_addr = A_off_809D728;
     }
 
@@ -1634,13 +1623,10 @@ static inline call_checkCoordinateTrigger_8031a7a_result_ow_playerAdvanceForward
     return (call_checkCoordinateTrigger_8031a7a_result_ow_playerAdvanceForwardStep){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_ow_playerAdvanceForwardStep;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_ow_playerAdvanceForwardStep call_ClearEventFlagFromImmediate_ow_playerAdvanceForwardStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_ow_playerAdvanceForwardStep){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate_ow_playerAdvanceForwardStep(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 /* Trigger range that keeps the player advancing forward. */
@@ -1678,20 +1664,19 @@ Next ow_playerAdvanceForwardStep(void) {
 
 /* ── owMapObject_handlePlayerInteract_809D9E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool z, n; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+u32 screen_fade_active_flag(void);
+typedef struct { u32 result; bool z; } call_IsScreenFadeActive_result;
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+    u32 result = screen_fade_active_flag();
+    return (call_IsScreenFadeActive_result){ result, (u32)result == (u32)1 };
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owMapObject_handlePlayerInteract_809D9E0;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_owMapObject_handlePlayerInteract_809D9E0 call_TestEventFlagFromImmediate_owMapObject_handlePlayerInteract_809D9E0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_owMapObject_handlePlayerInteract_809D9E0){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_owMapObject_handlePlayerInteract_809D9E0(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 r0, r4, r5, r6, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0;
@@ -1707,11 +1692,11 @@ typedef struct {
     u32 buttonMask;
 } PlayerInteractionResult;
 
-/* register form: The generated cutscene wrapper is unavailable. The guest
- * function reports whether a script is active through the zero flag. */
-static bool player_has_active_cutscene(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return !ZERO_FLAG();
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_player_has_active_cutscene(void) {
+    u32 result = cutscene_script_position();
+    return !(result == 0);
 }
 
 /* Test the point directly in front of the player for an interaction. */
@@ -1748,15 +1733,15 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player, u
         /* Disabled movement leaves the screen fade result intact. */
         if (call_TestEventFlagFromImmediate_owMapObject_handlePlayerInteract_809D9E0(
                 EVENT_PLAYER_CAN_MOVE >> 8,
-                EVENT_PLAYER_CAN_MOVE & 0xFF).z)
-            return (PlayerInteractionResult){fade.r0, previousMask};
+                EVENT_PLAYER_CAN_MOVE & 0xFF))
+            return (PlayerInteractionResult){fade.result, previousMask};
 
         if (!call_TestEventFlagFromImmediate_owMapObject_handlePlayerInteract_809D9E0(
                 EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8,
-                EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF).z)
+                EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF))
             return (PlayerInteractionResult){0, previousMask};
 
-        if (player_has_active_cutscene())
+        if (call_player_has_active_cutscene())
             return (PlayerInteractionResult){0, previousMask};
 
         ST8((u32)(uintptr_t)player + oOWPlayerObject_Unk_11,
@@ -1843,31 +1828,23 @@ Next overworldObj_testStateBit10_809DAF8(void) {
 
 /* ── owPlayer_checkSliprunRewardAndPlaySfx_809DB02 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owPlayer_checkSliprunRewardAndPlaySfx_809DB02;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_owPlayer_checkSliprunRewardAndPlaySfx_809DB02 call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_owPlayer_checkSliprunRewardAndPlaySfx_809DB02){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R1, R3 };
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* Slip-run reward check. If the object's status halfword at +0x4C has bit 0x20 set, the
@@ -1882,13 +1859,13 @@ static u32 check_sliprun_reward(OWPlayerObject *obj, u32 r2_in) {
 
     /* Flags are (group, index) pairs in r0/r1, as the movflag macros expand them. */
     /* Bail out if the slip-run state flag is already set. */
-    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(0x17, 0x3D).z)
+    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(0x17, 0x3D))
         return status_bit;
     /* Bail out if flag 0x173F is already set. */
-    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(0x17, 0x3F).z)
+    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(0x17, 0x3F))
         return status_bit;
     /* Bail out unless flag 0x1716 is set. */
-    if (call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(0x17, 0x16).z)
+    if (call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(0x17, 0x16))
         return status_bit;
 
     /* Mark the reward as taken and play the reward sound (0x36 + 0xFF). */
@@ -2145,26 +2122,23 @@ Next oowExitSlipRun_809DDF0(void) {
 #define EVENT_173F_BYTE     0x3Fu   /* set on slip-run exit */
 #define EVENT_173E_BYTE     0x3Eu   /* cleared on slip-run exit */
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool flag_test(u16 page, u16 byte) {
-    R0 = page;
-    R1 = byte;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();          /* TestEventFlagFromImmediate: Z set ⇒ flag clear */
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_flag_test(u16 page, u16 byte) {
+    EventFlagByte result = story_flag_test_from_immediate(page, byte);
+    return !((result.value & result.mask) == 0);
 }
 
-/* register form: calls SetEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void flag_set(u16 page, u16 byte) {
-    R0 = page;
-    R1 = byte;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_flag_set(u16 page, u16 byte) {
+    story_flag_set_from_immediate(page, byte);
 }
 
-/* register form: calls ClearEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void flag_clear(u16 page, u16 byte) {
-    R0 = page;
-    R1 = byte;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_flag_clear(u16 page, u16 byte) {
+    story_flag_clear_from_immediate(page, byte);
 }
 
 /* End slip-run state if the EVENT_1716 gate is active.
@@ -2172,14 +2146,14 @@ static void flag_clear(u16 page, u16 byte) {
  * slip-run state and the transition flag.  Output registers/flags are left
  * by the callee on whichever path is taken. */
 void end_sliprun_state(void) {
-    if (!flag_test(FLAG_PAGE_sub_809DE30, EVENT_1716_BYTE))
+    if (!call_flag_test(FLAG_PAGE_sub_809DE30, EVENT_1716_BYTE))
         return;                   /* gate not set – early exit (locret) */
 
-    if (flag_test(FLAG_PAGE_sub_809DE30, EVENT_IN_SLIPRUN))
-        flag_set(FLAG_PAGE_sub_809DE30, EVENT_173F_BYTE);
+    if (call_flag_test(FLAG_PAGE_sub_809DE30, EVENT_IN_SLIPRUN))
+        call_flag_set(FLAG_PAGE_sub_809DE30, EVENT_173F_BYTE);
 
-    flag_clear(FLAG_PAGE_sub_809DE30, EVENT_IN_SLIPRUN);
-    flag_clear(FLAG_PAGE_sub_809DE30, EVENT_173E_BYTE);
+    call_flag_clear(FLAG_PAGE_sub_809DE30, EVENT_IN_SLIPRUN);
+    call_flag_clear(FLAG_PAGE_sub_809DE30, EVENT_173E_BYTE);
 }
 
 Next endSlipRunState_809DE30(void) {
@@ -2218,22 +2192,17 @@ Next ow_initSlipRunDirs(void) {
 
 /* ── owPlayer_resetSneakRunAndCheckBButton_809DE98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flag_mask; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98 call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 flag_group, flag_index, flag_mask; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98 call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 /* Story flags are passed to the event flag functions as two bytes: group and index. */
@@ -2249,7 +2218,7 @@ enum {
  * If it is set, clear the SlipRun cancel flag unless the B button is held. */
 static void reset_sneak_run_and_check_b_button(void) {
     /* TestEventFlagFromImmediate: Z clear when the flag is set */
-    if (!call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, SNEAK_RUN_GUARD_FLAG_INDEX).z) {
+    if (!call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, SNEAK_RUN_GUARD_FLAG_INDEX)) {
         u16 held = eToolkit.JoypadPtr->Held;
 
         if (held & JOYPAD_B)
@@ -2278,10 +2247,11 @@ static bool pet_menu_data_flag_set(u32 flag) {
     return !ZERO_FLAG();   /* returns non-zero (Z clear) when the flag is active */
 }
 
-/* register form: calls IsCutsceneScriptNonNull outside this file, which has no typed C interface yet */
-static bool cutscene_script_is_null(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return ZERO_FLAG();    /* Z set means the script pointer is null (no cutscene) */
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_cutscene_script_is_null(void) {
+    u32 result = cutscene_script_position();
+    return (result == 0);
 }
 
 /* register form: calls ow_tryTileInteraction_809DF00 outside this file, which has no typed C interface yet */
@@ -2303,7 +2273,7 @@ static u32 ow_try_tile_interaction(u32 arg0, u32 player_obj) {
  * Returns the resulting r0: 0 on the suppressed path, or the callee's value.
  */
 static u32 ow_gate_tile_interaction(OWPlayerObject *player_obj) {
-    if (pet_menu_data_flag_set(1) || !cutscene_script_is_null()) {
+    if (pet_menu_data_flag_set(1) || !call_cutscene_script_is_null()) {
         /* Interaction suppressed – clear the pending action byte */
         player_obj->Unk_07 = 0;
         return 0;
@@ -2439,11 +2409,6 @@ Next loc_809DF3A(void) {
 /* ── owPlayer_isMoving_809DFA0 ── */
 /* Outcome of the axis comparison: whether the player is still moving, plus the
  * last current/next pair that was compared (the one the condition flags reflect). */
-typedef struct {
-    bool moving;
-    u32 lastCur;
-    u32 lastNext;
-} MovingCheck;
 
 /* Compare one axis: moving if the current and next values differ. */
 static MovingCheck check_axis(u32 cur, u32 next) {
@@ -2458,7 +2423,7 @@ static MovingCheck check_axis(u32 cur, u32 next) {
  * moving while any of its X/Y/Z coordinates differs from the "next" coordinate
  * it is heading toward. Checks stop at the first axis that differs, so later
  * axes are not read in that case. */
-static MovingCheck owPlayer_checkMoving(OWPlayerObject *player) {
+MovingCheck owPlayer_checkMoving(OWPlayerObject *player) {
     MovingCheck check = check_axis(player->X,
                                    player->NextX);
     if (check.moving)
@@ -2487,11 +2452,10 @@ Next owPlayer_isMoving_809DFA0(void) {
 
 /* ── owPlayer_checkJumpLandingAccumulateFacing_809DFC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: owPlayer_isMoving_809DFA0 has no typed C interface yet */
-static inline u32 call_owPlayer_isMoving_809DFA0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owPlayer_isMoving_809DFA0);
-    return R0;
+MovingCheck owPlayer_checkMoving(OWPlayerObject *player);
+/* generated wrapper: owPlayer_isMoving_809DFA0 calls its typed function owPlayer_checkMoving directly (C values, no guest registers) */
+static inline u32 call_owPlayer_isMoving_809DFA0(u32 player) {
+    return owPlayer_checkMoving(G(OWPlayerObject, player)).moving;
 }
 
 /* Offset of the byte that accumulates facing bits during a landing. */
@@ -2671,11 +2635,10 @@ Next spawnOWPlayerObjectForEnterMap_809e064(void) {
 
 /* ── SetPlayerCanMoveEventFlag ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_SetPlayerCanMoveEventFlag(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_SetPlayerCanMoveEventFlag(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
 /* SetPlayerCanMoveEventFlag (0x0809E098): sets the EVENT_PLAYER_CAN_MOVE event flag
@@ -2713,7 +2676,7 @@ static inline call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFla
 
 /* Clear the EVENT_PLAYER_CAN_MOVE event flag, which disables player movement input.
  * The callee's extra results (aux, temp, carry, overflow) are left in registers by the wrapper call. */
-static void clear_player_can_move_event_flag(void) {
+void clear_player_can_move_event_flag(void) {
     call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(EVENT_PLAYER_CAN_MOVE_FLAG_ID,
                                                                  EVENT_PLAYER_CAN_MOVE_ARG);
 }
@@ -2738,9 +2701,10 @@ enum { EVENT_1718_BYTE_LO = 0x17, EVENT_1718_BYTE_HI = 0x18 };
 
 /* Clears the event-work flag that gates player movement. The game function's
  * r1, r3, c and v are left as they are for the adapter's outputs. */
-/* register form: ClearPlayerCanMoveEventFlag has no typed C interface yet */
-static void clear_player_can_move_event_flag_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
-    GUEST_CALL(ClearPlayerCanMoveEventFlag);
+void clear_player_can_move_event_flag(void);
+/* generated wrapper: ClearPlayerCanMoveEventFlag calls its typed function clear_player_can_move_event_flag directly (C values, no guest registers) */
+static inline void call_clear_player_can_move_event_flag_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
+    clear_player_can_move_event_flag();
 }
 
 /* Lock player movement for non-NPC dialogue (break, jack-in, object talk).
@@ -2750,7 +2714,7 @@ void lock_player_for_non_npc_dialogue(void) {
     /* lock byte at struct offset 0x00 (no name yet) */
     eStruct200ace0.pad_00[0] = 1;
     call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(EVENT_1718_BYTE_LO, EVENT_1718_BYTE_HI);
-    clear_player_can_move_event_flag_owPlayer_lockPlayerForNonNPCDialogue_809E0B0();
+    call_clear_player_can_move_event_flag_owPlayer_lockPlayerForNonNPCDialogue_809E0B0();
 }
 
 /* owPlayer_lockPlayerForNonNPCDialogue_809E0B0(-> r1 r3 c v lr) */
@@ -2765,12 +2729,11 @@ Next owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
 /* Low 3 bits of FacingDirection hold the direction. */
 #define FACING_DIRECTION_MASK 7
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_set_owPlayer_809E0C8(u16 flag) {
-    R0 = (u8)(flag >> 8);   /* page */
-    R1 = (u8)(flag & 0xFF); /* offset within page */
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();  /* Z clear means the flag IS set */
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_event_flag_set_owPlayer_809E0C8(u16 flag) {
+    EventFlagByte result = story_flag_test_from_immediate((u8)(flag >> 8), (u8)(flag & 0xFF));
+    return !((result.value & result.mask) == 0);
 }
 
 /* Synchronize overworld player position into the shared struct eStruct200ace0.
@@ -2787,7 +2750,7 @@ static void owPlayer_sync_to_shared_struct(void) {
     eStruct200ace0.PlayerZ = player_obj->Z;
 
     /* Facing direction is only mirrored when the gate flag is still clear */
-    if (!event_flag_set_owPlayer_809E0C8(EVENT_FLAG_FACING_SYNC_GATE)) {
+    if (!call_event_flag_set_owPlayer_809E0C8(EVENT_FLAG_FACING_SYNC_GATE)) {
         u8 facing = player_obj->FacingDirection & FACING_DIRECTION_MASK;
         eStruct200ace0.owPlayerFixedAnimationSelect_02 = facing;
     }
@@ -2854,7 +2817,7 @@ enum {
 
 /* Store the fixed animation selection for the overworld player, then set EVENT_1719.
  * The flags left by the event-flag call are the function's result (C and V are not touched here). */
-static void set_owPlayer_fixed_animation_select(u8 animation_select) {
+void set_owPlayer_fixed_animation_select(u8 animation_select) {
     eStruct200ace0.owPlayerFixedAnimationSelect_02 = animation_select;
     call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(EVENT_1719_GROUP, EVENT_1719_BIT);
 }
@@ -2867,20 +2830,17 @@ Next owPlayer_setS200ace0_fixedAnimationSelect_809e13c(void) {
 
 /* ── owPlayer_RequestFixedAnimation_809E14C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 busyState; bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result;
-/* register form: generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 has no typed C interface yet */
-static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result call_owPlayer_isBusyOrCutsceneActive_809E462(void) {
-    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
-    return (call_owPlayer_isBusyOrCutsceneActive_809E462_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+OwBusyQuery owPlayer_queryBusy(void);
+/* generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 calls its typed function owPlayer_queryBusy directly (C values, no guest registers) */
+static inline bool call_owPlayer_isBusyOrCutsceneActive_809E462(void) {
+    OwBusyQuery result = owPlayer_queryBusy();
+    return result.busy == 0;
 }
 
-typedef struct { u32 flagStatus, flagResult; } call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimation_809E14C;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimation_809E14C call_SetEventFlagFromImmediate_owPlayer_RequestFixedAnimation_809E14C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimation_809E14C){ R1, R3 };
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline u32 call_SetEventFlagFromImmediate_owPlayer_RequestFixedAnimation_809E14C(u32 high, u32 low) {
+    return story_flag_set_from_immediate(high, low).address;
 }
 
 /* Event flag EVENT_1719, passed to SetEventFlagFromImmediate as two bytes */
@@ -2895,11 +2855,11 @@ enum {
 u32 request_fixed_animation(u32 animationId, u32 passthroughValue) {
     u32 resultValue = passthroughValue;
 
-    if (call_owPlayer_isBusyOrCutsceneActive_809E462().z) {
+    if (call_owPlayer_isBusyOrCutsceneActive_809E462()) {
         /* Not busy or in a cutscene: select the animation and set the event flag */
         eStruct200ace0.owPlayerFixedAnimationSelect_02 = animationId;
         resultValue = call_SetEventFlagFromImmediate_owPlayer_RequestFixedAnimation_809E14C(
-            EVENT_1719_FLAG_HIGH_BYTE, EVENT_1719_FLAG_LOW_BYTE).flagResult;
+            EVENT_1719_FLAG_HIGH_BYTE, EVENT_1719_FLAG_LOW_BYTE);
     } else {
         /* Busy: keep the request until the player is free. The original stores
          * only the low byte of the 32-bit pending slot, so the upper bytes are kept. */
@@ -2963,15 +2923,9 @@ Next owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(void) {
 
 /* ── ReadOWPlayerObjectCoords ── */
 /* Overworld player object coordinates and the object pointer itself. */
-typedef struct {
-    u32 x;
-    u32 y;
-    u32 z;
-    OWPlayerObject *object;
-} OWPlayerCoords;
 
 /* Read the overworld player object's position through the toolkit's game state. */
-static OWPlayerCoords read_ow_player_coords(void) {
+OWPlayerCoords read_ow_player_coords(void) {
     OWPlayerCoords coords;
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
@@ -2997,9 +2951,8 @@ Next ReadOWPlayerObjectCoords(void) {
 /* ow_getPlayerPosition reads the overworld player object's position.
  * Returns the player's X, Y and Z. */
 
-typedef struct { u32 x, y, z; } PlayerPos;
 
-static PlayerPos read_player_position(void) {
+PlayerPos read_player_position(void) {
     GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     PlayerPos pos;
@@ -3050,13 +3003,13 @@ Next owPlayer_offsetS200ace0Coords_809e1fa(void) {
 /* ── returnZero_809E228 ── */
 /* returnZero_809E228: 0809E228-0809E230 THUMB, bn6f ow_player.s:2460
  * Returns 0 in r0. Flags are clobbered and not part of the output contract. */
-static u32 return_zero(void) {
+u32 return_zero_returnZero_809E228(void) {
     return 0;
 }
 
 /* returnZero_809E228(lr) -> r0 */
 Next returnZero_809E228(void) {
-    R0 = return_zero();
+    R0 = return_zero_returnZero_809E228();
     RETURN_TO_CALLER();
 }
 
@@ -3151,7 +3104,7 @@ Next ClearOWPlayerLayerIndexOverride(void) {
 /* ── SetOWPlayerFacingDirection ── */
 /* Store the facing direction (low byte of the value) into the overworld player object.
  * Returns the player object pointer. */
-static u32 set_ow_player_facing_direction(u8 facing) {
+u32 set_ow_player_facing_direction(u8 facing) {
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player_object = game_state->OverworldPlayerObjectPtr;
     player_object->FacingDirection = facing;
@@ -3266,7 +3219,7 @@ Next ZeroOWPlayerNaviPaletteIndex(void) {
 /* Store the overworld player Navi's palette index byte in the shared
  * overworld state struct. Returns the struct's address, which the original
  * leaves in r3. */
-static u32 store_ow_player_navi_palette_index(u8 palette_index) {
+u32 store_ow_player_navi_palette_index(u8 palette_index) {
     eStruct2000aa0.OWPlayerNaviPaletteIndex = palette_index;
     return A_eStruct2000aa0;
 }
@@ -3280,7 +3233,7 @@ Next SetOWPlayerNaviPaletteIndex(void) {
 /* ── sub_809E304 ── */
 /* Shared body of sub_809E304 and its entry loc_809E306: store the low byte of
  * `value` at byte 3 of eStruct2000aa0 (byte_2000AA3). */
-static void store_struct2000aa0_byte3(u8 value) {
+void store_struct2000aa0_byte3(u8 value) {
     ST8(A_eStruct2000aa0 + 3, value);
 }
 
@@ -3299,7 +3252,7 @@ Next loc_809E306(void) {
 /* ── owPlayer_zeroS2000AA0Param0x4_809e312 ── */
 /* Reset the overworld player's sprite id to 0.
  * Returns the address of the player struct, which the original leaves in r3. */
-static u32 ow_player_clear_sprite_id(void) {
+u32 ow_player_clear_sprite_id(void) {
 
     eStruct2000aa0.Sprite_04 = 0;
     return A_eStruct2000aa0;
@@ -3340,11 +3293,10 @@ static inline call_sprite_load_result_ow_restorePlayerSpriteAfterBeastOut call_s
     return (call_sprite_load_result_ow_restorePlayerSpriteAfterBeastOut){ R4, R5 };
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_ow_restorePlayerSpriteAfterBeastOut(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_ow_restorePlayerSpriteAfterBeastOut(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
 typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_ow_restorePlayerSpriteAfterBeastOut;
@@ -3355,10 +3307,10 @@ static inline call_sprite_loadAnimationData_result_ow_restorePlayerSpriteAfterBe
     return (call_sprite_loadAnimationData_result_ow_restorePlayerSpriteAfterBeastOut){ R2, R4, R5 };
 }
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_ow_restorePlayerSpriteAfterBeastOut(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow_ow_restorePlayerSpriteAfterBeastOut(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
 typedef struct { u32 r1, r2, r4, r5; bool c, v; } call_sprite_update_result_ow_restorePlayerSpriteAfterBeastOut;
@@ -3369,26 +3321,22 @@ static inline call_sprite_update_result_ow_restorePlayerSpriteAfterBeastOut call
     return (call_sprite_update_result_ow_restorePlayerSpriteAfterBeastOut){ R1, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: gameState_setUnk09_8001172 has no typed C interface yet */
-static inline void call_gameState_setUnk09_8001172_ow_restorePlayerSpriteAfterBeastOut(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gameState_setUnk09_8001172);
+u32 set_jack_out_lock_state(u8 lock_state);
+/* generated wrapper: gameState_setUnk09_8001172 calls its typed function set_jack_out_lock_state directly (C values, no guest registers) */
+static inline void call_gameState_setUnk09_8001172_ow_restorePlayerSpriteAfterBeastOut(u32 lock_state) {
+    set_jack_out_lock_state((u8)lock_state);
 }
 
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_ow_restorePlayerSpriteAfterBeastOut(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_ow_restorePlayerSpriteAfterBeastOut(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
-typedef struct { u32 r1, r3; bool v; } call_ClearEventFlagFromImmediate_result_ow_restorePlayerSpriteAfterBeastOut;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_ow_restorePlayerSpriteAfterBeastOut call_ClearEventFlagFromImmediate_ow_restorePlayerSpriteAfterBeastOut(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_ow_restorePlayerSpriteAfterBeastOut){ R1, R3, OVERFLOW_FLAG() };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate_ow_restorePlayerSpriteAfterBeastOut(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 /* ow_restorePlayerSpriteAfterBeastOut (0809E31A): clear the two beast-out state
@@ -3432,22 +3380,16 @@ Next ow_restorePlayerSpriteAfterBeastOut(void) {
 
 /* ── ow_applyBeastOutForm ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result_ow_applyBeastOutForm;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_ow_applyBeastOutForm call_sprite_load_ow_applyBeastOutForm(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_ow_applyBeastOutForm){ R4, R5 };
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
+static inline void call_sprite_load_ow_applyBeastOutForm(u32 flags2, u32 category, u32 index, u32 object) {
+    load_object_sprite_sprite_load(flags2, category, index, G(ObjectHeader, object));
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
 typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result;
@@ -3458,10 +3400,10 @@ static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData
     return (call_sprite_loadAnimationData_result){ R2, R4, R5 };
 }
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_ow_applyBeastOutForm(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow_ow_applyBeastOutForm(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
 typedef struct { u32 r1, r2, r4, r5; bool c, v; } call_sprite_update_result;
@@ -3472,24 +3414,22 @@ static inline call_sprite_update_result call_sprite_update(u32 r5) {
     return (call_sprite_update_result){ R1, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: gameState_setUnk09_8001172 has no typed C interface yet */
-static inline void call_gameState_setUnk09_8001172(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gameState_setUnk09_8001172);
+u32 set_jack_out_lock_state(u8 lock_state);
+/* generated wrapper: gameState_setUnk09_8001172 calls its typed function set_jack_out_lock_state directly (C values, no guest registers) */
+static inline void call_gameState_setUnk09_8001172(u32 lock_state) {
+    set_jack_out_lock_state((u8)lock_state);
 }
 
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_ow_applyBeastOutForm(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate_ow_applyBeastOutForm(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_ow_applyBeastOutForm(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_ow_applyBeastOutForm(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
 /* Switch the overworld player (MegaMan) to his Beast Out form: load the beast
@@ -3529,7 +3469,7 @@ Next ow_applyBeastOutForm(void) {
 /* Reads the hovering-elevator flag byte at offset 0x08 of eStruct2000aa0.
  * Non-zero means the player map object is hovering over an elevator.
  * The header still lists this byte as pad_08[0]; the name comes from the symbol summary. */
-static u8 read_elevator_hover_flag(void) {
+u8 read_elevator_hover_flag(void) {
     return eStruct2000aa0.pad_08[0];
 }
 
@@ -3719,12 +3659,8 @@ Next MakeOWPlayerInvisible(void) {
 /* ── owPlayer_isBusyOrCutsceneActive_809E462 ── */
 /* Reads the overworld player's busy/cutscene byte from the game state.
  * The toolkit is always eToolkit. */
-typedef struct {
-    GameState *game_state;
-    u8 busy;
-} OwBusyQuery;
 
-static OwBusyQuery owPlayer_queryBusy(void) {
+OwBusyQuery owPlayer_queryBusy(void) {
     OwBusyQuery query;
     query.game_state = eToolkit.GameStatePtr;
     query.busy = query.game_state->OWPlayerBusyOrCutscene;
@@ -3897,22 +3833,17 @@ Next owPlayer_toggleUsingCopybot_809e4bc(void) {
 
 /* ── ow_player_setupOverworldSprite_809E4F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result_sub_809E4F8;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_sub_809E4F8 call_sprite_load_sub_809E4F8(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_sub_809E4F8){ R4, R5 };
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
+static inline u32 call_sprite_load_sub_809E4F8(u32 flags2, u32 category, u32 index, u32 object) {
+    load_object_sprite_sprite_load(flags2, category, index, G(ObjectHeader, object));
+    return object;
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_sub_809E4F8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_sub_809E4F8(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
 typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_809E4F8;
@@ -3923,10 +3854,10 @@ static inline call_sprite_loadAnimationData_result_sub_809E4F8 call_sprite_loadA
     return (call_sprite_loadAnimationData_result_sub_809E4F8){ R2, R4, R5 };
 }
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_sub_809E4F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow_sub_809E4F8(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
 typedef struct { bool v; } call_sprite_update_result_sub_809E4F8;
@@ -3940,11 +3871,11 @@ static inline call_sprite_update_result_sub_809E4F8 call_sprite_update_sub_809E4
 /* Sets up the overworld player's sprite: loads sprite 0x80 with layout 0x18,
  * plays the animation index stored at +0x14 of the player object, loads the
  * animation data, turns off the shadow, and updates the sprite. */
-static void setup_overworld_player_sprite(Toolkit *toolkit) {
+void setup_overworld_player_sprite(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     u32 player = (u32)(uintptr_t)game_state->OverworldPlayerObjectPtr;
 
-    player = call_sprite_load_sub_809E4F8(0x80, 0x18, 0, player).r5;
+    player = call_sprite_load_sub_809E4F8(0x80, 0x18, 0, player);
     call_sprite_setAnimation_sub_809E4F8(LD8(player + 0x14), player);
     player = call_sprite_loadAnimationData_sub_809E4F8(player).r5;
     call_sprite_noShadow_sub_809E4F8(player);

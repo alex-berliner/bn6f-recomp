@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import adapters  # noqa: E402
 import contract_outputs as co  # noqa: E402
 import unwrap  # noqa: E402
 
@@ -139,14 +140,14 @@ def test_field_the_wrapper_does_not_set_keeps_the_limit():
     assert len(limits) == 1 and unwrap.limit_kind(limits[0].split(": ", 1)[1]) == "caller reads result fields"
 
 
-def test_callee_that_changes_guest_state_keeps_the_limit():
-    # the typed function runs a register-form wrapper (GUEST_CALL) itself: through the adapter that change was the
-    # callee's, called directly it is the entry's, so an unchanged register is not enough
+def test_callee_that_changes_guest_state_is_left_to_the_gate():
+    # until 2026-12-22 an unchanged register was not enough when the typed function makes a guest call itself; now
+    # preserves.py, which follows typed calls into the guest calls below them, decides about such a part
     callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R5);"], file="b.c", static=False,
                            prototype="void x_typed(u32 n)", writes=True)
     text = part("u32 r5", "    R5 = r5;\n", "    call_X(obj);\n")
-    unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
-    assert limits and "R5 is an output of E" in limits[0]
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits == [] and "x_typed(n);" in out
 
 
 def test_touches_guest_follows_calls():
@@ -261,3 +262,75 @@ def test_a_struct_pointer_parameter_is_converted_in_the_wrapper():
     out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, [])
     assert "void x_typed(BattleObject *obj);" in out
     assert "static inline void call_X(u32 obj) {\n    x_typed(G(BattleObject, obj));\n}" in out
+
+
+# ── callees whose adapter is more than one plain call (tools/adapters.py) ──
+
+def general(adapter: str, prototype: str, typed: str = "x_typed", **more) -> "unwrap.Callee":
+    a = adapters.read("X", "{" + adapter + " RETURN_TO_CALLER(); }")
+    return unwrap.Callee(name="X", typed=typed, statements=[], file="b.c", static=False, prototype=prototype,
+                         **({"writes": False} | more), adapter=a, symbolic=a)
+
+
+PAIR = "Pair p = x_typed(R0, G(BattleObject, R5)); R0 = p.sum; R1 = p.count; SET_FLAGS_CMP(p.count, 0);"
+CLEAN_ENTRY = "    f(R5);\n    R0 = 0;\n    R1 = 0;\n    SET_FLAGS_NZ(R0);\n"
+
+
+def test_struct_result_becomes_a_value():
+    callee = general(PAIR, "Pair x_typed(u32 value, BattleObject *object)")
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n", "    call_X_result v = call_X(1, obj);\n    use(v.r0);\n",
+                adapter=CLEAN_ENTRY, result="u32 r0, r5; bool z;")
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits == []
+    assert "return x_typed(value, G(BattleObject, object)).sum;" in out and "u32 v = call_X(1, obj);" in out and "use(v);" in out
+
+
+def test_flags_come_from_the_result():
+    callee = general(PAIR, "Pair x_typed(u32 value, BattleObject *object)")
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n", "    if (call_X(1, obj).z)\n        use(0);\n",
+                adapter=CLEAN_ENTRY, result="u32 r0, r5; bool z;")
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits == [] and "return result.count == 0;" in out and "if (call_X(1, obj))" in out
+
+
+def test_register_written_by_the_adapter_reaches_the_caller():
+    callee = general(PAIR, "Pair x_typed(u32 value, BattleObject *object)")
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n", "    call_X(1, obj);\n",
+                adapter="    f(R5);\n    R0 = 0;\n    SET_FLAGS_NZ(R0);\n")
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert out == text and "R1 is an output of E" in limits[0]
+
+
+def test_an_edit_goes_only_with_its_wrapper():
+    callee = general(PAIR, "Pair x_typed(u32 value, BattleObject *object)")
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n", "    use(call_X(1, obj).r0);\n",
+                adapter=CLEAN_ENTRY, result="u32 r0, r5; bool z;")
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [], others="u32 x_typed(u32 value);\n")
+    assert out == text and "another declaration" in limits[0]
+
+
+def test_hand_written_helper(monkeypatch):
+    monkeypatch.setattr(unwrap, "_INPUTS", {"X": {"r0", "r5"}})
+    callee = general(PAIR, "Pair x_typed(u32 value, BattleObject *object)")
+    text = ("/* register form: calls X outside this file, which has no typed C interface yet */\n"
+            "static bool step(u32 n, BattleObject *object, u32 *count) {\n    u32 saved = R5;\n    R0 = n + 1;\n"
+            "    R5 = (u32)(uintptr_t)object;\n    GUEST_CALL(X);\n    *count = R1;\n    R5 = saved;\n    return !ZERO_FLAG();\n}\n\n"
+            "static void f(BattleObject *obj) {\n    u32 c;\n    if (step(1, obj, &c))\n        use(c);\n}\n\n"
+            "Next E(void) {\n" + CLEAN_ENTRY.replace("f(R5)", "f(G(BattleObject, R5))") + "    RETURN_TO_CALLER();\n}\n")
+    out, used = unwrap.convert_part(text, {"X": callee}, "", limits := [])
+    assert limits == [] and used == ["X"]
+    assert "static inline bool call_step(u32 n, BattleObject *object, u32 *count) {" in out
+    assert "Pair result = x_typed(n + 1, object);" in out and "*count = result.count;" in out
+    assert "return !(result.count == 0);" in out and "if (call_step(1, obj, &c))" in out and "R5 = " not in out
+
+
+def test_adapters_refuse_what_they_cannot_say():
+    for body, why in (("if (R0) x(R0);", "branch"), ("R0 = LD32(R5); x(R0);", "memory"), ("x(R0); y(R1);", "more than one"),
+                      ("u32 a = 0; x(&a);", "address of a local")):
+        with pytest.raises(adapters.Unread, match=why):
+            adapters.read("X", "{" + body + " RETURN_TO_CALLER(); }")
+
+
+def test_flag_constants():
+    a = adapters.read("X", "{ x(R0); SET_FLAGS_ADD(0, 0); cpu.c = 1; RETURN_TO_CALLER(); }")
+    assert [adapters.flag(a.nz, "z"), adapters.flag(a.nz, "n"), adapters.flag(a.cv, "v"), adapters.flag(a.c, "c")] == ["true", "false", "false", "true"]

@@ -189,7 +189,8 @@ def header(name: str, b: Bn6f, table: Mapping[str, tuple[int, ...]]) -> str:
 LOCAL = ("macro", "enumerator", "type", "data", "function")
 # A prototype line of a typed callee (tools/unwrap.py puts one above a wrapper that calls the callee directly): the
 # part declares the name, so it does not "use" what the part of the callee defines in the same file.
-PROTOTYPE = re.compile(r"^(?:u8|u16|u32|s8|s16|s32|bool|void) \*?(\w+)\([^)\n]*\);$", re.M)
+PROTOTYPE = re.compile(r"^(?!typedef |return )(?:const |struct )?\w+ \*?(\w+)\([^)\n]*\);$", re.M)     # any result type: a struct
+#                                                          one is in cport/include/typed_calls.h (2026-12-22)
 
 
 @dataclass

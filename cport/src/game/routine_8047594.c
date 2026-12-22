@@ -235,7 +235,7 @@ static void dim_unowned_chip_strip(u32 slot, u32 entry, u32 chip, u32 code,
 
 /* Draw entries[first .. first+4] at screen rows 0..4; returns the address
  * one past the last entry, where the original's entry pointer ends. */
-static u32 draw_chip_list_rows(u32 first, u32 entries, u32 menu, u32 toolkit) {
+u32 draw_chip_list_rows(u32 first, u32 entries, u32 menu, u32 toolkit) {
     u32 entry = entries + first * ENTRY_SIZE;
     for (u32 slot = 0; slot < 5; slot++, entry += ENTRY_SIZE) {
         switch (LD8(entry + ENTRY_KIND)) {

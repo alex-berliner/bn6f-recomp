@@ -195,6 +195,12 @@ def contract_of(lifted):
         m = re.search(rf"\*\s+{key}[^:]*:\s*([^\n*]*)", lifted)
         fields[key] = (m.group(1).split() if m else [])
         fields[key] = [x for x in fields[key] if x != "-"]
+    head = re.search(r"/\* (\w+): [0-9A-F]{8}-", lifted)
+    if head and not os.environ.get("FARM_LIFTED_OUTPUTS"):     # the outputs no caller reads are free (2026-12-22)
+        import contract_outputs
+        free = contract_outputs.unread(head[1], set(fields["outputs"]), set(fields["preserved"]))
+        fields["outputs"] = [x for x in fields["outputs"] if x not in free]
+        fields["clobbers"] += sorted(free)
     return fields
 
 

@@ -95,6 +95,10 @@ class Callee:
     guest: bool = False   # the typed function itself reads or writes guest registers or flags (a register form)
     writes: bool = True   # it, or a function it calls, may change a guest register or flag (a GUEST_CALL in a
                           # register-form wrapper it calls): its adapter's caller saw those changes only through it
+    adapter: object = None      # adapters.Adapter when the adapter is not just `[R0 =] typed(R0, ...)` (2026-12-22)
+    symbolic: object = None     # the same for a plain adapter (a hand-written helper needs it: helper())
+    types: tuple = ()           # local result types of the prototype: (name, name in typed_calls.h, definition)
+    new_name: str = ""          # what the typed function is called once exported (its name is not unique)
 
 
 def stub(name: str) -> None:
@@ -143,6 +147,7 @@ def callees(game: Path) -> dict[str, Callee]:
         stmts = [" ".join(s.split()) for s in re.findall(r"[^;]+;", m[1])] if m else []
         if not stmts:
             continue
+        general_callee(f, count, typed, by_name, texts, game, out)
         names = []
         for s in stmts:
             m = ADAPTER_STATEMENT.fullmatch(s)
@@ -154,18 +159,204 @@ def callees(game: Path) -> dict[str, Callee]:
         if len(names) != 1 or names[0] not in typed:
             continue
         t = typed[names[0]]
-        text = texts.setdefault(t.file, (game / t.file).read_text(errors="replace"))
-        m = re.search(rf"^(static )?({PRIMITIVE} \*?{re.escape(t.name)})\(([^)]*)\)\s*\{{", text, re.M) or \
-            re.search(rf"^(static )?({PRIMITIVE}) {re.escape(t.name)}\(([^)]*)\)\s*\{{", text, re.M)
-        if not m:
+        text = texts.get(t.file) or texts.setdefault(t.file, (game / t.file).read_text(errors="replace"))
+        ds = definitions(t.file, text).get(t.name, [])
+        if not ds or not re.fullmatch(rf"{PRIMITIVE} \*?", ds[0][2]):
             continue
-        params = [p.strip() for p in m[3].replace("\n", " ").split(",")] if m[3].strip() != "void" else []
+        m = ds[0]
+        params = [p.strip() for p in m[4].replace("\n", " ").split(",")] if m[4].strip() != "void" else []
         if not all(PARAM.fullmatch(p) for p in params):
             continue
-        sig = f"{m[2]}({', '.join(params) or 'void'})"
+        sig = f"{m[2]}{t.name}({', '.join(params) or 'void'})"
+        general = out.get(f.name)
         out[f.name] = Callee(f.name, t.name, stmts, t.file, bool(m[1]), sig, uses_guest(t, by_name),
-                             touches_guest(t, by_name))
+                             touches_guest(t, by_name), None, general.symbolic if general else None)     # over general_callee()'s: the plain form is enough
     return out
+
+
+TYPED_CALLS = ROOT / "cport" / "include" / "typed_calls.h"
+TYPED_CALLS_HEAD = """/* typed_calls.h: result types of typed functions that other parts call directly.
+ *
+ * Written by tools/unwrap.py when a part's call_ wrapper starts to call a typed function that returns a struct: the
+ * type moves here from the function's own part, so that every caller sees the same one. A part that defines such a
+ * function keeps its signature (unwrap.keeps_exports) and does not define the type again. */
+#ifndef TYPED_CALLS_H
+#define TYPED_CALLS_H
+"""
+REGISTER_LIKE = re.compile(r"(?:entry_)?(?:r(?:[0-9]|1[0-5])|lr|sp|pc)$")
+
+
+def result_type(name: str, text: str) -> str | None:
+    """The definition of the struct type NAME (`Name` or `struct tag`) in TEXT, or None."""
+    key = f"struct {name[7:]} {{" if name.startswith("struct ") else f"}} {name};\n"
+    at = text.find("\n" + key) if name.startswith("struct ") else text.find(key)
+    if at < 0:
+        return None
+    if not name.startswith("struct "):
+        at = text.rfind("\ntypedef struct", 0, at)
+    m = re.compile(r"(?:typedef struct(?: \w+)?|struct \w+) ?\{[^{}]*\}[ \w]*;\n").match(text, at + 1)
+    return m[0] if m and (name in m[0]) else None
+
+
+_SHARED_TYPES: set[str] | None = None
+
+
+def shared_types() -> set[str]:
+    """The struct types every part sees: bn6f_structs.h, bn6f_data.h, gen/ and typed_calls.h."""
+    global _SHARED_TYPES
+    if _SHARED_TYPES is None:
+        _SHARED_TYPES = set()
+        for f in [*(ROOT / "cport" / "include").glob("bn6f_*.h"), *(ROOT / "cport" / "include" / "gen").glob("*.h"), TYPED_CALLS]:
+            if f.exists():
+                t = f.read_text(errors="replace")
+                _SHARED_TYPES |= set(re.findall(r"^\} (\w+);", t, re.M)) | set(re.findall(r"^typedef [^;{]*\b(\w+);", t, re.M))
+                _SHARED_TYPES |= set(re.findall(r"^typedef struct[^{;]*\{[^{}]*\} (\w+);", t, re.M))
+                _SHARED_TYPES |= {"struct " + x for x in re.findall(r"^struct (\w+) \{", t, re.M)}
+    return _SHARED_TYPES
+
+
+_DEFINED: dict[str, set[str]] = {}
+
+
+def type_definitions(game: Path) -> dict[str, set[str]]:
+    """Struct type or tag name -> the game files that define one of that name."""
+    if not _DEFINED:
+        for f in sorted(game.glob("*.c")):
+            t = f.read_text(errors="replace")
+            for n in re.findall(r"^typedef struct[^{;]*\{[^{}]*\} (\w+);", t, re.M):
+                _DEFINED.setdefault(n, []).append(f.name)
+            for n in re.findall(r"^struct (\w+) \{", t, re.M):
+                _DEFINED.setdefault(n, []).append(f.name)           # a tag and a typedef of one name count together
+    return _DEFINED
+
+
+_DEFINITIONS: dict[str, tuple[str, dict[str, list[re.Match]]]] = {}
+
+
+def definitions(file: str, text: str) -> dict[str, list[re.Match]]:
+    """Function -> its definitions in TEXT of FILE; groups: `static `, the return type, the parameters."""
+    have = _DEFINITIONS.get(file)
+    if have is None or have[0] is not text:
+        by: dict[str, list[re.Match]] = {}
+        for m in re.finditer(r"^(static )?(?:inline )?((?:const |struct )?\w+ \*?)(?=(\w+)\()\w+\(([^)]*)\)\s*\{", text, re.M):
+            by.setdefault(m[3], []).append(m)
+        have = _DEFINITIONS[file] = (text, by)
+    return have[1]
+
+
+_HEADER_NAMES: set[str] | None = None
+
+
+def header_names() -> set[str]:
+    """Constants, macros, globals and types that game.h gives every part."""
+    global _HEADER_NAMES
+    if _HEADER_NAMES is None:
+        _HEADER_NAMES = {"true", "false", "u8", "u16", "u32", "s8", "s16", "s32", "bool", "uintptr_t", "sizeof", "G", "const"}
+        inc = ROOT / "cport" / "include"
+        for f in [*inc.glob("*.h"), *(inc / "gen").glob("*.h")]:
+            t = f.read_text(errors="replace")
+            _HEADER_NAMES |= set(re.findall(r"^\s*#\s*define\s+(\w+)", t, re.M))
+            _HEADER_NAMES |= set(re.findall(r"^extern [^;(]*?\b(\w+)(?:\[[^;]*)?;", t, re.M))
+            for e in re.findall(r"\benum\b[^{;]*\{([^}]*)\}", t):
+                _HEADER_NAMES |= set(re.findall(r"(?:^|,|\n)\s*(\w+)\s*(?==|,|$|\n|/)", e))
+        _HEADER_NAMES |= shared_types()
+    return _HEADER_NAMES
+
+
+def visible(a, text: str) -> str:
+    """'' when every name the symbolic adapter A uses means the same in another part (a constant its own file defines as
+    a plain number is replaced by the number); else the first name that does not."""
+    known = header_names() | {o.rstrip(";").split()[-1].lstrip("*") for o in a.outs}
+    values: dict[str, str] = {}
+    def look(x: str) -> str:
+        if re.search(r"&\s*(?:R\d+|SP|LR)\b", x):
+            return "the address of a register"
+        for n in re.findall(r"(?<![\w.>])([A-Za-z_]\w*)\b", x):
+            if n in known or n in values or n == "result" or re.fullmatch(r"R\d+|SP|LR", n):
+                continue
+            d = re.search(rf"^\s*#\s*define\s+{re.escape(n)}\s+(\(?-?(?:0[xX][0-9A-Fa-f]+|\d+)[uU]?\)?)\s*(?:/[/*].*)?$", text, re.M) or \
+                re.search(rf"[{{,\n]\s*{re.escape(n)}\s*=\s*(-?(?:0[xX][0-9A-Fa-f]+|\d+)[uU]?)\s*[,}}/\n]", text)
+            if not d:
+                return n
+            values[n] = d[1]
+        return ""
+    for x in [*a.args, *a.out.values(), *(y for f in (a.nz, a.cv, a.c) if f for y in f[1:])]:
+        if bad := look(x):
+            return bad
+    if values:
+        import adapters
+        put = lambda x: adapters.substitute(x, values)
+        a.args = [put(x) for x in a.args]
+        a.out = {r: put(x) for r, x in a.out.items()}
+        a.nz = a.nz and (a.nz[0], *map(put, a.nz[1:]))
+        a.cv = a.cv and (a.cv[0], *map(put, a.cv[1:]))
+        a.c = a.c and (a.c[0], *map(put, a.c[1:]))
+    return ""
+
+
+_NEW_NAMES: dict[tuple[str, str], str] = {}      # (file, function or type) -> its name once exported
+WHY_NOT: dict[str, str] = {}      # register entry -> why general_callee() leaves it out
+
+
+def general_callee(f, count: dict, typed: dict, by_name: dict, texts: dict, game: Path, out: dict) -> None:
+    """Add the adapter F to OUT as a Callee with its symbolic adapter (tools/adapters.py), when its typed function can be
+    declared in another part: known parameter types, and a result that is a scalar, a pointer to a known struct or a
+    struct type that can move to typed_calls.h. callees() puts the plain form over it for a simple adapter."""
+    import adapters
+    try:
+        a = adapters.read(f.name, f.text)
+    except adapters.Unread as e:
+        WHY_NOT[f.name] = str(e)
+        return
+    t = by_name.get((f.file, a.typed))
+    if t is None or t.kind != "typed":
+        WHY_NOT[f.name] = "the typed function is not in the adapter's file" if t is None else f"{a.typed} is {t.kind}"
+        return
+    text = texts.get(f.file) or texts.setdefault(f.file, (game / f.file).read_text(errors="replace"))
+    ms = definitions(f.file, text).get(a.typed, [])
+    if len(ms) != 1:
+        WHY_NOT[f.name] = f"{a.typed} has {len(ms)} readable definitions in its file"
+        return
+    m = ms[0]
+    ret = m[2].strip()
+    params = [" ".join(p.split()) for p in m[4].split(",")] if m[4].strip() not in ("void", "") else []
+    params = [re.sub(r"\s*(\*+)\s*", r" \1", p) for p in params]
+    known = {"u8", "u16", "u32", "s8", "s16", "s32", "bool", "void", "uintptr_t", "s64", "u64"} | shared_types()
+    for p in params:
+        base = re.sub(r"\b(?:const|volatile)\b", "", re.sub(r"[ *]*\b\w+$", "", p)).replace("*", "").strip()
+        if base not in known:
+            WHY_NOT[f.name] = f"parameter type {base}"
+            return
+    if len(params) != len(a.args):
+        WHY_NOT[f.name] = "the call and the definition disagree"
+        return
+    if bad := visible(a, text):
+        WHY_NOT[f.name] = f"uses {bad}, which only its own part knows"
+        return
+    types, new = (), ""
+    if m[1] and count.get(a.typed, 0) != 1:      # (one that is not static already has a name of its own)
+        new = _NEW_NAMES.setdefault((f.file, a.typed), f"{a.typed}_{f.name}")     # entries may share it
+    if ret.replace("*", "").replace("const ", "").strip() not in known:
+        body = result_type(ret, text)
+        if body is None:
+            WHY_NOT[f.name] = f"result type {ret} is not a struct its file defines"
+            return
+        inner = re.sub(r"/\*.*?\*/|//[^\n]*", " ", body[body.index("{") + 1:body.rindex("}")], flags=re.S)
+        for d in inner.split(";"):
+            if d.strip() and re.sub(r"\bconst\b", "", re.match(r"\s*((?:const |struct )*\w+)", d)[1]).strip() not in known:
+                WHY_NOT[f.name] = f"result type {ret} has a field of a local type"
+                return
+            if "[" in d or ":" in d:
+                WHY_NOT[f.name] = f"result type {ret} has an array or a bit field"
+                return
+        shared = ret
+        if len(type_definitions(game).get(ret.removeprefix("struct "), [])) != 1 or ret.startswith("struct ") and ret[7:] in count:
+            shared = _NEW_NAMES.setdefault((f.file, ret), f"{ret}_{f.name}")
+        types = ((ret, shared, body),)
+        ret = shared
+    sig = f"{ret}{'' if ret.endswith('*') else ' '}{new or a.typed}({', '.join(params) or 'void'})"
+    out[f.name] = Callee(f.name, a.typed, [], f.file, bool(m[1]), sig, uses_guest(t, by_name), touches_guest(t, by_name),
+                         a, a, types, new)
 
 
 def resolve(by_name: dict, f, c: str):
@@ -181,6 +372,20 @@ def key(f) -> tuple:
     return (getattr(f, "file", None), f.name)
 
 
+# per lint function (by id; the records of one lint run live as long as the run): what the walks below ask of each
+_CALLS_OF: dict[int, tuple] = {}
+_LEAKS: dict[int, bool] = {}
+_WRITES: dict[int, bool] = {}
+
+
+def calls_of(f) -> frozenset[str]:
+    """The names F's body calls."""
+    if (have := _CALLS_OF.get(id(f))) is None:
+        code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.text, flags=re.S)
+        have = _CALLS_OF[id(f)] = (f, frozenset(re.findall(r"\b([A-Za-z_]\w*)\s*\(", code[code.find("{") + 1:])))
+    return have[1]
+
+
 def uses_guest(t, by_name: dict) -> bool:
     """Whether the typed function T, or a function it calls (transitively, any function of the tree with a unique
     name), reads or writes guest registers or flags. Its own body alone is not enough: render_text_entry is
@@ -191,8 +396,7 @@ def uses_guest(t, by_name: dict) -> bool:
         return True
     seen, todo = {key(t)}, []
     def visit(f) -> None:
-        code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.text, flags=re.S)
-        for c in set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", code)):
+        for c in calls_of(f):
             g = resolve(by_name, f, c)
             if g is not None and key(g) not in seen and g.kind not in ("adapter", "next"):
                 todo.append(g)
@@ -202,7 +406,9 @@ def uses_guest(t, by_name: dict) -> bool:
         if key(f) in seen:
             continue
         seen.add(key(f))
-        if leaks_guest(f.text):
+        if (leak := _LEAKS.get(id(f))) is None:
+            leak = _LEAKS[id(f)] = leaks_guest(f.text)
+        if leak:
             return True
         visit(f)
     return False
@@ -224,11 +430,12 @@ def touches_guest(t, by_name: dict) -> bool:
         if key(f) in seen:
             continue
         seen.add(key(f))
-        code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.text, flags=re.S)
-        body = code[code.find("{") + 1:]
-        if GUEST_WRITE.search(body):
+        if (w := _WRITES.get(id(f))) is None:
+            code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.text, flags=re.S)
+            w = _WRITES[id(f)] = GUEST_WRITE.search(code[code.find("{") + 1:]) is not None
+        if w:
             return True
-        for c in set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", body)):
+        for c in calls_of(f):
             g = resolve(by_name, f, c)
             if g is not None and key(g) not in seen and g.kind not in ("adapter", "next"):
                 todo.append(g)
@@ -290,6 +497,7 @@ class Plan:
     left: list[str]         # callees still called by GUEST_CALL (wrappers or not)
     exports: list[tuple[str, str]]   # (file, typed function) whose `static` goes
     limits: list[str] = dataclasses.field(default_factory=list)   # `wrapper: why` for wrappers that stay as they are
+    text: str = ""          # the part rewritten
 
 
 class Limit(Exception):
@@ -349,6 +557,12 @@ def clobbers() -> dict[str, set[str]]:
             for m in CONTRACT.finditer(f.read_text(errors="replace")):
                 _OUTPUTS[m[1]] = set(m[2].split())
                 _CLOBBERS[m[1]] = set(m[3].split())
+        import contract_outputs
+        for n, outs in _OUTPUTS.items():          # what no caller reads is as free as a clobber (2026-12-22)
+            preserved = contract_outputs.contracts().get(n, {}).get("preserved", set())
+            free = contract_outputs.unread(n, outs, preserved)
+            _OUTPUTS[n] = outs - free
+            _CLOBBERS[n] |= free
     return _CLOBBERS
 
 
@@ -376,9 +590,11 @@ def unchanged(entry: str, reg: str, body: str, text: str, callee: Callee | None 
     code address (its inputs are unknown) or a read in the adapter after its first call; and False when the CALLEE's
     typed function may change guest state itself (touches_guest: then what reaches the caller is not only what the
     wrapper writes). What the C leaves in REG is then checked by the gate (tools/abi/preserves.py: the entry value on
-    every path) as for any other part."""
+    every path) as for any other part.
+    (2026-12-22: a callee that changes guest state is no longer refused here. preserves.py reads every file since
+    stale_regs.py, so it follows the typed calls into the guest calls below them and names the entry that breaks.)"""
     import contract_outputs
-    if callee is None or callee.writes or "GUEST_CALL_ADDR" in text or read_after_call(body, reg.upper() if reg.startswith("r") else reg):
+    if callee is None or "GUEST_CALL_ADDR" in text or read_after_call(body, reg.upper() if reg.startswith("r") else reg):
         return False
     ch = contract_outputs.may_change(entry)
     if ch is None:
@@ -402,13 +618,32 @@ def unobserved(regs: set[int], flags: bool, text: str, callee: Callee | None = N
         for r in sorted(regs):
             if f"r{r}" not in free[name] and not re.search(rf"\bR{r} = ", body) and not unchanged(name, f"r{r}", body, text, callee):
                 return f"R{r} is an output of {name}: the registers the wrapper leaves reach its caller"
-        if flags and not {"nz", "c", "v"} <= free[name] and "SET_FLAGS" not in body and \
-                not all(unchanged(name, f, body, text, callee) for f in ("nz", "c", "v") if f not in free[name]):
+        sets = {"nz", "c", "v"} if re.search(r"SET_FLAGS_(?:CMP|ADD)", body) else {"nz"} if "SET_FLAGS" in body else set()
+        if flags and not all(unchanged(name, f, body, text, callee) for f in ("nz", "c", "v") if f not in free[name] | sets):
             return f"the flags the wrapper leaves reach the caller of {name}"
     return ""
 
 
-def declares_otherwise(typed: str, proto: str, text: str) -> str | None:
+DECLARATION = re.compile(r"^(?:static |extern )?([A-Za-z_][\w *]*?)\s*\b(\w+)\(([^;{)]*)\)\s*[;{]", re.M)
+
+
+class FileText(str):
+    """The text of a game file with an index of what it declares, so that thousands of wrappers can ask."""
+    _index: dict[str, list[tuple[str, str]]] | None = None
+    file = ""
+
+    def defines(self, name: str) -> bool:
+        return bool(definitions(self.file, self).get(name))
+
+    def declarations(self, name: str) -> list[tuple[str, str]]:
+        if self._index is None:
+            self._index = {}
+            for d in DECLARATION.finditer(self):
+                self._index.setdefault(d[2], []).append((d[1], d[3]))
+        return self._index.get(name, [])
+
+
+def declares_otherwise(typed: str, proto: str, text: str, others: str = "") -> str | None:
     """A declaration or definition of TYPED in TEXT whose signature is not PROTO (spaces aside), or None. A second
     prototype in the same file that disagrees does not compile (asm00_2.c, 2026-12-18: another part declares
     `u32 forward_battle_emotion(u32)`, the definition is void)."""
@@ -417,12 +652,14 @@ def declares_otherwise(typed: str, proto: str, text: str) -> str | None:
                      for a in split_params(x)]
     pm = re.fullmatch(rf"\s*(.+?)\b{re.escape(typed)}\((.*)\)\s*", proto, re.S)
     params = lambda x: [] if sig(x) == ["void"] else sig(x)
-    for d in re.finditer(rf"^(?:static |extern )?([A-Za-z_][\w *]*?)\s*\b{re.escape(typed)}\(([^;{{)]*)\)\s*[;{{]",
-                         text, re.M):
-        if d[1].strip() == "return":
+    found = others.declarations(typed) if isinstance(others, FileText) else [(d[1], d[3]) for d in DECLARATION.finditer(others) if d[2] == typed]
+    if typed in text:
+        found = found + [(d[1], d[3]) for d in DECLARATION.finditer(text) if d[2] == typed]
+    for head, args in found:
+        if head.strip() == "return":
             continue
-        if pm is None or norm(d[1]) != norm(pm[1]) or params(d[2]) != params(pm[2]):
-            return f"{norm(d[1])} {typed}({d[2].strip()})"
+        if pm is None or norm(head) != norm(pm[1]) or params(args) != params(pm[2]):
+            return f"{norm(head)} {typed}({args.strip()})"
     return None
 
 
@@ -449,7 +686,17 @@ def raw_guest_call(text: str) -> bool:
     sets cover, so it may read any register an earlier wrapper or adapter left. Batch 274 (2026-12-19):
     battle_aiDispatchByAIDataBLeftAbility_80A78B8 discards call_battle_getAIDataPtr_8142068's r6 result, but the
     handler it then runs through GUEST_CALL_ADDR reads r6; the unwrapped call no longer set R6 (beastsp_r1 failed)."""
-    code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", WRAPPER.sub("", text), flags=re.S)
+    def complete(m: re.Match) -> str:
+        body = helper_body(m) if "GUEST_CALL" in m["body"] else None
+        if body is None:
+            return m[0]
+        call = re.search(r"\bGUEST_CALL\((\w+)\)", body)
+        need = {r.upper() for r in contract_inputs().get(call[1], {"r11"}) if re.fullmatch(r"r(?:[0-9]|1[12])", r)}
+        return "" if need <= set(re.findall(r"\b(R\d+)\s*=(?!=)", body[:call.start()])) else m[0]
+    rest = WRAPPER.sub("", text)
+    if RAW_GUEST_CALL.search(rest):
+        rest = HELPER.sub(complete, rest)
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", rest, flags=re.S)
     return RAW_GUEST_CALL.search(code) is not None
 
 
@@ -468,6 +715,8 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | N
         raise Limit(f"{callee.typed} itself uses guest registers")
     if raw_guest_call(text):
         raise Limit("the part makes a guest call outside a generated wrapper (it may read what this wrapper leaves)")
+    if callee is not None and callee.adapter is not None:
+        return general(m, callee, body, pnames, text, edits, others)
     for line in body:
         if (sm := SET.fullmatch(line)) and sm[2] in pnames and (re.fullmatch(r"r\d+", sm[2]) or not guest_writer(callee)):
             env[int(sm[1])] = sm[2]                              # `R5 = r5;`, or a renamed parameter `R5 = obj;`
@@ -575,7 +824,7 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | N
         plist = ", ".join(f"u32 {name(n)}" for n in wnames) or "void"
         own = re.search(rf"^(?:static )?[\w *]+ \*?{re.escape(typed)}\([^;{{]*\)\s*\{{", text, re.M)
         declare = "" if own else f"{rettype} {typed}({', '.join(ptypes) or 'void'});\n"
-        disagree = declares_otherwise(typed, declare.rstrip(";\n"), others + "\n" + text) if declare else None
+        disagree = declares_otherwise(typed, declare.rstrip(";\n"), text, others) if declare else None
         if disagree:
             raise Limit(f"another declaration in the file disagrees: `{disagree}`")
         return (f"{declare}{typedef}/* generated wrapper: {m['callee']} calls its typed function "
@@ -591,12 +840,436 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | N
     plist = ", ".join(f"u32 {name(n)}" for n in wnames) or "void"
     own = re.search(rf"^(?:static )?[\w *]+ \*?{re.escape(typed)}\([^;{{]*\)\s*\{{", text, re.M)
     declare = "" if own else f"{rettype} {typed}({', '.join(ptypes) or 'void'});\n"
-    disagree = declares_otherwise(typed, declare.rstrip(";\n"), others + "\n" + text) if declare else None
+    disagree = declares_otherwise(typed, declare.rstrip(";\n"), text, others) if declare else None
     if disagree:
         raise Limit(f"another declaration in the file disagrees: `{disagree}`")
     return (f"{declare}/* generated wrapper: {m['callee']} calls its typed function "
             f"{typed} directly (C values, no guest registers) */\n"
             f"static inline {ret} {m['wrapper']}({plist}) {{\n{line}}}\n")
+
+# Off, a callee whose typed function still makes guest calls is called directly even when its adapter puts r4 to r12 back
+# after them; tools/abi/preserves.py then names the parts where that shows (343 of 2,800 on 2026-12-22). UNWRAP_STRICT=1 keeps
+# those wrappers, for exactly these parts.
+STRICT_RESTORES = os.environ.get("UNWRAP_STRICT", "") == "1"
+
+
+def restores(callee: Callee, a) -> None:
+    if STRICT_RESTORES and callee.writes and (put := sorted((a.kept - {"LR"}) | {r for r in a.out if int(r[1:]) > 3})):
+        raise Limit(f"the adapter puts {', '.join(put)} back after guest calls of its typed function")
+
+
+def reads_around(callee: Callee, a, env: dict) -> None:
+    """Refuse a callee that may read a register past its typed function: its contract has the input and the wrapper sets
+    it, its adapter does not pass it on, and there are guest calls below (spawn_collision_region_impl: the damage in
+    r6 and the kind in r7 reach object_spawnType3's callee; sub_80F622A spawned the wrong region, 2026-12-22)."""
+    if not callee.writes:
+        return
+    given = {int(r[1:]) for x in [*a.args, *a.out.values()] for r in re.findall(r"\bR\d+", x)}
+    ins = {int(r[1:]) for r in contract_inputs().get(callee.name, set()) if re.fullmatch(r"r(?:[0-9]|1[12])", r)}
+    if past := sorted((set(env) & ins) - given):
+        raise Limit(f"{callee.name} reads {', '.join(f'R{r}' for r in past)} around its typed function")
+
+
+def general(m: re.Match, callee: Callee, body: list[str], pnames: set[str], text: str, edits: list | None,
+            others: str) -> str:
+    """register_free() for a callee with a symbolic adapter: the wrapper calls the typed function with the arguments the
+    adapter gives it, and returns the values the adapter would leave in the registers and flags its callers read."""
+    import adapters
+    a = callee.adapter
+    env: dict[int, str] = {}
+    tail = ""
+    called = False
+    for line in body:
+        sm = SET.fullmatch(line)
+        if sm and not called and sm[2] in pnames and (re.fullmatch(r"r\d+", sm[2]) or not guest_writer(callee)):
+            env[int(sm[1])] = sm[2]
+        elif line == f"GUEST_CALL({m['callee']});" and not called:
+            called = True
+        elif line.startswith("return") and called:
+            tail = line
+        elif called and tail:
+            tail += " " + line                         # a result struct over several lines
+        else:
+            raise Limit(f"body not the generated shape: {line[:50]}")
+    if not called:
+        raise Limit("no GUEST_CALL of the callee")
+    written = {int(r[1:]) for r in a.out}
+    restores(callee, a)
+    reads_around(callee, a, env)
+    why = unobserved(set(env) - {int(r[1:]) for r in a.kept if r[1:].isdigit()} | written | (
+        {int(r[1:]) for r in a.kept if r[1:].isdigit() and int(r[1:]) in env}), a.nz is not None or a.cv is not None or a.c is not None, text, callee)
+    if why:
+        raise Limit(why)
+    wparams = split_params(m["params"])
+    wnames = [x.split()[-1].lstrip("*") for x in wparams]
+    ret = m["ret"].strip()
+    uses = None
+    if tail and tail != "return R0;":
+        if statement_only(m["wrapper"], m["tdname"], text, m.span()):
+            ret, tail = "void", ""
+        else:
+            uses = result_uses(m, text)
+            if not uses.fields:
+                if uses.vars:
+                    raise Limit("a caller reads the result's fields: a result is kept in a local that is never read")
+                uses, ret, tail = None, "void", ""
+    elif tail and ret != "u32":
+        raise Limit("unexpected return")
+    # the wrapper's parameters, named as the typed function names them where one is a whole argument
+    ptypes = split_params(re.fullmatch(r".*?\((.*)\)", callee.prototype)[1])
+    want: dict[str, list[str]] = {}
+    for arg, pt in zip(a.args, ptypes):
+        am = re.fullmatch(r"(?:\((?:u8|u16|s8|s16)\)\s*)?R(\d+)|G\(\w+, R(\d+)\)", arg)
+        if am and (src := env.get(int(am[1] or am[2]))):
+            want.setdefault(src, []).append(pt.split()[-1].lstrip("*"))
+    outs = {o.rstrip(";").split()[-1].lstrip("*") for o in a.outs}
+    taken = set(wnames) | outs | {"result"}
+    rename: dict[str, str] = {}
+    for src, names in want.items():
+        if len(names) == 1 and (names[0] not in taken or names[0] == src) and not REGISTER_LIKE.match(names[0]):
+            rename[src] = names[0]
+            taken.add(names[0])
+    name = lambda n: rename.get(n, n)
+
+    def over(expr: str, where: str) -> str:
+        """EXPR of the adapter with the wrapper's parameters for the entry registers."""
+        values = {}
+        for r in set(adapters.REG.findall(expr)):
+            if r in ("SP", "LR"):
+                raise Limit(f"{where} uses {r}")
+            n = int(r[1:])
+            if n in env:
+                values[r] = name(env[n])
+            elif n == 10:
+                values[r] = TOOLKIT
+            else:
+                raise Limit(f"{where} reads {r}, which the wrapper does not set")
+        return adapters.substitute(expr, values).replace(f"G(Toolkit, {TOOLKIT})", "&eToolkit")
+
+    args = [over(x, callee.typed) for x in a.args]
+    typed = callee.new_name or callee.typed
+
+    def register(n: int) -> str:
+        r = f"R{n}"
+        if r in a.out:
+            return over(a.out[r], f"R{n} after {callee.name}")
+        if r in a.kept or not callee.writes:
+            if n in env:
+                return name(env[n])
+        raise Limit(f"a caller reads the result's fields: guest {r}, which neither the wrapper nor the adapter sets")
+
+    fields: list[tuple[str, str, str, str]] = []           # (old field, new field, type, value)
+    if tail == "return R0;":
+        fields.append(("", "", "u32", register(0)))
+    elif uses is not None:
+        source = result_sources(m)
+        for f in uses.fields:
+            src = source[f]
+            if src in FLAG_FIELD:
+                w = FLAG_FIELD[src]
+                try:
+                    e = adapters.flag(a.nz if w in "zn" else a.c if w == "c" else a.cv, w)
+                except adapters.Unread as x:
+                    raise Limit(f"a caller reads the result's fields: .{f}: {x}")
+                fields.append((f, f, "bool", over(e, "a flag")))
+            elif re.fullmatch(r"R\d+", src):
+                e = register(int(src[1:]))
+                fm = re.fullmatch(r"result\.(\w+)", e)
+                new = f if not re.fullmatch(r"r\d+", f) else fm[1] if fm and not REGISTER_LIKE.match(fm[1]) else \
+                    e if e in {name(n) for n in wnames} | {"result"} and not REGISTER_LIKE.match(e) else "value"
+                fields.append((f, new, "u32", e))
+            else:
+                raise Limit(f"a caller reads the result's fields: .{f} is {src}")
+        seen: set[str] = set()
+        for i, (f, n, t, e) in enumerate(fields):
+            k, base = 2, n
+            while n in seen:
+                n, k = f"{base}{k}", k + 1
+            seen.add(n)
+            fields[i] = (f, n, t, e)
+    rettype = re.match(rf"(.*?)\b{re.escape(typed)}\(", callee.prototype)[1].strip()
+    call = f"{typed}({', '.join(args)})"
+    decls = "".join(f"    {o}\n" for o in a.outs)
+    if "result" in {name(n) for n in wnames}:
+        raise Limit("a parameter is named result")
+    whole = " ".join(e for *_, e in fields)
+    nres = len(re.findall(r"(?<![\w.>])result\b", whole))
+    if fields and rettype == "void" and nres:
+        raise Limit("reads the result of a void function")
+    typedef = ""
+    single = len(fields) == 1
+    pre = f"    {call};\n" if not nres else f"    {rettype}{'' if rettype.endswith('*') else ' '}result = {call};\n"
+    if not fields:
+        line = f"    {call};\n"
+    elif single:
+        e = fields[0][3]
+        if nres == 1 and not a.outs and re.fullmatch(r"result(?:\.\w+)?", e):
+            line = f"    return {call}{e[6:]};\n"
+        else:
+            line = pre + f"    return {e};\n"
+        ret = fields[0][2]
+    else:
+        ret = m["tdname"]
+        typedef = f"typedef struct {{ {' '.join(f'{t} {n};' for _, n, t, _ in fields)} }} {ret};\n"
+        line = pre + f"    return ({ret}){{ {', '.join(e for *_, e in fields)} }};\n"
+    line = decls + line
+    for n in wnames:
+        if not re.search(rf"(?<![\w.>]){re.escape(name(n))}\b", line) and n not in rename:
+            rename[n] = "unused_" + n
+    if uses is not None and edits is not None:
+        edits.append(field_edit(m["tdname"], m["wrapper"], uses, {f: None if single else n for f, n, *_ in fields}, ret, single))
+    plist = ", ".join(f"u32 {name(n)}" for n in wnames) or "void"
+    own = re.search(rf"^(?:static )?(?:inline )?[\w *]+ \*?{re.escape(callee.typed)}\([^;{{]*\)\s*\{{", text, re.M)
+    if own and callee.file and re.search(rf"^Next {re.escape(callee.name)}\(void\)", text, re.M) is None and callee.new_name:
+        own = None
+    if own and (callee.new_name or callee.types):
+        raise Limit("the part defines the callee itself, and its name or type would change")
+    declare = "" if own else callee.prototype + ";\n"
+    if declare and getattr(others, "file", callee.file) != callee.file and isinstance(others, FileText) and others.defines(typed):
+        raise Limit(f"the file has a function {typed} of its own")
+    disagree = declares_otherwise(typed, callee.prototype, text, others) if declare else None
+    if disagree and not callee.types:
+        raise Limit(f"another declaration in the file disagrees: `{disagree}`")
+    return (f"{declare}{typedef}/* generated wrapper: {m['callee']} calls its typed function "
+            f"{typed} directly (C values, no guest registers) */\n"
+            f"static inline {ret} {m['wrapper']}({plist}) {{\n{line}}}\n")
+
+
+# ── hand-written call helpers ───────────────────────────────────────────────────────────────────────────────
+# A static function that puts C values into registers, makes one guest call and reads registers back, written by hand
+# (`register form: calls X outside this file, which has no typed C interface yet`) or a generated wrapper changed by
+# hand. Same meaning as a generated wrapper, any shape: saves and restores around the call, `*out = R1;`, a result
+# struct of its own.
+HELPER = re.compile(
+    r"(?P<note>(?:/\*(?:(?!\*/).)*?\*/\n)?)static (?:inline )?(?P<ret>(?:const |struct )?\w+ \*?)(?P<name>\w+)\((?P<params>[^)]*)\)\s*"
+    r"\{(?P<body>[^\n]*\}|.*?\n\})\n", re.S)
+FIXED_ADDRESS = re.compile(r"\bGUEST_CALL_ADDR\(\s*\(?A_(\w+)\s*[+|]\s*1u?\)?\s*\)")
+FLAG_CALL = re.compile(r"\b(ZERO|NEGATIVE|CARRY|OVERFLOW)_FLAG\(\)")
+
+
+def helper_body(m: re.Match) -> str | None:
+    """The body of helper match M without comments, when it makes exactly one guest call of a named function."""
+    body = re.sub(r"/\*.*?\*/|//[^\n]*", " ", m["body"][:m["body"].rindex("}")], flags=re.S)
+    body = FIXED_ADDRESS.sub(lambda x: f"GUEST_CALL({x[1]})", body)
+    if len(re.findall(r"\bGUEST_CALL\(", body)) != 1 or re.search(r"\bGUEST_CALL_ADDR\b|\bswi_call\b|\bSP\b|\bcpu\b", body):
+        return None
+    return body
+
+
+def helper(m: re.Match, cs: dict[str, Callee], text: str, others: str) -> tuple[str, str, str, str]:
+    """(old name, new name, replacement text, callee) of helper match M as a direct call; raises Limit."""
+    import adapters
+    body = helper_body(m)
+    if body is None:
+        raise Limit("not one guest call of a named function")
+    params = split_params(m["params"])
+    names = {x.split()[-1].lstrip("*") for x in params}
+    env: dict[int, str] = {}
+    saved: dict[str, str] = {}
+    before: list[str] = []
+    after: list[str] = []
+    target = ""
+    for st in adapters.split_top(" ".join(body.split()), ";"):
+        if re.match(r"(?:if|for|while|do|switch|goto|else)\b|[{}]", st):
+            raise Limit("a helper with a branch")
+        g = re.fullmatch(r"GUEST_CALL\((\w+)\)", st)
+        if g:
+            target = g[1]
+            continue
+        if target:
+            after.append(st)
+            continue
+        parts = adapters.split_top(st, ",")
+        if all(re.match(r"R(?:[0-9]|1[0-2])\s*=(?!=)", x) for x in parts):
+            for x in parts:
+                r, e = (y.strip() for y in x.split("=", 1))
+                if adapters.REG.search(e) or re.search(r"=(?!=)|\?", e):
+                    raise Limit("a helper that computes with registers before the call")
+                env[int(r[1:])] = e
+            continue
+        d = re.fullmatch(r"(?:u32|s32) (.*)", st)
+        ds = [re.fullmatch(r"(\w+)\s*=\s*(R(?:[0-9]|1[0-2])|LR)", x) for x in adapters.split_top(d[1], ",")] if d else [None]
+        if d and all(ds):
+            saved.update({x[1]: x[2] for x in ds})
+            continue
+        if adapters.REG.search(st) or FLAG_CALL.search(st):
+            raise Limit("a helper that reads registers before the call")
+        before.append(st)
+    callee = cs.get(target)
+    if callee is None:
+        raise Limit(f"{target} has no typed function a wrapper can call")
+    a = callee.symbolic
+    if a is None:
+        raise Limit(f"the adapter of {target} is not read (tools/adapters.py show {target})")
+    if callee.guest:
+        raise Limit(f"{callee.typed} itself uses guest registers")
+    if raw_guest_call(text):
+        raise Limit("the part makes a guest call outside a generated wrapper (it may read what this wrapper leaves)")
+    restores(callee, a)
+    reads_around(callee, a, env)
+    out_regs = {int(r[1:]) for r in a.out} | set(env)
+    why = unobserved(out_regs, a.nz is not None or a.cv is not None or a.c is not None, text, callee)
+    if why:
+        raise Limit(why)
+
+    def over(expr: str, where: str) -> str:
+        values = {}
+        for r in set(adapters.REG.findall(expr)):
+            if r in ("SP", "LR"):
+                raise Limit(f"{where} uses {r}")
+            n = int(r[1:])
+            if n in env:
+                values[r] = env[n]
+            elif n == 10:
+                values[r] = TOOLKIT
+            else:
+                raise Limit(f"{where} reads {r}, which the wrapper does not set")
+        return adapters.substitute(expr, values).replace(f"G(Toolkit, {TOOLKIT})", "&eToolkit")
+
+    used = set(re.findall(r"\b[A-Za-z_]\w*\b", " ".join([*before, *after, *env.values(), *a.outs]))) | names
+    result = next(x for x in ("result", "outcome", "answer", "returned") if x not in used)
+    name_result = lambda e: re.sub(r"(?<![\w.>])result\b", result, e)
+
+    def register(r: str) -> str:
+        if r in a.out:
+            return name_result(over(a.out[r], f"{r} after {callee.name}"))
+        if (r in a.kept or not callee.writes) and r[1:].isdigit() and int(r[1:]) in env:
+            return env[int(r[1:])]
+        raise Limit(f"a caller reads the result's fields: guest {r}, which neither the helper nor the adapter sets")
+
+    def flag(m2: re.Match) -> str:
+        w = FLAG_FIELD[m2[0]]
+        try:
+            e = adapters.flag(a.nz if w in "zn" else a.c if w == "c" else a.cv, w)
+        except adapters.Unread as x:
+            raise Limit(f"a caller reads the result's fields: a flag: {x}")
+        return f"({name_result(over(e, 'a flag'))})"
+
+    post = []
+    for st in after:
+        r = re.fullmatch(r"(R(?:[0-9]|1[0-2])|LR)\s*=\s*(\w+)", st)
+        if r and saved.get(r[2]) == r[1]:
+            continue
+        if all((q := re.fullmatch(r"(R(?:[0-9]|1[0-2])|LR)\s*=\s*(\w+)", x)) and saved.get(q[2]) == q[1] for x in adapters.split_top(st, ",")):
+            continue
+        if re.search(r"(?<![\w.>])(?:R(?:[0-9]|1[0-2])|SP|LR)\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)", st) or "SET_FLAGS" in st:
+            raise Limit("a helper that writes registers after the call")
+        if set(re.findall(r"\b\w+\b", st)) & set(saved):
+            raise Limit("a helper that uses a register it saved")
+        st = FLAG_CALL.sub(flag, st)
+        st = adapters.REG.sub(lambda x: adapters.paren(register(x[1])), st)
+        st = re.sub(r"\breturn \((\w+(?:\.\w+)?)\)$", r"return \1", st)
+        post.append(st)
+    args = [over(x, callee.typed) for x in a.args]
+    pointers = {x.split()[-1].lstrip("*"): x.split()[-2] for x in params if re.fullmatch(r"[A-Z]\w* \*\w+", x)}
+    args = [re.sub(r"G\((\w+), \(?\(u32\)\(uintptr_t\)(\w+)\)?\)", lambda x: x[2] if pointers.get(x[2]) == x[1] else x[0], x) for x in args]
+    typed = callee.new_name or callee.typed
+    rettype = re.match(rf"(.*?)\b{re.escape(typed)}\(", callee.prototype)[1].strip()
+    call = f"{typed}({', '.join(args)})"
+    uses = len(re.findall(rf"(?<![\w.>]){result}\b", " ; ".join(post)))
+    if uses and rettype == "void":
+        raise Limit("reads the result of a void function")
+    lines = [*before, *(o.rstrip(";") for o in a.outs)]
+    if uses == 1 and len(post) == 1 and not a.outs and (rm := re.fullmatch(rf"return {result}((?:\.\w+)?)", post[0])):
+        lines.append(f"return {call}{rm[1]}")
+    else:
+        lines.append(f"{rettype}{'' if rettype.endswith('*') else ' '}{result} = {call}" if uses else call)
+        lines += post
+    old = m["name"]
+    new = old if old.startswith("call_") else f"call_{old}"
+    if new != old:
+        entry = ENTRY.search(text)
+        if re.search(rf"\b{re.escape(new)}\b", text) or isinstance(others, FileText) and others.defines(new):
+            new = f"{new}_{entry[1]}" if entry else new
+        if re.search(rf"\b{re.escape(new)}\b", text) or isinstance(others, FileText) and others.defines(new):
+            raise Limit(f"the name {new} is taken")
+    if re.search(rf"^(?:static )?(?:inline )?[\w *]+ \*?{re.escape(callee.typed)}\([^;{{]*\)\s*\{{", text, re.M):
+        raise Limit("the part defines the callee itself")
+    if isinstance(others, FileText) and others.file != callee.file and others.defines(typed):
+        raise Limit(f"the file has a function {typed} of its own")
+    disagree = declares_otherwise(typed, callee.prototype, text, others)
+    if disagree and not callee.types:
+        raise Limit(f"another declaration in the file disagrees: `{disagree}`")
+    if "R10" in m["params"]:
+        raise Limit("odd parameters")
+    out = (f"{callee.prototype};\n/* generated wrapper: {target} calls its typed function {typed} directly (C values, no guest registers) */\n"
+           f"static inline {m['ret']}{new}({' '.join(m['params'].split()) or 'void'}) {{\n" + "".join(f"    {x};\n" for x in lines) + "}\n")
+    return old, new, out, target
+
+
+def rewrite_helpers(text: str, cs: dict[str, Callee], others: str, limits: list[str]) -> tuple[str, list[str]]:
+    """TEXT with every helper that can be a direct call rewritten, and the callees called."""
+    used: list[str] = []
+    pos = 0
+    while (m := HELPER.search(text, pos)) is not None:
+        if "GUEST_CALL" not in m["body"] or WRAPPER.match(text, m.start()) or helper_body(m) is None:
+            pos = m.start() + max(1, len(m["note"]) + 1)
+            continue
+        try:
+            old, new, out, target = helper(m, cs, text, others)
+        except Limit as e:
+            limits.append(f"{m['name']}: {e}")
+            pos = m.end() - 1
+            continue
+        rest = lambda t: t if new == old else re.sub(rf"(?<![\w.>]){re.escape(old)}\b(?=\s*\()", new, t)
+        head, tail = rest(text[:m.start()]), rest(text[m.end():])
+        text = head + out + tail
+        pos = len(head) + len(out)
+        used.append(target)
+    return text, used
+
+
+def convert_part(text: str, cs: dict[str, Callee], others: str, limits: list[str]) -> tuple[str, list[str]]:
+    """(the part TEXT with every wrapper and helper that can be a direct call as one, the callees called directly)."""
+    text, used = rewrite_helpers(text, cs, others, limits)
+    edits: list = []
+
+    def one(m: re.Match) -> str:
+        mine: list = []            # kept only when the wrapper changes: a reason may come after its edit
+        try:
+            out = register_free(m, cs, text, mine, others)
+            edits.extend(mine)
+        except Limit as e:
+            try:                                   # a generated wrapper changed by hand
+                if not str(e).startswith("body not the generated shape"):
+                    raise e
+                h = HELPER.search(m[0])
+                old, new, body, _ = helper(h, cs, text, others)
+                if old != new:
+                    raise e
+                out = m[0][:h.start()] + body
+            except Limit as e2:
+                limits.append(f"{m['wrapper']}: {e2}")
+                return m[0]
+        used.append(m["callee"])
+        return out
+    new = WRAPPER.sub(one, text)
+    for edit in edits:
+        new = edit(new)
+    return new, list(dict.fromkeys(used))
+
+
+def field_edit(td: str, w: str, uses: "Uses", rename: dict[str, str | None], ret: str, single: bool):
+    """The edit of a part whose wrapper W now returns the fields RENAME (old field -> new, None for the value itself)."""
+    def edit(text: str) -> str:
+        for v in uses.vars:
+            if single:
+                text = re.sub(rf"\b{re.escape(td)}(\s+){re.escape(v)}\b", rf"{ret}\g<1>{v}", text)
+            for f, n in rename.items():       # through a mark: a new name may be another field's old one
+                text = re.sub(rf"(?<![\w.>]){re.escape(v)}\.{f}\b", v if n is None else f"{v}.\x01{n}", text)
+        if uses.direct:
+            pos = 0
+            while (c := re.search(rf"\b{re.escape(w)}\s*\(", text[pos:])) is not None:
+                start = pos + c.start()
+                end = call_end(text, pos + c.end() - 1)
+                fm = re.match(r"\s*\.(\w+)\b", text[end:])
+                if fm and fm[1] in rename:
+                    n = rename[fm[1]]
+                    text = text[:end] + ("" if n is None else f".\x01{n}") + text[end + fm.end():]
+                pos = end if end > start else start + 1
+        return text.replace("\x01", "")
+    return edit
+
 
 FLAG_FIELD = {"ZERO_FLAG()": "z", "NEGATIVE_FLAG()": "n", "CARRY_FLAG()": "c", "OVERFLOW_FLAG()": "v"}
 
@@ -672,7 +1345,7 @@ def result_uses(m: re.Match, text: str) -> Uses:
         if f and f[1] in fields_decl:
             read.add(f[1])
             direct = True
-        elif before.endswith("=") and re.search(rf"(?:\b{re.escape(td)}\s+)?\b(?:{'|'.join(map(re.escape, vars_)) or '(?!)'})\s*=$", before):
+        elif before.endswith("=") and code[end:].lstrip()[:1] in (";", ",") and re.search(rf"(?:\b{re.escape(td)}\s+)?\b(?:{'|'.join(map(re.escape, vars_)) or '(?!)'})\s*=$", before):
             continue
         elif before[-1:] in (";", "{", "}", "") and code[end:].lstrip()[:1] == ";":
             continue                                                      # a call statement
@@ -783,8 +1456,11 @@ def rewrite_part(text: str, file: str, cs: dict[str, Callee], wanted: set[str] |
     def one(m: re.Match) -> str:
         if wanted is not None and m["callee"] not in wanted:
             return m[0]
+        mine: list = []
         try:
-            return register_free(m, cs, text, edits, others)
+            out = register_free(m, cs, text, mine, others)
+            edits.extend(mine)
+            return out
         except Limit as e:
             if limits is not None:
                 limits.append(f"{m['wrapper']}: {e}")
@@ -795,36 +1471,52 @@ def rewrite_part(text: str, file: str, cs: dict[str, Callee], wanted: set[str] |
     return out
 
 
-def plans(game: Path = GAME, only: set[str] | None = None) -> list[Plan]:
-    cs = callees(game)
+def plans(game: Path = GAME, only: set[str] | None = None, cs: dict[str, Callee] | None = None) -> list[Plan]:
+    cs = callees(game) if cs is None else cs
+    clobbers()
+    contract_inputs()
+    files = [(file, parts, only) for file, (_, parts) in parts_by_file(game).items()]
     out = []
-    for file, (_, parts) in parts_by_file(game).items():
-        for p in parts:
-            if only is not None and p.owner not in only:
-                continue
-            ms = list(WRAPPER.finditer(p.text))
-            if not ms:
-                continue
-            limits: list[str] = []
-            ok, exports = [], []
-            others = "\n".join(q.text for q in parts if q is not p)
-            for m in ms:
-                try:
-                    register_free(m, cs, p.text, None, others)
-                except Limit as e:
-                    limits.append(f"{m['wrapper']}: {e}")
-                    continue
-                c = cs.get(m["callee"])
-                if c is not None and m["callee"] not in ok and c.static and not m["typed"] \
-                        and not re.search(rf"^(?:static )?[\w *]+ \*?{c.typed}\([^;{{]*\)\s*\{{", p.text, re.M):
-                    exports.append((c.file, c.typed))
-                if m["callee"] not in ok:
-                    ok.append(m["callee"])
-            if not ok:
-                continue
-            allcalls = list(dict.fromkeys(re.findall(r"\bGUEST_CALL\((\w+)\)", p.text)))
-            left = [c for c in allcalls if c not in ok] + (["(code address)"] if "GUEST_CALL_ADDR" in p.text else [])
-            out.append(Plan(p.owner, file, ok, left, exports, limits))
+    for ps in in_processes(file_plans, sorted(files, key=lambda x: -sum(len(p.text) for p in x[1])), cs):
+        out += ps
+    order = {file: i for i, (file, *_) in enumerate(files)}
+    out.sort(key=lambda p: order[p.file])
+    return out
+
+
+_CS: dict[str, "Callee"] = {}
+
+
+def in_processes(fn, items: list, cs: dict) -> list:
+    """fn(item) for each item in forked processes that share CS (UNWRAP_JOBS, default 6; 1 for a few items)."""
+    import multiprocessing as mp
+    global _CS
+    _CS = cs
+    jobs = min(int(os.environ.get("UNWRAP_JOBS", "6")), len(items))
+    if jobs <= 1:
+        return [fn(x) for x in items]
+    with mp.get_context("fork").Pool(jobs) as pool:
+        return pool.map(fn, items, chunksize=1)
+
+
+def file_plans(item: tuple) -> list[Plan]:
+    file, parts, only = item
+    cs, out, others = _CS, [], FileText("\n".join(p.text for p in parts))
+    others.file = file
+    for p in parts:
+        if only is not None and p.owner not in only:
+            continue
+        if "GUEST_CALL" not in p.text:
+            continue
+        limits: list[str] = []
+        text, ok = convert_part(p.text, cs, others, limits)
+        if not ok:
+            continue
+        exports = [(c.file, c.new_name or c.typed) for n in ok if (c := cs.get(n)) is not None and c.static
+                   and not re.search(rf"^(?:static )?[\w *]+ \*?{re.escape(c.typed)}\([^;{{]*\)\s*\{{", p.text, re.M)]
+        allcalls = list(dict.fromkeys(re.findall(r"\bGUEST_CALL\((\w+)\)", text)))
+        left = allcalls + (["(code address)"] if "GUEST_CALL_ADDR" in text else [])
+        out.append(Plan(p.owner, file, ok, left, exports, limits, text.rstrip()))
     return out
 
 
@@ -833,35 +1525,65 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict
     Returns name -> result record (a name with nothing to unwrap is left out)."""
     import layout
     cs = callees(game)
-    todo = {p.part: p for p in plans(game, set(names))}
+    todo = {p.part: p for p in plans(game, set(names), cs)}
     files = layout.read_game(game_dir=str(game))
+    by_file = parts_by_file(game)
     done: dict[str, dict] = {}
-    for file, (head, parts) in parts_by_file(game).items():
-        new = []
-        for p in parts:
+    texts: dict[str, list[str]] = {}
+    for file, (_, parts) in by_file.items():
+        if not any(p.owner in todo for p in parts):
+            continue
+        new = texts[file] = [todo[p.owner].text if p.owner in todo else p.text for p in parts]
+        for p, text in zip(parts, new):
             pl = todo.get(p.owner)
-            if pl is None:
-                new.append(p.text)
+            if pl is None or text == p.text:
                 continue
-            others = "\n".join(q.text for q in parts if q is not p)
-            text = rewrite_part(p.text, file, cs, set(pl.unwrap), None, others)   # the same wrappers register_free() passed
-            if text == p.text:
-                new.append(p.text)
-                continue
-            new.append(text.rstrip())
+            exports = pl.exports
             rec = {"name": p.owner, "passed": True, "winner": True, "installed": True, "unwrap": True,
-                   "callees": pl.unwrap, "left": pl.left, "limits": pl.limits, "register_free": True, "exports": pl.exports, "attempts": [], "tokens": 0}
+                   "callees": pl.unwrap, "left": pl.left, "limits": pl.limits, "register_free": True, "exports": exports, "attempts": [], "tokens": 0}
             done[p.owner] = rec
             if store is not None:
                 (store / p.owner).mkdir(parents=True, exist_ok=True)
                 (store / p.owner / "old_part.c").write_text(p.text + "\n")
                 (store / p.owner / "result.json").write_text(json.dumps(rec, indent=1) + "\n")
+    used = {n for r in done.values() for n in r["callees"] if n in cs}
+    home = {m[1]: (file, i) for file, (_, parts) in by_file.items() for i, p in enumerate(parts)
+            for m in re.finditer(r"^Next (\w+)\(void\)", p.text, re.M)}
+    types: list[str] = []
+    for n in sorted(used):                         # the callees' typed functions lose `static`, their result types move
+        c = cs[n]
+        file, i = home.get(n, (c.file, None))      # None: a hand-written file without part headers
+        parts = texts.setdefault(file, [p.text for p in by_file[file][1]]) if i is not None else []
+        text = parts[i] if i is not None else files[file]
+        if c.new_name and not re.search(rf"\b{re.escape(c.new_name)}\(", text):
+            text = re.sub(rf"(?<![\w.>]){re.escape(c.typed)}\b", c.new_name, text)
+        text = re.sub(rf"^static (?:inline )?((?:const |struct )?\w+ \*?{re.escape(c.new_name or c.typed)}\()", r"\1", text, count=1, flags=re.M)
+        for old, shared, body in c.types:
+            if body not in text:
+                if re.search(rf"\}} {re.escape(shared)};|^{re.escape(shared)} \{{", "".join(types), re.M):
+                    continue                       # another entry of the same part moved it
+                raise SystemExit(f"{n}: the definition of {old} is not in its part")
+            text = text.replace(body, "", 1)
+            if shared != old:
+                text = re.sub(rf"(?<![\w.>]){re.escape(old)}\b", shared, text)
+                body = re.sub(rf"(?<![\w.>]){re.escape(old)}\b", shared, body)
+            types.append(f"/* {n} */\n{body}")
+        if i is None:
+            files[file] = text
+        else:
+            parts[i] = text
+    if types:
+        head = TYPED_CALLS.read_text() if TYPED_CALLS.exists() else TYPED_CALLS_HEAD + "\n#endif\n"
+        assert head.rstrip().endswith("#endif")
+        TYPED_CALLS.write_text(head.rstrip()[:-len("#endif")] + "\n".join(types) + "\n#endif\n")
+    for file, new in texts.items():
+        head, parts = by_file[file]
         if any(a != b.text for a, b in zip(new, parts)):
-            files[file] = head + "\n\n".join(new) + "\n"
-    for rec in done.values():                      # the callees' typed functions lose `static`
+            files[file] = head + "\n\n".join(x.strip("\n") for x in new) + "\n"
+    for rec in done.values():                      # callees with a plain adapter (their name and type stay)
         for file, typed in rec["exports"]:
             text = files[file]
-            text = re.sub(rf"^static ({PRIMITIVE} \*?{re.escape(typed)}\()", r"\1", text, count=1, flags=re.M)
+            text = re.sub(rf"^static ((?:const |struct )?\w+ \*?{re.escape(typed)}\()", r"\1", text, count=1, flags=re.M)
             files[file] = text
     for file, text in files.items():
         if (game / file).read_text(errors="replace") != text:
@@ -910,7 +1632,7 @@ def reexport(game: Path = GAME, store: Path = OUT, wanted=lambda r: r.get("insta
             continue
         text = old = path.read_text(errors="replace")
         for fn in sorted(fns):
-            new = re.sub(rf"^static ({PRIMITIVE} \*?{re.escape(fn)}\()", r"\1", text, count=1, flags=re.M)
+            new = re.sub(rf"^static ((?:const |struct )?\w+ \*?{re.escape(fn)}\()", r"\1", text, count=1, flags=re.M)
             if new != text:
                 changed.append(fn)
                 text = new
@@ -929,7 +1651,9 @@ def exports_of(part: str, game: Path = GAME) -> dict[str, str]:
         return out
     file, p = mine
     others = "\n".join(q.text for f, (_, ps) in by.items() for q in ps if q.owner != part)
-    for m in re.finditer(rf"^(?:static )?({PRIMITIVE} \*?(\w+))\(([^)]*)\)\s*\{{", p.text, re.M):
+    for m in re.finditer(r"^(?:static )?((?:const |struct )?\w+ \*?(\w+))\(([^)]*)\)\s*\{", p.text, re.M):
+        if m[1].startswith("Next "):
+            continue
         if re.search(rf"\b{re.escape(m[2])}\(", others):
             out[m[2]] = f"{m[1]}({m[3]})"
     return out

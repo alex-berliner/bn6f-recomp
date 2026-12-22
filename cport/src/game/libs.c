@@ -526,11 +526,10 @@ Next sub_81444E4(void) {
 
 /* ── libSIOControlPoll_81445F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_libSIOControlStart_result;
-/* register form: generated wrapper: libSIOControlStart has no typed C interface yet */
-static inline call_libSIOControlStart_result call_libSIOControlStart(void) {
-    GUEST_CALL(libSIOControlStart);
-    return (call_libSIOControlStart_result){ R1 };
+u32 sio_control_set_start_bit(void);
+/* generated wrapper: libSIOControlStart calls its typed function sio_control_set_start_bit directly (C values, no guest registers) */
+static inline void call_libSIOControlStart(void) {
+    sio_control_set_start_bit();
 }
 
 /* Timer block and link-state bytes used by the SIO control poll.
@@ -767,7 +766,7 @@ Next sio_linkStateUpdate(void) {
 
 /* Set the start bit in the SIO control register, leaving the other bits unchanged.
  * Returns the register value that was written. */
-static u32 sio_control_set_start_bit(void) {
+u32 sio_control_set_start_bit(void) {
     u32 control = REG_SIOCNT;
     control |= SIO_CONTROL_START_BIT;
     REG_SIOCNT = control;
@@ -1188,12 +1187,8 @@ Next timer_IsEnabled_8144CE0(void) {
  * as the original leaves it. */
 #define TIMER_ENABLE_TABLE_OFFSET 0x2A
 
-typedef struct {
-    u32 flag_value;
-    u32 table_address;
-} TimerEnableRead;
 
-static TimerEnableRead read_timer_enable_flag(u8 index) {
+TimerEnableRead read_timer_enable_flag(u8 index) {
     TimerEnableRead result;
     result.table_address = A_eTimerEnable200F460 + TIMER_ENABLE_TABLE_OFFSET;
     result.flag_value = LD8(result.table_address + index);
@@ -1237,10 +1232,10 @@ Next sub_8144D24(void) {
  * The game sends it as RFU command 0xF1. */
 enum { RFU_CALLBACK_CODE_SYNC_TIMEOUT = 0xF1 };
 
-/* register form: rfu_syncVBlank has no typed C interface yet; the call leaves its status in R0 */
-static u32 rfu_sync_vblank_body_rfu_handleVBlank_81453D4(void) {
-    GUEST_CALL(rfu_syncVBlank);
-    return R0;
+u32 rfu_sync_vblank_body(void);
+/* generated wrapper: rfu_syncVBlank calls its typed function rfu_sync_vblank_body directly (C values, no guest registers) */
+static inline u32 call_rfu_sync_vblank_body_rfu_handleVBlank_81453D4(void) {
+    return rfu_sync_vblank_body();
 }
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
@@ -1267,7 +1262,7 @@ static inline call_rfu_reqEndConnection_result call_rfu_reqEndConnection(void) {
  * the end of the connection. The registers the callees leave behind are
  * the function's outputs. */
 static void handle_rfu_vblank_connection(void) {
-    u16 sync_status = rfu_sync_vblank_body_rfu_handleVBlank_81453D4();
+    u16 sync_status = call_rfu_sync_vblank_body_rfu_handleVBlank_81453D4();
 
     if (sync_status != 0) {
         call_rfu_fireConnCallbackAndClearState(RFU_CALLBACK_CODE_SYNC_TIMEOUT, 0);
@@ -1725,7 +1720,7 @@ static inline call_rfu_STC_removeLinkData_result call_rfu_STC_removeLinkData(u32
 #define RFU_TIMER_RESET      0x168   /* (0xB4 << 1) */
 #define RFU_LINK_SLOTS       4
 
-static u32 rfu_sync_vblank_body(void) {
+u32 rfu_sync_vblank_body(void) {
     u32 ctrl, link, countdown, master, flags, timer, mask, slot;
 
     call_rfu_NI_checkCommFailCounter();
@@ -1920,9 +1915,10 @@ static inline void call_STWI_init_Callback_M(void) {
     stwi_init_callback_m();
 }
 
-/* register form: generated wrapper: STWI_init_Callback_S has no typed C interface yet */
+void stwi_clear_callback(void);
+/* generated wrapper: STWI_init_Callback_S calls its typed function stwi_clear_callback directly (C values, no guest registers) */
 static inline void call_STWI_init_Callback_S(void) {
-    GUEST_CALL(STWI_init_Callback_S);
+    stwi_clear_callback();
 }
 
 /* STWI_init_all(r0 = owner, r1 = link slot address, r2 = mode).
@@ -2069,7 +2065,7 @@ static inline void call_STWI_set_Callback_S(u32 callback) {
 
 /* STWI_init_Callback_S: clears the STWI callback by calling STWI_set_Callback_S(0),
  * then returns to the caller. */
-static void stwi_clear_callback(void) {
+void stwi_clear_callback(void) {
     call_STWI_set_Callback_S(0);
 }
 
@@ -2866,7 +2862,7 @@ static inline void call_RealClearChain(u32 node) {
 }
 
 /* Release the track's active sound channels and stop playback. */
-static void finish_track(u32 track) {
+void finish_track(u32 track) {
     u32 channel = LD32(track + 0x20);
 
     while (channel != 0) {
@@ -3070,7 +3066,7 @@ typedef struct {
 
 /* Sequence "goto" command: the 4 bytes at the command pointer are the
  * little-endian address to continue playing from. */
-static u32 goto_target(u32 track) {
+u32 goto_target(u32 track) {
     u32 operand = LD32(track + TRACK_CMD_PTR);
 
     u32 upper = LD8(operand + 3);
@@ -3652,10 +3648,10 @@ static inline call_m4a_ply_trampoline_814ECA0_result call_m4a_ply_trampoline_814
     return (call_m4a_ply_trampoline_814ECA0_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 has no typed C interface yet */
-static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4_ply_note(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battle_aiData_resetVersionAndChargeFlags_814E7A4);
+AiFlagsResult reset_version_and_charge_flags(u32 aiData);
+/* generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 calls its typed function reset_version_and_charge_flags directly (C values, no guest registers) */
+static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4_ply_note(u32 aiData) {
+    reset_version_and_charge_flags(aiData);
 }
 
 typedef struct { u32 r4; } call_m4a_plyNote_applyPitchAndVolume_814F2F0_result;
@@ -4019,16 +4015,11 @@ Next snd_dispatchChannelNote_814E758(void) {
 /* ── battle_aiData_resetVersionAndChargeFlags_814E7A4 ── */
 /* Results of the typed flag update: the final values of r2 and r3, plus the
  * loaded charge state (needed to reproduce the CMP's effect on C and V). */
-typedef struct {
-    u32 r2;
-    u32 r3;
-    u32 chargeState;
-} AiFlagsResult;
 
 /* Clear the two AI flag bytes at +0x16 and +0x1A, then set the low flag
  * bits in the byte at +0x00 from the charge state at +0x18: 0x3 if the
  * charge state is nonzero, else 0xC. */
-static AiFlagsResult reset_version_and_charge_flags(u32 aiData) {
+AiFlagsResult reset_version_and_charge_flags(u32 aiData) {
     AiFlagsResult result;
 
     ST8(aiData + 0x16, 0);
@@ -4063,14 +4054,10 @@ Next battle_aiData_resetVersionAndChargeFlags_814E7A4(void) {
 #define STREAM_CURSOR_OFFSET 0x40
 
 /* Two results: r2 = cursor before the read, r3 = byte read at that cursor. */
-typedef struct {
-    u32 cursor;
-    u32 byte;
-} StreamByte;
 
 /* Read the byte at the stream's cursor and advance the cursor by one.
  * The cursor is written back before the byte is loaded; it still points at the byte read. */
-static StreamByte stream_read_next_byte(u32 stream) {
+StreamByte stream_read_next_byte(u32 stream) {
     StreamByte result;
     result.cursor = LD32(stream + STREAM_CURSOR_OFFSET);
     ST32(stream + STREAM_CURSOR_OFFSET, result.cursor + 1);
@@ -4087,25 +4074,21 @@ Next streamReadNextByte_814E7C0(void) {
 }
 
 /* ── battle_aiData_processStreamByte_814E7CC ── */
-typedef struct { u32 streamCursor, streamByte; } call_streamReadNextByte_814E7C0_result;
-/* register form: generated wrapper: streamReadNextByte_814E7C0 has no typed C interface yet */
-static inline call_streamReadNextByte_814E7C0_result call_streamReadNextByte_814E7C0(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(streamReadNextByte_814E7C0);
-    return (call_streamReadNextByte_814E7C0_result){ R2, R3 };
+StreamByte stream_read_next_byte(u32 stream);
+/* generated wrapper: streamReadNextByte_814E7C0 calls its typed function stream_read_next_byte directly (C values, no guest registers) */
+static inline u32 call_streamReadNextByte_814E7C0(u32 stream) {
+    return stream_read_next_byte(stream).byte;
 }
 
-typedef struct { u32 beastOutMask, objectFlags; bool z, n, c, v; } call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result;
-/* register form: generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 has no typed C interface yet */
-static inline call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result call_battle_aiData_resetVersionAndChargeFlags_814E7A4(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battle_aiData_resetVersionAndChargeFlags_814E7A4);
-    return (call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AiFlagsResult reset_version_and_charge_flags(u32 aiData);
+/* generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 calls its typed function reset_version_and_charge_flags directly (C values, no guest registers) */
+static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4(u32 aiData) {
+    reset_version_and_charge_flags(aiData);
 }
 
 /* Read the chip lockout timer and reset version and charge flags if it is zero. */
 static void battle_aiData_processStreamByte(AIData *aiData, u32 aiDataAddress) {
-    u32 lockoutTimer = call_streamReadNextByte_814E7C0(aiDataAddress).streamByte;
+    u32 lockoutTimer = call_streamReadNextByte_814E7C0(aiDataAddress);
     aiData->ChipLockoutTimer = lockoutTimer;
     if (lockoutTimer == 0)
         call_battle_aiData_resetVersionAndChargeFlags_814E7A4(aiDataAddress);
@@ -4120,25 +4103,21 @@ Next battle_aiData_processStreamByte_814E7CC(void) {
 
 /* ── battle_aiData_readNextByteIntoVersion_814E7E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 cursor, value; } call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteIntoVersion_814E7E0;
-/* register form: generated wrapper: streamReadNextByte_814E7C0 has no typed C interface yet */
-static inline call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteIntoVersion_814E7E0 call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(streamReadNextByte_814E7C0);
-    return (call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteIntoVersion_814E7E0){ R2, R3 };
+StreamByte stream_read_next_byte(u32 stream);
+/* generated wrapper: streamReadNextByte_814E7C0 calls its typed function stream_read_next_byte directly (C values, no guest registers) */
+static inline u32 call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(u32 stream) {
+    return stream_read_next_byte(stream).byte;
 }
 
-typedef struct { u32 flags, beast_out_mask; bool z, n, c, v; } call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battle_aiData_readNextByteIntoVersion_814E7E0;
-/* register form: generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 has no typed C interface yet */
-static inline call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battle_aiData_readNextByteIntoVersion_814E7E0 call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battle_aiData_resetVersionAndChargeFlags_814E7A4);
-    return (call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battle_aiData_readNextByteIntoVersion_814E7E0){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AiFlagsResult reset_version_and_charge_flags(u32 aiData);
+/* generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 calls its typed function reset_version_and_charge_flags directly (C values, no guest registers) */
+static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(u32 aiData) {
+    reset_version_and_charge_flags(aiData);
 }
 
 /* Read the AI version from the stream. A zero version also resets charge flags. */
 static u32 read_next_byte_into_version(AIData *ai_data, u32 ai_data_addr, u32 return_addr) {
-    u32 version = call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data_addr).value;
+    u32 version = call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data_addr);
 
     ai_data->Version_17 = version;
     if (version == 0)
@@ -5635,11 +5614,6 @@ Next battle_calcPanelScreenCoord_814F3A4(void) {
 
 /* ── soundStartChannel_814F44C ── */
 /* Structured result of the APU channel-start helper. */
-struct SoundChanResult {
-    u32 trigger_addr; /* address of the last byte written (the trigger/consecutive register) */
-    u32 add_a;        /* SET_FLAGS_ADD operands that reproduce the original exit flags        */
-    u32 add_b;
-};
 
 enum {
     CHANNEL_PULSE_SWEEP = 1,
@@ -5666,7 +5640,7 @@ enum {
  * and any number other than 1 to 3 starts channel 4 (noise).
  * Returns the last register's address and the addition that yields the exit flags.
  * The byte registers are reached through the 16-bit REG_SOUND* halves (index 1 = high byte). */
-static struct SoundChanResult configure_channel(u32 channel) {
+struct SoundChanResult configure_channel(u32 channel) {
     struct SoundChanResult result;
 
     channel &= 0xFF;
@@ -5798,12 +5772,10 @@ static inline call_soundChannel_tickPanVolume_814F4A0_result call_soundChannel_t
     return (call_soundChannel_tickPanVolume_814F4A0_result){ R4 };
 }
 
-typedef struct { u32 r1; } call_soundStartChannel_814F44C_result;
-/* register form: generated wrapper: soundStartChannel_814F44C has no typed C interface yet */
-static inline call_soundStartChannel_814F44C_result call_soundStartChannel_814F44C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(soundStartChannel_814F44C);
-    return (call_soundStartChannel_814F44C_result){ R1 };
+struct SoundChanResult configure_channel(u32 channel);
+/* generated wrapper: soundStartChannel_814F44C calls its typed function configure_channel directly (C values, no guest registers) */
+static inline void call_soundStartChannel_814F44C(u32 channel) {
+    configure_channel(channel);
 }
 
 /* GB sound APU frame sequencer tick: advances the 14-step sequencer, then

@@ -813,10 +813,10 @@ Next sub_810C686(void) {
 
 /* ── sub_810C720 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
-static inline void call_battle_ResetObjectActionState_80165B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_ResetObjectActionState_80165B8);
+u32 reset_object_action_state_battle_ResetObjectActionState_80165B8(BattleObject *object);
+/* generated wrapper: battle_ResetObjectActionState_80165B8 calls its typed function reset_object_action_state_battle_ResetObjectActionState_80165B8 directly (C values, no guest registers) */
+static inline void call_battle_ResetObjectActionState_80165B8(u32 object) {
+    reset_object_action_state_battle_ResetObjectActionState_80165B8(G(BattleObject, object));
 }
 
 /* Value written to the collision data's stamina damage counter disabler. */
@@ -2193,12 +2193,10 @@ Next sub_810CC54(void) {
 
 /* ── aiAttack_spawnFrontPanelRegion_810CD38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result){ R0 };
+FrontDirection front_direction_of(BattleObject *obj);
+/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
+static inline u32 call_object_getFrontDirection(u32 obj) {
+    return front_direction_of(G(BattleObject, obj)).facing_multiplier;
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_object_spawnCollisionRegion_result;
@@ -2227,7 +2225,7 @@ static void spawn_front_panel_region(u32 region_arg, BattleObject *object, AIAtt
     u32 damage = attack_vars->DamageAndExtraDamage;
 
     /* one column ahead of the attacker, in the same row */
-    u32 panel_x = call_object_getFrontDirection((u32)(uintptr_t)object).r0;
+    u32 panel_x = call_object_getFrontDirection((u32)(uintptr_t)object);
     panel_x += object->PanelX;
     u32 panel_y = object->PanelY;
 

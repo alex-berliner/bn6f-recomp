@@ -44,46 +44,17 @@ Next call_m4aSoundVSync(void) {
 }
 
 /* ── PlaySoundEffect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 driver_state; bool z, n, c, v; } call_m4a_800061E_result_PlaySoundEffect;
-/* register form: generated wrapper: m4a_800061E has no typed C interface yet */
-static inline call_m4a_800061E_result_PlaySoundEffect call_m4a_800061E_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(m4a_800061E);
-    return (call_m4a_800061E_result_PlaySoundEffect){ R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags m4a_forward_to_sound(u32 song, u32 parameter);
+
+/* PlaySoundEffect: queues the sound effect or music track SOUND_ID. The flags are those of the queue's last
+ * addition or comparison; every register comes back as it went in. */
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param) {
+    return m4a_forward_to_sound(sound_id, sound_param);
 }
 
-/* PlaySoundEffect: forwards the sound ID and its parameter to the sound routine
- * m4a_800061E. The caller's saved values and return address are restored
- * unchanged after the call; the driver state and the flags are left as the
- * sound routine sets them. */
-typedef struct {
-    u32 preserved_1, sound_param, preserved_3, preserved_4, preserved_5,
-        preserved_6, preserved_7, return_address, driver_state;
-} PlaySoundEffectResult;
-
-static PlaySoundEffectResult play_sound_effect(u32 sound_id,
-                                               u32 preserved_1, u32 sound_param,
-                                               u32 preserved_3, u32 preserved_4,
-                                               u32 preserved_5, u32 preserved_6,
-                                               u32 preserved_7, u32 return_address) {
-    call_m4a_800061E_result_PlaySoundEffect sound = call_m4a_800061E_PlaySoundEffect(sound_id, sound_param);
-
-    /* The saved values are restored unchanged; only the driver state comes from the callee. */
-    PlaySoundEffectResult out = {
-        preserved_1, sound_param, preserved_3, preserved_4, preserved_5,
-        preserved_6, preserved_7, return_address, sound.driver_state
-    };
-    return out;
-}
-
-/* PlaySoundEffect: starts the sound effect or music track given by the first
- * argument; the caller's saved values and return address come back unchanged. */
 Next PlaySoundEffect(void) {
-    PlaySoundEffectResult out = play_sound_effect(R0, R1, R2, R3, R4, R5, R6, R7, LR);
-    R1 = out.preserved_1, R2 = out.sound_param, R3 = out.preserved_3, R4 = out.preserved_4, R5 = out.preserved_5,
-    R6 = out.preserved_6, R7 = out.preserved_7, LR = out.return_address, R10 = out.driver_state;
+    SoundQueueFlags flags = play_sound_effect(R0, R2);
+    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -319,28 +290,18 @@ Next sound_queueSfxWithVolume(void) {
 }
 
 /* ── m4a_800061E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_sound_8000808_result_m4a_800061E;
-/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline call_sound_8000808_result_m4a_800061E call_sound_8000808_m4a_800061E(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sound_8000808);
-    return (call_sound_8000808_result_m4a_800061E){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
 
 /* Queues a sound request for the m4a driver. The request carries the caller's
  * two words, the toolkit (always eToolkit) and the song-table callback
- * (m4a_SongNumStart + 1). The callee's result flags are what the caller sees. */
-static void m4a_forward_to_sound(u32 request_word0, u32 request_word2) {
-    call_sound_8000808_m4a_800061E(request_word0, A_eToolkit, request_word2, A_m4a_SongNumStart + 1);
+ * (m4a_SongNumStart + 1). The queue's flags are what the caller sees. */
+SoundQueueFlags m4a_forward_to_sound(u32 song, u32 parameter) {
+    return sound_queue_push(song, A_eToolkit, parameter, A_m4a_SongNumStart + 1);
 }
 
-/* m4a_800061E: thin adapter; the callee's result and flags are left in place */
 Next m4a_800061E(void) {
-    m4a_forward_to_sound(R0, R2);
+    SoundQueueFlags flags = m4a_forward_to_sound(R0, R2);
+    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -373,15 +334,10 @@ Next sound_dispatchTask_8000630(void) {
 
 /* ── sound_dispatchSoundRequest_8000642 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool c, v; } call_sound_8000808_result_sound_dispatchSoundRequest_8000642;
-/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline call_sound_8000808_result_sound_dispatchSoundRequest_8000642 call_sound_8000808_sound_dispatchSoundRequest_8000642(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sound_8000808);
-    return (call_sound_8000808_result_sound_dispatchSoundRequest_8000642){ CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
+/* generated wrapper: sound_8000808 calls its typed function sound_queue_push directly (C values, no guest registers) */
+static inline void call_sound_8000808_sound_dispatchSoundRequest_8000642(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3) {
+    sound_queue_push(entry_word0, entry_word1, entry_word2, entry_word3);
 }
 
 /* Dispatch sound request `request_idx` through the handler table at
@@ -404,13 +360,10 @@ Next sound_dispatchSoundRequest_8000642(void) {
 
 /* ── sound_800065A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline void call_sound_8000808_sound_800065A(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sound_8000808);
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
+/* generated wrapper: sound_8000808 calls its typed function sound_queue_push directly (C values, no guest registers) */
+static inline void call_sound_8000808_sound_800065A(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3) {
+    sound_queue_push(entry_word0, entry_word1, entry_word2, entry_word3);
 }
 
 /* Look up entry `index` in the sound table at off_8000704 and pass it to
@@ -554,7 +507,7 @@ static inline call_sound_8000808_result_musicGameState_8000784 call_sound_800080
  * clear the background-music indicator to 0xFF (no track). The driver call
  * leaves the carry and overflow flags set; the caller's NZ update does not touch them.
  * Returns the toolkit pointer, which the original leaves in r1. */
-static u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit) {
+u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit) {
     call_sound_8000808_musicGameState_8000784(r0_in, (uintptr_t)toolkit, r2_in, A_sound_tickAllMusicPlayers_814EA58 + 1);
     GameState *game_state = toolkit->GameStatePtr;
     game_state->BGMusicIndicator = 0xFF;
@@ -599,13 +552,10 @@ Next sub_80007A0(void) {
 
 /* ── zeroFill_80007B2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool c, v; } call_ZeroFillByWord_result_zeroFill_80007B2;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_zeroFill_80007B2 call_ZeroFillByWord_zeroFill_80007B2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_zeroFill_80007B2){ CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_zeroFill_80007B2(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Size of the shared work block at dword_200A490, in the units ZeroFillByWord takes. */
@@ -726,16 +676,11 @@ Next main_drainPendingRequestQueueAndForwardSoundReq_80007BE(void) {
 #define SOUND_QUEUE_HEADER      0x0C
 #define SOUND_ENTRY_WORDS       4
 
-typedef struct {
-    u32 lhs;
-    u32 rhs;
-} FlagOperands;
-
-static FlagOperands sound_queue_push(u32 entry_word0, u32 entry_word1,
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1,
                                      u32 entry_word2, u32 entry_word3) {
     u32 *queue = &dword_200A490;
     u32 pending_count = *queue;
-    FlagOperands flags;
+    SoundQueueFlags flags;
 
     if ((s32)pending_count >= SOUND_QUEUE_CAPACITY) {
         /* Queue full: nothing is written. */
@@ -761,7 +706,7 @@ static FlagOperands sound_queue_push(u32 entry_word0, u32 entry_word1,
 /* sound_8000808: the four entry words arrive in R0..R3; only flags are produced,
  * and R4..R7 are preserved. */
 Next sound_8000808(void) {
-    FlagOperands flags = sound_queue_push(R0, R1, R2, R3);
+    SoundQueueFlags flags = sound_queue_push(R0, R1, R2, R3);
     SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
@@ -872,7 +817,7 @@ Next sound_8000822(void) {
 /* ── ZeroFillByByte ── */
 /* Zero num_bytes bytes starting at dst, filling from the end backwards.
  * Leaves r0-r2 as they came in; the final decrement leaves Z set, N clear, C set, V clear. */
-static void zero_fill_bytes(u32 dst, u32 num_bytes) {
+void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes) {
     u32 offset = num_bytes;
     do {
         offset -= 1;
@@ -882,121 +827,49 @@ static void zero_fill_bytes(u32 dst, u32 num_bytes) {
 
 /* ZeroFillByByte(r0 = dst, r1 = num_bytes); r0-r2 preserved, flags as after SUBS 1, 1 */
 Next ZeroFillByByte(void) {
-    zero_fill_bytes(R0, R1);
+    zero_fill_bytes_ZeroFillByByte(R0, R1);
     SET_FLAGS_CMP(1u, 1u);
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroFillByHalfword ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_ZeroFillByHalfword(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+/* Clears SIZE bytes at DEST, 16 bits at a time. */
+void zero_fill_halfwords(u32 dest, u32 size) {
+    static const u32 zero = 0;
+    bios_cpu_set(&zero, dest, BIOS_FIXED_SOURCE | size >> 1);
 }
 
-#define CPUSET_FILL_FIXED_SOURCE 0x1000000  /* CpuSet mode bit: repeat one source value (16-bit units) */
-
-/* register form: CpuSet takes the guest address of its fill value, so the zero must live on the
- * guest stack; the original also hands r0-r3 back to its caller unchanged across the call. */
-static void zero_fill_halfwords(u32 dest, u32 byte_count) {
-    u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
-
-    SP -= 4;
-    ST32(SP, 0);
-    call_SWI_CpuSet_ZeroFillByHalfword(SP, dest, CPUSET_FILL_FIXED_SOURCE | (byte_count >> 1));
-    SP += 4;
-
-    R0 = saved_r0;
-    R1 = saved_r1;
-    R2 = saved_r2;
-    R3 = saved_r3;
-}
-
-/* ZeroFillByHalfword(r0 = destination, r1 = size in bytes): clear memory 16 bits at a time */
+/* Every register comes back as it went in; Z is set, N, C and V are clear. */
 Next ZeroFillByHalfword(void) {
     zero_fill_halfwords(R0, R1);
-    SET_FLAGS_ADD(0, 0);  /* the original returns with Z set and N, C, V clear */
+    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroFillByWord ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_ZeroFillByWord(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+/* Clears SIZE bytes at DEST, 32 bits at a time. */
+void zero_fill_by_word(u32 dest, u32 size) {
+    static const u32 zero = 0;
+    bios_cpu_set(&zero, dest, BIOS_FIXED_SOURCE | BIOS_WORDS | size >> 2);
 }
 
-/* Zero-fill num_bytes at dest with BIOS CpuSet (fixed source, 32-bit units).
- * The source is one zero word on the guest stack. */
-static void zero_fill_by_word(u32 dest, u32 num_bytes) {
-    u32 word_count = num_bytes >> 2;
-    u32 control = 0x5000000u | word_count;   /* bit 24: fixed source, bit 26: 32-bit */
-
-    /* register form: the CpuSet source word lives in the guest stack frame,
-     * so its guest address is the stack pointer itself. */
-    SP -= 4;
-    ST32(SP, 0);
-    call_SWI_CpuSet_ZeroFillByWord(SP, dest, control);
-    SP += 4;
-}
-
-/* ZeroFillByWord(r0 = dest, r1 = num_bytes) -> nothing.
- * The original pushes and pops r0-r3 and lr around the BIOS call, so they
- * come back to their entry values. The wrapper call clobbers them, so the
- * entry values are saved in locals and restored after the call.
- * Flags end as Z=1 N=0 C=0 V=0 (as in the previous version). */
+/* Every register comes back as it went in; Z is set, N, C and V are clear. */
 Next ZeroFillByWord(void) {
-    u32 entry_r0 = R0, entry_r1 = R1, entry_r2 = R2, entry_r3 = R3, entry_lr = LR;
-    zero_fill_by_word(entry_r0, entry_r1);
-    R0 = entry_r0, R1 = entry_r1, R2 = entry_r2, R3 = entry_r3, LR = entry_lr;
+    zero_fill_by_word(R0, R1);
     SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroFillByEightWords ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuFastSet has no typed C interface yet */
-static inline void call_SWI_CpuFastSet_ZeroFillByEightWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuFastSet);
+/* Clears SIZE bytes at DEST, in blocks of eight words. */
+void zero_fill_by_eight_words(u32 dest, u32 size) {
+    static const u32 zero = 0;
+    bios_cpu_fast_set(&zero, dest, BIOS_FIXED_SOURCE | size >> 2);
 }
 
-/* CpuFastSet mode bit: keep reading the same source word (fill instead of copy). */
-#define CPUFASTSET_FILL_MODE 0x1000000
-
-/* The original's frame: r0-r3 and lr (20 bytes) plus the zero word below them. */
-#define ZERO_FILL_FRAME_SIZE 24
-
-/* Zero `size` bytes at `dest` with the BIOS fast fill, which works in blocks of
- * eight words. All of r0-r3 are left as the caller had them. */
-/* register form: the BIOS reads the fill value through the guest address of a
- * stack word, and the caller's r0-r3 must survive the call */
-static void zero_fill(u32 dest, u32 size) {
-    u32 caller_r2 = R2;
-    u32 caller_r3 = R3;
-
-    SP -= ZERO_FILL_FRAME_SIZE;
-    ST32(SP, 0);
-    call_SWI_CpuFastSet_ZeroFillByEightWords(SP, dest, CPUFASTSET_FILL_MODE | (size >> 2));
-    SP += ZERO_FILL_FRAME_SIZE;
-
-    R0 = dest;
-    R1 = size;
-    R2 = caller_r2;
-    R3 = caller_r3;
-}
-
-/* ZeroFillByEightWords(r0 = destination, r1 = size in bytes) */
+/* Every register comes back as it went in; Z is set, N, C and V are clear. */
 Next ZeroFillByEightWords(void) {
-    zero_fill(R0, R1);
+    zero_fill_by_eight_words(R0, R1);
     SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
@@ -1005,7 +878,7 @@ Next ZeroFillByEightWords(void) {
 /* Copy `count` bytes from src to dst, walking from the last byte down to the first,
  * so dst may overlap src from above. Returns the last byte copied (the one at src[0]).
  * A count of 0 is not guarded: the index wraps around, as in the original loop. */
-static u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count) {
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count) {
     u8 last = 0;
     u32 index = count;
     do {
@@ -1116,7 +989,7 @@ Next CopyByEightWords(void) {
 /* Fill `count` bytes of the buffer with `value`, counting down.
  * The count is decremented before each store, so the bytes written are
  * buffer[count - 1] down to buffer[0]. A count of 0 wraps around, as the original does. */
-static void fill_bytes_down(u8 *buffer, u32 count, u8 value) {
+void fill_bytes_down(u8 *buffer, u32 count, u8 value) {
     u32 index = count;
     do {
         index -= 1;
@@ -1381,7 +1254,7 @@ Next ProcessGFXTransferQueue(void) {
  * The last word of the entry comes from the table at dword_8000AFC,
  * indexed by copy_type. The original keeps r7 (copy_type) intact, so the
  * adapter does not write R7. */
-static void queue_gfx_transfer_QueueUnk00GFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
+void queue_gfx_transfer_QueueUnk00GFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
     s32 count = (s32)LD32(A_eGfxTransferQueueCount);
     if (count >= GFX_QUEUE_CAPACITY_QueueUnk00GFXTransfer)
         return;
@@ -1492,13 +1365,8 @@ Next QueueHwordAlignedGFXTransfer(void) {
 
 /* Values the adapter needs: the value for r3, and the operands of the compare whose
  * result sets the flags (flags come from lhs - rhs). */
-typedef struct {
-    u32 r3;
-    u32 flags_lhs;
-    u32 flags_rhs;
-} GfxQueueResult;
 
-static GfxQueueResult queue_gfx_transfer(u32 src, u32 dest, u32 size, u32 copy_type) {
+GfxQueueResult queue_gfx_transfer_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
     GfxQueueResult result;
     u32 count = eGfxTransferQueueCount;
 
@@ -1534,7 +1402,7 @@ static GfxQueueResult queue_gfx_transfer(u32 src, u32 dest, u32 size, u32 copy_t
 
 /* sub_8000AC4(r0 = src, r1 = dest, r2 = size) -> r3, flags */
 Next QueueWordAlignedGFXTransfer(void) {
-    GfxQueueResult result = queue_gfx_transfer(R0, R1, R2, GFX_COPY_WORD_ALIGNED);
+    GfxQueueResult result = queue_gfx_transfer_QueueWordAlignedGFXTransfer(R0, R1, R2, GFX_COPY_WORD_ALIGNED);
     R3 = result.r3;
     SET_FLAGS_CMP(result.flags_lhs, result.flags_rhs);
     RETURN_TO_CALLER();
@@ -1875,7 +1743,7 @@ static void queue_eight_word_aligned_transfer(u32 src, u32 dest, u32 size) {
  * Unpacked data begins with a word whose top 24 bits give its total size in
  * bytes, counting that header word itself.
  */
-static void queue_gfx_transfers_in_list(u32 list) {
+void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 list) {
     for (u32 entry = list; ; entry += GFX_TRANSFER_ENTRY_SIZE) {
         u32 source = LD32(entry);
         if (source == 0)
@@ -1917,7 +1785,7 @@ static void queue_gfx_transfers_in_list(u32 list) {
 /* r1-r3 keep whatever the last queued transfer left in them and r4-r7 are
  * popped back unchanged, so this adapter writes no output registers. */
 Next QueueGFXTransfersInList(void) {
-    queue_gfx_transfers_in_list(R0);
+    queue_gfx_transfers_in_list_QueueGFXTransfersInList(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2008,7 +1876,7 @@ Next memory_bcdConvert(void) {
 /* ── countHexDigits_8000C5C ── */
 /* Number of hex digits in value, with 0 counting as one digit.
  * Each loop pass drops the lowest nibble, so the loop runs once per digit. */
-static u32 count_hex_digits(u32 value) {
+u32 count_hex_digits_countHexDigits_8000C5C(u32 value) {
     u32 digits;
 
     if (value == 0)
@@ -2026,7 +1894,7 @@ static u32 count_hex_digits(u32 value) {
  * The original ends with `mov r0, r1`, which is assembled as `adds r0, r1, #0`,
  * so the flags come from an add of zero: C and V clear, N and Z from the count. */
 Next countHexDigits_8000C5C(void) {
-    u32 count = count_hex_digits(R0);
+    u32 count = count_hex_digits_countHexDigits_8000C5C(R0);
     R0 = count;
     R1 = count;
     SET_FLAGS_ADD(R0, 0);
@@ -2486,13 +2354,9 @@ Next loc_8000E20(void) {
 /* The meaning of the field at +0x18 of the S2001c04 struct isn't shown by this function. */
 #define S2001C04_FIELD_18 0x18
 
-typedef struct {
-    u32 value;      /* word at +0x18 of the struct */
-    u32 structPtr;  /* address of the S2001c04 struct */
-} S2001c04Read;
 
 /* Read the word at +0x18 of the struct the toolkit's S2001c04 pointer refers to. */
-static S2001c04Read read_s2001c04_field_18(void) {
+S2001c04Read read_s2001c04_field_18(void) {
     S2001c04Read result;
 
     result.structPtr = (uintptr_t)eToolkit.S2001c04_Ptr;
@@ -2513,13 +2377,13 @@ Next sub_8000E28(void) {
  * The original saves r4-r7 and lr, clears r4, copies it to r0, sets flags
  * from r0 and restores the saved registers, so r6 and the rest of the
  * register state come back unchanged. */
-static u32 stub_return_zero(void) {
+u32 stub_return_zero_stub_returnZero_8000E30(void) {
     return 0;
 }
 
 /* stub_returnZero_8000E30: outputs r0 = 0. r6 is restored to its entry value, so it is not written here. */
 Next stub_returnZero_8000E30(void) {
-    R0 = stub_return_zero();
+    R0 = stub_return_zero_stub_returnZero_8000E30();
     RETURN_TO_CALLER();
 }
 
@@ -2711,11 +2575,10 @@ static bool event_flag_range_set(u16 flag, u32 count) {
     return !ZERO_FLAG();
 }
 
-typedef struct { u32 count; u32 bitmask; } TitleScreenIcons;
 
 /* Tally the icons the player has earned for the title screen.
  * Returns the count and a bitmask indicating which of 9 possible slots are filled. */
-static TitleScreenIcons count_title_screen_icons(void) {
+TitleScreenIcons count_title_screen_icons(void) {
     u32 count = 0;
     u32 mask = 0;
 
@@ -2772,13 +2635,12 @@ static inline call_toolkit_initAndVerifyWorkArea_0803F838_result call_toolkit_in
     return (call_toolkit_initAndVerifyWorkArea_0803F838_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R1, R3 };
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+typedef struct { u32 mask; u32 address; } call_SetEventFlagFromImmediate_result;
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 high, u32 low) {
+    EventFlagByte result = story_flag_set_from_immediate(high, low);
+    return (call_SetEventFlagFromImmediate_result){ result.mask, result.address };
 }
 
 typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_save_writeAndVerifyEWRAMToSRAM_803F79E_result;
@@ -2817,7 +2679,7 @@ static void init_fresh_save(u32 saveValue, u32 r7, u32 r8, u32 r9, u32 r11, u32 
     ST32(saveState + 0x18, saveValue);
 
     call_save_writeAndVerifyEWRAMToSRAM_803F79E(
-        flag.r1, work.r2, flag.r3, saveValue, work.r5, work.r6, work.r7,
+        flag.mask, work.r2, flag.address, saveValue, work.r5, work.r6, work.r7,
         work.r8, work.r9, work.r11, work.r12);
 }
 
@@ -2834,20 +2696,17 @@ Next init_saveFresh(void) {
 
 /* ── battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 /* movflag EVENT_170C sets r0 = 0x17 and r1 = 0x0C for both event-flag calls. */
@@ -2860,7 +2719,7 @@ static void reset_battle_state_if_map_changed(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
 
     /* TestEventFlag: Z clear when the flag is set */
-    bool event_flag_set_battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC = !call_TestEventFlagFromImmediate(EVENT_170C_R0, EVENT_170C_R1).z;
+    bool event_flag_set_battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC = !call_TestEventFlagFromImmediate(EVENT_170C_R0, EVENT_170C_R1);
 
     bool map_changed =
         game_state->MapGroup != game_state->LastMapGroup ||
@@ -2906,7 +2765,7 @@ static inline call_reqBBS_addBBSMessage_813e5dc_result call_reqBBS_addBBSMessage
 /* Walk `count` consecutive event flags starting at `first_flag`. The loop always runs at
  * least once, since the original tests the count only after decrementing it. For each flag
  * that is not yet set, queue its BBS message. */
-static void add_missing_messages_for_flag_range(u32 first_flag, s32 count) {
+void add_missing_messages_for_flag_range(u32 first_flag, s32 count) {
     u32 flag = first_flag;
     do {
         /* TestEventFlag: Z clear when the flag is set, so Z set means it is missing */
@@ -3125,13 +2984,9 @@ Next ow_saveInternetReturnPosition(void) {
 /* ── GetCurPETNavi ── */
 /* GetCurPETNavi: returns the currently equipped PET navi (u8) and the
  * game-state pointer that the caller uses next. */
-typedef struct {
-    u8 navi;
-    u32 game_state;
-} CurPETNaviInfo;
 
 /* Reads the equipped navi from the game state, which the toolkit points to. */
-static CurPETNaviInfo read_cur_pet_navi(void) {
+CurPETNaviInfo read_cur_pet_navi(void) {
     CurPETNaviInfo info;
     GameState *state = eToolkit.GameStatePtr;
     info.navi = state->CurPETNavi;
@@ -3151,7 +3006,7 @@ Next GetCurPETNavi(void) {
 /* Store the current PET Navi index in the game state.
  * The toolkit is always at A_eToolkit, and the game state pointer is read from it.
  * Returns the game state pointer (the original leaves it in r3). */
-static u32 set_cur_pet_navi(u8 navi) {
+u32 set_cur_pet_navi_SetCurPETNavi(u8 navi) {
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->CurPETNavi = navi;
     return (u32)(uintptr_t)game_state;
@@ -3159,30 +3014,29 @@ static u32 set_cur_pet_navi(u8 navi) {
 
 /* SetCurPETNavi: r0 = navi index -> r3 = game state pointer */
 Next SetCurPETNavi(void) {
-    R3 = set_cur_pet_navi((u8)R0);
+    R3 = set_cur_pet_navi_SetCurPETNavi((u8)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── writeCurPETNaviToS2001c04_Unk07_80010c6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetCurPETNavi_result;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result){ R0 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi(void) {
+    return read_cur_pet_navi().navi;
 }
 
 /* Store the current PET navi id into the S2001c04 block of the toolkit.
  * The toolkit pointer is passed in r10; GetCurPETNavi leaves r10 unchanged. */
-static void write_cur_pet_navi_to_s2001c04(Toolkit *toolkit) {
-    u8 navi_id = call_GetCurPETNavi().r0;
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(Toolkit *toolkit) {
+    u8 navi_id = call_GetCurPETNavi();
     S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
     s2001c04->CurPETNaviId = navi_id;
 }
 
 /* writeCurPETNaviToS2001c04_Unk07_80010c6(r10 = toolkit) -> no results */
 Next writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
-    write_cur_pet_navi_to_s2001c04(G(Toolkit, R10));
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3199,12 +3053,8 @@ static inline call_GetCurPETNaviStatsHword_result_GetMaxAndCurHPForCurPETNavi_80
 
 /* GetMaxAndCurHPForCurPETNavi: returns the Navi's current HP (r0) and max HP (r1).
  * Flags and r3 are left as the second stat read left them. */
-typedef struct {
-    u32 cur_hp;
-    u32 max_hp;
-} NaviHp;
 
-static NaviHp get_max_and_cur_hp(u32 which_navi) {
+NaviHp get_max_and_cur_hp(u32 which_navi) {
     NaviHp hp;
     hp.max_hp = call_GetCurPETNaviStatsHword_GetMaxAndCurHPForCurPETNavi_80010D4(which_navi, oNaviStats_MaxHP).r0;
     hp.cur_hp = call_GetCurPETNaviStatsHword_GetMaxAndCurHPForCurPETNavi_80010D4(which_navi, oNaviStats_CurHP).r0;
@@ -3317,7 +3167,7 @@ Next scriptListRun_8001158(void) {
 /* ── gameState_setUnk09_8001172 ── */
 /* Store the jack-out lock state in the game state that the toolkit points to.
  * Returns the game state pointer. */
-static u32 set_jack_out_lock_state(u8 lock_state) {
+u32 set_jack_out_lock_state(u8 lock_state) {
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->JackOutLockState = lock_state;
     return (u32)(uintptr_t)game_state;
@@ -3404,14 +3254,8 @@ Next battle_calcAngleOctant_800118A(void) {
  * cos/sin tables (halfword entries, indexed by 2 * angle). Each component
  * is the product shifted right by 8. The raw 32-bit products are also
  * returned, because the original leaves them in the last two output registers. */
-typedef struct {
-    u32 cosOut;        /* (cos * scale) >> 8 */
-    u32 negSinOut;     /* (-sin * scale) >> 8 */
-    u32 negSinProduct; /* -sin * scale, unshifted */
-    u32 cosProduct;    /* cos * scale, unshifted */
-} PolarVector;
 
-static PolarVector polar_vector(u32 angleIndex, u32 scale) {
+PolarVector polar_vector(u32 angleIndex, u32 scale) {
     /* Table entries are halfwords, so the byte offset is angle * 2. */
     u32 offset = angleIndex << 1;
     /* Cosine table in ROM (signed halfwords); bn6f_structs.h has no typed table for it */
@@ -3464,16 +3308,12 @@ Next math_directionToVector(void) {
 
 /* ── overworldObject_withinBoxCheck_signed_80011D6 ── */
 /* Result of the box test: r0 gets 'inside', r2 gets the doubled size. */
-typedef struct {
-    u32 inside;   /* 1 if the object lies in the box, else 0 */
-    u32 extent;   /* size << 1 (the original leaves this in r2) */
-} BoxCheckResult;
 
 /* Tests whether (x, y) falls within a box of width and height 2*size centred
  * on (box_x, box_y). Each offset is computed as (coord - box + size) and
  * compared as an unsigned value, so anything below the box wraps to a large
  * number and fails the test. */
-static BoxCheckResult overworld_box_check(u32 x, u32 y, u32 box_x, u32 box_y, u32 size) {
+BoxCheckResult overworld_box_check(u32 x, u32 y, u32 box_x, u32 box_y, u32 size) {
     BoxCheckResult result;
     u32 extent = size << 1;
     u32 offset_x = x - box_x + size;
@@ -3971,7 +3811,7 @@ static u32 copy_words_backward(const u32 *src, u32 *dst, u32 size) {
 
 /* Copy `size` bytes of words from src to dst, backwards if the destination is above the source.
  * Returns the count before the final decrement. */
-static u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_above_src) {
+u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_above_src) {
     if (dst_above_src)
         return copy_words_backward(src, dst, size);
     return copy_words_forward(src, dst, size);
@@ -4009,14 +3849,8 @@ Next SeedRNG(void) {
 
 #define RNG_SCRAMBLE 0x873CA9E5u
 
-typedef struct {
-    u32 result;   /* new seed */
-    u32 shifted;  /* old seed << 1 */
-    u32 signBit;  /* old seed >> 31 */
-    u32 sum;      /* shifted + signBit, the input to the final flag-setting add */
-} RngStep;
 
-static RngStep advance_rng(void) {
+RngStep advance_rng_GetRNG(void) {
     RngStep step;
     u32 seed = ePrimaryRngSeed;   /* Primary RNG seed (the header has no global for it) */
 
@@ -4032,7 +3866,7 @@ static RngStep advance_rng(void) {
 
 /* GetRNG(): () -> new seed in R0; flags C/V from (R2 + R3) + 1 */
 Next GetRNG(void) {
-    RngStep step = advance_rng();
+    RngStep step = advance_rng_GetRNG();
     R0 = step.result;
     R2 = step.shifted;
     R3 = step.signBit;
@@ -4061,15 +3895,8 @@ Next GetRNG(void) {
 #define RNG_SIGN_CLEAR_MASK 0x7FFFFFFFu   /* keeps everything but the top bit */
 #define RNG_SIGNED_MAX 0x7FFFFFFFu        /* largest positive s32: +1 overflows */
 
-typedef struct {
-    u32 value;          /* new seed with the top bit cleared */
-    u32 seed_shl1;      /* old seed << 1 */
-    u32 seed_sign;      /* old seed >> 31 */
-    u32 flag_lhs;       /* SET_FLAGS_ADD left operand (C/V source) */
-    u32 flag_rhs;       /* SET_FLAGS_ADD right operand (C/V source) */
-} PositiveRngResult;
 
-static PositiveRngResult step_positive_rng(void) {
+PositiveRngResult step_positive_rng(void) {
     PositiveRngResult out;
     u32 seed = ePrimaryRngSeed;
 
@@ -4108,15 +3935,10 @@ Next GetPositiveSignedRNG(void) {
 
 /* Results of one RNG step: the new seed, the XOR constant, and the
  * old seed's top bit. */
-typedef struct {
-    u32 new_seed;
-    u32 xor_constant;
-    u32 old_sign_bit;
-} RngStepResult;
 
 /* Advance the secondary RNG seed: shift left by one, add the old top bit back
  * in as the low bit, add one, then XOR with the constant. Stores the new seed. */
-static RngStepResult advance_secondary_rng_GetRNGSecondary(void) {
+RngStepResult advance_secondary_rng_GetRNGSecondary(void) {
     u32 old_seed = eSecondaryRngSeed;
     u32 old_sign_bit = old_seed >> 31;
     u32 shifted = old_seed << 1;
@@ -4174,13 +3996,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fill_control, fill_value; } call_ZeroFillByEightWords_result;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 dest_addr, u32 byte_count) {
-    R0 = dest_addr;
-    R1 = byte_count;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result){ R2, R3 };
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
 }
 
 void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
@@ -4254,7 +4073,7 @@ Next copyToVRAMAndClear_iBGTileIdBlocks_Ptr(void) {
 /* Copies the 8-byte palette entry entry_index from the ROM table at byte_8001618
  * into the toolkit's render-info write area (the block at +4 of the render-info
  * pointer). Returns the address of that write area. */
-static u32 apply_overlay_palette(u32 entry_index) {
+u32 apply_overlay_palette(u32 entry_index) {
     u32 entry_addr = A_byte_8001618 + (entry_index << 3);
     u32 write_area = (uintptr_t)eToolkit.RenderInfoPtr + 4;
     u32 word;
@@ -4287,7 +4106,7 @@ static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_apply
  * Groups below INTERNET_MAP_GROUP_START index the real-world table. Higher groups index the
  * internet table, with the start subtracted first. Parameters are full 32-bit register values
  * because the original compares and indexes with all of them. */
-static void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number) {
+void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number) {
     const u32 *table;
     u32 index;
     u32 group_row;
@@ -4369,7 +4188,7 @@ Next render_flushDisplayRegisters_800172C(void) {
 /* ── SetRenderInfoLCDControl ── */
 /* SetRenderInfoLCDControl: stores the LCD control value into the render info
  * block that the toolkit points to. Returns that render info pointer. */
-static u32 set_render_info_lcd_control(u16 lcd_control) {
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = lcd_control;
     return (uintptr_t)render_info;
@@ -4377,7 +4196,7 @@ static u32 set_render_info_lcd_control(u16 lcd_control) {
 
 /* SetRenderInfoLCDControl(r0 = LCD control) -> r1 = render info */
 Next SetRenderInfoLCDControl(void) {
-    R1 = set_render_info_lcd_control((u16)R0);
+    R1 = set_render_info_lcd_control_SetRenderInfoLCDControl((u16)R0);
     RETURN_TO_CALLER();
 }
 
@@ -4446,13 +4265,10 @@ Next renderInfo_80017A0(void) {
 
 /* ── zeroFillVRAM ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_ZeroFillByEightWords_result_zeroFillVRAM;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result_zeroFillVRAM call_ZeroFillByEightWords_zeroFillVRAM(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result_zeroFillVRAM){ R1, R2, R3 };
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords_zeroFillVRAM(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
 }
 
 /* Zero the four VRAM regions, using the word counts the original passes (8-word units). */
@@ -4466,7 +4282,7 @@ static inline call_ZeroFillByEightWords_result_zeroFillVRAM call_ZeroFillByEight
 #define VRAM_REGION_2_UNITS  0x40
 #define VRAM_REGION_3_UNITS  0x20
 
-static void zero_fill_vram(void) {
+void zero_fill_vram_zeroFillVRAM(void) {
     call_ZeroFillByEightWords_zeroFillVRAM(VRAM_REGION_0, VRAM_REGION_0_UNITS);
     call_ZeroFillByEightWords_zeroFillVRAM(VRAM_REGION_1, VRAM_REGION_1_UNITS);
     call_ZeroFillByEightWords_zeroFillVRAM(VRAM_REGION_2, VRAM_REGION_2_UNITS);
@@ -4475,19 +4291,16 @@ static void zero_fill_vram(void) {
 
 /* zeroFillVRAM: () -> (); r2/r3 are left as the last ZeroFillByEightWords call returned them. */
 Next zeroFillVRAM(void) {
-    zero_fill_vram();
+    zero_fill_vram_zeroFillVRAM();
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroFill_byte_3001960 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 dest_end, count_left, spare_word; bool carry, overflow; } call_ZeroFillByHalfword_result;
-/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
-static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByHalfword);
-    return (call_ZeroFillByHalfword_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_halfwords(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByHalfword calls its typed function zero_fill_halfwords directly (C values, no guest registers) */
+static inline void call_ZeroFillByHalfword(u32 dest, u32 size) {
+    zero_fill_halfwords(dest, size);
 }
 
 /* The palette_3001960 buffer is 4 bytes: 2 halfwords. */
@@ -4512,13 +4325,10 @@ enum { PALETTE_CLEAR_HALFWORDS = 2 };
 /* BG palette RAM; its first halfword is the backdrop color. */
 enum { BG_PALETTE_RAM_ADDR = 0x5000000 };
 
-typedef struct { u32 remaining_halfwords; u32 end_address; } call_ZeroFillByHalfword_result_main_zeroFill_80017EC;
-/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
-static inline call_ZeroFillByHalfword_result_main_zeroFill_80017EC call_ZeroFillByHalfword_main_zeroFill_80017EC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByHalfword);
-    return (call_ZeroFillByHalfword_result_main_zeroFill_80017EC){ R2, R3 };
+void zero_fill_halfwords(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByHalfword calls its typed function zero_fill_halfwords directly (C values, no guest registers) */
+static inline void call_ZeroFillByHalfword_main_zeroFill_80017EC(u32 dest, u32 size) {
+    zero_fill_halfwords(dest, size);
 }
 
 /* Zero two halfwords of the work palette buffer, then two halfwords at palette RAM
@@ -4612,13 +4422,10 @@ Next zeroFill_e200F3A0(void) {
 
 /* ── ZeroFillGFX30025c0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_ZeroFillByEightWords_result_ZeroFillGFX30025c0;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result_ZeroFillGFX30025c0 call_ZeroFillByEightWords_ZeroFillGFX30025c0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result_ZeroFillGFX30025c0){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords_ZeroFillGFX30025c0(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
 }
 
 /* Clear the BG tile ID block table of the toolkit with 0x2000 words of zeros.
@@ -4764,24 +4571,18 @@ Next bgTileIdBlit_8001890(void) {
 }
 
 /* ── CopyBackgroundTiles ── */
-/* Calls iCopyBackgroundTiles through its code address (Thumb entry, +1).
- * The routine takes its arguments in r0-r5 and r10, which are left untouched here.
- * register form: a call through a code address has no typed wrapper, so the
- * guest registers carry the arguments and results. */
-static void run_tile_copy_routine(void) {
-    GUEST_CALL_ADDR(A_iCopyBackgroundTiles + 1);
-}
+CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
-/* CopyBackgroundTiles(j, i, which_tile_block_32x32, tile_ids, j_size, i_size) -> ()
- * Copies a block of background tiles. The arguments stay in r0-r5 and r10 for
- * the routine. The original pops r6, r7 and lr after the call, so the adapter
- * restores them, since the routine may change them. */
+/* CopyBackgroundTiles(j, i, which_tile_block_32x32, tile_ids, j_size, i_size): copies a block of background tiles
+ * (iCopyBackgroundTiles, in IWRAM in the original). r6 and r7 come back as they went in. */
 Next CopyBackgroundTiles(void) {
-    u32 saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
-    run_tile_copy_routine();
-    R6 = saved_r6;
-    R7 = saved_r7;
-    LR = saved_lr;
+    CopyTilesResult copy = copy_background_tiles(R0, R1, R2, R3, R4, R5);
+    R1 = copy.row;
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
+    R4 = copy.end_col;
+    R5 = copy.end_row;
+    SET_FLAGS_CMP(copy.row, copy.end_row);
     RETURN_TO_CALLER();
 }
 
@@ -5309,13 +5110,10 @@ Next nullsub_39(void) {
 enum { EGFX_ANIM_STATES_BYTES = 0x1B0 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 leftover_control, leftover_source; } call_ZeroFillByWord_result_zeroFill_e20094C0;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_zeroFill_e20094C0 call_ZeroFillByWord_zeroFill_e20094C0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_zeroFill_e20094C0){ R2, R3 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_zeroFill_e20094C0(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Clear the eGFX animation state table by zero-filling it word by word. */
@@ -5409,17 +5207,16 @@ Next LoadGFXAnim(void) {
 
 /* ── TerminateGFXAnim ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_Terminate_ePalette20097a0_Transform_result;
 /* register form: generated wrapper: Terminate_ePalette20097a0_Transform has no typed C interface yet */
-static inline call_Terminate_ePalette20097a0_Transform_result call_Terminate_ePalette20097a0_Transform(u32 r0) {
+static inline call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim call_Terminate_ePalette20097a0_Transform(u32 r0) {
     R0 = r0;
     GUEST_CALL(Terminate_ePalette20097a0_Transform);
-    return (call_Terminate_ePalette20097a0_Transform_result){ R1, R2 };
+    return (call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim){ R1, R2 };
 }
 
 /* Clear the animation state's active byte, then hand the original index to the
  * palette-terminate routine, which returns its results in r1/r2. */
-static call_Terminate_ePalette20097a0_Transform_result terminate_gfx_anim(u32 anim_index) {
+call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim terminate_gfx_anim(u32 anim_index) {
     u8 *state = &eGFXAnimStates[anim_index * sizeof(GFXAnimState)];
     *state = 0;
     return call_Terminate_ePalette20097a0_Transform(anim_index);
@@ -5427,7 +5224,7 @@ static call_Terminate_ePalette20097a0_Transform_result terminate_gfx_anim(u32 an
 
 /* TerminateGFXAnim(r0 = anim index, lr = return address) -> r1 r2; r4-r7 preserved */
 Next TerminateGFXAnim(void) {
-    call_Terminate_ePalette20097a0_Transform_result res = terminate_gfx_anim(R0);
+    call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim res = terminate_gfx_anim(R0);
     R1 = res.r1;
     R2 = res.r2;
     RETURN_TO_CALLER();
@@ -6157,7 +5954,7 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
 /* LoadGFXAnims: walks a list of GFXAnimScript pointers, loading each one,
  * until it reaches a negative (terminator) entry. Returns that terminator
  * so the adapter can set the flags the original's final cmp leaves behind. */
-static u32 load_gfx_anim_list(u32 *gfxAnimList) {
+u32 load_gfx_anim_list(u32 *gfxAnimList) {
     u32 index = 0;
     u32 animScript = gfxAnimList[index];
 
@@ -6178,13 +5975,10 @@ Next LoadGFXAnims(void) {
 
 /* ── zeroFill_e20097A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_e20097A0;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_zeroFill_e20097A0 call_ZeroFillByWord_zeroFill_e20097A0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_zeroFill_e20097A0){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_zeroFill_e20097A0(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Size of the palette buffer that zeroFill_e20097A0 clears. */
@@ -6206,7 +6000,7 @@ Next zeroFill_e20097A0(void) {
  * Writes priority, source, color count and palette pointer into the slot, and
  * activates it only when both source and color count are nonzero. Returns the new
  * ActiveFlag value (1 if activated, else 0). */
-static u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr) {
+u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr) {
     u32 active = 0;
 
     if (source != 0 && color_count != 0) {
@@ -6235,13 +6029,9 @@ Next palette_fillSoftwareSlot_8002378(void) {
 /* Palette slots are oPalette20097a0_Size bytes each, starting at ePalette20097a0.
  * Two results come back to the caller: the size of one slot and the address of the
  * slot that was terminated (the original leaves r1 = size and r2 = slot address). */
-typedef struct {
-    u32 size;
-    u32 slotAddress;
-} PaletteSlot;
 
 /* Mark palette slot `slotIndex` inactive and report its location. */
-static PaletteSlot terminate_palette_slot(u32 slotIndex) {
+PaletteSlot terminate_palette_slot(u32 slotIndex) {
     PaletteSlot slot;
     slot.size = sizeof(Palette20097a0);
     slot.slotAddress = A_ePalette20097a0 + slotIndex * sizeof(Palette20097a0);
@@ -6259,13 +6049,10 @@ Next Terminate_ePalette20097a0_Transform(void) {
 
 /* ── palette_clearEPalette20097a0_80023A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_palette_clearEPalette20097a0_80023A8;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_palette_clearEPalette20097a0_80023A8 call_ZeroFillByWord_palette_clearEPalette20097a0_80023A8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_palette_clearEPalette20097a0_80023A8){ R2, R3 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_palette_clearEPalette20097a0_80023A8(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Clear the 0xD8-byte ePalette20097a0 buffer. Its size is passed as
@@ -6402,13 +6189,10 @@ Next getPalleteAndTransition_80023E0(void) {
 
 /* ── Initialize_eStruct200a6a0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool c, v; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Initialize_eStruct200a6a0 (08002468): zero the 0x50-byte eStruct, store the three
@@ -6485,13 +6269,10 @@ Next run_eStruct200a6a0_Callback_8002484(void) {
 
 /* ── zeroFill_80024A2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_80024A2;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_zeroFill_80024A2 call_ZeroFillByWord_zeroFill_80024A2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_zeroFill_80024A2){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_zeroFill_80024A2(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* zeroFill_80024A2: clears the 0x50-byte block at eStruct200a6a0.
@@ -6559,18 +6340,16 @@ Next Is_eStruct200a6a0_Initialized(void) {
 }
 
 /* ── resetOverworldScene_800260C ── */
-/* register form: calls ZeroFillByEightWords outside this file, which has no typed C interface yet */
-static void zero_fill_eight_words(u32 addr, u32 size) {
-    R0 = addr;
-    R1 = size;
-    GUEST_CALL(ZeroFillByEightWords);
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_zero_fill_eight_words(u32 addr, u32 size) {
+    zero_fill_by_eight_words(addr, size);
 }
 
-/* register form: calls ZeroFillByByte outside this file, which has no typed C interface yet */
-static void zero_fill_byte(u32 addr, u32 size) {
-    R0 = addr;
-    R1 = size;
-    GUEST_CALL(ZeroFillByByte);
+void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+/* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
+static inline void call_zero_fill_byte(u32 addr, u32 size) {
+    zero_fill_bytes_ZeroFillByByte(addr, size);
 }
 
 /* register form: calls copy_8002668 outside this file, which has no typed C interface yet */
@@ -6583,19 +6362,22 @@ static void init_ow_player_obj(void) {
     GUEST_CALL(InitializeOWPlayerObjectStruct);
 }
 
-/* register form: calls InitializeOverworldNPCObjectStructs outside this file, which has no typed C interface yet */
-static void init_ow_npc_objs(void) {
-    GUEST_CALL(InitializeOverworldNPCObjectStructs);
+void init_overworld_npc_object_structs(void);
+/* generated wrapper: InitializeOverworldNPCObjectStructs calls its typed function init_overworld_npc_object_structs directly (C values, no guest registers) */
+static inline void call_init_ow_npc_objs(void) {
+    init_overworld_npc_object_structs();
 }
 
-/* register form: calls InitializeOverworldMapObjectStructs outside this file, which has no typed C interface yet */
-static void init_ow_map_objs(void) {
-    GUEST_CALL(InitializeOverworldMapObjectStructs);
+void initialize_overworld_map_object_structs_InitializeOverworldMapObjectStructs(void);
+/* generated wrapper: InitializeOverworldMapObjectStructs calls its typed function initialize_overworld_map_object_structs_InitializeOverworldMapObjectStructs directly (C values, no guest registers) */
+static inline void call_init_ow_map_objs(void) {
+    initialize_overworld_map_object_structs_InitializeOverworldMapObjectStructs();
 }
 
-/* register form: calls sprite_resetObjVars_800289C outside this file, which has no typed C interface yet */
-static void sprite_reset_obj_vars(void) {
-    GUEST_CALL(sprite_resetObjVars_800289C);
+void reset_sprite_obj_vars(void);
+/* generated wrapper: sprite_resetObjVars_800289C calls its typed function reset_sprite_obj_vars directly (C values, no guest registers) */
+static inline void call_sprite_reset_obj_vars(void) {
+    reset_sprite_obj_vars();
 }
 
 /* Typed core: reset overworld state on a new scene load.
@@ -6605,16 +6387,16 @@ static void sprite_reset_obj_vars(void) {
  *   - Resets sprite variables.
  *   - Clears the 7-byte unk_200F388 RAM buffer. */
 void copy_800260C_impl(void) {
-    zero_fill_eight_words(0x07000000u, 0x400u);
-    zero_fill_eight_words(0x06010000u, 0x8000u);
+    call_zero_fill_eight_words(0x07000000u, 0x400u);
+    call_zero_fill_eight_words(0x06010000u, 0x8000u);
 
     copy_8002668_();
     init_ow_player_obj();
-    init_ow_npc_objs();
-    init_ow_map_objs();
-    sprite_reset_obj_vars();
+    call_init_ow_npc_objs();
+    call_init_ow_map_objs();
+    call_sprite_reset_obj_vars();
 
-    zero_fill_byte(A_unk_200F388, 7u);
+    call_zero_fill_byte(A_unk_200F388, 7u);
 }
 
 /* Thin adapter: inputs r2/r3/r4/r7 are untouched by the typed function, so they pass through

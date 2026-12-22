@@ -104,14 +104,8 @@ Next sprite_getFlip(void) {
 
 #define SPRITE_FLAG2_NO_SHADOW   4      /* SpriteFlags2 bit 2: shadow off */
 
-typedef struct {
-    u32 flags;                 /* new SpriteFlags2 value, returned in R0 */
-    ObjectSprite *sprite;      /* sprite block, returned in R3 */
-    u32 spriteBlockOffset;     /* SpriteOffset high nibble * 16: the ADDS addend and its flags */
-    u32 resultFlag;            /* value returned in R1 (always 1) */
-} SpriteNoShadowResult;
 
-static SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object) {
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object) {
     SpriteNoShadowResult result;
 
     result.spriteBlockOffset = object_sprite_offset(object);
@@ -139,14 +133,10 @@ Next sprite_noShadow(void) {
 /* ── sprite_setUnk0x2c ── */
 /* Where a sprite slot was found: the object's sprite block address, and the
  * aligned sprite-block offset it was built from (the add's first operand). */
-typedef struct {
-    u32 sprite_addr;
-    u32 sprite_offset;
-} SpriteSlot;
 
 /* Find the object's sprite block, store the script parameter in it, and
  * return the block's address together with the offset it was built from. */
-static SpriteSlot store_script_param(ObjectHeader *header, u32 script_param) {
+SpriteSlot store_script_param(ObjectHeader *header, u32 script_param) {
     u32 sprite_offset = object_sprite_offset(header);
     u32 sprite_addr = (u32)header + sprite_offset;
     object_sprite(header)->ScriptParam = script_param;
@@ -167,12 +157,8 @@ Next sprite_setUnk0x2c(void) {
  * sits at the object address plus the high nibble of the header's type/sprite byte,
  * scaled by 16. The adapter sets C from that final add, as the original's ADDS does.
  * Returns the script parameter; C = carry out of (sprite offset + object). */
-typedef struct {
-    u32 scriptParam;   /* script parameter of the object's sprite */
-    u32 spriteOffset;  /* sprite offset: operand of the address add, for the carry flag */
-} SpriteScriptParam;
 
-static SpriteScriptParam get_sprite_script_param(ObjectHeader *header) {
+SpriteScriptParam get_sprite_script_param(ObjectHeader *header) {
     u32 spriteOffset = object_sprite_offset(header);
     ObjectSprite *sprite = object_sprite(header);
 
@@ -341,12 +327,6 @@ Next sub_800302A(void) {
 /* ── sprite_setSubEntryPaletteBank_800304A ── */
 /* Result of sprite_setSubEntryPaletteBank_800304A: the offset mask, the sub-entry
  * address, and the two operands whose ADDS result reproduces the C and V flags. */
-typedef struct {
-    u32 offset_mask;
-    u32 flag_a;
-    u32 flag_b;
-    u32 sub_entry_addr;
-} PaletteBankResult;
 
 #define SIGN_BIT_MASK         0x80000000u
 #define SIGNED_MAX            0x7FFFFFFFu
@@ -375,7 +355,7 @@ static void flag_operands_for(bool carry, bool overflow, u32 *a, u32 *b) {
 /* Set the palette bank nibble (high nibble of OamAttributes) of the object's sprite
  * block (object_sprite()). The flags come from the ADDS that formed the sprite block's
  * address and from the LSL of the bank. object_addr is the numeric address of object. */
-static PaletteBankResult set_sub_entry_palette_bank(u32 bank, ObjectHeader *object, u32 object_addr) {
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr) {
     PaletteBankResult res;
     u32 offset = object_sprite_offset(object);
     u32 sub_entry_addr = offset + object_addr;
@@ -400,7 +380,7 @@ static PaletteBankResult set_sub_entry_palette_bank(u32 bank, ObjectHeader *obje
 
 /* sprite_setSubEntryPaletteBank_800304A(r0 = bank, r5 = object) -> r2, r3, flags C/V */
 Next sprite_setSubEntryPaletteBank_800304A(void) {
-    PaletteBankResult res = set_sub_entry_palette_bank(R0, G(ObjectHeader, R5), R5);
+    PaletteBankResult res = set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(R0, G(ObjectHeader, R5), R5);
     R2 = res.offset_mask;
     R3 = res.sub_entry_addr;
     SET_FLAGS_ADD(res.flag_a, res.flag_b);
@@ -414,7 +394,7 @@ enum { SPRITE_OFFSET_MASK = 0xF0 };
 
 /* Stores value in the first of the extra bytes of the object's sprite block.
  * Returns the block's offset from the start of the object. */
-static u32 set_sub_record_field_a(ObjectHeader *obj, u8 value) {
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value) {
     u32 spriteOffset = obj->SpriteOffset & SPRITE_OFFSET_MASK;
     ObjectSprite *sprite = (ObjectSprite *)((u8 *)obj + spriteOffset);
     *(u8 *)&sprite->SpriteExtraBytes = value;   /* only the first byte is written */
@@ -423,7 +403,7 @@ static u32 set_sub_record_field_a(ObjectHeader *obj, u8 value) {
 
 /* sprite_setSubRecordFieldA_8003060(r0 = value, r5 = object) -> r3 = sprite block address, C/V from the add */
 Next sprite_setSubRecordFieldA_8003060(void) {
-    u32 spriteOffset = set_sub_record_field_a(G(ObjectHeader, R5), (u8)R0);
+    u32 spriteOffset = set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(G(ObjectHeader, R5), (u8)R0);
     R3 = spriteOffset + R5;
     SET_FLAGS_ADD(spriteOffset, R5);
     RETURN_TO_CALLER();
@@ -438,7 +418,7 @@ static u32 slot_entry_base(u32 slot) {
 }
 
 /* Store a halfword at entry+8 and zero the 32-bit field at entry+0x24. */
-static void slot_store_halfword_and_clear_field(u16 value, u32 slot) {
+void slot_store_halfword_and_clear_field(u16 value, u32 slot) {
     u32 entry = slot_entry_base(slot);
     ST16(entry + 8, value);
     ST32(entry + 0x24, 0);
@@ -461,13 +441,9 @@ Next slotList_storeHalfwordAndClearField_800306C(void) {
 #define SPRITE_X_OFFSET         0xC
 #define SPRITE_Y_OFFSET         0xE
 
-typedef struct {
-    u32 block;   /* sprite base + aligned sub-block offset (the new r3) */
-    u32 offset;  /* aligned sub-block offset before the base is added */
-} SpriteBlock;
 
 /* Store the X and Y coordinates into the sprite's selected sub-block. */
-static SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite) {
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite) {
     u32 selector = sprite->SpriteOffset;
     u32 offset = (selector >> 4) << 4;   /* clear the low nibble */
     u32 block = offset + (uintptr_t)sprite;
@@ -518,13 +494,8 @@ Next sprite_addCoordinates(void) {
 /* sprite_getCoordinates: returns the sprite's X/Y (signed 16-bit) and the
  * base pointer it read them from. The base is the sprite struct address with
  * the low nibble of the byte at +2 cleared (r3 = r5 + (byte & 0xF0)). */
-typedef struct {
-    u32 base; /* r3 */
-    s32 x;    /* r0 */
-    s32 y;    /* r1 */
-} SpriteCoords;
 
-static SpriteCoords sprite_get_coordinates(BattleObject *sprite) {
+SpriteCoords sprite_get_coordinates(BattleObject *sprite) {
     SpriteCoords c;
     u32 flags_byte = sprite->SpriteOffset;
 

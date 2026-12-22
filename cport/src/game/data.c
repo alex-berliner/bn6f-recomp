@@ -83,11 +83,11 @@ Next camera_tickRaiseTimer_8072B54(void) {
 
 /* ── ow_tickAdvanceSoundEffect_8072B70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3, r4, r5; bool z, n; } call_check_playerCanAdvanceForward_8034C36_result;
-/* register form: generated wrapper: check_playerCanAdvanceForward_8034C36 has no typed C interface yet */
-static inline call_check_playerCanAdvanceForward_8034C36_result call_check_playerCanAdvanceForward_8034C36(void) {
-    GUEST_CALL(check_playerCanAdvanceForward_8034C36);
-    return (call_check_playerCanAdvanceForward_8034C36_result){ R1, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+bool player_advance_allowed(void);
+/* generated wrapper: check_playerCanAdvanceForward_8034C36 calls its typed function player_advance_allowed directly (C values, no guest registers) */
+static inline bool call_check_playerCanAdvanceForward_8034C36(void) {
+    bool result = player_advance_allowed();
+    return ((u32)result) == 0;
 }
 
 typedef struct { u32 r0, r2, r3, r7; } call_GetRNG_result;
@@ -118,7 +118,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
 static void tick_advance_sound(u32 soundIndex, Toolkit *toolkit) {
     S2001c04 *state = toolkit->S2001c04_Ptr;
 
-    if (call_check_playerCanAdvanceForward_8034C36().z)
+    if (call_check_playerCanAdvanceForward_8034C36())
         return;
 
     s32 timer = LD32((u32)(uintptr_t)state + SOUND_TIMER_OFFSET);

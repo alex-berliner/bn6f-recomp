@@ -266,12 +266,10 @@ static inline void call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(u32 r0, 
     GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
 }
 
-typedef struct { u32 r1; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result){ R1 };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result;
@@ -565,12 +563,10 @@ static inline void call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_sub_808A
     GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
 }
 
-typedef struct { u32 r1; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_808A0BE;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_808A0BE call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_808A0BE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_808A0BE){ R1 };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_808A0BE(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result_sub_808A0BE;

@@ -56,13 +56,10 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progres
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range){ result, base };
 }
 
-typedef struct { u32 value, next_offset; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_progress_in_range(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_progress_in_range(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 enum {
@@ -90,10 +87,10 @@ static u32 progress_range_cursor(u32 cursor) {
     if (progress < min_progress || progress > max_progress)
         return max_read.cursor + PROGRESS_RANGE_COMMAND_SIZE;
 
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range target =
+    u32 target =
         call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_progress_in_range(
             PROGRESS_RANGE_TARGET_OFFSET, max_read.cursor);
-    return target.value;
+    return target;
 }
 
 /* The command finishes with both N and Z clear. */
@@ -289,13 +286,12 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_cl
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_clear){ result, base };
 }
 
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_clear;
-/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+typedef struct { u32 halfword; u32 value; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_clear;
+/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
 static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_clear call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_flag_clear(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_clear){ R4, R6, R7 };
+    MapScriptHalfword result = read_map_script_halfword(G(u8, r7 + r6));
+    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_clear){ result.halfword, r7 };
 }
 
 typedef struct { u32 r0, r1, r3; bool z, n; } call_TestEventFlag_result;
@@ -306,13 +302,10 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     return (call_TestEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_clear;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_clear call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_clear(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_clear){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_clear(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 /* Operand byte value meaning the flag ID is a 16-bit immediate that follows. */
@@ -332,7 +325,7 @@ static CutsceneJumpResult cutscene_jump_if_flag_clear(u32 script_base, u32 curso
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_clear flag_byte;
     call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_clear flag_imm;
     call_TestEventFlag_result flag_state;
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_clear target;
+    u32 target;
 
     /* Flag operand: a byte indexing the script's flag table,
      * or 0xFF followed by an inline 16-bit flag ID. */
@@ -340,8 +333,8 @@ static CutsceneJumpResult cutscene_jump_if_flag_clear(u32 script_base, u32 curso
     cursor = flag_byte.base;
     if (flag_byte.result == FLAG_ID_IMMEDIATE) {
         flag_imm = call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_flag_clear(2, cursor);
-        flag_id = flag_imm.r4;
-        cursor = flag_imm.r7;
+        flag_id = flag_imm.halfword;
+        cursor = flag_imm.value;
     } else {
         flag_id = LD16(script_base + flag_byte.result);
     }
@@ -354,8 +347,8 @@ static CutsceneJumpResult cutscene_jump_if_flag_clear(u32 script_base, u32 curso
     } else {
         /* Flag is clear: jump to the target address in the script. */
         target = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_clear(4, cursor);
-        out.r4 = target.r4;
-        out.cursor = target.r4;
+        out.r4 = target;
+        out.cursor = target;
     }
     return out;
 }
@@ -387,13 +380,10 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_ra
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_range_clear){ result, base };
 }
 
-typedef struct { u32 operand, low_byte, cursor; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_range_clear;
-/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
-static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_range_clear call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_flag_range_clear(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_range_clear){ R4, R6, R7 };
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_flag_range_clear(u32 r6, u32 r7) {
+    return read_map_script_halfword(G(u8, r7 + r6)).halfword;
 }
 
 /* aux1, aux2, aux3, aux5, aux6 are not read by this part; cursor is the script cursor. */
@@ -406,13 +396,10 @@ static inline call_TestEventFlagRange_result call_TestEventFlagRange(u32 r0, u32
     return (call_TestEventFlagRange_result){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 target_value, scratch; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_range_clear;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_range_clear call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_range_clear(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_range_clear){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_range_clear(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 /* cursor: the script cursor after the command.
@@ -428,9 +415,9 @@ static CutsceneJumpResult_MapScriptCutsceneCmd_jump_if_flag_range_clear cutscene
         call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_flag_range_clear(RANGE_LENGTH_OPERAND_OFFSET, script_cursor);
     u32 range_length = range_length_read.operand;
 
-    call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_range_clear range_start_read =
+    u32 range_start_read =
         call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_flag_range_clear(RANGE_START_OPERAND_OFFSET, range_length_read.cursor);
-    u32 range_start = range_start_read.operand;
+    u32 range_start = range_start_read;
 
     call_TestEventFlagRange_result range_test =
         call_TestEventFlagRange(range_start, range_length);
@@ -441,9 +428,9 @@ static CutsceneJumpResult_MapScriptCutsceneCmd_jump_if_flag_range_clear cutscene
     }
 
     /* No flag in the range is set: jump to the target word. */
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_range_clear target =
+    u32 target =
         call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_range_clear(JUMP_TARGET_OPERAND_OFFSET, range_test.cursor);
-    return (CutsceneJumpResult_MapScriptCutsceneCmd_jump_if_flag_range_clear){ target.target_value, target.target_value };
+    return (CutsceneJumpResult_MapScriptCutsceneCmd_jump_if_flag_range_clear){ target, target };
 }
 
 /* MapScriptCutsceneCmd_jump_if_flag_range_clear: 080359EE-08035A1A THUMB */
@@ -784,13 +771,10 @@ static inline call_ReadMapScriptByte_result_MapScriptCmd_jump_if_coord_interacti
     return (call_ReadMapScriptByte_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal){ result, base };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal call_ReadMapScriptWord_MapScriptCmd_jump_if_coord_interaction_value_not_equal(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_MapScriptCmd_jump_if_coord_interaction_value_not_equal(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 /* MapScriptCmd_jump_if_coord_interaction_value_not_equal: 08035BB2-08035BD6 THUMB, bn6f map_script_cutscene.s:561
@@ -814,8 +798,8 @@ static u32 jump_if_coord_interaction_value_not_equal(u32 scriptPos, Toolkit *too
     }
 
     /* Not matching: read the jump target and go there. */
-    call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal wordRead = call_ReadMapScriptWord_MapScriptCmd_jump_if_coord_interaction_value_not_equal(2, afterByte);
-    return wordRead.r4;
+    u32 wordRead = call_ReadMapScriptWord_MapScriptCmd_jump_if_coord_interaction_value_not_equal(2, afterByte);
+    return wordRead;
 }
 
 /* MapScriptCmd_jump_if_coord_interaction_value_not_equal(r7 = script pos, r10 = toolkit) -> r7, nz */
@@ -836,13 +820,10 @@ static inline call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_playe
     return (call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_equals){ result, base };
 }
 
-typedef struct { u32 target_pc, read_state; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_equals(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_equals(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 /* Byte layout of the jump-if-Z-equals script command. */
@@ -877,9 +858,9 @@ static u32 map_script_jump_if_player_z(u32 script_pc) {
     } else {
         /* Equal: read the 4-byte jump target, which follows the bytes
          * already consumed. */
-        call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals target_read =
+        u32 target_read =
             call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_equals(JUMP_IF_Z_BYTES_BEFORE_TARGET, next_pc);
-        next_pc = target_read.target_pc;
+        next_pc = target_read;
     }
     return next_pc;
 }
@@ -902,13 +883,10 @@ static inline call_ReadMapScriptSignedHalfword_result call_ReadMapScriptSignedHa
     return (call_ReadMapScriptSignedHalfword_result){ result, base };
 }
 
-typedef struct { u32 value, offset; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_not_equal(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_not_equal(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 /* Layout of the script instruction: opcode byte, signed halfword Z cell,
@@ -939,9 +917,9 @@ static u32 map_script_jump_if_player_z_not_equal(u32 scriptPtr) {
     }
 
     /* Not equal: read the jump target and continue there. */
-    call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal target =
+    u32 target =
         call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_not_equal(TARGET_OPERAND_OFFSET, scriptPtr);
-    return target.value;
+    return target;
 }
 
 /* MapScriptCmd_jump_if_player_z_not_equal(r7 = script pointer, r10 = toolkit) -> r7
@@ -955,21 +933,17 @@ Next MapScriptCmd_jump_if_player_z_not_equal(void) {
 /* ── MapScriptCmd_jump_if_map_group_compare_last_map_group ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 result; u32 base; } call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group;
-/* register form: generated wrapper: ReadMapScriptByte is called through its guest entry point */
+u8 read_map_script_byte(u32 base, u32 offset);
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
 static inline call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group call_ReadMapScriptByte_MapScriptCmd_jump_if_map_group_compare_last_map_group(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group){ R4, R7 };
+    u8 result = read_map_script_byte(r7, r6);
+    return (call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group){ result, r7 };
 }
 
-typedef struct { u32 word, offset; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group call_ReadMapScriptWord_MapScriptCmd_jump_if_map_group_compare_last_map_group(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_MapScriptCmd_jump_if_map_group_compare_last_map_group(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 enum {
@@ -1004,8 +978,8 @@ static u32 jump_if_map_group_compare_last_map_group(u32 cursor) {
     if (!shouldJump)
         return cursor + COMMAND_SIZE;
 
-    call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group target = call_ReadMapScriptWord_MapScriptCmd_jump_if_map_group_compare_last_map_group(JUMP_TARGET_OFFSET, cursor);
-    return target.word;
+    u32 target = call_ReadMapScriptWord_MapScriptCmd_jump_if_map_group_compare_last_map_group(JUMP_TARGET_OFFSET, cursor);
+    return target;
 }
 
 /* MapScriptCmd_jump_if_map_group_compare_last_map_group(r7 = script cursor) -> r7, nz */
@@ -1020,21 +994,20 @@ Next MapScriptCmd_jump_if_map_group_compare_last_map_group(void) {
 enum { PET_MENU_JUMP_CMD_BYTES = 5 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 target, aux, next_cursor; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_in_pet_menu;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_in_pet_menu call_ReadMapScriptWord_MapScriptCmd_jump_if_in_pet_menu(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_in_pet_menu){ R4, R6, R7 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+typedef struct { u32 target; u32 next_cursor; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_in_pet_menu;
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_in_pet_menu call_ReadMapScriptWord_MapScriptCmd_jump_if_in_pet_menu(u32 offset, u32 script) {
+    MapScriptWord result = map_script_word_at(offset, script);
+    return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_in_pet_menu){ result.word, script };
 }
 
-typedef struct { u32 menu_bits, menu_status; bool zero, negative; } call_TestPETMenuDataFlag_result_MapScriptCmd_jump_if_in_pet_menu;
-/* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
-static inline call_TestPETMenuDataFlag_result_MapScriptCmd_jump_if_in_pet_menu call_TestPETMenuDataFlag_MapScriptCmd_jump_if_in_pet_menu(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestPETMenuDataFlag);
-    return (call_TestPETMenuDataFlag_result_MapScriptCmd_jump_if_in_pet_menu){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+PetMenuFlagTest test_pet_menu_flag(u32 mask);
+typedef struct { u32 menu_status; bool zero; } call_TestPETMenuDataFlag_result_MapScriptCmd_jump_if_in_pet_menu;
+/* generated wrapper: TestPETMenuDataFlag calls its typed function test_pet_menu_flag directly (C values, no guest registers) */
+static inline call_TestPETMenuDataFlag_result_MapScriptCmd_jump_if_in_pet_menu call_TestPETMenuDataFlag_MapScriptCmd_jump_if_in_pet_menu(u32 mask) {
+    PetMenuFlagTest result = test_pet_menu_flag(mask);
+    return (call_TestPETMenuDataFlag_result_MapScriptCmd_jump_if_in_pet_menu){ result.base, result.result == 0 };
 }
 
 /* Result of the PET-menu script jump: the new script pointer (r7) and the
@@ -1209,13 +1182,12 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag 
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag){ result, base };
 }
 
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag;
-/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+typedef struct { u32 halfword; u32 value; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag;
+/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
 static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag){ R4, R6, R7 };
+    MapScriptHalfword result = read_map_script_halfword(G(u8, r7 + r6));
+    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag){ result.halfword, r7 };
 }
 
 typedef struct { u32 r1, r3; } call_SetEventFlag_result;
@@ -1251,8 +1223,8 @@ static CutsceneFlagCmdResult set_event_flag_cmd(u32 script_base, u32 script_pos)
     if (byte_op.result == MAP_SCRIPT_IMMEDIATE_FLAG_MARKER) {
         /* Immediate halfword operand (width selector 2) */
         call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag imm_op = call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag(2, pos);
-        flag_id = imm_op.r4;
-        pos = imm_op.r7;
+        flag_id = imm_op.halfword;
+        pos = imm_op.value;
     } else {
         /* Indexed lookup into the halfword table */
         flag_id = LD16(script_base + byte_op.result);
@@ -1286,21 +1258,20 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_clear_event_fla
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_clear_event_flag){ result, base };
 }
 
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_clear_event_flag;
-/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+typedef struct { u32 halfword; u32 value; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_clear_event_flag;
+/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
 static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_clear_event_flag call_ReadMapScriptHalfword_MapScriptCutsceneCmd_clear_event_flag(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_clear_event_flag){ R4, R6, R7 };
+    MapScriptHalfword result = read_map_script_halfword(G(u8, r7 + r6));
+    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_clear_event_flag){ result.halfword, r7 };
 }
 
-typedef struct { u32 r1, r3; } call_ClearEventFlag_result;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result){ R1, R3 };
+EventFlagByte story_flag_clear(u32 flag);
+typedef struct { u32 mask; u32 address; } call_ClearEventFlag_result;
+/* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
+static inline call_ClearEventFlag_result call_ClearEventFlag(u32 flag) {
+    EventFlagByte result = story_flag_clear(flag);
+    return (call_ClearEventFlag_result){ result.mask, result.address };
 }
 
 /* MapScriptCutsceneCmd_clear_event_flag (08035DD6)
@@ -1329,16 +1300,16 @@ static clear_flag_result cutscene_clear_event_flag(u32 script_base, u32 script_p
     if (operand == SCRIPT_FLAG_IMMEDIATE) {
         /* Immediate form: the flag bitfield is a halfword in the script. */
         call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_clear_event_flag half_read = call_ReadMapScriptHalfword_MapScriptCutsceneCmd_clear_event_flag(2, script_ptr);
-        flag_bits = half_read.r4;
-        script_ptr = half_read.r7;
+        flag_bits = half_read.halfword;
+        script_ptr = half_read.value;
     } else {
         /* Table form: look up the bitfield at script_base + operand. */
         flag_bits = LD16(script_base + operand);
     }
 
     call_ClearEventFlag_result cleared = call_ClearEventFlag(flag_bits);
-    out.r1 = cleared.r1;
-    out.r3 = cleared.r3;
+    out.r1 = cleared.mask;
+    out.r3 = cleared.address;
     out.r4 = flag_bits;
     out.r7 = script_ptr + 4;
     return out;
@@ -1521,23 +1492,19 @@ Next MapScriptCmd_call_native_function(void) {
 
 /* ── MapScriptCmd_start_cutscene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 word; u32 scratch; u32 cursor; } call_ReadMapScriptWord_result_MapScriptCmd_start_cutscene;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCmd_start_cutscene call_ReadMapScriptWord_MapScriptCmd_start_cutscene(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCmd_start_cutscene){ R4, R6, R7 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+typedef struct { u32 word; u32 cursor; } call_ReadMapScriptWord_result_MapScriptCmd_start_cutscene;
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline call_ReadMapScriptWord_result_MapScriptCmd_start_cutscene call_ReadMapScriptWord_MapScriptCmd_start_cutscene(u32 offset, u32 script) {
+    MapScriptWord result = map_script_word_at(offset, script);
+    return (call_ReadMapScriptWord_result_MapScriptCmd_start_cutscene){ result.word, script };
 }
 
 /* Fields are in register order after StartCutscene returns; names follow the callee summary. */
-typedef struct { u32 state_ptr; u32 script_slot; u32 text_archive; u32 default_unk34; } call_StartCutscene_result;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){ R1, R2, R3, R5 };
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_StartCutscene(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
 /* Read modes passed to ReadMapScriptWord for the two words of the command. */
@@ -1608,13 +1575,12 @@ Next MapScriptCutsceneCmd_write_byte(void) {
 
 /* ── MapScriptCutsceneCmd_write_word ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word call_ReadMapScriptWord_MapScriptCutsceneCmd_write_word(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word){ R4, R6, R7 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+typedef struct { u32 word; u32 script; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word;
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word call_ReadMapScriptWord_MapScriptCutsceneCmd_write_word(u32 offset, u32 script) {
+    MapScriptWord result = map_script_word_at(offset, script);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word){ result.word, script };
 }
 
 /* MapScriptCutsceneCmd_write_word: 08035EDA-08035EF2 (THUMB)
@@ -1623,9 +1589,9 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word call
  * cursor by 9 bytes. Returns the new cursor. */
 static u32 write_cutscene_word(u32 script_cursor) {
     call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word dest = call_ReadMapScriptWord_MapScriptCutsceneCmd_write_word(1, script_cursor);
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word value = call_ReadMapScriptWord_MapScriptCutsceneCmd_write_word(5, dest.r7);
-    ST32(dest.r4, value.r4);
-    return value.r7 + 9;
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word value = call_ReadMapScriptWord_MapScriptCutsceneCmd_write_word(5, dest.script);
+    ST32(dest.word, value.word);
+    return value.script + 9;
 }
 
 /* Thin entry point: r7 = script cursor in, r7 = advanced cursor out.
@@ -1994,13 +1960,12 @@ static inline call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_co
     return (call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_continuous_map_script){ result, base };
 }
 
-typedef struct { u32 scriptPtr; u32 offset; u32 scriptPos; } call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script call_ReadMapScriptWord_MapScriptCmd_run_or_end_secondary_continuous_map_script(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script){ R4, R6, R7 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+typedef struct { u32 scriptPtr; u32 scriptPos; } call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script;
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script call_ReadMapScriptWord_MapScriptCmd_run_or_end_secondary_continuous_map_script(u32 offset, u32 script) {
+    MapScriptWord result = map_script_word_at(offset, script);
+    return (call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script){ result.word, script };
 }
 
 /* Byte offset of the command opcode, and the operand offset of a pointer command's word. */
@@ -2239,13 +2204,9 @@ Next ReadMapScriptSignedByte(void) {
  * Reads a little-endian halfword operand of a map script. Returns the halfword in r4 and its
  * low byte in r6; r7 is left as the caller passed it. */
 
-typedef struct {
-    u32 halfword;   /* little-endian 16-bit value, zero-extended */
-    u32 low_byte;   /* first byte of the operand */
-} MapScriptHalfword;
 
 /* The operand may be unaligned in the script, so it is read one byte at a time. */
-static MapScriptHalfword read_map_script_halfword(const u8 *operand) {
+MapScriptHalfword read_map_script_halfword(const u8 *operand) {
     u32 low = operand[0];
     u32 high = operand[1];
 
@@ -2281,27 +2242,20 @@ Next ReadMapScriptSignedHalfword(void) {
 /* ReadMapScriptWord: read a 32-bit big-endian word from the map script stream.
  *   r6 = offset into script, r7 = script base pointer
  *   returns the word in r4, leaves r6/r7 set up for the next word (r7 += r6) */
+
+/* The little-endian word at SCRIPT + OFFSET, which need not be aligned, and its first byte. */
+MapScriptWord map_script_word_at(u32 offset, u32 script) {
+    u32 at = script + offset;
+    u32 first_byte = LD8(at);
+    u32 word = first_byte | LD8(at + 1) << 8 | LD8(at + 2) << 16 | LD8(at + 3) << 24;
+    return (MapScriptWord){ word, first_byte };
+}
+
 Next ReadMapScriptWord(void) {
-    /* add r7, r6  -> combine base + offset */
-    u32 base = R7;
-    R7 = base + R6;
-
-    /* Build the 32-bit word big-endian: [base+3] [base+2] [base+1] [base] */
-    u32 r4 = LD8(R7 + 3);
-    R6 = LD8(R7 + 2);
-    r4 = (r4 << 8) | R6;
-    R6 = LD8(R7 + 1);
-    r4 = (r4 << 8) | R6;
-    R6 = LD8(R7);
-
-    /* Last shift: only this one updates flags (the last LSL before the ORR chain ends). */
-    u32 shifted = r4 << 8;
-    SET_FLAGS_NZ(shifted | R6);   /* equivalent: flags set after final LSL/ORR sequence */
-    r4 = shifted | R6;
-    R4 = r4;
-
-    /* pop {r7, pc} -- restore r7 (base pointer), return with r4 as result via R4 */
-    R7 = base;
+    MapScriptWord read = map_script_word_at(R6, R7);
+    R4 = read.word;
+    R6 = read.first_byte;
+    SET_FLAGS_NZ(read.word);
     RETURN_TO_CALLER();
 }
 
@@ -2314,12 +2268,8 @@ Next ReadMapScriptWord(void) {
 #define MAP_MUSIC_DEFAULT   0x63
 
 /* The map group and number are returned because the caller reads them back in r1 and r2. */
-typedef struct {
-    u32 mapGroup;
-    u32 mapNumber;
-} MapIds;
 
-static MapIds play_map_music_for_event(Toolkit *toolkit) {
+MapIds play_map_music_for_event(Toolkit *toolkit) {
     GameState *gameState = toolkit->GameStatePtr;
     S2001c04 *musicState = toolkit->S2001c04_Ptr;
     u32 mapGroup = gameState->MapGroup;
@@ -2401,7 +2351,7 @@ static void zero_fill_by_word(u32 dest, u32 num_bytes) {
 /* Start a cutscene from the top of `script`, passing it `param`.
  * `toolkit` is the Toolkit (kept in r10) that owns the cutscene state.
  * Returns the default Unk_34 table -- the value the original leaves in r0. */
-static u32 start_cutscene(Toolkit *toolkit, u32 script, u32 param) {
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param) {
     CutsceneState *state = toolkit->CutsceneStatePtr;
 
     /* Wipe the whole cutscene state, then lay in the new script. */
@@ -2430,7 +2380,7 @@ static u32 start_cutscene(Toolkit *toolkit, u32 script, u32 param) {
 Next StartCutscene(void) {
     u32 script = R0;
     u32 param = R1;
-    R0 = start_cutscene(G(Toolkit, R10), script, param);
+    R0 = start_cutscene_StartCutscene(G(Toolkit, R10), script, param);
     R1 = param;
     RETURN_TO_CALLER();
 }
@@ -2518,7 +2468,7 @@ Next cutscene_forceEndCurrent_8036EFE(void) {
 /* Clear the cutscene script position (and its saved copy) when it holds the
  * magic value CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1. Returns the cutscene
  * state, which the original leaves in r1 on every path. */
-static CutsceneState *clear_cutscene_script_pos_if_magic(void) {
+CutsceneState *clear_cutscene_script_pos_if_magic(void) {
     CutsceneState *cutsceneState = eToolkit.CutsceneStatePtr;
 
     if (cutsceneState->CutsceneScriptPos == CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1) {
@@ -2629,11 +2579,12 @@ Next cutscene_checkOriginalCutsceneScriptPos_8036F70(void) {
 }
 
 /* ── TryCutsceneSkip ── */
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool check_screen_fade(u32 *r1_out) {
-    GUEST_CALL(IsScreenFadeActive);
-    *r1_out = R1;
-    return ZERO_FLAG();          /* Z=1 ⇒ fade is NOT active (original takes beq) */
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_check_screen_fade(u32 *r1_out) {
+    u32 result = screen_fade_active_flag();
+    *r1_out = 1;
+    return ((u32)result == (u32)1);
 }
 
 typedef struct {
@@ -2644,7 +2595,7 @@ typedef struct {
 /* A cutscene can be skipped by pressing SELECT during a screen fade. */
 static CutsceneSkipResult cutscene_skip_test(void) {
     u32 fade_status;
-    if (check_screen_fade(&fade_status))
+    if (call_check_screen_fade(&fade_status))
         return (CutsceneSkipResult){ fade_status, 0 };
 
     u16 pressed = eToolkit.JoypadPtr->Pressed;
@@ -2660,24 +2611,22 @@ Next TryCutsceneSkip(void) {
 
 /* ── SetCutsceneCameraScript ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 CameraPtr; } call_camera_writeUnk03_14_80301b2_result_SetCutsceneCameraScript;
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline call_camera_writeUnk03_14_80301b2_result_SetCutsceneCameraScript call_camera_writeUnk03_14_80301b2_SetCutsceneCameraScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-    return (call_camera_writeUnk03_14_80301b2_result_SetCutsceneCameraScript){ R2 };
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+/* generated wrapper: camera_writeUnk03_14_80301b2 calls its typed function set_camera_shake_and_source directly (C values, no guest registers) */
+static inline u32 call_camera_writeUnk03_14_80301b2_SetCutsceneCameraScript(u32 shakeEffectIndex, u32 positionSrcPtr) {
+    Camera *result = set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
+    return (u32)result;
 }
 
 /* SetCutsceneCameraScript: 08036F98-08036FAA THUMB, bn6f map_script_cutscene.s:2788
  * Stores the cutscene camera script pointer, clears the command-initialized timer,
  * then calls camera_writeUnk03_14_80301b2 with (0, cutscene camera info).
  * Returns the camera pointer the callee reports; the info block address is left as the second argument. */
-static u32 set_cutscene_camera_script(u32 script_ptr) {
+u32 set_cutscene_camera_script(u32 script_ptr) {
     eCutsceneCameraInfo.CutsceneCameraScriptPtr = script_ptr;
     eCutsceneCameraInfo.Timer_CommandInitialized = 0;
 
-    return call_camera_writeUnk03_14_80301b2_SetCutsceneCameraScript(0, A_eCutsceneCameraInfo).CameraPtr;
+    return call_camera_writeUnk03_14_80301b2_SetCutsceneCameraScript(0, A_eCutsceneCameraInfo);
 }
 
 /* SetCutsceneCameraScript(script ptr, toolkit kept) -> info block address, callee's camera pointer */
@@ -2819,20 +2768,18 @@ Next CutsceneCameraCmd_set_camera_pos(void) {
 }
 
 /* ── CutsceneCameraCmd_simple_scroll ── */
-/* register form: calls ReadCutsceneCameraScriptHalfword outside this file, which has no typed C interface yet */
-static u16 read_script_halfword(u32 offset, u32 script_ptr) {
-    R0 = offset;
-    R1 = script_ptr;
-    GUEST_CALL(ReadCutsceneCameraScriptHalfword);
-    return (u16)R0;
+u32 read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(const u8 *bytes);
+/* generated wrapper: ReadCutsceneCameraScriptHalfword calls its typed function read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword directly (C values, no guest registers) */
+static inline u16 call_read_script_halfword(u32 offset, u32 script_ptr) {
+    u32 result = read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(G(u8, script_ptr + offset));
+    return (u16)result;
 }
 
-/* register form: calls ReadCutsceneCameraScriptSignedHalfword outside this file, which has no typed C interface yet */
-static s16 read_script_signed_halfword(u32 offset, u32 script_ptr) {
-    R0 = offset;
-    R1 = script_ptr;
-    GUEST_CALL(ReadCutsceneCameraScriptSignedHalfword);
-    return (s16)R0;
+u32 read_cutscene_camera_script_s16(u32 script_base, u32 offset);
+/* generated wrapper: ReadCutsceneCameraScriptSignedHalfword calls its typed function read_cutscene_camera_script_s16 directly (C values, no guest registers) */
+static inline s16 call_read_script_signed_halfword(u32 offset, u32 script_ptr) {
+    u32 result = read_cutscene_camera_script_s16(script_ptr, offset);
+    return (s16)result;
 }
 
 /* Result of one cutscene "simple scroll" command: the values it leaves in the
@@ -2851,7 +2798,7 @@ typedef struct {
  * the u32 camera field at `field_offset`, and return the field's pre-scroll
  * value (the last call's return is the Z one the original leaves in r3). */
 static u32 scroll_axis(u32 camera, u32 field_offset, u32 script_offset, u32 script_ptr) {
-    s16 delta = read_script_signed_halfword(script_offset, script_ptr);
+    s16 delta = call_read_script_signed_halfword(script_offset, script_ptr);
     u32 prev = LD32(camera + field_offset);
     ST32(camera + field_offset, (delta << 8) + prev);
     return prev;
@@ -2869,7 +2816,7 @@ static u32 scroll_axis(u32 camera, u32 field_offset, u32 script_offset, u32 scri
 static SimpleScrollResult cutscene_camera_simple_scroll(u32 r1_in, CutsceneCameraInfo *info_ptr, Toolkit *toolkit_ptr) {
     if (LD8((u32)(uintptr_t)info_ptr + oCutsceneCameraInfo_CommandInitialized) == 0) {
         ST8((u32)(uintptr_t)info_ptr + oCutsceneCameraInfo_CommandInitialized, TRUE);
-        info_ptr->Timer = read_script_halfword(1, r1_in);
+        info_ptr->Timer = call_read_script_halfword(1, r1_in);
     }
 
     Camera *camera = toolkit_ptr->CameraPtr;
@@ -3013,11 +2960,11 @@ Next CutsceneCameraCmd_wait(void) {
 }
 
 /* ── CutsceneCameraCmd_auto_scroll_to_player ── */
-/* register form: calls CutsceneCamera_GetAutoScrollDeltaForCoord outside this file, which has no typed C interface yet */
-static u32 auto_scroll_delta_for_coord(u32 distance) {
-    R3 = distance;
-    GUEST_CALL(CutsceneCamera_GetAutoScrollDeltaForCoord);
-    return R3;
+s32 cutscene_auto_scroll_delta(s32 coord_delta);
+/* generated wrapper: CutsceneCamera_GetAutoScrollDeltaForCoord calls its typed function cutscene_auto_scroll_delta directly (C values, no guest registers) */
+static inline u32 call_auto_scroll_delta_for_coord(u32 distance) {
+    s32 result = cutscene_auto_scroll_delta((s32)distance);
+    return ((u32)result);
 }
 
 /* Everything the cutscene dispatcher observes after this command runs. */
@@ -3049,7 +2996,7 @@ static AutoScrollResult run_auto_scroll_to_player(u32 counter, u32 cmd_state, To
     for (axis = 0; axis < 3; axis++) {
         u32 coord = LD32((uintptr_t)camera + camera_offset[axis]);
         u32 target = LD32((uintptr_t)player + player_offset[axis]);
-        coord += auto_scroll_delta_for_coord(target - coord);
+        coord += call_auto_scroll_delta_for_coord(target - coord);
         ST32((uintptr_t)camera + camera_offset[axis], coord);
         cam_coord[axis] = coord;
         player_coord[axis] = target;
@@ -3101,7 +3048,7 @@ Next CutsceneCameraCmd_auto_scroll_to_player(void) {
  * The step is |delta| >> 4, capped at 0x100000. If that capped step is below
  * 0x800, the raw magnitude is used instead. The sign of the input is restored
  * on the result. */
-static s32 cutscene_auto_scroll_delta(s32 coord_delta) {
+s32 cutscene_auto_scroll_delta(s32 coord_delta) {
     const u32 max_step = 0x10u << 16;      /* 0x100000 */
     const u32 small_step = max_step >> 9;  /* 0x800 */
     bool moving_negative = coord_delta < 0;
@@ -3568,13 +3515,10 @@ static inline u32 call_ReadCutsceneCameraScriptWord(u32 offset, u32 base) {
     return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
 }
 
-typedef struct { u32 camera; } call_camera_writeUnk03_14_80301b2_result;
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-    return (call_camera_writeUnk03_14_80301b2_result){ R2 };
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+/* generated wrapper: camera_writeUnk03_14_80301b2 calls its typed function set_camera_shake_and_source directly (C values, no guest registers) */
+static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 positionSrcPtr) {
+    set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
 }
 
 /* Writes the camera field from the script word that follows the command.
@@ -3599,7 +3543,7 @@ Next CutsceneCameraCmd_write_camera_field_03_14(void) {
 /* Read a little-endian halfword from a cutscene camera script.
  * `bytes` points at the current position in the script; it need not be
  * halfword-aligned, so the two bytes are read separately (low byte first). */
-static u32 read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(const u8 *bytes) {
+u32 read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(const u8 *bytes) {
     u32 low_byte = bytes[0];
     u32 high_byte = bytes[1];
     return (high_byte << 8) | low_byte;
@@ -3913,10 +3857,10 @@ Next CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(void) {
 
 /* ── CutsceneCmd_nop_80377d0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: returnZero_809E228 has no typed C interface yet */
+u32 return_zero_returnZero_809E228(void);
+/* generated wrapper: returnZero_809E228 calls its typed function return_zero_returnZero_809E228 directly (C values, no guest registers) */
 static inline u32 call_returnZero_809E228(void) {
-    GUEST_CALL(returnZero_809E228);
-    return R0;
+    return return_zero_returnZero_809E228();
 }
 
 /* CutsceneCmd_nop_80377d0: advance the script cursor unless the zero-check halts it.
@@ -4189,13 +4133,12 @@ Next CutsceneCmd_cutscene_end(void) {
 
 /* ── CutsceneCmd_spawn_cutscene_process ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 word, cursor; } call_ReadMapScriptWord_result_CutsceneCmd_spawn_cutscene_process;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_CutsceneCmd_spawn_cutscene_process call_ReadMapScriptWord_CutsceneCmd_spawn_cutscene_process(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_CutsceneCmd_spawn_cutscene_process){ R4, R7 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+typedef struct { u32 word; u32 cursor; } call_ReadMapScriptWord_result_CutsceneCmd_spawn_cutscene_process;
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_spawn_cutscene_process call_ReadMapScriptWord_CutsceneCmd_spawn_cutscene_process(u32 offset, u32 script) {
+    MapScriptWord result = map_script_word_at(offset, script);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_spawn_cutscene_process){ result.word, script };
 }
 
 u8 read_map_script_byte(u32 base, u32 offset);
@@ -4315,13 +4258,12 @@ Next CutsceneCmd_kill_cutscene_process(void) {
 
 /* ── CutsceneCmd_set_cutscene_skip_script ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 word, stream_base, cursor; } call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script call_ReadMapScriptWord_CutsceneCmd_set_cutscene_skip_script(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script){ R4, R6, R7 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+typedef struct { u32 word; u32 cursor; } call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script;
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script call_ReadMapScriptWord_CutsceneCmd_set_cutscene_skip_script(u32 offset, u32 script) {
+    MapScriptWord result = map_script_word_at(offset, script);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script){ result.word, script };
 }
 
 /* Size of the set-cutscene-skip-script command in the map script stream, in bytes. */
@@ -4365,13 +4307,10 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal call_R
     return (call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal){ result, base };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_CutsceneCmd_jump_if_var_equal;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_CutsceneCmd_jump_if_var_equal call_ReadMapScriptWord_CutsceneCmd_jump_if_var_equal(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_CutsceneCmd_jump_if_var_equal){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_CutsceneCmd_jump_if_var_equal(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 /* CutsceneCmd_jump_if_var_equal (0x08037914): compare a map variable with a byte.
@@ -4406,7 +4345,7 @@ static CutsceneJumpResult_CutsceneCmd_jump_if_var_equal cutscene_jump_if_var_equ
     }
 
     /* Equal: the cursor jumps to the target word. */
-    u32 target = call_ReadMapScriptWord_CutsceneCmd_jump_if_var_equal(3, script_pos).r4;
+    u32 target = call_ReadMapScriptWord_CutsceneCmd_jump_if_var_equal(3, script_pos);
     result.r4 = target;
     result.r7 = target;
     return result;
@@ -4438,13 +4377,10 @@ static inline call_eStruct200A008_getBattleResult_result_MapScriptCutsceneCmd_ju
     return (call_eStruct200A008_getBattleResult_result_MapScriptCutsceneCmd_jump_if_battle_result_equals){ R0, R1 };
 }
 
-typedef struct { u32 value; u32 aux; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_equals(u32 read_size, u32 script_pos) {
-    R6 = read_size;
-    R7 = script_pos;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_equals(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 /* MapScriptCutsceneCmd_jump_if_battle_result_equals: 0803793A-0803795C THUMB, bn6f map_script_cutscene.s:4504
@@ -4469,9 +4405,9 @@ static BattleResultJumpState jump_if_battle_result_equals(u32 script_pos) {
 
     if (battle_result == byte_cmd.value) {
         /* Match: the script position comes from the word that follows. */
-        call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals word = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_equals(MAP_SCRIPT_READ_WORD_SIZE, byte_cmd.cursor);
-        out.value = word.value;
-        out.script_pos = word.value;
+        u32 word = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_equals(MAP_SCRIPT_READ_WORD_SIZE, byte_cmd.cursor);
+        out.value = word;
+        out.script_pos = word;
     } else {
         /* No match: skip past the jump operand. */
         out.value = byte_cmd.value;
@@ -4507,20 +4443,16 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal){ result, base };
 }
 
-typedef struct { u32 battle_result, other; } call_eStruct200A008_getBattleResult_result;
-/* register form: generated wrapper: eStruct200A008_getBattleResult has no typed C interface yet */
-static inline call_eStruct200A008_getBattleResult_result call_eStruct200A008_getBattleResult(void) {
-    GUEST_CALL(eStruct200A008_getBattleResult);
-    return (call_eStruct200A008_getBattleResult_result){ R0, R1 };
+BattleResultRead read_battle_result(void);
+/* generated wrapper: eStruct200A008_getBattleResult calls its typed function read_battle_result directly (C values, no guest registers) */
+static inline u32 call_eStruct200A008_getBattleResult(void) {
+    return read_battle_result().result;
 }
 
-typedef struct { u32 jump_target, cursor; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(u32 operand_offset, u32 cursor) {
-    R6 = operand_offset;
-    R7 = cursor;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 /* MapScriptCutsceneCmd_jump_if_battle_result_not_equal: 0803795C-0803797E THUMB, bn6f map_script_cutscene.s:4527.
@@ -4533,14 +4465,14 @@ static u32 map_script_jump_if_battle_result_not_equal(u32 cursor) {
     u32 expected_result = expected.expected_result;
     cursor = expected.cursor;
 
-    u32 battle_result = call_eStruct200A008_getBattleResult().battle_result;
+    u32 battle_result = call_eStruct200A008_getBattleResult();
 
     if (battle_result == expected_result)
         return cursor + RESULT_MATCH_SKIP_BYTES;   /* Skip the fallback jump target */
 
     /* Not equal: read the jump target word and continue there. */
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal target = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(SCRIPT_OPERAND_JUMP_TARGET, cursor);
-    return target.jump_target;
+    u32 target = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(SCRIPT_OPERAND_JUMP_TARGET, cursor);
+    return target;
 }
 
 /* MapScriptCutsceneCmd_jump_if_battle_result_not_equal(r7 = script cursor) -> r7 */
@@ -4566,20 +4498,16 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals){ result, base };
 }
 
-typedef struct { u32 navi; u32 state_ptr; } call_GetCurPETNavi_result;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result){ R0, R3 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi(void) {
+    return read_cur_pet_navi().navi;
 }
 
-typedef struct { u32 value; u32 spare; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current_navi_equals;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current_navi_equals call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_current_navi_equals(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current_navi_equals){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_current_navi_equals(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 /* Map script command: jump_if_current_navi_equals navi, destination
@@ -4588,8 +4516,8 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current
 static u32 jump_if_current_navi_equals(u32 script) {
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals navi_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_current_navi_equals(1, script);
 
-    if (call_GetCurPETNavi().navi == navi_read.value)
-        return call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_current_navi_equals(DEST_WORD_OFFSET, navi_read.cursor).value;
+    if (call_GetCurPETNavi() == navi_read.value)
+        return call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_current_navi_equals(DEST_WORD_OFFSET, navi_read.cursor);
 
     return navi_read.cursor + JUMP_CMD_SIZE; /* skip over the whole command */
 }
@@ -4619,20 +4547,16 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal){ result, base };
 }
 
-typedef struct { u32 naviId, gameState; } call_GetCurPETNavi_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal call_GetCurPETNavi_MapScriptCutsceneCmd_jump_if_current_navi_not_equal(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal){ R0, R3 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi_MapScriptCutsceneCmd_jump_if_current_navi_not_equal(void) {
+    return read_cur_pet_navi().navi;
 }
 
-typedef struct { u32 wordValue, cursorAfter; } call_ReadMapScriptWord_result;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result call_ReadMapScriptWord(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result){ R4, R6 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_ReadMapScriptWord(u32 offset, u32 script) {
+    return map_script_word_at(offset, script).word;
 }
 
 /* Cutscene script command "jump_if_current_navi_not_equal".
@@ -4652,12 +4576,12 @@ static u32 jump_if_current_navi_not_equal(u32 pos) {
     u32 afterId    = id.cursorAfter;
 
     /* Which navi is installed in the PET right now? */
-    u32 currentNavi = call_GetCurPETNavi_MapScriptCutsceneCmd_jump_if_current_navi_not_equal().naviId;
+    u32 currentNavi = call_GetCurPETNavi_MapScriptCutsceneCmd_jump_if_current_navi_not_equal();
 
     if (currentNavi != wantedNavi) {
         /* Different navi: take the branch, i.e. continue at the word target. */
-        call_ReadMapScriptWord_result target = call_ReadMapScriptWord(TARGET_WORD_OFFSET, afterId);
-        return target.wordValue;
+        u32 target = call_ReadMapScriptWord(TARGET_WORD_OFFSET, afterId);
+        return target;
     }
 
     /* Same navi: fall through past the id byte and the jump target. */
@@ -4790,11 +4714,10 @@ Next CutsceneCmd_run_text_script(void) {
 
 /* ── CutsceneCmd_chatbox_cmd_8037a70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r5; } call_chatbox_8040818_result;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result){ R1, R2, R5 };
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818(void) {
+    hide_chatbox_visible(&eToolkit);
 }
 
 /* Calls the chatbox routine (its r1, r2 and r5 results are left in place by the wrapper)
@@ -4881,11 +4804,10 @@ Next CutsceneCmd_set_or_clear_chatbox_flags(void) {
 
 /* ── CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 state, flags_word; } call_chatbox_GetState_8045F4C_result;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result){ R0, R1 };
+u32 chatbox_get_state(void);
+/* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
+static inline u32 call_chatbox_GetState_8045F4C(void) {
+    return chatbox_get_state();
 }
 
 typedef struct { u32 word, cursor; } call_ReadMapScriptWord_result_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2;
@@ -4901,7 +4823,7 @@ static inline call_ReadMapScriptWord_result_CutsceneCmd_switch_case_from_chatbox
  * Reads the chatbox state, builds a case index as (state << 2) + 1, and
  * looks up the map script word for it. Returns that word. */
 static u32 chatbox_flag_case_word(u32 script_arg) {
-    u32 chatbox_state = call_chatbox_GetState_8045F4C().state;
+    u32 chatbox_state = call_chatbox_GetState_8045F4C();
     u32 case_index = (chatbox_state << 2) + 1;
     return call_ReadMapScriptWord_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2(case_index, script_arg).word;
 }
@@ -5489,26 +5411,23 @@ Next CutsceneCmd_move_player_in_facing_direction(void) {
 /* ── CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 result; u32 base; } call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac;
-/* register form: generated wrapper: ReadMapScriptByte is called as a guest function (its typed function does not link here) */
+u8 read_map_script_byte(u32 base, u32 offset);
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(u32 offset, u32 base) {
-    R6 = offset;
-    R7 = base;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac){ R4, R7 };
+    u8 result = read_map_script_byte(base, offset);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac){ result, base };
 }
 
-/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+u32 get_ow_player_facing_direction(u32 unused);
+/* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    GUEST_CALL(GetOWPlayerFacingDirection);
-    return R0;
+    return get_ow_player_facing_direction(A_eToolkit);
 }
 
-typedef struct { u32 leftover_a, leftover_b; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result){ R1, R3 };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 /* Values the command computes for its caller. */
@@ -5624,30 +5543,22 @@ Next CutsceneCmd_spawn_free_ow_map_object_specials(void) {
  * spawns an overworld map object and records it in one of the cutscene state's
  * 16 owMapObjectPtrs slots. */
 
-/* register form: calls ReadMapScriptByte outside this file, which has no typed C interface yet */
-static u32 read_map_script_byte_MapScriptSubCmd_spawn_ow_map_object(u32 command, u32 byte_offset) {
-    /* the script readers take the offset inside the current command in r6 and
-       the command pointer in r7, and leave the value they read in r4 */
-    R6 = byte_offset;
-    R7 = command;
-    GUEST_CALL(ReadMapScriptByte);
-    return R4;
+u8 read_map_script_byte(u32 base, u32 offset);
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
+static inline u32 call_read_map_script_byte_MapScriptSubCmd_spawn_ow_map_object(u32 command, u32 byte_offset) {
+    return read_map_script_byte(command, byte_offset);
 }
 
-/* register form: calls ReadMapScriptHalfword outside this file, which has no typed C interface yet */
-static u32 read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(u32 command, u32 byte_offset) {
-    R6 = byte_offset;
-    R7 = command;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return R4;
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
+static inline u32 call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(u32 command, u32 byte_offset) {
+    return read_map_script_halfword(G(u8, command + byte_offset)).halfword;
 }
 
-/* register form: calls ReadMapScriptWord outside this file, which has no typed C interface yet */
-static u32 read_map_script_word_MapScriptSubCmd_spawn_ow_map_object(u32 command, u32 byte_offset) {
-    R6 = byte_offset;
-    R7 = command;
-    GUEST_CALL(ReadMapScriptWord);
-    return R4;
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_read_map_script_word_MapScriptSubCmd_spawn_ow_map_object(u32 command, u32 byte_offset) {
+    return map_script_word_at(byte_offset, command).word;
 }
 
 /* register form: calls SpawnOverworldMapObject outside this file, which has no typed C interface yet */
@@ -5685,11 +5596,11 @@ typedef struct {
 static OwMapObjectSpawnResult spawn_ow_map_object_from_script(u32 cutscene_state, u32 slot, u32 command) {
     u32 slot_address = cutscene_state + oCutsceneState_owMapObjectPtrs_44 + (slot & 0xF) * 4;
 
-    u32 type       = read_map_script_byte_MapScriptSubCmd_spawn_ow_map_object(command, 2);
-    u32 halfword_3 = read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 3);
-    u32 halfword_5 = read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 5);
-    u32 halfword_7 = read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 7);
-    u32 word_9     = read_map_script_word_MapScriptSubCmd_spawn_ow_map_object(command, 9);
+    u32 type       = call_read_map_script_byte_MapScriptSubCmd_spawn_ow_map_object(command, 2);
+    u32 halfword_3 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 3);
+    u32 halfword_5 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 5);
+    u32 halfword_7 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 7);
+    u32 word_9     = call_read_map_script_word_MapScriptSubCmd_spawn_ow_map_object(command, 9);
 
     u32 object = spawn_overworld_map_object(type, halfword_3, halfword_5, halfword_7,
                                             word_9, slot_address, command);
@@ -5815,31 +5726,22 @@ Next MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(void) {
 /* Register-form call helpers                                         */
 /* ------------------------------------------------------------------ */
 
-/* register form: calls ReadMapScriptByte outside this file, which has no typed C interface yet */
-static u32 read_script_byte(u32 offset, u32 slot_addr, u32 script_cursor) {
-    R5 = slot_addr;
-    R6 = offset;
-    R7 = script_cursor;
-    GUEST_CALL(ReadMapScriptByte);
-    return R4;                      /* the script readers answer in r4 */
+u8 read_map_script_byte(u32 base, u32 offset);
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
+static inline u32 call_read_script_byte(u32 offset, u32 slot_addr, u32 script_cursor) {
+    return read_map_script_byte(script_cursor, offset);
 }
 
-/* register form: calls ReadMapScriptHalfword outside this file, which has no typed C interface yet */
-static u32 read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(u32 offset, u32 slot_addr, u32 script_cursor) {
-    R5 = slot_addr;
-    R6 = offset;
-    R7 = script_cursor;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return R4;
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
+static inline u32 call_read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(u32 offset, u32 slot_addr, u32 script_cursor) {
+    return read_map_script_halfword(G(u8, script_cursor + offset)).halfword;
 }
 
-/* register form: calls ReadMapScriptWord outside this file, which has no typed C interface yet */
-static u32 read_script_word(u32 offset, u32 slot_addr, u32 script_cursor) {
-    R5 = slot_addr;
-    R6 = offset;
-    R7 = script_cursor;
-    GUEST_CALL(ReadMapScriptWord);
-    return R4;
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline u32 call_read_script_word(u32 offset, u32 slot_addr, u32 script_cursor) {
+    return map_script_word_at(offset, script_cursor).word;
 }
 
 /* register form: calls SpawnOverworldMapObject outside this file, which has no typed C interface yet */
@@ -5884,22 +5786,22 @@ static SpawnRelativeResult spawn_map_object_relative_to_npc(
     u32 slot_addr = cutscene_state + oCutsceneState_owMapObjectPtrs_44
                   + (slot_sel & 0xF) * 4;
 
-    u32 npc_index = read_script_byte(2, slot_addr, script_cursor);
+    u32 npc_index = call_read_script_byte(2, slot_addr, script_cursor);
     OverworldNPCObject *npc = G(OverworldNPCObject, A_eOverworldNPCObjects + npc_index * sizeof(OverworldNPCObject));
     u32 npc_x = LD32((uintptr_t)npc + oOverworldNPCObject_X);
     u32 npc_y = LD32((uintptr_t)npc + oOverworldNPCObject_Y);
     u32 npc_z = LD32((uintptr_t)npc + oOverworldNPCObject_Z);
 
-    u32 off_x = read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(4, slot_addr, script_cursor) << 16;
-    u32 off_y = read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(6, slot_addr, script_cursor) << 16;
-    u32 off_z = read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(8, slot_addr, script_cursor) << 16;
+    u32 off_x = call_read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(4, slot_addr, script_cursor) << 16;
+    u32 off_y = call_read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(6, slot_addr, script_cursor) << 16;
+    u32 off_z = call_read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(8, slot_addr, script_cursor) << 16;
 
     u32 new_x = npc_x + off_x;
     u32 new_y = npc_y + off_y;
     u32 new_z = npc_z + off_z;
 
-    u32 kind = read_script_byte(3, slot_addr, script_cursor);
-    u32 arg_word = read_script_word(0xA, slot_addr, script_cursor);
+    u32 kind = call_read_script_byte(3, slot_addr, script_cursor);
+    u32 arg_word = call_read_script_word(0xA, slot_addr, script_cursor);
 
     u32 spawned = spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(kind, new_x, new_y, new_z,
                                              arg_word, slot_addr, script_cursor);
@@ -6726,21 +6628,20 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_cam
     return (call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script){ result, base };
 }
 
-typedef struct { u32 script_ptr, stream_base, stream_pos; } call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script call_ReadMapScriptWord_CutsceneCmd_run_or_stop_cutscene_camera_script(u32 offset, u32 base) {
-    R6 = offset;
-    R7 = base;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script){ R4, R6, R7 };
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+typedef struct { u32 script_ptr; u32 stream_pos; } call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script;
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script call_ReadMapScriptWord_CutsceneCmd_run_or_stop_cutscene_camera_script(u32 offset, u32 script) {
+    MapScriptWord result = map_script_word_at(offset, script);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script){ result.word, script };
 }
 
 typedef struct { u32 camera_x, camera_y; } call_SetCutsceneCameraScript_result;
-/* register form: generated wrapper: SetCutsceneCameraScript has no typed C interface yet */
+u32 set_cutscene_camera_script(u32 script_ptr);
+/* generated wrapper: SetCutsceneCameraScript calls its typed function set_cutscene_camera_script directly (C values, no guest registers) */
 static inline call_SetCutsceneCameraScript_result call_SetCutsceneCameraScript(u32 script_ptr) {
-    R0 = script_ptr;
-    GUEST_CALL(SetCutsceneCameraScript);
-    return (call_SetCutsceneCameraScript_result){ R1, R2 };
+    u32 result = set_cutscene_camera_script(script_ptr);
+    return (call_SetCutsceneCameraScript_result){ A_eCutsceneCameraInfo, result };
 }
 
 typedef struct { u32 camera_x, camera_y; } call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result;
@@ -7026,13 +6927,11 @@ typedef struct {
     u32 cursor;
 } map_script_byte_read;
 
-/* register form: ReadMapScriptByte has no typed C interface yet; the offset and the
- * script cursor are passed in as arguments, and the byte and cursor come back. */
-static map_script_byte_read read_map_script_byte_CutsceneCmd_do_camera_shake(u32 script_cursor, u32 offset) {
-    R6 = offset;
-    R7 = script_cursor;
-    GUEST_CALL(ReadMapScriptByte);
-    return (map_script_byte_read){ R4, R7 };
+u8 read_map_script_byte(u32 base, u32 offset);
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
+static inline map_script_byte_read call_read_map_script_byte_CutsceneCmd_do_camera_shake(u32 script_cursor, u32 offset) {
+    u8 result = read_map_script_byte(script_cursor, offset);
+    return (map_script_byte_read){ result, script_cursor };
 }
 
 /* register form: camera_initShakeEffect_80302a8 has no typed C interface yet; it
@@ -7053,8 +6952,8 @@ typedef struct {
 /* CutsceneCmd_do_camera_shake: reads the magnitude and duration bytes from the
  * script, starts the camera shake with them, and moves the cursor past the command. */
 static camera_shake_script_result camera_shake_from_script(u32 script_cursor) {
-    map_script_byte_read magnitude = read_map_script_byte_CutsceneCmd_do_camera_shake(script_cursor, SHAKE_MAGNITUDE_OFFSET);
-    map_script_byte_read duration = read_map_script_byte_CutsceneCmd_do_camera_shake(magnitude.cursor, SHAKE_DURATION_OFFSET);
+    map_script_byte_read magnitude = call_read_map_script_byte_CutsceneCmd_do_camera_shake(script_cursor, SHAKE_MAGNITUDE_OFFSET);
+    map_script_byte_read duration = call_read_map_script_byte_CutsceneCmd_do_camera_shake(magnitude.cursor, SHAKE_DURATION_OFFSET);
     start_camera_shake(magnitude.value, duration.value);
 
     camera_shake_script_result result = { duration.cursor + SHAKE_CMD_BYTES, duration.value };
@@ -7496,9 +7395,10 @@ Next CutsceneCmd_navi_cmd_80340f6(void) {
 enum { CHANGE_NAVI_CMD_SIZE = 2 };   /* script bytes this command consumes */
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 has no typed C interface yet */
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(Toolkit *toolkit);
+/* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
 static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
-    GUEST_CALL(writeCurPETNaviToS2001c04_Unk07_80010c6);
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(&eToolkit);
 }
 
 typedef struct {
@@ -7635,23 +7535,18 @@ typedef struct {
     u32 scriptCursor;  /* the cursor stepped past this command */
 } MailRangeResult;
 
-/* register form: calls ReadMapScriptHalfword outside this file, which has no typed C interface yet */
-static u32 read_map_script_halfword_MapScriptCutsceneCmd_add_mail_range(u32 argument, u32 operand, u32 scriptCursor) {
-    R0 = argument;
-    R6 = operand;
-    R7 = scriptCursor;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return R4;    /* the halfword itself (r0) is discarded; the reader's r4 output carries a working value on */
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
+static inline u32 call_read_map_script_halfword_MapScriptCutsceneCmd_add_mail_range(u32 argument, u32 operand, u32 scriptCursor) {
+    return read_map_script_halfword(G(u8, scriptCursor + operand)).halfword;
 }
 
-/* register form: calls ReadMapScriptByte outside this file, which has no typed C interface yet */
-static u32 read_map_script_byte_MapScriptCutsceneCmd_add_mail_range(u32 argument, u32 operand, u32 scriptCursor, s32 *runLengthOut) {
-    R0 = argument;
-    R6 = operand;
-    R7 = scriptCursor;
-    GUEST_CALL(ReadMapScriptByte);
-    *runLengthOut = (s32)R4;   /* the reader leaves the run length in r4 */
-    return R0;                 /* the byte read: the id of the first mail */
+u8 read_map_script_byte(u32 base, u32 offset);
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
+static inline u32 call_read_map_script_byte_MapScriptCutsceneCmd_add_mail_range(u32 argument, u32 operand, u32 scriptCursor, s32 *runLengthOut) {
+    u8 result = read_map_script_byte(scriptCursor, operand);
+    *runLengthOut = (s32)result;
+    return argument;
 }
 
 /* register form: calls addMail_802f238 outside this file, which has no typed C interface yet */
@@ -7672,10 +7567,10 @@ static MailRangeResult add_mail_range(u32 commandArg, u32 scriptCursor) {
     u32 workingValue;
 
     /* operand 1: a halfword the command does not use */
-    workingValue = read_map_script_halfword_MapScriptCutsceneCmd_add_mail_range(commandArg, 1, scriptCursor);
+    workingValue = call_read_map_script_halfword_MapScriptCutsceneCmd_add_mail_range(commandArg, 1, scriptCursor);
 
     /* the id of the first mail of the run; the byte read also yields the run length */
-    mailId = read_map_script_byte_MapScriptCutsceneCmd_add_mail_range(workingValue, MAIL_RANGE_FIRST_ID_OPERAND, scriptCursor, &runLength);
+    mailId = call_read_map_script_byte_MapScriptCutsceneCmd_add_mail_range(workingValue, MAIL_RANGE_FIRST_ID_OPERAND, scriptCursor, &runLength);
 
     /* queue mailId, mailId + 1, ... (always at least one mail) */
     do {
@@ -8020,13 +7915,12 @@ Next CutsceneCmd_flag_cmd_8038466(void) {
 
 /* ── MapScriptCutsceneCmd_add_request_range ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value, script_cursor; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request_range;
-/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+typedef struct { u32 value; u32 script_cursor; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request_range;
+/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
 static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request_range call_ReadMapScriptHalfword_MapScriptCutsceneCmd_add_request_range(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request_range){ R4, R7 };
+    MapScriptHalfword result = read_map_script_halfword(G(u8, r7 + r6));
+    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request_range){ result.halfword, r7 };
 }
 
 u8 read_map_script_byte(u32 base, u32 offset);

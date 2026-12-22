@@ -18,53 +18,145 @@
 static inline u32 flag_array(void) { return LD32(R10 + oToolkit_EventFlagsPtr); }
 static inline u32 flag_mask(u32 flag) { return 0x80u >> (flag & 7); }
 
-/* What the original's address arithmetic leaves in the flags: V from
- * `add r3, r3, r1` (array + flag / 8), C = 0 (both shifts that follow
- * shift out a zero bit). N and Z are the caller's to set. */
+static inline u32 from_immediate(u32 high, u32 low) { return (high << 8) | low; }
+
+/* ---- single flags ---- */
+
+static EventFlagByte event_flag_byte(u32 flag) {
+    u32 array = eToolkit.EventFlagsPtr;
+    u32 address = array + (flag >> 3);
+    return (EventFlagByte){ LD8(address), flag_mask(flag), address, array };
+}
+
+EventFlagByte story_flag_test(u32 flag) {
+    return event_flag_byte(flag);
+}
+
+EventFlagByte story_flag_set(u32 flag) {
+    EventFlagByte at = event_flag_byte(flag);
+    at.value |= at.mask;
+    ST8(at.address, at.value);
+    return at;
+}
+
+EventFlagByte story_flag_clear(u32 flag) {
+    EventFlagByte at = event_flag_byte(flag);
+    at.value &= ~at.mask;
+    ST8(at.address, at.value);
+    return at;
+}
+
+EventFlagByte story_flag_toggle(u32 flag) {
+    EventFlagByte at = event_flag_byte(flag);
+    at.value ^= at.mask;
+    ST8(at.address, at.value);
+    return at;
+}
+
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low)   { return story_flag_test(from_immediate(high, low)); }
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low)    { return story_flag_set(from_immediate(high, low)); }
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low)  { return story_flag_clear(from_immediate(high, low)); }
+EventFlagByte story_flag_toggle_from_immediate(u32 high, u32 low) { return story_flag_toggle(from_immediate(high, low)); }
+
+/* The adapters. V is from `add r3, r3, r1` (array + flag / 8), C is 0 (both shifts that follow shift out a zero
+ * bit), N and Z are from the last orr, bic, eor or tst. */
+Next SetEventFlag(void) {
+    EventFlagByte at = story_flag_set(R0);
+    R0 = at.value;
+    R1 = at.mask;
+    R3 = at.address;
+    SET_FLAGS_ADD(at.array, at.address - at.array);
+    cpu.c = 0;
+    SET_FLAGS_NZ(at.value);
+    RETURN_TO_CALLER();
+}
+
+Next SetEventFlagFromImmediate(void) {
+    EventFlagByte at = story_flag_set_from_immediate(R0, R1);
+    R0 = at.value;
+    R1 = at.mask;
+    R3 = at.address;
+    SET_FLAGS_ADD(at.array, at.address - at.array);
+    cpu.c = 0;
+    SET_FLAGS_NZ(at.value);
+    RETURN_TO_CALLER();
+}
+
+Next ClearEventFlag(void) {
+    EventFlagByte at = story_flag_clear(R0);
+    R0 = at.value;
+    R1 = at.mask;
+    R3 = at.address;
+    SET_FLAGS_ADD(at.array, at.address - at.array);
+    cpu.c = 0;
+    SET_FLAGS_NZ(at.value);
+    RETURN_TO_CALLER();
+}
+
+Next ClearEventFlagFromImmediate(void) {
+    EventFlagByte at = story_flag_clear_from_immediate(R0, R1);
+    R0 = at.value;
+    R1 = at.mask;
+    R3 = at.address;
+    SET_FLAGS_ADD(at.array, at.address - at.array);
+    cpu.c = 0;
+    SET_FLAGS_NZ(at.value);
+    RETURN_TO_CALLER();
+}
+
+Next ToggleEventFlag(void) {
+    EventFlagByte at = story_flag_toggle(R0);
+    R0 = at.value;
+    R1 = at.mask;
+    R3 = at.address;
+    SET_FLAGS_ADD(at.array, at.address - at.array);
+    cpu.c = 0;
+    SET_FLAGS_NZ(at.value);
+    RETURN_TO_CALLER();
+}
+
+Next ToggleEventFlagFromImmediate(void) {
+    EventFlagByte at = story_flag_toggle_from_immediate(R0, R1);
+    R0 = at.value;
+    R1 = at.mask;
+    R3 = at.address;
+    SET_FLAGS_ADD(at.array, at.address - at.array);
+    cpu.c = 0;
+    SET_FLAGS_NZ(at.value);
+    RETURN_TO_CALLER();
+}
+
+Next TestEventFlag(void) {
+    EventFlagByte at = story_flag_test(R0);
+    R0 = at.value;
+    R1 = at.mask;
+    R3 = at.address;
+    SET_FLAGS_ADD(at.array, at.address - at.array);
+    cpu.c = 0;
+    SET_FLAGS_NZ(at.value & at.mask);
+    RETURN_TO_CALLER();
+}
+
+Next TestEventFlagFromImmediate(void) {
+    EventFlagByte at = story_flag_test_from_immediate(R0, R1);
+    R0 = at.value;
+    R1 = at.mask;
+    R3 = at.address;
+    SET_FLAGS_ADD(at.array, at.address - at.array);
+    cpu.c = 0;
+    SET_FLAGS_NZ(at.value & at.mask);
+    RETURN_TO_CALLER();
+}
+
+/* What the original's address arithmetic leaves in the flags (see above); N and Z are the caller's to set. */
 static inline void address_flags(u32 array, u32 flag) {
     SET_FLAGS_ADD(array, flag >> 3);
     cpu.c = 0;
 }
 
-static inline u32 from_immediate(void) { return (R0 << 8) | R1; }
-
-/* ---- single flags: r0 = flag ---- */
-
 enum FlagOp { SET, CLEAR, TOGGLE };
 
-static Next change_flag(u32 flag, enum FlagOp op) {
-    u32 array = flag_array(), byte = array + (flag >> 3), mask = flag_mask(flag);
-    u32 value = LD8(byte);
-    value = op == SET ? value | mask : op == CLEAR ? value & ~mask : value ^ mask;
-    ST8(byte, value);
-    R0 = value;
-    R1 = mask;
-    R3 = byte;
-    address_flags(array, flag);
-    SET_FLAGS_NZ(value);                  /* orr / bic / eor */
-    RETURN_TO_CALLER();
-}
-
-Next SetEventFlag(void)                 { return change_flag(R0, SET); }
-Next SetEventFlagFromImmediate(void)    { return change_flag(from_immediate(), SET); }
-Next ClearEventFlag(void)               { return change_flag(R0, CLEAR); }
-Next ClearEventFlagFromImmediate(void)  { return change_flag(from_immediate(), CLEAR); }
-Next ToggleEventFlag(void)              { return change_flag(R0, TOGGLE); }
-Next ToggleEventFlagFromImmediate(void) { return change_flag(from_immediate(), TOGGLE); }
-
-/* Z clear if the flag is set (tst r0, r1). */
-static Next test_flag(u32 flag) {
-    u32 array = flag_array(), byte = array + (flag >> 3), mask = flag_mask(flag);
-    R0 = LD8(byte);
-    R1 = mask;
-    R3 = byte;
-    address_flags(array, flag);
-    SET_FLAGS_NZ(R0 & mask);
-    RETURN_TO_CALLER();
-}
-
-Next TestEventFlag(void)              { return test_flag(R0); }
-Next TestEventFlagFromImmediate(void) { return test_flag(from_immediate()); }
+static inline u32 range_from_immediate(void) { return from_immediate(R0, R1); }
 
 /* ---- ranges: r0 = first flag, r2 = count; r4, r5 (and r6, r7 for the
  * test) are preserved. The original's loop is `sub r2, #1; bgt`: it runs
@@ -89,11 +181,11 @@ static Next change_range(u32 flag, enum FlagOp op) {
 }
 
 Next SetEventFlagRange(void)                 { return change_range(R0, SET); }
-Next SetEventFlagRangeFromImmediate(void)    { return change_range(from_immediate(), SET); }
+Next SetEventFlagRangeFromImmediate(void)    { return change_range(range_from_immediate(), SET); }
 Next ClearEventFlagRange(void)               { return change_range(R0, CLEAR); }
-Next ClearEventFlagRangeFromImmediate(void)  { return change_range(from_immediate(), CLEAR); }
+Next ClearEventFlagRangeFromImmediate(void)  { return change_range(range_from_immediate(), CLEAR); }
 Next ToggleEventFlagRange(void)              { return change_range(R0, TOGGLE); }
-Next ToggleEventFlagRangeFromImmediate(void) { return change_range(from_immediate(), TOGGLE); }
+Next ToggleEventFlagRangeFromImmediate(void) { return change_range(range_from_immediate(), TOGGLE); }
 
 /* r0 = 1 (Z clear) if every flag in the range is set. */
 static Next test_range(u32 flag) {
@@ -115,4 +207,4 @@ static Next test_range(u32 flag) {
 }
 
 Next TestEventFlagRange(void)              { return test_range(R0); }
-Next TestEventFlagRangeFromImmediate(void) { return test_range(from_immediate()); }
+Next TestEventFlagRangeFromImmediate(void) { return test_range(range_from_immediate()); }

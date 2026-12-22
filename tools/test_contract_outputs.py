@@ -96,3 +96,56 @@ def test_must_kill_ignores_restored_registers():
                 + fn("F", "push {r4, lr}\nmov r4, #1\nmov r0, #1\npop {r4, pc}"))
     k = set(co.names_of(a.kill["F"]))
     assert "r0" in k and "r4" not in k
+
+
+TABLE = "off_T:\n\t.word F+1, G+1\n"
+
+
+def dispatcher(after: str, tail: str = "") -> str:
+    return fn("Top", f"push {{lr}}\nldr r1, pool\nldr r0, [r1,r0]\nmov lr, pc\nbx r0\n{after}\npop {{pc}}") + \
+        "pool:\n\t.word off_T\n" + tail
+
+
+def test_a_table_function_is_called_where_the_table_is_read():
+    a = analyse(dispatcher("mov r0, #0\nstr r2, [r0]\nmov r1, #0") + TABLE + fn("F", LEAF) + fn("G", LEAF))
+    live = regs(a, "F")
+    assert live is not None and "r2" in live and not {"r0", "r1"} & live and live == regs(a, "G")
+
+
+def test_a_table_handed_on_is_unknown():
+    # the reader makes no indirect call: whoever gets the table does, and that is not followed
+    a = analyse(fn("Top", "push {lr}\nldr r1, pool\nbl H\npop {pc}") + "pool:\n\t.word off_T\n" + TABLE
+                + fn("F", LEAF) + fn("G", LEAF) + fn("H", LEAF))
+    assert regs(a, "F") is None
+
+
+def test_an_address_kept_outside_a_table_is_unknown():
+    a = analyse(dispatcher("mov r0, #0\nmov r1, #0", fn("K", "ldr r0, other\nbx lr") + "other:\n\t.word F+1\n") + TABLE
+                + fn("F", LEAF) + fn("G", LEAF))
+    assert regs(a, "F") is None and regs(a, "G") is not None
+
+
+def test_a_call_through_a_table_reads_what_its_functions_read():
+    # F reads r3: live after H, which comes before the call through the table; r2 is not
+    a = analyse(fn("Top", "push {lr}\nbl H\nldr r1, pool\nldr r0, [r1,r0]\nmov lr, pc\nbx r0\nmov r0, #0\nmov r1, #0\n"
+                          "mov r2, #0\nmov r3, #0\npop {pc}") + "pool:\n\t.word off_T\n" + TABLE
+                + fn("F", "mov r0, r3\nbx lr") + fn("G", LEAF) + fn("H", LEAF))
+    assert "r3" in regs(a, "H") and "r2" not in regs(a, "H")
+
+
+def test_falling_into_the_next_function_is_a_tail_call():
+    a = analyse(fn("Top", "push {lr}\nbl E\nmov r0, #0\nstr r1, [r0]\npop {pc}") + fn("E", "mov r0, #3") + fn("F", LEAF))
+    assert "r1" in regs(a, "E") and "r1" in regs(a, "F") and "r0" not in regs(a, "F")
+
+
+def test_shared_tail_with_a_frame_is_followed():
+    a = analyse(fn("Top", "push {lr}\nbl E\nbl D\nmov r0, #0\nmov r1, #0\npop {pc}")
+                + fn("E", "push {r4, lr}\nmov r4, #1\nb Tail") + fn("D", "push {lr}\nb Tail") + fn("Tail", "mov r0, #2\npop {r4, pc}"))
+    assert regs(a, "E") is not None          # push {r4,lr} ... pop {r4,pc}
+    assert regs(a, "D") is None              # pops more than it pushed
+
+
+def test_sp_sub_with_three_operands_and_a_named_slot():
+    a = analyse(".equiv slot, 4\n" + fn("Top", "push {lr}\nbl F\nmov r0, #0\nmov r1, #0\npop {pc}")
+                + fn("F", "push {lr}\nsub sp, sp, #8\nstr r0, [sp,#slot]\nadd sp, sp, #8\npop {pc}"))
+    assert regs(a, "F") is not None

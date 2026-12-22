@@ -45,12 +45,10 @@ Next CopyBackgroundTiles812EAAC(void) {
 
 /* ── submenu_spawnEStructRecordsFromTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_submenu_spawnEStructRecordsFromTable;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_submenu_spawnEStructRecordsFromTable call_battle_spawnEStructRecordsFromTable_80465A0_submenu_spawnEStructRecordsFromTable(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_submenu_spawnEStructRecordsFromTable){ R1, R2, R4, R5, R6, R7 };
+u32 spawn_emotion_records(u32 record);
+/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0_submenu_spawnEStructRecordsFromTable(u32 record) {
+    spawn_emotion_records(record);
 }
 
 /* submenu_spawnEStructRecordsFromTable (0812EB78): spawns the submenu's
@@ -110,27 +108,24 @@ Next submenu_initEntryTable(void) {
 
 /* ── battle_spawnTableEntryIfSlotFree_812EBB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_getStructFrom2008450_result;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+StructEntryLookup lookup_struct_entry(u32 index);
+/* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
+static inline bool call_getStructFrom2008450(u32 index) {
+    StructEntryLookup result = lookup_struct_entry(index);
+    return result.flagByte == 0;
 }
 
-/* register form: generated wrapper: e_spawnFromTableAndPlaceByAltY has no typed C interface yet */
-static inline void call_e_spawnFromTableAndPlaceByAltY(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(e_spawnFromTableAndPlaceByAltY);
+void spawn_from_table_and_place_by_alt_y(u32 record_table, u32 struct_id, u32 alt_y);
+/* generated wrapper: e_spawnFromTableAndPlaceByAltY calls its typed function spawn_from_table_and_place_by_alt_y directly (C values, no guest registers) */
+static inline void call_e_spawnFromTableAndPlaceByAltY(u32 record_table, u32 struct_id, u32 alt_y) {
+    spawn_from_table_and_place_by_alt_y(record_table, struct_id, alt_y);
 }
 
 /* Spawn the table entry at byte_812DACC (alt Y 0xB4) only when
  * getStructFrom2008450(1) reports a free slot (Z set). */
 static void spawn_table_entry_if_slot_free(void) {
-    call_getStructFrom2008450_result slot = call_getStructFrom2008450(1);
-    if (!slot.z)
+    bool slot = call_getStructFrom2008450(1);
+    if (!slot)
         return;
     call_e_spawnFromTableAndPlaceByAltY(A_byte_812DACC, 1, 0xB4);
 }
@@ -143,30 +138,24 @@ Next battle_spawnTableEntryIfSlotFree_812EBB8(void) {
 
 /* ── e_spawnFromTableAndPlaceByAltY ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
+u32 spawn_emotion_records(u32 record);
+/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
+    spawn_emotion_records(record);
 }
 
-typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+StructEntryLookup lookup_struct_entry(u32 index);
+typedef struct { u32 address; bool z; } call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY;
+/* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
+static inline call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(u32 index) {
+    StructEntryLookup result = lookup_struct_entry(index);
+    return (call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY){ result.address, result.flagByte == 0 };
 }
 
-typedef struct { u32 r3; } call_sprite_setCoordinates_result;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result call_sprite_setCoordinates(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result){ R3 };
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+/* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
+static inline void call_sprite_setCoordinates(u32 x, u32 y, u32 sprite) {
+    set_sprite_coordinates(x, y, G(BattleObject, sprite));
 }
 
 /* e_spawnFromTableAndPlaceByAltY: 0812EBD8-0812EC04 THUMB, bn6f asm35.s:204
@@ -178,14 +167,14 @@ static inline call_sprite_setCoordinates_result call_sprite_setCoordinates(u32 r
  * The typed function has no guest-register side effects. The adapter restores
  * r5, which the original pushes and pops, after the wrapper call overwrites it.
  */
-static void spawn_from_table_and_place_by_alt_y(u32 record_table, u32 struct_id, u32 alt_y) {
+void spawn_from_table_and_place_by_alt_y(u32 record_table, u32 struct_id, u32 alt_y) {
     call_battle_spawnEStructRecordsFromTable_80465A0(record_table);
 
     call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY found = call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(struct_id);
     if (found.z)
         return;                          /* nothing found: the original's beq exits */
 
-    u32 entity = found.r1;
+    u32 entity = found.address;
     u32 y_coord;
     if (alt_y == 0x44)
         y_coord = 0x34;
@@ -303,21 +292,17 @@ static inline call_submenu_getScrollStep_result call_submenu_getScrollStep(u32 r
     return (call_submenu_getScrollStep_result){ R0, R2, R5, R7 };
 }
 
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result call_IsButtonPressed(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
-typedef struct { u32 r1, r2, r3, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R1, R2, R3, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* sub_812ECAC (0812ECAC): submenu tick. Latches the cursor, applies cursor/value
@@ -367,11 +352,11 @@ static void submenu_tick(u32 input_r2, u32 item) {
     }
 
     /* B cancels. Otherwise A confirms, and a flagged item behaves like a cancel. */
-    if (!call_IsButtonPressed(JOYPAD_B).z) {
+    if (!call_IsButtonPressed(JOYPAD_B)) {
         ST8(item + 0x1B, LD8(item + 0x1B) | 1);
         result = 8;
     } else {
-        if (call_IsButtonPressed(JOYPAD_A).z)
+        if (call_IsButtonPressed(JOYPAD_A))
             return;                       /* neither button pressed */
         result = 4;
         if (LD8(item + 0x11) != 0) {

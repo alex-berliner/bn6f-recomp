@@ -10,11 +10,10 @@
 
 /* ── zeroFill_e2004348 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline void call_ZeroFillByEightWords(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
 }
 
 /* Second argument to ZeroFillByEightWords for the Unk2004348 buffer: its size in bytes. */
@@ -40,20 +39,16 @@ static void call_sub_809FD70(u32 r12_val) {
     GUEST_CALL(mysteryData_rollGoldMysteryData_809FD70);
 }
 
-/* register form: calls ByteFill outside this file, which has no typed C interface yet */
-static void call_byte_fill(u32 mem, int count, u8 fill) {
-    R0 = mem;
-    R1 = (u32)count;
-    R2 = (u32)fill;
-    GUEST_CALL(ByteFill);
+void fill_bytes_down(u8 *buffer, u32 count, u8 value);
+/* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
+static inline void call_byte_fill(u32 mem, int count, u8 fill) {
+    fill_bytes_down(G(u8, mem), (u32)count, (u8)((u32)fill));
 }
 
-/* register form: calls mysteryData_resolveMapGroupEntry_809FBF2 outside this file */
-static u32 call_resolve_map_group(u32 entry_type, u32 param) {
-    R0 = entry_type;
-    R1 = param;
-    GUEST_CALL(mysteryData_resolveMapGroupEntry_809FBF2);
-    return R0;
+u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
+/* generated wrapper: mysteryData_resolveMapGroupEntry_809FBF2 calls its typed function resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2 directly (C values, no guest registers) */
+static inline u32 call_resolve_map_group(u32 entry_type, u32 param) {
+    return resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(entry_type, param);
 }
 
 /* register form: calls mysteryData_rollPlacementAndContents_809FA68 outside this file, which has no typed C interface yet */
@@ -67,29 +62,24 @@ static void call_sub_809FA68(u32 entry_off4, u32 resolved, u32 buf_addr,
     *out_r1 = R1;
 }
 
-/* register form: calls mysteryData_writeFlagPairAtOffset_809FACE outside this file, which has no typed C interface yet */
-static void call_sub_809FACE(u32 r0_val, u32 r1_val, u32 r2_val, u32 r5_val) {
-    R0 = r0_val;
-    R1 = r1_val;
-    R2 = r2_val;
-    R5 = r5_val;
-    GUEST_CALL(mysteryData_writeFlagPairAtOffset_809FACE);
+void set_record_byte_pair(u32 key, u32 first, u32 second);
+/* generated wrapper: mysteryData_writeFlagPairAtOffset_809FACE calls its typed function set_record_byte_pair directly (C values, no guest registers) */
+static inline void call_sub_809FACE(u32 r0_val, u32 r1_val, u32 r2_val, u32 r5_val) {
+    set_record_byte_pair(r0_val, r1_val, r2_val);
 }
 
-/* register form: calls ClearEventFlag outside this file, which has no typed C interface yet */
-static void call_clear_event_flag(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(ClearEventFlag);
+EventFlagByte story_flag_clear(u32 flag);
+/* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
+static inline void call_clear_event_flag(u32 flag) {
+    story_flag_clear(flag);
 }
 
 /* register form: calls record_writeU16IfIdMatches_809FDCE outside this file */
-/* leftover unused: record_writeU16IfIdMatches_809FDCE's r1 (its only caller discards the result) */
-static u32 call_record_write(u32 group_type, u32 slots, u32 match_count) {
-    R0 = group_type;
-    R1 = slots;
-    R2 = match_count;
-    GUEST_CALL(record_writeU16IfIdMatches_809FDCE);
-    return R1;
+void record_write_u16_if_id_matches(u32 id_low, u32 id_high, u32 value);
+/* generated wrapper: record_writeU16IfIdMatches_809FDCE calls its typed function record_write_u16_if_id_matches directly (C values, no guest registers) */
+static inline u32 call_record_write(u32 group_type, u32 slots, u32 match_count) {
+    record_write_u16_if_id_matches(group_type, slots, match_count);
+    return slots;
 }
 
 /* register form: calls rollInternetMysteryData_809FDE0 outside this file, which has no typed C interface yet.
@@ -293,7 +283,7 @@ static inline u32 call_sub_809FADE_sub_809FACE(u32 index) {
 /* Look up the record that mysteryData_getFlagEntryAddr_809FADE selects for `key` (it also reads r10,
  * which the wrapper leaves as on entry), then store the two byte values into
  * its first two fields. */
-static void set_record_byte_pair(u32 key, u32 first, u32 second) {
+void set_record_byte_pair(u32 key, u32 first, u32 second) {
     u32 record = call_sub_809FADE_sub_809FACE(key);
 
     ST8(record, first);
@@ -355,33 +345,24 @@ Next mysteryData_InitMapGroupTables_809FAF4(void) {
 }
 
 /* ── clearMysteryDataEventFlags_809FB04 ── */
-/* register form: calls getMysteryDataRewards outside this file, which has no typed C interface yet.
- * (kind, placements, contents, eventFlag) -> { kindResult in kindR, placementResult in placementR } */
-static void call_sub_809FB4C(u32 kind, u32 placements, u32 contents, u16 eventFlag,
-                             u32 *kindR, u32 *placementR) {
-    R0 = kind;
-    R1 = placements;
-    R2 = contents;
-    R3 = eventFlag;
-    GUEST_CALL(getMysteryDataRewards);
-    *kindR = R0;
-    *placementR = R1;
+MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list2, u32 flag);
+/* generated wrapper: getMysteryDataRewards calls its typed function get_mystery_data_rewards directly (C values, no guest registers) */
+static inline void call_sub_809FB4C(u32 kind, u32 placements, u32 contents, u16 eventFlag, u32 *kindR, u32 *placementR) {
+    MysteryDataRewards result = get_mystery_data_rewards(kind, placements, contents, eventFlag);
+    *kindR = result.r0;
+    *placementR = result.r1;
 }
 
-/* register form: calls mysteryData_writeFlagPairAtOffset_809FACE outside this file, which has no typed C interface yet.
- * (eventFlag, kindResult, placementResult) -> void */
-static void call_sub_809FACE_sub_809FB04(u16 eventFlag, u32 kindResult, u32 placementResult) {
-    R0 = eventFlag;
-    R1 = kindResult;
-    R2 = placementResult;
-    GUEST_CALL(mysteryData_writeFlagPairAtOffset_809FACE);
+void set_record_byte_pair(u32 key, u32 first, u32 second);
+/* generated wrapper: mysteryData_writeFlagPairAtOffset_809FACE calls its typed function set_record_byte_pair directly (C values, no guest registers) */
+static inline void call_sub_809FACE_sub_809FB04(u16 eventFlag, u32 kindResult, u32 placementResult) {
+    set_record_byte_pair(eventFlag, kindResult, placementResult);
 }
 
-/* register form: calls ClearEventFlag outside this file, which has no typed C interface yet.
- * (eventFlag) -> void */
-static void call_clear_event_flag_sub_809FB04(u16 eventFlag) {
-    R0 = eventFlag;
-    GUEST_CALL(ClearEventFlag);
+EventFlagByte story_flag_clear(u32 flag);
+/* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
+static inline void call_clear_event_flag_sub_809FB04(u16 eventFlag) {
+    story_flag_clear(eventFlag);
 }
 
 /* Walk the mystery-data map and clear the event flag on every non-GREEN entry.
@@ -457,12 +438,11 @@ Next clearMysteryDataEventFlags_809FB04(void) {
 
 /* ── getMysteryDataRewards ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_getMysteryDataRewards;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_getMysteryDataRewards call_TestEventFlag_getMysteryDataRewards(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_getMysteryDataRewards){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_getMysteryDataRewards(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 u32 table_entry_address(u32 index, Toolkit *toolkit);
@@ -491,12 +471,8 @@ static u32 clamp_to_list(s32 limit, s32 count) {
 
 /* Returns the two reward indices (list 1 in .r0, list 2 in .r1) for a Mystery Data.
  * If the event flag is set, the stored values from mysteryData_getFlagEntryAddr_809FADE are used directly. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-} MysteryDataRewards;
 
-static MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list2, u32 flag) {
+MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list2, u32 flag) {
     MysteryDataRewards out;
     s32 count;
     u32 data;
@@ -511,7 +487,7 @@ static MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list
     }
 
     /* Blue/Purple (and any other type): depends on the event flag */
-    if (call_TestEventFlag_getMysteryDataRewards(flag).z) {
+    if (call_TestEventFlag_getMysteryDataRewards(flag)) {
         data = call_sub_809FADE(flag);
         out.r1 = LD8(data + 1);
         out.r0 = LD8(data);
@@ -658,60 +634,49 @@ typedef struct { u32 r0, r1, r2, r3, cmp_val; } MysteryDataResult;
 typedef struct { u32 out_index, out_base; } GoldEntryPair;
 
 /* register form: calls GetCurPETNavi outside this file, which has no typed C interface yet */
-/* register form: callee may clobber r12 (not in its sync-check set); save/restore preserved r12 */
-static u32 get_cur_pet_navi(void) {
-    u32 save_r12 = R12;
-    GUEST_CALL(GetCurPETNavi);
-    u32 result = R0;
-    R12 = save_r12;
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_get_cur_pet_navi(void) {
+    CurPETNaviInfo outcome = read_cur_pet_navi();
+    u32 result = outcome.navi;
     return result;
 }
 
 /* register form: calls GetNaviStatsByte outside this file, which has no typed C interface yet */
-/* register form: callee may clobber r12; save/restore preserved r12 */
-static u32 get_navi_stats_byte(u32 pet_id, u32 byte_index) {
-    u32 save_r12 = R12;
-    R0 = pet_id; R1 = byte_index;
-    GUEST_CALL(GetNaviStatsByte);
-    u32 result = R0;
-    R12 = save_r12;
+NaviStatsLookup navi_stats_lookup_GetNaviStatsByte(u32 record_flag, u32 field_offset);
+/* generated wrapper: GetNaviStatsByte calls its typed function navi_stats_lookup_GetNaviStatsByte directly (C values, no guest registers) */
+static inline u32 call_get_navi_stats_byte(u32 pet_id, u32 byte_index) {
+    NaviStatsLookup outcome = navi_stats_lookup_GetNaviStatsByte(pet_id, byte_index);
+    u32 result = outcome.value;
     return result;
 }
 
 /* register form: calls mysteryData_getFlagEntryAddr_809FADE outside this file, which has no typed C interface yet */
-/* register form: callee may clobber r12; save/restore preserved r12 */
-static u32 pet_resolve_lookup(u32 navi_id) {
-    u32 save_r12 = R12;
-    R0 = navi_id;
-    GUEST_CALL(mysteryData_getFlagEntryAddr_809FADE);
-    u32 result = R0;
-    R12 = save_r12;
+u32 table_entry_address(u32 index, Toolkit *toolkit);
+/* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
+static inline u32 call_pet_resolve_lookup(u32 navi_id) {
+    u32 outcome = table_entry_address(navi_id, &eToolkit);
+    u32 result = outcome;
     return result;
 }
 
 /* register form: calls mysteryData_resolveMapGroupEntry_809FBF2 outside this file, which has no typed C interface yet */
-/* register form: arguments passed in r4-r7 which are preserved by this function's contract; restore after call */
-static u32 resolve_map_group_entry(u32 type, u32 data_ptr, u32 entry_ptr,
-                                   u32 special, u32 navi_id, u32 pet_info) {
-    u32 save_r4 = R4, save_r5 = R5, save_r6 = R6, save_r7 = R7;
-    R0 = type; R1 = data_ptr; R4 = entry_ptr;
-    R5 = special; R6 = navi_id; R7 = pet_info;
-    GUEST_CALL(mysteryData_resolveMapGroupEntry_809FBF2);
-    u32 result = R0;
-    R4 = save_r4; R5 = save_r5; R6 = save_r6; R7 = save_r7;
+u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
+/* generated wrapper: mysteryData_resolveMapGroupEntry_809FBF2 calls its typed function resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2 directly (C values, no guest registers) */
+static inline u32 call_resolve_map_group_entry(u32 type, u32 data_ptr, u32 entry_ptr, u32 special, u32 navi_id, u32 pet_info) {
+    u32 outcome = resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(type, data_ptr);
+    u32 result = outcome;
     return result;
 }
 
 /* register form: calls goldMysteryData_GetEntryDataIfIdMatches_809FE44 outside this file, which has no typed C interface yet */
-/* register form: r4 passed as base-pointer argument and modified by callee (output); restore preserved r4 after capturing result */
-static GoldEntryPair gold_get_entry(u32 navi_id, u32 index, u32 base_ptr) {
-    u32 save_r4 = R4;
-    R0 = navi_id; R3 = index; R4 = base_ptr;
-    GUEST_CALL(goldMysteryData_GetEntryDataIfIdMatches_809FE44);
+GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 r3, u32 r4);
+/* generated wrapper: goldMysteryData_GetEntryDataIfIdMatches_809FE44 calls its typed function lookup_gold_mystery_entry directly (C values, no guest registers) */
+static inline GoldEntryPair call_gold_get_entry(u32 navi_id, u32 index, u32 base_ptr) {
+    GoldMysteryLookup result = lookup_gold_mystery_entry(navi_id, index, base_ptr);
     GoldEntryPair r;
-    r.out_index = R3;
-    r.out_base = R4;
-    R4 = save_r4;
+    r.out_index = result.r3;
+    r.out_base = result.r4;
     return r;
 }
 
@@ -751,8 +716,8 @@ static u32 scan_gold_cyclic(u32 base, u32 remaining_count) {
  * Returns four 0xFF values with C=1 if the ID is absent. */
 static MysteryDataResult lookup_mystery_data(u32 navi_id, Toolkit *toolkit_ptr) {
     /* Check whether the current PET Navi has stat byte 0x33 == 1 ("special"). */
-    u32 pet_id = get_cur_pet_navi();
-    u32 special = (get_navi_stats_byte(pet_id, 0x33) == 1) ? 1 : 0;
+    u32 pet_id = call_get_cur_pet_navi();
+    u32 special = (call_get_navi_stats_byte(pet_id, 0x33) == 1) ? 1 : 0;
 
     /* Resolve current map location to the appropriate mystery-data table. */
     GameState *game_state = toolkit_ptr->GameStatePtr;
@@ -786,24 +751,24 @@ static MysteryDataResult lookup_mystery_data(u32 navi_id, Toolkit *toolkit_ptr) 
     }
 
     /* Found: resolve PET info and mystery-group entry data. */
-    u32 pet_info     = pet_resolve_lookup(navi_id);
+    u32 pet_info     = call_pet_resolve_lookup(navi_id);
     u32 mystery_type = LD8(entry_addr);
     u32 data_ptr     = LD32(entry_addr + 8);
 
-    u32 resolved = resolve_map_group_entry(mystery_type, data_ptr, entry_addr,
+    u32 resolved = call_resolve_map_group_entry(mystery_type, data_ptr, entry_addr,
                                            special, navi_id, pet_info);
 
     u32 skip_index = LD8(pet_info + 1);
 
     if (mystery_type == 5 && special) {
         /* Type-5 with special Navi: cyclic scan through gold entries. */
-        GoldEntryPair gp = gold_get_entry(navi_id, skip_index, resolved);
+        GoldEntryPair gp = call_gold_get_entry(navi_id, skip_index, resolved);
         u32 found = scan_gold_cyclic(gp.out_base, gp.out_index);
         return extract_gold_output(found, mystery_type);
     }
 
     /* Normal path: direct index into the gold-entry array. */
-    GoldEntryPair gp = gold_get_entry(navi_id, skip_index, resolved);
+    GoldEntryPair gp = call_gold_get_entry(navi_id, skip_index, resolved);
     u32 target = gp.out_base + gp.out_index * 8;
     return extract_gold_output(target, mystery_type);
 }
@@ -830,12 +795,10 @@ static inline call_pickWeightedIndex_8000E3A_result_sub_809FD70 call_pickWeighte
     return (call_pickWeightedIndex_8000E3A_result_sub_809FD70){ R0, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: ByteFill has no typed C interface yet */
-static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ByteFill);
+void fill_bytes_down(u8 *buffer, u32 count, u8 value);
+/* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
+static inline void call_ByteFill(u32 buffer, u32 count, u32 value) {
+    fill_bytes_down(G(u8, buffer), count, (u8)value);
 }
 
 typedef struct { u32 r1, r6; } call_sub_809FA68_result;
@@ -906,7 +869,7 @@ Next mysteryData_rollGoldMysteryData_809FD70(void) {
 
 /* ── record_writeU16IfIdMatches_809FDCE ── */
 /* Update the record's value only if its ID matches the supplied ID. */
-static void record_write_u16_if_id_matches(u32 id_low, u32 id_high, u32 value) {
+void record_write_u16_if_id_matches(u32 id_low, u32 id_high, u32 value) {
     u32 id = id_low | (id_high << 8);
 
     if (byte_2000210.Unk_04 == id)
@@ -1024,14 +987,10 @@ Next bumpCounterIfMatchesWord2000210_6_809FE36(void) {
 #define GOLD_MYSTERY_ENTRY_SIZE         12
 #define GOLD_MYSTERY_ENTRY_DATA_OFFSET  4
 
-typedef struct {
-    u32 r3;
-    u32 r4;
-} GoldMysteryLookup;
 
 /* If the record's ID matches `id`, return the entry's data pointer in r4 and the
  * record's byte in r3. Otherwise return r3 and r4 unchanged. */
-static GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 r3, u32 r4) {
+GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 r3, u32 r4) {
     GoldMysteryLookup out = { r3, r4 };
     S2000210 *record = G(S2000210, A_byte_2000210);
 

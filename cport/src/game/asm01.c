@@ -10,13 +10,10 @@
 
 /* ── chatbox_resetPrinterState_801FE00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByEightWords_result;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result){ R2, R3 };
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
 }
 
 /* Reset the chatbox printer state: clear the word at eStruct203F7D8, clear the
@@ -45,17 +42,17 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
+    return get_battle_effects_GetBattleEffects(&eToolkit);
 }
 
-typedef struct { u32 state_byte; bool z, n; } call_notZero_eByte200AD04_result;
-/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
-static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
-    GUEST_CALL(notZero_eByte200AD04);
-    return (call_notZero_eByte200AD04_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_event_byte_200AD04(void);
+/* generated wrapper: notZero_eByte200AD04 calls its typed function read_event_byte_200AD04 directly (C values, no guest registers) */
+static inline bool call_notZero_eByte200AD04(void) {
+    u32 result = read_event_byte_200AD04();
+    return result == 0;
 }
 
 void reset_link_state_for_new_use(u32 value);
@@ -89,7 +86,7 @@ static SessionState start_link_session(u32 camera_state, u32 buffer_a, u32 buffe
         setup = call_sub_803DCE8(EFFECTS_OVERLAY_ID, 0, EFFECTS_LAYOUT_RECORD, 0);
     } else {
         /* Nothing to do unless the link-state check reports a nonzero result. */
-        if (call_notZero_eByte200AD04().z)
+        if (call_notZero_eByte200AD04())
             return out;
         call_eLinkState_ResetForNewUse_803DE88(0);
         setup = call_sub_803DCE8(EFFECTS_OVERLAY_ID, 0, EFFECTS_LAYOUT_RECORD, EFFECTS_MODE_START);
@@ -403,7 +400,7 @@ Next battle_exchangeLinkPackets_801FF18(void) {
 /* ── battle_requestSetBattleMode_80200A4 ── */
 /* Set the "value" byte of eStruct203F7D8 and OR the "flags" byte with 1.
  * Returns 1 in r1, leaves r3 pointing at eStruct203F7D8. */
-static void set_struct_byte_and_flag(u8 value) {
+void set_struct_byte_and_flag(u8 value) {
     eStruct203F7D8.Unk_03 = value;
     eStruct203F7D8.Unk_02 = eStruct203F7D8.Unk_02 | 1;
 }
@@ -417,11 +414,10 @@ Next battle_requestSetBattleMode_80200A4(void) {
 
 /* ── eStruct2038160_clearStruct ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Zero-fill the eStruct2038160 block: 4 bytes (one word) at its address. */
@@ -437,18 +433,17 @@ Next eStruct2038160_clearStruct(void) {
 
 /* ── battleObject_checkTerminateFlagAndDispatch_8020140 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_test0x200bc50_0x5_813D60C_result;
-/* register form: generated wrapper: test0x200bc50_0x5_813D60C has no typed C interface yet */
-static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D60C(void) {
-    GUEST_CALL(test0x200bc50_0x5_813D60C);
-    return (call_test0x200bc50_0x5_813D60C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+FlagByteRead read_eS200BC50_flag_byte(void);
+/* generated wrapper: test0x200bc50_0x5_813D60C calls its typed function read_eS200BC50_flag_byte directly (C values, no guest registers) */
+static inline bool call_test0x200bc50_0x5_813D60C(void) {
+    FlagByteRead result = read_eS200BC50_flag_byte();
+    return result.value == 0;
 }
 
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_battleObject_checkTerminateFlagAndDispatch_8020140;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_battleObject_checkTerminateFlagAndDispatch_8020140 call_eStruct200BC30_getJumpOffset00_battleObject_checkTerminateFlagAndDispatch_8020140(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_battleObject_checkTerminateFlagAndDispatch_8020140){ R0 };
+JumpOffsetResult read_jump_offset00(void);
+/* generated wrapper: eStruct200BC30_getJumpOffset00 calls its typed function read_jump_offset00 directly (C values, no guest registers) */
+static inline u32 call_eStruct200BC30_getJumpOffset00_battleObject_checkTerminateFlagAndDispatch_8020140(void) {
+    return read_jump_offset00().offset_byte;
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_sub_813D66C_result;
@@ -494,9 +489,9 @@ typedef struct {
  * BattleTerminate01 byte of eStruct2038160.
  * Every other register result is whatever those callees leave behind. */
 static void check_terminate_flag_and_dispatch(BattleContextRegs ctx) {
-    if (call_test0x200bc50_0x5_813D60C().z)                  /* terminate flag clear */
+    if (call_test0x200bc50_0x5_813D60C())                  /* terminate flag clear */
         return;
-    if (call_eStruct200BC30_getJumpOffset00_battleObject_checkTerminateFlagAndDispatch_8020140().r0 != BATTLE_JUMP_OFFSET_TERMINATE)
+    if (call_eStruct200BC30_getJumpOffset00_battleObject_checkTerminateFlagAndDispatch_8020140() != BATTLE_JUMP_OFFSET_TERMINATE)
         return;
 
     /* sub_813D66C receives r7 = eStruct2038160 */

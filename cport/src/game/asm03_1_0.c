@@ -10,13 +10,10 @@
 
 /* ── triggerSomeUpdateForInternetOrRealWorld_8033948 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 buffer_end, cpu_set_control; } call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8033948(u32 buffer, u32 size) {
-    R0 = buffer;
-    R1 = size;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948){ R1, R2 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8033948(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 typedef struct { u32 current_navi, game_state; } call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
@@ -423,13 +420,10 @@ Next battle_initBattleStartOverlay_8033A80(void) {
 
 /* ── onUpdateInRealWorld_8033A96 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result_onUpdateInRealWorld_8033A96;
-/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
-static inline call_sprite_queueOamByFrameIndex_8033B80_result_onUpdateInRealWorld_8033A96 call_sprite_queueOamByFrameIndex_8033B80_onUpdateInRealWorld_8033A96(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
-    return (call_sprite_queueOamByFrameIndex_8033B80_result_onUpdateInRealWorld_8033A96){ R4, R5, R6, R7 };
+void apply_offset_and_tick(u32 index, u32 state_ptr);
+/* generated wrapper: sprite_queueOamByFrameIndex_8033B80 calls its typed function apply_offset_and_tick directly (C values, no guest registers) */
+static inline void call_sprite_queueOamByFrameIndex_8033B80_onUpdateInRealWorld_8033A96(u32 index, u32 state_ptr) {
+    apply_offset_and_tick(index, state_ptr);
 }
 
 void draw_battle_start_overlay(u32 table_index);
@@ -831,13 +825,10 @@ static inline call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawO
     return (call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 alert_timer, sound_ptr, ui_state, timer_reload, timer_tmp, toolkit; } call_internet_tickAlertSoundTimer_result;
-/* register form: generated wrapper: internet_tickAlertSoundTimer has no typed C interface yet */
-static inline call_internet_tickAlertSoundTimer_result call_internet_tickAlertSoundTimer(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(internet_tickAlertSoundTimer);
-    return (call_internet_tickAlertSoundTimer_result){ R2, R4, R5, R6, R7, R10 };
+TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 r2, S2011E30 *r5);
+/* generated wrapper: internet_tickAlertSoundTimer calls its typed function tick_alert_sound_timer directly (C values, no guest registers) */
+static inline void call_internet_tickAlertSoundTimer(u32 r2, u32 r5) {
+    tick_alert_sound_timer(r2, G(S2011E30, r5));
 }
 
 typedef struct { u32 name_text, name_len, banner_tile, banner_rows, text_dst, text_src, tile_count, char_index, tile_base, text_row, toolkit, text_x, text_y; bool z, n, c, v; } call_RenderMapName_8033EE8_result;
@@ -1029,14 +1020,10 @@ Next battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
 
 /* ── updateChipSlotGfx_8033C68 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_QueueWordAlignedGFXTransfer_result_updateChipSlotGfx_8033C68;
-/* register form: generated wrapper: QueueWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueWordAlignedGFXTransfer_result_updateChipSlotGfx_8033C68 call_QueueWordAlignedGFXTransfer_updateChipSlotGfx_8033C68(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueWordAlignedGFXTransfer);
-    return (call_QueueWordAlignedGFXTransfer_result_updateChipSlotGfx_8033C68){ R4, R5, R6, R7 };
+GfxQueueResult queue_gfx_transfer_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type);
+/* generated wrapper: QueueWordAlignedGFXTransfer calls its typed function queue_gfx_transfer_QueueWordAlignedGFXTransfer directly (C values, no guest registers) */
+static inline void call_QueueWordAlignedGFXTransfer_updateChipSlotGfx_8033C68(u32 src, u32 dest, u32 size) {
+    queue_gfx_transfer_QueueWordAlignedGFXTransfer(src, dest, size, 3);
 }
 
 void queue_navi_gfx(u32 base_offset);
@@ -1056,13 +1043,10 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_updateChipSlotGfx_80
     return (call_sprite_queueOamEntryThunk_802FE28_result_updateChipSlotGfx_8033C68){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_updateChipSlotGfx_8033C68;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_updateChipSlotGfx_8033C68 call_PlaySoundEffect_updateChipSlotGfx_8033C68(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_updateChipSlotGfx_8033C68){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_updateChipSlotGfx_8033C68(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* Chip slot animation step. obj+6 is the animation frame (0..0x11, wrapping to 0).
@@ -1117,15 +1101,11 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
 #define ALERT_SOUND_RELOAD  0x60
 #define OFS_TIMER           7
 
-typedef struct {
-    u32 r2;
-    u32 r5;
-} TimerTickResult;
 
 /* Returns the r2 and r5 values to leave behind. */
-static TimerTickResult tick_alert_sound_timer(u32 r2, S2011E30 *r5) {
+TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 r2, S2011E30 *r5) {
     u32 timer = r5->EffectPending;
-    TimerTickResult out = { r2, (u32)(uintptr_t)r5 };
+    TimerTickResult_internet_tickAlertSoundTimer out = { r2, (u32)(uintptr_t)r5 };
 
     if (timer > 1) {
         r5->EffectPending = timer - 1;
@@ -1142,7 +1122,7 @@ static TimerTickResult tick_alert_sound_timer(u32 r2, S2011E30 *r5) {
 
 /* internet_tickAlertSoundTimer(r2, r5) -> r2 r5 (r4 r6 r7 r10 come from the sound call) */
 Next internet_tickAlertSoundTimer(void) {
-    TimerTickResult t = tick_alert_sound_timer(R2, G(S2011E30, R5));
+    TimerTickResult_internet_tickAlertSoundTimer t = tick_alert_sound_timer(R2, G(S2011E30, R5));
     R2 = t.r2;
     R5 = t.r5;
     RETURN_TO_CALLER();
@@ -1213,20 +1193,17 @@ Next gfxTransfer_8033DA0(void) {
 
 /* ── internet_drawHpDigits_8033E0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_internet_drawHpDigits_8033E0C;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_internet_drawHpDigits_8033E0C call_TestEventFlagFromImmediate_internet_drawHpDigits_8033E0C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_internet_drawHpDigits_8033E0C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_internet_drawHpDigits_8033E0C(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_internet_drawHpDigits_8033E0C;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_internet_drawHpDigits_8033E0C call_GetCurPETNavi_internet_drawHpDigits_8033E0C(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_internet_drawHpDigits_8033E0C){ R0, R3 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi_internet_drawHpDigits_8033E0C(void) {
+    return read_cur_pet_navi().navi;
 }
 
 typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result;
@@ -1294,11 +1271,11 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
     u32 easeDir = HP_DIR_STEADY;
     u32 r6Out = r6In;   /* the original only changes r6 when the ease block runs */
 
-    if (call_TestEventFlagFromImmediate_internet_drawHpDigits_8033E0C(EVENT_1732_ARG0, EVENT_1732_ARG1).z) {
+    if (call_TestEventFlagFromImmediate_internet_drawHpDigits_8033E0C(EVENT_1732_ARG0, EVENT_1732_ARG1)) {
         /* Event flag clear: move the displayed HP one step toward the real HP. */
-        call_GetCurPETNavi_result_internet_drawHpDigits_8033E0C navi = call_GetCurPETNavi_internet_drawHpDigits_8033E0C();
+        u32 navi = call_GetCurPETNavi_internet_drawHpDigits_8033E0C();
         call_GetMaxAndCurHPForCurPETNavi_80010D4_result hp =
-            call_GetMaxAndCurHPForCurPETNavi_80010D4(navi.r0);
+            call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
         obj = hp.r5;   /* the original keeps using the r5 this call returns */
 
         s32 target = hp.r0;
@@ -1320,7 +1297,7 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
 
         /* Pick which HP-graphics row to upload. */
         navi = call_GetCurPETNavi_internet_drawHpDigits_8033E0C();
-        hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi.r0);
+        hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
         obj = hp.r5;
 
         u32 rowOffset;
@@ -1502,11 +1479,11 @@ Next RenderMapName_8033EE8(void) {
 
 /* ── battle_drawBattleStartOverlay_8033F80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value; bool z, n; } call_notZero_eByte200AD04_result_battle_drawBattleStartOverlay_8033F80;
-/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
-static inline call_notZero_eByte200AD04_result_battle_drawBattleStartOverlay_8033F80 call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80(void) {
-    GUEST_CALL(notZero_eByte200AD04);
-    return (call_notZero_eByte200AD04_result_battle_drawBattleStartOverlay_8033F80){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_event_byte_200AD04(void);
+/* generated wrapper: notZero_eByte200AD04 calls its typed function read_event_byte_200AD04 directly (C values, no guest registers) */
+static inline bool call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80(void) {
+    u32 result = read_event_byte_200AD04();
+    return result == 0;
 }
 
 typedef struct { u32 kept_a, kept_b, kept_c, kept_d; } call_QueueEightWordAlignedGFXTransfer_result_battle_drawBattleStartOverlay_8033F80;
@@ -1541,7 +1518,7 @@ enum {
  * first attribute comes from a table indexed by the argument. The index is
  * the argument itself, not what the transfer wrapper hands back. */
 void draw_battle_start_overlay(u32 table_index) {
-    if (call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80().z)
+    if (call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80())
         return;
 
     call_QueueEightWordAlignedGFXTransfer_battle_drawBattleStartOverlay_8033F80(
@@ -1903,13 +1880,10 @@ Next endOfSection_NaviSetup_80340F6(void) {
 
 /* ── clearWorkBuffer_2011A40_80341AA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_clearWorkBuffer_2011A40_80341AA;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_clearWorkBuffer_2011A40_80341AA call_ZeroFillByWord_clearWorkBuffer_2011A40_80341AA(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_clearWorkBuffer_2011A40_80341AA){ R2, R3 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_clearWorkBuffer_2011A40_80341AA(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Clear the 12-byte work buffer at byte_2011A40 by zero-filling it word by word. */
@@ -2051,15 +2025,16 @@ Next ho_jackIn_80341B6(void) {
 
 /* ── transmission_BeginTransmissionScene_80341F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_transmission_BeginTransmissionScene_80341F8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl_transmission_BeginTransmissionScene_80341F8(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+void clear_render_info(u32 unused_toolkit);
+/* generated wrapper: renderInfo_8001788 calls its typed function clear_render_info directly (C values, no guest registers) */
 static inline void call_renderInfo_8001788(void) {
-    GUEST_CALL(renderInfo_8001788);
+    clear_render_info(A_eToolkit);
 }
 
 void clear_render_mosaic_size(Toolkit *toolkit_addr);
@@ -2143,11 +2118,10 @@ Next ho_8034218(void) {
 
 /* ── map_setupEnterMapAfterWarp_803423C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_zeroFillVRAM_result_map_setupEnterMapAfterWarp_803423C;
-/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
-static inline call_zeroFillVRAM_result_map_setupEnterMapAfterWarp_803423C call_zeroFillVRAM_map_setupEnterMapAfterWarp_803423C(void) {
-    GUEST_CALL(zeroFillVRAM);
-    return (call_zeroFillVRAM_result_map_setupEnterMapAfterWarp_803423C){ R2, R3 };
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM_map_setupEnterMapAfterWarp_803423C(void) {
+    zero_fill_vram_zeroFillVRAM();
 }
 
 void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
@@ -2185,13 +2159,10 @@ static inline call_resetPetNaviSetup_8033FDC_result call_resetPetNaviSetup_8033F
     return (call_resetPetNaviSetup_8033FDC_result){ R0, R2, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_musicGameState_8000784_result;
-/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
-static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(musicGameState_8000784);
-    return (call_musicGameState_8000784_result){ R0, R1, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+/* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
+static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
+    music_game_state_tick(r0_in, r2_in, &eToolkit);
 }
 
 /* Jump-table index that selects the "enter map" main state. */
@@ -2233,19 +2204,16 @@ Next map_setupEnterMapAfterWarp_803423C(void) {
 
 /* ── initJackInAnimationScreen ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-    return (call_toolkit_applyOverlayPalette_80015FC_result){ R3 };
+u32 apply_overlay_palette(u32 entry_index);
+/* generated wrapper: toolkit_applyOverlayPalette_80015FC calls its typed function apply_overlay_palette directly (C values, no guest registers) */
+static inline void call_toolkit_applyOverlayPalette_80015FC(u32 entry_index) {
+    apply_overlay_palette(entry_index);
 }
 
-typedef struct { u32 r2, r3; } call_zeroFillVRAM_result;
-/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
-static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
-    GUEST_CALL(zeroFillVRAM);
-    return (call_zeroFillVRAM_result){ R2, R3 };
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM(void) {
+    zero_fill_vram_zeroFillVRAM();
 }
 
 void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
@@ -2261,10 +2229,10 @@ static inline u32 call_decompJackInAnimationGfx_8034314(u32 obj) {
     return obj;
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
 typedef struct { u32 r5; } call_SetScreenFade_result;
@@ -2364,11 +2332,11 @@ Next fadeTimerTick_80342A4(void) {
 }
 
 /* ── ow_worldMapTick ── */
-typedef struct { bool z, n; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct {
@@ -2383,7 +2351,7 @@ static inline call_sub_80343B0_result_ow_worldMapTick call_sub_80343B0_ow_worldM
 
 static void world_map_tick(ObjectHeader *state, u32 stateAddress) {
     /* Reset the map state when the fade flag differs from 1. */
-    if (!call_IsScreenFadeActive().z) {
+    if (!call_IsScreenFadeActive()) {
         state->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE;
         state->Index = 0;
     }
@@ -2427,11 +2395,10 @@ Next sub_80342E4(void) {
 
 /* ── map_beginEnterMapOnWarpStep4_80342EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_zeroFillVRAM_result_map_beginEnterMapOnWarpStep4_80342EC;
-/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
-static inline call_zeroFillVRAM_result_map_beginEnterMapOnWarpStep4_80342EC call_zeroFillVRAM_map_beginEnterMapOnWarpStep4_80342EC(void) {
-    GUEST_CALL(zeroFillVRAM);
-    return (call_zeroFillVRAM_result_map_beginEnterMapOnWarpStep4_80342EC){ R2, R3 };
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM_map_beginEnterMapOnWarpStep4_80342EC(void) {
+    zero_fill_vram_zeroFillVRAM();
 }
 
 void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
@@ -2517,20 +2484,16 @@ static void call_decompAndCopyData(u32 table) {
     GUEST_CALL(decompAndCopyData);
 }
 
-/* register form: calls battle_resetEStructRecords_8046664 outside this file, which has no typed C interface yet.
- * The original also passes the animation table in r3, and whatever r3 the callee leaves
- * behind is what callers of decompJackInAnimationGfx_8034314 see, so it is set here and
- * deliberately not restored afterwards. */
-static void call_sub_8046664(u32 table) {
-    R3 = table;
-    GUEST_CALL(battle_resetEStructRecords_8046664);
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_sub_8046664(u32 table) {
+    reset_entity_records();
 }
 
-/* register form: calls battle_spawnEStructRecordsFromTable_80465A0 outside this file, which has no typed C interface yet.
- * This is the last callee, so the flags it leaves are the ones callers branch on. */
-static void call_sub_80465A0(u32 frameList) {
-    R0 = frameList;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+u32 spawn_emotion_records(u32 record);
+/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
+static inline void call_sub_80465A0(u32 frameList) {
+    spawn_emotion_records(frameList);
 }
 
 /* Decompress the jack-in animation graphics (chip selection screen) and set up the
@@ -2557,14 +2520,10 @@ Next decompJackInAnimationGfx_8034314(void) {
 
 /* ── ow_worldMapAnimTableAdvance_80343B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_QueueWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueWordAlignedGFXTransfer_result call_QueueWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueWordAlignedGFXTransfer);
-    return (call_QueueWordAlignedGFXTransfer_result){ R6, R7 };
+GfxQueueResult queue_gfx_transfer_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type);
+/* generated wrapper: QueueWordAlignedGFXTransfer calls its typed function queue_gfx_transfer_QueueWordAlignedGFXTransfer directly (C values, no guest registers) */
+static inline void call_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size) {
+    queue_gfx_transfer_QueueWordAlignedGFXTransfer(src, dest, size, 3);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_CopyBackgroundTiles_result_sub_80343B0;
@@ -2962,11 +2921,10 @@ static inline call_RunCutscene_result call_RunCutscene(u32 r1, u32 r2, u32 r3, u
     return (call_RunCutscene_result){ R10, R11 };
 }
 
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_cutscene_8034BB8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate_cutscene_8034BB8(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 /* Cutscene step, run once per frame by the overworld loop.
@@ -3097,7 +3055,7 @@ enum {
 /* Gate check for player movement: returns true only when the screen is fading,
  * neither the advance-forward nor sliprun event flags are set, owPlayer_isBusyOrCutsceneActive_809E462
  * returns zero, the chatbox mask bit is clear, and no cutscene script is loaded. */
-static bool player_advance_allowed(void) {
+bool player_advance_allowed(void) {
     if (!screen_fade_active_sub_8034C36())
         return false;
     if (event_flag_set_sub_8034C36(EVENT_GROUP_PLAYER_MOVEMENT, EVENT_FLAG_PLAYER_ADVANCE_FORWARD))
@@ -3141,17 +3099,18 @@ static bool sub_809E462_nonzero(void) {
     return !ZERO_FLAG();
 }
 
-/* register form: calls chatbox_mask_eFlags2009F38 outside this file, which has no typed C interface yet */
-static bool chatbox_mask_active(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return !ZERO_FLAG();
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_active(u32 flag) {
+    u32 result = chatbox_mask_eFlags(flag);
+    return !(result == 0);
 }
 
-/* register form: calls IsCutsceneScriptNonNull outside this file, which has no typed C interface yet */
-static bool cutscene_script_present(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return !ZERO_FLAG();   /* Z set → script is null */
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_cutscene_script_present(void) {
+    u32 result = cutscene_script_position();
+    return !(result == 0);
 }
 
 /* Event flag (page, bit) that is set once the player has been allowed to advance forward. */
@@ -3173,9 +3132,9 @@ u32 can_player_advance_forward(void) {
         return 0;
     if (sub_809E462_nonzero())
         return 0;
-    if (chatbox_mask_active(CHATBOX_ADVANCE_BLOCK_FLAG))
+    if (call_chatbox_mask_active(CHATBOX_ADVANCE_BLOCK_FLAG))
         return 0;
-    if (cutscene_script_present())
+    if (call_cutscene_script_present())
         return 0;
     return 1;
 }
@@ -3198,17 +3157,18 @@ static bool sliprun_flag_set(void) {
     return !ZERO_FLAG();  /* Z clear → flag is set */
 }
 
-/* register form: calls IsCutsceneScriptNonNull outside this file, which has no typed C interface yet */
-static bool cutscene_script_non_null(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return !ZERO_FLAG();  /* Z clear → script is non-null */
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_cutscene_script_non_null(void) {
+    u32 result = cutscene_script_position();
+    return !(result == 0);
 }
 
 /* Returns true unless the slip-run state flag is active or a cutscene is running. */
-static bool is_not_slip_running_and_not_in_cutscene(void) {
+bool is_not_slip_running_and_not_in_cutscene(void) {
     if (sliprun_flag_set())
         return false;
-    if (cutscene_script_non_null())
+    if (call_cutscene_script_non_null())
         return false;
     return true;
 }
@@ -3229,13 +3189,12 @@ static inline call_IsNotSlipRunningAndNotInCutscene_result call_IsNotSlipRunning
     return (call_IsNotSlipRunningAndNotInCutscene_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlagFromImmediate_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6;
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlagFromImmediate_cutscene_tryJackInOrJackOut_8034CB6(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6){ result.mask, (result.value & result.mask) == 0 };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result;
@@ -3246,12 +3205,11 @@ static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTri
     return (call_checkCoordinateTrigger_8031a7a_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 r2; } call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6;
@@ -3263,13 +3221,11 @@ static inline call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 call
     return (call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6){ R2 };
 }
 
-typedef struct { u32 r2, r10; } call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6 call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6){ R2, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline u32 call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
+    return sound_param;
 }
 
 /* cutscene_tryJackInOrJackOut_8034CB6: 08034CB6-08034D7C THUMB, bn6f asm03_1_0.s:2198
@@ -3318,7 +3274,7 @@ static coord_trigger_result check_player_coordinate(u32 x, u32 y, u32 z) {
 
 /* Plays the "can't jack in" sound and refuses the request (r0 = 1). */
 static jack_in_result refuse_jack_in(u32 r2) {
-    u32 r2_after_sound = call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(SOUND_CANT_JACK_IN, r2).r2;
+    u32 r2_after_sound = call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(SOUND_CANT_JACK_IN, r2);
     return (jack_in_result){ 1, r2_after_sound };
 }
 
@@ -3345,7 +3301,7 @@ static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
     /* High map groups (0x80 and up) offer a jack-out instead.
      * The original passes r1 from the flag check unchanged. */
     if (map_group >= MAP_GROUP_REAL_WORLD_START) {
-        call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 ask = call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(A_CutsceneScriptAskJackOut_80988E4, immediate.r1);
+        call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 ask = call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(A_CutsceneScriptAskJackOut_80988E4, immediate.mask);
         return (jack_in_result){ 1, ask.r2 };
     }
 
@@ -3364,8 +3320,8 @@ static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
     u32 index = trigger.value - 0x40;
 
     /* Flag 0x16D0 + index set means this tile is already used. */
-    call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6 blocked = call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(0x16D0 + index);
-    if (!blocked.z)
+    bool blocked = call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(0x16D0 + index);
+    if (!blocked)
         return refuse_jack_in(0x16D0);
 
     /* The tile table entry must be valid (not 0xFF). */
@@ -3398,13 +3354,12 @@ static inline call_IsNotSlipRunningAndNotInCutscene_result_cutscene_tryStartLMes
     return (call_IsNotSlipRunningAndNotInCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C call_TestEventFlagFromImmediate_cutscene_tryStartLMessageCutscene_8034D7C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C;
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C call_TestEventFlagFromImmediate_cutscene_tryStartLMessageCutscene_8034D7C(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C){ result.mask, (result.value & result.mask) == 0 };
 }
 
 typedef struct { u32 r2; } call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C;
@@ -3448,7 +3403,7 @@ u32 try_start_l_message_cutscene(Toolkit *toolkit) {
 
     /* Start the L-message cutscene script; r1 is passed through from the flag test */
     call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C started =
-        call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(A_CutsceneScriptLMessage_80991F4, flag.r1);
+        call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(A_CutsceneScriptLMessage_80991F4, flag.mask);
     return started.r2;
 }
 
@@ -3501,13 +3456,11 @@ Next cutscene_findTriggerListEntryOffset_8034E3C(void) {
 
 /* ── story_checkEntryAlliance_8034E88 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_sub_8034E88;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_8034E88 call_TestEventFlagFromImmediate_sub_8034E88(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_8034E88){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_sub_8034E88(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 /* Check if a menu entry (by index and category) is selectable given the current alliance.
@@ -3526,7 +3479,7 @@ static EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alli
     if (category == 0) {
         if (entry == 6) {
             /* Flag EVENT_E00 (0xE00) not set → entry 6 is selectable. */
-            if (call_TestEventFlagFromImmediate_sub_8034E88(0xE, 0).z)
+            if (call_TestEventFlagFromImmediate_sub_8034E88(0xE, 0))
                 return (EntryCheckResult){ 1, byte_table, 0 };
         }
         if (entry == 0xA)
@@ -3540,7 +3493,7 @@ static EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alli
 
     /* Alliance matches; entry 8 additionally requires flag 0x0084 NOT set. */
     if (entry == 8) {
-        if (!call_TestEventFlagFromImmediate_sub_8034E88(0, 0x84).z)
+        if (!call_TestEventFlagFromImmediate_sub_8034E88(0, 0x84))
             return (EntryCheckResult){ 0, byte_table, 0 };
         return (EntryCheckResult){ 1, byte_table, 0 };
     }
@@ -3558,24 +3511,24 @@ Next story_checkEntryAlliance_8034E88(void) {
 }
 
 /* ── HandleCoordinateInteractionCutscene ── */
-/* register form: calls IsNotSlipRunningAndNotInCutscene outside this file, which has no typed C interface yet */
-static bool not_slipping_and_not_in_cutscene(void) {
-    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
-    return !ZERO_FLAG();          /* answers in Z: clear means it is safe to run a cutscene */
+bool is_not_slip_running_and_not_in_cutscene(void);
+/* generated wrapper: IsNotSlipRunningAndNotInCutscene calls its typed function is_not_slip_running_and_not_in_cutscene directly (C values, no guest registers) */
+static inline bool call_not_slipping_and_not_in_cutscene(void) {
+    bool result = is_not_slip_running_and_not_in_cutscene();
+    return !(result == 0);
 }
 
-/* register form: calls TestEventFlag outside this file, which has no typed C interface yet */
-static bool event_flag_set_HandleCoordinateInteractionCutscene(u16 flag) {
-    R0 = flag;
-    GUEST_CALL(TestEventFlag);
-    return !ZERO_FLAG();          /* Z clear means the flag is set */
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_event_flag_set_HandleCoordinateInteractionCutscene(u16 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return !((result.value & result.mask) == 0);
 }
 
-/* register form: calls StartCutscene outside this file, which has no typed C interface yet */
-static void start_cutscene_HandleCoordinateInteractionCutscene(u32 script, u32 param) {
-    R0 = script;
-    R1 = param;
-    GUEST_CALL(StartCutscene);
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_start_cutscene_HandleCoordinateInteractionCutscene(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
 /* Start the object-interaction cutscene for the coordinate interaction the player is
@@ -3583,7 +3536,7 @@ static void start_cutscene_HandleCoordinateInteractionCutscene(u32 script, u32 p
  * slots of the current map (each guarded by a one-shot event flag), and Graveyard 2
  * additionally has sixteen extra slots at 0x60-0x6F. */
 void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
-    if (!not_slipping_and_not_in_cutscene())
+    if (!call_not_slipping_and_not_in_cutscene())
         return;
 
     GameState *gameState = toolkit->GameStatePtr;
@@ -3610,7 +3563,7 @@ void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
         if (interaction < 0xF0)
             return;                        /* not an ordinary interaction slot */
         slot = interaction - 0xF0;
-        if (event_flag_set_HandleCoordinateInteractionCutscene(EVENT_16C0 + slot))
+        if (call_event_flag_set_HandleCoordinateInteractionCutscene(EVENT_16C0 + slot))
             return;                        /* one-shot interaction, already triggered */
 
         if (mapGroup >= INTERNET_MAP_GROUP_START) {
@@ -3628,7 +3581,7 @@ void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
     if (textIndex == 0xFF)
         return;                            /* 0xFF = nothing to show for this slot */
 
-    start_cutscene_HandleCoordinateInteractionCutscene(A_CutsceneScriptObjectInteract_8098358, textIndex);
+    call_start_cutscene_HandleCoordinateInteractionCutscene(A_CutsceneScriptObjectInteract_8098358, textIndex);
 }
 
 /* HandleCoordinateInteractionCutscene(r10 = toolkit) -> r2 unchanged */
@@ -3638,10 +3591,11 @@ Next HandleCoordinateInteractionCutscene(void) {
 }
 
 /* ── maybeStartEntranceCutscene_8034F68 ── */
-/* register form: calls IsCutsceneScriptNonNull outside this file, which has no typed C interface yet */
-static bool cutscene_script_non_null_sub_8034F68(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return !ZERO_FLAG();          /* IsCutsceneScriptNonNull: Z clear if non-null */
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_cutscene_script_non_null_sub_8034F68(void) {
+    u32 result = cutscene_script_position();
+    return !(result == 0);
 }
 
 /* register form: calls checkCoordinateTrigger_8031a7a outside this file, which has no typed C interface yet.
@@ -3652,18 +3606,17 @@ static void check_coordinate_trigger_sub_8034F68(u32 coords, u32 *out_id) {
     *out_id = R1;
 }
 
-/* register form: calls TestEventFlag outside this file, which has no typed C interface yet */
-static bool event_flag_set(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(TestEventFlag);
-    return !ZERO_FLAG();          /* TestEventFlag: Z set if the flag is clear */
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_event_flag_set(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return !((result.value & result.mask) == 0);
 }
 
-/* register form: calls StartCutscene outside this file, which has no typed C interface yet */
-static void start_cutscene_sub_8034F68(u32 script_addr, u32 param) {
-    R0 = script_addr;
-    R1 = param;
-    GUEST_CALL(StartCutscene);
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_start_cutscene_sub_8034F68(u32 script_addr, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script_addr, param);
 }
 
 /* Door-entrance cutscene trigger: when the player's overworld position sits on a door,
@@ -3672,7 +3625,7 @@ static void start_cutscene_sub_8034F68(u32 script_addr, u32 param) {
 static void maybe_start_entrance_cutscene(Toolkit *toolkit_r10, u32 saved_r2) {
     (void)saved_r2;               /* caller-preserved; original never wrote r2 here */
 
-    if (cutscene_script_non_null_sub_8034F68())
+    if (call_cutscene_script_non_null_sub_8034F68())
         return;
 
     GameState *game_state = toolkit_r10->GameStatePtr;
@@ -3686,14 +3639,14 @@ static void maybe_start_entrance_cutscene(Toolkit *toolkit_r10, u32 saved_r2) {
         return;
 
     u32 flag = 0x16F0 + trigger_id;
-    if (!event_flag_set(flag))
+    if (!call_event_flag_set(flag))
         return;
 
     u32 slot_addr = A_unk_2011EA0 + trigger_id * 4;
     if (LD8(slot_addr) == 0)
         return;
 
-    start_cutscene_sub_8034F68(A_CutsceneScriptEntranceInteract_8098384, LD32(slot_addr));
+    call_start_cutscene_sub_8034F68(A_CutsceneScriptEntranceInteract_8098384, LD32(slot_addr));
 }
 
 Next maybeStartEntranceCutscene_8034F68(void) {
@@ -3707,13 +3660,12 @@ Next maybeStartEntranceCutscene_8034F68(void) {
 
 /* ── cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8;
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8){ result.mask, (result.value & result.mask) == 0 };
 }
 
 u32 cutscene_script_position(void);
@@ -3723,22 +3675,16 @@ static inline bool call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfter
     return result == 0;
 }
 
-typedef struct { u32 r2, r5; } call_StartCutscene_result;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){ R2, R5 };
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_StartCutscene(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 /* True when the game state's current map or map group differs from the last one,
@@ -3776,7 +3722,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(Toolkit *toolkit) {
     if (!ev127.z)
         script = A_cutsceneAfterJackInAltScript_80989C1;
 
-    call_StartCutscene(script, ev127.r1);
+    call_StartCutscene(script, ev127.mask);
     call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3);                         /* EVENT_1703 */
     call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(1, 0x27);                         /* EVENT_127 */
 }
@@ -3873,22 +3819,18 @@ static inline call_IsNotSlipRunningAndNotInCutscene_result_tryStartNotificationC
     return (call_IsNotSlipRunningAndNotInCutscene_result_tryStartNotificationCutscene_8035054){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 cutscene_param; u32 flag_aux; bool z, n; } call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054 call_TestEventFlagFromImmediate_tryStartNotificationCutscene_8035054(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+typedef struct { u32 cutscene_param; bool z; } call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054;
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054 call_TestEventFlagFromImmediate_tryStartNotificationCutscene_8035054(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054){ result.mask, (result.value & result.mask) == 0 };
 }
 
-typedef struct { u32 cutscene_out; } call_StartCutscene_result_tryStartNotificationCutscene_8035054;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_tryStartNotificationCutscene_8035054 call_StartCutscene_tryStartNotificationCutscene_8035054(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_tryStartNotificationCutscene_8035054){ R2 };
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_StartCutscene_tryStartNotificationCutscene_8035054(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
 /* Notification event flag 0x171A, passed to TestEventFlagFromImmediate as two bytes. */
@@ -3930,27 +3872,25 @@ Next tryStartNotificationCutscene_8035054(void) {
 /* ── cutscene_TryStartNotification_8035084 ── */
 /* Slip/cutscene check: the game's Z flag is set when a slip is running or a
  * cutscene is active, so the field is free when Z is clear. */
-/* register form: calls the game's IsNotSlipRunningAndNotInCutscene; the answer is its Z flag */
-static bool is_not_slip_running_and_not_in_cutscene_cutscene_TryStartNotification_8035084(void) {
-    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
-    return !ZERO_FLAG();
+bool is_not_slip_running_and_not_in_cutscene(void);
+/* generated wrapper: IsNotSlipRunningAndNotInCutscene calls its typed function is_not_slip_running_and_not_in_cutscene directly (C values, no guest registers) */
+static inline bool call_is_not_slip_running_and_not_in_cutscene_cutscene_TryStartNotification_8035084(void) {
+    bool result = is_not_slip_running_and_not_in_cutscene();
+    return !(result == 0);
 }
 
 /* Takes the next pending notification request from the queue; returns 0 if none is available. */
-/* register form: calls the game's claimNextPendingRequest_8035756; the result is its R0 */
-static u32 claim_pending_request_cutscene_TryStartNotification_8035084(void) {
-    GUEST_CALL(claimNextPendingRequest_8035756);
-    return R0;
+u32 claim_pending_request(void);
+/* generated wrapper: claimNextPendingRequest_8035756 calls its typed function claim_pending_request directly (C values, no guest registers) */
+static inline u32 call_claim_pending_request_cutscene_TryStartNotification_8035084(void) {
+    return claim_pending_request();
 }
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result; } call_StartCutscene_result_cutscene_TryStartNotification_8035084;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_cutscene_TryStartNotification_8035084 call_StartCutscene_cutscene_TryStartNotification_8035084(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_cutscene_TryStartNotification_8035084){ R2 };
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_StartCutscene_cutscene_TryStartNotification_8035084(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
 /* cutscene_TryStartNotification_8035084: if the field is free and a notification
@@ -3958,11 +3898,11 @@ static inline call_StartCutscene_result_cutscene_TryStartNotification_8035084 ca
  * The result left behind by the StartCutscene call is not written here. */
 static u32 try_start_notification(void) {
     /* Bail out if a slip is running or a cutscene is already active. */
-    if (!is_not_slip_running_and_not_in_cutscene_cutscene_TryStartNotification_8035084())
+    if (!call_is_not_slip_running_and_not_in_cutscene_cutscene_TryStartNotification_8035084())
         return 1;
 
     /* Take the next pending request; bail out if there is none. */
-    u32 claimed_request = claim_pending_request_cutscene_TryStartNotification_8035084();
+    u32 claimed_request = call_claim_pending_request_cutscene_TryStartNotification_8035084();
     if (claimed_request == 0)
         return 1;
 
@@ -4029,31 +3969,24 @@ static inline call_IsNotSlipRunningAndNotInCutscene_result_npc_80350BC call_IsNo
     return (call_IsNotSlipRunningAndNotInCutscene_result_npc_80350BC){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_npc_80350BC;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_npc_80350BC call_TestEventFlagFromImmediate_npc_80350BC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_npc_80350BC){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_npc_80350BC;
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline call_TestEventFlagFromImmediate_result_npc_80350BC call_TestEventFlagFromImmediate_npc_80350BC(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (call_TestEventFlagFromImmediate_result_npc_80350BC){ result.mask, (result.value & result.mask) == 0 };
 }
 
-typedef struct { u32 r2, r5; } call_StartCutscene_result_npc_80350BC;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_npc_80350BC call_StartCutscene_npc_80350BC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_npc_80350BC){ R2, R5 };
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_StartCutscene_npc_80350BC(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
-typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R3 };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 /* Starts a cutscene for the NPC on the current map, based on event flags 170A and 170B.
@@ -4069,7 +4002,7 @@ void npc_trigger_cutscenes(Toolkit *toolkit) {
     /* EVENT_1708: if set, play the first cutscene (its param is the flag call's r1) */
     call_TestEventFlagFromImmediate_result_npc_80350BC first = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x08);
     if (!first.z) {
-        call_StartCutscene_npc_80350BC(A_byte_8099E04, first.r1);
+        call_StartCutscene_npc_80350BC(A_byte_8099E04, first.mask);
         return;
     }
 
@@ -4121,7 +4054,7 @@ static void spawn_npc_object_list(u32 script_ptr, u32 map_num_x4, u32 area_array
 /* Spawn overworld NPC objects for the current map, unless EVENT_1721 is set.
  * Indexes into the per-group NPC list table (real-world or internet) using
  * MapGroup and MapNumber from the game state, then delegates to the spawn routine. */
-static void npc_spawn_overworld_npc_objects(Toolkit *toolkit) {
+void npc_spawn_overworld_npc_objects(Toolkit *toolkit) {
     if (event_flag_1721_set())
         return;
 
@@ -4258,17 +4191,17 @@ Next npc_freeAllObjectsIfDifferentMap_80351b4(void) {
 }
 
 /* ── enableGhostNavi_80351C8 ── */
-/* register form: calls TestEventFlag outside this file, which has no typed C interface yet */
-static bool test_event_flag(u16 flag) {
-    R0 = flag;
-    GUEST_CALL(TestEventFlag);
-    return !ZERO_FLAG(); /* TestEventFlag: Z set if the flag is clear */
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_test_event_flag(u16 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return !((result.value & result.mask) == 0);
 }
 
-/* register form: calls SetEventFlag outside this file, which has no typed C interface yet */
-static void set_event_flag_enableGhostNavi_80351C8(u16 flag) {
-    R0 = flag;
-    GUEST_CALL(SetEventFlag);
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_set_event_flag_enableGhostNavi_80351C8(u16 flag) {
+    story_flag_set(flag);
 }
 
 /* Enable ghost navi events: for each (condition, target) pair in the table,
@@ -4279,8 +4212,8 @@ static void enable_ghost_navi(void) {
     u16 condition;
 
     while ((condition = table->unk_00) != 0) {
-        if (test_event_flag(condition))
-            set_event_flag_enableGhostNavi_80351C8(table->unk_02);
+        if (call_test_event_flag(condition))
+            call_set_event_flag_enableGhostNavi_80351C8(table->unk_02);
         table += 1; /* one (condition, target) pair = 4 bytes */
     }
 }
@@ -4303,7 +4236,7 @@ static void set_event_flag_sub_803522E(u32 flag) {
  * flag} u16 pairs, terminated by a 0xFFFF trigger entry.
  * Returns the final r1 value left in the guest register: the 0xFFFF sentinel
  * that was loaded on the iteration which took the branch to return. */
-static u16 handle_drive_out_events(u32 event) {
+u16 handle_drive_out_events(u32 event) {
     const Rec_word_8035250 *p = word_8035250;
     u16 r1;
     for (;;) {
@@ -4340,25 +4273,25 @@ Next handleDriveOutEvents_803522E(void) {
 /* Register-form call helpers                                         */
 /* ------------------------------------------------------------------ */
 
-/* register form: calls IsNotSlipRunningAndNotInCutscene outside this file, which has no typed C interface yet */
-static u32 no_slip_or_cutscene_running(void) {
-    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
-    return !ZERO_FLAG();          /* Z set while a slip or cutscene is running */
+bool is_not_slip_running_and_not_in_cutscene(void);
+/* generated wrapper: IsNotSlipRunningAndNotInCutscene calls its typed function is_not_slip_running_and_not_in_cutscene directly (C values, no guest registers) */
+static inline u32 call_no_slip_or_cutscene_running(void) {
+    bool result = is_not_slip_running_and_not_in_cutscene();
+    return !(result == 0);
 }
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static u32 immediate_flag_set(u16 flag) {
-    R0 = flag >> 8;               /* flag number is split across r0 (group) / r1 (index) */
-    R1 = flag & 0xFF;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline u32 call_immediate_flag_set(u16 flag) {
+    EventFlagByte result = story_flag_test_from_immediate(flag >> 8, flag & 0xFF);
+    return !((result.value & result.mask) == 0);
 }
 
-/* register form: calls TestEventFlag outside this file, which has no typed C interface yet */
-static u32 event_flag_set_ghostNaviCheck_8035274(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(TestEventFlag);
-    return !ZERO_FLAG();
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline u32 call_event_flag_set_ghostNaviCheck_8035274(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return !((result.value & result.mask) == 0);
 }
 
 /* register form: calls checkCoordinateTrigger_8031a7a outside this file, which has no typed C interface yet */
@@ -4368,11 +4301,10 @@ static s32 check_coordinate_trigger(u32 coords) {
     return (s32)R0;               /* coordinate trigger id the player stands on */
 }
 
-/* register form: calls StartCutscene outside this file, which has no typed C interface yet */
-static void start_cutscene(u32 script, u32 param) {
-    R0 = script;
-    R1 = param;
-    GUEST_CALL(StartCutscene);
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_start_cutscene(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
 /* ------------------------------------------------------------------ */
@@ -4397,10 +4329,10 @@ static void start_cutscene(u32 script, u32 param) {
  * beaten" flag is clear, start the ghost Navi cutscene for that map. */
 void ghost_navi_check(Toolkit *toolkit) {
     /* Only act while the player has normal overworld control. */
-    if (!no_slip_or_cutscene_running())
+    if (!call_no_slip_or_cutscene_running())
         return;
     /* One-shot gate: once this event flag is set, the check is disabled. */
-    if (immediate_flag_set(EVENT_1700))
+    if (call_immediate_flag_set(EVENT_1700))
         return;
 
     GameState *game_state = toolkit->GameStatePtr;
@@ -4419,12 +4351,12 @@ void ghost_navi_check(Toolkit *toolkit) {
             return;               /* end of table */
         if (id != (u16)trigger)
             continue;             /* different map's ghost */
-        if (!event_flag_set_ghostNaviCheck_8035274(LD16(entry + 2)))
+        if (!call_event_flag_set_ghostNaviCheck_8035274(LD16(entry + 2)))
             continue;             /* this ghost hasn't appeared yet */
-        if (event_flag_set_ghostNaviCheck_8035274(LD16(entry + 4)))
+        if (call_event_flag_set_ghostNaviCheck_8035274(LD16(entry + 4)))
             continue;             /* this ghost was already deleted */
 
-        start_cutscene(GHOST_NAVI_SCRIPT,
+        call_start_cutscene(GHOST_NAVI_SCRIPT,
                        LD32(GHOST_NAVI_PARAMS + i * GHOST_NAVI_PARAM_SIZE));
         return;
     }
@@ -4507,25 +4439,23 @@ Next storeGameProgressToGameProgressBuffer_8035364(void) {
  * enters a matching map. Terminated by an entry with map_group == 0. */
 struct autoinc_entry { u16 map_group; u16 event_flag; };
 
-/* register form: calls ClearEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void clear_event_flag_immediate(u32 flag) {
-    R0 = 0;
-    R1 = flag;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_clear_event_flag_immediate(u32 flag) {
+    story_flag_clear_from_immediate(0, flag);
 }
 
-/* register form: calls TestEventFlag outside this file, which has no typed C interface yet */
-static bool test_event_flag_sub_803537C(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(TestEventFlag);
-    return !ZERO_FLAG();
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_test_event_flag_sub_803537C(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return !((result.value & result.mask) == 0);
 }
 
-/* register form: calls SetEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void set_event_flag_immediate(u32 flag) {
-    R0 = 0;
-    R1 = flag;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_set_event_flag_immediate(u32 flag) {
+    story_flag_set_from_immediate(0, flag);
 }
 
 /* Scan the EVENT_28 auto-increment table: if the current map group has an entry whose
@@ -4535,14 +4465,14 @@ void apply_autoinc_event_28(Toolkit *tool) {
     GameState *game_state = tool->GameStatePtr;
     u16 map_group = game_state->MapId;
 
-    clear_event_flag_immediate(0x28);
+    call_clear_event_flag_immediate(0x28);
 
     const struct autoinc_entry *tbl = (const struct autoinc_entry *)A_word_80353B8;
     for (;;) {
         if (tbl->map_group == 0)
             break;
-        if (tbl->map_group == map_group && test_event_flag_sub_803537C(tbl->event_flag)) {
-            set_event_flag_immediate(0x28);
+        if (tbl->map_group == map_group && call_test_event_flag_sub_803537C(tbl->event_flag)) {
+            call_set_event_flag_immediate(0x28);
             break;
         }
         tbl++;
@@ -4584,7 +4514,7 @@ static u32 load_event_gfx_anims(void) {
 }
 
 /* Load the event GFX animations only when EVENT_28 is set. Returns 0 on both paths. */
-static u32 ow_load_event_gfx_anims_if_flagged(void) {
+u32 ow_load_event_gfx_anims_if_flagged(void) {
     /* TestEventFlagFromImmediate: Z clear when the flag is set */
     if (!call_TestEventFlagFromImmediate_ow_loadEventGfxAnims(0, OW_EVENT_FLAG_28).z)
         return load_event_gfx_anims();
@@ -4608,12 +4538,10 @@ Next loc_80353EA(void) {
 
 /* ── sprite_loadBeastSpAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_LoadGFXAnims_result_sprite_loadBeastSpAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_sprite_loadBeastSpAnims call_LoadGFXAnims_sprite_loadBeastSpAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_sprite_loadBeastSpAnims){ R1, R2, R3, R8, R9, R10, R11, R12 };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_sprite_loadBeastSpAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* sprite_loadBeastSpAnims: 08035408-08035424 THUMB, bn6f asm03_1_0.s:3241
@@ -4634,34 +4562,34 @@ Next sprite_loadBeastSpAnims(void) {
 /* Battle-effects bitmask bit that blocks the alternate death-animation load. */
 enum { BATTLE_EFFECT_FLAG_BIT3 = 0x8 };
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_28_active(void) {
-    R0 = 0;
-    R1 = 0x28;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();          /* Z set ⇒ flag not set */
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_event_28_active(void) {
+    EventFlagByte result = story_flag_test_from_immediate(0, 0x28);
+    return !((result.value & result.mask) == 0);
 }
 
-/* register form: calls GetBattleEffects outside this file, which has no typed C interface yet */
-static s32 get_battle_effects_sub_8035424(void) {
-    GUEST_CALL(GetBattleEffects);
-    return (s32)R0;
+u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
+static inline s32 call_get_battle_effects_sub_8035424(void) {
+    u32 result = get_battle_effects_GetBattleEffects(&eToolkit);
+    return (s32)result;
 }
 
-/* register form: calls LoadGFXAnims outside this file, which has no typed C interface yet */
-static void load_gfx_anims(u32 gfx_anim_data) {
-    R0 = gfx_anim_data;
-    GUEST_CALL(LoadGFXAnims);
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_load_gfx_anims(u32 gfx_anim_data) {
+    load_gfx_anim_list(G(u32, gfx_anim_data));
 }
 
 /* Load death-animation GFX scripts only when EVENT_28 is active
  * and no battle-effect flag bit 3 (value 8) is set. */
 void gate_load_death_gfx_anims(void) {
-    if (!event_28_active())
+    if (!call_event_28_active())
         return;
-    if (get_battle_effects_sub_8035424() & BATTLE_EFFECT_FLAG_BIT3)
+    if (call_get_battle_effects_sub_8035424() & BATTLE_EFFECT_FLAG_BIT3)
         return;
-    load_gfx_anims(A_off_8035448);
+    call_load_gfx_anims(A_off_8035448);
 }
 
 Next battle_loadDeathAnims_8035424(void) {
@@ -4845,12 +4773,10 @@ Next getIndexed20ByteTableEntry_80355DE(void) {
 
 /* ── navi_updateRealWorldMapFlag_80355EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetNaviStatsByte has no typed C interface yet */
-static inline void call_SetNaviStatsByte(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetNaviStatsByte);
+u32 set_navi_stats_byte(u32 flag, u32 field, u8 value);
+/* generated wrapper: SetNaviStatsByte calls its typed function set_navi_stats_byte directly (C values, no guest registers) */
+static inline void call_SetNaviStatsByte(u32 flag, u32 field, u32 value) {
+    set_navi_stats_byte(flag, field, (u8)value);
 }
 
 /* Update the "real-world map" flag (byte 0x22) in Navi 0's stats.
@@ -4902,12 +4828,10 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     return (call_TestEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Table at byte_8035670: 4-byte entries of { u16 key, u16 event flag },
@@ -4939,13 +4863,10 @@ Next object_loadGfxAnimsIfEventFlagSet_8035640(void) {
 
 /* ── clearWorkBuffer_2000DC0_80356EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fill_result; } call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC call_ZeroFillByWord_clearWorkBuffer_2000DC0_80356EC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC){ R2 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_clearWorkBuffer_2000DC0_80356EC(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Size of the work buffer in bytes. */
@@ -5007,13 +4928,8 @@ Next req_enqueue(void) {
 
 /* Result of the tick: the value the original leaves in r3, and the two operands
  * of the last SUBS/CMP, which set the C and V flags the caller reads. */
-typedef struct {
-    u32 value;
-    u32 flags_lhs;
-    u32 flags_rhs;
-} TickResult;
 
-static TickResult tick_countdown_table(void) {
+TickResult tick_countdown_table(void) {
     u32 last_value = 0;
     Rec_dword_2000DC0 *slot = dword_2000DC0;
 
@@ -5049,7 +4965,7 @@ Next timer_tickCountdownTable_8035738(void) {
 
 /* Claims the first slot holding a request, clearing it. Returns the request value,
  * or 0 if no slot has one. Empty slots get their marker word cleared as they are scanned. */
-static u32 claim_pending_request(void) {
+u32 claim_pending_request(void) {
     Rec_dword_2000DC0 *slot = dword_2000DC0;
     for (s32 i = 0; i < PENDING_SLOT_COUNT; i++) {
         u32 request = slot->unk_04;
@@ -5104,12 +5020,10 @@ static inline call_sub_809CA40_result call_sub_809CA40(u32 r0) {
     return (call_sub_809CA40_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r3; } call_CheckKeyItem_result;
-/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
-static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(CheckKeyItem);
-    return (call_CheckKeyItem_result){ R0, R2, R3 };
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+/* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
+static inline u32 call_CheckKeyItem(u32 keyIndex) {
+    return check_key_item_CheckKeyItem(keyIndex, &eToolkit).r0;
 }
 
 /* Interaction values that are never acted on: a zero-terminated list in ROM. */
@@ -5134,7 +5048,7 @@ u32 coord_interaction_allowed(Toolkit *toolkit) {
         return 1;
     if (!call_sub_809CA40(value).z)
         return 0;
-    if (call_CheckKeyItem(0x2C).r0 == 0)
+    if (call_CheckKeyItem(0x2C) == 0)
         return 0;
     return 1;
 }

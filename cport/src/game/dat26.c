@@ -103,12 +103,10 @@ static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r
     return (call_calcAngle_800117C_result){ R0, R2 };
 }
 
-typedef struct { u32 r1, r3; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result){ R1, R3 };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result;
@@ -234,10 +232,10 @@ static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093
     return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074){ R0, R1, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+u32 get_ow_player_facing_direction(u32 unused);
+/* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    GUEST_CALL(GetOWPlayerFacingDirection);
-    return R0;
+    return get_ow_player_facing_direction(A_eToolkit);
 }
 
 typedef struct {

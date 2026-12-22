@@ -299,12 +299,10 @@ static inline void call_SetOWPlayerFacingDirection_ow_cutsceneLoadEntry(u32 r0) 
     GUEST_CALL(SetOWPlayerFacingDirection);
 }
 
-typedef struct { bool v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_ow_cutsceneLoadEntry;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_ow_cutsceneLoadEntry call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_cutsceneLoadEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_ow_cutsceneLoadEntry){ OVERFLOW_FLAG() };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_cutsceneLoadEntry(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 typedef struct { u32 r3; } call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result_ow_cutsceneLoadEntry;
@@ -628,18 +626,16 @@ Next camera_followOverworldPlayer(void) {
 
 /* ── byte_8099E2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+u32 get_ow_player_facing_direction(u32 unused);
+/* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_byte_8099E2C(void) {
-    GUEST_CALL(GetOWPlayerFacingDirection);
-    return R0;
+    return get_ow_player_facing_direction(A_eToolkit);
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_byte_8099E2C;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_byte_8099E2C call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_byte_8099E2C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_byte_8099E2C){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_byte_8099E2C(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 /* Fix the overworld player's animation to the direction they are currently facing.
@@ -918,11 +914,10 @@ static inline bool call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(u32 
     return result == 0;
 }
 
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_ow_bugfragTraderExchange;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_ow_bugfragTraderExchange call_chatbox_GetState_8045F4C_ow_bugfragTraderExchange(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_ow_bugfragTraderExchange){ R0 };
+u32 chatbox_get_state(void);
+/* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
+static inline u32 call_chatbox_GetState_8045F4C_ow_bugfragTraderExchange(void) {
+    return chatbox_get_state();
 }
 
 void clear_trader_state(Toolkit *toolkit_addr);
@@ -983,13 +978,10 @@ static inline call_chatbox_runScript_result_ow_bugfragTraderExchange call_chatbo
     return (call_chatbox_runScript_result_ow_bugfragTraderExchange){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result;
-/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
-static inline call_ow_bugfragTraderDrawScreen_result call_ow_bugfragTraderDrawScreen(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ow_bugfragTraderDrawScreen);
-    return (call_ow_bugfragTraderDrawScreen_result){ R1, R2, R3, R8, R9, R10, R11, R12 };
+void draw_bugfrag_trader_screen(u32 column, u32 object, Toolkit *toolkit);
+/* generated wrapper: ow_bugfragTraderDrawScreen calls its typed function draw_bugfrag_trader_screen directly (C values, no guest registers) */
+static inline void call_ow_bugfragTraderDrawScreen(u32 column, u32 object) {
+    draw_bugfrag_trader_screen(column, object, &eToolkit);
 }
 
 #define TRADE_BUGFRAG_COST    10      /* BugFrags paid per trade */
@@ -1050,7 +1042,7 @@ static bool bugfrag_trader_exchange(u32 trader, Toolkit *toolkit, u32 r11, u32 r
             call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74), trader);
             return true;
         }
-        if (call_chatbox_GetState_8045F4C_ow_bugfragTraderExchange().r0 == 0)
+        if (call_chatbox_GetState_8045F4C_ow_bugfragTraderExchange() == 0)
             trader = perform_bugfrag_trade(toolkit, r11, r12);
     }
     call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74), trader);
@@ -1375,11 +1367,10 @@ static inline call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A1FC cal
     return (call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A1FC){ R0, R1, R2, R3, R4, R5, R6 };
 }
 
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_sub_809A1FC;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_sub_809A1FC call_chatbox_GetState_8045F4C_sub_809A1FC(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_sub_809A1FC){ R0 };
+u32 chatbox_get_state(void);
+/* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
+static inline u32 call_chatbox_GetState_8045F4C_sub_809A1FC(void) {
+    return chatbox_get_state();
 }
 
 typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A1FC;
@@ -1422,7 +1413,7 @@ static u32 update_bugfrag_trader_screen_sub_809A1FC(u32 trader) {
 
     /* The state byte is set only with at least 10 bugfrags and chatbox state 0. */
     s32 bugfrags = call_gameState_getProtectedBugfrags_803D0F4_sub_809A1FC().r0;
-    if (bugfrags >= TRADER_MIN_BUGFRAGS && call_chatbox_GetState_8045F4C_sub_809A1FC().r0 == 0) {
+    if (bugfrags >= TRADER_MIN_BUGFRAGS && call_chatbox_GetState_8045F4C_sub_809A1FC() == 0) {
         ST8(trader + TRADER_CANNOT_TRADE, 1);
         call_ow_bugfragTraderDrawScreen_sub_809A1FC(LD32(trader + TRADER_SCREEN_ARG_sub_809A1FC), trader);
     } else {
@@ -1635,7 +1626,7 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
 
 /* Draw the Bugfrag Trader screen: copy its two background tile blocks and render its text.
  * `column` is the left tile column of the layout; `object` is the caller's work struct (r5). */
-static void draw_bugfrag_trader_screen(u32 column, u32 object, Toolkit *toolkit) {
+void draw_bugfrag_trader_screen(u32 column, u32 object, Toolkit *toolkit) {
     S200A220 *unk200a220 = toolkit->Unk200a220_Ptr;
     unk200a220->Unk_08 = LD32(object + 0x70);
 
@@ -1771,12 +1762,10 @@ static inline call_TestEventFlagFromImmediate_result_sub_809A950 call_TestEventF
     return (call_TestEventFlagFromImmediate_result_sub_809A950){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A950;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A950 call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A950(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A950){ R4, R5, R6, R7 };
+u32 spawn_emotion_records(u32 record);
+/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A950(u32 record) {
+    spawn_emotion_records(record);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_setFieldsInThreeTableEntries_811980C_result_sub_809A950;
@@ -2107,11 +2096,10 @@ static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags200
     return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result){ R0 };
+u32 chatbox_get_state(void);
+/* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
+static inline u32 call_chatbox_GetState_8045F4C(void) {
+    return chatbox_get_state();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_chatbox_stepScriptAdvance;
@@ -2156,7 +2144,7 @@ static chatbox_step_result chatbox_step_script_advance(u32 chatbox) {
         return out;
     }
 
-    if (call_chatbox_GetState_8045F4C().r0 == 0) {
+    if (call_chatbox_GetState_8045F4C() == 0) {
         /* Start the intro script, mark the chatbox busy, and clear EVENT_1725. */
         call_chatbox_runScript_chatbox_stepScriptAdvance(A_eTextScript2033404, 0xC);
         ST8(chatbox + CHATBOX_DONE_FLAG_OFS, 1);
@@ -2449,13 +2437,10 @@ Next get_valueFromIdPairTable(void) {
 
 /* ── npc_lotteryTalkStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 leftover_a, leftover_b, leftover_c; } call_chatbox_runScript_result_npc_lotteryTalkStep;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_npc_lotteryTalkStep call_chatbox_runScript_npc_lotteryTalkStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_npc_lotteryTalkStep){ R2, R3, R5 };
+void chatbox_runScript_impl(Toolkit *toolkit, u32 archive, u32 script_idx);
+/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_npc_lotteryTalkStep(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl(&eToolkit, archive, script_idx);
 }
 
 /* npc_lotteryTalkStep: 0809AC88-0809ACA4 THUMB, bn6f asm28_0.s:2653.
@@ -2490,12 +2475,10 @@ Next npc_lotteryTalkStep(void) {
 
 /* ── battle_resetObjectAndPlaceSprite_809ACA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
+u32 spawn_emotion_records(u32 record);
+/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
+    spawn_emotion_records(record);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_setFieldsInThreeTableEntries_811980C_result;
@@ -2818,12 +2801,10 @@ static inline void call_SetOWPlayerFacingDirection_owMapObject_loadSpawnAndCente
     GUEST_CALL(SetOWPlayerFacingDirection);
 }
 
-typedef struct { u32 r1; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00 call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 /* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex has no typed C interface yet */
@@ -2831,11 +2812,10 @@ static inline void call_ZeroOWPlayerNaviPaletteIndex_owMapObject_loadSpawnAndCen
     GUEST_CALL(ZeroOWPlayerNaviPaletteIndex);
 }
 
-typedef struct { u32 r5, r7; } call_sub_809E4F8_result;
-/* register form: generated wrapper: ow_player_setupOverworldSprite_809E4F8 has no typed C interface yet */
-static inline call_sub_809E4F8_result call_sub_809E4F8(void) {
-    GUEST_CALL(ow_player_setupOverworldSprite_809E4F8);
-    return (call_sub_809E4F8_result){ R5, R7 };
+void setup_overworld_player_sprite(Toolkit *toolkit);
+/* generated wrapper: ow_player_setupOverworldSprite_809E4F8 calls its typed function setup_overworld_player_sprite directly (C values, no guest registers) */
+static inline void call_sub_809E4F8(void) {
+    setup_overworld_player_sprite(&eToolkit);
 }
 
 typedef struct { u32 r2; } call_SpawnOverworldMapObject_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00;
@@ -2982,12 +2962,10 @@ static inline void call_SetOWPlayerFacingDirection(u32 r0) {
     GUEST_CALL(SetOWPlayerFacingDirection);
 }
 
-typedef struct { u32 r1; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_809AF7C;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_809AF7C call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_809AF7C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_809AF7C){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_809AF7C(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 typedef struct { u32 r3; } call_ZeroOWPlayerNaviPaletteIndex_result;
@@ -3084,13 +3062,10 @@ Next ow_setupCoordTriggerRequest(void) {
 
 /* ── ow_beastTransformStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_ow_beastTransformStep;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_ow_beastTransformStep call_PlaySoundEffect_ow_beastTransformStep(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_ow_beastTransformStep){ R1, R2, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_ow_beastTransformStep(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 u32 zero_ow_player_navi_palette_index(void);
@@ -3099,10 +3074,10 @@ static inline void call_ZeroOWPlayerNaviPaletteIndex_ow_beastTransformStep(void)
     zero_ow_player_navi_palette_index();
 }
 
-/* register form: generated wrapper: SetOWPlayerNaviPaletteIndex has no typed C interface yet */
-static inline void call_SetOWPlayerNaviPaletteIndex(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerNaviPaletteIndex);
+u32 store_ow_player_navi_palette_index(u8 palette_index);
+/* generated wrapper: SetOWPlayerNaviPaletteIndex calls its typed function store_ow_player_navi_palette_index directly (C values, no guest registers) */
+static inline void call_SetOWPlayerNaviPaletteIndex(u32 palette_index) {
+    store_ow_player_navi_palette_index((u8)palette_index);
 }
 
 typedef struct { u32 r1, r2, r3; bool c, v; } call_SpawnOverworldMapObject_result_ow_beastTransformStep;
@@ -3358,12 +3333,10 @@ static inline void call_SetOWPlayerFacingDirection_owPlayer_applyStepAnimTable(u
     GUEST_CALL(SetOWPlayerFacingDirection);
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owPlayer_applyStepAnimTable;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owPlayer_applyStepAnimTable call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_applyStepAnimTable(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owPlayer_applyStepAnimTable){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_applyStepAnimTable(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 /* Step animation table: 4-byte entries of { anim byte, facing byte, fixed anim select, unused }. */
@@ -4262,9 +4235,10 @@ static inline call_ClearEventFlag_result_start_resetProgressAndPetNavi call_Clea
     return (call_ClearEventFlag_result_start_resetProgressAndPetNavi){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 has no typed C interface yet */
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(Toolkit *toolkit);
+/* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
 static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
-    GUEST_CALL(writeCurPETNaviToS2001c04_Unk07_80010c6);
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(&eToolkit);
 }
 
 typedef struct { u32 r3; } call_SetCurPETNavi_result;
@@ -4359,18 +4333,18 @@ static inline call_addMail_802f238_result_sub_809C09C call_addMail_802f238_sub_8
     return (call_addMail_802f238_result_sub_809C09C){ R1, R2, R3, R4, R6, R7 };
 }
 
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline void call_ClearEventFlag_sub_809C09C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
+EventFlagByte story_flag_clear(u32 flag);
+/* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
+static inline void call_ClearEventFlag_sub_809C09C(u32 flag) {
+    story_flag_clear(flag);
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result_sub_809C09C;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result_sub_809C09C call_SetEventFlag_sub_809C09C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result_sub_809C09C){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_set(u32 flag);
+typedef struct { u32 mask; u32 address; } call_SetEventFlag_result_sub_809C09C;
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline call_SetEventFlag_result_sub_809C09C call_SetEventFlag_sub_809C09C(u32 flag) {
+    EventFlagByte result = story_flag_set(flag);
+    return (call_SetEventFlag_result_sub_809C09C){ result.mask, result.address };
 }
 
 /* Event flag bases for BBS posts: one block of flags per board, indexed by
@@ -4412,9 +4386,9 @@ static BbsMailResult send_bbs_post_mail(CutsceneState *entry) {
     u32 set_id = BBS_POST_FLAG_SET + (u32)entry->Unk_06 + board_offset;
     call_SetEventFlag_result_sub_809C09C set = call_SetEventFlag_sub_809C09C(set_id);
 
-    out.r1 = set.r1;
+    out.r1 = set.mask;
     out.r2 = board_offset;   /* original leaves the last board offset in r2 */
-    out.r3 = set.r3;
+    out.r3 = set.address;
     return out;
 }
 
@@ -4613,11 +4587,12 @@ Next loadWorkByteFromStepTable_809C830(void) {
 
 /* ── ow_applyCutsceneDirOffset ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_ow_getPlayerPosition_result;
-/* register form: generated wrapper: ow_getPlayerPosition has no typed C interface yet */
+PlayerPos read_player_position(void);
+typedef struct { u32 x; u32 y; u32 z; } call_ow_getPlayerPosition_result;
+/* generated wrapper: ow_getPlayerPosition calls its typed function read_player_position directly (C values, no guest registers) */
 static inline call_ow_getPlayerPosition_result call_ow_getPlayerPosition(void) {
-    GUEST_CALL(ow_getPlayerPosition);
-    return (call_ow_getPlayerPosition_result){ R1, R2, R3 };
+    PlayerPos result = read_player_position();
+    return (call_ow_getPlayerPosition_result){ result.x, result.y, result.z };
 }
 
 /* Result of the cutscene direction offset: r1/r2/r3 carry the adjusted
@@ -4638,9 +4613,9 @@ static CutsceneDirOffsetResult cutscene_dir_offset(OverworldMapObject *actor) {
     CutsceneDirOffsetResult res;
 
     call_ow_getPlayerPosition_result pos = call_ow_getPlayerPosition();
-    u32 px = pos.r1 >> 16; /* high halfword: tile x */
-    u32 py = pos.r2 >> 16; /* high halfword: tile y */
-    u32 pz = pos.r3 >> 16; /* high halfword: tile z */
+    u32 px = pos.x >> 16; /* high halfword: tile x */
+    u32 py = pos.y >> 16; /* high halfword: tile y */
+    u32 pz = pos.z >> 16; /* high halfword: tile z */
 
     /* Cutscene state -> current facing direction (0-3). */
     u32 state = LD32(A_eCutsceneState + 0x70);
@@ -4670,12 +4645,10 @@ Next ow_applyCutsceneDirOffset(void) {
 
 /* ── cutscene_clearEntryEventFlags_809C940 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool c, v; } call_ClearEventFlag_result_sub_809C940;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_sub_809C940 call_ClearEventFlag_sub_809C940(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_sub_809C940){ CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_clear(u32 flag);
+/* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
+static inline void call_ClearEventFlag_sub_809C940(u32 flag) {
+    story_flag_clear(flag);
 }
 
 /* Clear every event flag in the cutscene state's entry flag bitfield.
@@ -4745,20 +4718,18 @@ Next e_setEventFlagFromStruct(void) {
 
 /* ── overworldCoordInteractionUpdate_809C968 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; bool z, n; } call_check_playerCanAdvanceForward_8034C36_result;
-/* register form: generated wrapper: check_playerCanAdvanceForward_8034C36 has no typed C interface yet */
-static inline call_check_playerCanAdvanceForward_8034C36_result call_check_playerCanAdvanceForward_8034C36(void) {
-    GUEST_CALL(check_playerCanAdvanceForward_8034C36);
-    return (call_check_playerCanAdvanceForward_8034C36_result){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+bool player_advance_allowed(void);
+/* generated wrapper: check_playerCanAdvanceForward_8034C36 calls its typed function player_advance_allowed directly (C values, no guest registers) */
+static inline bool call_check_playerCanAdvanceForward_8034C36(void) {
+    bool result = player_advance_allowed();
+    return ((u32)result) == 0;
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_overworldCoordInteractionUpdate_809C968;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_overworldCoordInteractionUpdate_809C968 call_TestEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_overworldCoordInteractionUpdate_809C968){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 u32 cutscene_script_position(void);
@@ -4768,19 +4739,17 @@ static inline bool call_IsCutsceneScriptNonNull(void) {
     return result == 0;
 }
 
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_CheckKeyItem_result;
@@ -4800,20 +4769,17 @@ static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
     return (call_StartCutscene_result){ R2, R5 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_overworldCoordInteractionUpdate_809C968;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_overworldCoordInteractionUpdate_809C968 call_PlaySoundEffect_overworldCoordInteractionUpdate_809C968(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_overworldCoordInteractionUpdate_809C968){ R2, R4, R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline u32 call_PlaySoundEffect_overworldCoordInteractionUpdate_809C968(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
+    return sound_param;
 }
 
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 /* Event-flag arguments as movflag loads them: r0 = group, r1 = index. */
@@ -4836,11 +4802,11 @@ static inline void call_ClearEventFlagFromImmediate_overworldCoordInteractionUpd
 
 /* Z is clear when the flag is set. */
 static bool immediate_flag_set(u32 group, u32 index) {
-    return !call_TestEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(group, index).z;
+    return !call_TestEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(group, index);
 }
 
 static bool event_flag_set(u32 flag) {
-    return !call_TestEventFlag(flag).z;
+    return !call_TestEventFlag(flag);
 }
 
 static bool cutscene_running(void) {
@@ -4848,7 +4814,7 @@ static bool cutscene_running(void) {
 }
 
 static bool can_advance_forward(void) {
-    return !call_check_playerCanAdvanceForward_8034C36().z;
+    return !call_check_playerCanAdvanceForward_8034C36();
 }
 
 static void clear_interaction_flags(void) {
@@ -4909,10 +4875,10 @@ static u32 second_contact(Toolkit *toolkit, u32 r2) {
     call_CheckKeyItem_result key = call_CheckKeyItem(COORD_KEY_ITEM);
     u32 requiredKeyLevel = LD8(entry + COORD_ENTRY_KEY_OFFSET) + 1;
     if ((s32)key.r0 < (s32)requiredKeyLevel) {
-        call_PlaySoundEffect_result_overworldCoordInteractionUpdate_809C968 sound =
+        u32 sound =
             call_PlaySoundEffect_overworldCoordInteractionUpdate_809C968(SOUND_CANT_JACK_IN, key.r2);
         clear_interaction_flags();
-        return sound.r2;
+        return sound;
     }
 
     call_StartCutscene_result cutscene =

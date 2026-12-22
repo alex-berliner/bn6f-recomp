@@ -269,11 +269,10 @@ Next cutscene_loadObjectTableEntry1D_80968B0(void) {
 
 /* ── get_areAllKeyIconsEarned ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5; } call_GetTitleScreenIconCount_result;
-/* register form: generated wrapper: GetTitleScreenIconCount has no typed C interface yet */
-static inline call_GetTitleScreenIconCount_result call_GetTitleScreenIconCount(void) {
-    GUEST_CALL(GetTitleScreenIconCount);
-    return (call_GetTitleScreenIconCount_result){ R1, R2, R3, R4, R5 };
+TitleScreenIcons count_title_screen_icons(void);
+/* generated wrapper: GetTitleScreenIconCount calls its typed function count_title_screen_icons directly (C values, no guest registers) */
+static inline u32 call_GetTitleScreenIconCount(void) {
+    return count_title_screen_icons().bitmask;
 }
 
 /* Icon bits that must all be present for every key icon to count as earned. */
@@ -282,7 +281,7 @@ static inline call_GetTitleScreenIconCount_result call_GetTitleScreenIconCount(v
 /* Sets byte 4 of the caller's work area to 1 if all key title-screen icons are
  * earned, else 0. Returns the earned key-icon bits. */
 static u32 check_all_key_icons_earned(CutsceneState *work) {
-    u32 key_icons = call_GetTitleScreenIconCount().r1 & KEY_ICONS_MASK;
+    u32 key_icons = call_GetTitleScreenIconCount() & KEY_ICONS_MASK;
     bool all_earned = key_icons == KEY_ICONS_MASK;
 
     work->CutsceneParam32 = all_earned;

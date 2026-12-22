@@ -16,16 +16,10 @@ static inline u32 call_submenu_getWork_battle_renderChipPackScreenTilemap(void) 
     return submenu_work_address();
 }
 
-typedef struct { u32 r7; } call_sub_8120194_result;
-/* register form: generated wrapper: sub_8120194 has no typed C interface yet */
-static inline call_sub_8120194_result call_sub_8120194(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(sub_8120194);
-    return (call_sub_8120194_result){ R7 };
+void draw_chip_list_names(u32 firstEntry, u32 chipList, u32 tileDest, u32 palette, s32 rowCount);
+/* generated wrapper: sub_8120194 calls its typed function draw_chip_list_names directly (C values, no guest registers) */
+static inline void call_sub_8120194(u32 firstEntry, u32 chipList, u32 tileDest, u32 palette, u32 r5) {
+    draw_chip_list_names(firstEntry, chipList, tileDest, palette, (s32)r5);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_CopyBackgroundTiles_result_battle_renderChipPackScreenTilemap;
@@ -41,17 +35,10 @@ static inline call_CopyBackgroundTiles_result_battle_renderChipPackScreenTilemap
     return (call_CopyBackgroundTiles_result_battle_renderChipPackScreenTilemap){ R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r7; } call_battle_loadFolderChipGfx_8120390_result;
-/* register form: generated wrapper: battle_loadFolderChipGfx_8120390 has no typed C interface yet */
-static inline call_battle_loadFolderChipGfx_8120390_result call_battle_loadFolderChipGfx_8120390(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_loadFolderChipGfx_8120390);
-    return (call_battle_loadFolderChipGfx_8120390_result){ R7 };
+void load_folder_chip_gfx(u32 first_entry, u32 entry_array, u32 dest, u32 template_src, u32 gfx_slots, s32 count);
+/* generated wrapper: battle_loadFolderChipGfx_8120390 calls its typed function load_folder_chip_gfx directly (C values, no guest registers) */
+static inline void call_battle_loadFolderChipGfx_8120390(u32 first_entry, u32 entry_array, u32 dest, u32 template_src, u32 gfx_slots, u32 r5) {
+    load_folder_chip_gfx(first_entry, entry_array, dest, template_src, gfx_slots, (s32)r5);
 }
 
 void build_chip_slot_list(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 count);
@@ -72,16 +59,10 @@ static inline call_battle_loadChipIconSlots_8120458_result call_battle_loadChipI
     return (call_battle_loadChipIconSlots_8120458_result){ R7 };
 }
 
-typedef struct { u32 r7; } call_battle_fillChipPackEntries_81204C4_result;
-/* register form: generated wrapper: battle_fillChipPackEntries_81204C4 has no typed C interface yet */
-static inline call_battle_fillChipPackEntries_81204C4_result call_battle_fillChipPackEntries_81204C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_fillChipPackEntries_81204C4);
-    return (call_battle_fillChipPackEntries_81204C4_result){ R7 };
+void fill_chip_pack_entries(u32 first_index, u32 records, u32 entries, u32 pack_arg, s32 count);
+/* generated wrapper: battle_fillChipPackEntries_81204C4 calls its typed function fill_chip_pack_entries directly (C values, no guest registers) */
+static inline void call_battle_fillChipPackEntries_81204C4(u32 first_index, u32 records, u32 entries, u32 pack_arg, u32 r5) {
+    fill_chip_pack_entries(first_index, records, entries, pack_arg, (s32)r5);
 }
 
 void decode_panels(u32 first, u32 table_base, u32 dst, u32 src_base, u32 count);
@@ -190,11 +171,10 @@ static inline void call_battleObject_queueOamFrameAndAdvanceAnim(u32 r0, u32 r1,
     GUEST_CALL(battleObject_queueOamFrameAndAdvanceAnim);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_submenu_submitCursorOam_result;
-/* register form: generated wrapper: submenu_submitCursorOam has no typed C interface yet */
-static inline call_submenu_submitCursorOam_result call_submenu_submitCursorOam(void) {
-    GUEST_CALL(submenu_submitCursorOam);
-    return (call_submenu_submitCursorOam_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void submit_cursor_oam(void);
+/* generated wrapper: submenu_submitCursorOam calls its typed function submit_cursor_oam directly (C values, no guest registers) */
+static inline void call_submenu_submitCursorOam(void) {
+    submit_cursor_oam();
 }
 
 /* Entry values of r4..r7, returned so the adapter can restore them. */
@@ -263,28 +243,24 @@ Next sub_812D528(void) {
 
 /* ── battle_spawnEStructGroupSlot3_812D54C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_getStructFrom2008450_result_battle_spawnEStructGroupSlot3_812D54C;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_battle_spawnEStructGroupSlot3_812D54C call_getStructFrom2008450_battle_spawnEStructGroupSlot3_812D54C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result_battle_spawnEStructGroupSlot3_812D54C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+StructEntryLookup lookup_struct_entry(u32 index);
+/* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
+static inline bool call_getStructFrom2008450_battle_spawnEStructGroupSlot3_812D54C(u32 index) {
+    StructEntryLookup result = lookup_struct_entry(index);
+    return result.flagByte == 0;
 }
 
-/* register form: generated wrapper: battle_spawnEStructGroup has no typed C interface yet */
-static inline void call_battle_spawnEStructGroup(u32 r0, u32 r1, u32 r2, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R7 = r7;
-    GUEST_CALL(battle_spawnEStructGroup);
+void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 leader);
+/* generated wrapper: battle_spawnEStructGroup calls its typed function spawn_estruct_group directly (C values, no guest registers) */
+static inline void call_battle_spawnEStructGroup(u32 recordTable, u32 r1, u32 x, u32 leader) {
+    spawn_estruct_group(recordTable, (s32)r1, x, leader);
 }
 
 /* battle_spawnEStructGroupSlot3_812D54C (0812D54C-0812D56C, bn6f asm34.s:268)
  * Spawns the slot-3 EStruct group unless getStructFrom2008450(3) reports nonzero.
  * r7 is passed through unchanged to battle_spawnEStructGroup. */
 static void spawn_estruct_group_slot3(u32 caller_r7) {
-    if (!call_getStructFrom2008450_battle_spawnEStructGroupSlot3_812D54C(3).z)
+    if (!call_getStructFrom2008450_battle_spawnEStructGroupSlot3_812D54C(3))
         return;
     call_battle_spawnEStructGroup(A_byte_812C268, 3, 0xC0, caller_r7);
 }
@@ -297,30 +273,24 @@ Next battle_spawnEStructGroupSlot3_812D54C(void) {
 
 /* ── battle_spawnEStructGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
+u32 spawn_emotion_records(u32 record);
+/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
+    spawn_emotion_records(record);
 }
 
-typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+StructEntryLookup lookup_struct_entry(u32 index);
+typedef struct { u32 address; bool z; } call_getStructFrom2008450_result;
+/* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
+static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 index) {
+    StructEntryLookup result = lookup_struct_entry(index);
+    return (call_getStructFrom2008450_result){ result.address, result.flagByte == 0 };
 }
 
-typedef struct { u32 r3; } call_sprite_setCoordinates_result;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result call_sprite_setCoordinates(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result){ R3 };
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+/* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
+static inline void call_sprite_setCoordinates(u32 x, u32 y, u32 sprite) {
+    set_sprite_coordinates(x, y, G(BattleObject, sprite));
 }
 
 #define ESTRUCT_GROUP_EXTRA    2     /* indices firstIndex .. firstIndex+2 are visited */
@@ -331,7 +301,7 @@ static inline call_sprite_setCoordinates_result call_sprite_setCoordinates(u32 r
  * 3-slot group at (x, 0x58) and link it to the leader.
  * The leader is the struct in slot 0. It is only picked up when the group starts
  * at index 0; otherwise the caller's r7 value (`leader`) is stored as the link. */
-static void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 leader) {
+void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 leader) {
     s32 lastIndex = firstIndex + ESTRUCT_GROUP_EXTRA;
     s32 index = firstIndex;
 
@@ -341,7 +311,7 @@ static void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 lead
         call_getStructFrom2008450_result slot = call_getStructFrom2008450(index);
 
         if (!slot.z) {                       /* this slot has a struct */
-            u32 estruct = slot.r1;
+            u32 estruct = slot.address;
 
             if (index == 0)
                 leader = estruct;
@@ -481,13 +451,12 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleO
     return (call_battleObject_queueOamFromTableRow_811FAF4_result){ R0, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
-/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ R0, R1 };
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
+/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 index, u32 table) {
+    anim_table_read_result result = read_anim_table_byte(index, G(u8, table));
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ result.index, result.byte };
 }
 
 /* battleObject_queueOamFrameAndAdvanceAnim: 0812D600-0812D668 THUMB, bn6f asm34.s:388
@@ -534,8 +503,8 @@ static void queue_oam_frame_and_advance_anim(u32 attr01, u32 pos, u32 frame_inde
         /* Step the animation table; it returns a new anim byte and a new state. */
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result adv =
             call_battleObject_advanceAnimTableBy0xFF_8120CC8(q.r0, A_dword_8129180);
-        ST8(base + anim_offset, adv.r0);
-        new_state = adv.r1;
+        ST8(base + anim_offset, adv.index);
+        new_state = adv.byte;
     } else {
         new_state = anim_state - 1;
     }
@@ -568,13 +537,11 @@ static inline u32 call_submenu_getWork_submenu_processConfirmCancelInput(void) {
     return submenu_work_address();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r10; bool z, n; } call_submenu_toggle_result;
-/* register form: generated wrapper: submenu_toggle has no typed C interface yet */
-static inline call_submenu_toggle_result call_submenu_toggle(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(submenu_toggle);
-    return (call_submenu_toggle_result){ R2, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 submenu_toggle_nz(u32 aux, SubMenu *menu);
+/* generated wrapper: submenu_toggle calls its typed function submenu_toggle_nz directly (C values, no guest registers) */
+static inline bool call_submenu_toggle(u32 aux, u32 menu) {
+    u32 result = submenu_toggle_nz(aux, G(SubMenu, menu));
+    return result == 0;
 }
 
 typedef struct { u32 r2, r3, r4, r6, r8, r9, r10, r12; bool c, v; } call_menu_adjustCursorOrValue_811F7F8_result;
@@ -589,21 +556,17 @@ static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCurso
     return (call_menu_adjustCursorOrValue_811F7F8_result){ R2, R3, R4, R6, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { bool z, n; } call_IsButtonPressed_result;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result call_IsButtonPressed(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
-typedef struct { u32 r2, r3, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R2, R3, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* Row and work-struct fields used by the confirm/cancel handler. */
@@ -638,7 +601,7 @@ static void submenu_confirmOrCancel(u32 row, u32 r2_in) {
             return;
 
         /* Toggle returns nonzero (Z clear) when the row should not be handled here. */
-        if (!call_submenu_toggle(r2_in, row).z)
+        if (!call_submenu_toggle(r2_in, row))
             return;
 
         /* Adjust the cursor or value with the held low-sensitivity buttons. */
@@ -650,11 +613,11 @@ static void submenu_confirmOrCancel(u32 row, u32 r2_in) {
     }
 
     /* B always cancels. A confirms unless the row routes it to cancel. */
-    if (!call_IsButtonPressed(JOYPAD_B).z) {
+    if (!call_IsButtonPressed(JOYPAD_B)) {
         set_row_cancel_flag(row);
         new_state = ROW_STATE_CANCELLED;
     } else {
-        if (call_IsButtonPressed(JOYPAD_A).z)
+        if (call_IsButtonPressed(JOYPAD_A))
             return;   /* neither button pressed */
 
         if (LD8(row + ROW_CONFIRM_ROUTE_OFF) != 0) {
@@ -706,21 +669,20 @@ static inline u32 call_submenu_getWork_submenu_toggle(void) {
     return submenu_work_address();
 }
 
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_submenu_toggle;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+u32 read_pressed_buttons(void);
+typedef struct { bool z; bool n; } call_IsButtonPressed_result_submenu_toggle;
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
 static inline call_IsButtonPressed_result_submenu_toggle call_IsButtonPressed_submenu_toggle(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_submenu_toggle){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+    u32 result = read_pressed_buttons();
+    return (call_IsButtonPressed_result_submenu_toggle){ (r0 & result) == 0, (s32)(r0 & result) < 0 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r10; bool z, n; } call_PlaySoundEffect_result_submenu_toggle;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_submenu_toggle call_PlaySoundEffect_submenu_toggle(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_toggle){ R2, R3, R4, R5, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+typedef struct { bool z; bool n; } call_PlaySoundEffect_result_submenu_toggle;
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline call_PlaySoundEffect_result_submenu_toggle call_PlaySoundEffect_submenu_toggle(u32 sound_id, u32 sound_param) {
+    SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
+    return (call_PlaySoundEffect_result_submenu_toggle){ (u32)result.lhs + (u32)result.rhs == 0, (s32)((u32)result.lhs + (u32)result.rhs) < 0 };
 }
 
 /* Flag source for SET_FLAGS_NZ: a zero result sets Z, a set sign bit sets N,
@@ -735,7 +697,7 @@ static u32 nz_source(bool z, bool n) {
  *   aux  = r2 on entry, passed on to PlaySoundEffect
  *   menu = r5 on entry, menu state pointer; mode byte at +2
  * Returns the flag source for the final NZ flags. */
-static u32 submenu_toggle_nz(u32 aux, SubMenu *menu) {
+u32 submenu_toggle_nz(u32 aux, SubMenu *menu) {
     u32 work = call_submenu_getWork_submenu_toggle();
     bool start_pressed = !call_IsButtonPressed_submenu_toggle(JOYPAD_START).z;
 
@@ -1127,7 +1089,7 @@ static inline call_object_submitOamFromStruct_result call_object_submitOamFromSt
 #define CURSOR_OAM_ARG2 0x28
 #define CURSOR_OAM_ARG3 0x2E
 
-static void submit_cursor_oam(void) {
+void submit_cursor_oam(void) {
     u32 work = call_submenu_getWork_submenu_submitCursorOam();
     call_object_submitOamFromStruct(CURSOR_OAM_ARG0, CURSOR_OAM_ARG1,
                                     CURSOR_OAM_ARG2, CURSOR_OAM_ARG3, work);

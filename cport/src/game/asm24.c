@@ -246,11 +246,10 @@ static inline call_TestEventFlagFromImmediate_result_init_beastSpScenario call_T
     return (call_TestEventFlagFromImmediate_result_init_beastSpScenario){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r7; } call_sub_808CF50_result;
-/* register form: generated wrapper: ai_syncModeEventFlag_808CF50 has no typed C interface yet */
-static inline call_sub_808CF50_result call_sub_808CF50(void) {
-    GUEST_CALL(ai_syncModeEventFlag_808CF50);
-    return (call_sub_808CF50_result){ R7 };
+void sync_ai_mode_flags(void);
+/* generated wrapper: ai_syncModeEventFlag_808CF50 calls its typed function sync_ai_mode_flags directly (C values, no guest registers) */
+static inline void call_sub_808CF50(void) {
+    sync_ai_mode_flags();
 }
 
 typedef struct { u32 r4, r7; } call_init_queueBeastSpGfx_result;
@@ -267,11 +266,10 @@ static inline call_sub_808CBA0_result call_sub_808CBA0(void) {
     return (call_sub_808CBA0_result){ R2, R4, R7 };
 }
 
-typedef struct { u32 r0, r7; } call_ai_testMapGroupEventFlag_result;
-/* register form: generated wrapper: ai_testMapGroupEventFlag has no typed C interface yet */
-static inline call_ai_testMapGroupEventFlag_result call_ai_testMapGroupEventFlag(void) {
-    GUEST_CALL(ai_testMapGroupEventFlag);
-    return (call_ai_testMapGroupEventFlag_result){ R0, R7 };
+u32 test_map_group_event_flag(void);
+/* generated wrapper: ai_testMapGroupEventFlag calls its typed function test_map_group_event_flag directly (C values, no guest registers) */
+static inline u32 call_ai_testMapGroupEventFlag(void) {
+    return test_map_group_event_flag();
 }
 
 void apply_beast_sp_scenario_event_flags(void);
@@ -340,7 +338,7 @@ static u32 init_beastSpScenario_impl(u32 saved_r5) {
 
     /* Apply scenario event flags only when the map-group test indicates
      * a new encounter (result != 1). */
-    if (call_ai_testMapGroupEventFlag().r0 != 1)
+    if (call_ai_testMapGroupEventFlag() != 1)
         call_init_applyBeastSpScenarioEventFlags();
 
     /* Clear the event-flag table; its r2 feeds the sound call. */
@@ -500,12 +498,11 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
     return (call_ReadOWPlayerObjectCoords_result){ R0, R1, R2, R3 };
 }
 
-typedef struct { u32 r5; } call_sub_808CCAC_result;
-/* register form: generated wrapper: field_calcFacingTargetTile_808CCAC has no typed C interface yet */
-static inline call_sub_808CCAC_result call_sub_808CCAC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(field_calcFacingTargetTile_808CCAC);
-    return (call_sub_808CCAC_result){ R5 };
+void set_facing_adjusted_coords(u32 obj);
+/* generated wrapper: field_calcFacingTargetTile_808CCAC calls its typed function set_facing_adjusted_coords directly (C values, no guest registers) */
+static inline u32 call_sub_808CCAC(u32 obj) {
+    set_facing_adjusted_coords(obj);
+    return obj;
 }
 
 typedef struct { u32 r2, r5, r9, r10, r11, r12; bool z, n; } call_reqBBS_pollTouchTrigger_808CD04_result;
@@ -664,8 +661,8 @@ static EncounterStepResult pet_tryStartRandomEncounterStep(u32 r10, u32 r11) {
         ST8(dataPtr + ENC_STEPS_OFFSET, steps);
 
         if (steps == 0) {
-            call_sub_808CCAC_result reset = call_sub_808CCAC(dataPtr);
-            dataPtr = reset.r5;
+            u32 reset = call_sub_808CCAC(dataPtr);
+            dataPtr = reset;
             ST8(dataPtr + ENC_STEPS_OFFSET, ENC_STEP_RESET);
         }
     }
@@ -947,12 +944,11 @@ static inline call_battle_checkPlayerActorStoryFlag_808CC10_result call_battle_c
     return (call_battle_checkPlayerActorStoryFlag_808CC10_result){ R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r6, r10; bool z, n; } call_battle_chatbox_setCursorTextFromEventFlag_808CF8C_result;
-/* register form: generated wrapper: battle_chatbox_setCursorTextFromEventFlag_808CF8C has no typed C interface yet */
-static inline call_battle_chatbox_setCursorTextFromEventFlag_808CF8C_result call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_chatbox_setCursorTextFromEventFlag_808CF8C);
-    return (call_battle_chatbox_setCursorTextFromEventFlag_808CF8C_result){ R2, R3, R4, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 battle_chatbox_setCursorTextFromEventFlag(u32 textSource, Toolkit *toolkit);
+/* generated wrapper: battle_chatbox_setCursorTextFromEventFlag_808CF8C calls its typed function battle_chatbox_setCursorTextFromEventFlag directly (C values, no guest registers) */
+static inline bool call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 textSource) {
+    u32 result = battle_chatbox_setCursorTextFromEventFlag(textSource, &eToolkit);
+    return result == 0;
 }
 
 u32 get_ai_mode_for_map_group(void);
@@ -986,7 +982,7 @@ static BattleStateInitPick pick_battle_state_init_ptr(u32 r5) {
         pick.init_ptr = A_byte_808C930;
     } else if (!call_battle_checkPlayerActorStoryFlag_808CC10(r5).z) {
         pick.init_ptr = A_byte_808CA48;
-    } else if (!call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(r5).z) {
+    } else if (!call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(r5)) {
         pick.init_ptr = A_byte_808C428;
         pick.ai_mode = call_ai_getAIModeForMapGroup_808D084_battle_pickBattleStateInitPtr_808CC34();
     } else {
@@ -1010,11 +1006,12 @@ Next battle_pickBattleStateInitPtr_808CC34(void) {
 
 /* ── ow_storePlayerPosDup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+OWPlayerCoords read_ow_player_coords(void);
+typedef struct { u32 x; u32 y; } call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup;
+/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
 static inline call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup call_ReadOWPlayerObjectCoords_ow_storePlayerPosDup(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup){ R0, R1, R2 };
+    OWPlayerCoords result = read_ow_player_coords();
+    return (call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup){ result.x, result.y };
 }
 
 /* Copy the player's overworld position (fixed point, >>16 to get the integer
@@ -1023,8 +1020,8 @@ static inline call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup call_Rea
 void store_player_pos(u32 playerObj) {
     call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup coords = call_ReadOWPlayerObjectCoords_ow_storePlayerPosDup();
 
-    s16 x = coords.r0 >> 16;
-    s16 y = coords.r1 >> 16;
+    s16 x = coords.x >> 16;
+    s16 y = coords.y >> 16;
 
     ST16(playerObj + 0x16, x);
     ST16(playerObj + 0x18, y);
@@ -1040,17 +1037,18 @@ Next ow_storePlayerPosDup(void) {
 
 /* ── field_calcFacingTargetTile_808CCAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+u32 get_ow_player_facing_direction(u32 unused);
+/* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    GUEST_CALL(GetOWPlayerFacingDirection);
-    return R0;
+    return get_ow_player_facing_direction(A_eToolkit);
 }
 
-typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sub_808CCAC;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+OWPlayerCoords read_ow_player_coords(void);
+typedef struct { u32 x; u32 y; } call_ReadOWPlayerObjectCoords_result_sub_808CCAC;
+/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
 static inline call_ReadOWPlayerObjectCoords_result_sub_808CCAC call_ReadOWPlayerObjectCoords_sub_808CCAC(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_sub_808CCAC){ R0, R1 };
+    OWPlayerCoords result = read_ow_player_coords();
+    return (call_ReadOWPlayerObjectCoords_result_sub_808CCAC){ result.x, result.y };
 }
 
 #define FACING_TILE_OFFSET 0x18
@@ -1059,12 +1057,12 @@ static inline call_ReadOWPlayerObjectCoords_result_sub_808CCAC call_ReadOWPlayer
  * store the result (as signed halfwords) into the given object's fields
  * at +0x1A (x) and +0x1C (y).  Directions 0–7 map to the eight cardinal/
  * diagonal facing values; anything ≥ 7 falls into the default (−y) case. */
-static void set_facing_adjusted_coords(u32 obj) {
+void set_facing_adjusted_coords(u32 obj) {
     s32 facing = call_GetOWPlayerFacingDirection();
 
     call_ReadOWPlayerObjectCoords_result_sub_808CCAC coords = call_ReadOWPlayerObjectCoords_sub_808CCAC();
-    s32 x = (s32)coords.r0 >> 16;
-    s32 y = (s32)coords.r1 >> 16;
+    s32 x = (s32)coords.x >> 16;
+    s32 y = (s32)coords.y >> 16;
 
     switch (facing) {
     case 0: x += FACING_TILE_OFFSET; y -= FACING_TILE_OFFSET; break;
@@ -1089,11 +1087,10 @@ Next field_calcFacingTargetTile_808CCAC(void) {
 
 /* ── reqBBS_pollTouchTrigger_808CD04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r8, r9, r10, r11, r12; } call_reqBBS_81409E4_result;
-/* register form: generated wrapper: reqBBS_81409E4 has no typed C interface yet */
-static inline call_reqBBS_81409E4_result call_reqBBS_81409E4(void) {
-    GUEST_CALL(reqBBS_81409E4);
-    return (call_reqBBS_81409E4_result){ R0, R2, R3, R4, R5, R8, R9, R10, R11, R12 };
+u32 check_player_script_trigger_reqBBS_81409E4(Toolkit *toolkit);
+/* generated wrapper: reqBBS_81409E4 calls its typed function check_player_script_trigger_reqBBS_81409E4 directly (C values, no guest registers) */
+static inline u32 call_reqBBS_81409E4(void) {
+    return check_player_script_trigger_reqBBS_81409E4(&eToolkit);
 }
 
 /* Poll the touch trigger (reqBBS_81409E4) and record the button id.
@@ -1108,7 +1105,7 @@ static inline call_reqBBS_81409E4_result call_reqBBS_81409E4(void) {
  */
 static u32 poll_touch_trigger(void) {
     u32 workBase = dword_808CA44;   /* pointer to the work area (0x2000B40) */
-    u32 triggerId = call_reqBBS_81409E4().r0;
+    u32 triggerId = call_reqBBS_81409E4();
 
     if (triggerId >= 0xC0 && triggerId <= 0xCC) {
         ST8(workBase + 5, triggerId);       /* byte_2000B45: last touch id */
@@ -1133,27 +1130,24 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_pet_randomEncounterReward
     return get_ai_mode_for_map_group();
 }
 
-typedef struct { bool z, n; } call_TestEventFlag_result_pet_randomEncounterRewardStep_808CD24;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_pet_randomEncounterRewardStep_808CD24 call_TestEventFlag_pet_randomEncounterRewardStep_808CD24(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_pet_randomEncounterRewardStep_808CD24){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_pet_randomEncounterRewardStep_808CD24(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline void call_SetEventFlag_pet_randomEncounterRewardStep_808CD24(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag_pet_randomEncounterRewardStep_808CD24(u32 flag) {
+    story_flag_set(flag);
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_pet_randomEncounterRewardStep_808CD24;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_pet_randomEncounterRewardStep_808CD24 call_TestEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_pet_randomEncounterRewardStep_808CD24){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_pet_randomEncounterRewardStep_808CD24;
@@ -1165,11 +1159,10 @@ static inline call_PlaySoundEffect_result_pet_randomEncounterRewardStep_808CD24 
     return (call_PlaySoundEffect_result_pet_randomEncounterRewardStep_808CD24){ R2, R4, R5, R6, R7, R10 };
 }
 
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
 /*
@@ -1200,13 +1193,13 @@ static RewardStepResult pet_randomEncounterRewardStep_body(u32 r2, u32 r5, u32 r
     u16 flag = LD16(flagList + (area - 0xC0) * 2);
 
     /* If the area reward flag is already set, nothing to do. */
-    if (!call_TestEventFlag_pet_randomEncounterRewardStep_808CD24(flag).z)           /* Z set = flag not set yet */
+    if (!call_TestEventFlag_pet_randomEncounterRewardStep_808CD24(flag))           /* Z set = flag not set yet */
         return out;
 
     call_SetEventFlag_pet_randomEncounterRewardStep_808CD24(flag);
 
     /* First reward ever: play the jingle once (EVENT_BF1 tracks it). */
-    if (call_TestEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(0xB, 0xF1).z) {  /* Z set = BF1 not yet set */
+    if (call_TestEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(0xB, 0xF1)) {  /* Z set = BF1 not yet set */
         call_PlaySoundEffect_result_pet_randomEncounterRewardStep_808CD24 sfx = call_PlaySoundEffect_pet_randomEncounterRewardStep_808CD24(0xD4, r2);
         out.r2 = sfx.r2;
         out.r10 = sfx.r10;
@@ -1233,12 +1226,12 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084(void) {
     return get_ai_mode_for_map_group();
 }
 
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4 call_TestEventFlag_battle_checkLockedEventTable_808CDC4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+typedef struct { u32 address; bool z; } call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4;
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4 call_TestEventFlag_battle_checkLockedEventTable_808CDC4(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4){ result.address, (result.value & result.mask) == 0 };
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_TestEventFlagRange_result;
@@ -1280,7 +1273,7 @@ static struct CheckLockedEventsResult check_locked_event_table(void) {
 
         /* Gate flag: entry skipped entirely when the flag is clear. */
         call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4 gate = call_TestEventFlag_battle_checkLockedEventTable_808CDC4(LD16(entry));
-        last_r3 = gate.r3;
+        last_r3 = gate.address;
         if (gate.z) {
             i++;
             continue;
@@ -1329,12 +1322,11 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_init_clearBeastSpEventFla
     return get_ai_mode_for_map_group();
 }
 
-typedef struct { bool z, n; } call_TestEventFlag_result_init_clearBeastSpEventFlagTable;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_init_clearBeastSpEventFlagTable call_TestEventFlag_init_clearBeastSpEventFlagTable(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_init_clearBeastSpEventFlagTable){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_init_clearBeastSpEventFlagTable(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 r4, r5; } call_ClearEventFlagRange_result_init_clearBeastSpEventFlagTable;
@@ -1367,7 +1359,7 @@ static u32 clear_beast_sp_event_flags(void) {
         u32 offset = i << 3;  /* 8 bytes per entry */
 
         u16 gate = LD16(entry_base + offset);
-        if (!call_TestEventFlag_init_clearBeastSpEventFlagTable(gate).z) {
+        if (!call_TestEventFlag_init_clearBeastSpEventFlagTable(gate)) {
             /* Flag is set – clear the range it guards */
             u16 start = LD16(entry_base + offset + 2);
             u16 end   = LD16(entry_base + offset + 4);
@@ -1394,10 +1386,10 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_init_applyBeastSpScenario
     return get_ai_mode_for_map_group();
 }
 
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline void call_SetEventFlag_init_applyBeastSpScenarioEventFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag_init_applyBeastSpScenarioEventFlags(u32 flag) {
+    story_flag_set(flag);
 }
 
 typedef struct { u32 r3, r4, r5; } call_ClearEventFlagRange_result_init_applyBeastSpScenarioEventFlags;
@@ -1452,22 +1444,21 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_ai_testMapGroupEventFlag(
     return get_ai_mode_for_map_group();
 }
 
-typedef struct { u32 flag_data; bool z, n; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* Test the event flag assigned to the current map group's AI mode.
  * The AI mode indexes a table of u16 event flag IDs.
  * Returns 1 if that flag is set, 0 otherwise. */
-static u32 test_map_group_event_flag(void) {
+u32 test_map_group_event_flag(void) {
     u32 ai_mode = call_ai_getAIModeForMapGroup_808D084_ai_testMapGroupEventFlag();
     u16 event_flag = byte_808CF84[ai_mode];
 
-    if (!call_TestEventFlag(event_flag).z)    /* TestEventFlag: Z clear when the flag is set */
+    if (!call_TestEventFlag(event_flag))    /* TestEventFlag: Z clear when the flag is set */
         return 1;
     return 0;
 }
@@ -1487,29 +1478,28 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_sub_808CF50(void) {
     return get_ai_mode_for_map_group();
 }
 
-typedef struct { bool z, n; } call_TestEventFlag_result_sub_808CF50;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_sub_808CF50 call_TestEventFlag_sub_808CF50(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_sub_808CF50){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_sub_808CF50(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline void call_SetEventFlag_sub_808CF50(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag_sub_808CF50(u32 flag) {
+    story_flag_set(flag);
 }
 
 /* Per-map-group AI bookkeeping: look up the story event flag that goes with the
  * current AI mode; if that flag is not set yet, set its partner flag.
  * (byte_808CF7C holds the "test" flag IDs, byte_808CF84 the matching "set"
  * flag IDs, both indexed by AI mode as u16 entries.) */
-static void sync_ai_mode_flags(void) {
+void sync_ai_mode_flags(void) {
     u32 aiMode = call_ai_getAIModeForMapGroup_808D084_sub_808CF50();
 
     /* TestEventFlag leaves Z set when the flag is clear, so only then set it. */
-    if (!call_TestEventFlag_sub_808CF50(byte_808CF7C[aiMode]).z)
+    if (!call_TestEventFlag_sub_808CF50(byte_808CF7C[aiMode]))
         return;
 
     call_SetEventFlag_sub_808CF50(byte_808CF84[aiMode]);
@@ -1561,7 +1551,7 @@ static inline call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventF
  *    (and r3 on the early path whatever TestEventFlagFromImmediate leaves);
  *    the wrapper calls leave those guest registers in exactly that state,
  *    so nothing is passed through return values. */
-static u32 battle_chatbox_setCursorTextFromEventFlag(u32 textSource, Toolkit *toolkit) {
+u32 battle_chatbox_setCursorTextFromEventFlag(u32 textSource, Toolkit *toolkit) {
     /* movflag EVENT_9D9: the flag id travels as page in r0, index in r1.
      * TestEventFlagFromImmediate leaves Z set when the flag is clear. */
     if (call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8C(EVENT_9D9 >> 8, EVENT_9D9 & 0xFF).z)
@@ -1701,11 +1691,12 @@ Next jackIn_attemptJackInCheck_808CFB8(void) {
 
 /* ── battleObject_computePanelOffsetFromCoords_808D034 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 offsetX, offsetY; } call_ai_getAIModeForChipForMapGroup_808D060_result;
-/* register form: generated wrapper: ai_getAIModeForChipForMapGroup_808D060 has no typed C interface yet */
+AIModeChipPair ai_getAIModeChipPair(void);
+typedef struct { u32 offsetX; u32 offsetY; } call_ai_getAIModeForChipForMapGroup_808D060_result;
+/* generated wrapper: ai_getAIModeForChipForMapGroup_808D060 calls its typed function ai_getAIModeChipPair directly (C values, no guest registers) */
 static inline call_ai_getAIModeForChipForMapGroup_808D060_result call_ai_getAIModeForChipForMapGroup_808D060(void) {
-    GUEST_CALL(ai_getAIModeForChipForMapGroup_808D060);
-    return (call_ai_getAIModeForChipForMapGroup_808D060_result){ R0, R1 };
+    AIModeChipPair result = ai_getAIModeChipPair();
+    return (call_ai_getAIModeForChipForMapGroup_808D060_result){ (u32)result.mode_a, (u32)result.mode_b };
 }
 
 enum {
@@ -1774,15 +1765,11 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_ai_getAIModeForChipForMap
  * parameters (offset 0 and offset 1 into byte_808D07C). */
 #define AI_MODE_TABLE A_byte_808D07C
 
-typedef struct {
-    s32 mode_a;   /* returned in r0 */
-    s32 mode_b;   /* returned in r1 */
-} AIModeChipPair;
 
 /* Fetch the chip-selection parameter pair for the current map group's AI mode.
  * ai_getAIModeForMapGroup_808D084 returns the mode index (r10 -> r0); each
  * table entry is two signed bytes, loaded with sign extension. */
-static AIModeChipPair ai_getAIModeChipPair(void) {
+AIModeChipPair ai_getAIModeChipPair(void) {
     u32 mode = call_ai_getAIModeForMapGroup_808D084_ai_getAIModeForChipForMapGroup_808D060();
     u32 entry = AI_MODE_TABLE + mode * 2;
 
@@ -1955,11 +1942,10 @@ static inline call_ow_redrawMapTilemapsCb_result call_ow_redrawMapTilemapsCb(voi
     return (call_ow_redrawMapTilemapsCb_result){ R2, R5, R6, R7, R8, R9, R12 };
 }
 
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 #define TILE_CLEAR_ROWS      30   /* rows of the clear bitmask */

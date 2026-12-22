@@ -10,11 +10,10 @@
 
 /* ── bgScroll_ResetScrollCBCounters_8080D90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
-static inline void call_ZeroFillByByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByByte);
+void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+/* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
+static inline void call_ZeroFillByByte(u32 dst, u32 num_bytes) {
+    zero_fill_bytes_ZeroFillByByte(dst, num_bytes);
 }
 
 /* Size in bytes of the background scroll callback counter block. */
@@ -55,10 +54,10 @@ static inline u32 call_GetRenderInfoLCDControl(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
 typedef struct { u32 r2, r3, r4; } call_LoadBGAnimData_result;
@@ -69,18 +68,16 @@ static inline call_LoadBGAnimData_result call_LoadBGAnimData(u32 r0) {
     return (call_LoadBGAnimData_result){ R2, R3, R4 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_LoadGFXAnims_result;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
-/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+u32 get_battle_mode(void);
+/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
 static inline u32 call_GetBattleMode(void) {
-    GUEST_CALL(GetBattleMode);
-    return R0;
+    return get_battle_mode();
 }
 
 void apply_autoinc_event_28(Toolkit *tool);
@@ -132,12 +129,11 @@ Next battle_initBGScrollAndAnimForPuzzleField_8080DA0(void) {
 
 /* ── getWeatherCompStatus_8081308 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* Determine the weather-computron puzzle status for the current map.
@@ -176,10 +172,10 @@ u32 weather_comp_status(Toolkit *toolkit) {
     while (cursor->unk_00 != 0) {
         if (cursor->unk_00 == map_group_hw) {
             u16 event_flag = cursor->unk_02;
-            call_TestEventFlag_result res = call_TestEventFlag(event_flag);
+            bool res = call_TestEventFlag(event_flag);
             /* Z clear → flag is set → puzzle solved, return 0x10.
              * Z set   → flag not set → puzzle available, return 0x15. */
-            if (!res.z)
+            if (!res)
                 return 0x10;
             return 0x15;
         }

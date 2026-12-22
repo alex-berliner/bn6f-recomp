@@ -114,18 +114,18 @@ Next main_updateJoypad_80003E4(void) {
 
 /* ── main_static_screen_fade_8000454 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
-typedef struct { bool z, n; } call_test0x200bc50_0x5_813D60C_result;
-/* register form: generated wrapper: test0x200bc50_0x5_813D60C has no typed C interface yet */
-static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D60C(void) {
-    GUEST_CALL(test0x200bc50_0x5_813D60C);
-    return (call_test0x200bc50_0x5_813D60C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+FlagByteRead read_eS200BC50_flag_byte(void);
+/* generated wrapper: test0x200bc50_0x5_813D60C calls its typed function read_eS200BC50_flag_byte directly (C values, no guest registers) */
+static inline bool call_test0x200bc50_0x5_813D60C(void) {
+    FlagByteRead result = read_eS200BC50_flag_byte();
+    return result.value == 0;
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_entryRomInit_800023C_result;
@@ -164,9 +164,9 @@ static inline void call_clear_e200AD04(void) {
  * holding A+B+Select+Start with at least one of them newly pressed reinitialises the
  * game and restarts the cooldown. */
 static void check_soft_reset(Toolkit *toolkit, u32 r8, u32 r9, u32 r11) {
-    if (call_IsScreenFadeActive().z)
+    if (call_IsScreenFadeActive())
         return;
-    if (!call_test0x200bc50_0x5_813D60C().z)
+    if (!call_test0x200bc50_0x5_813D60C())
         return;
 
     u32 main_index_ptr = toolkit->MainJumptableIndexPtr;

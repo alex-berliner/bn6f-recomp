@@ -117,11 +117,11 @@ static void copy_words(const u32 *src, u32 *dst, u32 count_u32) {
     GUEST_CALL(CopyWords);
 }
 
-/* register form: calls getChip8021DA8 outside this file, which has no typed C interface yet */
-static const void *get_chip_raw(s32 which_chip) {
-    R0 = (u32)which_chip;
-    GUEST_CALL(getChip8021DA8);
-    return (const void *)R0;
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
+static inline const void *call_get_chip_raw(s32 which_chip) {
+    ChipDataPtr result = chip_data_ptr_getChip8021DA8((u32)which_chip);
+    return (const void *)result.addr;
 }
 
 /* battle_loadChipIconSprites_8126430:
@@ -165,7 +165,7 @@ static void run_chip_row(u32 r0_in, u32 r1_in, u32 r2_in, u32 r3_in, u32 r4_in,
             ST32(r2 + 4, 0);
         } else {
             /* Slot has a chip: pull its data block (field 0x20) and copy 0x80 bytes into r6. */
-            const void *chip = get_chip_raw(slot_id);
+            const void *chip = call_get_chip_raw(slot_id);
             u32 chip_data_src = LD32(chip + 0x20);
             copy_words((const u32 *)chip_data_src, (u32 *)r6, 0x80u);
         }
@@ -232,11 +232,10 @@ Next bg_drawTileRegion2x14_8126484(void) {
 }
 
 /* ── packSelectionSlots_8126494 ── */
-/* register form: calls getChip8021DA8 outside this file, which has no typed C interface yet */
-static u32 get_chip_ptr(u32 which_chip) {
-    R0 = which_chip;
-    GUEST_CALL(getChip8021DA8);
-    return R0;
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
+static inline u32 call_get_chip_ptr(u32 which_chip) {
+    return chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
 /* Fill 7 chip-info slots (each 0xC bytes) from 7 chips at baseAddr + chipIndex*4.
@@ -256,7 +255,7 @@ void fill_chip_slots(u32 chipIndex, u32 baseAddr, u32 slotAddr) {
             ST32(out + 8, 0);
             ST16(out + 0xA, 0);
         } else {
-            u32 chip = get_chip_ptr(idx);
+            u32 chip = call_get_chip_ptr(idx);
             u32 field5 = LD8(chip + 5);
             u32 r4 = tableBase + field5 * 3;
             ST16(out + 0, 0);
@@ -563,13 +562,12 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battle_queue
     return (call_battleObject_queueOamFromTableRow_811FAF4_result_battle_queueAnimatedOamEntry){ R0, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry;
-/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry call_battleObject_advanceAnimTableBy0xFF_8120CC8_battle_queueAnimatedOamEntry(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry){ R0, R1, OVERFLOW_FLAG() };
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+typedef struct { u32 index; u32 byte; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry;
+/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry call_battleObject_advanceAnimTableBy0xFF_8120CC8_battle_queueAnimatedOamEntry(u32 index, u32 table) {
+    anim_table_read_result result = read_anim_table_byte(index, G(u8, table));
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry){ result.index, result.byte, ((((u32)result.tested ^ (u32)0xFF) & ((u32)result.tested ^ ((u32)result.tested - (u32)0xFF))) >> 31) != 0 };
 }
 
 /* battle_queueAnimatedOamEntry (0x08126570).
@@ -619,8 +617,8 @@ static AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 ro
     if (counter_after == 0) {
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry adv =
             call_battleObject_advanceAnimTableBy0xFF_8120CC8_battle_queueAnimatedOamEntry(q.r0, q.r7);
-        ST8(table + slot_off, adv.r0);
-        counter_after = adv.r1;
+        ST8(table + slot_off, adv.index);
+        counter_after = adv.byte;
         overflow = adv.v;
     }
 
@@ -1885,12 +1883,11 @@ Next chatbox_fadeGuardThenRunState_8126DF8(void) {
 
 /* ── battle_cursorMoveAndDispatchNext_8126E10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_battle_cursorMoveAndDispatchNext_8126E10;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_battle_cursorMoveAndDispatchNext_8126E10 call_IsButtonPressed_battle_cursorMoveAndDispatchNext_8126E10(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_battle_cursorMoveAndDispatchNext_8126E10){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed_battle_cursorMoveAndDispatchNext_8126E10(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_submenu_ConfirmExitAndFade_811FB64_result;
@@ -1991,7 +1988,7 @@ static CursorMenuRegs cursor_move_and_dispatch(u32 r2, CursorMenuRegs s) {
     /* True when the original reaches its final "cursor state == 1" check. */
     bool check_cursor_state = false;
 
-    if (!call_IsButtonPressed_battle_cursorMoveAndDispatchNext_8126E10(JOYPAD_START | JOYPAD_B).z) {
+    if (!call_IsButtonPressed_battle_cursorMoveAndDispatchNext_8126E10(JOYPAD_START | JOYPAD_B)) {
         /* Start+B: leave the menu and fade out. */
         call_submenu_ConfirmExitAndFade_811FB64_result exit_result =
             call_submenu_ConfirmExitAndFade_811FB64(8, r2, s.r5);
@@ -2064,11 +2061,11 @@ Next battle_cursorMoveAndDispatchNext_8126E10(void) {
 
 /* ── battle_markSuspendDuringFade ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsScreenFadeActive_result_battle_markSuspendDuringFade;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_markSuspendDuringFade call_IsScreenFadeActive_battle_markSuspendDuringFade(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_markSuspendDuringFade){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_battle_markSuspendDuringFade(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_dispatchNextCmd_81272C4_result_battle_markSuspendDuringFade;
@@ -2089,9 +2086,9 @@ static inline call_battle_dispatchNextCmd_81272C4_result_battle_markSuspendDurin
 #define STATE_SUSPENDED   8u
 
 static u32 mark_suspend_during_fade(u32 obj) {
-    call_IsScreenFadeActive_result_battle_markSuspendDuringFade fade = call_IsScreenFadeActive_battle_markSuspendDuringFade();
+    bool fade = call_IsScreenFadeActive_battle_markSuspendDuringFade();
 
-    if (!fade.z) {
+    if (!fade) {
         ST32(obj + OBJ_STATUS_WORD, LD32(obj + OBJ_STATUS_WORD) | STATUS_SUSPEND);
         ST8(obj + OBJ_STATE_BYTE, STATE_SUSPENDED);
     }
@@ -2107,12 +2104,10 @@ Next battle_markSuspendDuringFade(void) {
 
 /* ── submenu_stepSlideToSelection ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_chatbox_clear_eFlags2009F38_result_submenu_stepSlideToSelection;
-/* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_clear_eFlags2009F38_result_submenu_stepSlideToSelection call_chatbox_clear_eFlags2009F38_submenu_stepSlideToSelection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_clear_eFlags2009F38);
-    return (call_chatbox_clear_eFlags2009F38_result_submenu_stepSlideToSelection){ R1, R2 };
+u32 clear_eflags_bits(u32 mask);
+/* generated wrapper: chatbox_clear_eFlags2009F38 calls its typed function clear_eflags_bits directly (C values, no guest registers) */
+static inline void call_chatbox_clear_eFlags2009F38_submenu_stepSlideToSelection(u32 mask) {
+    clear_eflags_bits(mask);
 }
 
 typedef struct { u32 r5; } call_chatbox_8040818_result_submenu_stepSlideToSelection;
@@ -2450,12 +2445,10 @@ static void decompAndCopyData_call(u32 initRefs) {
     GUEST_CALL(decompAndCopyData);
 }
 
-/* register form: calls battle_loadTileGridByNavi_8123300 outside this file, which has no typed C interface yet */
-static void sub_8123300_call(u32 script_table, u32 dst, u32 decomp_buf) {
-    R0 = script_table;
-    R1 = dst;
-    R2 = decomp_buf;
-    GUEST_CALL(battle_loadTileGridByNavi_8123300);
+void decompress_navi_graphic(u32 bank_table, u32 dest_buf, u32 out_buf);
+/* generated wrapper: battle_loadTileGridByNavi_8123300 calls its typed function decompress_navi_graphic directly (C values, no guest registers) */
+static inline void call_sub_8123300_call(u32 script_table, u32 dst, u32 decomp_buf) {
+    decompress_navi_graphic(script_table, dst, decomp_buf);
 }
 
 /* Build the unknown_20096E0 dispatch table by reading the per-entry header
@@ -2490,7 +2483,7 @@ static void build_dispatch_table_and_init(void) {
     decompAndCopyData_call(A_eDecompInitRefsBuffer);
     decompAndCopyData_call(A_byte_8127188);
 
-    sub_8123300_call(A_off_8127120, A_eTextScript201BF20, A_eDecompBuffer2013A00);
+    call_sub_8123300_call(A_off_8127120, A_eTextScript201BF20, A_eDecompBuffer2013A00);
 }
 
 /* initTitleScreens_81270D0: initialize the unknown_20096E0 dispatch table and the
@@ -2509,20 +2502,17 @@ static inline bool call_chatbox_mask_eFlags2009F38_battle_menuOpenScreenFade(u32
     return result == 0;
 }
 
-typedef struct { u32 r1; bool z, n; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result){ R0, R3 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi(void) {
+    return read_cur_pet_navi().navi;
 }
 
 typedef struct { u32 r5; } call_SetScreenFade_result_battle_menuOpenScreenFade;
@@ -2534,16 +2524,15 @@ static inline call_SetScreenFade_result_battle_menuOpenScreenFade call_SetScreen
     return (call_SetScreenFade_result_battle_menuOpenScreenFade){ R5 };
 }
 
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result){ R0 };
+u32 chatbox_get_state(void);
+/* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
+static inline u32 call_chatbox_GetState_8045F4C(void) {
+    return chatbox_get_state();
 }
 
 /* TestEventFlagFromImmediate with r0 = 0 (the movflag macro): true when the flag is set. */
 static bool event_flag_set_battle_menuOpenScreenFade(u32 flag) {
-    return !call_TestEventFlagFromImmediate(0, flag).z;
+    return !call_TestEventFlagFromImmediate(0, flag);
 }
 
 /* Sets up the battle menu screen fade and writes the fade mode byte at status_ptr + 2.
@@ -2561,12 +2550,12 @@ static u32 battle_menu_open_fade(SubMenu *status_ptr) {
 
     if (fade_flags == 3) {
         /* Both events set: the fade mode depends on the current PET navi. */
-        if (call_GetCurPETNavi().r0 != 0) {
+        if (call_GetCurPETNavi() != 0) {
             call_SetScreenFade_battle_menuOpenScreenFade(0xC, 0xC);
             status_ptr->JumpOffset02 = 0xC;
             return 1;
         }
-        fade_flags = call_chatbox_GetState_8045F4C().r0 + 1;
+        fade_flags = call_chatbox_GetState_8045F4C() + 1;
     }
 
     call_SetScreenFade_battle_menuOpenScreenFade(0xC, 0xC);
@@ -2664,13 +2653,12 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject
     return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_dispatchCmdSpawnChild_812730C){ R0, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
-/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ R0, R1, OVERFLOW_FLAG() };
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+typedef struct { u32 index; u32 byte; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
+/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 index, u32 table) {
+    anim_table_read_result result = read_anim_table_byte(index, G(u8, table));
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ result.index, result.byte, ((((u32)result.tested ^ (u32)0xFF) & ((u32)result.tested ^ ((u32)result.tested - (u32)0xFF))) >> 31) != 0 };
 }
 
 /* Operands of a CMP (lhs - rhs) whose C and V flags match a given pair. */
@@ -2735,8 +2723,8 @@ static SpawnChildResult spawn_child_dispatch(u32 hi_word, u32 lo_base, u32 index
     if (nibble_minus_one == 0) {
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result adv =
             call_battleObject_advanceAnimTableBy0xFF_8120CC8(q.r0, q.r7);
-        ST8(obj_now + byte_off, adv.r0);
-        shift_source = adv.r1;
+        ST8(obj_now + byte_off, adv.index);
+        shift_source = adv.byte;
         overflow = adv.v;
     }
 
@@ -2915,20 +2903,16 @@ Next paintMapEventTileBlock_81273F0(void) {
 
 /* ── petNaviIntro_812741C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_petNaviIntro_812741C;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_petNaviIntro_812741C call_GetCurPETNavi_petNaviIntro_812741C(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_petNaviIntro_812741C){ R0, R3 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi_petNaviIntro_812741C(void) {
+    return read_cur_pet_navi().navi;
 }
 
-typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_petNaviIntro_812741C;
-/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result_petNaviIntro_812741C call_GetCurPETNaviStatsByte_petNaviIntro_812741C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result_petNaviIntro_812741C){ R0 };
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+/* generated wrapper: GetCurPETNaviStatsByte calls its typed function find_curpet_navi_stats_byte directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNaviStatsByte_petNaviIntro_812741C(u32 pet_navi, u32 byte_offset) {
+    return find_curpet_navi_stats_byte(pet_navi, byte_offset).value;
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_chatbox_renderGlyphViaTable_result;
@@ -2946,20 +2930,18 @@ static inline call_chatbox_renderGlyphViaTable_result call_chatbox_renderGlyphVi
     return (call_chatbox_renderGlyphViaTable_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result;
-/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
-static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
-    GUEST_CALL(notZero_eByte200AD04);
-    return (call_notZero_eByte200AD04_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_event_byte_200AD04(void);
+/* generated wrapper: notZero_eByte200AD04 calls its typed function read_event_byte_200AD04 directly (C values, no guest registers) */
+static inline bool call_notZero_eByte200AD04(void) {
+    u32 result = read_event_byte_200AD04();
+    return result == 0;
 }
 
-typedef struct { u32 r1; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_petNaviIntro_812741C;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_petNaviIntro_812741C call_TestEventFlagFromImmediate_petNaviIntro_812741C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_petNaviIntro_812741C){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_petNaviIntro_812741C(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 /* Chatbox tile base for the intro text (VRAM 0x6008020). */
@@ -2977,8 +2959,8 @@ typedef struct {
 
 /* Reads a PET stat: GetCurPETNavi, then GetCurPETNaviStatsByte(navi, statIndex). */
 static u32 get_navi_stat(u32 statIndex) {
-    u32 navi = call_GetCurPETNavi_petNaviIntro_812741C().r0;
-    return call_GetCurPETNaviStatsByte_petNaviIntro_812741C(navi, statIndex).r0;
+    u32 navi = call_GetCurPETNavi_petNaviIntro_812741C();
+    return call_GetCurPETNaviStatsByte_petNaviIntro_812741C(navi, statIndex);
 }
 
 /* Draws one glyph at screen offset x and returns the renderer's r5-r7 for the next draw. */
@@ -3001,11 +2983,11 @@ static ChatboxRegs_petNaviIntro_812741C draw_stat_line(ChatboxRegs_petNaviIntro_
 /* The special closing line applies when the navi slot is empty, the check
  * passes, and event 163 is set (Z set on return from the flag test). */
 static bool special_intro_applies(void) {
-    if (call_GetCurPETNavi_petNaviIntro_812741C().r0 != 0)
+    if (call_GetCurPETNavi_petNaviIntro_812741C() != 0)
         return false;
-    if (call_notZero_eByte200AD04().z)
+    if (call_notZero_eByte200AD04())
         return false;
-    return call_TestEventFlagFromImmediate_petNaviIntro_812741C(1, 0x63).z;
+    return call_TestEventFlagFromImmediate_petNaviIntro_812741C(1, 0x63);
 }
 
 /* Closing-line glyph from stat 0x17, or from a lookup keyed by stat 5 when stat 0x17 is 0. */
@@ -3259,32 +3241,29 @@ Next bg_copyTileBlockFromStructOffset_8127618(void) {
  * Scans toolkit entries for navi-compatible PET navis, builds a compact ID list
  * and a secondary data table, then removes zero gaps from the ID list. */
 
-/* register form: calls ZeroFillByByte outside this file, which has no typed C interface yet */
-static void zero_fill(u32 dest, u32 size) {
-    R0 = dest;
-    R1 = size;
-    GUEST_CALL(ZeroFillByByte);
+void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+/* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
+static inline void call_zero_fill(u32 dest, u32 size) {
+    zero_fill_bytes_ZeroFillByByte(dest, size);
 }
 
-/* register form: calls toolkit_getUnk2004190EntryPtr_813B9FC outside this file, which has no typed C interface yet */
-static u32 toolkit_entry_ptr(u32 index) {
-    R0 = index;
-    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
-    return R0;
+Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
+/* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
+static inline u32 call_toolkit_entry_ptr(u32 index) {
+    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
-/* register form: calls GetCurPETNavi outside this file, which has no typed C interface yet */
-static u32 get_cur_pet_navi_sub_8127638(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return R0;
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_get_cur_pet_navi_sub_8127638(void) {
+    return read_cur_pet_navi().navi;
 }
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_set_sub_8127638(u32 flag_page, u32 flag) {
-    R0 = flag_page;
-    R1 = flag;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_event_flag_set_sub_8127638(u32 flag_page, u32 flag) {
+    EventFlagByte result = story_flag_test_from_immediate(flag_page, flag);
+    return !((result.value & result.mask) == 0);
 }
 
 /* register form: calls battle_getCurNaviTableEntry outside this file, which has no typed C interface yet */
@@ -3301,24 +3280,24 @@ static u32 get_secondary_navi_table(u32 start_index) {
 
 static void process_pet_navi_table(SubMenu *toolkit) {
     /* Clear the navi ID list and secondary data table */
-    zero_fill(A_byte_201D74C, NAVI_LIST_SIZE);
-    zero_fill(A_unk_2024394, NAVI_LIST_SIZE);
+    call_zero_fill(A_byte_201D74C, NAVI_LIST_SIZE);
+    call_zero_fill(A_unk_2024394, NAVI_LIST_SIZE);
 
     /* First pass: scan toolkit entries; record navi IDs if no PET is active */
     u32 i = 0;
     for (; i < TOOLKIT_SCAN_COUNT; i++) {
-        u32 entry = toolkit_entry_ptr(i);
+        u32 entry = call_toolkit_entry_ptr(i);
         u16 val = LD16(entry);
         if (val == 0)
             continue;
-        if (get_cur_pet_navi_sub_8127638() != 0)
+        if (call_get_cur_pet_navi_sub_8127638() != 0)
             continue;
         byte_201D74C[i] = val >> 2;
         toolkit->EntryCount = (u32)toolkit->EntryCount + 1;
     }
 
     /* Second pass (event flag 163): read from a secondary table of 8-byte entries */
-    if (event_flag_set_sub_8127638(1, 0x63)) {
+    if (call_event_flag_set_sub_8127638(1, 0x63)) {
         u32 tbl = get_secondary_navi_table(i);
         u32 j = 0; /* byte offset into unk_2024394 */
 
@@ -3610,19 +3589,17 @@ Next bg_Draw8x8TileBlock3FromTable_81277E0(void) {
 
 /* ── checkStoryFlagPair_8127800 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
 /* Event flag IDs are stored as 32-bit words in two 14-entry tables (4 bytes per entry).
@@ -3630,7 +3607,7 @@ static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
 
 /* TestEventFlag: Z clear when the flag is set */
 static bool event_flag_set(u32 flag_id) {
-    return !call_TestEventFlag(flag_id).z;
+    return !call_TestEventFlag(flag_id);
 }
 
 /* Scans both tables. On the first pair with a set flag, raises EVENT_F7 and stops.
@@ -3883,12 +3860,11 @@ Next pet_markSubmenuPendingOnReturn_8127990(void) {
 
 /* ── story_checkEventGate_81279A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_sub_81279A8;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_sub_81279A8 call_TestEventFlag_sub_81279A8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_sub_81279A8){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_sub_81279A8(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 #define EVENT_FLAG_BASE 0x1DA0
@@ -3907,7 +3883,7 @@ static u32 check_story_event_flags(void) {
         u32 flag = tbl_byte + EVENT_FLAG_BASE;
 
         /* TestEventFlag leaves Z set when the flag is NOT active */
-        if (!call_TestEventFlag_sub_81279A8(flag).z)
+        if (!call_TestEventFlag_sub_81279A8(flag))
             continue;          /* flag is set – nothing to check */
 
         /* Flag is clear: look up the 4-byte-stride attribute entry */
@@ -4236,11 +4212,12 @@ Next emailMenu_runSubStateTick_8127ACC(void) {
 }
 
 /* ── setFadeModeIfFading_8127B08 ── */
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static u32 call_is_screen_fade_active_sub_8127B08(int *fade_active_out) {
-    GUEST_CALL(IsScreenFadeActive);
-    *fade_active_out = ZERO_FLAG() ? 0 : 1;   /* Z=1 → not active */
-    return R0;
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline u32 call_is_screen_fade_active_sub_8127B08(int *fade_active_out) {
+    u32 result = screen_fade_active_flag();
+    *fade_active_out = ((u32)result == (u32)1) ? 0 : 1;
+    return result;
 }
 
 /* Write 4 to [obj+2] (set fade mode) when the screen fade is active.
@@ -4372,16 +4349,16 @@ static inline bool call_chatbox_mask_eFlags2009F38_chatbox_completeCutsceneStep(
     return result == 0;
 }
 
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline void call_ClearEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
+EventFlagByte story_flag_clear(u32 flag);
+/* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
+static inline void call_ClearEventFlag(u32 flag) {
+    story_flag_clear(flag);
 }
 
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline void call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag(u32 flag) {
+    story_flag_set(flag);
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_renderEntryRows_result;
@@ -4713,12 +4690,10 @@ static void decompress_data(u32 init_refs) {
     GUEST_CALL(decompAndCopyData);
 }
 
-/* register form: calls battle_loadTileGridByNavi_8123300 outside this file, which has no typed C interface yet */
-static void decompress_text_table(u32 table, u32 text_dest, u32 decomp_buf) {
-    R0 = table;
-    R1 = text_dest;
-    R2 = decomp_buf;
-    GUEST_CALL(battle_loadTileGridByNavi_8123300);
+void decompress_navi_graphic(u32 bank_table, u32 dest_buf, u32 out_buf);
+/* generated wrapper: battle_loadTileGridByNavi_8123300 calls its typed function decompress_navi_graphic directly (C values, no guest registers) */
+static inline void call_decompress_text_table(u32 table, u32 text_dest, u32 decomp_buf) {
+    decompress_navi_graphic(table, text_dest, decomp_buf);
 }
 
 /* register form: calls CopyBackgroundTiles outside this file, which has no typed C interface yet */
@@ -4764,7 +4739,7 @@ static void setup_battle_scene_tiles(SubMenu *battle_state) {
     decompress_data(variant_refs);
 
     /* decompress the per-slot text/background pointer table into script RAM */
-    decompress_text_table(A_byte_8127D38, A_eTextScript201BA00, A_eDecompBuffer2013A00);
+    call_decompress_text_table(A_byte_8127D38, A_eTextScript201BA00, A_eDecompBuffer2013A00);
 
     /* blit the 30×20 tile-grid into VRAM using the selected tile-ID array */
     u32 tile_ids = ((variant_flag & 1) != 0)
@@ -4887,12 +4862,11 @@ Next chatbox_runVariantScript_8127ED4(void) {
 
 /* ── story_countMatchedFlagGates_8127EF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlag_result_sub_8127EF4;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_sub_8127EF4 call_TestEventFlag_sub_8127EF4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_sub_8127EF4){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_sub_8127EF4(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 #define FLAG_LO_BASE 0x1CA0u
@@ -4904,9 +4878,9 @@ static inline call_TestEventFlag_result_sub_8127EF4 call_TestEventFlag_sub_8127E
 static u32 count_matched_flags(SubMenu *obj_ptr) {
     u32 count = 0;
     for (u32 idx = 0; idx < (FLAG_HI_BASE - FLAG_LO_BASE); idx++) {
-        if (call_TestEventFlag_sub_8127EF4(FLAG_LO_BASE + idx).z)
+        if (call_TestEventFlag_sub_8127EF4(FLAG_LO_BASE + idx))
             continue;
-        if (call_TestEventFlag_sub_8127EF4(FLAG_HI_BASE + idx).z)
+        if (call_TestEventFlag_sub_8127EF4(FLAG_HI_BASE + idx))
             continue;
 
         u8 table_byte = LD8(FLAG_TABLE + idx * 4);
@@ -4996,13 +4970,12 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject
     return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_animateAndQueueOam){ R0, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam;
-/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_animateAndQueueOam(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam){ R0, R1 };
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam;
+/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_animateAndQueueOam(u32 index, u32 table) {
+    anim_table_read_result result = read_anim_table_byte(index, G(u8, table));
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam){ result.index, result.byte };
 }
 
 /* Queue the object's current animation frame as OAM, then tick its frame timer.
@@ -5023,8 +4996,8 @@ static void battleObject_animateAndQueueOam_impl(u32 obj) {
     if (timer == 0) {
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam next =
             call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_animateAndQueueOam(queued.r0, A_dword_8127980);
-        ST8(obj + 0xF, next.r0);   /* new animation frame index */
-        ST8(obj + 0x10, next.r1);  /* new frame duration */
+        ST8(obj + 0xF, next.index);   /* new animation frame index */
+        ST8(obj + 0x10, next.byte);  /* new frame duration */
     }
 }
 
@@ -5163,13 +5136,10 @@ Next npc_renderEntryRows(void) {
 
 /* ── buildNpcEntryEventTable_81280DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool c, v; } call_ZeroFillByByte_result;
-/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
-static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByByte);
-    return (call_ZeroFillByByte_result){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+/* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
+static inline void call_ZeroFillByByte(u32 dst, u32 num_bytes) {
+    zero_fill_bytes_ZeroFillByByte(dst, num_bytes);
 }
 
 typedef struct { u32 r0, r2, r3, r4; } call_npc_checkEntryEventFlagOrHidden_812818C_result;
@@ -5248,12 +5218,11 @@ Next buildNpcEntryEventTable_81280DC(void) {
 
 /* ── npc_checkEntryEventFlagOrHidden_812818C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlag_result_npc_checkEntryEventFlagOrHidden_812818C;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_npc_checkEntryEventFlagOrHidden_812818C call_TestEventFlag_npc_checkEntryEventFlagOrHidden_812818C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_npc_checkEntryEventFlagOrHidden_812818C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_npc_checkEntryEventFlagOrHidden_812818C(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* npc_checkEntryEventFlagOrHidden_812818C: 0812818C-081281C0 THUMB (bn6f)
@@ -5277,7 +5246,7 @@ static u32 npc_entry_event_flag(SubMenu *object, u32 index) {
 static u32 npc_value_if_entry_flag_set(u32 value, SubMenu *object, u32 index) {
     u32 flag = npc_entry_event_flag(object, index);
     /* TestEventFlag: Z is set when the flag is clear */
-    if (call_TestEventFlag_npc_checkEntryEventFlagOrHidden_812818C(flag).z)
+    if (call_TestEventFlag_npc_checkEntryEventFlagOrHidden_812818C(flag))
         return 0x8000;
     return value;
 }
@@ -5504,13 +5473,12 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject
     return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_tickOamSubFlagAnimSlot_81282C0){ R0, R2, R3, R5, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0;
-/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0 call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0){ R0, R1, R2, R3 };
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0;
+/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0 call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(u32 index, u32 table) {
+    anim_table_read_result result = read_anim_table_byte(index, G(u8, table));
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0){ result.index, result.byte };
 }
 
 /* Per-slot animation state: two bytes per slot (current frame, ticks left). */
@@ -5542,8 +5510,8 @@ static void tick_oam_anim_slot(u32 slot) {
     /* The advance routine takes the queue call's r0 and returns the new frame and duration. */
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0 next =
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(queued_r0, A_byte_812798A);
-    state->unk_00 = next.r0;
-    state->unk_01 = next.r1;
+    state->unk_00 = next.index;
+    state->unk_01 = next.byte;
 }
 
 /* battleObject_tickOamSubFlagAnimSlot_81282C0(r0 = slot); r4, r5 and r7 are kept for the caller */
@@ -6049,11 +6017,10 @@ Next HandleKeyItemMenu8128730(void) {
 
 /* ── keyItemMenu_initOverlayScreen_8128750 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_zeroFillVRAM_result;
-/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
-static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
-    GUEST_CALL(zeroFillVRAM);
-    return (call_zeroFillVRAM_result){ R2, R3 };
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM(void) {
+    zero_fill_vram_zeroFillVRAM();
 }
 
 void zero_fill_palette_3001960(void);
@@ -6068,10 +6035,10 @@ static inline void call_ZeroFillGFX30025c0(void) {
     zero_fill_bg_tile_id_blocks(&eToolkit);
 }
 
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline void call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+u32 apply_overlay_palette(u32 entry_index);
+/* generated wrapper: toolkit_applyOverlayPalette_80015FC calls its typed function apply_overlay_palette directly (C values, no guest registers) */
+static inline void call_toolkit_applyOverlayPalette_80015FC(u32 entry_index) {
+    apply_overlay_palette(entry_index);
 }
 
 typedef struct { u32 r5; } call_init_loadScreenAssets_result;
@@ -6257,11 +6224,11 @@ Next sub_81287B4(void) {
 
 /* ── sceneStep_81287DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r5; } call_battleObjectAffineEnqueue_8128B4C_result;
@@ -6284,7 +6251,7 @@ static inline u32 call_sub_8128B98(SubMenu *battle_object) {
  * within the object. Returns the object pointer (r5) from the last helper. */
 static u32 scene_step_refresh(u32 obj) {
     /* The original branches past the store when Z is set, so store when Z is clear. */
-    if (!call_IsScreenFadeActive().z)
+    if (!call_IsScreenFadeActive())
         ST8(obj + 2, 4);
 
     obj = call_battleObjectAffineEnqueue_8128B4C(obj).r5;
@@ -6307,12 +6274,11 @@ Next sceneStep_81287DC(void) {
 
 /* ── menu_gridCursorScreenUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_menu_gridCursorScreenUpdate;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_menu_gridCursorScreenUpdate call_IsButtonPressed_menu_gridCursorScreenUpdate(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_menu_gridCursorScreenUpdate){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed_menu_gridCursorScreenUpdate(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
@@ -6408,7 +6374,7 @@ static u32 held_buttons_low(Toolkit *toolkit) {
 
 /* True while any of the given buttons is pressed (Z clear from IsButtonPressed). */
 static bool button_pressed(u32 buttons) {
-    return !call_IsButtonPressed_menu_gridCursorScreenUpdate(buttons).z;
+    return !call_IsButtonPressed_menu_gridCursorScreenUpdate(buttons);
 }
 
 /* Per-frame update of a grid cursor menu. `cursor` is the menu object (r5) and
@@ -6496,11 +6462,11 @@ Next menu_gridCursorScreenUpdate(void) {
 
 /* ── chatbox_commitAndResetText ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_chatbox_commitAndResetText;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_chatbox_commitAndResetText call_IsScreenFadeActive_chatbox_commitAndResetText(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_chatbox_commitAndResetText){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_chatbox_commitAndResetText(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r2, r3; } call_CopyWords_result;
@@ -6513,20 +6479,16 @@ static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
     return (call_CopyWords_result){ R2, R3 };
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_chatbox_commitAndResetText;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_chatbox_commitAndResetText call_ZeroFillByWord_chatbox_commitAndResetText(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_chatbox_commitAndResetText){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_chatbox_commitAndResetText(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
-typedef struct { u32 r0, r1, r2, r5; bool z, n; } call_chatbox_8040818_result_chatbox_commitAndResetText;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_chatbox_commitAndResetText call_chatbox_8040818_chatbox_commitAndResetText(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_chatbox_commitAndResetText){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818_chatbox_commitAndResetText(void) {
+    hide_chatbox_visible(&eToolkit);
 }
 
 /* chatbox_commitAndResetText: 081288BC-081288E4 THUMB, bn6f asm33.s:11377
@@ -6538,7 +6500,7 @@ static inline call_chatbox_8040818_result_chatbox_commitAndResetText call_chatbo
 
 static void commit_and_reset_chatbox(u32 chatbox_addr, u8 *chatbox_text) {
     /* Skip the commit while the screen is fading. */
-    if (call_IsScreenFadeActive_chatbox_commitAndResetText().z)
+    if (call_IsScreenFadeActive_chatbox_commitAndResetText())
         return;
 
     /* Save the text buffer, clear it, and reset its first character. */
@@ -6576,11 +6538,11 @@ static inline call_battle_queueHpUpdate_8128C20_result_sub_81288E4 call_battle_q
 
 /* fade_active: the first fade slot's active flag; out_a and out_b are left by the
  * callee and their meaning is not known yet */
-typedef struct { u32 fade_active, out_a, out_b; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_81288E4;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_81288E4 call_IsScreenFadeActive_sub_81288E4(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_81288E4){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_sub_81288E4(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 /* out_a, out_b and out_c are left by the exit call; their meaning is not known yet */
@@ -6598,7 +6560,7 @@ static u32 battle_flush_updates_and_exit_if_idle(u32 object_state) {
     object_state = call_battle_queueHpUpdate_8128C20_sub_81288E4(object_state).object_state;
 
     /* IsScreenFadeActive: Z set means no fade is running, so skip the exit */
-    if (call_IsScreenFadeActive_sub_81288E4().z)
+    if (call_IsScreenFadeActive_sub_81288E4())
         return object_state;
     return call_pet_menuExitToMap_811F708().object_state;
 }
@@ -6699,21 +6661,18 @@ Next init_loadScreenAssets(void) {
 
 /* ── submenu_buildKeyItemList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_ZeroFillByByte_result_submenu_buildKeyItemList;
-/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
-static inline call_ZeroFillByByte_result_submenu_buildKeyItemList call_ZeroFillByByte_submenu_buildKeyItemList(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByByte);
-    return (call_ZeroFillByByte_result_submenu_buildKeyItemList){ R1, R2 };
+void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+/* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
+static inline void call_ZeroFillByByte_submenu_buildKeyItemList(u32 dst, u32 num_bytes) {
+    zero_fill_bytes_ZeroFillByByte(dst, num_bytes);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_CheckKeyItem_result_submenu_buildKeyItemList;
-/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
-static inline call_CheckKeyItem_result_submenu_buildKeyItemList call_CheckKeyItem_submenu_buildKeyItemList(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(CheckKeyItem);
-    return (call_CheckKeyItem_result_submenu_buildKeyItemList){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+typedef struct { u32 value; bool z; } call_CheckKeyItem_result_submenu_buildKeyItemList;
+/* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
+static inline call_CheckKeyItem_result_submenu_buildKeyItemList call_CheckKeyItem_submenu_buildKeyItemList(u32 keyIndex) {
+    CheckKeyItemResult result = check_key_item_CheckKeyItem(keyIndex, &eToolkit);
+    return (call_CheckKeyItem_result_submenu_buildKeyItemList){ result.r0, result.r0 == 0 };
 }
 
 /* Rebuilds the key-item list at eTextScript201BF00 (0xDE bytes). Each owned key item
@@ -6736,7 +6695,7 @@ static void build_key_item_list(SubMenu *info) {
             /* The callee leaves the loop state and list base unchanged. */
             u32 entry = KEY_ITEM_LIST + 2 * (u32)byte_81286C4[key];
             ST8(entry, key);
-            ST8(entry + 1, res.r0);
+            ST8(entry + 1, res.value);
             count++;
         }
     }
@@ -7096,12 +7055,10 @@ Next battleObjectAffineEnqueue_8128B4C(void) {
 
 /* ── battleObject_runCellTextScriptOnChange_8128B98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_CheckKeyItem_result;
-/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
-static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(CheckKeyItem);
-    return (call_CheckKeyItem_result){ R0, R4, R5, R6, R7 };
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+/* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
+static inline u32 call_CheckKeyItem(u32 keyIndex) {
+    return check_key_item_CheckKeyItem(keyIndex, &eToolkit).r0;
 }
 
 void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, Toolkit *toolkit);
@@ -7129,7 +7086,7 @@ void run_cell_text_script(SubMenu *battle_object, Toolkit *toolkit) {
     u32 script_index = eTextScript201BF00[cell_index * 2];
 
     if (script_index == TEXT_SCRIPT_CHECK_KEY_ITEM) {
-        u32 key_item_result = call_CheckKeyItem(script_index).r0;
+        u32 key_item_result = call_CheckKeyItem(script_index);
         toolkit->ChatboxPtr->TextParam1 = key_item_result;
     }
 
@@ -7266,20 +7223,16 @@ Next sub_8128CBC(void) {
 
 /* ── init_eventSceneState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_init_eventSceneState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R3 };
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_init_eventSceneState(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
-typedef struct { u32 r2, r3; } call_zeroFillVRAM_result_init_eventSceneState;
-/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
-static inline call_zeroFillVRAM_result_init_eventSceneState call_zeroFillVRAM_init_eventSceneState(void) {
-    GUEST_CALL(zeroFillVRAM);
-    return (call_zeroFillVRAM_result_init_eventSceneState){ R2, R3 };
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM_init_eventSceneState(void) {
+    zero_fill_vram_zeroFillVRAM();
 }
 
 void zero_fill_palette_3001960(void);
@@ -7294,12 +7247,10 @@ static inline void call_ZeroFillGFX30025c0_init_eventSceneState(void) {
     zero_fill_bg_tile_id_blocks(&eToolkit);
 }
 
-typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC_init_eventSceneState(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-    return (call_toolkit_applyOverlayPalette_80015FC_result){ R3 };
+u32 apply_overlay_palette(u32 entry_index);
+/* generated wrapper: toolkit_applyOverlayPalette_80015FC calls its typed function apply_overlay_palette directly (C values, no guest registers) */
+static inline void call_toolkit_applyOverlayPalette_80015FC_init_eventSceneState(u32 entry_index) {
+    apply_overlay_palette(entry_index);
 }
 
 typedef struct { u32 r5; } call_init_loadEventGfxData_result;
@@ -7309,23 +7260,16 @@ static inline call_init_loadEventGfxData_result call_init_loadEventGfxData(void)
     return (call_init_loadEventGfxData_result){ R5 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_initSequentialIndices_result;
-/* register form: generated wrapper: sprite_initSequentialIndices has no typed C interface yet */
-static inline call_sprite_initSequentialIndices_result call_sprite_initSequentialIndices(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_initSequentialIndices);
-    return (call_sprite_initSequentialIndices_result){ R4, R5, R6, R7 };
+void init_sequential_indices(u32 tilemap, u32 first_tile, u32 tile_gfx);
+/* generated wrapper: sprite_initSequentialIndices calls its typed function init_sequential_indices directly (C values, no guest registers) */
+static inline void call_sprite_initSequentialIndices(u32 tilemap, u32 first_tile, u32 tile_gfx) {
+    init_sequential_indices(tilemap, first_tile, tile_gfx);
 }
 
-typedef struct { u32 r5; } call_eventScene_fill3x3TileGrid_8129104_result;
-/* register form: generated wrapper: eventScene_fill3x3TileGrid_8129104 has no typed C interface yet */
-static inline call_eventScene_fill3x3TileGrid_8129104_result call_eventScene_fill3x3TileGrid_8129104(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(eventScene_fill3x3TileGrid_8129104);
-    return (call_eventScene_fill3x3TileGrid_8129104_result){ R5 };
+void fill_object_grid(u32 object, u16 value);
+/* generated wrapper: eventScene_fill3x3TileGrid_8129104 calls its typed function fill_object_grid directly (C values, no guest registers) */
+static inline void call_eventScene_fill3x3TileGrid_8129104(u32 object, u32 value) {
+    fill_object_grid(object, (u16)value);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_init_eventSceneState;
@@ -7335,38 +7279,30 @@ static inline call_battle_resetEStructRecords_8046664_result_init_eventSceneStat
     return (call_battle_resetEStructRecords_8046664_result_init_eventSceneState){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_init_eventSceneState;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_init_eventSceneState call_battle_spawnEStructRecordsFromTable_80465A0_init_eventSceneState(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_init_eventSceneState){ R4, R5, R6, R7 };
+u32 spawn_emotion_records(u32 record);
+/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0_init_eventSceneState(u32 record) {
+    spawn_emotion_records(record);
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_getEventFlagList_result;
-/* register form: generated wrapper: getEventFlagList has no typed C interface yet */
-static inline call_getEventFlagList_result call_getEventFlagList(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEventFlagList);
-    return (call_getEventFlagList_result){ R0, R4, R5, R6, R7 };
+u32 get_event_flag_list(u32 list);
+/* generated wrapper: getEventFlagList calls its typed function get_event_flag_list directly (C values, no guest registers) */
+static inline u32 call_getEventFlagList(u32 list) {
+    return get_event_flag_list(list);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_tilemap_writeTileBlock4x3_802B51C_result;
-/* register form: generated wrapper: tilemap_writeTileBlock4x3_802B51C has no typed C interface yet */
-static inline call_tilemap_writeTileBlock4x3_802B51C_result call_tilemap_writeTileBlock4x3_802B51C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(tilemap_writeTileBlock4x3_802B51C);
-    return (call_tilemap_writeTileBlock4x3_802B51C_result){ R4, R5, R6, R7 };
+void write_tile_block(u16 *tilemap, u32 tile);
+/* generated wrapper: tilemap_writeTileBlock4x3_802B51C calls its typed function write_tile_block directly (C values, no guest registers) */
+static inline void call_tilemap_writeTileBlock4x3_802B51C(u32 tilemap, u32 tile) {
+    write_tile_block((u16 *)(uintptr_t)tilemap, tile);
 }
 
-typedef struct { u32 r0, r1; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState;
-/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState call_battleObject_advanceAnimTableBy0xFF_8120CC8_init_eventSceneState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState){ R0, R1 };
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState;
+/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState call_battleObject_advanceAnimTableBy0xFF_8120CC8_init_eventSceneState(u32 index, u32 table) {
+    anim_table_read_result result = read_anim_table_byte(index, G(u8, table));
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState){ result.index, result.byte };
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderChipSelectNames_result_init_eventSceneState;
@@ -7473,15 +7409,15 @@ static void init_event_scene_state(u32 scene) {
     call_battle_spawnEStructRecordsFromTable_80465A0_init_eventSceneState(A_byte_8128CB0);
 
     /* Collect the event flag list; draw its tile block only if it is not empty. */
-    u32 flag_list_result = call_getEventFlagList(A_byte_201BDB8).r0;
+    u32 flag_list_result = call_getEventFlagList(A_byte_201BDB8);
     ST16(scene + SCENE_FLAG_LIST_RESULT, flag_list_result);
     if (flag_list_result != 0)
         call_tilemap_writeTileBlock4x3_802B51C(A_byte_201BB60, 0x90D4);
 
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_init_eventSceneState anim =
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_init_eventSceneState(0, A_dword_8129180);
-    ST8(scene + SCENE_ANIM_VALUE_0, anim.r0);
-    ST8(scene + SCENE_ANIM_VALUE_1, anim.r1);
+    ST8(scene + SCENE_ANIM_VALUE_0, anim.index);
+    ST8(scene + SCENE_ANIM_VALUE_1, anim.byte);
 
     ST8(scene + SCENE_BYTE_0F, 0);
     ST8(scene + SCENE_BYTE_10, 0xFF);
@@ -7955,17 +7891,10 @@ Next e_renderBgTilemapLayers(void) {
 
 /* ── chatbox_drawWindow ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8129018 has no typed C interface yet */
-static inline void call_sub_8129018(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(sub_8129018);
+void step_row_animation(u32 obj, u32 pos_hi, u32 base, u32 frame_off, u32 counter_off, u32 layer, u32 extra3, u32 extra4);
+/* generated wrapper: sub_8129018 calls its typed function step_row_animation directly (C values, no guest registers) */
+static inline void call_sub_8129018(u32 pos_hi, u32 base, u32 frame_off, u32 counter_off, u32 extra3, u32 obj, u32 extra4, u32 layer) {
+    step_row_animation(obj, pos_hi, base, frame_off, counter_off, layer, extra3, extra4);
 }
 
 /* Fixed arguments of the chatbox window draw. The width and height follow the
@@ -8018,20 +7947,19 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8129018 
     return (call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8129018){ R0, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018;
-/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018 call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_8129018(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018){ R0, R1 };
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018;
+/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018 call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_8129018(u32 index, u32 table) {
+    anim_table_read_result result = read_anim_table_byte(index, G(u8, table));
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018){ result.index, result.byte };
 }
 
 /* Queue one OAM entry for a battle object's table row, then step the object's
  * animation counter. The byte at obj+counter_off holds the counter in its high
  * nibble and the table row in its low nibble. When the counter is 1, the
  * animation table is advanced, and its results replace the counter. */
-static void step_row_animation(u32 obj, u32 pos_hi, u32 base, u32 frame_off,
+void step_row_animation(u32 obj, u32 pos_hi, u32 base, u32 frame_off,
                                u32 counter_off, u32 layer, u32 extra3, u32 extra4) {
     /* The frame index is a halfword at obj+frame_off. A zero offset means frame 0. */
     u32 frame = 0;
@@ -8055,8 +7983,8 @@ static void step_row_animation(u32 obj, u32 pos_hi, u32 base, u32 frame_off,
     } else {
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018 advanced =
             call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_8129018(queued.r0, A_dword_8129180);
-        ST8(obj + counter_off, advanced.r0);
-        new_counter = advanced.r1;
+        ST8(obj + counter_off, advanced.index);
+        new_counter = advanced.byte;
     }
 
     /* Write the new counter into the high nibble and keep the row in the low nibble. */
@@ -8209,7 +8137,7 @@ Next sub_81290A4(void) {
 #define GRID_OFFSET      (0x16 + 0x1C2)
 
 /* Store the low 16 bits of `value` into every cell of the 3x3 grid. */
-static void fill_object_grid(u32 object, u16 value) {
+void fill_object_grid(u32 object, u16 value) {
     u32 row_start = object + GRID_OFFSET;
     for (u32 row = 0; row < GRID_ROWS; row++) {
         u32 cell = row_start;
@@ -8250,19 +8178,22 @@ Next HandleCommMenu81291E8(void) {
 }
 
 /* ── battle_initScene_8129248 ── */
-/* register form: calls zeroFillVRAM outside this file, which has no typed C interface yet */
-static void zero_fill_vram(void) {
-    GUEST_CALL(zeroFillVRAM);
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zero_fill_vram_battle_initScene_8129248(void) {
+    zero_fill_vram_zeroFillVRAM();
 }
 
-/* register form: calls ZeroFill_byte_3001960 outside this file, which has no typed C interface yet */
-static void zero_fill_byte_3001960(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
+static inline void call_zero_fill_byte_3001960_battle_initScene_8129248(void) {
+    zero_fill_palette_3001960();
 }
 
-/* register form: calls ZeroFillGFX30025c0 outside this file, which has no typed C interface yet */
-static void zero_fill_gfx_30025c0(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
+void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_zero_fill_gfx_30025c0(void) {
+    zero_fill_bg_tile_id_blocks(&eToolkit);
 }
 
 /* register form: calls toolkit_applyOverlayPalette_80015FC outside this file, which has no typed C interface yet */
@@ -8271,9 +8202,10 @@ static void sub_80015FC_call(u32 arg) {
     GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
 }
 
-/* register form: calls battle_resetEStructRecords_8046664 outside this file, which has no typed C interface yet */
-static void sub_8046664_call_sub_8129248(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_sub_8046664_call_sub_8129248(void) {
+    reset_entity_records();
 }
 
 /* register form: calls scene_loadAndStartCutscene_812AF18 outside this file, which has no typed C interface yet */
@@ -8299,11 +8231,11 @@ static void init_battle_scene_sub_8129248(Toolkit *toolkit_r10, u32 state_r5, u3
     RenderInfo *render_info_ptr;
     u32 lo, hi;
 
-    zero_fill_vram();
-    zero_fill_byte_3001960();
-    zero_fill_gfx_30025c0();
+    call_zero_fill_vram_battle_initScene_8129248();
+    call_zero_fill_byte_3001960_battle_initScene_8129248();
+    call_zero_fill_gfx_30025c0();
     sub_80015FC_call(0x10);
-    sub_8046664_call_sub_8129248();
+    call_sub_8046664_call_sub_8129248();
 
     render_info_ptr = toolkit_r10->RenderInfoPtr;
     render_info_ptr->LCDControl = 0x1F40;
@@ -8628,11 +8560,11 @@ Next battle_submenuInputUpdate_812933C(void) {
 
 /* ── scene_runFadePopTick_8129400 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_scene_runFadePopTick_8129400;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_scene_runFadePopTick_8129400 call_IsScreenFadeActive_scene_runFadePopTick_8129400(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_scene_runFadePopTick_8129400){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_scene_runFadePopTick_8129400(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result;
@@ -8648,12 +8580,10 @@ static inline void call_clearStruct200BC30_803EBAC(void) {
     clear_eStruct200BC30();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
+u32 spawn_emotion_records(u32 record);
+/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
+    spawn_emotion_records(record);
 }
 
 typedef struct { u32 r4, r5, r6; } call_bg_LoadFullScreenTilesAndSetup_812AFB0_result;
@@ -8729,7 +8659,7 @@ static inline call_submenu_positionOptionSprite_result call_submenu_positionOpti
  * step. Every tick, update the entities and position the option sprite.
  * `record` is the scene record pointer the original keeps in r5. */
 static void run_fade_pop_tick(u32 record) {
-    if (!call_IsScreenFadeActive_scene_runFadePopTick_8129400().z) {
+    if (!call_IsScreenFadeActive_scene_runFadePopTick_8129400()) {
         /* A fade is running: reset the record and set up the fade-pop scene. */
         record = call_battle_resetEStructRecords_8046664().r5;
         ST8(record + FADE_STEP_OFFSET, 0);
@@ -8769,11 +8699,11 @@ Next scene_runFadePopTick_8129400(void) {
 
 /* ── menu_yesNoPromptUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_menu_yesNoPromptUpdate;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_menu_yesNoPromptUpdate call_IsScreenFadeActive_menu_yesNoPromptUpdate(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_menu_yesNoPromptUpdate){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_menu_yesNoPromptUpdate(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate;
@@ -8816,12 +8746,11 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_y
     return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_yesNoPromptUpdate){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_menu_yesNoPromptUpdate;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_menu_yesNoPromptUpdate call_IsButtonPressed_menu_yesNoPromptUpdate(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_menu_yesNoPromptUpdate){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed_menu_yesNoPromptUpdate(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_menu_yesNoPromptUpdate;
@@ -8842,17 +8771,16 @@ static inline call_SetScreenFade_result_menu_yesNoPromptUpdate call_SetScreenFad
     return (call_SetScreenFade_result_menu_yesNoPromptUpdate){ R2, R3, R5, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r4, r7; } call_zeroFill_813D960_result_menu_yesNoPromptUpdate;
-/* register form: generated wrapper: zeroFill_813D960 has no typed C interface yet */
-static inline call_zeroFill_813D960_result_menu_yesNoPromptUpdate call_zeroFill_813D960_menu_yesNoPromptUpdate(void) {
-    GUEST_CALL(zeroFill_813D960);
-    return (call_zeroFill_813D960_result_menu_yesNoPromptUpdate){ R2, R4, R7 };
+void zero_fill_keep_byte(void);
+/* generated wrapper: zeroFill_813D960 calls its typed function zero_fill_keep_byte directly (C values, no guest registers) */
+static inline void call_zeroFill_813D960_menu_yesNoPromptUpdate(void) {
+    zero_fill_keep_byte();
 }
 
-/* register form: generated wrapper: eStruct200BC30_setJumpOffset00 has no typed C interface yet */
-static inline void call_eStruct200BC30_setJumpOffset00(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct200BC30_setJumpOffset00);
+void eStruct200BC30_store_jump_offset00(u8 offset);
+/* generated wrapper: eStruct200BC30_setJumpOffset00 calls its typed function eStruct200BC30_store_jump_offset00 directly (C values, no guest registers) */
+static inline void call_eStruct200BC30_setJumpOffset00(u32 offset) {
+    eStruct200BC30_store_jump_offset00((u8)offset);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_menu_yesNoPromptUpdate;
@@ -8899,7 +8827,7 @@ static void yesNo_handleButtons(u32 r2) {
     u32 cursor;
     u32 jumpOffset;
 
-    if (!call_IsButtonPressed_menu_yesNoPromptUpdate(JOYPAD_A).z) {
+    if (!call_IsButtonPressed_menu_yesNoPromptUpdate(JOYPAD_A)) {
         sound = call_PlaySoundEffect_menu_yesNoPromptUpdate(SOUND_MENU_SELECT, r2);
         menu = sound.r5;
         cursor = LD8(menu + YESNO_CURSOR);
@@ -8918,7 +8846,7 @@ static void yesNo_handleButtons(u32 r2) {
         return;
     }
 
-    if (call_IsButtonPressed_menu_yesNoPromptUpdate(JOYPAD_B).z) {
+    if (call_IsButtonPressed_menu_yesNoPromptUpdate(JOYPAD_B)) {
         return;
     }
     sound = call_PlaySoundEffect_menu_yesNoPromptUpdate(SOUND_EXIT_SUBMENU, r2);
@@ -8959,7 +8887,7 @@ static void yesNoPrompt_update(Toolkit *toolkit, u32 menu, u32 r6, u32 r7) {
     call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate lr;
     call_battle_updateEStructSprites_80465F8_result_menu_yesNoPromptUpdate sprites;
 
-    if (!call_IsScreenFadeActive_menu_yesNoPromptUpdate().z) {
+    if (!call_IsScreenFadeActive_menu_yesNoPromptUpdate()) {
         /* Cursor 2 is list mode, which skips the left/right step. */
         if (LD8(menu + YESNO_CURSOR) != 2) {
             cursor = LD8(menu + YESNO_CURSOR);
@@ -9005,18 +8933,17 @@ static inline call_battle_updateEStructSprites_80465F8_result_battle_endBattleSa
     return (call_battle_updateEStructSprites_80465F8_result_battle_endBattleSave){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 fade_active, scratch_1, scratch_3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_endBattleSave;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_endBattleSave call_IsScreenFadeActive_battle_endBattleSave(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_endBattleSave){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_battle_endBattleSave(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
-typedef struct { u32 scratch_2, battle_state; } call_chatbox_8040818_result_battle_endBattleSave;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_battle_endBattleSave call_chatbox_8040818_battle_endBattleSave(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_battle_endBattleSave){ R2, R5 };
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818_battle_endBattleSave(void) {
+    hide_chatbox_visible(&eToolkit);
 }
 
 typedef struct { u32 result, scratch_1, scratch_2, scratch_3, scratch_4, scratch_5, scratch_6, scratch_7; bool z, n, c, v; } call_initSaveStateBlock_8048F9C_result_battle_endBattleSave;
@@ -9039,7 +8966,7 @@ static void end_battle_save(BattleState *battle_state) {
     call_entity_runAllUpdateHandlers_80465BC_battle_endBattleSave();
     call_battle_updateEStructSprites_80465F8_battle_endBattleSave();
 
-    if (call_IsScreenFadeActive_battle_endBattleSave().z)
+    if (call_IsScreenFadeActive_battle_endBattleSave())
         return;
 
     call_chatbox_8040818_battle_endBattleSave();
@@ -9406,26 +9333,24 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fade_slot_active, fade_slot_aux1, fade_slot_aux3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_812968C;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_812968C call_IsScreenFadeActive_sub_812968C(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_812968C){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_sub_812968C(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
-typedef struct { u32 remaining_flags, scratch2; } call_chatbox_clear_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2009F38(u32 flag_mask) {
-    R0 = flag_mask;
-    GUEST_CALL(chatbox_clear_eFlags2009F38);
-    return (call_chatbox_clear_eFlags2009F38_result){ R1, R2 };
+u32 clear_eflags_bits(u32 mask);
+/* generated wrapper: chatbox_clear_eFlags2009F38 calls its typed function clear_eflags_bits directly (C values, no guest registers) */
+static inline void call_chatbox_clear_eFlags2009F38(u32 mask) {
+    clear_eflags_bits(mask);
 }
 
 /* Clears the chatbox fade-wait flag and moves the chatbox to its advance sub-state
  * when no screen fade is in progress. Z set from IsScreenFadeActive means the
  * fade is still running, so nothing is done. */
 static void clear_chatbox_after_fade(Chatbox *chatbox) {
-    if (call_IsScreenFadeActive_sub_812968C().z)
+    if (call_IsScreenFadeActive_sub_812968C())
         return;
     call_chatbox_clear_eFlags2009F38(CHATBOX_FLAG_FADE_WAIT);
     chatbox->SubState = CHATBOX_SUBSTATE_AFTER_FADE;
@@ -9527,12 +9452,11 @@ static inline call_sub_812B3FC_result call_sub_812B3FC(u32 r4, u32 r5) {
     return (call_sub_812B3FC_result){ R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_sub_81296D8;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_sub_81296D8 call_IsButtonPressed_sub_81296D8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_sub_81296D8){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed_sub_81296D8(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_81296D8;
@@ -9572,13 +9496,13 @@ static void submenu_cursor_and_buttons(SubMenu *menu, u32 r6, u32 r7, Toolkit *t
     }
 
     /* Cursor stayed – check A button to confirm selection. */
-    if (!call_IsButtonPressed_sub_81296D8(JOYPAD_A).z) {
+    if (!call_IsButtonPressed_sub_81296D8(JOYPAD_A)) {
         call_PlaySoundEffect_sub_81296D8(SOUND_MENU_SELECT, mv.r2);
         menu->JumpOffset03 = 0xC;
         menu->MenuFlags = menu->MenuFlags | 1;
         menu->Unk_1c = 0;
         menu->NextIndex = 0;
-    } else if (!call_IsButtonPressed_sub_81296D8(JOYPAD_B).z) {
+    } else if (!call_IsButtonPressed_sub_81296D8(JOYPAD_B)) {
         /* B: exit sub-menu with fade-out. */
         call_PlaySoundEffect_sub_81296D8(SOUND_EXIT_SUBMENU, mv.r2);
         menu->JumpOffset03 = 0x18;
@@ -9798,11 +9722,11 @@ static inline call_battle_updateEStructSprites_80465F8_result_battle_runSubsyste
     return (call_battle_updateEStructSprites_80465F8_result_battle_runSubsystemSlice_81297C0){ R2, R4, G(BattleObject, R5), R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 slotActiveFlag, spare1, spare3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_runSubsystemSlice_81297C0;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_runSubsystemSlice_81297C0 call_IsScreenFadeActive_battle_runSubsystemSlice_81297C0(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_runSubsystemSlice_81297C0){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_battle_runSubsystemSlice_81297C0(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 /* Object state values written by the slice tick. */
@@ -9822,7 +9746,7 @@ static void battle_runSubsystemSlice(void) {
     BattleObject *object = call_battle_updateEStructSprites_80465F8_battle_runSubsystemSlice_81297C0().object;
 
     /* beq skips the stores when Z is set, which means the fade is not active. */
-    if (call_IsScreenFadeActive_battle_runSubsystemSlice_81297C0().z)
+    if (call_IsScreenFadeActive_battle_runSubsystemSlice_81297C0())
         return;
 
     object->Index = OBJECT_INDEX_SLICE_DONE;
@@ -10048,12 +9972,11 @@ static inline call_sub_812B39C_result_sub_8129870 call_sub_812B39C_sub_8129870(u
     return (call_sub_812B39C_result_sub_8129870){ R4, R5, R6 };
 }
 
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_sub_8129870;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_sub_8129870 call_IsButtonPressed_sub_8129870(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_sub_8129870){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed_sub_8129870(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_8129870;
@@ -10082,14 +10005,14 @@ static void menu_vpad_handler(SubMenu *r5, u32 r6, u32 r7, Toolkit *r10) {
         /* Selection moved: persist the new index and redraw. */
         r5->RowIndex = cur.r0;
         call_sub_812B39C_sub_8129870(cur.r4, (u32)(uintptr_t)r5);
-    } else if (!call_IsButtonPressed_sub_8129870(JOYPAD_A).z) {
+    } else if (!call_IsButtonPressed_sub_8129870(JOYPAD_A)) {
         /* A button: confirm current selection. */
         call_PlaySoundEffect_sub_8129870(SOUND_MENU_SELECT, cur.r2);
         r5->JumpOffset03 = 0xC;
         r5->Unk_1c = 0;
         r5->NextIndex = 0;
         r5->MenuFlags = r5->MenuFlags | 1;
-    } else if (!call_IsButtonPressed_sub_8129870(JOYPAD_B).z) {
+    } else if (!call_IsButtonPressed_sub_8129870(JOYPAD_B)) {
         /* B button: cancel / go back. */
         call_PlaySoundEffect_sub_8129870(SOUND_EXIT_SUBMENU, cur.r2);
         r5->JumpOffset03 = 0x10;
@@ -10116,12 +10039,10 @@ static inline call_battleObject_advanceChipAnimFrames_812B318_result_battleObj_s
     return (call_battleObject_advanceChipAnimFrames_812B318_result_battleObj_setCanceledPose_81298D4){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; } call_sub_81325F4_result;
-/* register form: generated wrapper: sub_81325F4 has no typed C interface yet */
-static inline call_sub_81325F4_result call_sub_81325F4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_81325F4);
-    return (call_sub_81325F4_result){ R0, R1 };
+TableLookup_sub_81325F4 lookup_table_byte_sub_81325F4(u32 index);
+/* generated wrapper: sub_81325F4 calls its typed function lookup_table_byte_sub_81325F4 directly (C values, no guest registers) */
+static inline u32 call_sub_81325F4(u32 index) {
+    return lookup_table_byte_sub_81325F4(index).value;
 }
 
 /* battleObj_setCanceledPose_81298D4: 081298D4-081298F8 THUMB, bn6f asm33.s:13462
@@ -10148,7 +10069,7 @@ static CanceledPoseRegs set_canceled_pose(u32 r4, u32 r5) {
         ST8(obj + 0x20, 2);
 
         /* Pose lookup from the object's byte at +0x12. */
-        u32 pose = call_sub_81325F4(LD8(obj + 0x12)).r0;
+        u32 pose = call_sub_81325F4(LD8(obj + 0x12));
         ST8(obj + 2, pose);
         ST8(obj + 3, 0);
     }
@@ -10410,12 +10331,11 @@ static inline call_sub_812B3CC_result_sub_81299B0 call_sub_812B3CC_sub_81299B0(u
     return (call_sub_812B3CC_result_sub_81299B0){ R4, R5, R6 };
 }
 
-typedef struct { u32 button_bits; bool z, n; } call_IsButtonPressed_result_sub_81299B0;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_sub_81299B0 call_IsButtonPressed_sub_81299B0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_sub_81299B0){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed_sub_81299B0(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
 typedef struct { u32 sound_arg, work_c, cursor_index, object, work_a, work_b, toolkit; bool c, v; } call_PlaySoundEffect_result_sub_81299B0;
@@ -10427,13 +10347,11 @@ static inline call_PlaySoundEffect_result_sub_81299B0 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_81299B0){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_sub_81299B0;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_81299B0 call_TestEventFlagFromImmediate_sub_81299B0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_81299B0){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_sub_81299B0(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 result, work_d, sound_arg, work_c, cursor_index, object, work_a, work_b; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result;
@@ -10477,17 +10395,17 @@ static u32 menu_cursor_handler(BattleObject *object_addr, u32 work_a, u32 work_b
     }
 
     /* A confirms the highlighted item. */
-    if (!call_IsButtonPressed_sub_81299B0(JOYPAD_A_sub_81299B0).z) {
+    if (!call_IsButtonPressed_sub_81299B0(JOYPAD_A_sub_81299B0)) {
         call_PlaySoundEffect_result_sub_81299B0 sound = call_PlaySoundEffect_sub_81299B0(SOUND_MENU_SELECT, moved.sound_arg);
 
         /* Item 1 has its own chatbox script while TestEventFlag reports Z for event F2. */
-        if (G(BattleObject, sound.object)->PanelX == 1 && call_TestEventFlagFromImmediate_sub_81299B0(0, EVENT_F2).z)
+        if (G(BattleObject, sound.object)->PanelX == 1 && call_TestEventFlagFromImmediate_sub_81299B0(0, EVENT_F2))
             return call_chatbox_runScript_803FD9C_on_eTextScript201BA20(5, sound.cursor_index, sound.object).cursor_index;
 
         return call_sub_812B414_sub_81299B0(sound.cursor_index, sound.object).cursor_index;
     }
 
-    if (call_IsButtonPressed_sub_81299B0(JOYPAD_B_sub_81299B0).z)
+    if (call_IsButtonPressed_sub_81299B0(JOYPAD_B_sub_81299B0))
         return moved.previous_index;
 
     /* B backs out: switch to sub-menu state 0x0C and reset its bytes. */
@@ -10928,11 +10846,11 @@ Next chatbox_runScriptIfSlotsFree(void) {
 
 /* ── battle_submenuTickInput_8129B34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8129B34;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_8129B34 call_IsScreenFadeActive_sub_8129B34(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_8129B34){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_sub_8129B34(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result;
@@ -10959,12 +10877,11 @@ static inline call_sub_812B3B4_result call_sub_812B3B4(u32 r4, u32 r5) {
     return (call_sub_812B3B4_result){ R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result call_IsButtonPressed(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
@@ -11002,7 +10919,7 @@ static SubmenuRegs battle_submenu_frame(u32 r4, SubMenu *r5, u32 r6, u32 r7, Too
     regs.r6 = r6;
 
     /* Do nothing while a screen fade is running. */
-    if (call_IsScreenFadeActive_sub_8129B34().z)
+    if (call_IsScreenFadeActive_sub_8129B34())
         return regs;
 
     /* Read the pressed-button mask and the current cursor, then run the cursor logic. */
@@ -11027,7 +10944,7 @@ static SubmenuRegs battle_submenu_frame(u32 r4, SubMenu *r5, u32 r6, u32 r7, Too
     regs.r6 = menu.r6;
 
     /* A: confirm. Play the select sound and open the target picker. */
-    if (!call_IsButtonPressed(JOYPAD_A).z) {
+    if (!call_IsButtonPressed(JOYPAD_A)) {
         call_PlaySoundEffect_result select_sound =
             call_PlaySoundEffect(SOUND_MENU_SELECT, menu.r2);
         call_battle_selectTarget_812B414_result target =
@@ -11039,7 +10956,7 @@ static SubmenuRegs battle_submenu_frame(u32 r4, SubMenu *r5, u32 r6, u32 r7, Too
     }
 
     /* B: cancel. Play the exit sound and set up the cancel state. */
-    if (call_IsButtonPressed(JOYPAD_B).z)
+    if (call_IsButtonPressed(JOYPAD_B))
         return regs;
 
     call_PlaySoundEffect_result cancel_sound =
@@ -11527,12 +11444,11 @@ static inline call_sub_812B3E4_result call_sub_812B3E4(u32 r4, u32 r5) {
     return (call_sub_812B3E4_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_sub_8129D00;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_sub_8129D00 call_IsButtonPressed_sub_8129D00(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_sub_8129D00){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed_sub_8129D00(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_8129D00;
@@ -11581,7 +11497,7 @@ static sub_8129D00_result menu_handle_list_input(SubMenu *r5, u32 r6, u32 r7, To
         res.r5 = s.r5;
         res.r6 = r6;      /* preserved – callee may have touched it */
         res.r10 = (uintptr_t)r10;    /* preserved */
-    } else if (!call_IsButtonPressed_sub_8129D00(JOYPAD_A).z) {
+    } else if (!call_IsButtonPressed_sub_8129D00(JOYPAD_A)) {
         /* Confirm: play select sound then let the target-chooser take over. */
         call_PlaySoundEffect_sub_8129D00(SOUND_MENU_SELECT, mc.r2);
         call_sub_812B414_result_sub_8129D00 s = call_sub_812B414_sub_8129D00(cursor, (u32)(uintptr_t)r5);
@@ -11589,7 +11505,7 @@ static sub_8129D00_result menu_handle_list_input(SubMenu *r5, u32 r6, u32 r7, To
         res.r5 = s.r5;
         res.r6 = r6;
         res.r10 = (uintptr_t)r10;
-    } else if (!call_IsButtonPressed_sub_8129D00(JOYPAD_B).z) {
+    } else if (!call_IsButtonPressed_sub_8129D00(JOYPAD_B)) {
         /* Back out: play exit sound, mark list as closing (offset 3 ← 0x0C),
          * clear two sub-fields at 0x1C/0x1E, and set bit-0 of the flag byte at 0x1B. */
         call_PlaySoundEffect_sub_8129D00(SOUND_EXIT_SUBMENU, mc.r2);
@@ -11980,11 +11896,12 @@ static inline call_battle_updateEStructSprites_80465F8_result_sub_8129EE4 call_b
     return (call_battle_updateEStructSprites_80465F8_result_sub_8129EE4){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8129EE4;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+u32 screen_fade_active_flag(void);
+typedef struct { u32 result; bool z; } call_IsScreenFadeActive_result_sub_8129EE4;
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result_sub_8129EE4 call_IsScreenFadeActive_sub_8129EE4(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_8129EE4){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    u32 result = screen_fade_active_flag();
+    return (call_IsScreenFadeActive_result_sub_8129EE4){ result, (u32)result == (u32)1 };
 }
 
 /* Offsets into the state object passed in r5 */
@@ -12005,7 +11922,7 @@ static u32 update_scene_until_fade_done(u32 state) {
 
     fade = call_IsScreenFadeActive_sub_8129EE4();
     if (fade.z)
-        return fade.r0;
+        return fade.result;
 
     ST8(state + STATE_INDEX, 4);
     ST8(state + STATE_SUBINDEX, 0);
@@ -12182,15 +12099,10 @@ static inline call_sub_803DEAC_result call_sub_803DEAC(void) {
     return (call_sub_803DEAC_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 camera_word0, camera_word1, camera_word2, camera_word3; } call_sub_803DCE8_result;
-/* register form: generated wrapper: sub_803DCE8 has no typed C interface yet */
-static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sub_803DCE8);
-    return (call_sub_803DCE8_result){ R4, R5, R6, R7 };
+void camera_init_sub_803DCE8(u32 ptr, u32 layout_ix, u32 r2, u32 r3);
+/* generated wrapper: sub_803DCE8 calls its typed function camera_init_sub_803DCE8 directly (C values, no guest registers) */
+static inline void call_sub_803DCE8(u32 ptr, u32 layout_ix, u32 r2, u32 r3) {
+    camera_init_sub_803DCE8(ptr, layout_ix, r2, r3);
 }
 
 void zero_fill_after_setup(void);
@@ -12205,14 +12117,10 @@ static inline void call_sub_803EA78(void) {
     mode_dispatch();
 }
 
-typedef struct { u32 link_word0, link_word1, link_word2, link_word3; } call_sub_803DCD8_result;
-/* register form: generated wrapper: setLinkStateFields_803DCD8 has no typed C interface yet */
-static inline call_sub_803DCD8_result call_sub_803DCD8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(setLinkStateFields_803DCD8);
-    return (call_sub_803DCD8_result){ R4, R5, R6, R7 };
+void store_link_state_fields(u32 word_1C, u16 half_0A, u16 half_0E);
+/* generated wrapper: setLinkStateFields_803DCD8 calls its typed function store_link_state_fields directly (C values, no guest registers) */
+static inline void call_sub_803DCD8(u32 word_1C, u32 half_0A, u32 half_0E) {
+    store_link_state_fields(word_1C, (u16)half_0A, (u16)half_0E);
 }
 
 /* The dispatcher's results: the object address is the one it leaves for the caller. */
@@ -12265,12 +12173,11 @@ static inline call_link_dispatchModeHandler_803EAE4_result call_link_dispatchMod
     return (call_link_dispatchModeHandler_803EAE4_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_submenu_waitCancelButton;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_submenu_waitCancelButton call_IsButtonPressed_submenu_waitCancelButton(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_submenu_waitCancelButton){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed_submenu_waitCancelButton(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_submenu_waitCancelButton;
@@ -12282,28 +12189,22 @@ static inline call_PlaySoundEffect_result_submenu_waitCancelButton call_PlaySoun
     return (call_PlaySoundEffect_result_submenu_waitCancelButton){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1; } call_sub_81325F4_result_submenu_waitCancelButton;
-/* register form: generated wrapper: sub_81325F4 has no typed C interface yet */
-static inline call_sub_81325F4_result_submenu_waitCancelButton call_sub_81325F4_submenu_waitCancelButton(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_81325F4);
-    return (call_sub_81325F4_result_submenu_waitCancelButton){ R0, R1 };
+TableLookup_sub_81325F4 lookup_table_byte_sub_81325F4(u32 index);
+/* generated wrapper: sub_81325F4 calls its typed function lookup_table_byte_sub_81325F4 directly (C values, no guest registers) */
+static inline u32 call_sub_81325F4_submenu_waitCancelButton(u32 index) {
+    return lookup_table_byte_sub_81325F4(index).value;
 }
 
-typedef struct { u32 r0, r1; } call_sub_81325E4_result_submenu_waitCancelButton;
-/* register form: generated wrapper: sub_81325E4 has no typed C interface yet */
-static inline call_sub_81325E4_result_submenu_waitCancelButton call_sub_81325E4_submenu_waitCancelButton(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_81325E4);
-    return (call_sub_81325E4_result_submenu_waitCancelButton){ R0, R1 };
+u32 lookup_table_byte_sub_81325E4(u32 index);
+/* generated wrapper: sub_81325E4 calls its typed function lookup_table_byte_sub_81325E4 directly (C values, no guest registers) */
+static inline u32 call_sub_81325E4_submenu_waitCancelButton(u32 index) {
+    return lookup_table_byte_sub_81325E4(index);
 }
 
-typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_submenu_resetState_result;
-/* register form: generated wrapper: submenu_resetState has no typed C interface yet */
-static inline call_submenu_resetState_result call_submenu_resetState(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_resetState);
-    return (call_submenu_resetState_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 submenu_reset_state(SubMenu *submenu);
+/* generated wrapper: submenu_resetState calls its typed function submenu_reset_state directly (C values, no guest registers) */
+static inline void call_submenu_resetState(u32 submenu) {
+    submenu_reset_state(G(SubMenu, submenu));
 }
 
 /* Body of submenu_waitCancelButton. `submenu` is r5, the submenu state struct.
@@ -12328,7 +12229,7 @@ static void submenu_waitCancelButton_body(SubMenu *submenu,
         submenu->JumpOffset02 = 0;
 
     /* Only a B press leaves the submenu; otherwise keep waiting. */
-    if (call_IsButtonPressed_submenu_waitCancelButton(JOYPAD_B).z)
+    if (call_IsButtonPressed_submenu_waitCancelButton(JOYPAD_B))
         return;
 
     call_PlaySoundEffect_submenu_waitCancelButton(SOUND_EXIT_SUBMENU, poll.r2);
@@ -12337,10 +12238,10 @@ static void submenu_waitCancelButton_body(SubMenu *submenu,
     /* The flag byte at +0xE chooses which helper computes the next value. */
     u32 flag = submenu->PaletteStep;
     if (flag != 0) {
-        u32 next = call_sub_81325E4_submenu_waitCancelButton(flag).r0;
+        u32 next = call_sub_81325E4_submenu_waitCancelButton(flag);
         submenu->JumpOffset02 = next;
     } else {
-        u32 next = call_sub_81325F4_submenu_waitCancelButton(submenu->RowIndex).r0;
+        u32 next = call_sub_81325F4_submenu_waitCancelButton(submenu->RowIndex);
         submenu->JumpOffset02 = next;
     }
     submenu->JumpOffset03 = 4;
@@ -12683,15 +12584,17 @@ static void tick_secondary_handlers(void) {
     GUEST_CALL(battle_updateEStructSprites_80465F8);
 }
 
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool screen_fade_active_sub_812AEC8(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return ZERO_FLAG();  /* Z set ⇒ a fade transition is in progress */
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_screen_fade_active_sub_812AEC8(void) {
+    u32 result = screen_fade_active_flag();
+    return ((u32)result == (u32)1);
 }
 
-/* register form: calls pet_menuExitToMap_811F708 outside this file, which has no typed C interface yet */
-static void exit_to_overworld_map(void) {
-    GUEST_CALL(pet_menuExitToMap_811F708);
+u32 pet_menuExitToMap(Toolkit *toolkit);
+/* generated wrapper: pet_menuExitToMap_811F708 calls its typed function pet_menuExitToMap directly (C values, no guest registers) */
+static inline void call_exit_to_overworld_map(void) {
+    pet_menuExitToMap(&eToolkit);
 }
 
 /* Advance all entity update handlers and secondary ticks, then return to the
@@ -12699,8 +12602,8 @@ static void exit_to_overworld_map(void) {
 static void process_tick_and_fade_exit(void) {
     run_entity_updates_sub_812AEC8();
     tick_secondary_handlers();
-    if (!screen_fade_active_sub_812AEC8())
-        exit_to_overworld_map();
+    if (!call_screen_fade_active_sub_812AEC8())
+        call_exit_to_overworld_map();
 }
 
 /* pet_tickEntitiesAndExitToMap_812AEC8() -> void; output registers and flags pass through from callees. */
@@ -12854,11 +12757,10 @@ static inline void call_loadDecompressedAsset_812AF78(void) {
     load_decompressed_asset();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_textScript_loadAndRunEmbeddedArchive_812AF84_result;
-/* register form: generated wrapper: textScript_loadAndRunEmbeddedArchive_812AF84 has no typed C interface yet */
-static inline call_textScript_loadAndRunEmbeddedArchive_812AF84_result call_textScript_loadAndRunEmbeddedArchive_812AF84(void) {
-    GUEST_CALL(textScript_loadAndRunEmbeddedArchive_812AF84);
-    return (call_textScript_loadAndRunEmbeddedArchive_812AF84_result){ R4, R5, R6, R7 };
+TextScriptLoadResult load_and_run_embedded_archive(void);
+/* generated wrapper: textScript_loadAndRunEmbeddedArchive_812AF84 calls its typed function load_and_run_embedded_archive directly (C values, no guest registers) */
+static inline void call_textScript_loadAndRunEmbeddedArchive_812AF84(void) {
+    load_and_run_embedded_archive();
 }
 
 void decomp_init_refs(void);
@@ -12873,9 +12775,10 @@ static inline void call_sprite_decompressInitRefAssets_812AFA4(void) {
     load_init_refs();
 }
 
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_scene_loadAndStartCutscene_812AF18(void) {
-    GUEST_CALL(chatbox_8040818);
+    hide_chatbox_visible(&eToolkit);
 }
 
 /* Load and start a cutscene: build the init-ref table, decompress the
@@ -13005,16 +12908,10 @@ static inline call_battle_loadTileGridByNavi_8123300_result call_battle_loadTile
 
 /* Results of loading the embedded text-script archive: the grid fields come from the
  * tile-grid loader, the init fields from the decompression step. */
-typedef struct {
-    u32 grid_first;
-    u32 init_second;
-    u32 init_third;
-    u32 grid_second;
-} TextScriptLoadResult;
 
 /* Decompress the script's init-reference table, then load the tile grid for the
  * embedded archive from its three fixed buffers. */
-static TextScriptLoadResult load_and_run_embedded_archive(void) {
+TextScriptLoadResult load_and_run_embedded_archive(void) {
     TextScriptLoadResult out;
     call_decompAndCopyData_result_textScript_loadAndRunEmbeddedArchive_812AF84 init =
         call_decompAndCopyData_textScript_loadAndRunEmbeddedArchive_812AF84(A_byte_812B168);
@@ -13162,7 +13059,7 @@ static inline call_sub_812B430_result call_sub_812B430(void) {
 /* Load the background tile map for this screen: copy the 30x20 tile block
  * from the tile-ID table at unk_201D120 into 32x32 block 1 at (0,0),
  * then run the follow-up setup in sub_812B430. */
-static void screens3_load_background_tiles(void) {
+void screens3_load_background_tiles(void) {
     call_CopyBackgroundTiles_screens3_loadBackgroundTiles(0,                /* j: start column */
                              0,                /* i: start row */
                              1,                /* 32x32 tile block number */
@@ -13187,23 +13084,16 @@ Next screens3_loadBackgroundTiles(void) {
 
 /* ── loadEntryPairTable_812B1DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 zeroWord; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R3 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
-typedef struct { u32 emotionValue, leftover1, leftover2, leftover3, leftover4; } call_battle_initEmotionTableEntry_8046670_result;
-/* register form: generated wrapper: battle_initEmotionTableEntry_8046670 has no typed C interface yet */
-static inline call_battle_initEmotionTableEntry_8046670_result call_battle_initEmotionTableEntry_8046670(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battle_initEmotionTableEntry_8046670);
-    return (call_battle_initEmotionTableEntry_8046670_result){ R0, R4, R5, R6, R7 };
+EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
+/* generated wrapper: battle_initEmotionTableEntry_8046670 calls its typed function init_emotion_table_entry directly (C values, no guest registers) */
+static inline u32 call_battle_initEmotionTableEntry_8046670(u32 kind, u32 index, u32 value) {
+    return init_emotion_table_entry((u8)kind, index, value).entry_addr;
 }
 
 #define ENTRY_SIZE_loadEntryPairTable_812B1DC      4
@@ -13218,7 +13108,7 @@ static u32 init_emotion_entry(const u8 *entry, u32 slot) {
     u32 param = entry[1];
     u32 value = entry_halves[1] | (slot << 16);    /* second half of the entry */
 
-    return call_battle_initEmotionTableEntry_8046670(id, param, value).emotionValue;
+    return call_battle_initEmotionTableEntry_8046670(id, param, value);
 }
 
 /* Set up the emotion table entries from a list terminated by an 0xFF id byte.
@@ -13248,14 +13138,10 @@ Next loadEntryPairTable_812B1DC(void) {
 
 /* ── sub_812B218 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5; } call_battle_initEmotionTableEntry_8046670_result_sub_812B218;
-/* register form: generated wrapper: battle_initEmotionTableEntry_8046670 has no typed C interface yet */
-static inline call_battle_initEmotionTableEntry_8046670_result_sub_812B218 call_battle_initEmotionTableEntry_8046670_sub_812B218(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battle_initEmotionTableEntry_8046670);
-    return (call_battle_initEmotionTableEntry_8046670_result_sub_812B218){ R0, R4, R5 };
+EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
+/* generated wrapper: battle_initEmotionTableEntry_8046670 calls its typed function init_emotion_table_entry directly (C values, no guest registers) */
+static inline u32 call_battle_initEmotionTableEntry_8046670_sub_812B218(u32 kind, u32 index, u32 value) {
+    return init_emotion_table_entry((u8)kind, index, value).entry_addr;
 }
 
 /* Bit set in a table slot to mark it as filled. */
@@ -13279,7 +13165,7 @@ static SlotInitRegs init_next_emotion_slot(SubMenu *object, u32 r1, u32 r2, u32 
 
     /* parameter word: index in bits 16-23, plus 1 in the top and bottom bytes */
     u32 params = (index << 16) | (1u << 24) | 1;
-    u32 handle = call_battle_initEmotionTableEntry_8046670_sub_812B218(0x1C, index + 1, params).r0;
+    u32 handle = call_battle_initEmotionTableEntry_8046670_sub_812B218(0x1C, index + 1, params);
     *slot = handle | SLOT_IN_USE;
 
     u32 next_index = (u32)object->NextIndex + 1;
@@ -14070,11 +13956,10 @@ Next sprite_drawIfFlagSet_812B504(void) {
 
 /* ── loadEntityJumpOffset00Gfx_812B530 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result){ R0 };
+JumpOffsetResult read_jump_offset00(void);
+/* generated wrapper: eStruct200BC30_getJumpOffset00 calls its typed function read_jump_offset00 directly (C values, no guest registers) */
+static inline u32 call_eStruct200BC30_getJumpOffset00(void) {
+    return read_jump_offset00().offset_byte;
 }
 
 void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
@@ -14102,7 +13987,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
  * decompression buffer, queues it for upload to VRAM, and sets the flag bit
  * in the entity's flags byte. */
 static void load_entity_jump_offset00_gfx(SubMenu *entity) {
-    u32 table_index = call_eStruct200BC30_getJumpOffset00().r0;
+    u32 table_index = call_eStruct200BC30_getJumpOffset00();
     u32 src = off_812B55C[table_index / sizeof(*off_812B55C)];
     u32 decomp_buf = A_eDecompBuffer2013A00;
 
@@ -14465,10 +14350,10 @@ static inline call_ClearEventFlagFromImmediate_result_ow_postBattleResetState ca
     return (call_ClearEventFlagFromImmediate_result_ow_postBattleResetState){ R3 };
 }
 
-/* register form: generated wrapper: getBattleSettings_200AF60 has no typed C interface yet */
+u32 get_battle_settings_address(void);
+/* generated wrapper: getBattleSettings_200AF60 calls its typed function get_battle_settings_address directly (C values, no guest registers) */
 static inline u32 call_getBattleSettings_200AF60(void) {
-    GUEST_CALL(getBattleSettings_200AF60);
-    return R0;
+    return get_battle_settings_address();
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_initBattleStructsAndVram_80071D4_result;
@@ -14709,26 +14594,22 @@ static inline u32 call_getBattleSettingsFromList1(u32 battleSettingsIdx) {
     return get_battle_settings_from_list1(battleSettingsIdx);
 }
 
-typedef struct { u32 r2; } call_copyBattleSettingsTo_200AF60_result;
-/* register form: generated wrapper: copyBattleSettingsTo_200AF60 has no typed C interface yet */
-static inline call_copyBattleSettingsTo_200AF60_result call_copyBattleSettingsTo_200AF60(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(copyBattleSettingsTo_200AF60);
-    return (call_copyBattleSettingsTo_200AF60_result){ R2 };
+u32 copy_battle_settings(u32 src);
+/* generated wrapper: copyBattleSettingsTo_200AF60 calls its typed function copy_battle_settings directly (C values, no guest registers) */
+static inline void call_copyBattleSettingsTo_200AF60(u32 src) {
+    copy_battle_settings(src);
 }
 
-typedef struct { u32 r2; } call_battleSettings_setFlags_unkSettings_result;
-/* register form: generated wrapper: battleSettings_setFlags_unkSettings has no typed C interface yet */
-static inline call_battleSettings_setFlags_unkSettings_result call_battleSettings_setFlags_unkSettings(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleSettings_setFlags_unkSettings);
-    return (call_battleSettings_setFlags_unkSettings_result){ R2 };
+u32 battle_settings_set_optional_flags(u32 flags);
+/* generated wrapper: battleSettings_setFlags_unkSettings calls its typed function battle_settings_set_optional_flags directly (C values, no guest registers) */
+static inline void call_battleSettings_setFlags_unkSettings(u32 flags) {
+    battle_settings_set_optional_flags(flags);
 }
 
-/* register form: generated wrapper: battleSettings_setBackground has no typed C interface yet */
-static inline void call_battleSettings_setBackground(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleSettings_setBackground);
+void set_battle_background(u8 background);
+/* generated wrapper: battleSettings_setBackground calls its typed function set_battle_background directly (C values, no guest registers) */
+static inline void call_battleSettings_setBackground(u32 background) {
+    set_battle_background((u8)background);
 }
 
 typedef struct { u32 r0, r2, r5; } call_SetScreenFade_result_battle_startBattle;
@@ -14740,13 +14621,10 @@ static inline call_SetScreenFade_result_battle_startBattle call_SetScreenFade_ba
     return (call_SetScreenFade_result_battle_startBattle){ R0, R2, R5 };
 }
 
-typedef struct { u32 r1, r3, r4, r5, r6, r7, r10; } call_musicGameState_8000784_result;
-/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
-static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(musicGameState_8000784);
-    return (call_musicGameState_8000784_result){ R1, R3, R4, R5, R6, R7, R10 };
+u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+/* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
+static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
+    music_game_state_tick(r0_in, r2_in, &eToolkit);
 }
 
 typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_battle_startBattle;
@@ -15079,16 +14957,16 @@ static inline call_camera_dispatchEndStateStep_812C0CC_result_sub_812B8DC call_c
     return (call_camera_dispatchEndStateStep_812C0CC_result_sub_812B8DC){ R0, R2, R3, R4, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: link_getELinkStateAddress_803E8F8 has no typed C interface yet */
+u32 eLinkState_address(void);
+/* generated wrapper: link_getELinkStateAddress_803E8F8 calls its typed function eLinkState_address directly (C values, no guest registers) */
 static inline u32 call_link_getELinkStateAddress_803E8F8(void) {
-    GUEST_CALL(link_getELinkStateAddress_803E8F8);
-    return R0;
+    return eLinkState_address();
 }
 
-/* register form: generated wrapper: get_eLinkStateUnk38 has no typed C interface yet */
+u32 get_link_state_unk38(void);
+/* generated wrapper: get_eLinkStateUnk38 calls its typed function get_link_state_unk38 directly (C values, no guest registers) */
 static inline u32 call_get_eLinkStateUnk38_sub_812B8DC(void) {
-    GUEST_CALL(get_eLinkStateUnk38);
-    return R0;
+    return get_link_state_unk38();
 }
 
 typedef struct { u32 r0, r2, r3, r6; } call_sub_81323B0_result_sub_812B8DC;
@@ -15100,23 +14978,18 @@ static inline call_sub_81323B0_result_sub_812B8DC call_sub_81323B0_sub_812B8DC(u
     return (call_sub_81323B0_result_sub_812B8DC){ R0, R2, R3, R6 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B8DC;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B8DC call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B8DC(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B8DC){ R2, R3, R4, R5, R6, R7 };
+void run_chatbox_text_script(u32 script_idx, u32 r4_arg, u32 r5_arg);
+/* generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 calls its typed function run_chatbox_text_script directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B8DC(u32 script_idx, u32 r4_arg, u32 r5_arg) {
+    run_chatbox_text_script(script_idx, r4_arg, r5_arg);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByEightWords_result;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_eight_words(u32 dest, u32 size);
+typedef struct { bool z; bool n; bool c; bool v; } call_ZeroFillByEightWords_result;
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
+    return (call_ZeroFillByEightWords_result){ true, false, false, false };
 }
 
 typedef struct { u32 r0; bool z, n; } call_link_setStateFields_result_sub_812B8DC;
@@ -15956,12 +15829,10 @@ Next battle_dispatchSubStateHandler_812BDC0(void) {
 
 /* ── e_checkCountersSetFlags ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_SetEventFlag_result;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result call_SetEventFlag_e_checkCountersSetFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result){ R1 };
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline u32 call_SetEventFlag_e_checkCountersSetFlags(u32 flag) {
+    return story_flag_set(flag).mask;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_803F798_result;
@@ -16036,7 +15907,7 @@ static CounterCheckResult check_counters_set_flags(SubMenu *obj, u32 r2_in,
         r2_val = flag_b;
         if (flag_a != 0) {
             call_SetEventFlag_e_checkCountersSetFlags(flag_a);
-            r1_val = call_SetEventFlag_e_checkCountersSetFlags(flag_b).r1;
+            r1_val = call_SetEventFlag_e_checkCountersSetFlags(flag_b);
             flag_set = 1;
         }
     }
@@ -16340,34 +16211,30 @@ static inline call_loadEntityJumpOffset00Gfx_812B530_result_ow_eventInitSceneOnM
     return (call_loadEntityJumpOffset00Gfx_812B530_result_ow_eventInitSceneOnMenuDone_812BFAC){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8132614_result_ow_eventInitSceneOnMenuDone_812BFAC;
-/* register form: generated wrapper: sub_8132614 has no typed C interface yet */
-static inline call_sub_8132614_result_ow_eventInitSceneOnMenuDone_812BFAC call_sub_8132614_ow_eventInitSceneOnMenuDone_812BFAC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_8132614);
-    return (call_sub_8132614_result_ow_eventInitSceneOnMenuDone_812BFAC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
+/* generated wrapper: sub_8132614 calls its typed function update_menu_sub_state directly (C values, no guest registers) */
+static inline u32 call_sub_8132614_ow_eventInitSceneOnMenuDone_812BFAC(u32 r5) {
+    return update_menu_sub_state(r5, G(BattleObject, r5)).objectAddr;
 }
 
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_ow_eventInitSceneOnMenuDone_812BFAC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_ow_eventInitSceneOnMenuDone_812BFAC(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_screens3_loadBackgroundTiles_result_ow_eventInitSceneOnMenuDone_812BFAC;
-/* register form: generated wrapper: screens3_loadBackgroundTiles has no typed C interface yet */
-static inline call_screens3_loadBackgroundTiles_result_ow_eventInitSceneOnMenuDone_812BFAC call_screens3_loadBackgroundTiles_ow_eventInitSceneOnMenuDone_812BFAC(void) {
-    GUEST_CALL(screens3_loadBackgroundTiles);
-    return (call_screens3_loadBackgroundTiles_result_ow_eventInitSceneOnMenuDone_812BFAC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void screens3_load_background_tiles(void);
+/* generated wrapper: screens3_loadBackgroundTiles calls its typed function screens3_load_background_tiles directly (C values, no guest registers) */
+static inline void call_screens3_loadBackgroundTiles_ow_eventInitSceneOnMenuDone_812BFAC(void) {
+    screens3_load_background_tiles();
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_battle_spawnEStructRecordsFromTable_80465A0_result_ow_eventInitSceneOnMenuDone_812BFAC;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_ow_eventInitSceneOnMenuDone_812BFAC call_battle_spawnEStructRecordsFromTable_80465A0_ow_eventInitSceneOnMenuDone_812BFAC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_ow_eventInitSceneOnMenuDone_812BFAC){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 spawn_emotion_records(u32 record);
+typedef struct { bool z; bool n; } call_battle_spawnEStructRecordsFromTable_80465A0_result_ow_eventInitSceneOnMenuDone_812BFAC;
+/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_ow_eventInitSceneOnMenuDone_812BFAC call_battle_spawnEStructRecordsFromTable_80465A0_ow_eventInitSceneOnMenuDone_812BFAC(u32 record) {
+    spawn_emotion_records(record);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_ow_eventInitSceneOnMenuDone_812BFAC){ true, false };
 }
 
 /* Size in bytes of the block at unk_20251A0 that is cleared before the scene reloads. */
@@ -16391,7 +16258,7 @@ static u32 init_scene_when_menu_done(u32 r2, u32 scene) {
     /* Each scene setup routine hands the state pointer on to the next in r5. */
     u32 state = call_battle_initScene_8129248(scene).r5;
     state = call_loadEntityJumpOffset00Gfx_812B530_ow_eventInitSceneOnMenuDone_812BFAC(state).r5;
-    state = call_sub_8132614_ow_eventInitSceneOnMenuDone_812BFAC(state).r5;
+    state = call_sub_8132614_ow_eventInitSceneOnMenuDone_812BFAC(state);
 
     ST8(state + 3, 0x10);
     ST8(state + 0x1E, 0);
@@ -16440,19 +16307,16 @@ Next camera_dispatchEndStateStep_812C0CC(void) {
 
 /* ── sub_812C0EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4; } call_camera_copyLinkStateToEnd_result_sub_812C0EC;
-/* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
-static inline call_camera_copyLinkStateToEnd_result_sub_812C0EC call_camera_copyLinkStateToEnd_sub_812C0EC(void) {
-    GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_sub_812C0EC){ R0, R4 };
+u32 copy_link_state_to_end(void);
+/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
+static inline u32 call_camera_copyLinkStateToEnd_sub_812C0EC(void) {
+    return copy_link_state_to_end();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_812C21C_result;
-/* register form: generated wrapper: sub_812C21C has no typed C interface yet */
-static inline call_sub_812C21C_result call_sub_812C21C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_812C21C);
-    return (call_sub_812C21C_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void init_block_from_template(u32 block);
+/* generated wrapper: sub_812C21C calls its typed function init_block_from_template directly (C values, no guest registers) */
+static inline void call_sub_812C21C(u32 block) {
+    init_block_from_template(block);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_event_mergeFlagRegions_result;
@@ -16469,7 +16333,7 @@ static inline call_event_mergeFlagRegions_result call_event_mergeFlagRegions(u32
 
 /* link_base is r5. Returns nothing; the adapter sets r0 and r1 itself. */
 static void publish_link_state(SubMenu *link_base) {
-    u32 camera_record = call_camera_copyLinkStateToEnd_sub_812C0EC().r0;
+    u32 camera_record = call_camera_copyLinkStateToEnd_sub_812C0EC();
     u32 mode;
 
     /* Byte 0x12 of the link block selects which routine refreshes the flag regions. */
@@ -16498,11 +16362,10 @@ Next sub_812C0EC(void) {
 
 /* ── camera_initEndFromLinkState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4; } call_camera_copyLinkStateToEnd_result_camera_initEndFromLinkState;
-/* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
-static inline call_camera_copyLinkStateToEnd_result_camera_initEndFromLinkState call_camera_copyLinkStateToEnd_camera_initEndFromLinkState(void) {
-    GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_camera_initEndFromLinkState){ R0, R4 };
+u32 copy_link_state_to_end(void);
+/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
+static inline u32 call_camera_copyLinkStateToEnd_camera_initEndFromLinkState(void) {
+    return copy_link_state_to_end();
 }
 
 /* Values written to the end-state entry, chosen by the link-state byte. */
@@ -16513,7 +16376,7 @@ static inline call_camera_copyLinkStateToEnd_result_camera_initEndFromLinkState 
 /* Fill the end-state entry from the current link state and reset the camera's
  * end-phase counters. cam is the camera object (r5). */
 static void init_end_from_link_state(SubMenu *cam) {
-    u32 end_entry = call_camera_copyLinkStateToEnd_camera_initEndFromLinkState().r0;
+    u32 end_entry = call_camera_copyLinkStateToEnd_camera_initEndFromLinkState();
     u8 link_state = cam->RowIndex;
     u16 code;
 
@@ -16541,10 +16404,10 @@ Next camera_initEndFromLinkState(void) {
 
 /* ── sub_812C140 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_803EF7C has no typed C interface yet */
+u32 read_link_state_word_34(void);
+/* generated wrapper: sub_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u32 call_sub_803EF7C(void) {
-    GUEST_CALL(sub_803EF7C);
-    return R0;
+    return read_link_state_word_34();
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyWords_result_sub_812C140;
@@ -16618,7 +16481,7 @@ static inline call_CopyWords_result_sub_812C21C call_CopyWords_sub_812C21C(u32 r
 
 /* Copy the 0x28-byte template into the block, then store the byte sum of the
  * copied data and set the ready flag. */
-static void init_block_from_template(u32 block) {
+void init_block_from_template(u32 block) {
     call_CopyWords_sub_812C21C(A_unk_20018C0, block, TEMPLATE_BYTES);
 
     u32 sum = 0;

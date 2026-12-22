@@ -16,6 +16,8 @@
 #include "bn6f_structs.h"   /* typed structs, RAM globals and I/O registers (tools/abi/gen_structs.py) */
 #include "bn6f_data.h"      /* typed data tables and scalars read at their label addresses (tools/data_types.py) */
 #include <stdbool.h>   /* typed functions return bool (docs/C_CALLING_CONVENTION.md) */
+#include "typed_calls.h"    /* result types of typed functions other parts call (tools/unwrap.py) */
+#include "bios.h"           /* BIOS fills and copies as C functions */
 
 #if defined(TARGET_GBA)
 /* Hot code: ARM state, run from IWRAM like the routines the game copied there. */

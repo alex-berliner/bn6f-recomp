@@ -16,14 +16,8 @@
 
 #define CHIP_DATA_STRIDE 44
 
-typedef struct {
-    u32 addr;    /* r0: address of the chip entry */
-    u32 base;    /* r1: start of the chip data array */
-    u32 stride;  /* r2: bytes per chip entry */
-    u32 offset;  /* first operand of the final add (sets C and V) */
-} ChipDataPtr;
 
-static ChipDataPtr chip_data_ptr(u32 which_chip) {
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip) {
     ChipDataPtr p;
     p.stride = CHIP_DATA_STRIDE;
     p.offset = which_chip * p.stride;
@@ -34,7 +28,7 @@ static ChipDataPtr chip_data_ptr(u32 which_chip) {
 
 /* getChip8021DA8(r0 = which_chip) -> r0 = &ChipDataArr[which_chip] */
 Next getChip8021DA8(void) {
-    ChipDataPtr found = chip_data_ptr(R0);
+    ChipDataPtr found = chip_data_ptr_getChip8021DA8(R0);
     R0 = found.addr;
     R1 = found.base;
     R2 = found.stride;
@@ -54,12 +48,12 @@ static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
     return (call_CopyWords_result){ R3 };
 }
 
-typedef struct { u32 r0, r1; } call_split9BitsFromBitfield_8021AE0_result;
-/* register form: generated wrapper: split9BitsFromBitfield_8021AE0 has no typed C interface yet */
-static inline call_split9BitsFromBitfield_8021AE0_result call_split9BitsFromBitfield_8021AE0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(split9BitsFromBitfield_8021AE0);
-    return (call_split9BitsFromBitfield_8021AE0_result){ R0, R1 };
+Bitfield9Split split9BitsFromBitfield(u32 bitfield);
+typedef struct { u32 low; u32 high; } call_split9BitsFromBitfield_8021AE0_result;
+/* generated wrapper: split9BitsFromBitfield_8021AE0 calls its typed function split9BitsFromBitfield directly (C values, no guest registers) */
+static inline call_split9BitsFromBitfield_8021AE0_result call_split9BitsFromBitfield_8021AE0(u32 bitfield) {
+    Bitfield9Split result = split9BitsFromBitfield(bitfield);
+    return (call_split9BitsFromBitfield_8021AE0_result){ result.low, result.high };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_pack_addChipByIdSetLibraryFlag_8021B2A_result;
@@ -91,7 +85,7 @@ void load_record_into_slot(u32 src, u32 slot_index, Toolkit *toolkit) {
         u32 bitfield = LD16(slot_addr + offset);
         call_split9BitsFromBitfield_8021AE0_result ids =
             call_split9BitsFromBitfield_8021AE0(bitfield);
-        call_pack_addChipByIdSetLibraryFlag_8021B2A(ids.r0, ids.r1, CHIP_SET_LIBRARY_FLAG);
+        call_pack_addChipByIdSetLibraryFlag_8021B2A(ids.low, ids.high, CHIP_SET_LIBRARY_FLAG);
     }
 }
 
@@ -111,12 +105,8 @@ Next sChip_loadRecordIntoSlot_8021AB4(void) {
 #define SPLIT9_LITERAL_POOL_MASK 0xB51001FFu
 
 /* Low part: the masked bitfield. High part: the bitfield shifted right by 9. */
-typedef struct {
-    u32 low;
-    u32 high;
-} Bitfield9Split;
 
-static Bitfield9Split split9BitsFromBitfield(u32 bitfield) {
+Bitfield9Split split9BitsFromBitfield(u32 bitfield) {
     Bitfield9Split parts;
     parts.high = bitfield >> 9;
     parts.low = bitfield & SPLIT9_LITERAL_POOL_MASK;
@@ -141,39 +131,32 @@ static inline call_encryption_applyPack_8006e70_result call_encryption_applyPack
     return (call_encryption_applyPack_8006e70_result){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 flagResult; } call_SetEventFlag_result;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result){ R3 };
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag(u32 flag) {
+    story_flag_set(flag);
 }
 
-typedef struct { u32 quantityOffset, slotCode, slotAux; } call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result;
-/* register form: generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c has no typed C interface yet */
-static inline call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(getOffsetToQuantityOfChipCodeMaybe_8021c7c);
-    return (call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result){ R0, R3, R7 };
+ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
+typedef struct { u32 quantityOffset; u32 slotCode; } call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result;
+/* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
+static inline call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(u32 chip_id, u32 search_code) {
+    ChipCodeLookup result = lookup_chip_code_entry(&eToolkit, chip_id, search_code);
+    return (call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result){ result.entry_address, result.code_index };
 }
 
-typedef struct { u32 outcome; } call_addChipsToChipPackOffset_8021b5a_result;
-/* register form: generated wrapper: addChipsToChipPackOffset_8021b5a has no typed C interface yet */
-static inline call_addChipsToChipPackOffset_8021b5a_result call_addChipsToChipPackOffset_8021b5a(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(addChipsToChipPackOffset_8021b5a);
-    return (call_addChipsToChipPackOffset_8021b5a_result){ R3 };
+ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount);
+/* generated wrapper: addChipsToChipPackOffset_8021b5a calls its typed function add_chips_to_chip_pack directly (C values, no guest registers) */
+static inline u32 call_addChipsToChipPackOffset_8021b5a(u32 chipCount, u32 amount) {
+    return add_chips_to_chip_pack(G(u8, chipCount), amount).status;
 }
 
-typedef struct { u32 unkField1, unkField2; } call_setUnkFieldOfChipCodeInChipPack_81376b8_result;
-/* register form: generated wrapper: setUnkFieldOfChipCodeInChipPack_81376b8 has no typed C interface yet */
-static inline call_setUnkFieldOfChipCodeInChipPack_81376b8_result call_setUnkFieldOfChipCodeInChipPack_81376b8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(setUnkFieldOfChipCodeInChipPack_81376b8);
-    return (call_setUnkFieldOfChipCodeInChipPack_81376b8_result){ R1, R2 };
+ChipPackUpdate store_chip_slot_and_decrement(u32 base, u32 index);
+typedef struct { u32 unkField1; u32 unkField2; } call_setUnkFieldOfChipCodeInChipPack_81376b8_result;
+/* generated wrapper: setUnkFieldOfChipCodeInChipPack_81376b8 calls its typed function store_chip_slot_and_decrement directly (C values, no guest registers) */
+static inline call_setUnkFieldOfChipCodeInChipPack_81376b8_result call_setUnkFieldOfChipCodeInChipPack_81376b8(u32 base, u32 index) {
+    ChipPackUpdate result = store_chip_slot_and_decrement(base, index);
+    return (call_setUnkFieldOfChipCodeInChipPack_81376b8_result){ result.doubled_index, result.counter_addr };
 }
 
 /* GiveChips: 08021AEE-08021B2A THUMB, bn6f asm02.s:78.
@@ -186,14 +169,8 @@ static inline call_setUnkFieldOfChipCodeInChipPack_81376b8_result call_setUnkFie
 /* Event flag number of the first chip; chip i uses this base plus i. */
 enum { CHIP_EVENT_FLAG_BASE = 0x1E20 };
 
-typedef struct {
-    u32 chipsAdded;   /* returned value: chips added, 0 when nothing was given */
-    u32 entryField;   /* code letter as passed, or the slot field after the update */
-    u32 countField;   /* count as passed, or the second field after the update */
-    u32 status;       /* pack call's status on the early path, else chips added */
-} GiveChipsResult;
 
-static GiveChipsResult give_chips(u32 chipIdx, u32 codeLetter, u32 count) {
+GiveChipsResult give_chips_GiveChips(u32 chipIdx, u32 codeLetter, u32 count) {
     GiveChipsResult out;
     call_encryption_applyPack_8006e70_result pack = call_encryption_applyPack_8006e70(chipIdx);
 
@@ -214,7 +191,7 @@ static GiveChipsResult give_chips(u32 chipIdx, u32 codeLetter, u32 count) {
     u32 quantityOffset = slot.quantityOffset;
 
     /* Add the chips at that slot; the outcome is the value the function returns. */
-    u32 added = call_addChipsToChipPackOffset_8021b5a(quantityOffset, count).outcome;
+    u32 added = call_addChipsToChipPackOffset_8021b5a(quantityOffset, count);
 
     /* Update the slot's field using the slot code from the lookup. */
     call_setUnkFieldOfChipCodeInChipPack_81376b8_result unk =
@@ -229,7 +206,7 @@ static GiveChipsResult give_chips(u32 chipIdx, u32 codeLetter, u32 count) {
 
 /* GiveChips(chip index, code letter, count) -> chips added */
 Next GiveChips(void) {
-    GiveChipsResult res = give_chips(R0, R1, R2);
+    GiveChipsResult res = give_chips_GiveChips(R0, R1, R2);
     R0 = res.chipsAdded;
     R1 = res.entryField;
     R2 = res.countField;
@@ -247,46 +224,34 @@ static inline call_encryption_applyPack_8006e70_result_pack_addChipByIdSetLibrar
     return (call_encryption_applyPack_8006e70_result_pack_addChipByIdSetLibraryFlag_8021B2A){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 status; } call_SetEventFlag_result_pack_addChipByIdSetLibraryFlag_8021B2A;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result_pack_addChipByIdSetLibraryFlag_8021B2A call_SetEventFlag_pack_addChipByIdSetLibraryFlag_8021B2A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result_pack_addChipByIdSetLibraryFlag_8021B2A){ R3 };
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag_pack_addChipByIdSetLibraryFlag_8021B2A(u32 flag) {
+    story_flag_set(flag);
 }
 
-typedef struct { u32 quantity_addr, aux_a, aux_b; } call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result_pack_addChipByIdSetLibraryFlag_8021B2A;
-/* register form: generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c has no typed C interface yet */
-static inline call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result_pack_addChipByIdSetLibraryFlag_8021B2A call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipByIdSetLibraryFlag_8021B2A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(getOffsetToQuantityOfChipCodeMaybe_8021c7c);
-    return (call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result_pack_addChipByIdSetLibraryFlag_8021B2A){ R0, R4, R7 };
+ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
+/* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
+static inline u32 call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipByIdSetLibraryFlag_8021B2A(u32 chip_id, u32 search_code) {
+    return lookup_chip_code_entry(&eToolkit, chip_id, search_code).entry_address;
 }
 
-typedef struct { u32 outcome, result; } call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A;
-/* register form: generated wrapper: addChipsToChipPackOffset_8021b5a has no typed C interface yet */
-static inline call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(addChipsToChipPackOffset_8021b5a);
-    return (call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A){ R1, R3 };
+ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount);
+typedef struct { u32 outcome; u32 result; } call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A;
+/* generated wrapper: addChipsToChipPackOffset_8021b5a calls its typed function add_chips_to_chip_pack directly (C values, no guest registers) */
+static inline call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(u32 chipCount, u32 amount) {
+    ChipPackAddResult result = add_chips_to_chip_pack(G(u8, chipCount), amount);
+    return (call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A){ result.value, result.status };
 }
 
 /* Library flags for chips start at this event flag, one per chip id. */
 #define CHIP_LIBRARY_FLAG_BASE 0x1E20
 
 /* Results of pack_addChipByIdSetLibraryFlag_8021B2A, handed back to the caller. */
-typedef struct {
-    u32 result;   /* number of chips added (0 when nothing was requested) */
-    u32 outcome;  /* outcome reported by the pack-add call, or the search item */
-    u32 count;    /* chips requested */
-    u32 status;   /* status left by the last call made */
-} PackAddResult;
 
 /* Marks the chip as seen in the library, then adds `count` copies to the pack.
  * With count == 0 nothing is added and the result is 0. */
-static PackAddResult pack_add_chip_set_library_flag(u32 chip_idx, u32 search_item, u32 count) {
+PackAddResult pack_add_chip_set_library_flag(u32 chip_idx, u32 search_item, u32 count) {
     PackAddResult out;
     call_encryption_applyPack_8006e70_result_pack_addChipByIdSetLibraryFlag_8021B2A pack = call_encryption_applyPack_8006e70_pack_addChipByIdSetLibraryFlag_8021B2A(chip_idx);
 
@@ -304,10 +269,10 @@ static PackAddResult pack_add_chip_set_library_flag(u32 chip_idx, u32 search_ite
     call_SetEventFlag_pack_addChipByIdSetLibraryFlag_8021B2A(CHIP_LIBRARY_FLAG_BASE + chip_idx);
 
     /* Find where this chip's entry lives in the pack, then add the chips there. */
-    call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result_pack_addChipByIdSetLibraryFlag_8021B2A slot =
+    u32 slot =
         call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipByIdSetLibraryFlag_8021B2A(chip_idx, search_item);
     call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A added =
-        call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(slot.quantity_addr, count);
+        call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(slot, count);
 
     out.result = added.result;
     out.outcome = added.outcome;
@@ -336,14 +301,10 @@ enum {
     CHIP_ADD_CAPPED = 2         /* added, but clamped to the cap */
 };
 
-typedef struct {
-    u32 value;   /* new count */
-    u32 status;  /* CHIP_ADD_* result */
-} ChipPackAddResult;
 
 /* Adds `amount` chips to the chip pack count byte, clamped to CHIP_PACK_MAX.
  * The sum is compared as a signed value, as the original's signed branch does. */
-static ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount) {
+ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount) {
     ChipPackAddResult result;
     u32 count = *chipCount;
     u32 sum;
@@ -390,22 +351,14 @@ struct ChipCodeQuantity {
 };
 
 /* Everything TakeChips leaves behind for its caller. */
-struct TakeChipsResult {
-    u32 count;   /* new owned count, or empty_value once it hit zero */
-    u32 status;  /* TAKE_* code */
-    u32 amount;  /* requested amount, handed back unchanged because the lookup
-                    may overwrite it */
-};
 
-/* register form: calls getOffsetToQuantityOfChipCodeMaybe_8021c7c outside this file, which has no typed C interface yet */
-static struct ChipCodeQuantity find_chip_code_quantity(u32 chip_idx, u32 chip_code, u32 amount) {
+ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
+/* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
+static inline struct ChipCodeQuantity call_find_chip_code_quantity(u32 chip_idx, u32 chip_code, u32 amount) {
     struct ChipCodeQuantity found;
-    R0 = chip_idx;
-    R1 = chip_code;
-    R2 = amount; /* the take amount doubles as the lookup's third argument */
-    GUEST_CALL(getOffsetToQuantityOfChipCodeMaybe_8021c7c);
-    found.owned_count = G(u8, R0);
-    found.empty_value = R3;
+    ChipCodeLookup result = lookup_chip_code_entry(&eToolkit, chip_idx, chip_code);
+    found.owned_count = G(u8, result.entry_address);
+    found.empty_value = result.code_index;
     return found;
 }
 
@@ -413,8 +366,8 @@ static struct ChipCodeQuantity find_chip_code_quantity(u32 chip_idx, u32 chip_co
  * below zero: if fewer than `amount` are owned, the take is refused and the
  * count is left alone. When the count reaches zero, `empty_value` from the
  * lookup is reported instead of the count. */
-static struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount) {
-    struct ChipCodeQuantity found = find_chip_code_quantity(chip_idx, chip_code, amount);
+struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount) {
+    struct ChipCodeQuantity found = call_find_chip_code_quantity(chip_idx, chip_code, amount);
     struct TakeChipsResult result;
     u32 count = *found.owned_count;
     u32 new_count;
@@ -485,21 +438,17 @@ Next GetChipCountOfCode(void) {
 }
 
 /* ── GetTotalChipCount ── */
-/* register form: calls encryption_testPack_8006e84 outside this file, which has no typed C interface yet */
-static bool pack_test_passes(u32 chip_id) {
-    R0 = chip_id;
-    GUEST_CALL(encryption_testPack_8006e84);
-    return ZERO_FLAG();   /* Z=1 → test passed (bne not taken) */
+PackByteCheck check_pack_byte(u32 index);
+/* generated wrapper: encryption_testPack_8006e84 calls its typed function check_pack_byte directly (C values, no guest registers) */
+static inline bool call_pack_test_passes(u32 chip_id) {
+    PackByteCheck result = check_pack_byte(chip_id);
+    return (result.flag_result == 0);
 }
 
-typedef struct {
-    u32 count;      /* sum of 4 chip-count bytes */
-    u32 last_byte;  /* the final byte loaded (leftover in r1) */
-} ChipSum;
 
 /* Sum the 4 chip-count bytes for a given chip ID from the toolkit table. */
-static ChipSum compute_chip_count(u32 chip_id, Toolkit *toolkit) {
-    if (!pack_test_passes(chip_id))
+ChipSum compute_chip_count(u32 chip_id, Toolkit *toolkit) {
+    if (!call_pack_test_passes(chip_id))
         return (ChipSum){0, 0};
 
     u32 base  = toolkit->Unk2002230_Ptr;
@@ -588,13 +537,10 @@ Next chatbox_countChipAcrossFolders(void) {
 
 /* ── zeroFill_e2002230 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fill_result; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R3 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 #define ZERO_FILL_BYTES 0xF00u
@@ -613,21 +559,14 @@ Next zeroFill_e2002230(void) {
 
 /* ── getOffsetToQuantityOfChipCodeMaybe_8021c7c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_getChip8021DA8_result;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result){ R0 };
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
+static inline u32 call_getChip8021DA8(u32 which_chip) {
+    return chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
 /* Result of the chip-code lookup: the entry address, plus the values the
  * original leaves in r2 (chip id) and r3 (matched code index). */
-typedef struct {
-    u32 entry_address;
-    u32 chip_id;
-    u32 code_index;
-} ChipCodeLookup;
 
 /* Returns the index (0..3) of the first of the chip's four code slots that
  * holds search_code, or 0 if none match. */
@@ -641,9 +580,9 @@ static u32 find_chip_code_index(u32 chip_data, u32 search_code) {
 
 /* Looks up the chip's data, finds the matching code slot, and returns the
  * address of that entry in the toolkit's 12-byte-per-chip table. */
-static ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code) {
+ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code) {
     ChipCodeLookup found;
-    u32 chip_data = call_getChip8021DA8(chip_id).r0;
+    u32 chip_data = call_getChip8021DA8(chip_id);
     u32 code_index = find_chip_code_index(chip_data, search_code);
     u32 table = toolkit->Unk2002230_Ptr;
 
@@ -672,18 +611,17 @@ Next getOffsetToQuantityOfChipCodeMaybe_8021c7c(void) {
 #define CHIP_EMPTY          0xFF
 #define CHIP_FLAGS_EXCLUDE  0x20
 
-/* register form: calls getChip8021DA8 outside this file, which has no typed C interface yet */
-static u32 get_chip_data(s32 chip_index) {
-    R0 = (u32)chip_index;
-    GUEST_CALL(getChip8021DA8);
-    return R0;
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
+static inline u32 call_get_chip_data(s32 chip_index) {
+    return chip_data_ptr_getChip8021DA8((u32)chip_index).addr;
 }
 
-/* register form: calls encryption_testPack_8006e84 outside this file, which has no typed C interface yet */
-static bool chip_pack_eligible(s32 chip_index) {
-    R0 = (u32)chip_index;
-    GUEST_CALL(encryption_testPack_8006e84);
-    return ZERO_FLAG();          /* Z set (return 0) means the chip is eligible for counting */
+PackByteCheck check_pack_byte(u32 index);
+/* generated wrapper: encryption_testPack_8006e84 calls its typed function check_pack_byte directly (C values, no guest registers) */
+static inline bool call_chip_pack_eligible(s32 chip_index) {
+    PackByteCheck result = check_pack_byte((u32)chip_index);
+    return (result.flag_result == 0);
 }
 
 /* Iterate all 320 chips; for each eligible one, sum the per-slot entry from the
@@ -695,8 +633,8 @@ static s32 count_valid_chip_slots(Toolkit *toolkit) {
     s32 type2_total = 0;
 
     for (s32 idx = 0; idx < NUM_CHIPS; idx++) {
-        u32 chip = get_chip_data(idx);
-        if (!chip_pack_eligible(idx))
+        u32 chip = call_get_chip_data(idx);
+        if (!call_chip_pack_eligible(idx))
             continue;
 
         for (s32 slot = 0; slot < SLOTS_PER_CHIP; slot++) {

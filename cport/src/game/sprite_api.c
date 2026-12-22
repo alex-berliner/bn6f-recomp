@@ -20,21 +20,22 @@ enum { OBJ_TYPE_AND_SPRITE_OFFSET = 0x02 };   /* bn6f include/structs/ObjectHead
  * restored afterwards (the original pushes/pops them around the call), while
  * r0-r3, LR and the condition flags are handed back exactly as the callee
  * left them. */
+SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3);
+
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header) {
+    return update_sprite_animation(object_sprite(header), object_sprite_offset(header));
+}
+
 Next sprite_update(void) {
-    u32 header = R5;
-    u32 callerR4 = R4;
-
-    /* High nibble of the type byte: record index * 16 == byte offset. */
-    u32 typeOffset = (u32)LD8(header + OBJ_TYPE_AND_SPRITE_OFFSET) & 0xF0;
-
-    R3 = typeOffset;            /* record offset, read by the callee */
-    R4 = A__sprite_update | 1;  /* Thumb entry point of _sprite_update */
-    R5 = header + typeOffset;   /* point at this type's sprite record */
-    GUEST_CALL(_sprite_update);
-
-    /* Original epilogue: pop {r4,r5,pc} — restore the caller's registers. */
-    R4 = callerR4;
-    R5 = header;
+    u32 r4 = R4, r5 = R5;
+    SpriteUpdateResult update = sprite_update_frame(G(ObjectHeader, R5));
+    R4 = r4;
+    R5 = r5;
+    R0 = update.r0;
+    R1 = update.r1;
+    R2 = update.r2;
+    R3 = update.r3;
+    SET_FLAGS_NZ(update.r1);
     RETURN_TO_CALLER();
 }
 
@@ -49,28 +50,28 @@ Next sprite_update(void) {
  * "lsl flipMode, #4" (bit 28 of the flip mode), V from the sprite-address
  * addition "add r3, r3, r5" (the last instruction on this path that
  * affects V; the later ALU ops only overwrite N/Z/C). */
+#define FLIP_BITS 0x30u
+
+SpriteFlip set_sprite_flip(u32 flipMode, ObjectHeader *header) {
+    ObjectSprite *sprite = object_sprite(header);
+    u32 flags = (sprite->SpriteFlags3 & ~FLIP_BITS) | (flipMode << 4);
+    sprite->SpriteFlags3 = flags;
+    u8 *mirror = (u8 *)&sprite->CurFrame;        /* its low byte only */
+    u32 frame = (*mirror & ~FLIP_BITS) | (flags & FLIP_BITS);
+    *mirror = frame;
+    return (SpriteFlip){ frame, flags & FLIP_BITS, (u32)(uintptr_t)sprite, (u32)(uintptr_t)sprite - (u32)(uintptr_t)header };
+}
+
 Next sprite_setFlip(void) {
     u32 flipMode = R0;
-
-    /* sprite block = header + (sprite offset byte at header+0x02, 16-byte aligned) */
-    u32 spriteOffset = LD8(R5 + 2) & 0xF0;
-    u32 sprite = R5 + spriteOffset;
-    SET_FLAGS_ADD(spriteOffset, R5); /* matches "add r3, r3, r5"; N/Z/C get overwritten below */
-
-    /* set the flip bits (0x30) in sprite byte 0x13 */
-    u32 flipped = (LD8(sprite + oObjectSprite_SpriteFlags3) & ~0x30) | (flipMode << 4);
-    ST8(sprite + oObjectSprite_SpriteFlags3, flipped);
-
-    /* mirror the flip bits into sprite byte 0x16, replacing its old ones */
-    R1 = (LD8(sprite + oObjectSprite_CurFrame) & ~0x30) | (flipped & 0x30);
-    ST8(sprite + oObjectSprite_CurFrame, R1);
-
-    R0 = 0x30;
-    R2 = flipped & 0x30;
-    R3 = sprite;
-
-    SET_FLAGS_NZ(R1);
-    cpu.c = (flipMode >> 28) & 1; /* carry out of "lsl r0, r0, #4" */
+    SpriteFlip flip = set_sprite_flip(flipMode, G(ObjectHeader, R5));
+    SET_FLAGS_ADD(flip.spriteOffset, R5);       /* V: add r3, r3, r5 */
+    R0 = 0x30;                                  /* FLIP_BITS */
+    R1 = flip.frame;
+    R2 = flip.flip;
+    R3 = flip.sprite;
+    SET_FLAGS_NZ(flip.frame);
+    cpu.c = (flipMode >> 28) & 1;               /* carry out of "lsl r0, r0, #4" */
     RETURN_TO_CALLER();
 }
 
@@ -78,16 +79,17 @@ Next sprite_setFlip(void) {
  * The header's type/sprite-offset byte holds the sprite offset in its high
  * nibble; use it to find the sprite struct, then store the new palette index
  * there. Leaves r3 = sprite pointer and the flags from the pointer addition. */
+/* Stores the palette index in the object's sprite; returns the sprite's offset from the object. */
+u32 set_sprite_palette(u32 palette, ObjectHeader *header) {
+    ObjectSprite *sprite = object_sprite(header);
+    sprite->PaletteIndex = palette;
+    return (u32)(uintptr_t)sprite - (u32)(uintptr_t)header;
+}
+
 Next sprite_setPalette(void) {
-    u32 header = R5;
-
-    /* sprite base: keep only the high nibble of the type/sprite-offset byte */
-    u32 base = (LD8(header + 2) >> 4) << 4;
-    u32 sprite = base + header;
-    SET_FLAGS_ADD(base, header);
-
-    ST8(sprite + 4, R0);
-    R3 = sprite;
+    u32 spriteOffset = set_sprite_palette(R0, G(ObjectHeader, R5));
+    R3 = spriteOffset + R5;
+    SET_FLAGS_ADD(spriteOffset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -124,10 +126,15 @@ Next sprite_setPriority_8002E14(void) {
 /* sprite_recordPaletteCountToGroupSlot_80028C0(r0 = index):
  * Write the low byte of the value at dword_200F340 into byte_200F389[index].
  * Leaves r1 = value read, r2 = base address of byte_200F389. */
+u32 record_palette_count(u32 slot) {
+    u32 count = LD32(A_dword_200F340);
+    ST8(0x0200F389u + slot, count);       /* byte_200F389 */
+    return count;
+}
+
 Next sprite_recordPaletteCountToGroupSlot_80028C0(void) {
-    R1 = LD32(A_dword_200F340);
-    R2 = 0x0200F389u;        /* byte_200F389 */
-    ST8(R2 + R0, R1);
+    R1 = record_palette_count(R0);
+    R2 = 0x0200F389u;
     RETURN_TO_CALLER();
 }
 

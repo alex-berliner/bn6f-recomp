@@ -41,12 +41,10 @@ static inline void call_decompAndCopyMapTiles_8030472(void) {
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result call_uncompSprite_8002906(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result;
@@ -113,12 +111,10 @@ Next ACDCTown_EnterMapGroup(void) {
 
 /* ── ACDCTown_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Load ACDC Town's background tile animations. The table holds one
@@ -199,12 +195,10 @@ static inline void call_decompAndCopyMapTiles_8030472_CentralTown_EnterMapGroup(
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f; } call_uncompSprite_8002906_result_CentralTown_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_CentralTown_EnterMapGroup call_uncompSprite_8002906_CentralTown_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_CentralTown_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_CentralTown_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 out_a; } call_chatbox_uncompMapTextArchives_803FD08_result_CentralTown_EnterMapGroup;
@@ -214,12 +208,10 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_CentralTown_Ente
     return (call_chatbox_uncompMapTextArchives_803FD08_result_CentralTown_EnterMapGroup){ R5 };
 }
 
-typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g, out_h; bool overflow; } call_CentralTown_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: CentralTown_SpawnMapObjectsForMap has no typed C interface yet */
-static inline call_CentralTown_SpawnMapObjectsForMap_result call_CentralTown_SpawnMapObjectsForMap(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(CentralTown_SpawnMapObjectsForMap);
-    return (call_CentralTown_SpawnMapObjectsForMap_result){ R2, R3, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+void spawn_central_town_map_objects(Toolkit *toolkit, u32 r5);
+/* generated wrapper: CentralTown_SpawnMapObjectsForMap calls its typed function spawn_central_town_map_objects directly (C values, no guest registers) */
+static inline void call_CentralTown_SpawnMapObjectsForMap(u32 r5) {
+    spawn_central_town_map_objects(&eToolkit, r5);
 }
 
 /* Per-map-number ROM tables for the Central Town map group (word entries). */
@@ -278,12 +270,10 @@ Next CentralTown_EnterMapGroup(void) {
 
 /* ── CentralTown_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_CentralTown_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_CentralTown_LoadGFXAnims call_LoadGFXAnims_CentralTown_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_CentralTown_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_CentralTown_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the background tile/palette animations for one Central Town map.
@@ -317,7 +307,7 @@ static inline call_SpawnObjectsFromList_result_CentralTown_SpawnMapObjectsForMap
 /* Spawn the overworld map objects of the current Central Town area map
  * (town, Lan's house, Lan's room, bathroom, AsterLand), using the per-map
  * spawn list table. */
-static void spawn_central_town_map_objects(Toolkit *toolkit, u32 r5) {
+void spawn_central_town_map_objects(Toolkit *toolkit, u32 r5) {
     GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = off_804E738[map_number];
@@ -370,12 +360,10 @@ static inline void call_decompAndCopyMapTiles_8030472_CyberAcademy_EnterMapGroup
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 leftover_a, leftover_b, leftover_c, leftover_d, leftover_e, leftover_f; } call_uncompSprite_8002906_result_CyberAcademy_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_CyberAcademy_EnterMapGroup call_uncompSprite_8002906_CyberAcademy_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_CyberAcademy_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_CyberAcademy_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 leftover_a; } call_chatbox_uncompMapTextArchives_803FD08_result_CyberAcademy_EnterMapGroup;
@@ -437,12 +425,10 @@ Next CyberAcademy_EnterMapGroup(void) {
 
 /* ── CyberAcademy_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_CyberAcademy_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_CyberAcademy_LoadGFXAnims call_LoadGFXAnims_CyberAcademy_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_CyberAcademy_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_CyberAcademy_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the GFX animations of one Cyber Academy map. Each table entry points to that map's
@@ -528,12 +514,10 @@ static inline void call_decompAndCopyMapTiles_8030472_SeasideTown_EnterMapGroup(
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_SeasideTown_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_SeasideTown_EnterMapGroup call_uncompSprite_8002906_SeasideTown_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_SeasideTown_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_SeasideTown_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_SeasideTown_EnterMapGroup;
@@ -594,12 +578,10 @@ Next SeasideTown_EnterMapGroup(void) {
 
 /* ── SeasideTown_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_SeasideTown_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_SeasideTown_LoadGFXAnims call_LoadGFXAnims_SeasideTown_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_SeasideTown_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_SeasideTown_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Seaside Town's animated-tile script lists, one per map index (0..4).
@@ -691,12 +673,10 @@ static inline void call_decompAndCopyMapTiles_8030472_GreenTown_EnterMapGroup(vo
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_GreenTown_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_GreenTown_EnterMapGroup call_uncompSprite_8002906_GreenTown_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_GreenTown_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_GreenTown_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_GreenTown_EnterMapGroup;
@@ -766,12 +746,10 @@ Next GreenTown_EnterMapGroup(void) {
 
 /* ── GreenTown_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_GreenTown_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_GreenTown_LoadGFXAnims call_LoadGFXAnims_GreenTown_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_GreenTown_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_GreenTown_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the background tile/palette animations for a Green Town map.
@@ -856,12 +834,10 @@ static inline void call_decompAndCopyMapTiles_8030472_SkyTown_EnterMapGroup(void
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_SkyTown_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_SkyTown_EnterMapGroup call_uncompSprite_8002906_SkyTown_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_SkyTown_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_SkyTown_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_SkyTown_EnterMapGroup;
@@ -920,12 +896,10 @@ Next SkyTown_EnterMapGroup(void) {
 
 /* ── SkyTown_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_SkyTown_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_SkyTown_LoadGFXAnims call_LoadGFXAnims_SkyTown_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_SkyTown_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_SkyTown_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Per-area tables of animated-tile scripts for Sky Town, each a
@@ -1010,12 +984,10 @@ static inline void call_decompAndCopyMapTiles_8030472_ExpoSite_EnterMapGroup(voi
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_ExpoSite_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_ExpoSite_EnterMapGroup call_uncompSprite_8002906_ExpoSite_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_ExpoSite_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_ExpoSite_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_ExpoSite_EnterMapGroup;
@@ -1079,12 +1051,10 @@ Next ExpoSite_EnterMapGroup(void) {
 
 /* ── ExpoSite_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_ExpoSite_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_ExpoSite_LoadGFXAnims call_LoadGFXAnims_ExpoSite_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_ExpoSite_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_ExpoSite_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Load the graphics animations used by one Expo site area.
@@ -1182,12 +1152,10 @@ static inline void call_decompAndCopyMapTiles_8030472_RobotControlComp_EnterMapG
 /* initUncompSpriteState_80028d4 is called directly below; its result was never read, so no wrapper is kept */
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 result0, result1, result2, result3, result4, result5; } call_uncompSprite_8002906_result_RobotControlComp_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_RobotControlComp_EnterMapGroup call_uncompSprite_8002906_RobotControlComp_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_RobotControlComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_RobotControlComp_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 result0; } call_chatbox_uncompMapTextArchives_803FD08_result_RobotControlComp_EnterMapGroup;
@@ -1197,12 +1165,10 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_RobotControlComp
     return (call_chatbox_uncompMapTextArchives_803FD08_result_RobotControlComp_EnterMapGroup){ R5 };
 }
 
-typedef struct { u32 result0, result1, result2, result3, result4, result5, result6, result7, result8; } call_RobotControlComp_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: RobotControlComp_SpawnMapObjectsForMap has no typed C interface yet */
-static inline call_RobotControlComp_SpawnMapObjectsForMap_result call_RobotControlComp_SpawnMapObjectsForMap(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(RobotControlComp_SpawnMapObjectsForMap);
-    return (call_RobotControlComp_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(Toolkit *toolkit, u32 r5);
+/* generated wrapper: RobotControlComp_SpawnMapObjectsForMap calls its typed function spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap directly (C values, no guest registers) */
+static inline void call_RobotControlComp_SpawnMapObjectsForMap(u32 r5) {
+    spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(&eToolkit, r5);
 }
 
 void try_start_cutscene_on_map_enter_after_jack_in(Toolkit *toolkit);
@@ -1266,12 +1232,10 @@ Next RobotControlComp_EnterMapGroup(void) {
 
 /* ── RobotControlComp_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_RobotControlComp_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_RobotControlComp_LoadGFXAnims call_LoadGFXAnims_RobotControlComp_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_RobotControlComp_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_RobotControlComp_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Load the GFX animation scripts for one robot control computer:
@@ -1419,7 +1383,7 @@ static inline call_SpawnObjectsFromList_result_RobotControlComp_SpawnMapObjectsF
 }
 
 /* Spawn the map objects listed for the current map number. */
-static void spawn_map_objects_for_map(Toolkit *toolkit, u32 r5) {
+void spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(Toolkit *toolkit, u32 r5) {
     GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = off_8066558[map_number];  /* per-map MapObjectSpawnData list */
@@ -1433,7 +1397,7 @@ Next RobotControlComp_SpawnMapObjectsForMap(void) {
     /* The original holds the table address in r1 across the call, so r1 keeps
      * that value if SpawnObjectsFromList never overwrites it. */
     R1 = A_off_8066558;
-    spawn_map_objects_for_map(G(Toolkit, R10), R5);
+    spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -1481,12 +1445,10 @@ static inline void call_decompAndCopyMapTiles_8030472_AquariumComp_EnterMapGroup
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 leftover_0, leftover_1, leftover_2, leftover_3, leftover_4, leftover_5; } call_uncompSprite_8002906_result_AquariumComp_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_AquariumComp_EnterMapGroup call_uncompSprite_8002906_AquariumComp_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_AquariumComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_AquariumComp_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 leftover_0; } call_chatbox_uncompMapTextArchives_803FD08_result_AquariumComp_EnterMapGroup;
@@ -1554,12 +1516,10 @@ Next AquariumComp_EnterMapGroup(void) {
 
 /* ── AquariumComp_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_AquariumComp_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_AquariumComp_LoadGFXAnims call_LoadGFXAnims_AquariumComp_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_AquariumComp_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_AquariumComp_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the background tile animations for one of the three Aquarium Comp areas.
@@ -1790,12 +1750,10 @@ static inline void call_decompAndCopyMapTiles_8030472_JudgeTreeComp_EnterMapGrou
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 leftoverA, leftoverB, leftoverC, leftoverD, leftoverE, leftoverF; } call_uncompSprite_8002906_result_JudgeTreeComp_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_JudgeTreeComp_EnterMapGroup call_uncompSprite_8002906_JudgeTreeComp_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_JudgeTreeComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_JudgeTreeComp_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 leftoverA; } call_chatbox_uncompMapTextArchives_803FD08_result_JudgeTreeComp_EnterMapGroup;
@@ -1868,12 +1826,10 @@ Next JudgeTreeComp_EnterMapGroup(void) {
 
 /* ── JudgeTreeComp_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_JudgeTreeComp_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_JudgeTreeComp_LoadGFXAnims call_LoadGFXAnims_JudgeTreeComp_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_JudgeTreeComp_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_JudgeTreeComp_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the GFX animations for one Judge Tree computer map.
@@ -2099,12 +2055,10 @@ static inline void call_decompAndCopyMapTiles_8030472_MrWeatherComp_EnterMapGrou
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 leftover_a, game_state, leftover_b, leftover_c, leftover_d, leftover_e; } call_uncompSprite_8002906_result_MrWeatherComp_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_MrWeatherComp_EnterMapGroup call_uncompSprite_8002906_MrWeatherComp_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_MrWeatherComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_MrWeatherComp_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 game_state; } call_chatbox_uncompMapTextArchives_803FD08_result_MrWeatherComp_EnterMapGroup;
@@ -2182,12 +2136,10 @@ Next MrWeatherComp_EnterMapGroup(void) {
 
 /* ── MrWeatherComp_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_MrWeatherComp_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_MrWeatherComp_LoadGFXAnims call_LoadGFXAnims_MrWeatherComp_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_MrWeatherComp_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_MrWeatherComp_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Load the graphics animations for one of Mr. Weather's weather types.
@@ -2220,10 +2172,10 @@ static inline call_SetBGScrollCallbacks_result_MrWeatherComp_LoadBGAnim call_Set
     return (call_SetBGScrollCallbacks_result_MrWeatherComp_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused_toolkit);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -2377,11 +2329,10 @@ Next MrWeatherComp_SpawnMapObjectsForMap(void) {
 
 /* ── PavilionComp_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_PavilionComp_LoadBGAnim_result;
-/* register form: generated wrapper: PavilionComp_LoadBGAnim has no typed C interface yet */
-static inline call_PavilionComp_LoadBGAnim_result call_PavilionComp_LoadBGAnim(void) {
-    GUEST_CALL(PavilionComp_LoadBGAnim);
-    return (call_PavilionComp_LoadBGAnim_result){ R5 };
+void load_pavilion_comp_bg_anim(Toolkit *toolkit);
+/* generated wrapper: PavilionComp_LoadBGAnim calls its typed function load_pavilion_comp_bg_anim directly (C values, no guest registers) */
+static inline void call_PavilionComp_LoadBGAnim(void) {
+    load_pavilion_comp_bg_anim(&eToolkit);
 }
 
 void init_map_tiles_state(u32 map_group, u32 map_number);
@@ -2419,12 +2370,10 @@ static inline void call_decompAndCopyMapTiles_8030472_PavilionComp_EnterMapGroup
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_PavilionComp_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_PavilionComp_EnterMapGroup call_uncompSprite_8002906_PavilionComp_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_PavilionComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_PavilionComp_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_PavilionComp_EnterMapGroup;
@@ -2506,12 +2455,10 @@ Next PavilionComp_EnterMapGroup(void) {
 
 /* ── PavilionComp_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_PavilionComp_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_PavilionComp_LoadGFXAnims call_LoadGFXAnims_PavilionComp_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_PavilionComp_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_PavilionComp_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Load the GFX animation scripts for one Pavilion Comp area.
@@ -2543,10 +2490,10 @@ static inline call_SetBGScrollCallbacks_result_PavilionComp_LoadBGAnim call_SetB
     return (call_SetBGScrollCallbacks_result_PavilionComp_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused_toolkit);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_PavilionComp_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -2572,7 +2519,7 @@ static inline call_LoadBGAnimData_result_PavilionComp_LoadBGAnim call_LoadBGAnim
 
 /* Set up the animated, scrolling background for the current Pavilion comp map:
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
-static void load_pavilion_comp_bg_anim(Toolkit *toolkit) {
+void load_pavilion_comp_bg_anim(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     const Rec_off_806ABCC *scroll_entry = &off_806ABCC[game_state->MapNumber];
 
@@ -2775,12 +2722,10 @@ static inline void call_decompAndCopyMapTiles_8030472_HomePages_EnterMapGroup(vo
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 scratch_a, scratch_b, scratch_c, scratch_d, scratch_e, scratch_f; } call_uncompSprite_8002906_result_HomePages_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_HomePages_EnterMapGroup call_uncompSprite_8002906_HomePages_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_HomePages_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_HomePages_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 scratch_a; } call_chatbox_uncompMapTextArchives_803FD08_result_HomePages_EnterMapGroup;
@@ -2862,12 +2807,10 @@ Next HomePages_EnterMapGroup(void) {
 
 /* ── HomePages_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_HomePages_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_HomePages_LoadGFXAnims call_LoadGFXAnims_HomePages_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_HomePages_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_HomePages_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the background/tile animations of one HomePage.
@@ -3295,12 +3238,10 @@ static inline void call_decompAndCopyMapTiles_8030472_Comps1_EnterMapGroup(void)
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_Comps1_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_Comps1_EnterMapGroup call_uncompSprite_8002906_Comps1_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_Comps1_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_Comps1_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_Comps1_EnterMapGroup;
@@ -3370,12 +3311,10 @@ Next Comps1_EnterMapGroup(void) {
 
 /* ── Comps1_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_Comps1_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_Comps1_LoadGFXAnims call_LoadGFXAnims_Comps1_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_Comps1_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_Comps1_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Look up the GFX animation script list for this Comps1 map variant and load it.
@@ -3724,12 +3663,10 @@ static inline void call_decompAndCopyMapTiles_8030472_Comps2_EnterMapGroup(void)
     decomp_and_copy_map_tiles();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_Comps2_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_Comps2_EnterMapGroup call_uncompSprite_8002906_Comps2_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_Comps2_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_Comps2_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_Comps2_EnterMapGroup;
@@ -3802,12 +3739,10 @@ Next Comps2_EnterMapGroup(void) {
 
 /* ── Comps2_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_Comps2_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_Comps2_LoadGFXAnims call_LoadGFXAnims_Comps2_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_Comps2_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_Comps2_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Per-component GFX animation lists for Comps2: one pointer per component index.
@@ -4153,12 +4088,10 @@ static inline void call_decompAndCopyMapTiles_8030472_CentralArea_EnterMapGroup(
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 sprite_leftover_a, sprite_leftover_b, sprite_leftover_c, sprite_leftover_d, sprite_leftover_e, sprite_leftover_f; } call_uncompSprite_8002906_result_CentralArea_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_CentralArea_EnterMapGroup call_uncompSprite_8002906_CentralArea_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_CentralArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_CentralArea_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 text_leftover; } call_chatbox_uncompMapTextArchives_803FD08_result_CentralArea_EnterMapGroup;
@@ -4240,12 +4173,10 @@ Next CentralArea_EnterMapGroup(void) {
 
 /* ── CentralArea_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_CentralArea_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_CentralArea_LoadGFXAnims call_LoadGFXAnims_CentralArea_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_CentralArea_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_CentralArea_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the background/tile animations for one Central Area map.
@@ -4458,12 +4389,10 @@ static inline void call_decompAndCopyMapTiles_8030472_SeasideArea_EnterMapGroup(
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 leftover_a, leftover_b, leftover_c, leftover_d, leftover_e, leftover_f; } call_uncompSprite_8002906_result_SeasideArea_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_SeasideArea_EnterMapGroup call_uncompSprite_8002906_SeasideArea_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_SeasideArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_SeasideArea_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 leftover_a; } call_chatbox_uncompMapTextArchives_803FD08_result_SeasideArea_EnterMapGroup;
@@ -4530,12 +4459,10 @@ Next SeasideArea_EnterMapGroup(void) {
 
 /* ── SeasideArea_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_SeasideArea_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_SeasideArea_LoadGFXAnims call_LoadGFXAnims_SeasideArea_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_SeasideArea_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_SeasideArea_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Load the animated-tile scripts for one Seaside area variant.
@@ -4846,12 +4773,10 @@ Next GreenArea_EnterMapGroup(void) {
 
 /* ── GreenArea_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_GreenArea_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_GreenArea_LoadGFXAnims call_LoadGFXAnims_GreenArea_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_GreenArea_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_GreenArea_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the animated tile graphics for one Green Area map.
@@ -5017,11 +4942,10 @@ Next GreenArea_SpawnMapObjectsForMap(void) {
 
 /* ── Underground_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scrollValueA, scrollValueB, scrollValueC, scrollValueD; } call_Underground_LoadBGAnim_result;
-/* register form: generated wrapper: Underground_LoadBGAnim has no typed C interface yet */
-static inline call_Underground_LoadBGAnim_result call_Underground_LoadBGAnim(void) {
-    GUEST_CALL(Underground_LoadBGAnim);
-    return (call_Underground_LoadBGAnim_result){ R4, R5, R6, R7 };
+void load_underground_bg_anim(Toolkit *toolkit);
+/* generated wrapper: Underground_LoadBGAnim calls its typed function load_underground_bg_anim directly (C values, no guest registers) */
+static inline void call_Underground_LoadBGAnim(void) {
+    load_underground_bg_anim(&eToolkit);
 }
 
 void init_map_tiles_state(u32 map_group, u32 map_number);
@@ -5059,12 +4983,10 @@ static inline void call_decompAndCopyMapTiles_8030472_Underground_EnterMapGroup(
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 spriteValueA, spriteValueB, spriteValueC, spriteValueD, spriteValueE, spriteValueF; } call_uncompSprite_8002906_result_Underground_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_Underground_EnterMapGroup call_uncompSprite_8002906_Underground_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_Underground_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_Underground_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 textValue; } call_chatbox_uncompMapTextArchives_803FD08_result_Underground_EnterMapGroup;
@@ -5134,12 +5056,10 @@ Next Underground_EnterMapGroup(void) {
 
 /* ── Underground_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_Underground_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_Underground_LoadGFXAnims call_LoadGFXAnims_Underground_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_Underground_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_Underground_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the background/tile graphics animations for an Underground map.
@@ -5201,7 +5121,7 @@ enum {
 
 /* Set up the background of the current Underground map: install its scroll
  * callbacks, enable its LCD control bits and load its BG tile animation. */
-static void load_underground_bg_anim(Toolkit *toolkit) {
+void load_underground_bg_anim(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     u32 bg_entry = A_off_8079420
                  + (u32)game_state->MapNumber * UNDERGROUND_BG_ENTRY_SIZE;
@@ -5346,12 +5266,10 @@ static inline void call_decompAndCopyMapTiles_8030472_SkyACDCArea_EnterMapGroup(
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 leftoverA, leftoverB, leftoverC, leftoverD, leftoverE, leftoverF; } call_uncompSprite_8002906_result_SkyACDCArea_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_SkyACDCArea_EnterMapGroup call_uncompSprite_8002906_SkyACDCArea_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_SkyACDCArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_SkyACDCArea_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 leftoverA; } call_chatbox_uncompMapTextArchives_803FD08_result_SkyACDCArea_EnterMapGroup;
@@ -5425,12 +5343,10 @@ Next SkyACDCArea_EnterMapGroup(void) {
 
 /* ── SkyACDCArea_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_SkyACDCArea_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_SkyACDCArea_LoadGFXAnims call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_SkyACDCArea_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the background tile animations for a Sky/ACDC area map.
@@ -5612,11 +5528,10 @@ Next SkyACDCArea_SpawnMapObjectsForMap(void) {
 
 /* ── Undernet_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_Undernet_LoadBGAnim_result;
-/* register form: generated wrapper: Undernet_LoadBGAnim has no typed C interface yet */
-static inline call_Undernet_LoadBGAnim_result call_Undernet_LoadBGAnim(void) {
-    GUEST_CALL(Undernet_LoadBGAnim);
-    return (call_Undernet_LoadBGAnim_result){ R4, R5, R6, R7 };
+void load_undernet_bg_anim(Toolkit *toolkit);
+/* generated wrapper: Undernet_LoadBGAnim calls its typed function load_undernet_bg_anim directly (C values, no guest registers) */
+static inline void call_Undernet_LoadBGAnim(void) {
+    load_undernet_bg_anim(&eToolkit);
 }
 
 void init_map_tiles_state(u32 map_group, u32 map_number);
@@ -5654,12 +5569,10 @@ static inline void call_decompAndCopyMapTiles_8030472_Undernet_EnterMapGroup(voi
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_Undernet_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_Undernet_EnterMapGroup call_uncompSprite_8002906_Undernet_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_Undernet_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_Undernet_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_Undernet_EnterMapGroup;
@@ -5735,12 +5648,10 @@ Next Undernet_EnterMapGroup(void) {
 
 /* ── Undernet_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_Undernet_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_Undernet_LoadGFXAnims call_LoadGFXAnims_Undernet_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_Undernet_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_Undernet_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Load the GFX animation scripts for one Undernet area variant.
@@ -5799,7 +5710,7 @@ static inline call_LoadBGAnimData_result_Undernet_LoadBGAnim call_LoadBGAnimData
 
 /* Set up the animated background of the current Undernet map: install its BG
  * scroll callbacks, enable its extra LCD control bits and load its BG animations. */
-static void load_undernet_bg_anim(Toolkit *toolkit) {
+void load_undernet_bg_anim(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     const Rec_off_807CF5C *scroll_entry = &off_807CF5C[game_state->MapNumber];
 
@@ -5923,11 +5834,10 @@ Next Undernet_SpawnMapObjectsForMap(void) {
 
 /* ── GraveyardImmortalArea_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_GraveyardImmortalArea_LoadBGAnim_result;
-/* register form: generated wrapper: GraveyardImmortalArea_LoadBGAnim has no typed C interface yet */
-static inline call_GraveyardImmortalArea_LoadBGAnim_result call_GraveyardImmortalArea_LoadBGAnim(void) {
-    GUEST_CALL(GraveyardImmortalArea_LoadBGAnim);
-    return (call_GraveyardImmortalArea_LoadBGAnim_result){ R4, R5, R6, R7 };
+void load_graveyard_bg_anim(Toolkit *toolkit);
+/* generated wrapper: GraveyardImmortalArea_LoadBGAnim calls its typed function load_graveyard_bg_anim directly (C values, no guest registers) */
+static inline void call_GraveyardImmortalArea_LoadBGAnim(void) {
+    load_graveyard_bg_anim(&eToolkit);
 }
 
 void init_map_tiles_state(u32 map_group, u32 map_number);
@@ -5965,12 +5875,10 @@ static inline void call_decompAndCopyMapTiles_8030472_GraveyardImmortalArea_Ente
 
 void init_uncomp_sprite_state(u32 slot_value);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_GraveyardImmortalArea_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_GraveyardImmortalArea_EnterMapGroup call_uncompSprite_8002906_GraveyardImmortalArea_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_GraveyardImmortalArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+u32 uncomp_sprite_list(u32 sprite_load);
+/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
+static inline void call_uncompSprite_8002906_GraveyardImmortalArea_EnterMapGroup(u32 sprite_load) {
+    uncomp_sprite_list(sprite_load);
 }
 
 typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_GraveyardImmortalArea_EnterMapGroup;
@@ -6037,12 +5945,10 @@ Next GraveyardImmortalArea_EnterMapGroup(void) {
 
 /* ── GraveyardImmortalArea_LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_GraveyardImmortalArea_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_GraveyardImmortalArea_LoadGFXAnims call_LoadGFXAnims_GraveyardImmortalArea_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_GraveyardImmortalArea_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 load_gfx_anim_list(u32 *gfxAnimList);
+/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
+static inline void call_LoadGFXAnims_GraveyardImmortalArea_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* Start the background tile animations for one map of the Graveyard / Immortal Area.
@@ -6101,7 +6007,7 @@ static inline call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim call_L
 
 /* Set up the animated background of the current Graveyard / Immortal Area map:
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
-static void load_graveyard_bg_anim(Toolkit *toolkit) {
+void load_graveyard_bg_anim(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     const Rec_off_807EE0C *scroll_entry = &off_807EE0C[game_state->MapNumber];
 

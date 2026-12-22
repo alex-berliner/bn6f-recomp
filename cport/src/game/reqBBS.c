@@ -10,11 +10,10 @@
 
 /* ── reqBBS_813E07C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_reqBBS_813E07C(u32 buffer, u32 byte_count) {
-    R0 = buffer;
-    R1 = byte_count;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_reqBBS_813E07C(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Bytes from one frame-counter entry of the table to the next. */
@@ -89,12 +88,10 @@ static inline call_reqBBS_vram_813E6D0_result call_reqBBS_vram_813E6D0(u32 r5) {
     return (call_reqBBS_vram_813E6D0_result){ R5 };
 }
 
-typedef struct { u32 r5; } call_reqBBS_813E834_result_reqBBS_static_draw_813E0F8;
-/* register form: generated wrapper: reqBBS_813E834 has no typed C interface yet */
-static inline call_reqBBS_813E834_result_reqBBS_static_draw_813E0F8 call_reqBBS_813E834_reqBBS_static_draw_813E0F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813E834);
-    return (call_reqBBS_813E834_result_reqBBS_static_draw_813E0F8){ R5 };
+u32 reqBBS_rebuild_request_entries(u32 gui);
+/* generated wrapper: reqBBS_813E834 calls its typed function reqBBS_rebuild_request_entries directly (C values, no guest registers) */
+static inline u32 call_reqBBS_813E834_reqBBS_static_draw_813E0F8(u32 gui) {
+    return reqBBS_rebuild_request_entries(gui);
 }
 
 typedef struct { u32 r5, r7; } call_reqBBS_813E890_result_reqBBS_static_draw_813E0F8;
@@ -130,9 +127,10 @@ static inline call_reqBBS_813EEF4_result call_reqBBS_813EEF4(u32 r5) {
     return (call_reqBBS_813EEF4_result){ R5, R10, R11 };
 }
 
-/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+void clear_render_info(u32 unused_toolkit);
+/* generated wrapper: renderInfo_8001788 calls its typed function clear_render_info directly (C values, no guest registers) */
 static inline void call_renderInfo_8001788_reqBBS_static_draw_813E0F8(void) {
-    GUEST_CALL(renderInfo_8001788);
+    clear_render_info(A_eToolkit);
 }
 
 void clear_render_mosaic_size(Toolkit *toolkit_addr);
@@ -141,10 +139,10 @@ static inline void call_renderInfo_80017A0_reqBBS_static_draw_813E0F8(void) {
     clear_render_mosaic_size(&eToolkit);
 }
 
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline void call_toolkit_applyOverlayPalette_80015FC_reqBBS_static_draw_813E0F8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+u32 apply_overlay_palette(u32 entry_index);
+/* generated wrapper: toolkit_applyOverlayPalette_80015FC calls its typed function apply_overlay_palette directly (C values, no guest registers) */
+static inline void call_toolkit_applyOverlayPalette_80015FC_reqBBS_static_draw_813E0F8(u32 entry_index) {
+    apply_overlay_palette(entry_index);
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_reqBBS_static_draw_813E0F8;
@@ -186,7 +184,7 @@ static void reqBBS_static_draw(u32 gui) {
 
     /* Redraw the static screen parts. */
     gui = call_reqBBS_vram_813E6D0(gui).r5;
-    gui = call_reqBBS_813E834_reqBBS_static_draw_813E0F8(gui).r5;
+    gui = call_reqBBS_813E834_reqBBS_static_draw_813E0F8(gui);
     gui = call_reqBBS_813E890_reqBBS_static_draw_813E0F8(gui).r5;
     gui = call_reqBBS_uncomp_813E5A0(gui).r5;
 
@@ -226,17 +224,17 @@ Next reqBBS_static_draw_813E0F8(void) {
 
 /* ── reqBBS_draw_813E188 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_reqBBS_draw_813E188(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl_reqBBS_draw_813E188(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_reqBBS_draw_813E188;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_reqBBS_draw_813E188 call_IsScreenFadeActive_reqBBS_draw_813E188(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_reqBBS_draw_813E188){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_reqBBS_draw_813E188(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_static_813EC10_result;
@@ -249,12 +247,11 @@ static inline call_reqBBS_static_813EC10_result call_reqBBS_static_813EC10(u32 r
     return (call_reqBBS_static_813EC10_result){ R5, R10, R11 };
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result;
-/* register form: generated wrapper: reqBBS_813E534 has no typed C interface yet */
-static inline call_reqBBS_813E534_result call_reqBBS_813E534(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813E534);
-    return (call_reqBBS_813E534_result){ R5, R10, R11 };
+void reqBBS_update_and_queue(u32 bbs);
+/* generated wrapper: reqBBS_813E534 calls its typed function reqBBS_update_and_queue directly (C values, no guest registers) */
+static inline u32 call_reqBBS_813E534(u32 bbs) {
+    reqBBS_update_and_queue(bbs);
+    return bbs;
 }
 
 /* register form: generated wrapper: reqBBS_813EDE4 has no typed C interface yet */
@@ -292,11 +289,11 @@ static void reqBBS_draw_body(u32 gui, u32 r2) {
     G(ReqBBSGui, gui)->PagePosUpdate = page;
 
     /* While a screen fade is in progress (Z clear), run the static setup first. */
-    if (!call_IsScreenFadeActive_reqBBS_draw_813E188().z) {
+    if (!call_IsScreenFadeActive_reqBBS_draw_813E188()) {
         gui = call_reqBBS_static_813EC10(0, r2, gui).r5;
     }
 
-    gui = call_reqBBS_813E534(gui).r5;
+    gui = call_reqBBS_813E534(gui);
     call_reqBBS_813EDE4(gui);
     /* r10/r11 are left as the last callee leaves them. */
 }
@@ -309,19 +306,17 @@ Next reqBBS_draw_813E188(void) {
 
 /* ── reqBBS_draw_813E1C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E1C8;
-/* register form: generated wrapper: reqBBS_813E534 has no typed C interface yet */
-static inline call_reqBBS_813E534_result_reqBBS_draw_813E1C8 call_reqBBS_813E534_reqBBS_draw_813E1C8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813E534);
-    return (call_reqBBS_813E534_result_reqBBS_draw_813E1C8){ R5, R10, R11 };
+void reqBBS_update_and_queue(u32 bbs);
+/* generated wrapper: reqBBS_813E534 calls its typed function reqBBS_update_and_queue directly (C values, no guest registers) */
+static inline void call_reqBBS_813E534_reqBBS_draw_813E1C8(u32 bbs) {
+    reqBBS_update_and_queue(bbs);
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_reqBBS_draw_813E1C8;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_reqBBS_draw_813E1C8 call_IsScreenFadeActive_reqBBS_draw_813E1C8(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_reqBBS_draw_813E1C8){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_reqBBS_draw_813E1C8(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 void unlock_player_after_nonnpc_dialogue(void);
@@ -367,7 +362,7 @@ static u32 draw_request_bbs(u32 gui) {
     call_reqBBS_813E534_reqBBS_draw_813E1C8(gui);
 
     /* Wait while the screen fade is still active. */
-    if (call_IsScreenFadeActive_reqBBS_draw_813E1C8().z)
+    if (call_IsScreenFadeActive_reqBBS_draw_813E1C8())
         return 0;
 
     /* Write the number of new requests (gui+5) into the text counter
@@ -503,35 +498,29 @@ static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E2AC(u32 flag_
     return result == 0;
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_draw_813E2AC;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_draw_813E2AC call_TestEventFlag_reqBBS_draw_813E2AC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_draw_813E2AC){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_draw_813E2AC(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r1, r3; } call_ClearEventFlag_result_reqBBS_draw_813E2AC;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_reqBBS_draw_813E2AC call_ClearEventFlag_reqBBS_draw_813E2AC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_reqBBS_draw_813E2AC){ R1, R3 };
+EventFlagByte story_flag_clear(u32 flag);
+/* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
+static inline void call_ClearEventFlag_reqBBS_draw_813E2AC(u32 flag) {
+    story_flag_clear(flag);
 }
 
-typedef struct { u32 r5; } call_chatbox_8040818_result_reqBBS_draw_813E2AC;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_reqBBS_draw_813E2AC call_chatbox_8040818_reqBBS_draw_813E2AC(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_reqBBS_draw_813E2AC){ R5 };
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818_reqBBS_draw_813E2AC(void) {
+    hide_chatbox_visible(&eToolkit);
 }
 
-typedef struct { u32 r5; } call_reqBBS_813E834_result;
-/* register form: generated wrapper: reqBBS_813E834 has no typed C interface yet */
-static inline call_reqBBS_813E834_result call_reqBBS_813E834(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813E834);
-    return (call_reqBBS_813E834_result){ R5 };
+u32 reqBBS_rebuild_request_entries(u32 gui);
+/* generated wrapper: reqBBS_813E834 calls its typed function reqBBS_rebuild_request_entries directly (C values, no guest registers) */
+static inline void call_reqBBS_813E834(u32 gui) {
+    reqBBS_rebuild_request_entries(gui);
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E2AC;
@@ -581,7 +570,7 @@ static void reqbbs_draw_step(ReqBBSGui *gui) {
     u32 entry_index = gui->PagePos + gui->CursorPos;
     u32 text_base = LD32(gui->TwoTextRelatedPointers + 0xC);
     u32 flag = reqBBS_eRequestEntriesIDs[entry_index] + text_base;
-    if (!call_TestEventFlag_reqBBS_draw_813E2AC(flag).z) {
+    if (!call_TestEventFlag_reqBBS_draw_813E2AC(flag)) {
         call_ClearEventFlag_reqBBS_draw_813E2AC(flag);
     }
 
@@ -684,19 +673,17 @@ Next reqBBS_draw_813E33C(void) {
 
 /* ── reqBBS_draw_813E398 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_reqBBS_draw_813E398;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_reqBBS_draw_813E398 call_IsScreenFadeActive_reqBBS_draw_813E398(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_reqBBS_draw_813E398){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_reqBBS_draw_813E398(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E398;
-/* register form: generated wrapper: reqBBS_813E534 has no typed C interface yet */
-static inline call_reqBBS_813E534_result_reqBBS_draw_813E398 call_reqBBS_813E534_reqBBS_draw_813E398(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813E534);
-    return (call_reqBBS_813E534_result_reqBBS_draw_813E398){ R5, R10, R11 };
+void reqBBS_update_and_queue(u32 bbs);
+/* generated wrapper: reqBBS_813E534 calls its typed function reqBBS_update_and_queue directly (C values, no guest registers) */
+static inline void call_reqBBS_813E534_reqBBS_draw_813E398(u32 bbs) {
+    reqBBS_update_and_queue(bbs);
 }
 
 /* Fill the toolkit's draw-control block (r0 = toolkit->Unk200f3a0 pointer).
@@ -715,7 +702,7 @@ static void set_bbs_draw_fields(void) {
  * fade control block and mark the request state (0x0C) before the final set-up. */
 static void request_bbs_draw(u32 state_ptr) {
     set_bbs_draw_fields();
-    if (!call_IsScreenFadeActive_reqBBS_draw_813E398().z) {
+    if (!call_IsScreenFadeActive_reqBBS_draw_813E398()) {
         S2009740 *fade_ctrl = eToolkit.Unk2009740_Ptr;
         fade_ctrl->Unk_00 = 0xF7;
         fade_ctrl->Unk_04 = 0;
@@ -734,11 +721,11 @@ Next reqBBS_draw_813E398(void) {
 
 /* ── reqBBS_draw_813E3F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_reqBBS_draw_813E3F4;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_reqBBS_draw_813E3F4 call_IsScreenFadeActive_reqBBS_draw_813E3F4(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_reqBBS_draw_813E3F4){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_reqBBS_draw_813E3F4(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E3F4;
@@ -767,7 +754,7 @@ static u32 request_bbs_draw_reqBBS_draw_813E3F4(u32 requestState) {
     set_bbs_draw_params();
 
     /* IsScreenFadeActive: Z set when no fade is active */
-    if (!call_IsScreenFadeActive_reqBBS_draw_813E3F4().z) {
+    if (!call_IsScreenFadeActive_reqBBS_draw_813E3F4()) {
         S2009740 *fadeState = eToolkit.Unk2009740_Ptr;
         fadeState->Unk_00 = 0xF7;
         fadeState->Unk_04 = 0;
@@ -883,12 +870,10 @@ static inline call_SetScreenFade_result_reqBBS_draw_813E4AC call_SetScreenFade_r
     return (call_SetScreenFade_result_reqBBS_draw_813E4AC){ R2, R3, R5, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E4AC;
-/* register form: generated wrapper: reqBBS_813E534 has no typed C interface yet */
-static inline call_reqBBS_813E534_result_reqBBS_draw_813E4AC call_reqBBS_813E534_reqBBS_draw_813E4AC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813E534);
-    return (call_reqBBS_813E534_result_reqBBS_draw_813E4AC){ R5, R10, R11 };
+void reqBBS_update_and_queue(u32 bbs);
+/* generated wrapper: reqBBS_813E534 calls its typed function reqBBS_update_and_queue directly (C values, no guest registers) */
+static inline void call_reqBBS_813E534_reqBBS_draw_813E4AC(u32 bbs) {
+    reqBBS_update_and_queue(bbs);
 }
 
 /* Body of reqBBS_draw_813E4AC. r5 (the request block) is passed in and may be
@@ -1062,7 +1047,7 @@ static void bbs_arm_slot(ReqBBSGui *bbs) {
 
 /* Refresh the request-BBS object at bbs, draw it, and queue its OAM entry.
  * Each callee may return a different r5, so the returned r5 is used afterwards. */
-static void reqBBS_update_and_queue(u32 bbs) {
+void reqBBS_update_and_queue(u32 bbs) {
     bbs = call_entity_runAllUpdateHandlers_80465BC_reqBBS_813E534().r5;
     bbs = call_battle_updateEStructSprites_80465F8_reqBBS_813E534().r5;
     bbs = call_reqBBS_813E8CC(LD16(bbs + 0x24), bbs).r5;
@@ -1126,11 +1111,6 @@ Next reqBBS_uncomp_813E5A0(void) {
 #define BBS_WRITE_INDEX     A_BBSMessageCounts  /* per board: u32 index of the next free log slot */
 
 /* The registers the original leaves behind for its caller. */
-typedef struct {
-    u32 writeIndex; /* r0: the board's write index after the append */
-    u32 indexTable; /* r1: base of the per-board write indexes */
-    u32 messageLog; /* r2: this board's 64 entries in the message log */
-} BbsAddResult;
 
 /* register form: calls SetEventFlag outside this file, which has no typed C interface yet */
 static void set_event_flag(u32 flag, u32 value) {
@@ -1150,7 +1130,7 @@ static void set_event_flag(u32 flag, u32 value) {
  * (BBS_FLAG_FIRST + board * 64 + number on that board) to its board:
  * mark it in both flag ranges, then append its number to the board's log
  * and bump the board's write index. */
-static BbsAddResult add_bbs_message(u32 flag) {
+BbsAddResult add_bbs_message(u32 flag) {
     u32 message = flag - BBS_FLAG_FIRST;   /* message number over all boards */
 
     set_event_flag(flag, BBS_FLAG_VALUE);
@@ -1187,21 +1167,16 @@ Next reqBBS_addBBSMessage_813e5dc(void) {
 
 /* ── reqBBS_813E616 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ByteFill has no typed C interface yet */
-static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ByteFill);
+void fill_bytes_down(u8 *buffer, u32 count, u8 value);
+/* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
+static inline void call_ByteFill(u32 buffer, u32 count, u32 value) {
+    fill_bytes_down(G(u8, buffer), count, (u8)value);
 }
 
-typedef struct { u32 fill_control, fill_word; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R2, R3 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 enum {
@@ -1223,11 +1198,10 @@ Next reqBBS_813E616(void) {
 
 /* ── reqBBS_vram_813E6D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_zeroFillVRAM_result_reqBBS_vram_813E6D0;
-/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
-static inline call_zeroFillVRAM_result_reqBBS_vram_813E6D0 call_zeroFillVRAM_reqBBS_vram_813E6D0(void) {
-    GUEST_CALL(zeroFillVRAM);
-    return (call_zeroFillVRAM_result_reqBBS_vram_813E6D0){ R2, R3 };
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM_reqBBS_vram_813E6D0(void) {
+    zero_fill_vram_zeroFillVRAM();
 }
 
 void zero_fill_palette_3001960(void);
@@ -1284,37 +1258,30 @@ Next reqBBS_vram_813E6D0(void) {
 
 /* ── reqBBS_813E834 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ByteFill has no typed C interface yet */
-static inline void call_ByteFill_reqBBS_813E834(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ByteFill);
+void fill_bytes_down(u8 *buffer, u32 count, u8 value);
+/* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
+static inline void call_ByteFill_reqBBS_813E834(u32 buffer, u32 count, u32 value) {
+    fill_bytes_down(G(u8, buffer), count, (u8)value);
 }
 
-typedef struct { u32 r0, r5, r6, r7; } call_reqBBS_813ED60_result;
-/* register form: generated wrapper: reqBBS_813ED60 has no typed C interface yet */
-static inline call_reqBBS_813ED60_result call_reqBBS_813ED60(u32 r3, u32 r5, u32 r7) {
-    R3 = r3;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(reqBBS_813ED60);
-    return (call_reqBBS_813ED60_result){ R0, R5, R6, R7 };
+void reqbbs_update_cursor(ReqBBSGui *gui, u32 flag_base, u32 entry_id);
+/* generated wrapper: reqBBS_813ED60 calls its typed function reqbbs_update_cursor directly (C values, no guest registers) */
+static inline void call_reqBBS_813ED60(u32 flag_base, u32 gui, u32 entry_id) {
+    reqbbs_update_cursor(G(ReqBBSGui, gui), flag_base, entry_id);
 }
 
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_reqBBS_813E834;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_813E834 call_TestEventFlag_reqBBS_813E834(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_813E834){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_813E834(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* Rebuild the request-board entry list: fill the ID table with 0x2F (empty),
  * copy the new request IDs into it (back to front), then count how many of
  * the 0x30 request flags are set and store that count in the GUI struct.
  * r5 (the GUI struct pointer) is returned unchanged. */
-static u32 reqBBS_rebuild_request_entries(u32 gui) {
+u32 reqBBS_rebuild_request_entries(u32 gui) {
     u32 textPtrs, idList, flagBase, entry;
     s32 idx;
     u32 flagCount;
@@ -1346,7 +1313,7 @@ static u32 reqBBS_rebuild_request_entries(u32 gui) {
     flagCount = 0;
     if (LD16(gui + 0x1E) != 0) {
         for (i = 0; i < 0x30; i++) {
-            if (!call_TestEventFlag_reqBBS_813E834(i + flagBase).z)
+            if (!call_TestEventFlag_reqBBS_813E834(i + flagBase))
                 flagCount++;
         }
     }
@@ -1476,12 +1443,11 @@ Next reqBBS_813E8CC(void) {
 
 /* ── reqBBS_static_813EA94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlag_result_reqBBS_static_813EA94;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_static_813EA94 call_TestEventFlag_reqBBS_static_813EA94(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_static_813EA94){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_static_813EA94(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
@@ -1521,7 +1487,7 @@ static u32 reqBBS_draw_tiles(ReqBBSGui *gui) {
         u32 flag = LD8(A_reqBBS_eRequestEntriesIDs + page_pos + j) + flag_base;
         u32 row = 2 * j + 3;
 
-        if (!call_TestEventFlag_reqBBS_static_813EA94(flag).z) {          /* flag set: draw the frame's tiles */
+        if (!call_TestEventFlag_reqBBS_static_813EA94(flag)) {          /* flag set: draw the frame's tiles */
             call_CopyBackgroundTiles_reqBBS_static_813EA94(2, row, 2, off_813EB10[frame_index / sizeof(*off_813EB10)], 2, 2);
         } else {                                    /* flag clear: draw blank tiles */
             call_call_sub_3005EBA_reqBBS_static_813EA94(2, row, 2, 0, 2, 2);
@@ -1656,13 +1622,10 @@ static inline call_SetScreenFade_result_reqBBS_static_813EC54 call_SetScreenFade
     return (call_SetScreenFade_result_reqBBS_static_813EC54){ R1, R2, R3, R5 };
 }
 
-typedef struct { u32 r2, r3, r10; bool v; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R2, R3, R10, OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 enum {
@@ -1878,12 +1841,11 @@ Next reqBBS_813ED40(void) {
 
 /* ── reqBBS_813ED60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_reqBBS_813ED60;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_813ED60 call_TestEventFlag_reqBBS_813ED60(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_813ED60){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_813ED60(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* Cursor stops at the last row of the visible window; any extra rows scroll the page. */
@@ -1893,12 +1855,12 @@ static inline call_TestEventFlag_result_reqBBS_813ED60 call_TestEventFlag_reqBBS
  * entry_id is the entry's address in reqBBS_eRequestEntriesIDs (r7 on entry).
  * Only runs when the GUI has entries and the entry's event flag (flag_base + the
  * flag offset stored in the GUI's sub-object) is set. */
-static void reqbbs_update_cursor(ReqBBSGui *gui, u32 flag_base, u32 entry_id) {
+void reqbbs_update_cursor(ReqBBSGui *gui, u32 flag_base, u32 entry_id) {
     if (gui->TotalNewRequests == 0)
         return;
 
     u32 flag = flag_base + LD32(gui->TwoTextRelatedPointers + 0xC);
-    if (call_TestEventFlag_reqBBS_813ED60(flag).z)     /* flag not set: leave the cursor alone */
+    if (call_TestEventFlag_reqBBS_813ED60(flag))     /* flag not set: leave the cursor alone */
         return;
 
     u32 row = entry_id - A_reqBBS_eRequestEntriesIDs;
@@ -2002,11 +1964,10 @@ Next reqBBS_813EDE4(void) {
 
 /* ── reqBBS_813EE58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
-static inline void call_sprite_setUnk0x2c_reqBBS_813EE58(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setUnk0x2c);
+SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
+/* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
+static inline void call_sprite_setUnk0x2c_reqBBS_813EE58(u32 script_param, u32 header) {
+    store_script_param(G(ObjectHeader, header), script_param);
 }
 
 /* ARM LSL by register: only the low byte of the amount counts,
@@ -2114,11 +2075,10 @@ Next reqBBS_813EEF4(void) {
 
 /* ── reqBBS_init_s_2005780 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_reqBBS_init_s_2005780(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_reqBBS_init_s_2005780(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Request-BBS GUI layout, from the reqBBS_GUI offsets used in the disassembly. */
@@ -2231,34 +2191,30 @@ Next reqBBS_subsystemCotnrol(void) {
 
 /* ── OpenReqBBSMenu813F474 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_OpenReqBBSMenu813F474;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_OpenReqBBSMenu813F474 call_TestEventFlagFromImmediate_OpenReqBBSMenu813F474(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_OpenReqBBSMenu813F474){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_OpenReqBBSMenu813F474(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline void call_SetEventFlag_OpenReqBBSMenu813F474(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag_OpenReqBBSMenu813F474(u32 flag) {
+    story_flag_set(flag);
 }
 
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 typedef struct { u32 gui; } call_reqBBS_813FDA8_result;
@@ -2308,9 +2264,10 @@ static inline call_reqBBS_81405C0_result call_reqBBS_81405C0(void) {
     return (call_reqBBS_81405C0_result){ R5, R10, R11 };
 }
 
-/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+void clear_render_info(u32 unused_toolkit);
+/* generated wrapper: renderInfo_8001788 calls its typed function clear_render_info directly (C values, no guest registers) */
 static inline void call_renderInfo_8001788(void) {
-    GUEST_CALL(renderInfo_8001788);
+    clear_render_info(A_eToolkit);
 }
 
 void clear_render_mosaic_size(Toolkit *toolkit);
@@ -2319,10 +2276,10 @@ static inline void call_renderInfo_80017A0(void) {
     clear_render_mosaic_size(&eToolkit);
 }
 
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline void call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+u32 apply_overlay_palette(u32 entry_index);
+/* generated wrapper: toolkit_applyOverlayPalette_80015FC calls its typed function apply_overlay_palette directly (C values, no guest registers) */
+static inline void call_toolkit_applyOverlayPalette_80015FC(u32 entry_index) {
+    apply_overlay_palette(entry_index);
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result;
@@ -2358,12 +2315,12 @@ static inline call_reqBBS_renderSelectedEntry_HeaderText_result call_reqBBS_rend
  * view (unread entry selected) or the loading view. */
 static void open_req_bbs_menu(ReqBBSGui *gui) {
     /* One-time intro-event cleanup */
-    if (!call_TestEventFlagFromImmediate_OpenReqBBSMenu813F474(0x17, 0x3A).z) {
+    if (!call_TestEventFlagFromImmediate_OpenReqBBSMenu813F474(0x17, 0x3A)) {
         u32 slot = eReqBBSGui.Unk_0F;
         /* word table: entry 6 is the base of the "new" flags, entry 5 of the "seen" flags */
         u32 new_flag = slot + G(u32, A_reqBBS_textualPointers)[6];
 
-        if (!call_TestEventFlag(new_flag).z) {
+        if (!call_TestEventFlag(new_flag)) {
             u32 seen_flag = slot + G(u32, A_reqBBS_textualPointers)[5];
             call_SetEventFlag_OpenReqBBSMenu813F474(seen_flag);
             call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_BBS_MENU_REQUEST);
@@ -2419,17 +2376,17 @@ Next OpenReqBBSMenu813F474(void) {
 
 /* ── UpdateReqBBSMenu813F550 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_UpdateReqBBSMenu813F550;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_UpdateReqBBSMenu813F550 call_IsScreenFadeActive_UpdateReqBBSMenu813F550(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_UpdateReqBBSMenu813F550){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_UpdateReqBBSMenu813F550(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_8140358_result;
@@ -2481,7 +2438,7 @@ static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, u32 menu, Toolkit *toolkit
     ST16(menu + 0x26, LD16(menu + 0x24));
 
     /* Unless a screen fade is running, run the menu update with argument 0. */
-    if (!call_IsScreenFadeActive_UpdateReqBBSMenu813F550().z) {
+    if (!call_IsScreenFadeActive_UpdateReqBBSMenu813F550()) {
         menu = call_reqBBS_8140358(0, arg2, menu).r5;
     }
 
@@ -2511,11 +2468,11 @@ static inline call_reqBBS_813F8F0_result call_reqBBS_813F8F0(u32 r5) {
     return (call_reqBBS_813F8F0_result){ R5, R8, R9, R10, R11 };
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 void unlock_player_after_nonnpc_dialogue(void);
@@ -2553,8 +2510,8 @@ static ExitReqBBSOutput exit_req_bbs_menu(ReqBBSGui *r5, Toolkit *r10) {
     out.r11 = reqBBS_res.r11;
 
     /* If the screen fade is still active (Z set), the menu cannot close yet. */
-    call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
-    if (fade.z)
+    bool fade = call_IsScreenFadeActive();
+    if (fade)
         return out;
 
     /* Fade complete – write the dialog-response byte into the NPC's field. */
@@ -2632,12 +2589,10 @@ static inline call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F5EC c
     return (call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F5EC){ R5, R10, R11 };
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F5EC;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813F5EC call_reqBBS_813F8F0_reqBBS_813F5EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813F5EC){ R5, R10, R11 };
+u32 reqBBS_drawRequestPanel(u32 panel);
+/* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
+static inline void call_reqBBS_813F8F0_reqBBS_813F5EC(u32 panel) {
+    reqBBS_drawRequestPanel(panel);
 }
 
 /* Shows the request chosen on the request board. Sets the chatbox to mode 4, draws
@@ -2713,20 +2668,17 @@ static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_813F65C(u32 flag_mask)
     return result == 0;
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_813F65C;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_813F65C call_TestEventFlag_reqBBS_813F65C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_813F65C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_813F65C(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r1, r3; } call_ClearEventFlag_result;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result){ R1, R3 };
+EventFlagByte story_flag_clear(u32 flag);
+/* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
+static inline void call_ClearEventFlag(u32 flag) {
+    story_flag_clear(flag);
 }
 
 typedef struct { u32 r2, r5; } call_chatbox_8040818_result_reqBBS_813F65C;
@@ -2804,7 +2756,7 @@ static void reqbbs_step(u32 req, Toolkit *toolkit) {
 
         /* If the request's event flag is set, clear it. The original then
          * re-stores the flags byte unchanged (its "add #0" is a no-op). */
-        if (!call_TestEventFlag_reqBBS_813F65C(flagId).z) {
+        if (!call_TestEventFlag_reqBBS_813F65C(flagId)) {
             call_ClearEventFlag(flagId);
             ST8(req + 5, LD8(req + 5));
         }
@@ -2847,12 +2799,10 @@ static inline call_reqBBS_813FEB0_result_reqBBS_813F6F8 call_reqBBS_813FEB0_reqB
     return (call_reqBBS_813FEB0_result_reqBBS_813F6F8){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F6F8;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813F6F8 call_reqBBS_813F8F0_reqBBS_813F6F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813F6F8){ R5, R8, R9, R10, R11 };
+u32 reqBBS_drawRequestPanel(u32 panel);
+/* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
+static inline void call_reqBBS_813F8F0_reqBBS_813F6F8(u32 panel) {
+    reqBBS_drawRequestPanel(panel);
 }
 
 /* reqBBS_813F6F8
@@ -2907,11 +2857,11 @@ Next reqBBS_813F6F8(void) {
 
 /* ── reqBBS_813F754 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_reqBBS_813F754;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_reqBBS_813F754 call_IsScreenFadeActive_reqBBS_813F754(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_reqBBS_813F754){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_reqBBS_813F754(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F754;
@@ -2942,7 +2892,7 @@ struct bbs_req_out { u32 r10, r11; };
 static struct bbs_req_out reqBBS_813F754_impl(ReqBBSGui *r5, Toolkit *r10) {
     init_fade_block(r10);
 
-    if (!call_IsScreenFadeActive_reqBBS_813F754().z) {
+    if (!call_IsScreenFadeActive_reqBBS_813F754()) {
         /* No fade active – send the fast-forward byte, clear timers,
          * stamp the caller's request buffer, and re-init the fade block. */
         S2009740 *ctrl = r10->Unk2009740_Ptr;
@@ -2967,19 +2917,17 @@ Next reqBBS_813F754(void) {
 
 /* ── reqBBS_813F7B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_reqBBS_813F7B0;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_reqBBS_813F7B0 call_IsScreenFadeActive_reqBBS_813F7B0(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_reqBBS_813F7B0){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_reqBBS_813F7B0(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F7B0;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813F7B0 call_reqBBS_813F8F0_reqBBS_813F7B0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813F7B0){ R5, R8, R9, R10, R11 };
+u32 reqBBS_drawRequestPanel(u32 panel);
+/* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
+static inline void call_reqBBS_813F8F0_reqBBS_813F7B0(u32 panel) {
+    reqBBS_drawRequestPanel(panel);
 }
 
 /* Write the fixed byte sequence into the f3a0 toolkit buffer. */
@@ -3001,8 +2949,8 @@ static void bbs_request_setup(Toolkit *toolkit, ReqBBSGui *slot) {
     set_f3a0_bytes((uintptr_t)f3a0);
 
     /* IsScreenFadeActive: Z set → fade active, skip the pending mark. */
-    call_IsScreenFadeActive_result_reqBBS_813F7B0 fade = call_IsScreenFadeActive_reqBBS_813F7B0();
-    if (!fade.z) {
+    bool fade = call_IsScreenFadeActive_reqBBS_813F7B0();
+    if (!fade) {
         S2009740 *bbs = toolkit->Unk2009740_Ptr;
         bbs->Unk_00 = 0xF7;
         bbs->Unk_04 = 0;
@@ -3044,12 +2992,10 @@ static inline call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F80C c
     return (call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F80C){ R5, R10, R11 };
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F80C;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813F80C call_reqBBS_813F8F0_reqBBS_813F80C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813F80C){ R5, R10, R11 };
+u32 reqBBS_drawRequestPanel(u32 panel);
+/* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
+static inline void call_reqBBS_813F8F0_reqBBS_813F80C(u32 panel) {
+    reqBBS_drawRequestPanel(panel);
 }
 
 /* Per-frame update of the BBS menu entry at `entry`, with the toolkit at `toolkit`.
@@ -3110,11 +3056,10 @@ static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
     return result == 0;
 }
 
-typedef struct { u32 r2, r5; } call_chatbox_8040818_result;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result){ R2, R5 };
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818(void) {
+    hide_chatbox_visible(&eToolkit);
 }
 
 typedef struct { u32 r2, r3, r5; bool v; } call_SetScreenFade_result_reqBBS_813F868;
@@ -3126,12 +3071,10 @@ static inline call_SetScreenFade_result_reqBBS_813F868 call_SetScreenFade_reqBBS
     return (call_SetScreenFade_result_reqBBS_813F868){ R2, R3, R5, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F868;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813F868 call_reqBBS_813F8F0_reqBBS_813F868(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813F868){ R5, R8, R9, R10, R11 };
+u32 reqBBS_drawRequestPanel(u32 panel);
+/* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
+static inline void call_reqBBS_813F8F0_reqBBS_813F868(u32 panel) {
+    reqBBS_drawRequestPanel(panel);
 }
 
 /* Some BBS / chip / map system message: bump a counter, then ask chatbox whether to start
@@ -3324,7 +3267,7 @@ static bool request_status_visible(u32 panel, u32 ctx) {
  * queues the status sprite (when visible), the anim, the status and the rank stars, and
  * finally the panel's OAM entry. Returns the panel pointer unchanged (the original restores
  * r5 from the stack). */
-static u32 reqBBS_drawRequestPanel(u32 panel) {
+u32 reqBBS_drawRequestPanel(u32 panel) {
     u32 cur = panel;
     u32 ctx;
     call_reqBBS_renderRequestNames_result_reqBBS_813F8F0 names;
@@ -3391,10 +3334,10 @@ Next reqBBS_copyTextDataToRAM(void) {
 
 /* ── reqBBS_addRequest_813F9A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline void call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag(u32 flag) {
+    story_flag_set(flag);
 }
 
 /* reqBBS request queue: slots are grouped in 64-slot blocks, and each block
@@ -3449,12 +3392,10 @@ Next reqBBS_addRequest_813F9A0(void) {
 }
 
 /* ── reqBBS_initMemory_813F9DA ── */
-/* register form: generated wrapper: ByteFill has no typed C interface yet */
-static inline void call_ByteFill_reqBBS_initMemory_813F9DA(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ByteFill);
+void fill_bytes_down(u8 *buffer, u32 count, u8 value);
+/* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
+static inline void call_ByteFill_reqBBS_initMemory_813F9DA(u32 buffer, u32 count, u32 value) {
+    fill_bytes_down(G(u8, buffer), count, (u8)value);
 }
 
 typedef struct {
@@ -3462,12 +3403,10 @@ typedef struct {
     u32 preservedValue;
 } call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA;
 
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA call_ZeroFillByWord_reqBBS_initMemory_813F9DA(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA){ R2, R3 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_reqBBS_initMemory_813F9DA(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 enum {
@@ -3493,19 +3432,17 @@ Next reqBBS_initMemory_813F9DA(void) {
 
 /* ── reqBBS_813FA54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_reqBBS_813FA54;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_reqBBS_813FA54 call_IsScreenFadeActive_reqBBS_813FA54(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_reqBBS_813FA54){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_reqBBS_813FA54(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FA54;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813FA54 call_reqBBS_813F8F0_reqBBS_813FA54(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813FA54){ R5, R10, R11 };
+u32 reqBBS_drawRequestPanel(u32 panel);
+/* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
+static inline void call_reqBBS_813F8F0_reqBBS_813FA54(u32 panel) {
+    reqBBS_drawRequestPanel(panel);
 }
 
 /* reqBBS_813FA54: 0813FA54-0813FAB0 THUMB, bn6f reqBBS.s:2905.
@@ -3529,7 +3466,7 @@ static void request_bbs(ReqBBSGui *request_byte) {
     write_bbs_display_regs();
 
     /* Original branches (beq) past this block when Z is set, i.e. when no fade is active. */
-    if (!call_IsScreenFadeActive_reqBBS_813FA54().z) {
+    if (!call_IsScreenFadeActive_reqBBS_813FA54()) {
         S2009740 *fade_regs = eToolkit.Unk2009740_Ptr;
         fade_regs->Unk_00 = 0xF7;
         fade_regs->Unk_04 = 0;
@@ -3574,12 +3511,10 @@ static inline call_reqBBS_changeChatboxHeader_result call_reqBBS_changeChatboxHe
     return (call_reqBBS_changeChatboxHeader_result){ R5, R10, R11 };
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FAB0;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813FAB0 call_reqBBS_813F8F0_reqBBS_813FAB0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813FAB0){ R5, R10, R11 };
+u32 reqBBS_drawRequestPanel(u32 panel);
+/* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
+static inline void call_reqBBS_813F8F0_reqBBS_813FAB0(u32 panel) {
+    reqBBS_drawRequestPanel(panel);
 }
 
 /* reqBBS_813FAB0 (0813FAB0): per-frame update of the reqBBS screen.
@@ -3641,13 +3576,11 @@ static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_813FB24(u32 flag_mask)
     return result == 0;
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_reqBBS_813FB24;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_reqBBS_813FB24 call_TestEventFlagFromImmediate_reqBBS_813FB24(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_reqBBS_813FB24){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_reqBBS_813FB24(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 r5; } call_chatbox_reqBBS_80404C0_result_reqBBS_813FB24;
@@ -3675,27 +3608,22 @@ static inline call_reqBBS_setChatboxHeaderBasedOn_0F_result call_reqBBS_setChatb
     return (call_reqBBS_setChatboxHeaderBasedOn_0F_result){ R5, R10, R11 };
 }
 
-typedef struct { u32 r5; } call_chatbox_8040818_result_reqBBS_813FB24;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_reqBBS_813FB24 call_chatbox_8040818_reqBBS_813FB24(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_reqBBS_813FB24){ R5 };
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818_reqBBS_813FB24(void) {
+    hide_chatbox_visible(&eToolkit);
 }
 
-typedef struct { u32 r5; } call_reqBBS_813FE54_result_reqBBS_813FB24;
-/* register form: generated wrapper: reqBBS_813FE54 has no typed C interface yet */
-static inline call_reqBBS_813FE54_result_reqBBS_813FB24 call_reqBBS_813FE54_reqBBS_813FB24(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813FE54);
-    return (call_reqBBS_813FE54_result_reqBBS_813FB24){ R5 };
+void load_request_entries(u32 menu);
+/* generated wrapper: reqBBS_813FE54 calls its typed function load_request_entries directly (C values, no guest registers) */
+static inline void call_reqBBS_813FE54_reqBBS_813FB24(u32 menu) {
+    load_request_entries(menu);
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FB24;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813FB24 call_reqBBS_813F8F0_reqBBS_813FB24(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813FB24){ R5, R10, R11 };
+u32 reqBBS_drawRequestPanel(u32 panel);
+/* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
+static inline void call_reqBBS_813F8F0_reqBBS_813FB24(u32 panel) {
+    reqBBS_drawRequestPanel(panel);
 }
 
 void request_bbs_tile_transfer(void);
@@ -3789,7 +3717,7 @@ static void reqBBS_chatboxStep(ReqBBSGui *state_ptr) {
     }
 
     /* EVENT_173A is passed as r0 = 0x17, r1 = 0x3A. Z set means the flag is clear. */
-    if (call_TestEventFlagFromImmediate_reqBBS_813FB24(0x17, 0x3A).z) {
+    if (call_TestEventFlagFromImmediate_reqBBS_813FB24(0x17, 0x3A)) {
         close_chatbox(state_ptr);
         finish_step_after_close((u32)(uintptr_t)state_ptr);
         return;
@@ -3931,12 +3859,10 @@ static inline call_reqBBS_813FEB0_result_reqBBS_813FC30 call_reqBBS_813FEB0_reqB
     return (call_reqBBS_813FEB0_result_reqBBS_813FC30){ R5, R7 };
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FC30;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813FC30 call_reqBBS_813F8F0_reqBBS_813FC30(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813FC30){ R5, R10, R11 };
+u32 reqBBS_drawRequestPanel(u32 panel);
+/* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
+static inline void call_reqBBS_813F8F0_reqBBS_813FC30(u32 panel) {
+    reqBBS_drawRequestPanel(panel);
 }
 
 /* Request-state step for the BBS request. Advances the toolkit's frame counter
@@ -4216,11 +4142,10 @@ Next reqBBS_813FD14(void) {
 
 /* ── reqBBS_813FDA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_zeroFillVRAM_result;
-/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
-static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
-    GUEST_CALL(zeroFillVRAM);
-    return (call_zeroFillVRAM_result){ R2, R3 };
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM(void) {
+    zero_fill_vram_zeroFillVRAM();
 }
 
 void zero_fill_palette_3001960(void);
@@ -4289,12 +4214,10 @@ Next reqBBS_813FDA8(void) {
 
 /* ── reqBBS_813FE54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ByteFill has no typed C interface yet */
-static inline void call_ByteFill_reqBBS_813FE54(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ByteFill);
+void fill_bytes_down(u8 *buffer, u32 count, u8 value);
+/* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
+static inline void call_ByteFill_reqBBS_813FE54(u32 buffer, u32 count, u32 value) {
+    fill_bytes_down(G(u8, buffer), count, (u8)value);
 }
 
 typedef struct { u32 r0, r5, r6, r7; } call_reqBBS_8140604_result;
@@ -4307,12 +4230,11 @@ static inline call_reqBBS_8140604_result call_reqBBS_8140604(u32 r3, u32 r5, u32
     return (call_reqBBS_8140604_result){ R0, R5, R6, R7 };
 }
 
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_reqBBS_813FE54;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_813FE54 call_TestEventFlag_reqBBS_813FE54(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_813FE54){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_813FE54(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 enum {
@@ -4363,7 +4285,7 @@ void load_request_entries(u32 menu) {
     u32 flagged = 0;
     if (LD16(menu + BBS_ENTRY_COUNT) != 0) {
         for (u32 i = 0; i < REQUEST_SLOTS; i++) {
-            if (!call_TestEventFlag_reqBBS_813FE54(first_flag + i).z)  /* Z clear: flag is set */
+            if (!call_TestEventFlag_reqBBS_813FE54(first_flag + i))  /* Z clear: flag is set */
                 flagged++;
         }
     }
@@ -4493,12 +4415,11 @@ Next reqBBS_renderRequestNames(void) {
 
 /* ── reqBBS_anim_814004C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlag_result_reqBBS_anim_814004C;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_anim_814004C call_TestEventFlag_reqBBS_anim_814004C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_anim_814004C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_anim_814004C(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
@@ -4537,7 +4458,7 @@ static u32 draw_bbs_request_tiles(u32 bbs_state, Toolkit *toolkit) {
         u32 flag_base = LD32(LD32(bbs_state + 0x28) + 0xC);
         u32 event_flag = LD8(A_reqBBS_eRequestEntriesIDs + entry_base + i) + flag_base;
 
-        if (!call_TestEventFlag_reqBBS_anim_814004C(event_flag).z)
+        if (!call_TestEventFlag_reqBBS_anim_814004C(event_flag))
             call_CopyBackgroundTiles_reqBBS_anim_814004C(2, 2 * i + 3, 2, tile_ids, 2, 2);
         else
             call_call_sub_3005EBA_reqBBS_anim_814004C(2, 2 * i + 3, 2, 0, 2, 2);
@@ -4558,12 +4479,11 @@ Next reqBBS_anim_814004C(void) {
 
 /* ── reqBBS_renderRequestStatus ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlag_result_reqBBS_renderRequestStatus;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_renderRequestStatus call_TestEventFlag_reqBBS_renderRequestStatus(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_renderRequestStatus){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_renderRequestStatus(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
@@ -4592,7 +4512,7 @@ static bool request_status_flag_set(u32 gui, u32 entry, u32 flagBaseOffset) {
     u32 flagBase = LD32(LD32(gui + oReqBBSGui_TextualPointers) + flagBaseOffset);
     u32 requestId = reqBBS_eRequestEntriesIDs[entry];
 
-    return !call_TestEventFlag_reqBBS_renderRequestStatus(requestId + flagBase).z;
+    return !call_TestEventFlag_reqBBS_renderRequestStatus(requestId + flagBase);
 }
 
 /* Draw the 2x2-tile status mark next to each of the eight visible requests.
@@ -4623,12 +4543,11 @@ Next reqBBS_renderRequestStatus(void) {
 
 /* ── reqBBS_renderRankStars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlag_result_reqBBS_renderRankStars;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_renderRankStars call_TestEventFlag_reqBBS_renderRankStars(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_renderRankStars){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_renderRankStars(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
@@ -4672,7 +4591,7 @@ static void render_rank_stars(u32 gui) {
         u32 entry_id   = LD8(A_reqBBS_eRequestEntriesIDs + page_pos + slot);
         u32 flag       = entry_id + event_base;
 
-        if (!call_TestEventFlag_reqBBS_renderRankStars(flag).z) {
+        if (!call_TestEventFlag_reqBBS_renderRankStars(flag)) {
             /* Prepare tile block 2 at column 0x16, row (2*slot + 3). */
             call_call_sub_3005EBA(0x16, 2 * slot + 3, 2, 0, 5, 2);
 
@@ -4812,16 +4731,10 @@ static inline call_reqBBS_81403C0_result call_reqBBS_81403C0(u32 r2, u32 r5) {
     return (call_reqBBS_81403C0_result){ R8, R9, R10, R11 };
 }
 
-typedef struct { u32 r2, r3, r5, r7, r8, r9, r10, r12; bool v; } call_sub_811F7F8_result;
-/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
-static inline call_sub_811F7F8_result call_sub_811F7F8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return (call_sub_811F7F8_result){ R2, R3, R5, R7, R8, R9, R10, R12, OVERFLOW_FLAG() };
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u32 base);
+/* generated wrapper: menu_adjustCursorOrValue_811F7F8 calls its typed function adjust_menu_cursor directly (C values, no guest registers) */
+static inline void call_sub_811F7F8(u32 keys, u32 options, u32 mode, u32 menuOffset, u32 base) {
+    adjust_menu_cursor(keys, options, mode, menuOffset, base);
 }
 
 /* Dispatch a BBS joypad request through the toolkit's joypad input.
@@ -4896,13 +4809,10 @@ static inline call_SetScreenFade_result_reqBBS_81403A8 call_SetScreenFade_reqBBS
     return (call_SetScreenFade_result_reqBBS_81403A8){ R1, R2, R3, R5 };
 }
 
-typedef struct { u32 soundValue2, soundValue3, toolkitAddr; bool overflow; } call_PlaySoundEffect_result_reqBBS_81403A8;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_reqBBS_81403A8 call_PlaySoundEffect_reqBBS_81403A8(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_reqBBS_81403A8){ R2, R3, R10, OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_reqBBS_81403A8(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* Request handler for the BBS menu: start a screen fade, mark the caller's
@@ -4933,13 +4843,10 @@ Next reqBBS_81403A8(void) {
 
 /* ── reqBBS_81403C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7, r10; } call_PlaySoundEffect_result_reqBBS_81403C0;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_reqBBS_81403C0 call_PlaySoundEffect_reqBBS_81403C0(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_reqBBS_81403C0){ R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_reqBBS_81403C0(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 typedef struct { u32 r4, r6, r7; } call_call_sub_3005EBA_result;
@@ -5013,13 +4920,10 @@ Next reqBBS_81403C0(void) {
 
 /* ── reqBBS_8140414 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7, r10; } call_PlaySoundEffect_result_reqBBS_8140414;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_reqBBS_8140414 call_PlaySoundEffect_reqBBS_8140414(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_reqBBS_8140414){ R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_reqBBS_8140414(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 typedef struct { u32 r2, r4, r6, r7; } call_call_sub_3005EBA_result_reqBBS_8140414;
@@ -5275,11 +5179,10 @@ Next reqBBS_setChatboxHeaderBasedOn_0F(void) {
 
 /* ── reqBBS_changeChatboxHeader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 rank; } call_reqBBS_getRequestBBSRank_result_reqBBS_changeChatboxHeader;
-/* register form: generated wrapper: reqBBS_getRequestBBSRank has no typed C interface yet */
-static inline call_reqBBS_getRequestBBSRank_result_reqBBS_changeChatboxHeader call_reqBBS_getRequestBBSRank_reqBBS_changeChatboxHeader(void) {
-    GUEST_CALL(reqBBS_getRequestBBSRank);
-    return (call_reqBBS_getRequestBBSRank_result_reqBBS_changeChatboxHeader){ R0 };
+struct ReqBBSRankResult reqBBS_read_rank(void);
+/* generated wrapper: reqBBS_getRequestBBSRank calls its typed function reqBBS_read_rank directly (C values, no guest registers) */
+static inline u32 call_reqBBS_getRequestBBSRank_reqBBS_changeChatboxHeader(void) {
+    return reqBBS_read_rank().rank;
 }
 
 typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g; } call_sub_8045FC6_result;
@@ -5309,7 +5212,7 @@ typedef struct {
 
 /* Reload the BBS chatbox header graphics and text for the current request-BBS rank. */
 static void redraw_chatbox_header(void) {
-    u32 rank = call_reqBBS_getRequestBBSRank_reqBBS_changeChatboxHeader().rank;
+    u32 rank = call_reqBBS_getRequestBBSRank_reqBBS_changeChatboxHeader();
     u32 header_id = CHATBOX_HEADER_BASE_ID + rank;
 
     call_sub_8045FC6(A_reqBBS_eTextScript,
@@ -5529,12 +5432,11 @@ Next reqBBS_8140600(void) {
 
 /* ── reqBBS_8140604 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_reqBBS_8140604;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_8140604 call_TestEventFlag_reqBBS_8140604(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_8140604){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_8140604(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* Once a request's event flag is set, record its entry slot in the request
@@ -5550,7 +5452,7 @@ static u32 update_request_slot(u32 savedR0, ReqBBSGui *request, u32 flagBase, u3
 
     u32 owner = request->TwoTextRelatedPointers;
     u32 flagId = flagBase + LD32(owner + 0xC);
-    if (call_TestEventFlag_reqBBS_8140604(flagId).z)   /* Z set: flag is clear */
+    if (call_TestEventFlag_reqBBS_8140604(flagId))   /* Z set: flag is clear */
         return savedR0;
 
     if ((s32)slot >= 7) {
@@ -5639,11 +5541,10 @@ Next reqBBS_animateCursor(void) {
 
 /* ── reqBBS_81406FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
-static inline void call_sprite_setUnk0x2c(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setUnk0x2c);
+SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
+/* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
+static inline void call_sprite_setUnk0x2c(u32 script_param, u32 header) {
+    store_script_param(G(ObjectHeader, header), script_param);
 }
 
 /* reqBBS_81406FC: Build a per-sprite animation mask by banding the HP half-word
@@ -5711,12 +5612,8 @@ Next reqBBS_81406FC(void) {
  *
  * The original also leaves behind the rank field's offset within that work area
  * (it loaded it to do the read), so that is returned as a second result. */
-struct ReqBBSRankResult {
-    u32 rank;            /* the rank byte */
-    u32 rankFieldOffset; /* where the rank byte sits in the GUI work area */
-};
 
-static struct ReqBBSRankResult reqBBS_read_rank(void)
+struct ReqBBSRankResult reqBBS_read_rank(void)
 {
     struct ReqBBSRankResult res;
 
@@ -5846,12 +5743,11 @@ Next reqBBS_814084C(void) {
 
 /* ── reqBBS_8140868 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratch_a, scratch_b; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_8140868;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_8140868 call_TestEventFlag_reqBBS_8140868(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_8140868){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_reqBBS_8140868(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* Byte offset in the BBS text table of the word holding the base event flag. */
@@ -5863,7 +5759,7 @@ enum { BBS_TEXT_TABLE_EVENT_FLAG_BASE_OFFSET = 0x14 };
 static u32 reqbbs_flag_set(u32 text_index) {
     /* BBS text table entry holding the event flag base */
     u32 flag = text_index + reqBBS_textualPointers[BBS_TEXT_TABLE_EVENT_FLAG_BASE_OFFSET / sizeof(*reqBBS_textualPointers)];
-    if (call_TestEventFlag_reqBBS_8140868(flag).z)   /* Z set means the flag is clear */
+    if (call_TestEventFlag_reqBBS_8140868(flag))   /* Z set means the flag is clear */
         return 0;
     return 1;
 }
@@ -5875,11 +5771,10 @@ Next reqBBS_8140868(void) {
 
 /* ── reqBBS_8140884 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 rank; } call_reqBBS_getRequestBBSRank_result;
-/* register form: generated wrapper: reqBBS_getRequestBBSRank has no typed C interface yet */
-static inline call_reqBBS_getRequestBBSRank_result call_reqBBS_getRequestBBSRank(void) {
-    GUEST_CALL(reqBBS_getRequestBBSRank);
-    return (call_reqBBS_getRequestBBSRank_result){ R0 };
+struct ReqBBSRankResult reqBBS_read_rank(void);
+/* generated wrapper: reqBBS_getRequestBBSRank calls its typed function reqBBS_read_rank directly (C values, no guest registers) */
+static inline u32 call_reqBBS_getRequestBBSRank(void) {
+    return reqBBS_read_rank().rank;
 }
 
 /* reqBBS_8140884 returns the verdict (1 or 0) and leaves the preserved value as it was on entry. */
@@ -5891,7 +5786,7 @@ typedef struct {
 /* Returns 1 if the request BBS rank is below the threshold byte for the given index, else 0.
  * The comparison is signed. */
 static ReqBBSResult_reqBBS_8140884 req_bbs_rank_below_threshold(u32 threshold_index, u32 kept_value) {
-    s32 rank = call_reqBBS_getRequestBBSRank().rank;
+    s32 rank = call_reqBBS_getRequestBBSRank();
     s32 threshold = byte_813F380[threshold_index]; /* Per-index rank threshold table */
     ReqBBSResult_reqBBS_8140884 result;
 
@@ -5913,12 +5808,10 @@ Next reqBBS_8140884(void) {
 
 /* ── reqBBS_81408A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SetEventFlag_result_reqBBS_81408A0;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result_reqBBS_81408A0 call_SetEventFlag_reqBBS_81408A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result_reqBBS_81408A0){ R3 };
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag_reqBBS_81408A0(u32 flag) {
+    story_flag_set(flag);
 }
 
 /* ReqBBS "request accepted/completed" flag setter: adds the fixed flag-table
@@ -6025,13 +5918,11 @@ static inline call_reqBBS_8140868_result call_reqBBS_8140868(u32 r0) {
     return (call_reqBBS_8140868_result){ R0, R5 };
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_reqBBS_81408F0;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_reqBBS_81408F0 call_TestEventFlagFromImmediate_reqBBS_81408F0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_reqBBS_81408F0){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_reqBBS_81408F0(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 r0, r5; } call_reqBBS_8140884_result;
@@ -6042,20 +5933,16 @@ static inline call_reqBBS_8140884_result call_reqBBS_8140884(u32 r0) {
     return (call_reqBBS_8140884_result){ R0, R5 };
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_reqBBS_81408F0;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_reqBBS_81408F0 call_GetCurPETNavi_reqBBS_81408F0(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_reqBBS_81408F0){ R0, R3 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi_reqBBS_81408F0(void) {
+    return read_cur_pet_navi().navi;
 }
 
-typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_reqBBS_81408F0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R3 };
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_reqBBS_81408F0(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
 typedef struct { u32 r5; } call_reqBBS_81408A0_result;
@@ -6103,7 +5990,7 @@ static u32 bbs_request(u32 r5) {
         return 0xE;
 
     /* Event flag 0x173A must be clear (Z set) to continue. */
-    if (!call_TestEventFlagFromImmediate_reqBBS_81408F0(0x17, 0x3A).z)
+    if (!call_TestEventFlagFromImmediate_reqBBS_81408F0(0x17, 0x3A))
         return 0xF;
 
     /* Helper pair 2: 81408C8(r5)→r0,r5; 8140884(r0)→r0,r5. */
@@ -6119,11 +6006,11 @@ static u32 bbs_request(u32 r5) {
         return 0x10;
 
     /* EVENT_PET_NAVI_ACTIVE must be set (Z clear) to continue. */
-    if (call_TestEventFlagFromImmediate_reqBBS_81408F0(0x17, 0x1D).z)
+    if (call_TestEventFlagFromImmediate_reqBBS_81408F0(0x17, 0x1D))
         return 0xD;
 
     /* No current PET/Navi required. */
-    if (call_GetCurPETNavi_reqBBS_81408F0().r0 != 0)
+    if (call_GetCurPETNavi_reqBBS_81408F0() != 0)
         return 0xD;
 
     /* Success path: set event flags 0x173A and 0x173C. */
@@ -6273,7 +6160,7 @@ static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTri
  * trigger at the NPC script-array offset. Returns the callee's r0. */
 #define NPC_SCRIPT_ARRAY_OFFSET 0x1C
 
-static u32 check_player_script_trigger(Toolkit *toolkit) {
+u32 check_player_script_trigger_reqBBS_81409E4(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     OWPlayerObject *player_object = game_state->OverworldPlayerObjectPtr;
     return call_checkCoordinateTrigger_8031a7a((uintptr_t)player_object + NPC_SCRIPT_ARRAY_OFFSET).r0;
@@ -6281,7 +6168,7 @@ static u32 check_player_script_trigger(Toolkit *toolkit) {
 
 /* reqBBS_81409E4(r10 = toolkit) -> r0. The other registers are left by the callee. */
 Next reqBBS_81409E4(void) {
-    R0 = check_player_script_trigger(G(Toolkit, R10));
+    R0 = check_player_script_trigger_reqBBS_81409E4(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -6325,13 +6212,10 @@ Next reqBBS_setFlag_e17b0f7_8140A00(void) {
 
 /* ── reqBBS_clearFlag_8140A0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool c, v; } call_ClearEventFlagFromImmediate_result_reqBBS_clearFlag_8140A0C;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_reqBBS_clearFlag_8140A0C call_ClearEventFlagFromImmediate_reqBBS_clearFlag_8140A0C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_reqBBS_clearFlag_8140A0C){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline u32 call_ClearEventFlagFromImmediate_reqBBS_clearFlag_8140A0C(u32 high, u32 low) {
+    return story_flag_clear_from_immediate(high, low).mask;
 }
 
 /* reqBBS_clearFlag_8140A0C: finish a bulletin-board request.
@@ -6350,18 +6234,14 @@ static inline call_ClearEventFlagFromImmediate_result_reqBBS_clearFlag_8140A0C c
  *            the stacked value, so the adapter leaves lr alone */
 
 /* Results of the typed worker that the adapter distributes to the registers. */
-typedef struct {
-    u32 r1;   /* r1 as left by ClearEventFlagFromImmediate */
-    u32 r3;   /* final r3: destination halfword offset */
-} BbsClearResult;
 
 /* Clear the request's event flag and fold its state onto the "resolved" slot. */
-static BbsClearResult bbs_clear_request_flag(Toolkit *toolkit) {
+BbsClearResult bbs_clear_request_flag(Toolkit *toolkit) {
     BbsClearResult out;
 
     /* movflag EVENT_1700: ClearEventFlagFromImmediate takes the flag number
      * split across registers -- high byte in r0, low byte in r1. */
-    call_ClearEventFlagFromImmediate_result_reqBBS_clearFlag_8140A0C cleared =
+    u32 cleared =
         call_ClearEventFlagFromImmediate_reqBBS_clearFlag_8140A0C(EVENT_1700 >> 8, EVENT_1700 & 0xFF);
 
     /* Copy the request state halfword 0x14 -> 0x12 in the 2001c04 work area. */
@@ -6369,7 +6249,7 @@ static BbsClearResult bbs_clear_request_flag(Toolkit *toolkit) {
     u32 state = work->EncounterRollValue;
     work->EncounterStepAccumulator = state;
 
-    out.r1 = cleared.r1;
+    out.r1 = cleared;
     out.r3 = 0x12;
     return out;
 }

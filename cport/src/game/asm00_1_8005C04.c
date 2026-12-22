@@ -31,32 +31,29 @@ static void copy_words(u32 src, u32 dest, u32 size) {
     GUEST_CALL(CopyWords);
 }
 
-/* register form: calls map_lookupMapIdByGroupAndNumber_8001708 outside this file, which has no typed C interface yet */
-static void map_lookup_map_id(u32 map_group, u32 map_number) {
-    R0 = map_group;
-    R1 = map_number;
-    GUEST_CALL(map_lookupMapIdByGroupAndNumber_8001708);
+void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number);
+/* generated wrapper: map_lookupMapIdByGroupAndNumber_8001708 calls its typed function map_lookupMapIdByGroupAndNumber directly (C values, no guest registers) */
+static inline void call_map_lookup_map_id(u32 map_group, u32 map_number) {
+    map_lookupMapIdByGroupAndNumber(map_group, map_number);
 }
 
-/* register form: calls SetRenderInfoLCDControl outside this file, which has no typed C interface yet */
-static void set_render_info_lcd_control(u32 lcd_control) {
-    R0 = lcd_control;
-    GUEST_CALL(SetRenderInfoLCDControl);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_set_render_info_lcd_control(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool test_event_flag(u32 flag) {
-    R0 = flag >> 8;
-    R1 = flag & 0xFF;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();          /* the callee clears Z when the flag is set */
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_test_event_flag(u32 flag) {
+    EventFlagByte result = story_flag_test_from_immediate(flag >> 8, flag & 0xFF);
+    return !((result.value & result.mask) == 0);
 }
 
-/* register form: calls ClearEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void clear_event_flag(u32 flag) {
-    R0 = flag >> 8;
-    R1 = flag & 0xFF;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_clear_event_flag(u32 flag) {
+    story_flag_clear_from_immediate(flag >> 8, flag & 0xFF);
 }
 
 /* Values the original leaves behind in r0-r3 that no callee provides:
@@ -90,16 +87,16 @@ static EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
 
     /* resolve the incoming map and turn the LCD back on for the new area */
     game_state = toolkit->GameStatePtr;
-    map_lookup_map_id(game_state->MapGroup,
+    call_map_lookup_map_id(game_state->MapGroup,
                       game_state->MapNumber);
-    set_render_info_lcd_control(0x40);
+    call_set_render_info_lcd_control(0x40);
 
     warp = toolkit->Warp2011bb0_Ptr;
     game_state = toolkit->GameStatePtr;
 
     /* while the warp animation runs the player state was saved already,
      * so only remember where the overworld player stood on plain warps */
-    if (!test_event_flag(WARP_TRANSITION_EVENT_FLAG)) {
+    if (!call_test_event_flag(WARP_TRANSITION_EVENT_FLAG)) {
         u32 warp_group = warp->MapGroup;
         u32 current_group = game_state->MapGroup;
         if ((warp_group ^ current_group) & 0x80) {
@@ -122,7 +119,7 @@ static EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
         }
     }
 
-    clear_event_flag(WARP_TRANSITION_EVENT_FLAG);
+    call_clear_event_flag(WARP_TRANSITION_EVENT_FLAG);
 
     /* where the player reappears depends on the kind of crossing */
     u32 transition_type = warp->MapGroupTransitionType;
@@ -1185,7 +1182,7 @@ Next warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
 /* ── warp_LoadCurrentAndReadUnk10_8005F28 ── */
 /* Returns the WarpState byte of the current warp object.
  * Reads Toolkit->Warp2011bb0_Ptr, then its WarpState byte. */
-static u32 read_warp_state(void) {
+u32 read_warp_state(void) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     return warp->WarpState;
 }
@@ -1230,11 +1227,10 @@ Next warp_getCurrentWarpEntry_8005f32(void) {
 
 /* ── resetAllGraphicsState_8005F40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 leftover_word_a, leftover_word_b; } call_zeroFillVRAM_result;
-/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
-static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
-    GUEST_CALL(zeroFillVRAM);
-    return (call_zeroFillVRAM_result){ R2, R3 };
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM(void) {
+    zero_fill_vram_zeroFillVRAM();
 }
 
 void zero_fill_palette_3001960(void);
@@ -1316,11 +1312,10 @@ Next resetAllGraphicsState_8005F40(void) {
 
 /* ── runSetupStepAndClearWorkArea_8005F6C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4; } call_sub_802FDB0_result;
-/* register form: generated wrapper: start_screen_resetSpritePoolFromTable0_802FDB0 has no typed C interface yet */
-static inline call_sub_802FDB0_result call_sub_802FDB0(void) {
-    GUEST_CALL(start_screen_resetSpritePoolFromTable0_802FDB0);
-    return (call_sub_802FDB0_result){ R2, R4 };
+u32 start_screen_init_sprite_pool(u32 table_index);
+/* generated wrapper: start_screen_resetSpritePoolFromTable0_802FDB0 calls its typed function start_screen_init_sprite_pool directly (C values, no guest registers) */
+static inline void call_sub_802FDB0(void) {
+    start_screen_init_sprite_pool(0);
 }
 
 void clear_work_buffers(void);
@@ -1372,26 +1367,28 @@ Next sub_8005F78(void) {
 }
 
 /* ── resetGameStateToOpening_8005F84 ── */
-/* register form: calls SetRenderInfoLCDControl outside this file, which has no typed C interface yet */
-static void set_lcd_render_info(u16 lcd_control) {
-    R0 = lcd_control;
-    GUEST_CALL(SetRenderInfoLCDControl);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_set_lcd_render_info(u16 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-/* register form: calls npc_clearAllBusyFlags_809F68C outside this file, which has no typed C interface yet */
-static void call_sub_809F68C(void) {
-    GUEST_CALL(npc_clearAllBusyFlags_809F68C);
+Sub809F68C_Result clear_npc_busy_flags(void);
+/* generated wrapper: npc_clearAllBusyFlags_809F68C calls its typed function clear_npc_busy_flags directly (C values, no guest registers) */
+static inline void call_sub_809F68C(void) {
+    clear_npc_busy_flags();
 }
 
-/* register form: calls chatbox_8040818 outside this file, which has no typed C interface yet */
-static void call_chatbox_8040818(void) {
-    GUEST_CALL(chatbox_8040818);
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818(void) {
+    hide_chatbox_visible(&eToolkit);
 }
 
-/* register form: calls chatbox_clear_eFlags2009F38 outside this file, which has no typed C interface yet */
-static void clear_chatbox_flag_block(u32 flag_bits) {
-    R0 = flag_bits;
-    GUEST_CALL(chatbox_clear_eFlags2009F38);
+u32 clear_eflags_bits(u32 mask);
+/* generated wrapper: chatbox_clear_eFlags2009F38 calls its typed function clear_eflags_bits directly (C values, no guest registers) */
+static inline void call_clear_chatbox_flag_block(u32 flag_bits) {
+    clear_eflags_bits(flag_bits);
 }
 
 /* Tear the current scene down and send the game back to its opening state:
@@ -1404,10 +1401,10 @@ static void clear_chatbox_flag_block(u32 flag_bits) {
  * chatbox_clear_eFlags2009F38 (the last callee) left behind, exactly as in
  * the original; r4-r7 are untouched. */
 u32 reset_to_opening_state(Toolkit *toolkit) {
-    set_lcd_render_info(0x40);
+    call_set_lcd_render_info(0x40);
     call_sub_809F68C();
     call_chatbox_8040818();
-    clear_chatbox_flag_block(0x40);
+    call_clear_chatbox_flag_block(0x40);
 
     /* Main jumptable back to step 4. */
     u32 jumptable_index_ptr = toolkit->MainJumptableIndexPtr;
@@ -1564,7 +1561,7 @@ Next screenFade_resetSecondSlot_80062EC(void) {
 
 /* ── IsScreenFadeActive ── */
 /* Read the ActiveFlag byte of the first screen-fade slot. */
-static u32 screen_fade_active_flag(void) {
+u32 screen_fade_active_flag(void) {
     return eScreenFade.ActiveFlag;
 }
 
@@ -1635,12 +1632,10 @@ static inline call_screenFade_InitFadeBlock_800634C_result call_screenFade_InitF
     return (call_screenFade_InitFadeBlock_800634C_result){ R5 };
 }
 
-typedef struct { u32 r1, r2; } call_Terminate_ePalette20097a0_Transform_result;
-/* register form: generated wrapper: Terminate_ePalette20097a0_Transform has no typed C interface yet */
-static inline call_Terminate_ePalette20097a0_Transform_result call_Terminate_ePalette20097a0_Transform(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(Terminate_ePalette20097a0_Transform);
-    return (call_Terminate_ePalette20097a0_Transform_result){ R1, R2 };
+PaletteSlot terminate_palette_slot(u32 slotIndex);
+/* generated wrapper: Terminate_ePalette20097a0_Transform calls its typed function terminate_palette_slot directly (C values, no guest registers) */
+static inline u32 call_Terminate_ePalette20097a0_Transform(u32 slotIndex) {
+    return terminate_palette_slot(slotIndex).slotAddress;
 }
 
 /* screenFade_StopAndFreePalettes_8006330(r0 = fade index, r5 = caller's r5, lr = return address)
@@ -1659,7 +1654,7 @@ static FadePaletteStopResult stop_and_free_fade_palettes(u32 fadeIndex, u32 save
 
     /* Re-read the palette base byte before each call, as the original does. */
     call_Terminate_ePalette20097a0_Transform(LD8(fadeBlock + 0xC) + 0x12);
-    result.r2 = call_Terminate_ePalette20097a0_Transform(LD8(fadeBlock + 0xC) + 0x13).r2;
+    result.r2 = call_Terminate_ePalette20097a0_Transform(LD8(fadeBlock + 0xC) + 0x13);
 
     result.r5 = savedR5;
     return result;
@@ -1916,7 +1911,7 @@ static void load_sprite_palette_block(u32 sprite, u32 paletteArg, u32 baseOffset
 }
 
 /* Load the two palette blocks (slots 0x14 and 0x15) for a sprite. */
-static void load_sprite_palettes(u32 sprite, u32 paletteArg) {
+void load_sprite_palettes(u32 sprite, u32 paletteArg) {
     load_sprite_palette_block(sprite, paletteArg, 0x10, 0x18, 2, 0x14);
     load_sprite_palette_block(sprite, paletteArg, 0x14, 0x1C, 4, 0x15);
 }
@@ -2271,7 +2266,7 @@ static inline call_CopyWords_result call_CopyWords_copyWordsWrapper(u32 r0, u32 
 /* Copy `size` 32-bit words from `src` to `dest` by calling CopyWords.
  * CopyWords leaves r0-r3 and the flags as they are, and the caller
  * relies on them, so nothing is recomputed here. */
-static void copy_words_wrapper(u32 src, u32 dest, u32 size) {
+void copy_words_wrapper(u32 src, u32 dest, u32 size) {
     call_CopyWords_copyWordsWrapper(src, dest, size);
 }
 
@@ -2464,14 +2459,13 @@ typedef struct {
     u32 r4, r5, r6, r7, r8, r9, r12;
 } SavedRegs_ow_updateMarkerProj;
 
-/* Project a world position through the camera. Returns screen x; also gives
- * screen y and a nonzero flag if the point is to be drawn. */
-static u32 project_marker(u32 position, u32 *screen_y, u32 *on_screen) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = position;
-    GUEST_CALL_ADDR(A_cameraProjectObject_8003694 + 1);
-    *screen_y = R1;
-    *on_screen = R2;
-    return R0;
+ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, Toolkit *toolkit_ptr);
+/* generated wrapper: cameraProjectObject_8003694 calls its typed function project_object_to_screen_sub_8003694 directly (C values, no guest registers) */
+static inline u32 call_project_marker(u32 position, u32 *screen_y, u32 *on_screen) {
+    ProjectionResult result = project_object_to_screen_sub_8003694(position, &eToolkit);
+    *screen_y = result.screen_y;
+    *on_screen = result.visible;
+    return result.screen_x;
 }
 
 /* Advance the overworld marker projectile by one frame and set up its effect. */
@@ -2484,7 +2478,7 @@ static MarkerProjResult update_marker_proj(Toolkit *toolkit) {
 
     /* while still travelling and on screen, update the effect from the projected position */
     u32 screen_y, on_screen;
-    u32 screen_x = project_marker(MARKER_POSITION, &screen_y, &on_screen);
+    u32 screen_x = call_project_marker(MARKER_POSITION, &screen_y, &on_screen);
     if (on_screen != 0) {
         u32 travel_now = LD16(MARKER_TRAVEL);
         if (travel_now < MARKER_TRAVEL_END) {
@@ -2847,18 +2841,16 @@ typedef struct {
     u32 offsets_table;  /* r3: &ToolkitExtraPtrsOffsets */
 } ExtraToolkitPtrsExit;
 
-/* register form: calls GetRNG outside this file, which has no typed C interface yet */
-static u32 get_rng_RandomizeExtraToolkitPointers(void) {
-    GUEST_CALL(GetRNG);
-    return R0;
+RngStep advance_rng_GetRNG(void);
+/* generated wrapper: GetRNG calls its typed function advance_rng_GetRNG directly (C values, no guest registers) */
+static inline u32 call_get_rng_RandomizeExtraToolkitPointers(void) {
+    return advance_rng_GetRNG().result;
 }
 
-/* register form: calls copyWords_80014EC outside this file, which has no typed C interface yet */
-static void copy_words_RandomizeExtraToolkitPointers(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(copyWords_80014EC);
+u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_above_src);
+/* generated wrapper: copyWords_80014EC calls its typed function copy_words_copyWords_80014EC directly (C values, no guest registers) */
+static inline void call_copy_words_RandomizeExtraToolkitPointers(u32 src, u32 dest, u32 size) {
+    copy_words_copyWords_80014EC(G(u32, src), G(u32, dest), size, (s32)src < (s32)dest);
 }
 
 /* Refill the extra toolkit pointer slots at the end of the ToolkitPointers
@@ -2869,12 +2861,12 @@ static void copy_words_RandomizeExtraToolkitPointers(u32 src, u32 dest, u32 size
  * exactly as in the original. */
 static void randomize_extra_toolkit_pointers(u32 return_address, u32 toolkit_pointers,
                                              ExtraToolkitPtrsExit *out) {
-    u32 new_offset = get_rng_RandomizeExtraToolkitPointers() & 0u;                              /* drawn offset, masked to zero */
+    u32 new_offset = call_get_rng_RandomizeExtraToolkitPointers() & 0u;                              /* drawn offset, masked to zero */
     u32 old_offset = eUnusedExtraToolkitPtrsOffset.unk_00 & 0u;  /* read, then masked to zero */
 
     eUnusedExtraToolkitPtrsOffset.unk_00 = new_offset;
 
-    copy_words_RandomizeExtraToolkitPointers(A_eToolkitExtraPtrsMemory + old_offset, A_eToolkitExtraPtrsMemory + new_offset, TOOLKIT_EXTRA_MEM_SIZE);
+    call_copy_words_RandomizeExtraToolkitPointers(A_eToolkitExtraPtrsMemory + old_offset, A_eToolkitExtraPtrsMemory + new_offset, TOOLKIT_EXTRA_MEM_SIZE);
 
     u32 ptr_table  = toolkit_pointers + TOOLKIT_POINTERS_SIZE_RandomizeExtraToolkitPointers;
     u32 block_base = A_eToolkitExtraPtrsMemory + new_offset;
@@ -2958,10 +2950,10 @@ Next SetExtraToolkitPointers(void) {
 /* ── encryption_initAll_8006d00 ── */
 /* ── helpers for external game functions ── */
 
-/* register form: calls GetRNG outside this file, which has no typed C interface yet */
-static u32 get_rng(void) {
-    GUEST_CALL(GetRNG);
-    return R0;
+RngStep advance_rng_GetRNG(void);
+/* generated wrapper: GetRNG calls its typed function advance_rng_GetRNG directly (C values, no guest registers) */
+static inline u32 call_get_rng(void) {
+    return advance_rng_GetRNG().result;
 }
 
 /* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
@@ -2971,14 +2963,16 @@ static void zero_fill_by_word(u32 addr, u32 num_bytes) {
     GUEST_CALL(ZeroFillByWord);
 }
 
-/* register form: calls encryption_zenny_8006f54 outside this file, which has no typed C interface yet */
-static void init_zenny_encryption(void) {
-    GUEST_CALL(encryption_zenny_8006f54);
+void update_zenny_checksum_encryption_zenny_8006f54(void);
+/* generated wrapper: encryption_zenny_8006f54 calls its typed function update_zenny_checksum_encryption_zenny_8006f54 directly (C values, no guest registers) */
+static inline void call_init_zenny_encryption(void) {
+    update_zenny_checksum_encryption_zenny_8006f54();
 }
 
-/* register form: calls encryption_bugfrags_8006fac outside this file, which has no typed C interface yet */
-static void init_bugfrags_encryption(void) {
-    GUEST_CALL(encryption_bugfrags_8006fac);
+void encryption_bugfrags(void);
+/* generated wrapper: encryption_bugfrags_8006fac calls its typed function encryption_bugfrags directly (C values, no guest registers) */
+static inline void call_init_bugfrags_encryption(void) {
+    encryption_bugfrags();
 }
 
 /* register form: calls anticheat_modCardsInit_8007036 outside this file, which has no typed C interface yet */
@@ -2997,7 +2991,7 @@ static void fill_encryption_bytes(u32 toolkit, u32 field_off,
     for (u32 i = count; i-- > 0; ) {
         u32 val;
         do {
-            val = (get_rng() & 0xFF) ^ xor_key;
+            val = (call_get_rng() & 0xFF) ^ xor_key;
         } while (val == 0);
         ST8(target + i, val);
         ST8(buffer + i, ~val);
@@ -3008,7 +3002,7 @@ static void fill_encryption_bytes(u32 toolkit, u32 field_off,
 static u32 make_encryption_key(u32 xor_const) {
     u32 val;
     do {
-        val = ((get_rng() << 12) >> 12) ^ xor_const;
+        val = ((call_get_rng() << 12) >> 12) ^ xor_const;
     } while (val == 0);
     return val;
 }
@@ -3027,7 +3021,7 @@ static void encryption_init_all(u32 toolkit) {
     /* Clear the extra-block pointer table and seed the RNG slot. */
     zero_fill_by_word((u32)(uintptr_t)ptrs_addr, 0x80);
     ptrs_addr->unk_00 = 0;
-    ptrs_addr->unk_04 = get_rng();
+    ptrs_addr->unk_04 = call_get_rng();
 
     /* Fill 0x200-byte item-name table (XOR 0x6F) and 0x200-byte pet table (XOR 0x81). */
     fill_encryption_bytes(toolkit, oToolkit_Unk2004a8c_Ptr,
@@ -3041,11 +3035,11 @@ static void encryption_init_all(u32 toolkit) {
 
     /* Zenny obfuscation key → initialize Zenny encryption state. */
     dword_2000060 = make_encryption_key(0x802412C);
-    init_zenny_encryption();
+    call_init_zenny_encryption();
 
     /* BugFrag obfuscation key → initialize BugFrag encryption state. */
     dword_20018B8 = make_encryption_key(0x803ED90);
-    init_bugfrags_encryption();
+    call_init_bugfrags_encryption();
 
     /* Mod-card anti-cheat tables. */
     init_modcards_anticheat();
@@ -3239,12 +3233,8 @@ Next encryption_applyPack_8006e70(void) {
  * Mismatch: 1 is returned and the flags come from MOVS #1 (Z clear).
  * The original's push/pop of the other saved registers is not reproduced. */
 
-typedef struct {
-    u32 return_value;  /* value returned to the caller after the call */
-    u32 flag_result;   /* value whose N/Z flags the adapter sets: 0 = match, 1 = mismatch */
-} PackByteCheck;
 
-static PackByteCheck check_pack_byte(u32 index) {
+PackByteCheck check_pack_byte(u32 index) {
     PackByteCheck result;
     u32 pack_ptr = eToolkit.Unk2004c20_Ptr;
     u32 expected = byte_20008A0[index] ^ 0x81;
@@ -3271,12 +3261,11 @@ Next encryption_testPack_8006e84(void) {
 
 /* ── pack_hasChipOfCode_8006EA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_encryption_testPack_8006e84_result_pack_hasChipOfCode_8006EA4;
-/* register form: generated wrapper: encryption_testPack_8006e84 has no typed C interface yet */
-static inline call_encryption_testPack_8006e84_result_pack_hasChipOfCode_8006EA4 call_encryption_testPack_8006e84_pack_hasChipOfCode_8006EA4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_testPack_8006e84);
-    return (call_encryption_testPack_8006e84_result_pack_hasChipOfCode_8006EA4){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+PackByteCheck check_pack_byte(u32 index);
+/* generated wrapper: encryption_testPack_8006e84 calls its typed function check_pack_byte directly (C values, no guest registers) */
+static inline bool call_encryption_testPack_8006e84_pack_hasChipOfCode_8006EA4(u32 index) {
+    PackByteCheck result = check_pack_byte(index);
+    return result.flag_result == 0;
 }
 
 typedef struct { u32 r0; } call_getChip8021DA8_result;
@@ -3304,7 +3293,7 @@ static inline call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result call_getOff
  * code == CHIP_CODE_ANY)? Returns 0 if it is, 1 if not, as the original does. */
 static u32 pack_has_chip_of_code(u32 chip, u32 code) {
     /* The pack failed its integrity check: treat the chip as missing. */
-    if (!call_encryption_testPack_8006e84_pack_hasChipOfCode_8006EA4(chip).z)
+    if (!call_encryption_testPack_8006e84_pack_hasChipOfCode_8006EA4(chip))
         return 1;
 
     if (code == CHIP_CODE_ANY)
@@ -3355,20 +3344,17 @@ Next pack_hasChipOfCode_8006EA4(void) {
 
 /* ── validateChipCode_8006EE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_encryption_testPack_8006e84_result_validateChipCode_8006EE8;
-/* register form: generated wrapper: encryption_testPack_8006e84 has no typed C interface yet */
-static inline call_encryption_testPack_8006e84_result_validateChipCode_8006EE8 call_encryption_testPack_8006e84_validateChipCode_8006EE8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_testPack_8006e84);
-    return (call_encryption_testPack_8006e84_result_validateChipCode_8006EE8){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+PackByteCheck check_pack_byte(u32 index);
+/* generated wrapper: encryption_testPack_8006e84 calls its typed function check_pack_byte directly (C values, no guest registers) */
+static inline bool call_encryption_testPack_8006e84_validateChipCode_8006EE8(u32 index) {
+    PackByteCheck result = check_pack_byte(index);
+    return result.flag_result == 0;
 }
 
-typedef struct { u32 r0; } call_getChip8021DA8_result_validateChipCode_8006EE8;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_validateChipCode_8006EE8 call_getChip8021DA8_validateChipCode_8006EE8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_validateChipCode_8006EE8){ R0 };
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
+static inline u32 call_getChip8021DA8_validateChipCode_8006EE8(u32 which_chip) {
+    return chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
 /* Returns 1 if the chip at this index can't use this code, 0 if it can.
@@ -3376,7 +3362,7 @@ static inline call_getChip8021DA8_result_validateChipCode_8006EE8 call_getChip80
  * not 0xFF and not one of the chip's four code bytes. */
 static u32 validate_chip_code(u32 chipIndex, u32 code) {
     /* Pack test failed: nothing to check against. */
-    if (!call_encryption_testPack_8006e84_validateChipCode_8006EE8(chipIndex).z)
+    if (!call_encryption_testPack_8006e84_validateChipCode_8006EE8(chipIndex))
         return 1;
 
     /* 0xFF is the empty slot marker and is always valid. */
@@ -3384,7 +3370,7 @@ static u32 validate_chip_code(u32 chipIndex, u32 code) {
         return 0;
 
     /* A code matching any of the chip's four code bytes is valid. */
-    u32 chipData = call_getChip8021DA8_validateChipCode_8006EE8(chipIndex).r0;
+    u32 chipData = call_getChip8021DA8_validateChipCode_8006EE8(chipIndex);
     for (u32 offset = 0; offset < 4; offset++) {
         if (LD8(chipData + offset) == code)
             return 0;
@@ -3408,20 +3394,17 @@ Next validateChipCode_8006EE8(void) {
 
 /* ── chip_isChipCodeAcceptable_8006F1E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_encryption_80070e6_result;
-/* register form: generated wrapper: encryption_80070e6 has no typed C interface yet */
-static inline call_encryption_80070e6_result call_encryption_80070e6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_80070e6);
-    return (call_encryption_80070e6_result){ R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10);
+/* generated wrapper: encryption_80070e6 calls its typed function encryption_80070e6_compare directly (C values, no guest registers) */
+static inline bool call_encryption_80070e6(u32 index) {
+    Encryption80070eResult result = encryption_80070e6_compare(index, &eToolkit);
+    return result.flags == 0;
 }
 
-typedef struct { u32 r0; } call_getChip8021DA8_result_sub_8006F1E;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_sub_8006F1E call_getChip8021DA8_sub_8006F1E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_sub_8006F1E){ R0 };
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
+static inline u32 call_getChip8021DA8_sub_8006F1E(u32 which_chip) {
+    return chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
 #define CHIP_CODE_COUNT 4    /* codes listed at the start of each ChipData entry */
@@ -3430,14 +3413,14 @@ static inline call_getChip8021DA8_result_sub_8006F1E call_getChip8021DA8_sub_800
 /* Check a chip/code pair. Returns 0 if it is acceptable, 1 if it is rejected:
  * either encryption_80070e6 reports non-zero for the chip, or the code is not
  * one of the chip's listed codes. */
-static u32 is_chip_code_invalid(u32 chip_id, u32 code) {
-    if (!call_encryption_80070e6(chip_id).z)
+u32 is_chip_code_invalid(u32 chip_id, u32 code) {
+    if (!call_encryption_80070e6(chip_id))
         return 1;
 
     if (code == CHIP_CODE_ANY_sub_8006F1E)
         return 0;
 
-    u32 chip_data = call_getChip8021DA8_sub_8006F1E(chip_id).r0;
+    u32 chip_data = call_getChip8021DA8_sub_8006F1E(chip_id);
     for (u32 i = 0; i < CHIP_CODE_COUNT; i++) {
         if (LD8(chip_data + i) == code)
             return 0;
@@ -3462,7 +3445,7 @@ Next chip_isChipCodeAcceptable_8006F1E(void) {
  * then XORs the protected Zenny value with the key at dword_2000060 and stores
  * the result through the toolkit's output pointer. The original saves and
  * restores the caller's registers, so none change here. */
-static void update_zenny_checksum(void) {
+void update_zenny_checksum_encryption_zenny_8006f54(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 protected_zenny = game_state->ProtectedZenny;
     u32 anti_tamper_flags = game_state->AntiTamperFlags;
@@ -3480,7 +3463,7 @@ static void update_zenny_checksum(void) {
 /* Thin adapter. No register outputs are written, so the caller's
  * registers and flags are left as they were. */
 Next encryption_zenny_8006f54(void) {
-    update_zenny_checksum();
+    update_zenny_checksum_encryption_zenny_8006f54();
     RETURN_TO_CALLER();
 }
 
@@ -3489,7 +3472,7 @@ Next encryption_zenny_8006f54(void) {
  * the inverted checksum mirror, set bit 0 of the anti-tamper flags. Then compare the
  * protected value, XORed with the key at dword_2000060, against the expected value
  * held by the toolkit. Returns 0 if they match, 1 if not. */
-static u32 check_zenny_encryption(void) {
+u32 check_zenny_encryption(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 protected_zenny = game_state->ProtectedZenny;
     u32 checksum_mirror = game_state->ZennyChecksumMirror;
@@ -3548,15 +3531,10 @@ Next encryption_bugfrags_8006fac(void) {
 /* Result of the bugfrag check. The adapter sets the flags from the final compare
  * (cmp_a vs cmp_b) and then the mismatch flag, so N/Z come from the mismatch and
  * C/V from the compare. */
-typedef struct {
-    u32 decoded_frags;   /* decoded protected bugfrags (final compare, left side) */
-    u32 expected_frags;  /* expected value from the toolkit (final compare, right side) */
-    u32 mismatch;        /* 1 if they differ, else 0 */
-} BugfragCheck;
 
 /* Verifies the protected bugfrags against their obfuscated copy and the XOR key.
  * If the two stored copies disagree, the anti-tamper flag (bit 1) is set. */
-static BugfragCheck verify_protected_bugfrags(void) {
+BugfragCheck verify_protected_bugfrags(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 protected_frags = game_state->ProtectedBugfrags;
     u32 obfuscated = game_state->ProtectedBugfragsObfuscated;
@@ -3964,12 +3942,11 @@ Next encryption_800708c(void) {
 
 /* ── encryption_80070bc ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* encryption_80070bc: 080070BC-080070E6 THUMB, bn6f asm00_1.s:8892 */
@@ -3985,7 +3962,7 @@ static void encrypt_flagged_bytes(void) {
         u32 flag = ENCRYPT_FLAG_BASE + i;
 
         /* TestEventFlag: Z is set when the flag is clear, so skip those. */
-        if (call_TestEventFlag(flag).z)
+        if (call_TestEventFlag(flag))
             continue;
 
         u32 buffer = eToolkit.Unk2004e24_Ptr;
@@ -4007,31 +3984,26 @@ Next encryption_80070bc(void) {
 
 /* ── encryption_80070e6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_encryption_testPack_8006e84_result;
-/* register form: generated wrapper: encryption_testPack_8006e84 has no typed C interface yet */
-static inline call_encryption_testPack_8006e84_result call_encryption_testPack_8006e84(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_testPack_8006e84);
-    return (call_encryption_testPack_8006e84_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+PackByteCheck check_pack_byte(u32 index);
+/* generated wrapper: encryption_testPack_8006e84 calls its typed function check_pack_byte directly (C values, no guest registers) */
+static inline bool call_encryption_testPack_8006e84(u32 index) {
+    PackByteCheck result = check_pack_byte(index);
+    return result.flag_result == 0;
 }
 
 /* Result of encryption_80070e6: r0 for the adapter, and the value whose N/Z
  * flags it must set (0 gives Z set, 1 gives Z clear, N clear in both cases). */
-typedef struct {
-    u32 r0;
-    u32 flags;
-} Encryption80070eResult;
 
 /* Check one table entry. Returns r0 unchanged when the callee's Z flag is set
  * or the two bytes match (Z set); returns 1 with Z clear on a mismatch.
  * Z set always implies N clear for a flag-setting result, so the flag value 0
  * covers the callee's flags on the early-exit path. */
-static Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10) {
+Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10) {
     Encryption80070eResult result;
     result.r0 = index;
     result.flags = 0;
 
-    if (call_encryption_testPack_8006e84(index).z)
+    if (call_encryption_testPack_8006e84(index))
         return result;
 
     u32 table = base_r10->Unk2004e24_Ptr;
@@ -4257,12 +4229,10 @@ typedef struct {
     u32 camera;
 } call_camera_writeUnk03_14_80301b2_result;
 
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-    return (call_camera_writeUnk03_14_80301b2_result){ R2 };
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+/* generated wrapper: camera_writeUnk03_14_80301b2 calls its typed function set_camera_shake_and_source directly (C values, no guest registers) */
+static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 positionSrcPtr) {
+    set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
 }
 
 enum { CAMERA_RESET_MAP_GROUP = 0xF0 };
@@ -4295,11 +4265,10 @@ static inline call_SpawnBattleObjectUsingBattleEntityConfig_8007368_result call_
     return (call_SpawnBattleObjectUsingBattleEntityConfig_8007368_result){ R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r3, r5; } call_battle_rollRandomItemDrops_80AA88C_result;
-/* register form: generated wrapper: battle_rollRandomItemDrops_80AA88C has no typed C interface yet */
-static inline call_battle_rollRandomItemDrops_80AA88C_result call_battle_rollRandomItemDrops_80AA88C(void) {
-    GUEST_CALL(battle_rollRandomItemDrops_80AA88C);
-    return (call_battle_rollRandomItemDrops_80AA88C_result){ R2, R3, R5 };
+u32 roll_random_drop(Toolkit *toolkit);
+/* generated wrapper: battle_rollRandomItemDrops_80AA88C calls its typed function roll_random_drop directly (C values, no guest registers) */
+static inline void call_battle_rollRandomItemDrops_80AA88C(void) {
+    roll_random_drop(&eToolkit);
 }
 
 /* battle_SpawnEnemyObjects_8007358: spawns the enemy objects listed in the battle's
@@ -4424,10 +4393,10 @@ Next spawnMegaMan_80073CC(void) {
 
 /* ── spawnEnemy_80073E2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
+    return get_battle_effects_GetBattleEffects(&eToolkit);
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_computeEnemyEncounterRarity_800EC80_result;
@@ -4512,12 +4481,10 @@ static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
     return (call_GetPositiveSignedRNG_result){ R0, R2, R3, R7 };
 }
 
-typedef struct { u32 r0, r7; } call_rng_pickRandomHalfwordFromTableEntry_80DA9FE_result;
-/* register form: generated wrapper: rng_pickRandomHalfwordFromTableEntry_80DA9FE has no typed C interface yet */
-static inline call_rng_pickRandomHalfwordFromTableEntry_80DA9FE_result call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rng_pickRandomHalfwordFromTableEntry_80DA9FE);
-    return (call_rng_pickRandomHalfwordFromTableEntry_80DA9FE_result){ R0, R7 };
+u32 pick_random_halfword_from_table_entry(u32 table_index);
+/* generated wrapper: rng_pickRandomHalfwordFromTableEntry_80DA9FE calls its typed function pick_random_halfword_from_table_entry directly (C values, no guest registers) */
+static inline u32 call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(u32 table_index) {
+    return pick_random_halfword_from_table_entry(table_index);
 }
 
 typedef struct { u32 r5, r6, r7; } call_battle_spawnTypeA9ObjectAtPanel_80DA9DC_result;
@@ -4562,7 +4529,7 @@ static MysteryDataResult spawn_mystery_data(u32 setup, u32 r4_entry, u32 r5_entr
 
     /* High nibble picks the random halfword from the table. */
     u32 table_index = spawn_byte >> 4;
-    call_rng_pickRandomHalfwordFromTableEntry_80DA9FE_result pick =
+    u32 pick =
         call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(table_index);
 
     /* Byte 1: high nibble is the panel row, low 3 bits are the panel column. */
@@ -4571,7 +4538,7 @@ static MysteryDataResult spawn_mystery_data(u32 setup, u32 r4_entry, u32 r5_entr
     u32 panel_x = panel_byte & 7;
 
     call_battle_spawnTypeA9ObjectAtPanel_80DA9DC_result spawn =
-        call_battle_spawnTypeA9ObjectAtPanel_80DA9DC(panel_x, panel_y, 0, pick.r0);
+        call_battle_spawnTypeA9ObjectAtPanel_80DA9DC(panel_x, panel_y, 0, pick);
 
     /* The original restores r4 from its stack save, so it returns to the entry value. */
     res.r4 = r4_entry;
@@ -5244,10 +5211,10 @@ static void zero_fill_by_word_sub_80075CA(u32 dst, u32 num_bytes) {
     GUEST_CALL(ZeroFillByWord);
 }
 
-/* register form: calls QueueGFXTransfersInList outside this file, which has no typed C interface yet */
-static void queue_gfx_transfers_in_list(u32 dataRefs) {
-    R0 = dataRefs;
-    GUEST_CALL(QueueGFXTransfersInList);
+void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 list);
+/* generated wrapper: QueueGFXTransfersInList calls its typed function queue_gfx_transfers_in_list_QueueGFXTransfersInList directly (C values, no guest registers) */
+static inline void call_queue_gfx_transfers_in_list(u32 dataRefs) {
+    queue_gfx_transfers_in_list_QueueGFXTransfersInList(dataRefs);
 }
 
 /* register form: calls SWI_LZ77UnCompReadNormalWrite16bit outside this file, which has no typed C interface yet */
@@ -5264,7 +5231,7 @@ static void lz77_unpack_wide(u32 src, u32 dst) {
 static void load_scene_gfx(void) {
     zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
     zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
-    queue_gfx_transfers_in_list(A_off_80075F0);
+    call_queue_gfx_transfers_in_list(A_off_80075F0);
     lz77_unpack_wide(A_sceneTileSetLz77_86DDBA0, 0x6001460);
 }
 
@@ -5650,12 +5617,8 @@ Next modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(void) {
 /* Clears every slot of the battle state's alive-player-actor list that holds
  * actor_id. Returns the pointer just past the last slot and the value that
  * was last read from the final slot (0 if that slot was just cleared). */
-typedef struct {
-    u32 end_ptr;
-    u32 last_value;
-} RemoveActorScan;
 
-static RemoveActorScan remove_alive_actor(u32 actor_id) {
+RemoveActorScan remove_alive_actor(u32 actor_id) {
     u32 slot = (uintptr_t)eToolkit.BattleStatePtr + oBattleState_AlivePlayerActors;
     u32 last_value = 0;
 
@@ -6087,10 +6050,10 @@ Next battle_cueThenSetState4_800799C(void) {
 
 /* ── battle_state_endPhaseWithEffect_80079A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
+    return get_battle_effects_GetBattleEffects(&eToolkit);
 }
 
 typedef struct { u32 connection_state, link_context; } call_sub_803DD60_result;

@@ -555,12 +555,10 @@ static inline call_sub_8084080_result call_sub_8084080(u32 r5) {
     return (call_sub_8084080_result){ R2, R3, R5 };
 }
 
-typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_load_gfx_anim_8083FFC_result;
-/* register form: generated wrapper: load_gfx_anim_8083FFC has no typed C interface yet */
-static inline call_load_gfx_anim_8083FFC_result call_load_gfx_anim_8083FFC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(load_gfx_anim_8083FFC);
-    return (call_load_gfx_anim_8083FFC_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
+void step_gfx_anim_load_gfx_anim_8083FFC(u32 state);
+/* generated wrapper: load_gfx_anim_8083FFC calls its typed function step_gfx_anim_load_gfx_anim_8083FFC directly (C values, no guest registers) */
+static inline void call_load_gfx_anim_8083FFC(u32 state) {
+    step_gfx_anim_load_gfx_anim_8083FFC(state);
 }
 
 void load_two_gfx_anims(void);
@@ -994,7 +992,7 @@ static inline call_LoadGFXAnim_result_load_gfx_anim_8083FFC call_LoadGFXAnim_loa
 
 /* After a delay of STEP_DELAY_FRAMES calls, load the current step's pair of
  * graphics animations and move on to the next lower step (stays at step 0). */
-static void step_gfx_anim(u32 state) {
+void step_gfx_anim_load_gfx_anim_8083FFC(u32 state) {
     u32 started = LD8(state + STATE_TIMER_STARTED);
     if (started == 0) {
         ST8(state + STATE_STEP_DELAY, STEP_DELAY_FRAMES);
@@ -1019,7 +1017,7 @@ static void step_gfx_anim(u32 state) {
 
 /* load_gfx_anim_8083FFC(r5 = animation state) */
 Next load_gfx_anim_8083FFC(void) {
-    step_gfx_anim(R5);
+    step_gfx_anim_load_gfx_anim_8083FFC(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1049,12 +1047,10 @@ Next load_gfx_anim_8084068(void) {
 
 /* ── sub_8084080 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5; } call_sub_80841F0_result;
-/* register form: generated wrapper: ow_spawnFiveMapObjectSet_80841F0 has no typed C interface yet */
-static inline call_sub_80841F0_result call_sub_80841F0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_spawnFiveMapObjectSet_80841F0);
-    return (call_sub_80841F0_result){ R2, R3, R4, R5 };
+u32 spawn_map_object_set(u32 context);
+/* generated wrapper: ow_spawnFiveMapObjectSet_80841F0 calls its typed function spawn_map_object_set directly (C values, no guest registers) */
+static inline u32 call_sub_80841F0(u32 context) {
+    return spawn_map_object_set(context);
 }
 
 enum {
@@ -1075,8 +1071,8 @@ static void update_countdown(u32 obj) {
 
     if (phase == 0) {
         /* Setup keeps the caller's phase value; only the object pointer is taken back. */
-        call_sub_80841F0_result setup = call_sub_80841F0(obj);
-        obj = setup.r5;
+        u32 setup = call_sub_80841F0(obj);
+        obj = setup;
         ST8(obj + OBJ_PHASE_TIMER, PHASE_FRAMES);
         phase += 1;
         ST8(obj + OBJ_PHASE, phase);
@@ -1202,13 +1198,11 @@ static inline call_reqBBS_81409D0_result call_reqBBS_81409D0(u32 r0) {
     return (call_reqBBS_81409D0_result){ R0, R2, R6, R7 };
 }
 
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_sub_8084180;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_8084180 call_TestEventFlagFromImmediate_sub_8084180(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_8084180){ ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_sub_8084180(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 /* Value passed to reqBBS_81409D0 to get its choice for this screen. */
@@ -1232,7 +1226,7 @@ void pick_bbs_choice(u32 state) {
     }
     ST8(state + 5, choice);
 
-    if (!call_TestEventFlagFromImmediate_sub_8084180(EVENT_4DF >> 8, EVENT_4DF & 0xFF).z)   /* flag is set */
+    if (!call_TestEventFlagFromImmediate_sub_8084180(EVENT_4DF >> 8, EVENT_4DF & 0xFF))   /* flag is set */
         ST8(state + 5, 1);
 }
 
@@ -1271,13 +1265,12 @@ Next sub_80841B0(void) {
 
 /* ── ow_spawnFiveMapObjectSet_80841F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 x, y, aux, context; } call_sub_8084258_result;
-/* register form: generated wrapper: ow_computeAdjacentPointForObject_8084258 has no typed C interface yet */
-static inline call_sub_8084258_result call_sub_8084258(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ow_computeAdjacentPointForObject_8084258);
-    return (call_sub_8084258_result){ R0, R1, R4, R5 };
+OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 index, u32 object);
+typedef struct { u32 x; u32 y; u32 context; } call_sub_8084258_result;
+/* generated wrapper: ow_computeAdjacentPointForObject_8084258 calls its typed function object_offset_point directly (C values, no guest registers) */
+static inline call_sub_8084258_result call_sub_8084258(u32 index, u32 object) {
+    OffsetPoint_ow_computeAdjacentPointForObject_8084258 result = object_offset_point(index, object);
+    return (call_sub_8084258_result){ result.x, result.y, object };
 }
 
 typedef struct { u32 out0, out1, out2, out_slot; } call_SpawnOverworldMapObject_result_sub_80841F0;
@@ -1298,7 +1291,7 @@ static inline call_SpawnOverworldMapObject_result_sub_80841F0 call_SpawnOverworl
 
 /* Spawn the five map objects of type 5, each at the point ow_computeAdjacentPointForObject_8084258 gives for its index.
  * The context pointer is carried across the spawns; returns it. */
-static u32 spawn_map_object_set(u32 context) {
+u32 spawn_map_object_set(u32 context) {
     for (s32 index = 0; index < MAP_OBJECT_COUNT; index++) {
         call_sub_8084258_result point = call_sub_8084258(index, context);
         context = point.context;
@@ -1364,17 +1357,13 @@ Next ow_placeObjectNextToPlayer_8084214(void) {
 /* Both coordinates are finally shifted by 16 pixels: x down, y up. */
 #define POINT_SHIFT (16u << 16)
 
-typedef struct {
-    u32 x;
-    u32 y;
-} OffsetPoint;
 
 /* Compute a point next to the object. A per-index pixel offset from objAdjacentPixelOffsets
  * is added to Y when the orientation is 0 or 2, and to X otherwise. */
-static OffsetPoint object_offset_point(u32 index, u32 object) {
+OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 index, u32 object) {
     u32 orientation = LD8(object + OBJ_ORIENTATION);
     u32 offset = (u32)objAdjacentPixelOffsets[index] << 16;
-    OffsetPoint point;
+    OffsetPoint_ow_computeAdjacentPointForObject_8084258 point;
 
     point.x = LD32(object + OBJ_X);
     point.y = LD32(object + OBJ_Y);
@@ -1391,7 +1380,7 @@ static OffsetPoint object_offset_point(u32 index, u32 object) {
 
 /* ow_computeAdjacentPointForObject_8084258(r0 = offset table index, r5 = object) -> r0 = x, r1 = y */
 Next ow_computeAdjacentPointForObject_8084258(void) {
-    OffsetPoint point = object_offset_point(R0, R5);
+    OffsetPoint_ow_computeAdjacentPointForObject_8084258 point = object_offset_point(R0, R5);
     R0 = point.x;
     R1 = point.y;
     RETURN_TO_CALLER();

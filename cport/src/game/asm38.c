@@ -21,9 +21,10 @@ Next nullsub_38(void) {
 
 /* ── sub_3005CF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: dma0_processPendingRequest has no typed C interface yet */
+void dma0_process_pending_request(void);
+/* generated wrapper: dma0_processPendingRequest calls its typed function dma0_process_pending_request directly (C values, no guest registers) */
 static inline void call_dma0_processPendingRequest(void) {
-    GUEST_CALL(dma0_processPendingRequest);
+    dma0_process_pending_request();
 }
 
 /* Advance the game frame counter once per frame, after the DMA0 queue is processed.
@@ -50,17 +51,14 @@ Next sub_3005CF0(void) {
 #define DMA0_REQUEST_CANCEL  0x80
 #define DMA_ENABLE_BIT       0x80000000u
 
-/* Calls copyWordsWrapper+1 through its code address with R0 = src, R1 = dst, R2 = ctrl. */
-static void copy_words_via_wrapper(u32 src, u32 dst, u32 ctrl) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = src;
-    R1 = dst;
-    R2 = ctrl;
-    R3 = A_copyWordsWrapper + 1;
-    GUEST_CALL_ADDR(A_copyWordsWrapper + 1);
+void copy_words_wrapper(u32 src, u32 dest, u32 size);
+/* generated wrapper: copyWordsWrapper calls its typed function copy_words_wrapper directly (C values, no guest registers) */
+static inline void call_copy_words_via_wrapper(u32 src, u32 dst, u32 ctrl) {
+    copy_words_wrapper(src, dst, ctrl);
 }
 
 /* Starts or cancels the pending DMA0 request. */
-static void dma0_process_pending_request(void) {
+void dma0_process_pending_request(void) {
     u32 request = A_byte_20081B0;
     u8 kind = LD8(request);
 
@@ -89,7 +87,7 @@ static void dma0_process_pending_request(void) {
         u32 ctrl = LD32(request + 0x10);
         u32 src = LD32(request + 4);
         u32 dst = LD32(request + 0xC);
-        copy_words_via_wrapper(src, dst, ctrl);
+        call_copy_words_via_wrapper(src, dst, ctrl);
     }
 }
 
@@ -140,9 +138,10 @@ Next nullsub_24(void) {
 
 /* ── sub_3005DA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_3005E18 has no typed C interface yet */
+void clear_flag_with_irqs_masked(void);
+/* generated wrapper: sub_3005E18 calls its typed function clear_flag_with_irqs_masked directly (C values, no guest registers) */
 static inline void call_sub_3005E18(void) {
-    GUEST_CALL(sub_3005E18);
+    clear_flag_with_irqs_masked();
 }
 
 /* Interrupt setup: clears IME, copies the 14 interrupt callback pointers into the
@@ -288,7 +287,7 @@ Next start_clearIrqEnableBits(void) {
 /* ── sub_3005E18 ── */
 /* Clears dword_3001D60 with interrupts masked. Saves IME, disables it, writes the
  * flag, then restores the saved IME value. */
-static void clear_flag_with_irqs_masked(void) {
+void clear_flag_with_irqs_masked(void) {
     u16 saved_ime = REG_IME;
     REG_IME = 0;          /* disable all interrupts */
     dword_3001D60 = FALSE;
@@ -384,17 +383,7 @@ Next disableInterrupts(void) {
  * tile-id block. Cells outside 0..31 on either axis are skipped, but the
  * source pointer still advances past their ids. The source pointer is not
  * reset between rows, so ids are consumed in one continuous sequence. */
-typedef struct {
-    u32 row;       /* r1: row counter after the loop */
-    u32 end_col;   /* r4: start_col + width */
-    u32 end_row;   /* r5: start_row + height */
-    u32 block;     /* r6: block base address */
-    u32 offset;    /* r2: offset of the last cell visited */
-    u32 tile_ptr;  /* r3: source pointer after the copy */
-    u32 last;      /* r7: last value the original left in r7 */
-} CopyTilesResult;
-
-static CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_index,
+CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_index,
                                              u32 tile_ids_addr, u32 width, u32 height) {
     u32 end_col = start_col + width;
     u32 end_row = start_row + height;
@@ -652,12 +641,12 @@ static inline call_palette_addOrSubtractColor_result call_palette_addOrSubtractC
     return (call_palette_addOrSubtractColor_result){ R3, R5, R6, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r3; bool v; } call_sub_3006428_result;
-/* register form: generated wrapper: sub_3006428 has no typed C interface yet */
+ThresholdCompare compare_with_threshold(s32 value);
+typedef struct { u32 at_or_above; bool v; } call_sub_3006428_result;
+/* generated wrapper: sub_3006428 calls its typed function compare_with_threshold directly (C values, no guest registers) */
 static inline call_sub_3006428_result call_sub_3006428(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(sub_3006428);
-    return (call_sub_3006428_result){ R3, OVERFLOW_FLAG() };
+    ThresholdCompare result = compare_with_threshold((s32)r1);
+    return (call_sub_3006428_result){ result.at_or_above, ((((u32)r1 ^ (u32)result.threshold) & ((u32)r1 ^ ((u32)r1 - (u32)result.threshold))) >> 31) != 0 };
 }
 
 /* sprite_acquireObjPaletteSlot: 03006108-030061A8, bn6f asm38.s:880
@@ -768,9 +757,9 @@ static PaletteSlotResult acquire_obj_palette_slot(ObjectSprite *object, u32 r3_i
             r3 = LD32(src);   /* the compare loop's last load: word 0 of the palette */
         } else {
             call_sub_3006428_result room = call_sub_3006428(scan.index);
-            r3 = room.r3;
+            r3 = room.at_or_above;
 
-            if (room.r3 != 0) {
+            if (room.at_or_above != 0) {
                 /* Pool has room: mark the object as using a palette slot. */
                 ST8(obj + 3, LD8(obj + 3) | OBJ_PALETTE_IN_USE);
                 ST32(obj + 0x24, 0);
@@ -1072,12 +1061,8 @@ Next sprite_checkTileIndexInRange(void) {
 /* ── sub_3006428 ── */
 /* Threshold for sub_3006428: the byte at 0x020098A8 and the result of comparing
  * a signed value against it. The adapter needs the threshold to set the flags. */
-typedef struct {
-    u32 at_or_above;   /* 1 if value >= threshold (signed), else 0 */
-    u32 threshold;     /* the byte read from memory */
-} ThresholdCompare;
 
-static ThresholdCompare compare_with_threshold(s32 value) {
+ThresholdCompare compare_with_threshold(s32 value) {
     ThresholdCompare result;
     result.threshold = byte_20098A8.unk_00;
     if (value >= (s32)result.threshold)
@@ -1318,14 +1303,7 @@ static inline call__sprite_loadAnimationData_result call__sprite_loadAnimationDa
 #define FRAME_FLAG_END           0x80  /* frame flag bit 7: end marker, do not advance */
 #define FRAME_FLAG_RELOAD        0x40  /* frame flag bit 6: reload the animation data */
 
-typedef struct {
-    u32 r0;   /* sub-frame resource offset */
-    u32 r1;   /* palette row index */
-    u32 r2;   /* address of the palette record */
-    u32 r3;   /* last r3 value left by the original */
-} SpriteUpdateResult;
-
-static SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
+SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
     u32 r3 = r3_in;
 
     /* Count the current frame down; advance the animation whenever it runs out. */
@@ -1864,14 +1842,10 @@ static u32 bcd_convert_guest(u32 value) {
     return R0;
 }
 
-/* register form: calls a guest helper through its code address (see above). */
-static u32 count_hex_digits_guest(u32 bcd) {
-    u32 saved_r3 = R3, saved_r6 = R6;
-    R0 = bcd;
-    GUEST_CALL_ADDR(A_countHexDigits_8000C5C + 1);
-    R3 = saved_r3;
-    R6 = saved_r6;
-    return R0;
+u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
+/* generated wrapper: countHexDigits_8000C5C calls its typed function count_hex_digits_countHexDigits_8000C5C directly (C values, no guest registers) */
+static inline u32 call_count_hex_digits_guest(u32 bcd) {
+    return count_hex_digits_countHexDigits_8000C5C(bcd);
 }
 
 /* ARM LSR by register: only the low byte of the amount counts; 32 or more gives 0. */
@@ -1919,7 +1893,7 @@ static PrintNumberResult chatbox_print_number(u32 descriptor, u32 r2, u32 r4,
     }
 
     u32 bcd = bcd_convert_guest(value);
-    s32 digit_count = count_hex_digits_guest(bcd);
+    s32 digit_count = call_count_hex_digits_guest(bcd);
 
     /* Padding: the descriptor's second byte is the field width. Its high bit
      * puts the padding before the digits; 0x40 on the remainder selects the
@@ -2702,7 +2676,7 @@ Next battle_processCollisionHit(void) {
  * (rows and columns are primary elements; 1 marks a weakness, 0 otherwise).
  * The indices are not range-checked, so the table base must be the one the
  * original's literal pool holds. */
-static u32 primary_element_weakness(u32 row_element, u32 column_element) {
+u32 primary_element_weakness(u32 row_element, u32 column_element) {
     u32 table = IWRAM_ROM(A_byte_3007444);
     u32 index = row_element * ELEMENT_COUNT + column_element;
     return LD8(table + index);
@@ -2739,7 +2713,7 @@ static inline call__object_setPanelType_result_sub_3007460 call__object_setPanel
 /* Turns a panel into type 2 when a primary-element-2 collision hits an object
  * standing on a type-7 panel, provided no blocking flags are set. On success,
  * writes 0x50 to the object's +0x11 field. */
-static void convert_panel_on_collision(CollisionData *collision, CollisionData *object) {
+void convert_panel_on_collision(CollisionData *collision, CollisionData *object) {
     if (collision->PrimaryElement != 2)
         return;
     if ((object->SelfCollisionTypeFlags & 0xC000000) == 0)
@@ -2778,7 +2752,7 @@ Next sub_3007460(void) {
 /* Bit 31 of ObjectFlags1: the target carries the flag that the Elec multiplier applies to. */
 static const u32 ELEC_MULTIPLIER_TARGET_FLAG = 0x80000000u;
 
-static u32 elecOnBubbleMultiplier(CollisionData *objData, CollisionData *attackData) {
+u32 elecOnBubbleMultiplier(CollisionData *objData, CollisionData *attackData) {
     if ((objData->ObjectFlags1 & ELEC_MULTIPLIER_TARGET_FLAG) == 0)
         return 0;
     if (attackData->PrimaryElement != ELEM_ELEC)
@@ -2799,11 +2773,10 @@ Next applyElecOnBubbleMultipler_30074a2(void) {
 #define OTHER_OBJECT_STATE_OFFSET    0x19u     /* byte in the other object; 0x10 means "in hit state" */
 #define OTHER_OBJECT_STATE_HIT       0x10u
 
-/* Calls battleObject_clearHitFlags_801A29A with r5 = parent object (the callee reads it from r5).
- * The callee may change r5 and r4; the adapter restores them, as the original's pop does. */
-static void call_clearHitFlags_801A29A(u32 parent) { /* register form: calls through a guest code address (noted by the tool) */
-    R5 = parent;
-    GUEST_CALL_ADDR(A_battleObject_clearHitFlags_801A29A + 1);
+u32 clear_hit_flags(BattleObject *object);
+/* generated wrapper: battleObject_clearHitFlags_801A29A calls its typed function clear_hit_flags directly (C values, no guest registers) */
+static inline void call_clearHitFlags_801A29A(u32 parent) {
+    clear_hit_flags(G(BattleObject, parent));
 }
 
 /* End the hit state of collision object `obj` against `other`. If the hit state is active
@@ -2847,7 +2820,7 @@ Next battleObject_endHitStateAndClearParent(void) {
  *   element | mask != 0 path: any shared element bit means the weakness applies.
  *   otherwise: only the secondary-weakness element counts, and only when the
  *   collision object has the self-collision type flag set. */
-static u32 secondary_element_weakness_multiplier(u32 element, u32 mask, CollisionData *collision_data) {
+u32 secondary_element_weakness_multiplier(u32 element, u32 mask, CollisionData *collision_data) {
     if ((element & mask) != 0)
         return 1;
 
@@ -3204,10 +3177,10 @@ typedef struct {
     u32 r0, r1, r2;
 } PanelRuleRegs;
 
-/* battle_isPaused, called through its code address (the literal pool holds it with the Thumb bit set). */
-static u32 call_battle_isPaused_addr(void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(A_battle_isPaused + 1);
-    return R0;
+BattlePauseQuery query_battle_paused(void);
+/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
+static inline u32 call_battle_isPaused_addr(void) {
+    return query_battle_paused().paused;
 }
 
 /* Converts the panel at (x, y) to type 2. The original sets r7 to y before this call. */
@@ -3568,15 +3541,8 @@ enum {
     PANEL_GRID_ROWS = 3       /* valid panelY is 1..3 */
 };
 
-typedef struct {
-    u32 panelData;       /* panel data address, or 0 when off the grid */
-    u32 auxValue;        /* panelY when off the grid, ePanelData base when on it */
-    u32 checkedIndex;    /* the zero-based index that was last range-checked */
-    u32 flagLhs;         /* operands of the flag-setting ADDS */
-    u32 flagRhs;
-} PanelDataLookup;
 
-static PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
+PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
     PanelDataLookup out;
     u32 columnIndex = panelX - 1;
     u32 rowIndex = panelY - 1;

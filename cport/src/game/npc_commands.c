@@ -80,9 +80,13 @@ Next npc_enableScript0x19_809f516(void) {
  * Marks the NPC's script as terminated (sets the "disable script 0x19" flag to 1)
  * so the overworld script handler stops running it.
  * Returns r0 = 1 (nz flags reflect that value, as set by the original's MOV). */
+void npc_terminate_script_19(OverworldNPCObject *npc) {
+    npc->TerminateScript_19 = 1;
+}
+
 Next npc_disableScript0x19_809f51e(void) {
+    npc_terminate_script_19(G(OverworldNPCObject, R5));
     R0 = 1;
-    ST8(R5 + oOverworldNPCObject_TerminateScript_19, 1);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

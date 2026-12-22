@@ -892,7 +892,7 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         if own:
             continue
         proto = f"{h.rettype} {h.typed}({', '.join(h.params) or 'void'})"
-        bad = unwrap.declares_otherwise(h.typed, proto, others + "\n" + new)
+        bad = unwrap.declares_otherwise(h.typed, proto, new, others)
         if bad:
             raise NotEligible("another declaration of a handler disagrees", bad)
         if not re.search(rf"^{re.escape(proto)};", new, re.M):

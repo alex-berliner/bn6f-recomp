@@ -377,7 +377,7 @@ static void start_screen_run_trigger_handler_flag200(StartScreen *self);
 static void start_screen_init_gfx_base(void);
 static void start_screen_copy_bg_tiles(void);
 static void start_screen_set_num_choices(StartScreen *self);
-static u32 start_screen_init_sprite_pool(u32 table_index);
+u32 start_screen_init_sprite_pool(u32 table_index);
 static void start_screen_copy_obj_attributes_to_iwram(void);
 
 typedef void (*RenderHandler)(StartScreen *);
@@ -829,7 +829,7 @@ static void start_screen_set_num_choices(StartScreen *self) {
 }
 
 /* start_screen_resetSpritePoolFromTable0_802FDB0 / start_screen_resetSpritePoolFromTable1_802FDB4 */
-static u32 start_screen_init_sprite_pool(u32 table_index) {
+u32 start_screen_init_sprite_pool(u32 table_index) {
     u32 src = LD32(A_off_802FDF4 + table_index);
 
     call_CopyWords(src, A_iSpriteLayerLists, 0x20);

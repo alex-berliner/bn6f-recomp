@@ -11,17 +11,28 @@
 #include "game.h"
 #include "runtime.h"
 
+/* Sets BITS in the chatbox's flag word; returns them as computed, 32 bits. */
+u32 chatbox_set_flags(u32 bits, Chatbox *chatbox) {
+    u32 flags = chatbox->flags_3E | bits;
+    chatbox->flags_3E = flags;
+    return flags;
+}
+
 /* chatbox_setflags_3e(r0 = bits, r5 = chatbox): set the bits; nz from the new flag word. */
 Next chatbox_setflags_3e(void) {
-    u32 flags = LD16(R5 + oChatbox_flags_3E) | R0;
-    ST16(R5 + oChatbox_flags_3E, flags);
+    u32 flags = chatbox_set_flags(R0, G(Chatbox, R5));
     SET_FLAGS_NZ(flags);
     RETURN_TO_CALLER();
 }
 
+/* Clears BITS in the chatbox's flag word. */
+void chatbox_clear_flags(u32 bits, Chatbox *chatbox) {
+    chatbox->flags_3E &= ~bits;
+}
+
 /* chatbox_clearFlags_3e(r0 = bits, r5 = chatbox): clear the bits (no flags promised). */
 Next chatbox_clearFlags_3e(void) {
-    ST16(R5 + oChatbox_flags_3E, LD16(R5 + oChatbox_flags_3E) & ~R0);
+    chatbox_clear_flags(R0, G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 

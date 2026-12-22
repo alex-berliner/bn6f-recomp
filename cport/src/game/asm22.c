@@ -132,31 +132,24 @@ static inline u32 call_reqBBS_81409F4(void) {
     return reqBBS_81409F4_typed();
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8;
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8){ result.mask, (result.value & result.mask) == 0 };
 }
 
-typedef struct { u32 r1, r3; } call_ClearEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8){ R1, R3 };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline u32 call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(u32 high, u32 low) {
+    return story_flag_clear_from_immediate(high, low).mask;
 }
 
-typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R1, R3 };
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline u32 call_SetEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(u32 high, u32 low) {
+    return story_flag_set_from_immediate(high, low).mask;
 }
 
 typedef struct { bool z, n; } call_sub_80871C0_result;
@@ -238,7 +231,7 @@ void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
             call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF1);
         if (!t5f1.z) {
             ST8(state + 9, 1);
-            call_StartCutscene(A_beastGigaCutsceneScript_8086D2C + 4, t5f1.r1);
+            call_StartCutscene(A_beastGigaCutsceneScript_8086D2C + 4, t5f1.mask);
             return;
         }
 
@@ -249,9 +242,9 @@ void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
             ST8(state + 7, 1);
             ST8(state + 1, 1);
             call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF3);
-            call_SetEventFlagFromImmediate_result set5f2 =
+            u32 set5f2 =
                 call_SetEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF2);
-            call_StartCutscene(A_beastStartScreenCutscene_8086D1C + 4, set5f2.r1);
+            call_StartCutscene(A_beastStartScreenCutscene_8086D1C + 4, set5f2);
             return;
         }
 
@@ -263,9 +256,9 @@ void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
         }
         ST8(state + 5, 2);
         ST8(state + 7, 2);
-        call_ClearEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 clr5f4 =
+        u32 clr5f4 =
             call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF4);
-        call_StartCutscene(A_beastStartScreenCutscene_8086D1C + 4, clr5f4.r1);
+        call_StartCutscene(A_beastStartScreenCutscene_8086D1C + 4, clr5f4);
         return;
     }
 
@@ -306,9 +299,9 @@ void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
         seen_already = true;
     } else {
         /* Not yet seen → record it and play the cutscene. */
-        call_SetEventFlagFromImmediate_result setmap =
+        u32 setmap =
             call_SetEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(flag_bank, flag_lo);
-        call_StartCutscene(script_addr, setmap.r1);
+        call_StartCutscene(script_addr, setmap);
         return;
     }
 
@@ -386,11 +379,12 @@ Next battle_aiGetCurActionPanelY_8087140(void) {
 
 /* ── init_playerTrailCoords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+OWPlayerCoords read_ow_player_coords(void);
+typedef struct { u32 x; u32 y; u32 z; } call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords;
+/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
 static inline call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords call_ReadOWPlayerObjectCoords_init_playerTrailCoords(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords){ R0, R1, R2 };
+    OWPlayerCoords result = read_ow_player_coords();
+    return (call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords){ result.x, result.y, result.z };
 }
 
 #define TRAIL_ENTRY_COUNT  10
@@ -406,11 +400,11 @@ static void init_player_trail_coords(u32 trailBase) {
     u32 i;
 
     for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
-        ST32(trailBase + TRAIL_X_OFFSET + i * TRAIL_ENTRY_SIZE, pos.r0);
+        ST32(trailBase + TRAIL_X_OFFSET + i * TRAIL_ENTRY_SIZE, pos.x);
     for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
-        ST32(trailBase + TRAIL_Y_OFFSET + i * TRAIL_ENTRY_SIZE, pos.r1);
+        ST32(trailBase + TRAIL_Y_OFFSET + i * TRAIL_ENTRY_SIZE, pos.y);
     for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
-        ST32(trailBase + TRAIL_Z_OFFSET + i * TRAIL_ENTRY_SIZE, pos.r2);
+        ST32(trailBase + TRAIL_Z_OFFSET + i * TRAIL_ENTRY_SIZE, pos.z);
 }
 
 /* init_playerTrailCoords(r5 = trail buffer base); r4-r7 preserved */

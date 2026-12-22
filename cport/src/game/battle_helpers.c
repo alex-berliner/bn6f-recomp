@@ -18,22 +18,28 @@
  * condition flags set from the result. */
 #define BATTLE_FLAG_TIMESTOP (1u << 2) /* battle flags bit 2: time stopped */
 
+/* The battle's flags with only the time-stop bit left: nonzero while time is stopped. */
+u32 battle_get_flags(void);
+u32 battle_time_stop_flag(void) {
+    return battle_get_flags() & BATTLE_FLAG_TIMESTOP;
+}
+
 Next battle_isTimeStop(void) {
-    GUEST_CALL(battle_getFlags);   /* r0 = current battle flags */
-
-    R1 = BATTLE_FLAG_TIMESTOP;
-    R0 &= R1;                      /* keep only the time-stop bit */
+    R0 = battle_time_stop_flag();
+    R1 = 4;                        /* BATTLE_FLAG_TIMESTOP */
     SET_FLAGS_NZ(R0);
-
     RETURN_TO_CALLER();
 }
 
 /* GetBattleMode(r10 = toolkit):
  * returns the battle mode recorded in the toolkit's battle state settings. */
+u32 get_battle_mode_from_settings(u32 settings);
+u32 get_battle_mode(void) {
+    return get_battle_mode_from_settings(eToolkit.BattleStatePtr->BattleSettings);
+}
+
 Next GetBattleMode(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    R0 = LD32(battleState + oBattleState_BattleSettings);
-    GUEST_CALL(GetBattleModeFromBattleSettings);
+    R0 = get_battle_mode();
     RETURN_TO_CALLER();
 }
 
@@ -89,20 +95,25 @@ Next battle_panelGridFinalizeOrPickDimension_800C488(void) {
  * r1 is only decremented once the column check has passed. Flags: N/Z
  * come from the result moved into r0, C/V survive from the last bounds
  * compare that ran. */
-Next object_isValidPanel(void) {
-    u32 col = R0 - 1;             /* column as 0-based index */
-    u32 valid = 0;
+enum { PANEL_COLUMNS = 6, PANEL_ROWS = 3 };
 
-    SET_FLAGS_CMP(col, 6);
-    if (col < 6) {
-        R1 -= 1;                  /* row as 0-based index */
-        SET_FLAGS_CMP(R1, 3);
-        if (R1 < 3)
-            valid = 1;
+PanelOnGrid panel_on_grid(u32 column, u32 row) {
+    PanelOnGrid at = { 0, row, column - 1, PANEL_COLUMNS };
+    if (at.compared < PANEL_COLUMNS) {
+        at.row = row - 1;
+        at.compared = at.row;
+        at.limit = PANEL_ROWS;
+        at.valid = at.row < PANEL_ROWS;
     }
+    return at;
+}
 
-    R0 = valid;
-    SET_FLAGS_NZ(R0);             /* MOVS r0, #0 / #1: sets N/Z, keeps C/V */
+Next object_isValidPanel(void) {
+    PanelOnGrid at = panel_on_grid(R0, R1);
+    R0 = at.valid;
+    R1 = at.row;
+    SET_FLAGS_CMP(at.compared, at.limit);
+    SET_FLAGS_NZ(at.valid);        /* MOVS r0, #0 / #1: sets N/Z, keeps C/V */
     RETURN_TO_CALLER();
 }
 
@@ -110,9 +121,12 @@ Next object_isValidPanel(void) {
 
 /* battle_getFlags: read the battle's current flag word.
  * Returns (r0) the halfword at oBattleState_BattleStateFlags of the active battle state. */
+u32 battle_get_flags(void) {
+    return eToolkit.BattleStatePtr->BattleStateFlags;
+}
+
 Next battle_getFlags(void) {
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-    R0 = LD16(battle + oBattleState_BattleStateFlags);
+    R0 = battle_get_flags();
     RETURN_TO_CALLER();
 }
 

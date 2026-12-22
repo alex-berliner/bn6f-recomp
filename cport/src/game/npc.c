@@ -1006,12 +1006,10 @@ static inline call_FreeOverworldNPCObject_result call_FreeOverworldNPCObject(u32
     return (call_FreeOverworldNPCObject_result){ R2, R5, CARRY_FLAG() };
 }
 
-typedef struct { u32 scriptState; bool zero, negative; } call_npc_disableScript0x19_809f51e_result;
-/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
-static inline call_npc_disableScript0x19_809f51e_result call_npc_disableScript0x19_809f51e(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-    return (call_npc_disableScript0x19_809f51e_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+void npc_terminate_script_19(OverworldNPCObject *npc);
+/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
+static inline void call_npc_disableScript0x19_809f51e(u32 npc) {
+    npc_terminate_script_19(G(OverworldNPCObject, npc));
 }
 
 /* Sprite load parameters for the NPC placeholder. */
@@ -1142,12 +1140,10 @@ Next NPCCommand_jump_if_flag_clear(void) {
 /* ReadNPCScriptHalfword: reads the little-endian halfword at addr, cursor unchanged */
 u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
 
-typedef struct { u32 result; u32 unused_second; u32 unused_third; } call_SetEventFlag_result;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result){ R0, R1, R3 };
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_SetEventFlag(u32 flag) {
+    story_flag_set(flag);
 }
 
 /* NPCCommand_set_event_flag (0x0809EDEE):
@@ -1176,12 +1172,10 @@ Next NPCCommand_set_event_flag(void) {
 u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result_value, scratch_value, scratch_addr; } call_ClearEventFlag_result;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result){ R0, R1, R3 };
+EventFlagByte story_flag_clear(u32 flag);
+/* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
+static inline void call_ClearEventFlag(u32 flag) {
+    story_flag_clear(flag);
 }
 
 /* Size of the "clear event flag" command: the opcode byte plus the 16-bit flag bitfield. */
@@ -1315,12 +1309,10 @@ Next NPCCommand_set_npc_palette_index(void) {
 
 /* ── NPCCommand_init_hop ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 status; } call_npc_disableScript0x19_809f51e_result_NPCCommand_init_hop;
-/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
-static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_hop call_npc_disableScript0x19_809f51e_NPCCommand_init_hop(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-    return (call_npc_disableScript0x19_809f51e_result_NPCCommand_init_hop){ R0 };
+void npc_terminate_script_19(OverworldNPCObject *npc);
+/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
+static inline void call_npc_disableScript0x19_809f51e_NPCCommand_init_hop(u32 npc) {
+    npc_terminate_script_19(G(OverworldNPCObject, npc));
 }
 
 /* Layout of the hop script command: opcode, speed, distance. */
@@ -1430,12 +1422,10 @@ Next NPCCommand_set_coords(void) {
 
 /* ── NPCCommand_move_in_direction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scriptStatus; } call_npc_disableScript0x19_809f51e_result_NPCCommand_move_in_direction;
-/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
-static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_move_in_direction call_npc_disableScript0x19_809f51e_NPCCommand_move_in_direction(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-    return (call_npc_disableScript0x19_809f51e_result_NPCCommand_move_in_direction){ R0 };
+void npc_terminate_script_19(OverworldNPCObject *npc);
+/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
+static inline void call_npc_disableScript0x19_809f51e_NPCCommand_move_in_direction(u32 npc) {
+    npc_terminate_script_19(G(OverworldNPCObject, npc));
 }
 
 enum {
@@ -1649,12 +1639,10 @@ Next NPCCommand_disable_collision(void) {
 
 /* ── NPCCommand_give_attached_shadow ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, extra1, extra3; } call_sprite_noShadow_result;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result call_sprite_noShadow(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result){ R0, R1, R3 };
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
 /* Clears the shadow flag on the NPC and hides its attached shadow sprite,
@@ -1679,11 +1667,10 @@ typedef struct {
     u32 sprite_state;   /* sprite_hasShadow result 1 (unused by the caller) */
     u32 shadow_slot;    /* sprite_hasShadow result 3 (unused by the caller) */
 } call_sprite_hasShadow_result;
-/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
-static inline call_sprite_hasShadow_result call_sprite_hasShadow(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_hasShadow);
-    return (call_sprite_hasShadow_result){ R0, R1, R3 };
+ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
+/* generated wrapper: sprite_hasShadow calls its typed function set_sprite_shadow_flags directly (C values, no guest registers) */
+static inline void call_sprite_hasShadow(u32 object) {
+    set_sprite_shadow_flags(G(ObjectHeader, object));
 }
 
 /* NPCCommand_give_detatched_shadow: sets the shadow flags on an overworld NPC,
@@ -1733,11 +1720,10 @@ Next NPCCommand_remove_shadow(void) {
 
 /* ── NPCCommand_set_sprite_to_cur_pet_navi ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 navi, game_state; } call_GetCurPETNavi_result_NPCCommand_set_sprite_to_cur_pet_navi;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_NPCCommand_set_sprite_to_cur_pet_navi call_GetCurPETNavi_NPCCommand_set_sprite_to_cur_pet_navi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_NPCCommand_set_sprite_to_cur_pet_navi){ R0, R3 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi_NPCCommand_set_sprite_to_cur_pet_navi(void) {
+    return read_cur_pet_navi().navi;
 }
 
 /* Sprite category value that selects the NPC sprite set. */
@@ -1750,7 +1736,7 @@ enum {
  * store the sprite and its category (NPC sprite set), clear the
  * shadow flag so a fresh shadow gets attached, and bump the command counter. */
 static u32 set_npc_sprite_to_cur_pet_navi(OverworldNPCObject *npc, u32 counter) {
-    u32 cur_navi = call_GetCurPETNavi_NPCCommand_set_sprite_to_cur_pet_navi().navi;   /* game state result unused */
+    u32 cur_navi = call_GetCurPETNavi_NPCCommand_set_sprite_to_cur_pet_navi();   /* game state result unused */
 
     u32 sprite = PETNaviToNPCSpriteTable[cur_navi];   /* Navi -> NPC sprite table (ROM) */
     npc->NPCSprite = sprite;
@@ -1968,11 +1954,11 @@ Next NPCCommand_init_mystery_data(void) {
 }
 
 /* ── NPCCommand_wait_anim_frame ── */
-/* register form: npc_disableScript0x19_809f51e reads the NPC object implicitly from R5 */
-static u32 npc_disable_script(u32 npc_obj) {
-    R5 = npc_obj;
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-    return R0;
+void npc_terminate_script_19(OverworldNPCObject *npc);
+/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
+static inline u32 call_npc_disable_script(u32 npc_obj) {
+    npc_terminate_script_19(G(OverworldNPCObject, npc_obj));
+    return 1;
 }
 
 /* Layout of the wait_anim_frame script command. */
@@ -1991,7 +1977,7 @@ static u32 wait_anim_frame(OverworldNPCObject *npc, u32 npc_addr, const u8 *cmd)
     npc->CurAction = MOVEMENT_FLAG_WAIT_ANIM_FRAME;
     npc->MovementFlag_0a_Unk_0b = 0;
 
-    return npc_disable_script(npc_addr);
+    return call_npc_disable_script(npc_addr);
 }
 
 /* NPCCommand_wait_anim_frame(r5 = NPC object, r6 = command stream) -> r0, r6, r7 */
@@ -2012,13 +1998,10 @@ static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_color_shader(u32 add
     return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
-typedef struct { u32 result; } call_sprite_setColorShader_result;
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline call_sprite_setColorShader_result call_sprite_setColorShader(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-    return (call_sprite_setColorShader_result){ R3 };
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
+/* generated wrapper: sprite_setColorShader calls its typed function set_color_shader directly (C values, no guest registers) */
+static inline void call_sprite_setColorShader(u32 color_shader, u32 header) {
+    set_color_shader(color_shader, G(ObjectHeader, header));
 }
 
 /* Size of the set-color-shader command in the script: opcode byte plus 16-bit operand. */
@@ -2293,12 +2276,10 @@ static inline call_ReadNPCScriptWord_result_NPCCommand_init_native_callback call
     return (call_ReadNPCScriptWord_result_NPCCommand_init_native_callback){ R0, R3 };
 }
 
-typedef struct { u32 result; } call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_callback;
-/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
-static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_callback call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-    return (call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_callback){ R0 };
+void npc_terminate_script_19(OverworldNPCObject *npc);
+/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
+static inline void call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback(u32 npc) {
+    npc_terminate_script_19(G(OverworldNPCObject, npc));
 }
 
 /* The native callback command is an opcode followed by the callback's 4-byte address. */
@@ -2407,12 +2388,10 @@ Next NPCCommand_init_movement(void) {
 
 /* ── NPCCommand_change_movement_direction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value; } call_npc_disableScript0x19_809f51e_result_NPCCommand_change_movement_direction;
-/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
-static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_change_movement_direction call_npc_disableScript0x19_809f51e_NPCCommand_change_movement_direction(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-    return (call_npc_disableScript0x19_809f51e_result_NPCCommand_change_movement_direction){ R0 };
+void npc_terminate_script_19(OverworldNPCObject *npc);
+/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
+static inline void call_npc_disableScript0x19_809f51e_NPCCommand_change_movement_direction(u32 npc) {
+    npc_terminate_script_19(G(OverworldNPCObject, npc));
 }
 
 enum {
@@ -2586,12 +2565,10 @@ Next NPCCommand_jump_if_cutscene_var_equals(void) {
 }
 
 /* ── NPCCommand_wait_cutscene_var ── */
-typedef struct { u32 scriptStatus; } call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_cutscene_var;
-/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
-static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_cutscene_var call_npc_disableScript0x19_809f51e_NPCCommand_wait_cutscene_var(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-    return (call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_cutscene_var){ R0 };
+void npc_terminate_script_19(OverworldNPCObject *npc);
+/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
+static inline void call_npc_disableScript0x19_809f51e_NPCCommand_wait_cutscene_var(u32 npc) {
+    npc_terminate_script_19(G(OverworldNPCObject, npc));
 }
 
 enum {
@@ -2659,12 +2636,10 @@ static inline u32 call_ReadNPCScriptHalfword_NPCCommand_wait_mystery_data_taken(
     return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
-typedef struct { u32 result; } call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_mystery_data_taken;
-/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
-static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_mystery_data_taken call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-    return (call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_mystery_data_taken){ R0 };
+void npc_terminate_script_19(OverworldNPCObject *npc);
+/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
+static inline void call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken(u32 npc) {
+    npc_terminate_script_19(G(OverworldNPCObject, npc));
 }
 
 /* Size of the wait_mystery_data_taken script command in bytes:
@@ -2817,12 +2792,11 @@ static inline u32 call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_
     return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_NPCCommand_init_groundman_minigame_prog;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_NPCCommand_init_groundman_minigame_prog call_TestEventFlag_NPCCommand_init_groundman_minigame_prog(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_NPCCommand_init_groundman_minigame_prog){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_NPCCommand_init_groundman_minigame_prog(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 r1, r2, r5, r6; } call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex_result;
@@ -2868,12 +2842,10 @@ static inline call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minig
     return (call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog){ R2, R5, CARRY_FLAG() };
 }
 
-typedef struct { u32 r0; bool z, n; } call_npc_disableScript0x19_809f51e_result_NPCCommand_init_groundman_minigame_prog;
-/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
-static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_groundman_minigame_prog call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-    return (call_npc_disableScript0x19_809f51e_result_NPCCommand_init_groundman_minigame_prog){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+void npc_terminate_script_19(OverworldNPCObject *npc);
+/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
+static inline void call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog(u32 npc) {
+    npc_terminate_script_19(G(OverworldNPCObject, npc));
 }
 
 /* Remove a minigame prog that should not appear: set up a placeholder sprite,
@@ -2894,7 +2866,7 @@ static u32 init_groundman_minigame_prog(u32 npc_addr, u32 script) {
     u32 progFlag = call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(script + 1);
 
     /* flag set: this prog was already picked up */
-    if (!call_TestEventFlag_NPCCommand_init_groundman_minigame_prog(progFlag).z) {
+    if (!call_TestEventFlag_NPCCommand_init_groundman_minigame_prog(progFlag)) {
         remove_groundman_prog(G(ObjectHeader, npc_addr));
         return script;
     }
@@ -3202,18 +3174,13 @@ Next ReadNPCScriptHalfword(void) {
 
 /* ── npc_clearAllBusyFlags_809F68C ── */
 /* Result registers the original leaves behind for its callers. */
-typedef struct {
-    u32 r1;   /* constant 1 mask used by the BIC */
-    u32 r2;   /* one-past-the-end pointer of the NPC object array */
-    u32 r3;   /* cursor value when the loop exited */
-} Sub809F68C_Result;
 
 /* Clear the "busy" bit (bit 0 of field Unk_50) of every overworld NPC object,
  * so no NPC stays flagged as mid-interaction across a scene change.
  * Mirrors the original's do/while: the body always runs at least once.
  * (The array size constant is the literal 0xD80 from off_809F6A8; no named
  * macro for it exists in this port's headers.) */
-static Sub809F68C_Result clear_npc_busy_flags(void) {
+Sub809F68C_Result clear_npc_busy_flags(void) {
     u32 cursor = A_eOverworldNPCObjects;
     u32 end = cursor + 0xD80;
 
@@ -3260,18 +3227,17 @@ Next sub_809F904(void) {
 }
 
 /* ── clearBattleStateIfEvent1708Pending_809F90C ── */
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_1708_set(void) {
-    R0 = 0x17;  /* EVENT_1708 byte index */
-    R1 = 0x08;  /* EVENT_1708 bit index  */
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();  /* Z set if flag is clear, so !Z means flag is set */
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_event_1708_set(void) {
+    EventFlagByte result = story_flag_test_from_immediate(0x17, 0x08);
+    return !((result.value & result.mask) == 0);
 }
 
 /* Reset the state variable at byte_2000210 (u8 at +0, u32 at +8)
  * if event flag 0x1708 has NOT yet been triggered. */
 void clear_battle_state_if_pending(void) {
-    if (event_1708_set())
+    if (call_event_1708_set())
         return;  /* flag already set – nothing to reset */
     byte_2000210.Unk_00 = 0;
     byte_2000210.Unk_08 = 0;
@@ -3318,13 +3284,12 @@ Next recordCapsule_809F922(void) {
 
 /* ── npc_checkProximityDiamond_809F942 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_809F942;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_809F942 call_TestEventFlagFromImmediate_sub_809F942(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_809F942){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+typedef struct { u32 address; bool z; } call_TestEventFlagFromImmediate_result_sub_809F942;
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline call_TestEventFlagFromImmediate_result_sub_809F942 call_TestEventFlagFromImmediate_sub_809F942(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (call_TestEventFlagFromImmediate_result_sub_809F942){ result.address, (result.value & result.mask) == 0 };
 }
 
 typedef struct { u32 r3; } call_clearBattleStateIfEvent1708Pending_809F90C_result;
@@ -3351,7 +3316,7 @@ static u32 check_npc_collision(Toolkit *toolkit) {
     /* If event 0x0817 is already set, nothing to do. */
     call_TestEventFlagFromImmediate_result_sub_809F942 evt = call_TestEventFlagFromImmediate_sub_809F942(0x17, 8);
     if (!evt.z)
-        return evt.r3;
+        return evt.address;
 
     /* Resolve the player's overworld object: toolkit → gameState → player. */
     OWPlayerObject *player_obj = toolkit->GameStatePtr->OverworldPlayerObjectPtr;
