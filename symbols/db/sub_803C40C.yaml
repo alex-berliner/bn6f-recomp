@@ -2,8 +2,8 @@ name: sub_803C40C
 address: '0x0803C40C'
 kind: function
 status: probable
-summary: Draws one primary RNG value and stores its low halfword at word_2006770; plausibly a link-session
-  token.
+summary: 'Proposed name: battle_cacheRandomSessionToken_803C40C. Draws one primary RNG value and stores
+  its low halfword at word_2006770; plausibly a link-session token.'
 details: 'Same shape as sub_8049D70: GetRNG, then strh to word_2006770 (0x02006770). Purpose not established;
   the vidsync reading guesses a link-session token.'
 evidence:
@@ -16,6 +16,21 @@ evidence:
   reproduce: awk 'index($0,"sub_803C40C:")==1{f=1} f{print} f&&/thumb_func_end/{exit}'
     bn6f/asm/asm03_1_1.s
   result: 'the whole body is GetRNG then strh r0 to word_2006770 (asm03_1_1.s:7036-7041).'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_waitFadeThenInit snapshots the link flag and a fresh RNG session token before it writes
+    state 8, so the cached halfword is used as a per-session value at the start of battle setup.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C40C|battle_cacheRandomSessionToken_803C40C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The function calls GetRNG once and stores the low halfword to word_2006770 with no other work,
+    so its only effect is caching one random token.
+  refs:
+  - cport/src/game/asm03_1_1.c
 related:
 - sub_8049D70
 - ePrimaryRngSeed

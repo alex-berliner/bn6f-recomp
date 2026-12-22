@@ -3,14 +3,31 @@ address: '0x0810A254'
 kind: function
 previous_names: []
 status: probable
-summary: 'Mettaur flag-state 8 roll: GetPositiveSignedRNG & 1 picks one of two candidate-relative-panel lists (dword_810A2A4)
-  that are then walked panel by panel (GetAllianceDependentPanelParamArgs).'
+summary: 'Proposed name: battle_findAcceptablePanelInColumn_810A254. Mettaur flag-state 8 roll: GetPositiveSignedRNG
+  & 1 picks one of two candidate-relative-panel lists (dword_810A2A4) that are then walked panel by panel
+  (GetAllianceDependentPanelParamArgs).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body head read.
   reproduce: awk 'index($0,"sub_810A254:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: 'the body above: bl GetPositiveSignedRNG, and r0,r1 (mask 1), dword_810A2A4[r0] walk'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_aiMettaurBeginPanelChoose_810A0D4 installs this routine as the Mettaur panel choose callback,
+    so it is the panel selection step for that AI.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A254|battle_findAcceptablePanelInColumn_810A254'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The routine picks a random start in a zero-terminated list of row deltas, adds each delta to
+    the object's panel Y, looks up a parameter entry, and returns the first panel that object_checkPanelParameters
+    accepts. It returns zero coordinates if the list runs out.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

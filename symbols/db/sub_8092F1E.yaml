@@ -2,9 +2,10 @@ name: sub_8092F1E
 address: '0x08092F1E'
 kind: function
 status: hypothesis
-summary: 'GroundMan minigame step: shifts the overworld player by the offsets at r7 each call. When the countdown
-  expires, it snaps the player to the current grid cell, faces the player toward the cell in the word at [r7], sets
-  the fixed animation for that facing and sets the state byte at r5 to 8. Returns 1.'
+summary: 'Proposed name: groundmanMinigame_tickPlayerMoveAndFace_8092F1E. GroundMan minigame step: shifts
+  the overworld player by the offsets at r7 each call. When the countdown expires, it snaps the player
+  to the current grid cell, faces the player toward the cell in the word at [r7], sets the fixed animation
+  for that facing and sets the state byte at r5 to 8. Returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -32,6 +33,28 @@ evidence:
     has not expired. groundmanMinigameGetPlayerGridIndex feeds ConvertGroundmanMinigameGridCoordsToMapCoords and
     the coordinate setter. groundmanMinigameGridDirBetween with r1 = [r7] feeds SetOWPlayerFacingDirection. byte_8092F5C[GetOWPlayerFacingDirection()]
     is passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c, then 8 is stored at [r5] and r0 = 1 is returned.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The routine calls sub_8093258 every frame, and only when e_countdownExpired reports expiry does
+    it run the snap path with grid index conversion and coordinate write.
+  refs:
+  - cport/src/game/dat26.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The snap path computes a direction with groundmanMinigameGridDirBetween, sets the facing with
+    SetOWPlayerFacingDirection, looks up an animation byte from a table by facing, and writes state 8
+    to [r5]. It returns 1 on the non-expired path.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callees are all Groundman minigame grid, countdown, or overworld player helpers, which fits
+    a Groundman minigame movement step.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F1E|groundmanMinigame_tickPlayerMoveAndFace_8092F1E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
 - The context does not show what writes the target cell at [r7] or what state 8 does.
 sources:
