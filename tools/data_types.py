@@ -205,8 +205,8 @@ def enum_constants(text: str) -> dict[str, int]:
 def const_value(t: str, local: dict, defines: dict, syms: dict, offsets: dict) -> int | None:
     """The number the C expression T evaluates to (numbers, the part's and the include files' constants, o<Struct>_<Field>
     offsets, `A_label` addresses, sizeof(uN), + - * / << >> | & and brackets), or None."""
-    t = re.sub(r"\(\s*(?:u8|u16|u32|s8|s16|s32|int|unsigned|uintptr_t)\s*\)", " ", t)
     t = re.sub(r"\bsizeof\s*\(\s*(u8|s8|u16|s16|u32|s32)\s*\)", lambda m: str(int(m[1][1:]) // 8), t)
+    t = re.sub(r"\(\s*(?:u8|u16|u32|s8|s16|s32|int|unsigned|uintptr_t)\s*\)", " ", t)
     out = []
     for tok in re.finditer(r"0[xX][0-9A-Fa-f]+[uUlL]*|\d+[uUlL]*|[A-Za-z_]\w*|<<|>>|\S", t):
         x = tok[0]

@@ -804,6 +804,13 @@ def check(name: str, code: str) -> tuple[bool, str]:
             report += f"\n\nentry {entry}: {more}"
             if not ok:
                 break
+    if ok:
+        import check_byte_offsets
+        if bad := check_byte_offsets.problems(code):
+            return False, ("a byte offset divided into an index, and nothing in the function shows it is a multiple of the element "
+                           "size. At another offset the original reads the word rotated, so the element is a different value (this test "
+                           "cannot see it). Scale it where it is made (`i * sizeof(*t)`), or keep LDn(A_t + offset):\n"
+                           + "\n".join(f"- {b}" for b in bad))
     if ok and (IDIOMATIC or RETYPE):
         import unwrap
         lost = unwrap.keeps_exports(code, unwrap.exports_of(name))

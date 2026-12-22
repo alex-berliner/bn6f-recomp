@@ -893,24 +893,9 @@ class FunctionRewriter:
             self.rep.converted, self.rep.left = saved
 
     def whole_elements(self, a: int, z: int, elem: int) -> bool:
-        """The byte offset B[a:z] is a multiple of ELEM: a local or parameter-free name whose every value in the function is
-        scaled by a multiple of it (`u32 off = kind << 2;`)."""
-        import data_types
-        t = unwrap_casts(self.b[a:z].strip())
-        if not IDENT.fullmatch(t):
-            return False
-        consts = {**self.local, **enum_constants(self.src)}
-        args = (consts, self.m.defines, data_types.label_addresses(), self.m.offsets)
-        body, values = self.b[self.lo:self.hi], []
-        if re.search(rf"(?<![\w.>]){re.escape(t)}\s*(?:\+\+|--|[*/%&|^]=|<<=|>>=)|(?:\+\+|--|(?<!&)&)\s*{re.escape(t)}\b", body):
-            return False
-        for m in re.finditer(rf"(?<![\w.>]){re.escape(t)}\s*[-+]?=(?!=)", body):      # a value, or a step (`off += 4`)
-            at = self.lo + m.end()
-            v = self.b[at:expr_end(self.b, at, self.hi)]
-            k = data_types.const_value(v, *args)
-            k = k if k is not None else data_types.term_scale(v, *args)
-            values.append(k is not None and k % elem == 0)
-        return bool(values) and all(values)
+        """The byte offset B[a:z] is a multiple of ELEM on every path of the function (tools/verify/check_byte_offsets.py)."""
+        import check_byte_offsets as cbo
+        return cbo.Prover(self.src, self.b, self.lo, self.hi).multiple(a, z) >= elem
 
     def factor(self, t: str) -> int | None:
         """The value of a scale factor: a number, `sizeof(u16)`, or a constant the part or the include files define."""

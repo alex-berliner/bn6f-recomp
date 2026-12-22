@@ -1,0 +1,14 @@
+# function	table	multiple	why (the writers in bn6f): read by tools/verify/check_byte_offsets.py
+dispatch_kind_effect	pt_801EF84	4	kind = r0 of battle_dispatchKindEffect_801E792: every call passes an immediate multiple of 4 (0, 4, 0xC, 0x10, 0x14, 0x18, 0x1C, 0x24, 0x28, 0x34, 0x4C, 0x50, 0x54, 0x58) or a byte of byte_800A8C8 (sub battle_getLoserEffectTimer) or byte_800A8EC (sub_800A8D4), whose entries are all multiples of 4
+timer_tick	byte_804C858	2	byte 0xE of eStruct200a6a0 is a byte of the word9 argument of cs_/ms_init_eStruct200a6a0: 0x00040400 (4) and 0 in the three scripts that start battle_dispatchStepHandler_804C700 (data/dat24.s, maps/CentralTown/data.s); no code writes it
+set_beast_out_phase_and_sprite	byte_8118304	4	sSubmenu+0xC is also the offset submenu_step adds to its table of code addresses off_8132070 (asm36.s: ldr r1,[r1,r2]; bx r1)
+load_entity_jump_offset00_gfx	off_812B55C	4	eStruct200BC30 byte 0 is set to 0, 4 or 8 (asm33.s) or to its own saved value (dat34.s), and eStruct200BC30_dispatchJumpOffset00_8007BF0 adds it to a table of code addresses
+folder_swap_cursor_value	off_8135078	4	r0 of folder_swapCursorIndex: its two calls pass 0 and 4 (asm36.s)
+navicust_flag_match	byte_813765C	2	r0 of navicust_testFlag: its eight calls pass 0 or 2 (asm36.s)
+load_aquarium_comp_gfx_anims	off_8067BF8	4	the adapter passes R1 <<= 2, as the original does (maps/AquariumComp/loader.s)
+write_sprite_fields	unk_202708C	2	the cursor obj+0x40 is set to 0 (asm36.s battle_packChipEntryRecord) and stepped by 2 (data/dat35.s)
+write_sprite_fields_sub_81317F0	unk_202523C	2	the cursor obj+0x40 is set to 0 and stepped by 2 (asm36.s)
+field_lock_dispatch	byte_81200E0	4	the original branches to the word it reads (ldr r4,[r4,r3]; bx r4: two IWRAM Thumb addresses); the callers pass 0 or 4, a byte toggled with eor 4
+set_interrupt_callback	iInterruptCallbackTable	4	r0 of _SetInterruptCallback and SetInterruptCallback: the calls pass 4, 8, 0x18 and 0x1C (main.s, asm00_0.s, asm38.s)
+slot_halfword_for_mode	byte_2009940	2	slot * 8 plus a byte of dword_803E7D4 (2, 0xFF, 0xFF, 4), and 0xFF returns before the read (asm03_1_1.s)
+pick_bre5_tag_block	byte_813DBAC	4	r7 = r0 << 2 at the entry of e_pickBre5TagBlock (asm37_0.s), and the callee that hands r7 back preserves it

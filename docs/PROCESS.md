@@ -855,7 +855,10 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     `t[state / sizeof(*t)]`, only for a table of code addresses or an offset the function itself scales
     (`off = kind << 2`, `off += 4`): anywhere else it can be a byte table read with `ldr`, where an unaligned read
     rotates the word and `t[i / 4]` is another value (`off_81190F4`; `beastsp_r6a` failed on it on 2026-12-21, the farm
-    test did not: a misaligned random input counts as out of domain). Left, with a reason in `stats`: an index scaled by something else than the
+    test did not: a misaligned random input counts as out of domain).
+    `python3 tools/verify/check_byte_offsets.py --check` proves each such index in the tree from the C of its function, or
+    from a traced reason in `tools/verify/byte_offsets.tsv`; the part test (`claude_convert.check`) refuses a part it
+    cannot prove. Left, with a reason in `stats`: an index scaled by something else than the
     width, a width that is not the label's, an offset that is not a multiple of the width, more than one index term, a
     wait loop. `python3 tools/struct_pass.py stats` prints the parts with a data label converted. Tests:
     `python3 -m pytest tools/test_struct_pass.py tools/test_data_types.py -q` (3 older struct_pass tests fail before and
