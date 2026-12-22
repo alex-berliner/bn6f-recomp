@@ -2,54 +2,52 @@ name: sub_8130370
 address: '0x08130370'
 kind: function
 status: probable
-summary: 'Proposed name: t4_folderScreenHandleInput_8130370. Folder screen input step: writes 0x1A to
-  work fields +0x1E, +0x28 and +0x32, moves a grid cursor or changes work byte +0xC with the d-pad (refreshing
-  the chip pack buffer on change), and draws the screen. B, or A when the entry r5+0x11 is nonzero, sets
-  bit 0 of r5+0x1B, stores 8 at r5+0x26 and plays sound 0x83. A otherwise stores 4 there and plays sound
-  0x81.'
+summary: 'Proposed name: t4_folderScreenHandleInput_8130370. Folder screen input step: writes 0x1A to work fields
+  +0x1E, +0x28 and +0x32, moves a grid cursor or changes work byte +0xC with the d-pad (refreshing the chip pack
+  buffer on change), and draws the screen. B, or A when the entry r5+0x11 is nonzero, sets bit 0 of r5+0x1B, stores
+  8 at r5+0x26 and plays sound 0x83. A otherwise stores 4 there and plays sound 0x81.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the held d-pad state and calls a 2D grid cursor mover when the cursor index at offset
-    0xc is nonzero, otherwise a left/right cursor mover. It refreshes the chip-pack buffer when the index
-    changes and then calls battle_drawFolderScreen every frame.
+  detail: Reads the held d-pad state and calls a 2D grid cursor mover when the cursor index at offset 0xc is nonzero,
+    otherwise a left/right cursor mover. It refreshes the chip-pack buffer when the index changes and then calls
+    battle_drawFolderScreen every frame.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Checks B and A with IsButtonPressed. B sets a bit in the state byte at offset 0x1b. A stores
-    a result code in offset 0x26 and plays sound 0x81 or 0x83 through PlaySoundEffect.
+  detail: Checks B and A with IsButtonPressed. B sets a bit in the state byte at offset 0x1b. A stores a result
+    code in offset 0x26 and plays sound 0x81 or 0x83 through PlaySoundEffect.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from the code label loc_812F284 inside sub_812F190, the same routine that runs the folder
-    screen, so the function is part of that screen's input loop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130370|t4_chipFolderTickCursorInput_8130370'
-    bn6f | grep -v '// symdb:'
+  detail: Called from the code label loc_812F284 inside sub_812F190, the same routine that runs the folder screen,
+    so the function is part of that screen's input loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130370|t4_chipFolderTickCursorInput_8130370' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 keeps the incoming r5 and r5 becomes t4_getWork(). 0x1a is stored to work+0x1e, +0x28 and
-    +0x32. If work+0xc is nonzero, submenu_moveGridCursor runs with r3 taken from the bytes 0, 0x0A, 0x14.
-    If work+0xc is 0 or that call returns 0, menu_moveCursorLeftRight_811FA0C runs, and a changed result
-    is stored and followed by t4_refreshChipPackBuffer. After battle_drawFolderScreen, IsButtonPressed
-    tests B then A. r1 of 4 or 8 is stored to r7+0x26 and selects sound 0x81 or 0x83.
+  detail: r7 keeps the incoming r5 and r5 becomes t4_getWork(). 0x1a is stored to work+0x1e, +0x28 and +0x32. If
+    work+0xc is nonzero, submenu_moveGridCursor runs with r3 taken from the bytes 0, 0x0A, 0x14. If work+0xc is
+    0 or that call returns 0, menu_moveCursorLeftRight_811FA0C runs, and a changed result is stored and followed
+    by t4_refreshChipPackBuffer. After battle_drawFolderScreen, IsButtonPressed tests B then A. r1 of 4 or 8 is
+    stored to r7+0x26 and selects sound 0x81 or 0x83.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: If work byte +0xC is nonzero the grid cursor mover runs first. If it is 0, or that mover returns
-    0, the left/right mover updates +0xC and a change calls t4_refreshChipPackBuffer.
+  detail: If work byte +0xC is nonzero the grid cursor mover runs first. If it is 0, or that mover returns 0, the
+    left/right mover updates +0xC and a change calls t4_refreshChipPackBuffer.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130370' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After battle_drawFolderScreen, the B and A branches write 8 or 4 to +0x26 of r7, which holds
-    the entry r5, and pick sound 0x83 or 0x81.
+  detail: After battle_drawFolderScreen, the B and A branches write 8 or 4 to +0x26 of r7, which holds the entry
+    r5, and pick sound 0x83 or 0x81.
   refs:
   - cport/src/game/asm36.c
 open_questions:
-- What the incoming r5 struct is, what its +0x11, +0x1B and +0x26 fields mean, and what the values of
-  work+0xC select.
+- What the incoming r5 struct is, what its +0x11, +0x1B and +0x26 fields mean, and what the values of work+0xC select.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -65,6 +63,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Each frame, moves the folder cursor on the
-  chip-select screen from d-pad input, redraws the folder panel, and handles the A and B buttons with
-  a sound effect.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Each frame, moves the folder cursor on the chip-select
+  screen from d-pad input, redraws the folder panel, and handles the A and B buttons with a sound effect.'

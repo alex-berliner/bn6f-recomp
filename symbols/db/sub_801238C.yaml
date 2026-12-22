@@ -7,32 +7,31 @@ summary: 'Proposed name: battle_bPwrAtkCall80126EAWith51_801238C. Handler refere
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler dispatches per-step B+power handlers from a jump table, and this
-    function is one of its targets.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801238C|battle_bpwrAtkRunStep_801238C'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler dispatches per-step B+power handlers from a jump table, and this function
+    is one of its targets.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801238C|battle_bpwrAtkRunStep_801238C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function loads 0x51 into r0 and tail-calls loc_80126EA, the same wrapper shape as its neighbours.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The assembly is push {lr}, mov r0, #0x51, bl loc_80126EA, pop {pc}. battle_dispatchBPwrAtkHandler
-    is its one listed referrer. The C comment says coverage-exclude.tsv marks the function unreachable.'
+  detail: 'The assembly is push {lr}, mov r0, #0x51, bl loc_80126EA, pop {pc}. battle_dispatchBPwrAtkHandler is
+    its one listed referrer. The C comment says coverage-exclude.tsv marks the function unreachable.'
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The assembly is push {lr}, mov r0, #0x51, bl loc_80126EA, pop {pc}. Nothing changes r0 after
-    the call.'
+  detail: 'The assembly is push {lr}, mov r0, #0x51, bl loc_80126EA, pop {pc}. Nothing changes r0 after the call.'
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801238C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battle_dispatchBPwrAtkHandler (confirmed) refers to it. loc_80126EA has no description, so the
-    role of 0x51 is not shown. The C comment's "step code" reading is not supported.
+  detail: battle_dispatchBPwrAtkHandler (confirmed) refers to it. loc_80126EA has no description, so the role of
+    0x51 is not shown. The C comment's "step code" reading is not supported.
   refs:
   - cport/src/game/asm00_2.c
 open_questions:
@@ -52,5 +51,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs one step of the B+power attack by passing
-  a fixed step code (0x51) to the shared step routine.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs one step of the B+power attack by passing a fixed
+  step code (0x51) to the shared step routine.'

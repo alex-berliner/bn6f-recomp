@@ -1,0 +1,60 @@
+name: cameraScript_8095E5E
+address: '0x08095E5E'
+kind: data
+status: probable
+summary: 'Proposed name: cameraScript_8095E5E. Cutscene camera script, run by the cutscene cutscenescript_8095EE8.
+  Commands: set_camera_pos, end.'
+details: 'Earlier reading by a model, not checked: Camera script that sets a fixed camera position used
+  when a cutscene starts or resets the view.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8095EE8 runs it right after clearing cutscene skip and EVENT_137, then spawns
+    NPCs, which suggests a scene setup step.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8095E5E|cutsceneCameraSetupScript_8095E5E'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8095EE8; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It is one ccs_set_camera_pos command followed by ccs_end.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_8095E5E|cutsceneCameraSetupScript_8095E5E)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_8095E5E:: / ccs_set_camera_pos hword1=0xF840 hword3=0xFCA0
+    hword5=0x0400 / ccs_end /  / ccs_8095E66:'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x0809602C in cutscenescript_8095EE8. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8095E5E
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_8095E5E -> cameraScript_8095E5E
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- Whether this is a setup or a reset shot, and which NPCs appear in that view.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8095E5E

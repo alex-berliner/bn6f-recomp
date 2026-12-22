@@ -2,45 +2,42 @@ name: sub_802E558
 address: '0x0802E558'
 kind: function
 status: probable
-summary: 'Proposed name: battle_getValidChipIdAtR7_802E558. Returns the halfword at r7+0x2C in r0, with
-  r1 = 0, if it is not 0xFFFF and sub_802E1B4 keeps it nonzero (values above 313 become 0). Otherwise
-  returns r0 = 0.'
+summary: 'Proposed name: battle_getValidChipIdAtR7_802E558. Returns the halfword at r7+0x2C in r0, with r1 = 0,
+  if it is not 0xFFFF and sub_802E1B4 keeps it nonzero (values above 313 become 0). Otherwise returns r0 = 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_processSelectedChip waits out the selected chip's use delay and then fires or queues
-    it, so a readiness check on the selected entry fits its role here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E558|battle_checkChipEntryCanFire_802E558'
-    bn6f | grep -v '// symdb:'
+  detail: battle_processSelectedChip waits out the selected chip's use delay and then fires or queues it, so a readiness
+    check on the selected entry fits its role here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E558|battle_checkChipEntryCanFire_802E558' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function fetches a 0x1D0-byte record through getEntryPtr, compares a halfword at offset
-    0x2c against 0xFFFF (an empty marker), calls sub_802E1B4, and returns 0 or a true value depending
-    on those results.
+  detail: The function fetches a 0x1D0-byte record through getEntryPtr, compares a halfword at offset 0x2c against
+    0xFFFF (an empty marker), calls sub_802E1B4, and returns 0 or a true value depending on those results.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrh r0,[r7,#0x2c] is compared with 0xFFFF, then bl sub_802E1B4 and tst r0,r0. The success path
-    does mov r1,#0 and pops with r0 unchanged. The byte at r7+0x4C is loaded and tested, but both outcomes
-    reach loc_802E57C, which returns r0 = 0. The result of getEntryPtr_2036120_1D0_802E070 is overwritten
-    without being used.
+  detail: ldrh r0,[r7,#0x2c] is compared with 0xFFFF, then bl sub_802E1B4 and tst r0,r0. The success path does mov
+    r1,#0 and pops with r0 unchanged. The byte at r7+0x4C is loaded and tested, but both outcomes reach loc_802E57C,
+    which returns r0 = 0. The result of getEntryPtr_2036120_1D0_802E070 is overwritten without being used.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code loads [r7+0x2C], compares it with 0xFFFF, passes it to sub_802E1B4 and tests the result.
-    Only the success path sets r1 to 0.
+  detail: The code loads [r7+0x2C], compares it with 0xFFFF, passes it to sub_802E1B4 and tests the result. Only
+    the success path sets r1 to 0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E558' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The failure path reads the byte at r7+0x4C and branches to the next instruction, so that test
-    has no effect. The result of getEntryPtr_2036120_1D0_802E070 in r0 is overwritten at once.
+  detail: The failure path reads the byte at r7+0x4C and branches to the next instruction, so that test has no effect.
+    The result of getEntryPtr_2036120_1D0_802E070 in r0 is overwritten at once.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: That the value is a chip ID is an inference from the caller, which handles the selected chip,
-    and from the 313 limit. The code alone does not show it.
+  detail: That the value is a chip ID is an inference from the caller, which handles the selected chip, and from
+    the 313 limit. The code alone does not show it.
 open_questions:
-- r7 is not set in this function, so the context does not show which structure it points to. r1 is not
-  set to a result value on the zero path.
+- r7 is not set in this function, so the context does not show which structure it points to. r1 is not set to a
+  result value on the zero path.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -56,5 +53,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Checks whether the selected chip entry in
-  the record array is valid and ready to fire, returning a yes or no result.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks whether the selected chip entry in the record
+  array is valid and ready to fire, returning a yes or no result.'

@@ -2,36 +2,34 @@ name: byte_816E890
 address: '0x0816E890'
 kind: data
 status: probable
-summary: 'Proposed name: musicWave_816E890. m4a wave data (DirectSound sample) of voice 0 of dword_8157168
-  and 1 more voices: 1701 samples, 10512 Hz, not looped.'
-details: 'Earlier reading by a model, not checked: Sprite graphics block of about 1720 bytes, referenced
-  as the graphics pointer in sprite records that use a magenta 0xFF00FF colour key.'
+summary: 'Proposed name: musicWave_816E890. m4a wave data (DirectSound sample) of voice 0 of dword_8157168 and 1
+  more voices: 1701 samples, 10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Sprite graphics block of about 1720 bytes, referenced as the
+  graphics pointer in sprite records that use a magenta 0xFF00FF colour key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8157168 and dword_8157174 each hold a flag word, this label as the graphics pointer, and
-    the 0xFF00FF colour key. That pattern marks it as sprite graphics data rather than code or text.
+  detail: dword_8157168 and dword_8157174 each hold a flag word, this label as the graphics pointer, and the 0xFF00FF
+    colour key. That pattern marks it as sprite graphics data rather than code or text.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816E890|spriteGraphicsData_816E890' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157168, dword_8157174; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816E890|spriteGraphicsData_816E890' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157168, dword_8157174; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes look unstructured, with no clear tile rows or palette values visible. That fits compressed
-    or packed pixel data, but this is not confirmed.
+  detail: The bytes look unstructured, with no clear tile rows or palette values visible. That fits compressed or
+    packed pixel data, but this is not confirmed.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_816E890|spriteGraphicsData_816E890)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_816E890:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xF2, 0xCD, 0xE0, 0xEA, 0x6, 0xC, 0x1F, 0x52 / .byte 0xFD, 0xF, 0xF1,
-    0xE7, 0x20, 0x1C, 0xF6, 0xCB, 0xD5, 0 / .byte 0x39, 0x22, 0x21, 0x3C, 0x2D, 0xEB, 0xB6, 0x86, 0xC7, '
+  result: 'definition and first lines: byte_816E890:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0xF2, 0xCD, 0xE0, 0xEA, 0x6, 0xC, 0x1F, 0x52 / .byte 0xFD, 0xF, 0xF1, 0xE7, 0x20, 0x1C,
+    0xF6, 0xCB, 0xD5, 0 / .byte 0x39, 0x22, 0x21, 0x3C, 0x2D, 0xEB, 0xB6, 0x86, 0xC7, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x0815716C in dword_8157168. 2 pointers lead to it; every one is followed and gives it
-    this role.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x0815716C in dword_8157168. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -46,8 +44,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether the block is raw or compressed tile data, which sprite it belongs to, and whether the bytes
-  are 4bpp or 8bpp.
+- Whether the block is raw or compressed tile data, which sprite it belongs to, and whether the bytes are 4bpp or
+  8bpp.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

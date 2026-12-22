@@ -7,14 +7,14 @@ summary: 'Proposed name: palAnimFrameGreenArea_85EABA4. Palette animation frame 
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85EABA4 sits at 0x085EABA4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85EABC4; 4 x .byte.
-    Neighbours: byte_85EAB84 before, byte_85EABC4 after.'
+  detail: 'byte_85EABA4 sits at 0x085EABA4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85EABC4; 4 x .byte. Neighbours:
+    byte_85EAB84 before, byte_85EABC4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85EABA4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85EABA4:: / .byte 0x80, 0x0, 0xCA, 0x7F, 0x67, 0x7F, 0xC7,
-    0x7E, 0x67 / .byte 0x72, 0xC8, 0x75, 0x65, 0x69, 0x1E, 0x16, 0x7E, 0x16 / .byte 0xDE, 0x12, 0x5E,
-    0x17, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0xCD, 0x2'
+  result: 'definition and first lines: byte_85EABA4:: / .byte 0x80, 0x0, 0xCA, 0x7F, 0x67, 0x7F, 0xC7, 0x7E, 0x67
+    / .byte 0x72, 0xC8, 0x75, 0x65, 0x69, 0x1E, 0x16, 0x7E, 0x16 / .byte 0xDE, 0x12, 0x5E, 0x17, 0x0, 0x0, 0x0,
+    0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0xCD, 0x2'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
@@ -23,21 +23,20 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Used at top level in bn6f/maps/GreenArea/warps_gfx_anims.s (lines 111 and 115) as a gfx_anim_data_ptr
-    with delay 0x10, next to byte_85EAB84, byte_85EABC4 and byte_85EABE4 in a cycling list that ends with
-    gfx_anim_loop.
+    with delay 0x10, next to byte_85EAB84, byte_85EABC4 and byte_85EABE4 in a cycling list that ends with gfx_anim_loop.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes hold 16 BGR555 colour words. The first nine bytes match the other frames, and the
-    entries at offsets 0x0E to 0x17 differ, which fits a gradual palette change between frames.
+  detail: The 32 bytes hold 16 BGR555 colour words. The first nine bytes match the other frames, and the entries
+    at offsets 0x0E to 0x17 differ, which fits a gradual palette change between frames.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08077A2C in byte_8077A10. 4 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08077A2C in byte_8077A10. 4 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -52,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

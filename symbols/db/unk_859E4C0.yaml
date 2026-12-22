@@ -2,19 +2,18 @@ name: unk_859E4C0
 address: '0x0859E4C0'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameAquariumComp_859E4C0. Palette animation frame 2 of 6 of the script
-  off_80679D4 in AquariumComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and
-  shown for 12 frames.'
+summary: 'Proposed name: palAnimFrameAquariumComp_859E4C0. Palette animation frame 2 of 6 of the script off_80679D4
+  in AquariumComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and shown for 12 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_859E4C0 sits at 0x0859E4C0 in bn6f/data/dat38_60.s, 32 bytes up to unk_859E4E0; 1 x .word.
-    Neighbours: unk_859E4A0 before, unk_859E4E0 after.'
+  detail: 'unk_859E4C0 sits at 0x0859E4C0 in bn6f/data/dat38_60.s, 32 bytes up to unk_859E4E0; 1 x .word. Neighbours:
+    unk_859E4A0 before, unk_859E4E0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_859E4C0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_859E4C0:: / .word 0x454050A0, 0x7DA04400, 0x7EC47E81, 0x7EA27F07,
-    0x7EE5 /  / unk_859E4E0:: / .word 0x44A050A0, 0x7DA04400, 0x7EA27E81, 0x7EC47EC4, 0x7F4A'
+  result: 'definition and first lines: unk_859E4C0:: / .word 0x454050A0, 0x7DA04400, 0x7EC47E81, 0x7EA27F07, 0x7EE5
+    /  / unk_859E4E0:: / .word 0x44A050A0, 0x7DA04400, 0x7EA27E81, 0x7EC47EC4, 0x7F4A'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
@@ -22,22 +21,22 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced in bn6f/maps/AquariumComp/warps_gfx_anims.s at two lines. It appears once in the
-    copy setup list after gfx_anim_pal_copy (dest unk_3001A60, size 0x20, index 0x04), with delay 0x0C,
-    and once in the reverse list with delay 0x0C before gfx_anim_loop.
+  detail: Referenced in bn6f/maps/AquariumComp/warps_gfx_anims.s at two lines. It appears once in the copy setup
+    list after gfx_anim_pal_copy (dest unk_3001A60, size 0x20, index 0x04), with delay 0x0C, and once in the reverse
+    list with delay 0x0C before gfx_anim_loop.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The definition is 8 words, which is a 16-colour GBA palette. Its neighbours are sibling frames
-    of the same size, so it is one step of a colour cycle.
+  detail: The definition is 8 words, which is a 16-colour GBA palette. Its neighbours are sibling frames of the
+    same size, so it is one step of a colour cycle.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x080679E8 in off_80679D4. 2 pointers lead to
-    it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x080679E8 in off_80679D4. 2 pointers lead to it; every one is
+    followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -52,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

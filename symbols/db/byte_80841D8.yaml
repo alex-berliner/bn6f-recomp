@@ -2,53 +2,51 @@ name: byte_80841D8
 address: '0x080841D8'
 kind: data
 status: probable
-summary: 'Proposed name: ow_avoidedChoiceTableMap0_80841D8. Byte table that sub_80841B0 reads from when
-  the current map number is 0. The random choice picker steps its result away from the returned byte.'
+summary: 'Proposed name: ow_avoidedChoiceTableMap0_80841D8. Byte table that sub_80841B0 reads from when the current
+  map number is 0. The random choice picker steps its result away from the returned byte.'
 evidence:
 - method: data-inspection
   date: '2026-12-21'
-  detail: 'Typed as a u8 array (const, 2 8-bit accesses in 2 places of the typed C: dat21.c:1201 LD8(table
-    + LD8(object + OBJECT_TABLE_INDEX)); sub_80841B0 (attempt):20 LD8(table + table_index)). Declared
-    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  detail: 'Typed as a u8 array (const, 2 8-bit accesses in 2 places of the typed C: dat21.c:1201 LD8(table + LD8(object
+    + OBJECT_TABLE_INDEX)); sub_80841B0 (attempt):20 LD8(table + table_index)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
   reproduce: python3 tools/data_types.py show byte_80841D8
   result: array, 6 entries
 - method: caller-analysis
   date: '2026-12-09'
-  detail: lookup_object_table_byte picks this table when the state byte is 0, and sub_8084180 returns
-    the table entry for the object using it, so it is one of three per-state lookup tables.
+  detail: lookup_object_table_byte picks this table when the state byte is 0, and sub_8084180 returns the table
+    entry for the object using it, so it is one of three per-state lookup tables.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841D8|objStateSelectTableA_80841D8'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from lookup_object_table_byte, sub_8084180,
-    unk_80841CC; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841D8|objStateSelectTableA_80841D8' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from lookup_object_table_byte, sub_8084180, unk_80841CC;
+    line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80841B0 loads its address and reads the state field at object offset 0x3c, which ties the
-    table to the object state.
+  detail: sub_80841B0 loads its address and reads the state field at object offset 0x3c, which ties the table to
+    the object state.
   refs:
   - bn6f/data/dat21.s
 - method: assembly-reading
   date: '2026-12-22'
-  detail: lookup_object_table_byte uses byte_80841D8 when the current map number is 0, byte_80841DE when
-    it is 1, and byte_80841E7 otherwise. unk_80841CC is .word byte_80841D8, and sub_80841B0 loads it with
-    ldr r2, unk_80841CC. ow_pickNonRepeatingRandomChoice_8084180 picks 0 to 3 and steps forward with wrap
-    to avoid the value from sub_80841B0.
+  detail: lookup_object_table_byte uses byte_80841D8 when the current map number is 0, byte_80841DE when it is 1,
+    and byte_80841E7 otherwise. unk_80841CC is .word byte_80841D8, and sub_80841B0 loads it with ldr r2, unk_80841CC.
+    ow_pickNonRepeatingRandomChoice_8084180 picks 0 to 3 and steps forward with wrap to avoid the value from sub_80841B0.
   refs:
   - bn6f/data/dat21.s
 - method: caller-analysis
   date: '2026-12-22'
-  detail: lookup_object_table_byte, the C form of the sub_80841B0 lookup, sets table = byte_80841D8 when
-    the map number is 0. In the assembly, sub_80841B0 reaches it through the pointer at unk_80841CC.
+  detail: lookup_object_table_byte, the C form of the sub_80841B0 lookup, sets table = byte_80841D8 when the map
+    number is 0. In the assembly, sub_80841B0 reaches it through the pointer at unk_80841CC.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ow_pickNonRepeatingRandomChoice_8084180 takes the byte returned by sub_80841B0 as the choice
-    to avoid. It steps its 0 to 3 pick forward with wrap. This is one lookup path and its consumer, not
-    two separate readers.
+  detail: ow_pickNonRepeatingRandomChoice_8084180 takes the byte returned by sub_80841B0 as the choice to avoid.
+    It steps its 0 to 3 pick forward with wrap. This is one lookup path and its consumer, not two separate readers.
   refs:
   - bn6f/data/dat21.s
 open_questions:
@@ -65,9 +63,13 @@ changes:
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
 - date: '2026-12-22'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261222-025422)
   tool: tools/name_data.py promote-data
-details: 'Earlier reading by a model, judged not quite right: Byte lookup table for an object, used when
-  the object''s state byte is 0.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Byte lookup table for an object, used when the object''s
+  state byte is 0.'

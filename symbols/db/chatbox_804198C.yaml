@@ -2,40 +2,38 @@ name: chatbox_804198C
 address: '0x0804198C'
 kind: function
 status: probable
-summary: Uses byte r4[2] to pick a pointer from off_8043C64, reads the byte n it points to, and starts
-  text script r4[n+3] unless that byte is 0xFF, in which case it adds 0xF to r4; returns 1 either way.
+summary: Uses byte r4[2] to pick a pointer from off_8043C64, reads the byte n it points to, and starts text script
+  r4[n+3] unless that byte is 0xFF, in which case it adds 0xF to r4; returns 1 either way.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_EF_checkflag dispatches to this handler through the jump table, so it is one of the
-    script opcode handlers that choose text to show.
+  detail: chatbox_EF_checkflag dispatches to this handler through the jump table, so it is one of the script opcode
+    handlers that choose text to show.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804198C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads a pointer from off_8043C64 using the byte at work-area offset 2 as index.
-    It reads the first byte of the pointed-to block, adds 3, and reads a byte from the work area at that
-    offset. If the byte is not 0xff, it calls chatbox_config_80408D0 and returns 1. If it is 0xff, it
-    advances the pointer by 0xf and returns 1.
+  detail: The function loads a pointer from off_8043C64 using the byte at work-area offset 2 as index. It reads
+    the first byte of the pointed-to block, adds 3, and reads a byte from the work area at that offset. If the byte
+    is not 0xff, it calls chatbox_config_80408D0 and returns 1. If it is 0xff, it advances the pointer by 0xf and
+    returns 1.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrb r1, [r4,#2]`, `lsl r1, #2` and `ldr r1, [r0,r1]` index the word table off_8043C64. Then
-    `ldrb r0, [r1]`, `add r0, #3` and `ldrb r1, [r4,r0]` fetch the script ID. If r1 is not 0xFF it calls
-    chatbox_config_80408D0 with r1 as scriptID and returns 1. At loc_80419A8 it does `add r4, #0xf` and
-    returns 1.'
+  detail: '`ldrb r1, [r4,#2]`, `lsl r1, #2` and `ldr r1, [r0,r1]` index the word table off_8043C64. Then `ldrb r0,
+    [r1]`, `add r0, #3` and `ldrb r1, [r4,r0]` fetch the script ID. If r1 is not 0xFF it calls chatbox_config_80408D0
+    with r1 as scriptID and returns 1. At loc_80419A8 it does `add r4, #0xf` and returns 1.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r4[2] is shifted left by 2 to index off_8043C64. The byte at the loaded pointer plus 3 is the
-    offset used to read r1 from r4.
+  detail: r4[2] is shifted left by 2 to index off_8043C64. The byte at the loaded pointer plus 3 is the offset used
+    to read r1 from r4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804198C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: If r1 is not 0xFF it calls chatbox_config_80408D0, which takes the script ID in r1. Otherwise
-    it adds 0xF to r4. Both paths set r0 to 1.
+  detail: If r1 is not 0xFF it calls chatbox_config_80408D0, which takes the script ID in r1. Otherwise it adds
+    0xF to r4. Both paths set r0 to 1.
 open_questions:
-- The code does not show what the off_8043C64 entries describe, or what the byte at r4[2] stands for in
-  game terms.
+- The code does not show what the off_8043C64 entries describe, or what the byte at r4[2] stands for in game terms.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -51,5 +49,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Looks up a script ID through a pointer table
-  indexed by a work-area value, then starts that text script, or skips the entry if the slot is empty.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up a script ID through a pointer table indexed
+  by a work-area value, then starts that text script, or skips the entry if the slot is empty.'

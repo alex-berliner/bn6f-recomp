@@ -2,9 +2,8 @@ name: reqBBS_813EE58
 address: '0x0813EE58'
 kind: function
 status: probable
-summary: Starts from mask 0x3FFFFFFF and, for the halfword at r5+0x1e and the byte at r5+5, clears one
-  tens bit and one ones bit each (for values 0 to 49). It then passes the mask to sprite_setUnk0x2c for
-  the sprite at eStructArr2008450.
+summary: Starts from mask 0x3FFFFFFF and, for the halfword at r5+0x1e and the byte at r5+5, clears one tens bit
+  and one ones bit each (for values 0 to 49). It then passes the mask to sprite_setUnk0x2c for the sprite at eStructArr2008450.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -13,48 +12,47 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Clamps totalNewRequests at [r5+0x1e] to tiers of 40, 30, 20, 10 and 0. Each tier selects one
-    bit from 10 to 14. The remainder then selects a second bit from 0 to 9, so the count is encoded as
-    a bit pattern.
+  detail: Clamps totalNewRequests at [r5+0x1e] to tiers of 40, 30, 20, 10 and 0. Each tier selects one bit from
+    10 to 14. The remainder then selects a second bit from 0 to 9, so the count is encoded as a bit pattern.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Does the same for the byte at [r5+5], with tiers that select bits 25 to 29 and a remainder that
-    selects bits 15 to 24. The two counts are encoded in separate parts of one 30-bit mask.
+  detail: Does the same for the byte at [r5+5], with tiers that select bits 25 to 29 and a remainder that selects
+    bits 15 to 24. The two counts are encoded in separate parts of one 30-bit mask.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Starts from 0x3FFFFFFF and XORs the flags in. It then loads eStructArr2008450 into r5 and calls
-    sprite_setUnk0x2c, which stores the mask in field 0x2c of that sprite struct.
+  detail: Starts from 0x3FFFFFFF and XORs the flags in. It then loads eStructArr2008450 into r5 and calls sprite_setUnk0x2c,
+    which stores the mask in field 0x2c of that sprite struct.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The value at +0x1e is compared with 0x28, 0x1E, 0x14 and 0xA to toggle one of bits 10 to 14,
-    then bit 9 minus the remainder is toggled. The byte at +5 goes through the same thresholds, toggling
-    one of bits 25 to 29 and then bit 24 minus the remainder. ldr r5,=eStructArr2008450 and bl sprite_setUnk0x2c
-    with the mask in r0. The original r5 is restored by pop.
+  detail: The value at +0x1e is compared with 0x28, 0x1E, 0x14 and 0xA to toggle one of bits 10 to 14, then bit
+    9 minus the remainder is toggled. The byte at +5 goes through the same thresholds, toggling one of bits 25 to
+    29 and then bit 24 minus the remainder. ldr r5,=eStructArr2008450 and bl sprite_setUnk0x2c with the mask in
+    r0. The original r5 is restored by pop.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first value clears a bit in 10..14 for its tens range and bit 9 minus the remainder. The
-    second clears a bit in 25..29 and bit 24 minus the remainder.
+  detail: The first value clears a bit in 10..14 for its tens range and bit 9 minus the remainder. The second clears
+    a bit in 25..29 and bit 24 minus the remainder.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813EE58' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 holds the mask and r5 is set to eStructArr2008450 for the call to sprite_setUnk0x2c, which
-    stores a 32-bit value at sprite field 0x2c.
+  detail: r0 holds the mask and r5 is set to eStructArr2008450 for the call to sprite_setUnk0x2c, which stores a
+    32-bit value at sprite field 0x2c.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C comments call the inputs battle object timers and a level, but the code shown does not
-    establish that. What the two values count is also not shown.
+  detail: The C comments call the inputs battle object timers and a level, but the code shown does not establish
+    that. What the two values count is also not shown.
   refs:
   - cport/src/game/reqBBS.c
 open_questions:
-- What the two numbers count and how the sprite uses the mask bits are not shown. It is also not shown
-  that values of 50 or more never occur.
+- What the two numbers count and how the sprite uses the mask bits are not shown. It is also not shown that values
+  of 50 or more never occur.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -70,5 +68,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Converts two counts into a bit mask of indicator
-  flags and writes that mask into a sprite struct field, probably to show the number of new requests.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Converts two counts into a bit mask of indicator flags
+  and writes that mask into a sprite struct field, probably to show the number of new requests.'

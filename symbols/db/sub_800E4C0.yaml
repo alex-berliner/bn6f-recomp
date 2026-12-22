@@ -2,20 +2,20 @@ name: sub_800E4C0
 address: '0x0800E4C0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_contactHandlerNoop_800E4C0. Sets r0, r1 and r2 to 0 and returns, with
-  no other effect; the battle object contact handler dispatcher refers to it.'
+summary: 'Proposed name: battle_contactHandlerNoop_800E4C0. Sets r0, r1 and r2 to 0 and returns, with no other effect;
+  the battle object contact handler dispatcher refers to it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchObjectContactHandler_800E498 is a tail-dispatch trampoline that selects one of
-    four battle object contact handlers by index. This function is a candidate for one of those slots.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E4C0|battle_contactHandlerNoop_800E4C0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchObjectContactHandler_800E498 is a tail-dispatch trampoline that selects one of four battle
+    object contact handlers by index. This function is a candidate for one of those slots.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E4C0|battle_contactHandlerNoop_800E4C0' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body only clears r0, r1 and r2 to zero and returns. It performs no memory access and no
-    calls, so it behaves as an empty handler that returns a zero result.
+  detail: The body only clears r0, r1 and r2 to zero and returns. It performs no memory access and no calls, so
+    it behaves as an empty handler that returns a zero result.
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The body is only mov r0, #0, mov r1, #0, mov r2, #0 and mov pc, lr. battle_dispatchObjectContactHandler_800E498,
@@ -33,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Empty contact handler that reports no result,
-  used as one of the battle object contact handler slots.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Empty contact handler that reports no result, used
+  as one of the battle object contact handler slots.'

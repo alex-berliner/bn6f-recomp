@@ -2,35 +2,34 @@ name: byte_81B5318
 address: '0x081B5318'
 kind: data
 status: probable
-summary: 'Proposed name: musicWave_81B5318. m4a wave data (DirectSound sample) of key 51 of pt_8156514
-  and 1 more voices: 434 samples, 10512 Hz, not looped.'
-details: 'Earlier reading by a model, not checked: Small sprite graphics blob used by battle effect sprite
-  records in a shared record list, drawn with the magenta color key.'
+summary: 'Proposed name: musicWave_81B5318. m4a wave data (DirectSound sample) of key 51 of pt_8156514 and 1 more
+  voices: 434 samples, 10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Small sprite graphics blob used by battle effect sprite records
+  in a shared record list, drawn with the magenta color key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156711 lists byte_81B5318 twice as a graphics pointer in 8-word sprite records that share
-    the 0xFF00FF key with byte_81BDB00 and byte_81B54DC, which suggests it is effect sprite art.
+  detail: byte_8156711 lists byte_81B5318 twice as a graphics pointer in 8-word sprite records that share the 0xFF00FF
+    key with byte_81BDB00 and byte_81B54DC, which suggests it is effect sprite art.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B5318|battleEffectSpriteGfxSmall_81B5318'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B5318|battleEffectSpriteGfxSmall_81B5318' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The blob is about 452 bytes and its bytes look like packed graphics data, but the data was not
-    decoded to confirm this.
+  detail: The blob is about 452 bytes and its bytes look like packed graphics data, but the data was not decoded
+    to confirm this.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B5318|battleEffectSpriteGfxSmall_81B5318)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B5318:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x8, 0x0, 0x26, 0x3, 0xDE, 0x48, 0x54, 0x80, / .byte 0x62, 0xE0, 0xCF,
-    0x7F, 0x27, 0xB9, 0x16, 0xF7, 0x23,  / .byte 0x27, 0xE1, 0x80, 0x80, 0x7F, 0x7F, 0x6C, 0x80, 0x7F, '
+  result: 'definition and first lines: byte_81B5318:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x8, 0x0, 0x26, 0x3, 0xDE, 0x48, 0x54, 0x80, / .byte 0x62, 0xE0, 0xCF, 0x7F, 0x27, 0xB9,
+    0x16, 0xF7, 0x23,  / .byte 0x27, 0xE1, 0x80, 0x80, 0x7F, 0x7F, 0x6C, 0x80, 0x7F, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x0815677C in byte_8156711. 2 pointers lead to it; every one is followed and gives it this
-    role.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x0815677C in byte_8156711. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which effect or sprite set this belongs to, and whether it is compressed.
 sources:

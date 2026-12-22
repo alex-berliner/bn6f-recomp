@@ -7,13 +7,13 @@ summary: 'Proposed name: palAnimFrameSkyTown_8572D2C. Palette animation frame 1 
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8572D2C sits at 0x08572D2C in bn6f/data/dat38_59.s, 32 bytes up to unk_8572D4C; 1 x .word.
-    Neighbours: byte_8570D60 before, unk_8572D4C after.'
+  detail: 'unk_8572D2C sits at 0x08572D2C in bn6f/data/dat38_59.s, 32 bytes up to unk_8572D4C; 1 x .word. Neighbours:
+    byte_8570D60 before, unk_8572D4C after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_8572D2C::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_8572D2C:: / .word 0x00E63BFF, 0x2FF80D48, 0x00E61666, 0x514E1666,
-    0x00DF /  / unk_8572D4C:: / .word 0x017E00E6, 0x0D4800E6, 0x16662392, 0x239200E6, 0x00DF'
+  result: 'definition and first lines: unk_8572D2C:: / .word 0x00E63BFF, 0x2FF80D48, 0x00E61666, 0x514E1666, 0x00DF
+    /  / unk_8572D4C:: / .word 0x017E00E6, 0x0D4800E6, 0x16662392, 0x239200E6, 0x00DF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyTown/warps_gfx_anims.s.
@@ -21,9 +21,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SkyTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08060338 in byte_806032C. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08060338 in byte_806032C. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -38,6 +38,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

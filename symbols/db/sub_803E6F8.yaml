@@ -2,47 +2,45 @@ name: sub_803E6F8
 address: '0x0803E6F8'
 kind: function
 status: probable
-summary: 'Proposed name: link_waitSlotsMarker62ThenCountdown_803E6F8. While the byte at r6+8 is 0, returns
-  early unless every enabled slot among r7 slots has 0x62 in its halfword at r5+2*i, then sets that byte
-  to 1. Once the byte is set (including on the same call), decrements the nonzero halfword at r6+0xC.
-  Always returns 0.'
+summary: 'Proposed name: link_waitSlotsMarker62ThenCountdown_803E6F8. While the byte at r6+8 is 0, returns early
+  unless every enabled slot among r7 slots has 0x62 in its halfword at r5+2*i, then sets that byte to 1. Once the
+  byte is set (including on the same call), decrements the nonzero halfword at r6+0xC. Always returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the flag byte at r6+8 is zero, the routine loops over a count held in r7, calls sub_803E78C
-    on each slot, and compares the halfword at the slot against 0x62. When the loop completes it sets
-    the flag byte at r6+8 to 1. If the flag is already set, it decrements the halfword at r6+0xc when
-    that value is nonzero.
+  detail: If the flag byte at r6+8 is zero, the routine loops over a count held in r7, calls sub_803E78C on each
+    slot, and compares the halfword at the slot against 0x62. When the loop completes it sets the flag byte at r6+8
+    to 1. If the flag is already set, it decrements the halfword at r6+0xc when that value is nonzero.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_803E200 refers to it, so it is a helper called from a larger per-frame or per-state
-    routine in the same block of code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E6F8|battle_scanMarkerAndCountdown_803E6F8'
-    bn6f | grep -v '// symdb:'
+  detail: Its caller sub_803E200 refers to it, so it is a helper called from a larger per-frame or per-state routine
+    in the same block of code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E6F8|battle_scanMarkerAndCountdown_803E6F8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r6,#8] / bne loc_803E72E skips the scan when the byte is already set. The loop calls
-    the slot check with index+1. beq skips the compare; otherwise ldrh r0,[r2] / cmp r0,#0x62 / bne loc_803E738
-    leaves without the countdown. r5 advances by 2 and r7 counts down. After the loop, strb 1 to [r6,#8]
-    falls into the decrement of [r6,#0xc], which is skipped when it is 0. mov r0,#0 comes before the return.
+  detail: ldrb r0,[r6,#8] / bne loc_803E72E skips the scan when the byte is already set. The loop calls the slot
+    check with index+1. beq skips the compare; otherwise ldrh r0,[r2] / cmp r0,#0x62 / bne loc_803E738 leaves without
+    the countdown. r5 advances by 2 and r7 counts down. After the loop, strb 1 to [r6,#8] falls into the decrement
+    of [r6,#0xc], which is skipped when it is 0. mov r0,#0 comes before the return.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop passes index+1 to link_isSlotTimerEnabled_803E78C and skips disabled slots. For enabled
-    ones, ldrh [r2] must equal 0x62 or it exits through loc_803E738. r5 advances by 2 and r7 counts down.
+  detail: The loop passes index+1 to link_isSlotTimerEnabled_803E78C and skips disabled slots. For enabled ones,
+    ldrh [r2] must equal 0x62 or it exits through loc_803E738. r5 advances by 2 and r7 counts down.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E6F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After a full pass it stores 1 at r6+8 and falls through to the decrement of r6+0xC, which is
-    skipped when that value is 0. r0 is 0 on exit.
+  detail: After a full pass it stores 1 at r6+8 and falls through to the decrement of r6+0xC, which is skipped when
+    that value is 0. r0 is 0 on exit.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_803E200 refers to it as part of a link state dispatch. The loc_ labels listed as callees
-    are branch targets inside this code.
+  detail: sub_803E200 refers to it as part of a link state dispatch. The loc_ labels listed as callees are branch
+    targets inside this code.
 open_questions:
-- The context does not show what 0x62 means or what the r5 array and the r6 structure are. The loop runs
-  at least once even if r7 is not positive.
+- The context does not show what 0x62 means or what the r5 array and the r6 structure are. The loop runs at least
+  once even if r7 is not positive.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -58,5 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Scans a list of slots for a marker value
-  0x62 and sets a done flag when the scan finishes; otherwise it decrements a countdown field.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Scans a list of slots for a marker value 0x62 and
+  sets a done flag when the scan finishes; otherwise it decrements a countdown field.'

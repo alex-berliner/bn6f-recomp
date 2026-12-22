@@ -3,32 +3,32 @@ address: '0x08089160'
 kind: function
 status: hypothesis
 summary: 'Proposed name: camera_initScrollStateAndAdvance_8089160. State handler: calls camera_writeUnk03_14_80301b2,
-  doPETEffect_8033fc0 and submenu_loadSelectedEntryGfx, each with r0 = 0, then stores 4 in the state byte
-  at r5+0 and returns 1.'
+  doPETEffect_8033fc0 and submenu_loadSelectedEntryGfx, each with r0 = 0, then stores 4 in the state byte at r5+0
+  and returns 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatch_8089140 calls this through a jump table keyed on the state byte at offset 0 of the
-    object in r5, so this is one numbered state handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089160|menu_resetPetViewAndAdvance_8089160'
-    bn6f | grep -v '// symdb:'
+  detail: dispatch_8089140 calls this through a jump table keyed on the state byte at offset 0 of the object in
+    r5, so this is one numbered state handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089160|menu_resetPetViewAndAdvance_8089160' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls three reset-style routines with argument 0 and then writes 4 into the state byte at
-    [r5]. This is a reset followed by a state change.
+  detail: It calls three reset-style routines with argument 0 and then writes 4 into the state byte at [r5]. This
+    is a reset followed by a state change.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Three calls, each preceded by mov r0, #0: camera_writeUnk03_14_80301b2, doPETEffect_8033fc0,
-    submenu_loadSelectedEntryGfx. mov r0, #4; strb r0, [r5]; then mov r0, #1 and return. dispatch_8089140
-    uses the byte at r5+0 as a byte offset into off_8089154.'
+  detail: 'Three calls, each preceded by mov r0, #0: camera_writeUnk03_14_80301b2, doPETEffect_8033fc0, submenu_loadSelectedEntryGfx.
+    mov r0, #4; strb r0, [r5]; then mov r0, #1 and return. dispatch_8089140 uses the byte at r5+0 as a byte offset
+    into off_8089154.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Each of the three bl instructions is preceded by mov r0, #0. mov r0, #4 / strb r0, [r5] sets
-    the byte that dispatch_8089140 uses as its handler table offset. Then mov r0, #1 is returned.'
+  detail: 'Each of the three bl instructions is preceded by mov r0, #0. mov r0, #4 / strb r0, [r5] sets the byte
+    that dispatch_8089140 uses as its handler table offset. Then mov r0, #1 is returned.'
 open_questions:
-- The context does not show what an argument of 0 means to each of the three callees. The 'scroll' in
-  the name rests on this being in the same dispatch table family as the D-pad camera handler sub_808917C.
+- The context does not show what an argument of 0 means to each of the three callees. The 'scroll' in the name rests
+  on this being in the same dispatch table family as the D-pad camera handler sub_808917C.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -44,9 +44,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Resets the camera, the PET effect and the
-  selected menu entry graphics to zero, then sets the state byte to 4 and returns 1 to move the state
-  machine on.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Resets the camera, the PET effect and the selected
+  menu entry graphics to zero, then sets the state byte to 4 and returns 1 to move the state machine on.
 
-  Earlier reading by a model, judged not quite right: State handler: passes 0 to camera_writeUnk03_14_80301b2,
-  doPETEffect_8033fc0 and submenu_loadSelectedEntryGfx, sets the state byte at r5+0 to 4 and returns 1.'
+  Earlier reading by a model, judged not quite right: State handler: passes 0 to camera_writeUnk03_14_80301b2, doPETEffect_8033fc0
+  and submenu_loadSelectedEntryGfx, sets the state byte at r5+0 to 4 and returns 1.'

@@ -2,27 +2,25 @@ name: sub_8008B10
 address: '0x08008B10'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_wait30CallsThenSetState8_8008B10. Battle state step handler that waits
-  30 calls: when byte r5+3 is 0 it sets halfword r5+8 to 30 and byte r5+3 to 4, then counts r5+8 down
-  on each call (the first included) and, once it is 0 or less, writes halfword 8 at r5+2 (byte +2 = 8,
-  byte +3 = 0).'
+summary: 'Proposed name: battle_wait30CallsThenSetState8_8008B10. Battle state step handler that waits 30 calls:
+  when byte r5+3 is 0 it sets halfword r5+8 to 30 and byte r5+3 to 4, then counts r5+8 down on each call (the first
+  included) and, once it is 0 or less, writes halfword 8 at r5+2 (byte +2 = 8, byte +3 = 0).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchStateStep_8008A7C selects this handler from a 4-entry state table in the battle
-    main loop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008B10|battle_mainStepWaitAndAdvance_8008B10'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchStateStep_8008A7C selects this handler from a 4-entry state table in the battle main loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008B10|battle_mainStepWaitAndAdvance_8008B10' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The body is identical to sub_8008894: it loads a timer of 0x1e, sets a sub-state of 4, decrements
-    the timer each call, and writes 8 to [r5+2] when the timer expires.'
+  detail: 'The body is identical to sub_8008894: it loads a timer of 0x1e, sets a sub-state of 4, decrements the
+    timer each call, and writes 8 to [r5+2] when the timer expires.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrb r0,[r5,#3]; tst; bne` guards the setup of 30 at +8 and 4 at +3. `ldrh; sub #1; strh;
-    bgt` counts down, then `strh` of 8 at +2 sets byte +2 to 8 and clears byte +3. The only listed referrer
-    is battle_dispatchStateStep_8008A7C, which jumps to step handlers through a 4-entry table.'
+  detail: '`ldrb r0,[r5,#3]; tst; bne` guards the setup of 30 at +8 and 4 at +3. `ldrh; sub #1; strh; bgt` counts
+    down, then `strh` of 8 at +2 sets byte +2 to 8 and clears byte +3. The only listed referrer is battle_dispatchStateStep_8008A7C,
+    which jumps to step handlers through a 4-entry table.'
 open_questions:
 - The code does not show what the wait is for or what state 8 does.
 sources:
@@ -36,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Counts down a fixed 30-frame wait in the
-  main battle loop, then advances the battle state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts down a fixed 30-frame wait in the main battle
+  loop, then advances the battle state.'

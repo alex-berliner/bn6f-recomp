@@ -2,20 +2,20 @@ name: dead_811019C
 address: '0x0811019C'
 kind: function
 status: probable
-summary: Searches four object pointers at [r10+0x18]+0xD0+r0*0x10 and returns in r0 the eligible one with
-  the smallest sub_811020E distance to r5's panel, or 0. It skips null entries, byte +8 equal to 8, an
-  unpacked +0x28 value other than 0, 1 or 2, and objects without flag 0x800.
+summary: Searches four object pointers at [r10+0x18]+0xD0+r0*0x10 and returns in r0 the eligible one with the smallest
+  sub_811020E distance to r5's panel, or 0. It skips null entries, byte +8 equal to 8, an unpacked +0x28 value other
+  than 0, 1 or 2, and objects without flag 0x800.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs four times over pointers starting at table offset 0xD0, skipping null entries
-    and entries whose byte at +8 is 8. It unpacks each candidate's type and keeps only those where the
-    type value is 0, 1 or 2.
+  detail: The loop runs four times over pointers starting at table offset 0xD0, skipping null entries and entries
+    whose byte at +8 is 8. It unpacks each candidate's type and keeps only those where the type value is 0, 1 or
+    2.
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function requires object_getFlag to return a word with bit 0x800 set. It then computes sub_811020E
-    for the candidate and for the current best, using the caller's stored position bytes at sp, and replaces
-    the best when the new value is greater. It returns the best object pointer in r0.
+    for the candidate and for the current best, using the caller's stored position bytes at sp, and replaces the
+    best when the new value is greater. It returns the best object pointer in r0.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of dead_811019C in bn6f.
@@ -23,26 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r5+0x12 and r5+0x13 are stored on the stack and passed by pointer to sub_811020E. After push
-    {r0}, sp+4 is the same address as the earlier sp+0. cmp r0, r1 / ble keeps the current best when its
-    distance is less than or equal to the candidate''s. r7 starts at 0 and is returned in r0. Filters:
-    ldr r5, [r6] null check, ldrb [r5,#8] cmp #8, unpackVerActorTyAndAIIdx_800F29C on the halfword at
-    +0x28, then object_getFlag tested against 0x800.'
+  detail: 'r5+0x12 and r5+0x13 are stored on the stack and passed by pointer to sub_811020E. After push {r0}, sp+4
+    is the same address as the earlier sp+0. cmp r0, r1 / ble keeps the current best when its distance is less than
+    or equal to the candidate''s. r7 starts at 0 and is returned in r0. Filters: ldr r5, [r6] null check, ldrb [r5,#8]
+    cmp #8, unpackVerActorTyAndAIIdx_800F29C on the halfword at +0x28, then object_getFlag tested against 0x800.'
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop runs 4 times over words at the computed base. It applies the null, +8, unpacked value
-    and 0x800 flag tests before any distance call.
+  detail: The loop runs 4 times over words at the computed base. It applies the null, +8, unpacked value and 0x800
+    flag tests before any distance call.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_811019C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r7 holds the best object. A new candidate replaces it only if the best's distance is greater,
-    so ties keep the earlier one. After the push, sp+4 is the same stored panel point as the first call
-    used.
+  detail: r7 holds the best object. A new candidate replaces it only if the best's distance is greater, so ties
+    keep the earlier one. After the push, sp+4 is the same stored panel point as the first call used.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
@@ -51,8 +49,8 @@ evidence:
   refs:
   - cport/src/game/asm32.c
 open_questions:
-- The meaning of flag 0x800, of the value 8 at +8 and of the argument r0 that selects the group of four
-  is not shown. No caller is found.
+- The meaning of flag 0x800, of the value 8 at +8 and of the argument r0 that selects the group of four is not shown.
+  No caller is found.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -68,6 +66,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Scans up to four entries in a battle object
-  table, skips empty or excluded entries, keeps objects that have flag 0x800 set and a qualifying type,
-  and returns the one with the best position score, or 0 if none qualify.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Scans up to four entries in a battle object table,
+  skips empty or excluded entries, keeps objects that have flag 0x800 set and a qualifying type, and returns the
+  one with the best position score, or 0 if none qualify.'

@@ -2,37 +2,35 @@ name: byte_81C38B8
 address: '0x081C38B8'
 kind: data
 status: probable
-summary: 'Proposed name: musicUnusedSong5BTrack1_81C38B8. Track 1 of 2 of unused song 91 left in the ROM
-  (header at 0x081C3A38, nothing points at it): an m4a command stream (waits, notes, voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Music track event stream for a background song: note
-  bytes mixed with GBA sound-engine command bytes (volume, tempo, pan, and similar), ending in an 0xB1
-  end marker.'
+summary: 'Proposed name: musicUnusedSong5BTrack1_81C38B8. Track 1 of 2 of unused song 91 left in the ROM (header
+  at 0x081C3A38, nothing points at it): an m4a command stream (waits, notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Music track event stream for a background song: note bytes mixed
+  with GBA sound-engine command bytes (volume, tempo, pan, and similar), ending in an 0xB1 end marker.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The bytes use a command set typical of GBA music sound engines: 0xBB, 0xBC, 0xBD, 0xBE and
-    0xBF carry parameters, 0xD0 to 0xD9 look like extended commands, the rest are note-like values, and
-    the block ends with 0xB1. This fits a track stream rather than graphics or text.'
+  detail: 'The bytes use a command set typical of GBA music sound engines: 0xBB, 0xBC, 0xBD, 0xBE and 0xBF carry
+    parameters, 0xD0 to 0xD9 look like extended commands, the rest are note-like values, and the block ends with
+    0xB1. This fits a track stream rather than graphics or text.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81C38B8|bgmSongTrackDataA_81C38B8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C38B8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD2, 0x3C, 0x7F, 0x83, 0x37, 0x60, 0x83, 0x32, 0x40,  / .byte 0xD0, 0x4C,
-    0x7F, 0x81, 0x4B, 0x81, 0x4A, 0x81, 0x49,  / .byte 0x48, 0x81, 0x47, 0x81, 0x46, 0x81, 0x45, 0x81,
-    0xD1, '
+  result: 'definition and first lines: byte_81C38B8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD2, 0x3C, 0x7F, 0x83, 0x37, 0x60, 0x83, 0x32, 0x40,  / .byte 0xD0, 0x4C, 0x7F, 0x81, 0x4B, 0x81,
+    0x4A, 0x81, 0x49,  / .byte 0x48, 0x81, 0x47, 0x81, 0x46, 0x81, 0x45, 0x81, 0xD1, '
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced as a pointer target from byte_81C392D, next to byte_815FF54 and the next track,
-    which suggests a song header table that lists several tracks.
+  detail: It is referenced as a pointer target from byte_81C392D, next to byte_815FF54 and the next track, which
+    suggests a song header table that lists several tracks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C38B8|bgmSongTrackDataA_81C38B8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C38B8|bgmSongTrackDataA_81C38B8' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C392D; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
-    at 0x081C3A40 in byte_81C392D. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer at 0x081C3A40
+    in byte_81C392D. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -47,8 +45,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Which song this belongs to and which instrument table it uses, since the header that would show that
-  is not in this context.
+- Which song this belongs to and which instrument table it uses, since the header that would show that is not in
+  this context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

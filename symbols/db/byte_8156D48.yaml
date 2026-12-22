@@ -2,35 +2,34 @@ name: byte_8156D48
 address: '0x08156D48'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8156D48. m4a voice group of song 0x67 (SOUND_SELECT_67): 12-byte
-  instrument records by voice number.'
-details: 'Earlier reading by a model, not checked: One 12-byte record of the sound select screen''s frame
-  data, reached through a pointer in a header block.'
+summary: 'Proposed name: musicVoiceGroup_8156D48. m4a voice group of song 0x67 (SOUND_SELECT_67): 12-byte instrument
+  records by voice number.'
+details: 'Earlier reading by a model, not checked: One 12-byte record of the sound select screen''s frame data,
+  reached through a pointer in a header block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SoundSelect67_81B8298 stores a 0x700001 word followed by a pointer to byte_8156D48, so the record
-    belongs to a sound select structure. byte_8155E8D lists it as one of five overlapping 12-byte records.
+  detail: SoundSelect67_81B8298 stores a 0x700001 word followed by a pointer to byte_8156D48, so the record belongs
+    to a sound select structure. byte_8155E8D lists it as one of five overlapping 12-byte records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156D48|soundSelectFrameRecord_8156D48'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundSelect67_81B8298, byte_8155E8D;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156D48|soundSelectFrameRecord_8156D48' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundSelect67_81B8298, byte_8155E8D; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record starts with 0x09 0x3C, the same header pattern as its neighbours, which suggests
-    a repeated record format.
+  detail: The record starts with 0x09 0x3C, the same header pattern as its neighbours, which suggests a repeated
+    record format.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156D48|soundSelectFrameRecord_8156D48)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156D48:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x1, 0x0 / byte_8156D54:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0 / byte_8156D60::'
+  result: 'definition and first lines: byte_8156D48:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x1,
+    0x0 / byte_8156D54:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0 / byte_8156D60::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B829C in SoundSelect67_81B8298. 2 pointers lead to it; every one is followed and
-    gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B829C in SoundSelect67_81B8298. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the 0x3C and 0x1F/0x0F fields control (duration, position or mask) is not shown in the context.
 sources:

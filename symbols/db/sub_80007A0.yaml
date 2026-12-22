@@ -2,35 +2,31 @@ name: sub_80007A0
 address: '0x080007A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sound_queueCall814E9F0_80007A0. Queues a call to sub_814E9F0 as a sound request
-  by passing its address in r3 to sound_8000808, with r0-r2 passed through unchanged; r1-r7 and r10 are
-  preserved.'
+summary: 'Proposed name: sound_queueCall814E9F0_80007A0. Queues a call to sub_814E9F0 as a sound request by passing
+  its address in r3 to sound_8000808, with r0-r2 passed through unchanged; r1-r7 and r10 are preserved.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the address of sub_814E9F0 (plus the Thumb bit) into r3 and passes it to
-    sound_8000808, which appends a request to the pending sound queue. So the function only builds and
-    queues the request.
+  detail: The function loads the address of sub_814E9F0 (plus the Thumb bit) into r3 and passes it to sound_8000808,
+    which appends a request to the pending sound queue. So the function only builds and queues the request.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee sub_814E9F0 is proposed as sound_stopMusicIfSongPlaying, which restarts a BGM track
-    only if it is the track currently playing. The queued request therefore runs that stop-if-playing
-    check.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80007A0|sound_queueStopMusicIfPlaying_80007A0'
-    bn6f | grep -v '// symdb:'
+  detail: The callee sub_814E9F0 is proposed as sound_stopMusicIfSongPlaying, which restarts a BGM track only if
+    it is the track currently playing. The queued request therefore runs that stop-if-playing check.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80007A0|sound_queueStopMusicIfPlaying_80007A0' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r3, =sub_814E9F0+1 then bl sound_8000808. r0-r2 are not written before the call. push {r1-r7,lr}
-    and the push and pop of r10 through r1 preserve those registers around the call.
+  detail: ldr r3, =sub_814E9F0+1 then bl sound_8000808. r0-r2 are not written before the call. push {r1-r7,lr} and
+    the push and pop of r10 through r1 preserve those registers around the call.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r3, =sub_814E9F0+1 followed by bl sound_8000808, which appends a 16-byte request to the
-    pending queue and drops it if the queue is full. push {r1-r7,lr} and a push of r10 are restored around
-    the call.
+  detail: ldr r3, =sub_814E9F0+1 followed by bl sound_8000808, which appends a 16-byte request to the pending queue
+    and drops it if the queue is full. push {r1-r7,lr} and a push of r10 are restored around the call.
 open_questions:
-- No caller is found, so the meaning of r0-r2 is not shown. The description of sub_814E9F0 speaks of both
-  stopping and restarting a track, so its effect is not stated here.
+- No caller is found, so the meaning of r0-r2 is not shown. The description of sub_814E9F0 speaks of both stopping
+  and restarting a track, so its effect is not stated here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -46,9 +42,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Queues a sound request that stops the music
-  track if that track is the one currently playing.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Queues a sound request that stops the music track
+  if that track is the one currently playing.
 
-  Earlier reading by a model, judged not quite right: Passes sub_814E9F0 as the function pointer in r3
-  to sound_8000808, which queues it as a sound request with the caller''s r0-r2 left unchanged. r1-r7
-  and r10 are preserved.'
+  Earlier reading by a model, judged not quite right: Passes sub_814E9F0 as the function pointer in r3 to sound_8000808,
+  which queues it as a sound request with the caller''s r0-r2 left unchanged. r1-r7 and r10 are preserved.'

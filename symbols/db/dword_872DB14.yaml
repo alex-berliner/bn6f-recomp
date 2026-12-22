@@ -2,19 +2,19 @@ name: dword_872DB14
 address: '0x0872DB14'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_872DB14. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ
-  VRAM 0x06017680, picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
+summary: 'Proposed name: gfxData_872DB14. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ VRAM 0x06017680,
+  picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_872DB14 sits at 0x0872DB14 in bn6f/data/dat38_86.s, 384 bytes up to byte_872DC94; 3 x
-    .word. Neighbours: dword_872D994 before, byte_872DC94 after.'
+  detail: 'dword_872DB14 sits at 0x0872DB14 in bn6f/data/dat38_86.s, 384 bytes up to byte_872DC94; 3 x .word. Neighbours:
+    dword_872D994 before, byte_872DC94 after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^dword_872DB14::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872DB14:: / .word 0x11111100, 0xDBBD8100, 0xBBB88100, 0xCDB88100,
-    0xCBB8 / .word 0x1BBD1100, 0x1CDB1100, 0xC1CCC100, 0x11111111, 0x9999 / .word 0x9EEAA211, 0x3E3AA2C1,
-    0x333FF2C1, 0xC3FFACCC, 0x5AFA / .word 0x55555DCC, 0x11111111, 0x7EEEEEEE, 0x99999999, 0xEEEE'
+  result: 'definition and first lines: dword_872DB14:: / .word 0x11111100, 0xDBBD8100, 0xBBB88100, 0xCDB88100, 0xCBB8
+    / .word 0x1BBD1100, 0x1CDB1100, 0xC1CCC100, 0x11111111, 0x9999 / .word 0x9EEAA211, 0x3E3AA2C1, 0x333FF2C1, 0xC3FFACCC,
+    0x5AFA / .word 0x55555DCC, 0x11111111, 0x7EEEEEEE, 0x99999999, 0xEEEE'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_ai_tickPwrAtkPresses_801CC94.
@@ -22,21 +22,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_ai_tickPwrAtkPresses_801CC94 reaches this block only through the pointer table off_801CD08
-    (entries 3 of 4), with no other use shown in the context.
+  detail: battle_ai_tickPwrAtkPresses_801CC94 reaches this block only through the pointer table off_801CD08 (entries
+    3 of 4), with no other use shown in the context.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The contents follow the same digit pattern as dword_872D994 but are one row shorter, which suggests
-    a related per-entry table rather than an independent one.
+  detail: The contents follow the same digit pattern as dword_872D994 but are one row shorter, which suggests a
+    related per-entry table rather than an independent one.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source.
-    The walk of the code_loads format gets here from the pointer at 0x0801CD10 in off_801CD08. It is the
-    only pointer to it in the ROM. The 128 bytes after it, up to the next symbol, are not covered.'
+  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source. The
+    walk of the code_loads format gets here from the pointer at 0x0801CD10 in off_801CD08. It is the only pointer
+    to it in the ROM. The 128 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -51,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

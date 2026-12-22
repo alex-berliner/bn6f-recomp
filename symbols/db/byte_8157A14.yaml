@@ -2,37 +2,34 @@ name: byte_8157A14
 address: '0x08157A14'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157A14. m4a voice group of song 0x156: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: A twelve-byte entry in the same indexed info table,
-  with the same 0xC and 0x3C header as its neighbours and a trailing 0xF.'
+summary: 'Proposed name: musicVoiceGroup_8157A14. m4a voice group of song 0x156: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: A twelve-byte entry in the same indexed info table, with the
+  same 0xC and 0x3C header as its neighbours and a trailing 0xF.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label between byte_81579FC and byte_8157A20, which places it in the
-    same consecutive table run. dword_81BB1F8 references it together with byte_81BB1CC, consistent with
-    a shared lookup structure.
+  detail: byte_8155E8D lists this label between byte_81579FC and byte_8157A20, which places it in the same consecutive
+    table run. dword_81BB1F8 references it together with byte_81BB1CC, consistent with a shared lookup structure.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157A14|libInfoEntryC_8157A14' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB1F8; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157A14|libInfoEntryC_8157A14' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB1F8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The twelve bytes start with 0xC, 0x3C, the same header as the other entries, then mostly zeros
-    and end with 0xF, 0x0. This suggests a common record layout with a few flag-like fields.
+  detail: The twelve bytes start with 0xC, 0x3C, the same header as the other entries, then mostly zeros and end
+    with 0xF, 0x0. This suggests a common record layout with a few flag-like fields.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157A14|libInfoEntryC_8157A14)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157A14:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157A20:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte
-    0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, 0x9, 0x3C'
+  result: 'definition and first lines: byte_8157A14:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157A20:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte 0x0, 0x1, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0xF, 0x0, 0x9, 0x3C'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BB1FC in musicSongHeader_81BB1F8. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BB1FC in musicSongHeader_81BB1F8. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -47,8 +44,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Which fields the zero bytes and the trailing 0xF select, and what the table is indexed by, are not shown
-  in the context.
+- Which fields the zero bytes and the trailing 0xF select, and what the table is indexed by, are not shown in the
+  context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

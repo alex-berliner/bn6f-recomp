@@ -2,36 +2,32 @@ name: byte_80B8049
 address: '0x080B8048'
 kind: data
 status: probable
-summary: 'Proposed name: enemySetup_map96_01_80B8049. Battle object setup list of record 19 of the random
-  encounter list of map 0x96:0x01: 3 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x2), ended by a 0xF0
-  kind.'
-details: 'Earlier reading by a model, not checked: Third and shorter script block of the battle end state
-  data, referenced by pointer from the larger end-state block.'
+summary: 'Proposed name: enemySetup_map96_01_80B8049. Battle object setup list of record 19 of the random encounter
+  list of map 0x96:0x01: 3 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x2), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Third and shorter script block of the battle end state data,
+  referenced by pointer from the larger end-state block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B7B14 holds this address as a .word pointer, followed by a different header record, so
-    it is a separate sub-script entry in the end state block.
+  detail: byte_80B7B14 holds this address as a .word pointer, followed by a different header record, so it is a
+    separate sub-script entry in the end state block.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B8049|battleTerminateSubScript_80B8049'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B8049|battleTerminateSubScript_80B8049' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7B14; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 13 bytes with the same 0x00 0x22 start and 0xF0 end. It has one fewer 0x11 group than
-    its neighbours.
+  detail: About 13 bytes with the same 0x00 0x22 start and 0xF0 end. It has one fewer 0x11 group than its neighbours.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B8049|battleTerminateSubScript_80B8049)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B8049:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x8D, 0x0,
-    0x11, 0x36 / .byte 0x0, 0xF0 / byte_80B8056:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x15, 0x4B, 0x0,
-    0x11, 0x35'
+  result: 'definition and first lines: byte_80B8049:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x8D, 0x0, 0x11,
+    0x36 / .byte 0x0, 0xF0 / byte_80B8056:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x15, 0x4B, 0x0, 0x11, 0x35'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
-    encounters format gets here from the pointer at 0x080B7C50 in byte_80B7B14. It is the only pointer
-    to it in the ROM.'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the encounters
+    format gets here from the pointer at 0x080B7C50 in byte_80B7B14. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -46,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Why this block is shorter, and what the header record that follows it selects.
 sources:

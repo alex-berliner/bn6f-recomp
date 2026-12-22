@@ -2,46 +2,46 @@ name: sub_80E61F4
 address: '0x080E61F4'
 kind: function
 status: probable
-summary: 'Proposed name: battle_listOpposingObjectPanels_80E61F4. Calls sub_801632C with the object''s
-  alliance XOR 1 and r7 pointing at the object''s ExtraVars (+0x60), to list the panel positions of the
-  other side''s objects there, and returns that call''s r0.'
+summary: 'Proposed name: battle_listOpposingObjectPanels_80E61F4. Calls sub_801632C with the object''s alliance
+  XOR 1 and r7 pointing at the object''s ExtraVars (+0x60), to list the panel positions of the other side''s objects
+  there, and returns that call''s r0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_panelMarkerEffect calls this function while drawing markers on a list of grid panels,
-    so this function supplies the panel list for that effect.
+  detail: battle_panelMarkerEffect calls this function while drawing markers on a list of grid panels, so this function
+    supplies the panel list for that effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E61F4|battle_buildOpposingPanelMarkers_80E61F4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the object's alliance, flips it with eor 1 to get the opposite side, points r7 at the
-    object's buffer at offset 0x60, and passes both to sub_801632C, which returns a count.
+  detail: It reads the object's alliance, flips it with eor 1 to get the opposite side, points r7 at the object's
+    buffer at offset 0x60, and passes both to sub_801632C, which returns a count.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r5,#Alliance]; mov r1,#1; eor r0,r1. mov r7,#0x60; add r7,r7,r5; bl sub_801632C. r4,
-    r6 and r7 are saved and restored around the call. The callee's description says it writes PanelX |
-    PanelY<<4 for each non-null object in the BattleState list chosen by r0. The caller battle_panelMarkerEffect
-    draws a marker on each listed panel.
+  detail: ldrb r0,[r5,#Alliance]; mov r1,#1; eor r0,r1. mov r7,#0x60; add r7,r7,r5; bl sub_801632C. r4, r6 and r7
+    are saved and restored around the call. The callee's description says it writes PanelX | PanelY<<4 for each
+    non-null object in the BattleState list chosen by r0. The caller battle_panelMarkerEffect draws a marker on
+    each listed panel.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads Alliance into r0, XORs it with 1, sets r7 to r5+0x60 and calls sub_801632C.
-    It does nothing else apart from saving and restoring registers.
+  detail: The assembly loads Alliance into r0, XORs it with 1, sets r7 to r5+0x60 and calls sub_801632C. It does
+    nothing else apart from saving and restoring registers.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E61F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_801632C is described as writing packed panel positions for the objects in the list chosen
-    by r0. The caller battle_panelMarkerEffect draws a marker on each panel in a list.
+  detail: sub_801632C is described as writing packed panel positions for the objects in the list chosen by r0. The
+    caller battle_panelMarkerEffect draws a marker on each panel in a list.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The callee's description is cut off, so the exact output layout at r7 and the meaning of the r0 result
-  are not shown.
+- The callee's description is cut off, so the exact output layout at r7 and the meaning of the r0 result are not
+  shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -57,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Flips the battle object''s alliance and
-  fills a panel list for the opposing side''s marker effect'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Flips the battle object''s alliance and fills a panel
+  list for the opposing side''s marker effect'

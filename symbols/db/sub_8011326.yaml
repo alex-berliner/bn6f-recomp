@@ -3,51 +3,51 @@ address: '0x08011326'
 kind: function
 status: probable
 summary: 'Proposed name: battle_spawnObj56Param10D_8011326. Sets r0 to 0x10D and calls battle_spawnObj56StoreRelatedObject2,
-  which spawns a type 0x56 battle object and stores it in the owner''s RelatedObject2Ptr. r1, r2, r3 and
-  r5 pass through unchanged.'
+  which spawns a type 0x56 battle object and stores it in the owner''s RelatedObject2Ptr. r1, r2, r3 and r5 pass
+  through unchanged.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2.c
   reproduce: git log -1 --format=%h -S'Next sub_8011326(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the constant 0x10D, then calls battle_spawnObj56StoreRelatedObject2 with
-    r1 to r3 as position and r5 as owner, passing the spawn ID through unchanged.
+  detail: The function loads the constant 0x10D, then calls battle_spawnObj56StoreRelatedObject2 with r1 to r3 as
+    position and r5 as owner, passing the spawn ID through unchanged.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is referenced by sub_8010DF6 and dispatchMode_8011268, which also call the sibling spawn
-    entries sub_801135A and sub_801135E, so it is one of a set of related-object spawn helpers.
+  detail: It is referenced by sub_8010DF6 and dispatchMode_8011268, which also call the sibling spawn entries sub_801135A
+    and sub_801135E, so it is one of a set of related-object spawn helpers.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011326|battle_spawnRelatedObject10d_8011326'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011326|battle_spawnRelatedObject10d_8011326' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, off_80114F4 (=0x10d), then bl battle_spawnObj56StoreRelatedObject2. The C passes R1,
-    R2, R3 and R5 straight to the spawner. The callee's known meaning gives the object type 0x56 and the
-    RelatedObject2Ptr store.
+  detail: ldr r0, off_80114F4 (=0x10d), then bl battle_spawnObj56StoreRelatedObject2. The C passes R1, R2, R3 and
+    R5 straight to the spawner. The callee's known meaning gives the object type 0x56 and the RelatedObject2Ptr
+    store.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly and the C both show a fixed 0x10D in r0 followed by the spawner call, with the
-    other inputs forwarded.
+  detail: The assembly and the C both show a fixed 0x10D in r0 followed by the spawner call, with the other inputs
+    forwarded.
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011326' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C comment only presumes that r1 to r3 are a position, so that is not claimed here. The spawner's
-    behaviour comes from its probable entry.
+  detail: The C comment only presumes that r1 to r3 are a position, so that is not claimed here. The spawner's behaviour
+    comes from its probable entry.
   refs:
   - cport/src/game/asm00_2.c
 readable_c: cport/src/game/asm00_2.c
@@ -68,5 +68,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns battle object 0x10D at the given
-  x, y, z position on behalf of the owner object.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns battle object 0x10D at the given x, y, z position
+  on behalf of the owner object.'

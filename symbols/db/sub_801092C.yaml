@@ -2,26 +2,26 @@ name: sub_801092C
 address: '0x0801092C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_shiftHandSlotsDown_801092C. Starting at index r0, copies entry i+1 into
-  entry i through sub_8010940 and repeats while the next i is below 5, which shifts the entries down one
-  place (it always copies at least once).'
+summary: 'Proposed name: battle_shiftHandSlotsDown_801092C. Starting at index r0, copies entry i+1 into entry i
+  through sub_8010940 and repeats while the next i is below 5, which shifts the entries down one place (it always
+  copies at least once).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_processChipRangeInHand calls this with a hand slot index when a card in the 0x190 to
-    0x19A range is found, so it removes or compacts that card out of the hand.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801092C|battle_handShiftSlotsFrom_801092C'
-    bn6f | grep -v '// symdb:'
+  detail: battle_processChipRangeInHand calls this with a hand slot index when a card in the 0x190 to 0x19A range
+    is found, so it removes or compacts that card out of the hand.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801092C|battle_handShiftSlotsFrom_801092C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop calls sub_8010940 with (i, i+1) for i from the start index up to 4, which copies entry
-    i+1 over entry i, one slot at a time.
+  detail: The loop calls sub_8010940 with (i, i+1) for i from the start index up to 4, which copies entry i+1 over
+    entry i, one slot at a time.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`add r1, r0, #1` then `bl sub_8010940`, which copies from index r1 to index r0. `add r0, #1;
-    cmp r0, #5; blt loc_801092E` tests the bound only after a copy. The caller battle_processChipRangeInHand
-    calls it with a hand slot index, which is where the hand wording comes from.'
+  detail: '`add r1, r0, #1` then `bl sub_8010940`, which copies from index r1 to index r0. `add r0, #1; cmp r0,
+    #5; blt loc_801092E` tests the bound only after a copy. The caller battle_processChipRangeInHand calls it with
+    a hand slot index, which is where the hand wording comes from.'
 open_questions:
 - The function does not clear or mark the last entry. The base in r7 is set outside this function.
 sources:
@@ -35,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Shifts the battle hand card slots down by
-  one, copying each slot from the next one, starting at a given slot index and running through slot 4.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Shifts the battle hand card slots down by one, copying
+  each slot from the next one, starting at a given slot index and running through slot 4.'

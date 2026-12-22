@@ -2,45 +2,43 @@ name: sub_803A9CC
 address: '0x0803A9CC'
 kind: function
 status: probable
-summary: 'Proposed name: battle_tickUseCounterAndRunModuleInit_803A9CC. Unless chatbox flag 0x80 is set,
-  calls object_consumeUseCounter_803BB80 and, if it returns with Z clear (the exhausted case, going by
-  that callee''s description), stores 0x0C at r5+1; on every path it then calls battle_moduleInit_803A820.'
+summary: 'Proposed name: battle_tickUseCounterAndRunModuleInit_803A9CC. Unless chatbox flag 0x80 is set, calls object_consumeUseCounter_803BB80
+  and, if it returns with Z clear (the exhausted case, going by that callee''s description), stores 0x0C at r5+1;
+  on every path it then calls battle_moduleInit_803A820.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function tests flag 0x80 through chatbox_mask_eFlags2009F38. If the flag is clear, it calls
-    object_consumeUseCounter_803BB80 and, when a use was consumed, writes 0x0C into the object state byte
-    at [r5,#1]. It then always tail-calls battle_moduleInit_803A820.
+  detail: The function tests flag 0x80 through chatbox_mask_eFlags2009F38. If the flag is clear, it calls object_consumeUseCounter_803BB80
+    and, when a use was consumed, writes 0x0C into the object state byte at [r5,#1]. It then always tail-calls battle_moduleInit_803A820.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_803A690, which is not named in the context, so the surrounding
-    purpose is only partly known.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A9CC|battleObject_consumeUseAndInit_803A9CC'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_803A690, which is not named in the context, so the surrounding purpose is
+    only partly known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A9CC|battleObject_consumeUseAndInit_803A9CC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0, #0x80; bl chatbox_mask_eFlags2009F38; bne loc_803A9E0` skips both the counter call
-    and the store when the flag test is nonzero. `bl object_consumeUseCounter_803BB80; beq loc_803A9E0;
-    mov r0, #0xc; strb r0, [r5,#1]` stores only when Z is clear. Both paths reach `bl battle_moduleInit_803A820`
-    at loc_803A9E0.'
+  detail: '`mov r0, #0x80; bl chatbox_mask_eFlags2009F38; bne loc_803A9E0` skips both the counter call and the store
+    when the flag test is nonzero. `bl object_consumeUseCounter_803BB80; beq loc_803A9E0; mov r0, #0xc; strb r0,
+    [r5,#1]` stores only when Z is clear. Both paths reach `bl battle_moduleInit_803A820` at loc_803A9E0.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: bne after the flag test skips to loc_803A9E0, and beq after the counter call skips the store
-    of 0x0C to [r5,#1]. Both paths reach battle_moduleInit_803A820.
+  detail: bne after the flag test skips to loc_803A9E0, and beq after the counter call skips the store of 0x0C to
+    [r5,#1]. Both paths reach battle_moduleInit_803A820.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A9CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callee is described as returning 0 when a use was consumed and 1 when exhausted. So the
-    store is not a success path, assuming its Z flag follows that return value.
+  detail: The callee is described as returning 0 when a use was consumed and 1 when exhausted. So the store is not
+    a success path, assuming its Z flag follows that return value.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_803A690 is described as using r5+1 as a byte offset into its handler table, so 0x0C would
-    select another handler. That caller is still a hypothesis.
+  detail: sub_803A690 is described as using r5+1 as a byte offset into its handler table, so 0x0C would select another
+    handler. That caller is still a hypothesis.
 open_questions:
-- The callee's flag setting is not shown. Its description says it returns 1 when the counter is exhausted,
-  which would mean 0x0C is stored on exhaustion and not on a successful use.
+- The callee's flag setting is not shown. Its description says it returns 1 when the counter is exhausted, which
+  would mean 0x0C is stored on exhaustion and not on a successful use.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -56,6 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Consumes one use from a battle object''s
-  use counter unless a chatbox flag is set, sets its state to 0x0C on success, then runs the battle module
-  init'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Consumes one use from a battle object''s use counter
+  unless a chatbox flag is set, sets its state to 0x0C on success, then runs the battle module init'

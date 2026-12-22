@@ -2,47 +2,45 @@ name: sub_80DD848
 address: '0x080DD848'
 kind: function
 status: probable
-summary: 'Proposed name: battle_objectShowAndSpawnEffect_80DD848. Sets the object''s visible flag, clears
-  Timer, sets X and Z from object_lerpPos on ExtraVars words at +0, +8 and +0xC (step 0 of 15), spawns
-  an effect object at its X, Y, Z with r4 = 2, and sets CurAction to 4.'
+summary: 'Proposed name: battle_objectShowAndSpawnEffect_80DD848. Sets the object''s visible flag, clears Timer,
+  sets X and Z from object_lerpPos on ExtraVars words at +0, +8 and +0xC (step 0 of 15), spawns an effect object
+  at its X, Y, Z with r4 = 2, and sets CurAction to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: objectPerFrameUpdate is the per-frame driver that dispatches to the object's CurAction handler,
-    so this routine is one of those action steps.
+  detail: objectPerFrameUpdate is the per-frame driver that dispatches to the object's CurAction handler, so this
+    routine is one of those action steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD848|battleObject_beginMoveWithEffect_80DD848'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets bit 2 in the object flags, clears the timer, calls object_lerpPos to move the object
-    position toward a stored target, spawns an effect object with spawn_t1_0x0_EffectObject, and sets
-    CurAction to 4.
+  detail: It sets bit 2 in the object flags, clears the timer, calls object_lerpPos to move the object position
+    toward a stored target, spawns an effect object with spawn_t1_0x0_EffectObject, and sets CurAction to 4.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Flags |= 2 and Timer = 0; object_lerpPos gets ExtraVars+0, +8 and +0xC with r3 = 0, r6 = 0,
-    r7 = 0xF, and r0, r1 are stored to X and Z. ldmia from r5+0x34 loads X, Y, Z, then spawn_t1_0x0_EffectObject
-    is called with r4 = 2, and 4 is stored to CurAction.
+  detail: Flags |= 2 and Timer = 0; object_lerpPos gets ExtraVars+0, +8 and +0xC with r3 = 0, r6 = 0, r7 = 0xF,
+    and r0, r1 are stored to X and Z. ldmia from r5+0x34 loads X, Y, Z, then spawn_t1_0x0_EffectObject is called
+    with r4 = 2, and 4 is stored to CurAction.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly ORs 2 into Flags, zeroes Timer, calls object_lerpPos with r6 = 0 and r7 = 0xF,
-    and stores r0 to X and r1 to Z.
+  detail: The assembly ORs 2 into Flags, zeroes Timer, calls object_lerpPos with r6 = 0 and r7 = 0xF, and stores
+    r0 to X and r1 to Z.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD848' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It loads three words from r5 + 0x34 into r1 to r3, calls spawn_t1_0x0_EffectObject with r4 =
-    2, then writes 4 to CurAction. The C comment calling the position a final or target point is not shown
-    by this code, since the step passed is 0.
+  detail: It loads three words from r5 + 0x34 into r1 to r3, calls spawn_t1_0x0_EffectObject with r4 = 2, then writes
+    4 to CurAction. The C comment calling the position a final or target point is not shown by this code, since
+    the step passed is 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The context does not show what effect value 2 looks like, what action 4 does, or which object uses this
-  handler.
+- The context does not show what effect value 2 looks like, what action 4 does, or which object uses this handler.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -58,5 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Starts a move for a battle object by setting
-  a flag, lerping its position and spawning an effect object, then switching its action.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Starts a move for a battle object by setting a flag,
+  lerping its position and spawning an effect object, then switching its action.'

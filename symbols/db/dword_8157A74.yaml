@@ -2,35 +2,32 @@ name: dword_8157A74
 address: '0x08157A74'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157A74. m4a voice group of song 0x15E: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Record of a word value, a pointer to byte_8161670 and
-  a 0xFF00FF mask, probably tied to a colour or palette setting for the sequence.'
+summary: 'Proposed name: musicVoiceGroup_8157A74. m4a voice group of song 0x15E: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Record of a word value, a pointer to byte_8161670 and a 0xFF00FF
+  mask, probably tied to a colour or palette setting for the sequence.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D references it between byte_8157A68 and byte_8157A80, and dword_81BB3D8 wraps it
-    with flag 0x800001 and linked pointers, so it sits inside the same sequence table as the byte records.
+  detail: byte_8155E8D references it between byte_8157A68 and byte_8157A80, and dword_81BB3D8 wraps it with flag
+    0x800001 and linked pointers, so it sits inside the same sequence table as the byte records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157A74|animColorKeyRecord_8157A74' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB3D8; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157A74|animColorKeyRecord_8157A74' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB3D8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'It is made of words, not bytes: 0x3C00, a pointer to byte_8161670, and 0xFF00FF. The 0xFF00FF
-    value looks like a colour mask, but that is only an inference.'
+  detail: 'It is made of words, not bytes: 0x3C00, a pointer to byte_8161670, and 0xFF00FF. The 0xFF00FF value looks
+    like a colour mask, but that is only an inference.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157A74|animColorKeyRecord_8157A74)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157A74:: / .word 0x3C00 / .word byte_8161670 / .word 0xFF00FF
-    / byte_8157A80::'
+  result: 'definition and first lines: dword_8157A74:: / .word 0x3C00 / .word byte_8161670 / .word 0xFF00FF / byte_8157A80::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BB3DC in musicSongHeader_81BB3D8. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BB3DC in musicSongHeader_81BB3D8. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -49,6 +46,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What byte_8161670 holds and whether 0xFF00FF is really a colour key are not shown in this context.
 sources:

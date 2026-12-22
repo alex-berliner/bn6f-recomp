@@ -2,42 +2,42 @@ name: GraveyardImmortalArea_UnkFunction_807ee68
 address: '0x0807EE68'
 kind: function
 status: probable
-summary: Uses the current map number to pick one of three handlers in off_807EE80 and calls it. All three
-  are empty stubs (nullsub_88, nullsub_89, nullsub_90), so it has no visible effect.
+summary: Uses the current map number to pick one of three handlers in off_807EE80 and calls it. All three are empty
+  stubs (nullsub_88, nullsub_89, nullsub_90), so it has no visible effect.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the map number from the game state, shifts it by 2 to form a word index,
-    and calls the pointer at off_807EE80 plus that index. The table has only three entries, and each points
-    to a nullsub (nullsub_88, nullsub_89, nullsub_90).
+  detail: The function loads the map number from the game state, shifts it by 2 to form a word index, and calls
+    the pointer at off_807EE80 plus that index. The table has only three entries, and each points to a nullsub (nullsub_88,
+    nullsub_89, nullsub_90).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_80343B0, which is described as a world-map animation routine.
-    That does not match a graveyard area, so the link is probably just a data reference to this table
-    or a shared pattern, not a real call from that routine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_UnkFunction_807ee68'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed caller is sub_80343B0, which is described as a world-map animation routine. That does
+    not match a graveyard area, so the link is probably just a data reference to this table or a shared pattern,
+    not a real call from that routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_UnkFunction_807ee68' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r6 reads oGameState_MapNumber, lsl #2 scales it, ldr r7,[r7,r6] loads from off_807EE80,
-    and bx r7 calls it. There is no bounds check. The table holds nullsub_88+1, nullsub_89+1 and nullsub_90+1.
-    The C comment says all three are empty stubs. r4-r7 are pushed before the call and popped after it.'
+  detail: 'ldrb r6 reads oGameState_MapNumber, lsl #2 scales it, ldr r7,[r7,r6] loads from off_807EE80, and bx r7
+    calls it. There is no bounds check. The table holds nullsub_88+1, nullsub_89+1 and nullsub_90+1. The C comment
+    says all three are empty stubs. r4-r7 are pushed before the call and popped after it.'
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly reads oGameState_MapNumber, shifts it left by 2, loads the word from off_807EE80
-    and branches to it. There is no bounds check.
+  detail: The assembly reads oGameState_MapNumber, shifts it left by 2, loads the word from off_807EE80 and branches
+    to it. There is no bounds check.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_UnkFunction_807ee68'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_UnkFunction_807ee68' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds exactly nullsub_88, nullsub_89 and nullsub_90, which the context describes as
-    empty routines that only return.
+  detail: The table holds exactly nullsub_88, nullsub_89 and nullsub_90, which the context describes as empty routines
+    that only return.
   refs:
   - cport/src/game/loader.c
 open_questions:
@@ -57,6 +57,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-map hook for the Graveyard Immortal
-  Area. It reads the current map number and calls the routine for that map from a three-entry table. All
-  three entries are empty stubs, so it currently does nothing.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-map hook for the Graveyard Immortal Area. It reads
+  the current map number and calls the routine for that map from a three-entry table. All three entries are empty
+  stubs, so it currently does nothing.'

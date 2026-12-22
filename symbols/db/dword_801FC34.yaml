@@ -2,23 +2,23 @@ name: dword_801FC34
 address: '0x0801FC34'
 kind: data
 status: probable
-summary: 'Proposed name: battleBanner_2B_801FC34. Battle banner record of kind 0x2B: halfword 0x4034 for
-  the banner''s state, handler 0, then 17 pointers to 8x16 tile columns, ended by byte_801FDC0.'
-details: 'Earlier reading by a model, not checked: Frame set of pointers to sub-graphics, led by a 0x4034
-  header word, used as one entry of the pt_801EFD4 table.'
+summary: 'Proposed name: battleBanner_2B_801FC34. Battle banner record of kind 0x2B: halfword 0x4034 for the banner''s
+  state, handler 0, then 17 pointers to 8x16 tile columns, ended by byte_801FDC0.'
+details: 'Earlier reading by a model, not checked: Frame set of pointers to sub-graphics, led by a 0x4034 header
+  word, used as one entry of the pt_801EFD4 table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Referenced only in pt_801EFD4 as the fourth of five consecutive entries in the same table.
   refs:
   - bn6f/data/dat00.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801FC34|battleCompositeFrameSetD_801FC34'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801FC34|battleCompositeFrameSetD_801FC34' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat00.s; referenced from pt_801EFD4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Starts with a 0x4034 word followed by pointers into the 86F1xxx range, with the same record
-    shape as the neighbouring entries.
+  detail: Starts with a 0x4034 word followed by pointers into the 86F1xxx range, with the same record shape as the
+    neighbouring entries.
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^(dword_801FC34|battleCompositeFrameSetD_801FC34)::' bn6f/data/dat00.s
@@ -26,9 +26,9 @@ evidence:
     / .word dword_86F1800'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
-    record. The walk of the banners format gets here from the pointer at 0x0801F030 in pt_801EFD4. It
-    is the only pointer to it in the ROM.'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner record. The
+    walk of the banners format gets here from the pointer at 0x0801F030 in pt_801EFD4. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat00.s
   - tools/data_walk.py
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact role of this record and the data behind its pointers.
 sources:

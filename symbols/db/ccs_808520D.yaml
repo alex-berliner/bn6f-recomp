@@ -2,10 +2,9 @@ name: ccs_808520D
 address: '0x0808520C'
 kind: data
 status: probable
-summary: 'Cutscene camera script, run by the cutscene cutscenescript_808522C. Commands: simple_scroll,
-  end.'
-details: 'Earlier reading by a model, not checked: A camera script that performs one simple scroll with
-  different parameters and then ends.'
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_808522C. Commands: simple_scroll, end.'
+details: 'Earlier reading by a model, not checked: A camera script that performs one simple scroll with different
+  parameters and then ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -17,17 +16,17 @@ evidence:
     ccs_end /  / ccs_8085217:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808522C runs this label with cs_run_cutscene_camera_script in the middle of its
-    sequence, so it is a camera script.
+  detail: cutscenescript_808522C runs this label with cs_run_cutscene_camera_script in the middle of its sequence,
+    so it is a camera script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808520D' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_808522C'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x080852D7 in cutscenescript_808522C. It
-    is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x080852D7 in cutscenescript_808522C. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -42,6 +41,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 sources:

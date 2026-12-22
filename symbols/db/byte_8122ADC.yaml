@@ -2,35 +2,35 @@ name: byte_8122ADC
 address: '0x08122ADC'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi09_10_8122ADC. Effect list 10 of PET navi 0x9: 6 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
-details: 'Earlier reading by a model, not checked: One setup record from the battle setup list, with the
-  same layout as its neighbours but a different leading parameter (0x2BC here).'
+summary: 'Proposed name: naviEffects_navi09_10_8122ADC. Effect list 10 of PET navi 0x9: 6 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: One setup record from the battle setup list, with the same layout
+  as its neighbours but a different leading parameter (0x2BC here).'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8122920 lists this block consecutively with byte_8122AA8 and byte_8122B10, so it belongs
-    to the same setup table.
+  detail: off_8122920 lists this block consecutively with byte_8122AA8 and byte_8122B10, so it belongs to the same
+    setup table.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122ADC|battleSetupEntryData_8122ADC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122ADC|battleSetupEntryData_8122ADC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122920; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'Same 52-byte shape as the other records: a leading zero word, a varying second word (0x2BC),
-    five offset and count pairs, and a 0xFFFFFFFF end marker.'
+  detail: 'Same 52-byte shape as the other records: a leading zero word, a varying second word (0x2BC), five offset
+    and count pairs, and a 0xFFFFFFFF end marker.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8122ADC|battleSetupEntryData_8122ADC)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122ADC:: / .byte 0x0, 0x0, 0x0, 0x0, 0xBC, 0x2, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0x24, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
+  result: 'definition and first lines: byte_8122ADC:: / .byte 0x0, 0x0, 0x0, 0x0, 0xBC, 0x2, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0x24, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
+    0x0, 0x8, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x08122948 in off_8122920. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x08122948 in off_8122920. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -45,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the second word (0x2BC) selects and what the offset and count pairs refer to.
 sources:

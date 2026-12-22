@@ -2,34 +2,33 @@ name: byte_81566FD
 address: '0x081566FC'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the voice group pt_8156514 (at +0x1E9). What points at it
-  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
-details: 'Earlier reading by a model, not checked: Second SRAM library descriptor record, using the same
-  layout as its neighbour, pointing to a different ROM data block.'
+summary: 'Not a real label: an address inside the voice group pt_8156514 (at +0x1E9). What points at it is a pointer
+  table among the unused sound data left in the ROM (nothing points at it).'
+details: 'Earlier reading by a model, not checked: Second SRAM library descriptor record, using the same layout
+  as its neighbour, pointing to a different ROM data block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced as one of five pointer entries in LibInfoText_aSramV113_1, between byte_815652D entries.
-    It sits in the same library info block as byte_81566E5.
+  detail: Referenced as one of five pointer entries in LibInfoText_aSramV113_1, between byte_815652D entries. It
+    sits in the same library info block as byte_81566E5.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81566FD|sramLibDescriptor_81566FD' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81566FD|sramLibDescriptor_81566FD' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Starts with the same 0x08, 0x3C, 0x00, 0xC0 run seen in byte_81566E5, then a word pointer to
-    byte_81BE42C, followed by a trailing record of 0xFF, 0xFF, 0xBE, 0x00, 0x04, 0x53, 0x00, 0xC0, 0x00.
+  detail: Starts with the same 0x08, 0x3C, 0x00, 0xC0 run seen in byte_81566E5, then a word pointer to byte_81BE42C,
+    followed by a trailing record of 0xFF, 0xFF, 0xBE, 0x00, 0x04, 0x53, 0x00, 0xC0, 0x00.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81566FD|sramLibDescriptor_81566FD)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81566FD:: / .byte 0x0, 0xFF, 0x0, 0x8, 0x3C, 0x0, 0xC0 / .word
-    byte_81BE42C / .byte 0xFF, 0xFF, 0xBE, 0x0, 0x4, 0x53, 0x0, 0xC0, 0x0 / byte_8156711::'
+  result: 'definition and first lines: byte_81566FD:: / .byte 0x0, 0xFF, 0x0, 0x8, 0x3C, 0x0, 0xC0 / .word byte_81BE42C
+    / .byte 0xFF, 0xFF, 0xBE, 0x0, 0x4, 0x53, 0x0, 0xC0, 0x0 / byte_8156711::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C8948 in LibInfoText_aSramV113_1. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C8948
+    in LibInfoText_aSramV113_1. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether the 0x53 and 0x04 fields carry a size or a mode, and what byte_81BE42C holds.
 sources:

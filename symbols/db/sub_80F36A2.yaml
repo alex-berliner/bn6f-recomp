@@ -2,46 +2,45 @@ name: sub_80F36A2
 address: '0x080F36A2'
 kind: function
 status: probable
-summary: 'Proposed name: battle_pickRandomPanelPreferOtherRows_80F36A2. Picks a random filtered panel
-  outside the row of the object in r0, or in that row if none is found outside it, while a reservation
-  on the r5 object''s panel is attempted and afterwards released. r2 and r3 are passed to the panel searches
-  as filters. Returns column in r0 and row in r1, or r0=0 (r1 not meaningful) if no panel is found.'
+summary: 'Proposed name: battle_pickRandomPanelPreferOtherRows_80F36A2. Picks a random filtered panel outside the
+  row of the object in r0, or in that row if none is found outside it, while a reservation on the r5 object''s panel
+  is attempted and afterwards released. r2 and r3 are passed to the panel searches as filters. Returns column in
+  r0 and row in r1, or r0=0 (r1 not meaningful) if no panel is found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reserves a panel for the object, collects candidate panels with the ignore-column
-    filter and falls back to the in-row filter if that finds none. It then uses the RNG to index one candidate,
-    returns its packed column and row, and releases the reservation.
+  detail: The function reserves a panel for the object, collects candidate panels with the ignore-column filter
+    and falls back to the in-row filter if that finds none. It then uses the RNG to index one candidate, returns
+    its packed column and row, and releases the reservation.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_selectTurnPhaseAttack passes this function as a callback when it sets a basic attack on a
-    player, so the returned panel acts as the attack target. The callers list also shows battle_aiGetParamPair
-    referring to it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F36A2|aiAttack_pickRandomTargetPanel_80F36A2'
-    bn6f | grep -v '// symdb:'
+  detail: ai_selectTurnPhaseAttack passes this function as a callback when it sets a basic attack on a player, so
+    the returned panel acts as the attack target. The callers list also shows battle_aiGetParamPair referring to
+    it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F36A2|aiAttack_pickRandomTargetPanel_80F36A2' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: It calls object_reservePanel with PanelX and PanelY of r5 before the searches, and object_removePanelReserve
-    with the same values before returning. It passes the byte at +0x13 (PanelY) of the incoming r0 object,
-    with the incoming r2 and r3, to object_getPanelsIgnoreColumnFiltered, which per its description skips
-    the matching row. Only if that count is 0 does it call object_getPanelsInRowFiltered. GetPositiveSignedRNG
-    followed by svc 6 takes the random value modulo the count. From that list byte, r1 is the high nibble
-    and r0 is the low 3 bits.
+    with the same values before returning. It passes the byte at +0x13 (PanelY) of the incoming r0 object, with
+    the incoming r2 and r3, to object_getPanelsIgnoreColumnFiltered, which per its description skips the matching
+    row. Only if that count is 0 does it call object_getPanelsInRowFiltered. GetPositiveSignedRNG followed by svc
+    6 takes the random value modulo the count. From that list byte, r1 is the high nibble and r0 is the low 3 bits.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both searches receive byte 0x13 (PanelY) of the r0 object. The first skips that row, despite
-    'Column' in its name, and the second scans only that row when the first count is 0.
+  detail: Both searches receive byte 0x13 (PanelY) of the r0 object. The first skips that row, despite 'Column'
+    in its name, and the second scans only that row when the first count is 0.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F36A2' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The RNG value modulo the count (svc 6) indexes the list. The low 3 bits of the entry go to r0
-    and the high nibble to r1.
+  detail: The RNG value modulo the count (svc 6) indexes the list. The low 3 bits of the entry go to r0 and the
+    high nibble to r1.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -51,8 +50,8 @@ evidence:
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The context does not show what the r2 and r3 filter values select for each caller, or why the r5 panel
-  is reserved during the search.
+- The context does not show what the r2 and r3 filter values select for each caller, or why the r5 panel is reserved
+  during the search.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -68,5 +67,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Picks one random battle panel for an attack
-  target, preferring panels outside an ignored row or column, and returns its packed column and row.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Picks one random battle panel for an attack target,
+  preferring panels outside an ignored row or column, and returns its packed column and row.'

@@ -2,13 +2,13 @@ name: sub_8045FC6
 address: '0x08045FC6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: enterLoc8045FEE_r0One_r3Zero_8045FC6. Pushes lr and the incoming r0 to r3, sets
-  r0 = 1 and r3 = 0, and branches into the shared body at loc_8045FEE.'
+summary: 'Proposed name: enterLoc8045FEE_r0One_r3Zero_8045FC6. Pushes lr and the incoming r0 to r3, sets r0 = 1
+  and r3 = 0, and branches into the shared body at loc_8045FEE.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2b; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2b; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_2.c
   reproduce: git log -1 --format=%h -S'Next sub_8045FC6(' -- cport/src/game
@@ -22,18 +22,16 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: reqBBS_changeChatboxHeader redraws a chatbox header, and sub_803B522 is a tutorial-script dispatcher.
-    Both point to chatbox text output, though sprite_advanceAnimFrame is also a caller and does not fit
-    this reading.
+    Both point to chatbox text output, though sprite_advanceAnimFrame is also a caller and does not fit this reading.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8045FC6|chatbox_runSharedTextEntry_8045FC6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8045FC6|chatbox_runSharedTextEntry_8045FC6' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm36.s, bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'push {lr}; push {r0-r3}; mov r0, #1; mov r3, #0; b loc_8045FEE. r1 and r2 are not changed before
-    the branch. The C version notes that the shared body takes over this stack frame and pops it before
-    returning.'
+  detail: 'push {lr}; push {r0-r3}; mov r0, #1; mov r3, #0; b loc_8045FEE. r1 and r2 are not changed before the
+    branch. The C version notes that the shared body takes over this stack frame and pops it before returning.'
   refs:
   - cport/src/game/asm03_2.c
 readable_c: cport/src/game/asm03_2.c
@@ -50,5 +48,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Runs the shared text routine in its first
-  variant, forwarding the caller''s four arguments.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the shared text routine in its first variant,
+  forwarding the caller''s four arguments.'

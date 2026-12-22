@@ -7,30 +7,29 @@ summary: 'Proposed name: rfu_callSub8146F90WithFixedArgs_8146E78. Calls sub_8146
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads byte_20101E0 and rfuPerSlotRecvBuffers, sets a size of 0xC, and tail-calls sub_8146F90,
-    so it only forwards arguments.
+  detail: Loads byte_20101E0 and rfuPerSlotRecvBuffers, sets a size of 0xC, and tail-calls sub_8146F90, so it only
+    forwards arguments.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from sub_803EB14 and dead_813D658, both unnamed, so the exact trigger is not visible
-    here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146E78|rfu_runLinkStateUpdate_8146E78'
-    bn6f | grep -v '// symdb:'
+  detail: Called from sub_803EB14 and dead_813D658, both unnamed, so the exact trigger is not visible here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146E78|rfu_runLinkStateUpdate_8146E78' bn6f | grep
+    -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r0 = byte_20101E0, ldr r1 = rfuPerSlotRecvBuffers, mov r2, #0xc, then bl sub_8146F90. The
-    epilogue is pop {r0} and bx r0, so r0 is overwritten with the return address. The current entry for
-    sub_8146F90 describes it as running one frame of the wireless link connection state.'
+  detail: 'ldr r0 = byte_20101E0, ldr r1 = rfuPerSlotRecvBuffers, mov r2, #0xc, then bl sub_8146F90. The epilogue
+    is pop {r0} and bx r0, so r0 is overwritten with the return address. The current entry for sub_8146F90 describes
+    it as running one frame of the wireless link connection state.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly sets r0 to byte_20101E0, r1 to rfuPerSlotRecvBuffers and r2 to 0xC, calls sub_8146F90,
-    then returns through r0 so no result is passed on.
+  detail: The assembly sets r0 to byte_20101E0, r1 to rfuPerSlotRecvBuffers and r2 to 0xC, calls sub_8146F90, then
+    returns through r0 so no result is passed on.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146E78' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_8146F90 is described as one tick of the wireless link connection, and sub_803EB14 calls
-    this wrapper from its link tick.
+  detail: sub_8146F90 is described as one tick of the wireless link connection, and sub_803EB14 calls this wrapper
+    from its link tick.
 open_questions:
 - The context does not show what the byte at 0x020101E0 holds or what the argument 0xC means.
 sources:
@@ -48,5 +47,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Thin wrapper that runs the wireless link
-  state update using the link state byte and the per-slot receive buffers.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Thin wrapper that runs the wireless link state update
+  using the link state byte and the per-slot receive buffers.'

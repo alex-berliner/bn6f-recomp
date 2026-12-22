@@ -7,14 +7,14 @@ summary: 'Proposed name: palAnimFrameSkyTown_8572DCC. Palette animation frame 6 
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8572DCC sits at 0x08572DCC in bn6f/data/dat38_59.s, 32 bytes up to byte_8572DEC; 1 x .word.
-    Neighbours: unk_8572DAC before, byte_8572DEC after.'
+  detail: 'unk_8572DCC sits at 0x08572DCC in bn6f/data/dat38_59.s, 32 bytes up to byte_8572DEC; 1 x .word. Neighbours:
+    unk_8572DAC before, byte_8572DEC after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_8572DCC::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_8572DCC:: / .word 0x00E60D48, 0x0D4810F9, 0x166600E6, 0x00E67F9E,
-    0x017E / byte_8572DEC:: / .byte 0xB0, 0x22, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x0,
-    0x0, 0xE0, 0x24, 0x0, 0x0, 0xC0, 0x8A, 0x0, 0x0, '
+  result: 'definition and first lines: unk_8572DCC:: / .word 0x00E60D48, 0x0D4810F9, 0x166600E6, 0x00E67F9E, 0x017E
+    / byte_8572DEC:: / .byte 0xB0, 0x22, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x0, 0x0, 0xE0, 0x24,
+    0x0, 0x0, 0xC0, 0x8A, 0x0, 0x0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyTown/warps_gfx_anims.s.
@@ -22,21 +22,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SkyTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced as the third gfx_anim_data_ptr in the SkyTown warps_gfx_anims script, with delay
-    4, followed by gfx_anim_loop. The reference is top level, so no named function is shown.
+  detail: Referenced as the third gfx_anim_data_ptr in the SkyTown warps_gfx_anims script, with delay 4, followed
+    by gfx_anim_loop. The reference is top level, so no named function is shown.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The contents are 32-bit words with repeated 0x7C1F values at the end, which suggests animation
-    frame or palette-like records, but the layout is not confirmed.
+  detail: The contents are 32-bit words with repeated 0x7C1F values at the end, which suggests animation frame or
+    palette-like records, but the layout is not confirmed.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08060360 in byte_806032C. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08060360 in byte_806032C. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -51,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

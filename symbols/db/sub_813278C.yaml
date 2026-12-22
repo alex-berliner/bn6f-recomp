@@ -2,25 +2,25 @@ name: sub_813278C
 address: '0x0813278C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: elink_state0QueueSlotIcon_813278C. Handler for state 0 of sub_8132764: calls
-  sub_811AE7C with r0=0 and r1=1, then sets the state byte at r5+0x48 to 4.'
+summary: 'Proposed name: elink_state0QueueSlotIcon_813278C. Handler for state 0 of sub_8132764: calls sub_811AE7C
+  with r0=0 and r1=1, then sets the state byte at r5+0x48 to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller sub_8132764 is a sibling in the same state chain as sub_81327A0 and sub_81327B0,
-    which both write the same state byte at offset 0x48 of r5.
+  detail: Its only caller sub_8132764 is a sibling in the same state chain as sub_81327A0 and sub_81327B0, which
+    both write the same state byte at offset 0x48 of r5.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813278C|battle_customScreen_enterStateFour_813278C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls sub_811AE7C with (0, 1), then stores 4 into the byte at [r5+0x48]. The routine only
-    changes state and does not draw or wait.
+  detail: It calls sub_811AE7C with (0, 1), then stores 4 into the byte at [r5+0x48]. The routine only changes state
+    and does not draw or wait.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0 and mov r1,#1, then bl sub_811AE7C, which is described as queuing graphics and palette
-    uploads for a submenu slot icon. mov r1,#4 and strb r1,[r5,#0x48]. It is the first entry of jt_8132778,
-    so the next dispatch with 4 runs sub_81327A0.
+  detail: mov r0,#0 and mov r1,#1, then bl sub_811AE7C, which is described as queuing graphics and palette uploads
+    for a submenu slot icon. mov r1,#4 and strb r1,[r5,#0x48]. It is the first entry of jt_8132778, so the next
+    dispatch with 4 runs sub_81327A0.
 open_questions:
 - The context does not show which icon or screen this is, or what the second argument of sub_811AE7C selects.
 sources:
@@ -34,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets the custom screen object''s state byte
-  to 4 after a setup call to sub_811AE7C with arguments 0 and 1.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets the custom screen object''s state byte to 4 after
+  a setup call to sub_811AE7C with arguments 0 and 1.'

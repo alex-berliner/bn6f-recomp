@@ -2,37 +2,37 @@ name: sub_8031078
 address: '0x08031078'
 kind: function
 status: hypothesis
-summary: 'Proposed name: math_divideRoundSigned_8031078. Signed divide of r6 by r7 by repeated subtraction:
-  returns the quotient in r7, adding 1 to its magnitude if the remainder is at least half the divisor
-  (rounded down, so dividing by 1 gives one too many), with r7 and remainder r6 negated if the operand
-  signs differ; a zero divisor returns 1 if r6 >= 0, else 0.'
+summary: 'Proposed name: math_divideRoundSigned_8031078. Signed divide of r6 by r7 by repeated subtraction: returns
+  the quotient in r7, adding 1 to its magnitude if the remainder is at least half the divisor (rounded down, so
+  dividing by 1 gives one too many), with r7 and remainder r6 negated if the operand signs differ; a zero divisor
+  returns 1 if r6 >= 0, else 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function records the signs of both inputs by negating them to positive values, then loops
-    subtracting r7 from r6 while counting in r2. It adds 1 to the count when the remainder is at least
-    half of r7, then restores the sign of the quotient in r7 and of the remainder in r6.
+  detail: The function records the signs of both inputs by negating them to positive values, then loops subtracting
+    r7 from r6 while counting in r2. It adds 1 to the count when the remainder is at least half of r7, then restores
+    the sign of the quotient in r7 and of the remainder in r6.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_8031078 and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031078|math_divideRoundSigned_8031078'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031078|math_divideRoundSigned_8031078' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The loop at loc_8031092 subtracts r7 from r6 and counts in r2 while r6 >= r7, after both are
-    made non-negative and r3 is inverted once per negative input. At loc_803109C, r7 is shifted right
-    by 1 and r2 gets 1 more unless r6 < r7. So a divisor of 1 gives one more than the exact quotient,
-    and odd divisors can round up below one half. If r3 is nonzero, both r7 and r6 are negated. r2 and
-    r3 are restored by the pop. A zero r7 branches straight to loc_803109C.
+  detail: The loop at loc_8031092 subtracts r7 from r6 and counts in r2 while r6 >= r7, after both are made non-negative
+    and r3 is inverted once per negative input. At loc_803109C, r7 is shifted right by 1 and r2 gets 1 more unless
+    r6 < r7. So a divisor of 1 gives one more than the exact quotient, and odd divisors can round up below one half.
+    If r3 is nonzero, both r7 and r6 are negated. r2 and r3 are restored by the pop. A zero r7 branches straight
+    to loc_803109C.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The loop at loc_8031092 subtracts r7 from r6 and counts in r2 while r6 >= r7. r3 is inverted
-    once for each negative operand, and a nonzero r3 negates both r7 and r6. loc_803109C does `lsr r7,
-    r7, #1` and adds 1 to r2 when r6 >= r7. With divisor 1 this compares remainder 0 with 0 and adds 1.
-    A zero divisor branches straight here.'
+  detail: 'The loop at loc_8031092 subtracts r7 from r6 and counts in r2 while r6 >= r7. r3 is inverted once for
+    each negative operand, and a nonzero r3 negates both r7 and r6. loc_803109C does `lsr r7, r7, #1` and adds 1
+    to r2 when r6 >= r7. With divisor 1 this compares remainder 0 with 0 and adds 1. A zero divisor branches straight
+    here.'
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 open_questions:
@@ -52,9 +52,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Divides one signed value by another by repeated
-  subtraction and returns the quotient rounded to the nearest whole number
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Divides one signed value by another by repeated subtraction
+  and returns the quotient rounded to the nearest whole number
 
-  Earlier reading by a model, judged not quite right: Signed divide of r6 by r7 using repeated subtraction:
-  returns in r7 the quotient, plus 1 if the remainder is at least r7>>1, negated if the signs differ (r6
-  then holds the remainder, also negated); a zero divisor gives 1 if r6 >= 0, else 0.'
+  Earlier reading by a model, judged not quite right: Signed divide of r6 by r7 using repeated subtraction: returns
+  in r7 the quotient, plus 1 if the remainder is at least r7>>1, negated if the signs differ (r6 then holds the
+  remainder, also negated); a zero divisor gives 1 if r6 >= 0, else 0.'

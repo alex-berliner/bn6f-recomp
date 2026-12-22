@@ -2,31 +2,28 @@ name: byte_8157714
 address: '0x08157714'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157714. m4a voice group of song 0x123: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: A 12-byte setup record in the same pointer run, with
-  a field layout close to its neighbours.'
+summary: 'Proposed name: musicVoiceGroup_8157714. m4a voice group of song 0x123: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: A 12-byte setup record in the same pointer run, with a field
+  layout close to its neighbours.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: byte_8155E8D includes it in the consecutive pointer list between byte_8157708 and byte_8157720.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157714|objectSetupRecord_8157714' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA5A4; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157714|objectSetupRecord_8157714' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA5A4; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81BA5A4 uses it with the 0x800001 header, matching the descriptor entries of the other
-    records.
+  detail: dword_81BA5A4 uses it with the 0x800001 header, matching the descriptor entries of the other records.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BA5A8 in dword_81BA5A4. 2 pointers lead to it; every one is followed and gives
-    it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BA5A8 in dword_81BA5A4. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -41,6 +38,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What fields 0x17, 0x2 and 0x2 represent.
 sources:

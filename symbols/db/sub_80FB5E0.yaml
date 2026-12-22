@@ -2,58 +2,55 @@ name: sub_80FB5E0
 address: '0x080FB5E0'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_reservePanelThenWaitStep_80FB5E0. Attack state step: on first run, if
-  the object can move and the panel callback returns a panel, reserves it, sets CANNOT_SLIDE, animation
-  4 and a 4-tick timer; otherwise writes 0x50 to r7+0x18 and sets state 0x10. Later runs count the timer
-  down and set state 4 when it runs out.'
+summary: 'Proposed name: aiAttack_reservePanelThenWaitStep_80FB5E0. Attack state step: on first run, if the object
+  can move and the panel callback returns a panel, reserves it, sets CANNOT_SLIDE, animation 4 and a 4-tick timer;
+  otherwise writes 0x50 to r7+0x18 and sets state 0x10. Later runs count the timer down and set state 4 when it
+  runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called through the state dispatch table in ai_dispatchStateStep, so it is one AI attack state
-    handler, and it is reached only through that dispatch.
+  detail: Called through the state dispatch table in ai_dispatchStateStep, so it is one AI attack state handler,
+    and it is reached only through that dispatch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB5E0|aiAttack_reserveTargetPanelTick_80FB5E0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: It checks object_canMove, runs a callback from the AI struct to pick a panel, then calls object_reservePanel
-    and object_setFlag1 with the CANNOT_SLIDE flag. On failure it sets a timer of 0x50 and moves to a
-    retry state. Otherwise it sets the state timer to 4 and counts down on later calls.
+    and object_setFlag1 with the CANNOT_SLIDE flag. On failure it sets a timer of 0x50 and moves to a retry state.
+    Otherwise it sets the state timer to 4 and counts down on later calls.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A nonzero byte at r7+1 decrements the halfword at r7+0x10. When the result is not above 0, strh
-    writes 4 to r7+0. Otherwise it sets r7+1 to 4 and calls object_canMove. It then calls the pointer
-    at r7+0x28 with r0 = word at r7+0x2C and r2, r3 from byte_80FB640 indexed by the byte at r5+0x16.
-    A nonzero result goes to r5+0x14 and r1 to r5+0x15. object_reservePanel and object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE)
-    follow, then 4 goes to r5+0x10 and r7+0x10. loc_80FB630 writes halfword 0x50 to r7+0x18 and halfword
-    0x10 to r7+0.
+  detail: A nonzero byte at r7+1 decrements the halfword at r7+0x10. When the result is not above 0, strh writes
+    4 to r7+0. Otherwise it sets r7+1 to 4 and calls object_canMove. It then calls the pointer at r7+0x28 with r0
+    = word at r7+0x2C and r2, r3 from byte_80FB640 indexed by the byte at r5+0x16. A nonzero result goes to r5+0x14
+    and r1 to r5+0x15. object_reservePanel and object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE) follow, then 4 goes to
+    r5+0x10 and r7+0x10. loc_80FB630 writes halfword 0x50 to r7+0x18 and halfword 0x10 to r7+0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When byte r7+1 is 0 it is set to 4 and object_canMove is called. A blocked object or a 0 result
-    from the callback at r7+0x28 leads to the path that writes 0x50 to r7+0x18 and 0x10 to the halfword
-    at r7.
+  detail: When byte r7+1 is 0 it is set to 4 and object_canMove is called. A blocked object or a 0 result from the
+    callback at r7+0x28 leads to the path that writes 0x50 to r7+0x18 and 0x10 to the halfword at r7.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB5E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On success the returned r0 and r1 are stored at r5+0x14 and r5+0x15, then object_reservePanel
-    and object_setFlag1 with CANNOT_SLIDE are called. CurAnim and the timer at r7+0x10 are both set to
-    4.
+  detail: On success the returned r0 and r1 are stored at r5+0x14 and r5+0x15, then object_reservePanel and object_setFlag1
+    with CANNOT_SLIDE are called. CurAnim and the timer at r7+0x10 are both set to 4.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When byte r7+1 is nonzero the halfword at r7+0x10 is decremented, and at 0 or less the halfword
-    4 is written to r7.
+  detail: When byte r7+1 is nonzero the halfword at r7+0x10 is decremented, and at 0 or less the halfword 4 is written
+    to r7.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of states 4 and 0x10, of the 0x50 value and of the two words in byte_80FB640 is not shown.
-  The result of object_reservePanel is not checked.
+- The meaning of states 4 and 0x10, of the 0x50 value and of the two words in byte_80FB640 is not shown. The result
+  of object_reservePanel is not checked.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -69,6 +66,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Each tick, tries to reserve a target panel
-  for the attack, marks the object as unable to slide, and starts a short wait or retry countdown if no
-  panel is free.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Each tick, tries to reserve a target panel for the
+  attack, marks the object as unable to slide, and starts a short wait or retry countdown if no panel is free.'

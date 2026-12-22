@@ -2,36 +2,34 @@ name: byte_80B47EC
 address: '0x080B47EC'
 kind: data
 status: probable
-summary: 'Proposed name: enemySetup_map8D_05_80B47EC. Battle object setup list of record 3 of the random
-  encounter list of map 0x8D:0x05: 4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0
-  kind.'
-details: 'Earlier reading by a model, not checked: Small fixed-format data block of battle terminate commands,
-  pointed to by a battle end record table.'
+summary: 'Proposed name: enemySetup_map8D_05_80B47EC. Battle object setup list of record 3 of the random encounter
+  list of map 0x8D:0x05: 4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Small fixed-format data block of battle terminate commands, pointed
+  to by a battle end record table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B4378 holds a terminate record whose .word points to this block, so it is the data a
-    battle-end record refers to.
+  detail: byte_80B4378 holds a terminate record whose .word points to this block, so it is the data a battle-end
+    record refers to.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B47EC|battleTerminateBlock_80B47EC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B47EC|battleTerminateBlock_80B47EC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4378; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are a short run of 0x11-led entries ending in 0xF0, a pattern that suggests a command
-    or script list rather than graphics or text.
+  detail: The bytes are a short run of 0x11-led entries ending in 0xF0, a pattern that suggests a command or script
+    list rather than graphics or text.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B47EC|battleTerminateBlock_80B47EC)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B47EC:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x85, 0x0,
-    0x11, 0x34 / .byte 0x0, 0x11, 0x26, 0x85, 0x0, 0xF0 / byte_80B47FD:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x14, 0x73, 0x0, 0x11, 0x35'
+  result: 'definition and first lines: byte_80B47EC:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x85, 0x0, 0x11,
+    0x34 / .byte 0x0, 0x11, 0x26, 0x85, 0x0, 0xF0 / byte_80B47FD:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x73,
+    0x0, 0x11, 0x35'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
-    encounters format gets here from the pointer at 0x080B43B4 in byte_80B4378. It is the only pointer
-    to it in the ROM.'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the encounters
+    format gets here from the pointer at 0x080B43B4 in byte_80B4378. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -46,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which opcodes the 0x11 entries and 0xF0 terminator represent, and what the 0x85 flag bytes control.
 sources:

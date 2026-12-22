@@ -2,32 +2,32 @@ name: sub_802CC50
 address: '0x0802CC50'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_digitsShowPairTimed_802CC50. Runs a 120-frame countdown, passing the halfwords
-  at r5+8 and r5+0xA to sub_801E914 each frame (swapped if PlayerSide is nonzero); on expiry sets byte
-  r5+1 to 8 and clears halfword r5+2.'
+summary: 'Proposed name: battle_digitsShowPairTimed_802CC50. Runs a 120-frame countdown, passing the halfwords at
+  r5+8 and r5+0xA to sub_801E914 each frame (swapped if PlayerSide is nonzero); on expiry sets byte r5+1 to 8 and
+  clears halfword r5+2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the byte at offset 3 is zero, the routine loads 0x78 (120 frames) into the countdown byte
-    at offset 5 and sets the flag at offset 3 to 4. Each later call decrements the countdown, and when
-    it reaches zero it writes 8 to the state byte at offset 1 and clears the halfword at offset 2.
+  detail: When the byte at offset 3 is zero, the routine loads 0x78 (120 frames) into the countdown byte at offset
+    5 and sets the flag at offset 3 to 4. Each later call decrements the countdown, and when it reaches zero it
+    writes 8 to the state byte at offset 1 and clears the halfword at offset 2.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: While the countdown runs, it reads a coordinate pair from offsets 8 and 0xA, swaps the two values
-    when the battle state's PlayerSide is nonzero, and passes them to sub_801E914.
+  detail: While the countdown runs, it reads a coordinate pair from offsets 8 and 0xA, swaps the two values when
+    the battle state's PlayerSide is nonzero, and passes them to sub_801E914.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_802CBF2, so its role is a timed step inside a larger routine that
-    is not named yet.
+  detail: Its only listed caller is sub_802CBF2, so its role is a timed step inside a larger routine that is not
+    named yet.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CC50|battle_countdownTickAndSetNextState_802CC50'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: If the byte at +3 is 0, it stores 0x78 at +5 and 4 at +3. It then decrements +5 on every call,
-    including that first one. While the result is nonzero, r0 and r1 are loaded from +8 and +0xA, exchanged
-    when oBattleState_PlayerSide is nonzero, and passed to sub_801E914. Nothing writes to a position.
-    At zero, loc_802CC82 does strb 8 to +1 and strh 0 to +2, without calling sub_801E914.
+  detail: If the byte at +3 is 0, it stores 0x78 at +5 and 4 at +3. It then decrements +5 on every call, including
+    that first one. While the result is nonzero, r0 and r1 are loaded from +8 and +0xA, exchanged when oBattleState_PlayerSide
+    is nonzero, and passed to sub_801E914. Nothing writes to a position. At zero, loc_802CC82 does strb 8 to +1
+    and strh 0 to +2, without calling sub_801E914.
 open_questions:
 - The context does not show what the two values at +8 and +0xA represent.
 sources:
@@ -41,6 +41,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Counts down a frame timer in the object
-  struct, moves the object by a coordinate pair (swapped for the player side) while it runs, and on expiry
-  sets the next state and clears the position fields.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts down a frame timer in the object struct, moves
+  the object by a coordinate pair (swapped for the player side) while it runs, and on expiry sets the next state
+  and clears the position fields.'

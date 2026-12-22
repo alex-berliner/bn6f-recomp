@@ -2,51 +2,49 @@ name: sub_80EF3F4
 address: '0x080EF3F4'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_pickRandomPanelList_80EF3F4. Lists panels around the point two columns
-  ahead of the r5 object. Unless the count is 6, it moves panels with any 0x0c000000 flag bit to the front
-  and, if any matched, shuffles the others. It then shuffles the first 6 bytes and copies the 8-byte list
-  to attack vars +0x30.'
+summary: 'Proposed name: aiAttack_pickRandomPanelList_80EF3F4. Lists panels around the point two columns ahead of
+  the r5 object. Unless the count is 6, it moves panels with any 0x0c000000 flag bit to the front and, if any matched,
+  shuffles the others. It then shuffles the first 6 bytes and copies the 8-byte list to attack vars +0x30.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackPanelStrikes calls it, and that caller is described as striking the target's panels
-    on a timed table, which fits a pre-chosen random list of strike panels.
+  detail: ai_attackPanelStrikes calls it, and that caller is described as striking the target's panels on a timed
+    table, which fits a pre-chosen random list of strike panels.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF3F4|aiAttack_pickRandomizedPanelStrikeTargets_80EF3F4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It gets the front direction, builds a panel region with object_getPanelRegion, and skips panels
-    whose parameter bits match 0xC000000. It then shuffles the collected panels and shuffles a fixed list
-    of six bytes.
+  detail: It gets the front direction, builds a panel region with object_getPanelRegion, and skips panels whose
+    parameter bits match 0xC000000. It then shuffles the collected panels and shuffles a fixed list of six bytes.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It copies the shuffled result into the attack variable area at offset 0x30 onward, so the result
-    is stored for later use by the attack.
+  detail: It copies the shuffled result into the attack variable area at offset 0x30 onward, so the result is stored
+    for later use by the attack.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: x is object_getFrontDirection * 2 + PanelX and y is PanelY. object_getPanelRegion is called
-    with r2=0x10000, r3=0, r4=0xf and writes into a zeroed 8-byte stack buffer. The loop reads each byte
-    as y = high nibble and x = low 3 bits, tests object_getPanelParameters against 0xc000000, and swaps
-    matches to the front. ShuffleByteList_PrimaryRNG runs on the non-matching tail with r2=0xa, then on
-    the first 6 bytes with r2=0xa. Two words are then stored at r7+0x30 and r7+0x34.
+  detail: x is object_getFrontDirection * 2 + PanelX and y is PanelY. object_getPanelRegion is called with r2=0x10000,
+    r3=0, r4=0xf and writes into a zeroed 8-byte stack buffer. The loop reads each byte as y = high nibble and x
+    = low 3 bits, tests object_getPanelParameters against 0xc000000, and swaps matches to the front. ShuffleByteList_PrimaryRNG
+    runs on the non-matching tail with r2=0xa, then on the first 6 bytes with r2=0xa. Two words are then stored
+    at r7+0x30 and r7+0x34.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: X is the front direction times 2 plus PanelX, and Y is PanelY. object_getPanelRegion fills an
-    8-byte stack buffer that was zeroed first.
+  detail: X is the front direction times 2 plus PanelX, and Y is PanelY. object_getPanelRegion fills an 8-byte stack
+    buffer that was zeroed first.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF3F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When the count is not 6, the loop swaps entries whose panel parameters hit 0x0c000000 to the
-    front. ShuffleByteList_PrimaryRNG then runs on the remainder, but only if at least one entry matched.
+  detail: When the count is not 6, the loop swaps entries whose panel parameters hit 0x0c000000 to the front. ShuffleByteList_PrimaryRNG
+    then runs on the remainder, but only if at least one entry matched.
 - method: caller-analysis
   date: '2026-12-22'
   detail: A final shuffle covers 6 bytes, then two words are stored at r7+0x30. The caller ai_attackPanelStrikes
     is a timed panel strike attack.
 open_questions:
-- What panel flags 0x10000 and 0x0c000000 mean, and what shape value 0xf selects, are not shown. The code
-  does not show how a count of 0 is prevented before the loop.
+- What panel flags 0x10000 and 0x0c000000 mean, and what shape value 0xf selects, are not shown. The code does not
+  show how a count of 0 is prevented before the loop.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -62,6 +60,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Collects the panels in front of the attacker,
-  filters and shuffles them with the primary RNG, and stores a random set of six strike target panels
-  in the attack variables.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Collects the panels in front of the attacker, filters
+  and shuffles them with the primary RNG, and stores a random set of six strike target panels in the attack variables.'

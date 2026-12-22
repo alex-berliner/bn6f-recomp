@@ -3,11 +3,10 @@ address: '0x0808495C'
 kind: data
 status: probable
 summary: 'Cutscene script, started by the map script mapscript_8075A4E. Commands: lock_player_for_non_npc_dialogue_809e0b0,
-  nop_80377d0, pause, set_screen_fade, wait_screen_fade, decomp_text_archive, run_cutscene_camera_script,
-  spawn_ow_npc_objects_from_list, make_ow_player_invisible, disable_ow_player_wall_collision_809e254,
-  pause, set_scr.... Text: CompText87AAB40.'
-details: 'Earlier reading by a model, not checked: A cutscene script made of cs_ macros that locks the
-  player, fades, shows text, runs a camera script, spawns NPCs and sets a skip script.'
+  nop_80377d0, pause, set_screen_fade, wait_screen_fade, decomp_text_archive, run_cutscene_camera_script, spawn_ow_npc_objects_from_list,
+  make_ow_player_invisible, disable_ow_player_wall_collision_809e254, pause, set_scr.... Text: CompText87AAB40.'
+details: 'Earlier reading by a model, not checked: A cutscene script made of cs_ macros that locks the player, fades,
+  shows text, runs a camera script, spawns NPCs and sets a skip script.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,22 +15,20 @@ evidence:
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_808495C::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_808495C: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+  result: 'definition and first lines: cutscenescript_808495C: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The SeasideArea map data uses it with ms_start_cutscene, which starts it as a cutscene when
-    the event flag is not yet set.
+  detail: The SeasideArea map data uses it with ms_start_cutscene, which starts it as a cutscene when the event
+    flag is not yet set.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808495C' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808495C' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/SeasideArea/data.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
-    gets here from the pointer at 0x08075A69 in mapscript_8075A4E. It is the only pointer to it in the
-    ROM.'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format gets here
+    from the pointer at 0x08075A69 in mapscript_8075A4E. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -46,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 - The 25 omitted lines of the definition were not shown, so the full content is not confirmed.

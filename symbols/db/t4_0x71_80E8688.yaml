@@ -2,40 +2,39 @@ name: t4_0x71_80E8688
 address: '0x080E8688'
 kind: function
 status: probable
-summary: 'Per-frame handler for type 4 object 0x71: runs the handler at byte offset CurState in off_80E86A0
-  (child sprite init, related sprite sync, or free), then always calls object_updateSpritePaused.'
+summary: 'Per-frame handler for type 4 object 0x71: runs the handler at byte offset CurState in off_80E86A0 (child
+  sprite init, related sprite sync, or free), then always calls object_updateSpritePaused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the state handler returns, the routine always calls object_updateSpritePaused. The state
-    table holds sub_80E86AC, sub_80E86F6 and object_freeMemory, so the sprite update runs every frame,
-    including the frame where memory is freed.
+  detail: After the state handler returns, the routine always calls object_updateSpritePaused. The state table holds
+    sub_80E86AC, sub_80E86F6 and object_freeMemory, so the sprite update runs every frame, including the frame where
+    memory is freed.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine. The paused sprite update matches a time-stop immune object,
-    but the caller does not confirm the object type.
+  detail: sub_80042A6 refers to this routine. The paused sprite update matches a time-stop immune object, but the
+    caller does not confirm the object type.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x71_80E8688' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 dispatches through off_80E86A0.
-    The table holds battleObject_initChildSprite_80E86AC, battleObject_syncRelatedSpriteStep_80E86F6 and
-    object_freeMemory. bl object_updateSpritePaused follows with no condition.
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 dispatches through off_80E86A0. The table
+    holds battleObject_initChildSprite_80E86AC, battleObject_syncRelatedSpriteStep_80E86F6 and object_freeMemory.
+    bl object_updateSpritePaused follows with no condition.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads CurState, reads a pointer from off_80E86A0 at that byte offset, calls it
-    with bx, then does bl object_updateSpritePaused with no branch around it. The readable C does the
-    same.
+  detail: The assembly loads CurState, reads a pointer from off_80E86A0 at that byte offset, calls it with bx, then
+    does bl object_updateSpritePaused with no branch around it. The readable C does the same.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x71_80E8688' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds battleObject_initChildSprite_80E86AC, battleObject_syncRelatedSpriteStep_80E86F6
-    and object_freeMemory in that order. The first two handler meanings are only probable.
+  detail: The table holds battleObject_initChildSprite_80E86AC, battleObject_syncRelatedSpriteStep_80E86F6 and object_freeMemory
+    in that order. The first two handler meanings are only probable.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -55,6 +54,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-state handler for a time-stop immune
-  battle object: it runs a state step, then always refreshes the object''s sprite in paused mode. The
-  last state frees the object''s memory.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-state handler for a time-stop immune battle object:
+  it runs a state step, then always refreshes the object''s sprite in paused mode. The last state frees the object''s
+  memory.'

@@ -1,0 +1,61 @@
+name: cameraScript_8081B54
+address: '0x08081B54'
+kind: data
+status: probable
+summary: 'Proposed name: cameraScript_8081B54. Cutscene camera script, run by the cutscene cutscenescript_8081BD2.
+  Commands: simple_scroll, end.'
+details: 'Earlier reading by a model, not checked: Short camera script that scrolls the view for a cutscene
+  step, run and waited on before a pause.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8081BD2 sets the player animation, pauses, runs this label with cs_run_cutscene_camera_script,
+    waits for it, then pauses again. It is a camera step in that cutscene.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8081B54|cutsceneCameraScrollScript_8081B54'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081BD2; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label is a single ccs_simple_scroll with values 0x0024, 0xFF80, and 0x0000, followed by
+    ccs_end, so it is a one-shot scroll command.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8081B54|cutsceneCameraScrollScript_8081B54)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8081B54:: / ccs_simple_scroll hword1=0x0024 hword3=0xFF80
+    hword5=0x0000  / ccs_end /  / end_ccs_8081B5E:'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x08081BF0 in cutscenescript_8081BD2. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8081B54
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_8081B54 -> cameraScript_8081B54
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- Which direction and distance the scroll values move the camera, and what cutscene step it belongs to.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8081B54

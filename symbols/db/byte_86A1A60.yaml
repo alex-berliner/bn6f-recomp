@@ -2,36 +2,36 @@ name: byte_86A1A60
 address: '0x086A1A60'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86A1A60. 0x20 bytes that sub_804C53C copies to BG palette 13 of the palette
-  buffer, picked from the table off_804C5A8 by index with QueueEightWordAlignedGFXTransfer.'
-details: 'Earlier reading by a model, not checked: Palette data of 16-bit colour entries, loaded through
-  a pointer table in the battle setup code at sub_804C53C.'
+summary: 'Proposed name: gfxData_86A1A60. 0x20 bytes that sub_804C53C copies to BG palette 13 of the palette buffer,
+  picked from the table off_804C5A8 by index with QueueEightWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: Palette data of 16-bit colour entries, loaded through a pointer
+  table in the battle setup code at sub_804C53C.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 32 bytes hold little-endian BGR555 colour words such as 0x7FFF and 0x7BDE, so this is palette
-    data rather than tiles or a tilemap.
+  detail: The 32 bytes hold little-endian BGR555 colour words such as 0x7FFF and 0x7BDE, so this is palette data
+    rather than tiles or a tilemap.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86A1A60|battleSetupPaletteA_86A1A60)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86A1A60:: / .byte 0x39, 0x67, 0xFF, 0x7F, 0xDE, 0x7B, 0x9C,
-    0x73, 0x7B / .byte 0x6F, 0x60, 0xB, 0x60, 0xB, 0x60, 0xB, 0x60, 0xB / .byte 0x60, 0xB, 0x60, 0xB,
-    0x60, 0xB, 0x60, 0xB, 0x60 / .byte 0xB, 0x60, 0xB, 0x60, 0xB'
+  result: 'definition and first lines: byte_86A1A60:: / .byte 0x39, 0x67, 0xFF, 0x7F, 0xDE, 0x7B, 0x9C, 0x73, 0x7B
+    / .byte 0x6F, 0x60, 0xB, 0x60, 0xB, 0x60, 0xB, 0x60, 0xB / .byte 0x60, 0xB, 0x60, 0xB, 0x60, 0xB, 0x60, 0xB,
+    0x60 / .byte 0xB, 0x60, 0xB, 0x60, 0xB'
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_804C53C reaches the label only through a word pointer table, and the context gives no description
     of that function, so its purpose is unknown.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A1A60|battleSetupPaletteA_86A1A60' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s; referenced from sub_804C53C;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A1A60|battleSetupPaletteA_86A1A60' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s; referenced from sub_804C53C; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, sub_804C53C read it. Role: graphics source. The walk of the
-    code_loads format gets here from the pointer at 0x0804C5A8 in off_804C5A8. 2 pointers lead to it;
-    every one is followed and gives it this role.'
+  detail: 'QueueEightWordAlignedGFXTransfer, sub_804C53C read it. Role: graphics source. The walk of the code_loads
+    format gets here from the pointer at 0x0804C5A8 in off_804C5A8. 2 pointers lead to it; every one is followed
+    and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -46,6 +46,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which palette slot or screen this colour set feeds, since sub_804C53C has no stated meaning in the context.
 sources:

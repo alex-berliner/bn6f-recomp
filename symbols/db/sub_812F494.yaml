@@ -2,19 +2,18 @@ name: sub_812F494
 address: '0x0812F494'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_publishStateAndWaitBothStep_812F494. Publishes r5+0x26 and r5+0x2A (bit
-  15 cleared) over the link and sets r5+3 to 8 when both 0x10-byte link records match the local state
-  and have +0xA at most 0x8003; a mode handler status of 4 runs a dialog script instead.'
+summary: 'Proposed name: link_publishStateAndWaitBothStep_812F494. Publishes r5+0x26 and r5+0x2A (bit 15 cleared)
+  over the link and sets r5+3 to 8 when both 0x10-byte link records match the local state and have +0xA at most
+  0x8003; a mode handler status of 4 runs a dialog script instead.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F494 sits at 0x0812F494 in bn6f/data/dat35.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812F494 sits at 0x0812F494 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F494::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F390 /  / thumb_local_start / sub_812F494::
-    / push {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812F390 /  / thumb_local_start / sub_812F494:: / push
+    {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F2C0, dword_812F52C.
@@ -22,11 +21,10 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r5+0x10 is set to 0x13. A return of 1 from link_dispatchModeHandler_803EAE4 exits, and 4 calls
-    npc_startDialogScript. The values go to +8 and +0xA of the block from camera_copyLinkStateToEnd unless
-    status bit 0x10 is set. Bit 8 set returns early. Each record must match r6+0x1C at +4 and r6+0xA at
-    +2, with +0xA not above 0x8003. After two passing records r3 is 0 and r5+3 = 8. A lookup result of
-    0xFFFFFFFF skips the loop.
+  detail: r5+0x10 is set to 0x13. A return of 1 from link_dispatchModeHandler_803EAE4 exits, and 4 calls npc_startDialogScript.
+    The values go to +8 and +0xA of the block from camera_copyLinkStateToEnd unless status bit 0x10 is set. Bit
+    8 set returns early. Each record must match r6+0x1C at +4 and r6+0xA at +2, with +0xA not above 0x8003. After
+    two passing records r3 is 0 and r5+3 = 8. A lookup result of 0xFFFFFFFF skips the loop.
 open_questions:
 - What r5+3 = 8 leads to, and what the record fields mean, is not shown.
 sources:
@@ -40,3 +38,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

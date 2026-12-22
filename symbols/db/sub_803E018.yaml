@@ -2,46 +2,44 @@ name: sub_803E018
 address: '0x0803E018'
 kind: function
 status: probable
-summary: 'Proposed name: link_runStateHandlerAndGetSlotCode_803E018. Runs ho_803E114, passes the entry
-  r0 to rfu_getLinkSlotMask, and returns 4 if any of mask bits 0-6 is set, else 8 if bit 7 is set, else
-  2. In the 2 case it also calls link_getSlotHalfwordByMode(4) and, if that leaves r1 = 0, calls t3_debounceInputValue.'
+summary: 'Proposed name: link_runStateHandlerAndGetSlotCode_803E018. Runs ho_803E114, passes the entry r0 to rfu_getLinkSlotMask,
+  and returns 4 if any of mask bits 0-6 is set, else 8 if bit 7 is set, else 2. In the 2 case it also calls link_getSlotHalfwordByMode(4)
+  and, if that leaves r1 = 0, calls t3_debounceInputValue.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateLinkState_803DEB4 calls this function and returns a numeric code describing the
-    current link phase, so this function's return value is that phase code.
+  detail: battle_updateLinkState_803DEB4 calls this function and returns a numeric code describing the current link
+    phase, so this function's return value is that phase code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E018|link_resolveConnectionPhaseCode_803E018'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls rfu_getLinkSlotMask and tests the low 7 bits and bit 7. It returns 4 if any low slot
-    bit is set, 8 if only bit 7 is set, and otherwise 2. In the 2 case it checks link_getSlotHalfwordByMode
-    and may call t3_debounceInputValue.
+  detail: It calls rfu_getLinkSlotMask and tests the low 7 bits and bit 7. It returns 4 if any low slot bit is set,
+    8 if only bit 7 is set, and otherwise 2. In the 2 case it checks link_getSlotHalfwordByMode and may call t3_debounceInputValue.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'push {r0}; bl ho_803E114; pop {r0}; bl rfu_getLinkSlotMask. mask & 0x7F nonzero sets r6 = 4.
-    Otherwise mask & 0x80 nonzero sets r6 = 8. Otherwise r6 = 2. The function ends with mov r0, r6. On
-    the r6 = 2 path: mov r0, #4; bl link_getSlotHalfwordByMode; tst r1, r1; if r1 is zero, bl t3_debounceInputValue.'
+  detail: 'push {r0}; bl ho_803E114; pop {r0}; bl rfu_getLinkSlotMask. mask & 0x7F nonzero sets r6 = 4. Otherwise
+    mask & 0x80 nonzero sets r6 = 8. Otherwise r6 = 2. The function ends with mov r0, r6. On the r6 = 2 path: mov
+    r0, #4; bl link_getSlotHalfwordByMode; tst r1, r1; if r1 is zero, bl t3_debounceInputValue.'
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is pushed before ho_803E114 and popped before rfu_getLinkSlotMask. The mask is tested with
-    0x7F and then 0x80, which sets r6 to 4, 8 or 2, and r6 is moved to r0 on return.
+  detail: r0 is pushed before ho_803E114 and popped before rfu_getLinkSlotMask. The mask is tested with 0x7F and
+    then 0x80, which sets r6 to 4, 8 or 2, and r6 is moved to r0 on return.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E018' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Only the r6 = 2 path calls link_getSlotHalfwordByMode with r0 = 4. t3_debounceInputValue runs
-    only when r1 is 0 after that call, and the returned code stays 2.
+  detail: Only the r6 = 2 path calls link_getSlotHalfwordByMode with r0 = 4. t3_debounceInputValue runs only when
+    r1 is 0 after that call, and the returned code stays 2.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
-- The context does not show what the codes 2, 4 and 8 mean to the caller, or what the debounced value
-  is used for.
+- The context does not show what the codes 2, 4 and 8 mean to the caller, or what the debounced value is used for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -57,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Reads the connected link slot mask and returns
-  a code for the current link connection phase, with a debounced fallback when no slot is ready.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads the connected link slot mask and returns a code
+  for the current link connection phase, with a debounced fallback when no slot is ready.'

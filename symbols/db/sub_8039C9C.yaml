@@ -7,30 +7,29 @@ summary: 'Proposed name: rfu_endLinkIfStatusFlag2Clear_8039C9C. If RFU status fl
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls rfu_testStatusFlags with mask 2. If the flag is clear, it calls sub_803C28A with argument
-    0x68, then writes 0x60 to the object byte at r5+1. It always returns 0.
+  detail: Calls rfu_testStatusFlags with mask 2. If the flag is clear, it calls sub_803C28A with argument 0x68,
+    then writes 0x60 to the object byte at r5+1. It always returns 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from object_advanceNetDialogue, an advance-phase routine that runs net text scripts.
-    This fits a step in the network dialogue sequence that waits on link status.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039C9C|object_checkRfuFlagSetState_8039C9C'
-    bn6f | grep -v '// symdb:'
+  detail: Called from object_advanceNetDialogue, an advance-phase routine that runs net text scripts. This fits
+    a step in the network dialogue sequence that waits on link status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039C9C|object_checkRfuFlagSetState_8039C9C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #2; bl rfu_testStatusFlags; bne loc_8039CB0 skips the call and the store when the flag
-    test is nonzero. mov r0, #0x68 is passed to object_endLinkStateAndPlaySfx_803C28A, then strb 0x60
-    to [r5,#1]. loc_8039CB0 does mov r0, #0 and returns.'
+  detail: 'mov r0, #2; bl rfu_testStatusFlags; bne loc_8039CB0 skips the call and the store when the flag test is
+    nonzero. mov r0, #0x68 is passed to object_endLinkStateAndPlaySfx_803C28A, then strb 0x60 to [r5,#1]. loc_8039CB0
+    does mov r0, #0 and returns.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is 2 for rfu_testStatusFlags, and bne skips the body when the flag is set. The body runs
-    only when the flag is clear.
+  detail: r0 is 2 for rfu_testStatusFlags, and bne skips the body when the flag is set. The body runs only when
+    the flag is clear.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039C9C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The body passes 0x68 to the end-link callee and stores 0x60 at r5+1. Both paths then return
-    0.
+  detail: The body passes 0x68 to the end-link callee and stores 0x60 at r5+1. Both paths then return 0.
 open_questions:
 - The code does not show what status flag 2 or state 0x60 stand for.
 sources:
@@ -48,5 +47,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Checks the link (RFU) status flag 2 and,
-  when it is clear, sends a 0x68 request and sets the object state to 0x60'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks the link (RFU) status flag 2 and, when it is
+  clear, sends a 0x68 request and sets the object state to 0x60'

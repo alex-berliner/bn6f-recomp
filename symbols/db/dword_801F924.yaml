@@ -2,14 +2,14 @@ name: dword_801F924
 address: '0x0801F924'
 kind: data
 status: probable
-summary: 'Proposed name: battleBanner_21_801F924. Battle banner record of kind 0x21: halfword 0x402C for
-  the banner''s state, handler 0, then 19 pointers to 8x16 tile columns, ended by byte_801FDC0.'
+summary: 'Proposed name: battleBanner_21_801F924. Battle banner record of kind 0x21: halfword 0x402C for the banner''s
+  state, handler 0, then 19 pointers to 8x16 tile columns, ended by byte_801FDC0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_801F924 sits at 0x0801F924 in bn6f/data/dat00.s, 84 bytes up to dword_801F978; 21 x .word;
-    names dword_86F1A40, byte_86F14C0, dword_86F1780, byte_86F16C0, dword_86F1840. Neighbours: dword_801F8D4
-    (Proposed name: dataSetBlock_801F8D4. One of five consecutive pointer b) before, dword_801F978 after.'
+  detail: 'dword_801F924 sits at 0x0801F924 in bn6f/data/dat00.s, 84 bytes up to dword_801F978; 21 x .word; names
+    dword_86F1A40, byte_86F14C0, dword_86F1780, byte_86F16C0, dword_86F1840. Neighbours: dword_801F8D4 (Proposed
+    name: dataSetBlock_801F8D4. One of five consecutive pointer b) before, dword_801F978 after.'
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^dword_801F924::' bn6f/data/dat00.s
@@ -22,21 +22,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat00.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The entry starts with the word 0x402C and then mixes dword_86F... and byte_86F... pointers,
-    the same kind of layout as dword_801F6E4.
+  detail: The entry starts with the word 0x402C and then mixes dword_86F... and byte_86F... pointers, the same kind
+    of layout as dword_801F6E4.
   refs:
   - bn6f/data/dat00.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced from pt_801EFD4 at dat00.s:193, as one of five consecutive entries (dword_801F87C
-    to dword_801F9CC) in that table.
+  detail: It is referenced from pt_801EFD4 at dat00.s:193, as one of five consecutive entries (dword_801F87C to
+    dword_801F9CC) in that table.
   refs:
   - bn6f/data/dat00.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
-    record. The walk of the banners format gets here from the pointer at 0x0801F008 in pt_801EFD4. It
-    is the only pointer to it in the ROM.'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner record. The
+    walk of the banners format gets here from the pointer at 0x0801F008 in pt_801EFD4. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat00.s
   - tools/data_walk.py
@@ -51,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

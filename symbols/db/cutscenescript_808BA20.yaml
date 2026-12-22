@@ -6,32 +6,30 @@ summary: 'Cutscene script, started by the map script mapscript_806947A. Commands
   nop_80377d0, sound_cmd_803810e, pause, set_screen_fade, wait_screen_fade, decomp_text_archive, set_event_flag,
   run_cutscene_camera_script, spawn_ow_npc_objects_from_list, make_ow_player_invisible, disable_ow_player_wal....
   Text: CompText87BB08C.'
-details: 'Earlier reading by a model, not checked: A long cutscene script of cs_ commands that runs a
-  full scene: input lock, sound, screen fades, text, camera, NPC spawns and player hiding.'
+details: 'Earlier reading by a model, not checked: A long cutscene script of cs_ commands that runs a full scene:
+  input lock, sound, screen fades, text, camera, NPC spawns and player hiding.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long list of cs_ cutscene commands (screen fades, pauses, text decompression,
-    camera script, NPC spawn list, player visibility), which matches the name.
+  detail: The body is a long list of cs_ cutscene commands (screen fades, pauses, text decompression, camera script,
+    NPC spawn list, player visibility), which matches the name.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_808BA20::?' bn6f/data/dat23.s
-  result: 'definition and first lines: cutscenescript_808BA20: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_sound_cmd_803810e byte1=0x08 byte2=0x1F / cs_pause byte1=0xFF byte2=0x1E'
+  result: 'definition and first lines: cutscenescript_808BA20: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_sound_cmd_803810e byte1=0x08 byte2=0x1F / cs_pause byte1=0xFF byte2=0x1E'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The JudgeTreeComp map script starts it with ms_start_cutscene, which shows it is a cutscene
-    entry point for that map.
+  detail: The JudgeTreeComp map script starts it with ms_start_cutscene, which shows it is a cutscene entry point
+    for that map.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808BA20' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808BA20' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat23.s, bn6f/maps/JudgeTreeComp/data.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
-    gets here from the pointer at 0x08069496 in mapscript_806947A. It is the only pointer to it in the
-    ROM.'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format gets here
+    from the pointer at 0x08069496 in mapscript_806947A. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat23.s
   - tools/data_walk.py
@@ -46,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 sources:

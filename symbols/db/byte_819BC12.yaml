@@ -2,35 +2,35 @@ name: byte_819BC12
 address: '0x0819BC12'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong14Track3Pattern_819BC12. A pattern that the track plays with PATT, ended
-  by PEND: track 3 of song 0x14, inside its m4a command stream.'
-details: 'Earlier reading by a model, not checked: A reusable music pattern that calls itself through
-  a 0xB3 command followed by a word pointing back to its own start, so it loops in the track.'
+summary: 'Proposed name: musicSong14Track3Pattern_819BC12. A pattern that the track plays with PATT, ended by PEND:
+  track 3 of song 0x14, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: A reusable music pattern that calls itself through a 0xB3 command
+  followed by a word pointing back to its own start, so it loops in the track.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: Inside byte_819BC12 there is a 0xB3 call followed by .word byte_819BC12, a self-reference that
-    loops the pattern.
+  detail: Inside byte_819BC12 there is a 0xB3 call followed by .word byte_819BC12, a self-reference that loops the
+    pattern.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819BC12|songTrackPatternRepeat_819BC12)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819BC12:: / .byte 0x8C, 0xE1, 0x32, 0x78, 0x98, 0xD5, 0x32,
-    0x3C, 0x8C / .byte 0xE1, 0x2C, 0x78, 0xA0, 0xB4, 0xB3, 0x8, 0xBC, 0x19 / .byte 0x8, 0xB3, 0x12, 0xBC,
-    0x19, 0x8, 0xB3, 0x8, 0xBC / .byte 0x19, 0x8, 0xB3'
+  result: 'definition and first lines: byte_819BC12:: / .byte 0x8C, 0xE1, 0x32, 0x78, 0x98, 0xD5, 0x32, 0x3C, 0x8C
+    / .byte 0xE1, 0x2C, 0x78, 0xA0, 0xB4, 0xB3, 0x8, 0xBC, 0x19 / .byte 0x8, 0xB3, 0x12, 0xBC, 0x19, 0x8, 0xB3,
+    0x8, 0xBC / .byte 0x19, 0x8, 0xB3'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its neighbours byte_819BBDB and byte_819BC82 are other track blobs, so it is one piece of a
-    larger sequenced track set.
+  detail: Its neighbours byte_819BBDB and byte_819BC82 are other track blobs, so it is one piece of a larger sequenced
+    track set.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819BC12|songTrackPatternRepeat_819BC12'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819BC12|songTrackPatternRepeat_819BC12' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819BC12; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x0819BC26 in byte_819BBDB. 2 pointers lead to it; every one is followed
-    and gives it this role. The 112 bytes after it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x0819BC26 in byte_819BBDB. 2 pointers lead to it; every one is followed and gives it this
+    role. The 112 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,8 +45,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether the self-call is a loop or a conditional repeat, and which song uses it, is not known from the
-  context.
+- Whether the self-call is a loop or a conditional repeat, and which song uses it, is not known from the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

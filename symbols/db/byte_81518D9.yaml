@@ -2,34 +2,34 @@ name: byte_81518D9
 address: '0x081518D8'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_8151250 (at +0x689). What points at it
-  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
-details: 'Earlier reading by a model, not checked: Short table of signed per-frame offsets, one of several
-  small curve sets grouped under byte_81C21B8.'
+summary: 'Not a real label: an address inside the wave data byte_8151250 (at +0x689). What points at it is a pointer
+  table among the unused sound data left in the ROM (nothing points at it).'
+details: 'Earlier reading by a model, not checked: Short table of signed per-frame offsets, one of several small
+  curve sets grouped under byte_81C21B8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81C21B8 holds this label as one of its word pointers, next to byte_8151921, byte_8151935
-    and byte_8151949, which suggests a set of parallel animation tables.
+  detail: byte_81C21B8 holds this label as one of its word pointers, next to byte_8151921, byte_8151935 and byte_8151949,
+    which suggests a set of parallel animation tables.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81518D9|frameOffsetCurveTable_81518D9'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81518D9|frameOffsetCurveTable_81518D9' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C21B8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 72 bytes are signed values that rise and fall smoothly (0xF5, 0x4, 0x26, 0x42, 0x56, 0x5C
-    ... 0xC1, 0xA5, 0x9E, 0xA8), suggesting per-frame offsets.
+  detail: The 72 bytes are signed values that rise and fall smoothly (0xF5, 0x4, 0x26, 0x42, 0x56, 0x5C ... 0xC1,
+    0xA5, 0x9E, 0xA8), suggesting per-frame offsets.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81518D9|frameOffsetCurveTable_81518D9)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81518D9:: / .byte 0xF5, 0x4, 0x26, 0x42, 0x56, 0x5C, 0x59,
-    0x59, 0x54 / .byte 0x32, 0x10, 0xE9, 0xC1, 0xA5, 0x9E, 0xA8, 0xB6, 0xC5 / .byte 0xCE, 0xC7, 0xBC,
-    0xC4, 0xD9, 0xE9, 0xFC, 0x16, 0x2E / .byte 0x3E, 0x43, 0x45, 0x49, 0x42, 0x31, 0x23, 0x18, 0x17'
+  result: 'definition and first lines: byte_81518D9:: / .byte 0xF5, 0x4, 0x26, 0x42, 0x56, 0x5C, 0x59, 0x59, 0x54
+    / .byte 0x32, 0x10, 0xE9, 0xC1, 0xA5, 0x9E, 0xA8, 0xB6, 0xC5 / .byte 0xCE, 0xC7, 0xBC, 0xC4, 0xD9, 0xE9, 0xFC,
+    0x16, 0x2E / .byte 0x3E, 0x43, 0x45, 0x49, 0x42, 0x31, 0x23, 0x18, 0x17'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C2214 in byte_81C21B8. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C2214
+    in byte_81C21B8. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the set in byte_81C21B8 animates and how each index is chosen.
 sources:

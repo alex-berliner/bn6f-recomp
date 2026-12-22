@@ -2,42 +2,40 @@ name: sub_80DE594
 address: '0x080DE594'
 kind: function
 status: probable
-summary: 'Proposed name: battle_objectTickSineMoveLeg_80DE594. Increments the timer at +0x62. While it
-  differs from the duration at +0x65, it sets the animation from the progress and direction +0x64, adds
-  X velocity, applies sine Y motion and updates the panels. When they are equal, it flips the direction,
-  negates Y velocity, snaps X to the current panel, clears the timer and sets action 0. Both paths then
-  update the collision panels.'
+summary: 'Proposed name: battle_objectTickSineMoveLeg_80DE594. Increments the timer at +0x62. While it differs from
+  the duration at +0x65, it sets the animation from the progress and direction +0x64, adds X velocity, applies sine
+  Y motion and updates the panels. When they are equal, it flips the direction, negates Y velocity, snaps X to the
+  current panel, clears the timer and sets action 0. Both paths then update the collision panels.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateCollisions dispatches by the object's current action each frame, and this routine
-    is one such per-frame action handler for a moving battle object.
+  detail: object_updateCollisions dispatches by the object's current action each frame, and this routine is one
+    such per-frame action handler for a moving battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE594|battleObject_tickBobbingPanelMove_80DE594'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each frame it advances a counter at +0x62 toward a limit at +0x65. While the counter is still
-    running it adds XVelocity to X, applies the sine-wave Y bob, and refreshes panel and collision state.
-    When the counter reaches the limit it flips the +0x64 flag, negates YVelocity, snaps X back to the
-    panel's pixel coordinates, and clears the current action.
+  detail: Each frame it advances a counter at +0x62 toward a limit at +0x65. While the counter is still running
+    it adds XVelocity to X, applies the sine-wave Y bob, and refreshes panel and collision state. When the counter
+    reaches the limit it flips the +0x64 flag, negates YVelocity, snaps X back to the panel's pixel coordinates,
+    and clears the current action.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callees object_sineWaveYMotion, object_setPanelsFromCoordinates, object_updateOccupiedPanel
-    and object_getCoordinatesForPanels all concern bobbing and panel position, which fits a panel-to-panel
-    movement.
+  detail: The callees object_sineWaveYMotion, object_setPanelsFromCoordinates, object_updateOccupiedPanel and object_getCoordinatesForPanels
+    all concern bobbing and panel position, which fits a panel-to-panel movement.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'While +0x62 differs from +0x65: CurAnim = sub_810FA4C(timer, duration) times +1 or -1 (by +0x64),
-    plus 2 or 6. Then X += XVelocity, object_sineWaveYMotion, object_setPanelsFromCoordinates and object_updateOccupiedPanel.
+  detail: 'While +0x62 differs from +0x65: CurAnim = sub_810FA4C(timer, duration) times +1 or -1 (by +0x64), plus
+    2 or 6. Then X += XVelocity, object_sineWaveYMotion, object_setPanelsFromCoordinates and object_updateOccupiedPanel.
     At loc_80DE5D8: +0x64 is eored with 1, YVelocity is negated, X is set from object_getCoordinatesForPanels(PanelX,
     PanelY), +0x62 = 0 and CurAction = 0. loc_80DE5FC calls object_updateCollisionPanels on both paths.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The running path computes CurAnim from the sub_810FA4C result, using two tables indexed by byte
-    +0x64. It then adds XVelocity to X and calls the sine motion and panel functions.
+  detail: The running path computes CurAnim from the sub_810FA4C result, using two tables indexed by byte +0x64.
+    It then adds XVelocity to X and calls the sine motion and panel functions.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE594' bn6f | grep -v '// symdb:'
@@ -70,6 +68,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-frame update that moves a battle object
-  across panels with a sine bobbing motion, and when its move ends it reverses direction and snaps back
-  to the panel.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame update that moves a battle object across
+  panels with a sine bobbing motion, and when its move ends it reverses direction and snaps back to the panel.'

@@ -2,57 +2,56 @@ name: sub_80CD91E
 address: '0x080CD91E'
 kind: function
 status: probable
-summary: 'Proposed name: battle_initCustomObject_80CD91E. Init for the r5 object: if it has a related
-  object and the panel check at its own panel returns 0, clears the related object''s header word, spawns
-  effect 0x14 and frees itself; otherwise sets up sprite, sound 0x94, name ID 0xD8 (0xD9 if Param1 is
-  1), HP and collision from the record pointed to by the ExtraVars word, then enters the update state
-  and runs one frame tick (frees itself instead if collision data cannot be created).'
+summary: 'Proposed name: battle_initCustomObject_80CD91E. Init for the r5 object: if it has a related object and
+  the panel check at its own panel returns 0, clears the related object''s header word, spawns effect 0x14 and frees
+  itself; otherwise sets up sprite, sound 0x94, name ID 0xD8 (0xD9 if Param1 is 1), HP and collision from the record
+  pointed to by the ExtraVars word, then enters the update state and runs one frame tick (frees itself instead if
+  collision data cannot be created).'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CD91E(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x4b_80CD8EC runs a setup routine for custom battle objects, and this function is that setup
-    path, so it fits as the setup step.
+  detail: t3_0x4b_80CD8EC runs a setup routine for custom battle objects, and this function is that setup path,
+    so it fits as the setup step.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD91E|battleObject_setupCustomSpawn_80CD91E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD91E|battleObject_setupCustomSpawn_80CD91E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads a sprite with a fixed ID, sets the animation, creates and presents collision data,
-    then sets CUR_STATE_UPDATE; the other branch spawns an effect and frees memory.
+  detail: It loads a sprite with a fixed ID, sets the animation, creates and presents collision data, then sets
+    CUR_STATE_UPDATE; the other branch spawns an effect and frees memory.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'object_checkPanelParameters uses PanelX/PanelY and byte_80CDAC8. On a zero result it stores
-    0 at RelatedObject1Ptr+0, calls spawn_t1_0x0_EffectObject with r4 = 0x14 at its coordinates (Z plus
-    0x80000), then object_freeMemory. r4 = ExtraVars is read as a record: byte 0 is the animation, halfword
-    2 goes to HP and MaxHP, bytes 6 and 7 go to object_setupCollisionData with r3 = 3. On success it sets
-    CurState to CUR_STATE_UPDATE and calls battle_customObjectFrameTick. The caller is the state dispatcher
-    t3_0x4b_80CD8EC.'
+  detail: 'object_checkPanelParameters uses PanelX/PanelY and byte_80CDAC8. On a zero result it stores 0 at RelatedObject1Ptr+0,
+    calls spawn_t1_0x0_EffectObject with r4 = 0x14 at its coordinates (Z plus 0x80000), then object_freeMemory.
+    r4 = ExtraVars is read as a record: byte 0 is the animation, halfword 2 goes to HP and MaxHP, bytes 6 and 7
+    go to object_setupCollisionData with r3 = 3. On success it sets CurState to CUR_STATE_UPDATE and calls battle_customObjectFrameTick.
+    The caller is the state dispatcher t3_0x4b_80CD8EC.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When RelatedObject1Ptr is nonzero and object_checkPanelParameters returns 0, the code stores
-    0 to the related object's header, spawns effect 0x14 and calls object_freeMemory.
+  detail: When RelatedObject1Ptr is nonzero and object_checkPanelParameters returns 0, the code stores 0 to the
+    related object's header, spawns effect 0x14 and calls object_freeMemory.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD91E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The other path loads the sprite, plays sound 0x94, picks NameID 0xD8 or 0xD9 from Param1, reads
-    HP at record offset 2 and collision bytes at offsets 6 and 7, sets CurState to update and calls battle_customObjectFrameTick.
+  detail: The other path loads the sprite, plays sound 0x94, picks NameID 0xD8 or 0xD9 from Param1, reads HP at
+    record offset 2 and collision bytes at offsets 6 and 7, sets CurState to update and calls battle_customObjectFrameTick.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -78,6 +77,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Sets up a custom battle object on spawn:
-  loads its sprite and animation, plays a sound, sets HP, builds its collision data, or removes it when
-  a related object is blocked.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets up a custom battle object on spawn: loads its
+  sprite and animation, plays a sound, sets HP, builds its collision data, or removes it when a related object is
+  blocked.'

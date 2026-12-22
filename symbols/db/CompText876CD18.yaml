@@ -3,13 +3,13 @@ address: '0x0876CD18'
 kind: data
 status: probable
 summary: LZ77 text archive 3 of map 0x02:0x02, by message slot.
-details: 'Earlier reading by a model, not checked: A compressed text script blob, stored as raw LZ data
-  and listed as a word entry in a pointer table.'
+details: 'Earlier reading by a model, not checked: A compressed text script blob, stored as raw LZ data and listed
+  as a word entry in a pointer table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is defined only as an .incbin of data/textscript/compressed/CompText876CD18.s.lz,
-    so its body is compressed text. The name matches the kind of data but does not say what the text is.
+  detail: The label is defined only as an .incbin of data/textscript/compressed/CompText876CD18.s.lz, so its body
+    is compressed text. The name matches the kind of data but does not say what the text is.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText876CD18::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText876CE60:: / .incbin "data/textscript/compressed/CompText876CE60.s.lz" / CompText876D154::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this label as a word in a pointer table next to CompText876CA38,
-    CompText876CBE8 and CompText876CE60, which the chatbox handler uses as text script entries.
+  detail: chatbox_8043A5C references this label as a word in a pointer table next to CompText876CA38, CompText876CBE8
+    and CompText876CE60, which the chatbox handler uses as text script entries.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText876CD18' bn6f | grep -v '// symdb:'
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The decompressed content and the selecting index are not shown in the context.

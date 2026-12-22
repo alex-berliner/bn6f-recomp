@@ -2,26 +2,24 @@ name: sub_803C502
 address: '0x0803C502'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_testStatusMask8_803C502. Sets r5 to eS200A290 and calls rfu_testStatusFlags
-  with mask 8 (bit 3), leaving the test result in the Z flag.'
+summary: 'Proposed name: rfu_testStatusMask8_803C502. Sets r5 to eS200A290 and calls rfu_testStatusFlags with mask
+  8 (bit 3), leaving the test result in the Z flag.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the eS200A290 base into r5, sets r0 to 8, and calls rfu_testStatusFlags.
-    It then returns, so the result is the flag test for mask 8.
+  detail: The function loads the eS200A290 base into r5, sets r0 to 8, and calls rfu_testStatusFlags. It then returns,
+    so the result is the flag test for mask 8.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee rfu_testStatusFlags tests a caller-supplied bitmask against the global status flags
-    word, which matches a fixed-bit query wrapper. No caller is listed, so the game meaning of bit 8 is
-    unknown.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C502|rfu_isStatusFlag8Set_803C502' bn6f
-    | grep -v '// symdb:'
+  detail: The callee rfu_testStatusFlags tests a caller-supplied bitmask against the global status flags word, which
+    matches a fixed-bit query wrapper. No caller is listed, so the game meaning of bit 8 is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C502|rfu_isStatusFlag8Set_803C502' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r5, =eS200A290; mov r0, #8; bl rfu_testStatusFlags. The mask value 8 is bit 3. pop {r4-r7,pc}
-    restores r4 to r7, including r5, and does not change the flags set by the callee, which returns its
-    result in Z.'
+  detail: 'ldr r5, =eS200A290; mov r0, #8; bl rfu_testStatusFlags. The mask value 8 is bit 3. pop {r4-r7,pc} restores
+    r4 to r7, including r5, and does not change the flags set by the callee, which returns its result in Z.'
 open_questions:
 - No callers were found, and the meaning of mask 8 is not shown.
 sources:
@@ -35,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Checks whether a fixed RFU status flag (bit
-  8) is set and returns the result.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks whether a fixed RFU status flag (bit 8) is
+  set and returns the result.'

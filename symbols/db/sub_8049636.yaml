@@ -2,36 +2,36 @@ name: sub_8049636
 address: '0x08049636'
 kind: function
 status: probable
-summary: 'Proposed name: battle_setState4OnFadeCheckThenStepFrame_8049636. If the first screen fade slot''s
-  active flag is not 1 (fade no longer running), sets the byte at r5+0 to 4 and the byte at r5+1 to 0.
-  In both cases it then runs one battle frame.'
+summary: 'Proposed name: battle_setState4OnFadeCheckThenStepFrame_8049636. If the first screen fade slot''s active
+  flag is not 1 (fade no longer running), sets the byte at r5+0 to 4 and the byte at r5+1 to 0. In both cases it
+  then runs one battle frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls IsScreenFadeActive and branches on the zero flag. When the fade is no longer
-    active it writes 4 to [r5] and 0 to [r5,#1], then calls battle_stepFrame on every path.
+  detail: The function calls IsScreenFadeActive and branches on the zero flag. When the fade is no longer active
+    it writes 4 to [r5] and 0 to [r5,#1], then calls battle_stepFrame on every path.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_8049080 together with sub_804961C, which starts the fade. Together they
-    form a start-then-wait pair that ends by advancing the state once the fade completes.
+  detail: It is called from sub_8049080 together with sub_804961C, which starts the fade. Together they form a start-then-wait
+    pair that ends by advancing the state once the fade completes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049636|battle_waitScreenFadeThenStepFrame_8049636'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`bl IsScreenFadeActive` then `beq loc_8049646` skips `strb #4,[r5]` and `strb #0,[r5,#1]`.
-    `bl battle_stepFrame` sits at loc_8049646, so both paths reach it. sub_8049080 refers to this function
-    and selects handlers by the byte at offset 1 of the scene object.'
+  detail: '`bl IsScreenFadeActive` then `beq loc_8049646` skips `strb #4,[r5]` and `strb #0,[r5,#1]`. `bl battle_stepFrame`
+    sits at loc_8049646, so both paths reach it. sub_8049080 refers to this function and selects handlers by the
+    byte at offset 1 of the scene object.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: beq after IsScreenFadeActive skips the two strb writes when the flag equals 1. Otherwise 4 goes
-    to [r5] and 0 to [r5+1].
+  detail: beq after IsScreenFadeActive skips the two strb writes when the flag equals 1. Otherwise 4 goes to [r5]
+    and 0 to [r5+1].
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049636' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both paths reach loc_8049646, which calls battle_stepFrame. sub_8049080 refers to this function
-    from its state handler table.
+  detail: Both paths reach loc_8049646, which calls battle_stepFrame. sub_8049080 refers to this function from its
+    state handler table.
 open_questions:
 - The context does not show what value 4 in the byte at r5+0 selects.
 sources:
@@ -49,6 +49,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: While the screen fade is still running,
-  does nothing extra; once it has finished, moves the state byte to a new step and clears the sub-state,
-  then runs one battle frame.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: While the screen fade is still running, does nothing
+  extra; once it has finished, moves the state byte to a new step and clears the sub-state, then runs one battle
+  frame.'

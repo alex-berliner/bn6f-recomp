@@ -2,18 +2,17 @@ name: sub_803F4F4
 address: '0x0803F4F4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setByte200AD05_803F4F4. Writes 1 to the byte at word_200AD04+1 (byte_200AD05)
-  and returns with r0 = 1.'
+summary: 'Proposed name: setByte200AD05_803F4F4. Writes 1 to the byte at word_200AD04+1 (byte_200AD05) and returns
+  with r0 = 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_803F4F4 sits at 0x0803F4F4 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_803F4F4 sits at 0x0803F4F4 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_803F4F4::?' bn6f/asm/asm03_1_1.s
-  result: 'definition and lines around it: thumb_func_end setByte_200AD04_803F4EC /  / thumb_local_start
-    / sub_803F4F4: / push {lr} / ldr r1, off_803F55C // =word_200AD04'
+  result: 'definition and lines around it: thumb_func_end setByte_200AD04_803F4EC /  / thumb_local_start / sub_803F4F4:
+    / push {lr} / ldr r1, off_803F55C // =word_200AD04'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -25,8 +24,8 @@ evidence:
 open_questions:
 - No caller is shown, and what the byte controls is unknown. sub_803F4D4 tests the same byte.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -36,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

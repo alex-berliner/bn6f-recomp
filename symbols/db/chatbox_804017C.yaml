@@ -2,19 +2,18 @@ name: chatbox_804017C
 address: '0x0804017C'
 kind: function
 status: hypothesis
-summary: Queues 18 sprites as a 6 by 3 block, 192x40 pixels, from x = chatbox byte +0x18 and y = byte
-  +0x19. Two rows of 32x16 sprites sit above one row of 32x8 sprites, with consecutive tiles from attribute
-  value 0xE2B8.
+summary: Queues 18 sprites as a 6 by 3 block, 192x40 pixels, from x = chatbox byte +0x18 and y = byte +0x19. Two
+  rows of 32x16 sprites sit above one row of 32x8 sprites, with consecutive tiles from attribute value 0xE2B8.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Two nested loops run 3 by 6 times, and each pass calls sprite_queueOamEntryThunk_802FE28 with
-    an OAM word built from the constant 0xE2B8, the fixed tables at byte_8040200 and byte_8040210, and
-    the chatbox origin values read from +0x18 and +0x19.
+  detail: Two nested loops run 3 by 6 times, and each pass calls sprite_queueOamEntryThunk_802FE28 with an OAM word
+    built from the constant 0xE2B8, the fixed tables at byte_8040200 and byte_8040210, and the chatbox origin values
+    read from +0x18 and +0x19.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The layout looks like a frame or grid of sprites. It is a sibling of chatbox_emitTextGridOAM_804021C
-    in name only, so the link to the text grid is not established.
+  detail: The layout looks like a frame or grid of sprites. It is a sibling of chatbox_emitTextGridOAM_804021C in
+    name only, so the link to the text grid is not established.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of chatbox_804017C in bn6f.
@@ -23,10 +22,9 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: The inner loop runs r0 from 5 to 0 and the outer loop runs r7 = 8, 4, 0. Each pass calls sprite_queueOamEntryThunk_802FE28,
-    so there are 18 calls. x = 0x20*column + byte[r5+0x18] and y = byte[r5+0x19] + r7*4. The words at
-    byte_8040200 + r7 give 32x16 shapes for r7 = 0 and 4, and 32x8 for r7 = 8. The tile value is 0xE2B8
-    + r7*12 + (column << shift), with shifts 3, 3 and 2 from byte_8040210. r2 = 0 and r3 = 3 are passed
-    on each call.
+    so there are 18 calls. x = 0x20*column + byte[r5+0x18] and y = byte[r5+0x19] + r7*4. The words at byte_8040200
+    + r7 give 32x16 shapes for r7 = 0 and 4, and 32x8 for r7 = 8. The tile value is 0xE2B8 + r7*12 + (column <<
+    shift), with shifts 3, 3 and 2 from byte_8040210. r2 = 0 and r3 = 3 are passed on each call.
 open_questions:
 - No caller is known, so what the block shows on screen is not established.
 sources:
@@ -40,5 +38,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Queues a block of 18 sprite entries as a
-  small grid built from fixed tables, positioned from chatbox fields at offsets 0x18 and 0x19.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Queues a block of 18 sprite entries as a small grid
+  built from fixed tables, positioned from chatbox fields at offsets 0x18 and 0x19.'

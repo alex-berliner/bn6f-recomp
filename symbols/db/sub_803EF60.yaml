@@ -2,10 +2,9 @@ name: sub_803EF60
 address: '0x0803EF60'
 kind: function
 status: probable
-summary: 'Proposed name: link_clearBuffer_803EF60. Zero-fills 0x100 bytes at the address held in the word
-  at eLinkState+0x34.'
-interface: void clearStateBuffer256_803EF60(void) // takes nothing meaningful in r2/r3 (preserved through);
-  clobbers r0/r1, returns garbage in r1
+summary: 'Proposed name: link_clearBuffer_803EF60. Zero-fills 0x100 bytes at the address held in the word at eLinkState+0x34.'
+interface: void clearStateBuffer256_803EF60(void) // takes nothing meaningful in r2/r3 (preserved through); clobbers
+  r0/r1, returns garbage in r1
 details: 'A tiny two-call wrapper. It first invokes sub_803EF7C, which returns a pointer in r0
 
   (presumably a work-area/state struct that sub_803EF7C itself just set up or reset).
@@ -24,11 +23,11 @@ details: 'A tiny two-call wrapper. It first invokes sub_803EF7C, which returns a
 
   only concrete fact is "reset something, then blank its 256-byte buffer".
 
-  Earlier reading by a model, judged not quite right: Calls sub_803EF7C to (re)initialize some state and
-  then zero-fills the 0x100-byte buffer it returns.
+  Earlier reading by a model, judged not quite right: Calls sub_803EF7C to (re)initialize some state and then zero-fills
+  the 0x100-byte buffer it returns.
 
-  Earlier reading by a model, judged not quite right: Zero-fills 0x100 bytes at the buffer pointer returned
-  by sub_803EF7C, which is read from eLinkState+0x34.'
+  Earlier reading by a model, judged not quite right: Zero-fills 0x100 bytes at the buffer pointer returned by sub_803EF7C,
+  which is read from eLinkState+0x34.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -36,16 +35,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
-    sub_803EF60
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_803EF60
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_803EF60
 
     ./wf verify --function sub_803EF60 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    293 out of domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 293 out of
+    domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -66,55 +64,54 @@ evidence:
   reproduce: grep -l '^0803ef60 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls sub_803EF7C to get a buffer pointer in r0, loads 0x100 into r1, and tail-calls
-    ZeroFillByEightWords. That is a clear clear-256-bytes sequence.
+  detail: The function calls sub_803EF7C to get a buffer pointer in r0, loads 0x100 into r1, and tail-calls ZeroFillByEightWords.
+    That is a clear clear-256-bytes sequence.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Callers such as sub_8129F48, startLinkSceneSetup and e_setupE5rbSceneAfterFade are e-Link scene
-    setup and startup routines, which fits clearing state before a scene begins.
+  detail: Callers such as sub_8129F48, startLinkSceneSetup and e_setupE5rbSceneAfterFade are e-Link scene setup
+    and startup routines, which fits clearing state before a scene begins.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF60|clearStateBuffer256_803EF60' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF60|clearStateBuffer256_803EF60' bn6f | grep
+    -v '// symdb:'
   result: '11 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 9055; null deterministic): return:0:
-    display_io@9056 x1116, sound_io@9056 x186; return:1: display_io@9056 x1116, sound_io@9056 x186; skip:
-    display_io@9056 x876, sound_io@9056 x146. Screenshots: no screenshots Verdict hypothesis: Only display_io
-    and sound_io registers differ and no screen anchor is listed, so the visible result does not support
-    the state buffer meaning.'
+  detail: 'interventions on menus3 (first executed at game frame 9055; null deterministic): return:0: display_io@9056
+    x1116, sound_io@9056 x186; return:1: display_io@9056 x1116, sound_io@9056 x186; skip: display_io@9056 x876,
+    sound_io@9056 x146. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers differ
+    and no screen anchor is listed, so the visible result does not support the state buffer meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_803EF60 --intervention return:0 --route menus3 --frames 120
   result: 'return:0: display_io@9056 x1116, sound_io@9056 x186'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl sub_803EF7C; ldr r1, =0x100; bl ZeroFillByEightWords. The generated wrapper shows sub_803EF7C
-    only calls read_link_state_word_34, so it reads a pointer and does not reset any state.
+  detail: bl sub_803EF7C; ldr r1, =0x100; bl ZeroFillByEightWords. The generated wrapper shows sub_803EF7C only
+    calls read_link_state_word_34, so it reads a pointer and does not reset any state.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl sub_803EF7C returns the word at eLinkState+0x34 in r0 and changes nothing else. ldr r1, =0x100
-    then bl ZeroFillByEightWords zeros 0x100 bytes at that address.
+  detail: bl sub_803EF7C returns the word at eLinkState+0x34 in r0 and changes nothing else. ldr r1, =0x100 then
+    bl ZeroFillByEightWords zeros 0x100 bytes at that address.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly calls sub_803EF7C, loads 0x100 into r1 and calls ZeroFillByEightWords with the
-    returned r0 as the destination.
+  detail: The assembly calls sub_803EF7C, loads 0x100 into r1 and calls ZeroFillByEightWords with the returned r0
+    as the destination.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF60' bn6f | grep -v '// symdb:'
   result: '11 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_803EF7C only loads eLinkState+0x34. The C comment saying it resets the link state, and the
-    older detail that it sets up or resets a struct, are not supported. The call to ZeroFillByEightWords
-    is also an ordinary bl, not a tail call.
+  detail: sub_803EF7C only loads eLinkState+0x34. The C comment saying it resets the link state, and the older detail
+    that it sets up or resets a struct, are not supported. The call to ZeroFillByEightWords is also an ordinary
+    bl, not a tail call.
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -127,8 +124,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the
-    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -147,6 +144,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle
@@ -177,8 +178,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:7633aa5383697ceb

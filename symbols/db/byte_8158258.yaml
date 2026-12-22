@@ -2,18 +2,18 @@ name: byte_8158258
 address: '0x08158258'
 kind: data
 status: probable
-summary: 'Proposed name: musicProgWave_8158258. 16-byte programmable wave (32 4-bit samples) of voice
-  71 of dword_81568BC, for Game Boy channel 3.'
+summary: 'Proposed name: musicProgWave_8158258. 16-byte programmable wave (32 4-bit samples) of voice 71 of dword_81568BC,
+  for Game Boy channel 3.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8158258 sits at 0x08158258 in bn6f/data/dat37.s, 16 bytes up to byte_8158268; 1 x .byte.
-    Neighbours: byte_8158251 before, byte_8158268 after.'
+  detail: 'byte_8158258 sits at 0x08158258 in bn6f/data/dat37.s, 16 bytes up to byte_8158268; 1 x .byte. Neighbours:
+    byte_8158251 before, byte_8158268 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8158258::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8158258:: / .byte 0xDD / byte_8158259:: / .byte 0xDD, 0xDD,
-    0xDD, 0xDD, 0xDD, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_8158258:: / .byte 0xDD / byte_8158259:: / .byte 0xDD, 0xDD, 0xDD, 0xDD,
+    0xDD, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81569A5.
@@ -26,14 +26,14 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81569A5 uses .word byte_8158258 inside its fixed-size record list, so this byte is a value
-    referenced by that record table.
+  detail: byte_81569A5 uses .word byte_8158258 inside its fixed-size record list, so this byte is a value referenced
+    by that record table.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CgbSound reads it. Role: programmable wave. The walk of the music format gets here from the
-    pointer at 0x08156C14 in byte_81569A5. It is the only pointer to it in the ROM.'
+  detail: 'CgbSound reads it. Role: programmable wave. The walk of the music format gets here from the pointer at
+    0x08156C14 in byte_81569A5. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -48,6 +48,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

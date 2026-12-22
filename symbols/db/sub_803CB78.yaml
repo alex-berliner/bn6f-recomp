@@ -2,23 +2,22 @@ name: sub_803CB78
 address: '0x0803CB78'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_syncJackInPairTableIfByteIs7_803CB78. Calls ow_syncJackInPairTableFromOverworld
-  only when the byte at eS200BC50 equals 7.'
+summary: 'Proposed name: rfu_syncJackInPairTableIfByteIs7_803CB78. Calls ow_syncJackInPairTableFromOverworld only
+  when the byte at eS200BC50 equals 7.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: Reads the byte at eS200BC50 and returns early unless it equals 7, otherwise calls ow_syncJackInPairTableFromOverworld.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80399CE and sub_8049080, which suggests it is a guarded hook run from
-    a larger flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CB78|ow_syncJackInPairIfState7_803CB78'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_80399CE and sub_8049080, which suggests it is a guarded hook run from a larger flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CB78|ow_syncJackInPairIfState7_803CB78' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0 from eS200BC50, cmp r0,#7, bne skips the bl ow_syncJackInPairTableFromOverworld. It
-    is called from sub_80399CE (link battle phase dispatch) and sub_8049080 (link battle scene dispatch).
+  detail: ldrb r0 from eS200BC50, cmp r0,#7, bne skips the bl ow_syncJackInPairTableFromOverworld. It is called
+    from sub_80399CE (link battle phase dispatch) and sub_8049080 (link battle scene dispatch).
 open_questions:
 - The context does not show what the byte at eS200BC50 holds or what the value 7 means.
 sources:
@@ -32,5 +31,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Re-syncs the jack-in pair table from the
-  overworld, but only when the game state byte equals 7.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Re-syncs the jack-in pair table from the overworld,
+  but only when the game state byte equals 7.'

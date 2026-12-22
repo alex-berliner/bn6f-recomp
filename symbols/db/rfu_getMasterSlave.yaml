@@ -2,25 +2,24 @@ name: rfu_getMasterSlave
 address: '0x0814A7F0'
 kind: function
 status: probable
-summary: Returns STWI_read_status(1) as a byte, but returns 0 instead of 1 when the STWI work byte at
-  +0x2C is nonzero and the byte at +6 is 0x27, 0x25 or 0x37.
+summary: Returns STWI_read_status(1) as a byte, but returns 0 instead of 1 when the STWI work byte at +0x2C is nonzero
+  and the byte at +6 is 0x27, 0x25 or 0x37.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the link status and requires it to be 1. It then loads pSTWIWork, requires a byte at
-    offset 0x2c to be nonzero, and compares a byte at offset 6 with 0x27, 0x25 and 0x37. A match sets
-    the return value to 0. Any other path returns the status value 1.
+  detail: It reads the link status and requires it to be 1. It then loads pSTWIWork, requires a byte at offset 0x2c
+    to be nonzero, and compares a byte at offset 6 with 0x27, 0x25 and 0x37. A match sets the return value to 0.
+    Any other path returns the status value 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_childConnRequest is a child-side connection function, and rfu_syncVBlank runs during vblank.
-    Both fit a role check, but the callers do not show how the returned value is used.
+  detail: rfu_childConnRequest is a child-side connection function, and rfu_syncVBlank runs during vblank. Both
+    fit a role check, but the callers do not show how the returned value is used.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_getMasterSlave' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#1; bl STWI_read_status; the result is truncated to a byte in r2 and returned in r0.
-    Only when r2 is 1 does it test pSTWIWork byte +0x2C and compare byte +6 with 0x27, 0x25 and 0x37.
-    A match sets r2 to 0.
+  detail: mov r0,#1; bl STWI_read_status; the result is truncated to a byte in r2 and returned in r0. Only when
+    r2 is 1 does it test pSTWIWork byte +0x2C and compare byte +6 with 0x27, 0x25 and 0x37. A match sets r2 to 0.
 - method: caller-analysis
   date: '2026-12-22'
   detail: The result of STWI_read_status(1) is cut to a byte and returned unchanged unless it equals 1.
@@ -28,8 +27,8 @@ evidence:
   result: '5 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When it is 1, pSTWIWork+0x2C is nonzero and pSTWIWork+6 is 0x27, 0x25 or 0x37, r2 is set to
-    0 before the return.
+  detail: When it is 1, pSTWIWork+0x2C is nonzero and pSTWIWork+6 is 0x27, 0x25 or 0x37, r2 is set to 0 before the
+    return.
 open_questions:
 - The context does not show what the values 0x27, 0x25 and 0x37 at +6 stand for.
 sources:
@@ -47,6 +46,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Checks the wireless link state and returns
-  a small flag about the current role. It returns 0 when a state code in the work area matches one of
-  three values, and otherwise returns the status value 1.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks the wireless link state and returns a small
+  flag about the current role. It returns 0 when a state code in the work area matches one of three values, and
+  otherwise returns the status value 1.'

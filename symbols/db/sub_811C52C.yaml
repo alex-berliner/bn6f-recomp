@@ -2,25 +2,24 @@ name: sub_811C52C
 address: '0x0811C52C'
 kind: function
 status: probable
-summary: 'Proposed name: sprite_updateIfFlag02_811C52C. Calls sub_811C654 only when mask 0x02 is set in
-  the byte at [r5]; otherwise does nothing.'
+summary: 'Proposed name: sprite_updateIfFlag02_811C52C. Calls sub_811C654 only when mask 0x02 is set in the byte
+  at [r5]; otherwise does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the flag byte at [r5], tests it against the mask 2, and calls sub_811C654 only if that
-    bit is set. Otherwise it returns.
+  detail: It reads the flag byte at [r5], tests it against the mask 2, and calls sub_811C654 only if that bit is
+    set. Otherwise it returns.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_811C4E8 selects this function as the handler for state 1, so it is a state-specific step
-    that is gated by a flag.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C52C|sprite_tickWhenFlag2Set_811C52C'
-    bn6f | grep -v '// symdb:'
+  detail: sub_811C4E8 selects this function as the handler for state 1, so it is a state-specific step that is gated
+    by a flag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C52C|sprite_tickWhenFlag2Set_811C52C' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1,[r5]; mov r0,#2; tst r0,r1; beq skips the bl sub_811C654. The mask 2 is bit 1 counting
-    from 0. It is entry 1 of the handler table off_811C4FC used by sub_811C4E8, and sprite_initToCenter
-    is listed as a caller.
+  detail: ldrb r1,[r5]; mov r0,#2; tst r0,r1; beq skips the bl sub_811C654. The mask 2 is bit 1 counting from 0.
+    It is entry 1 of the handler table off_811C4FC used by sub_811C4E8, and sprite_initToCenter is listed as a caller.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
@@ -32,8 +31,8 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The mask 0x02 is bit 1 counting from zero. The C comment's wording "bit 2" is only right if
-    bits are counted from one.
+  detail: The mask 0x02 is bit 1 counting from zero. The C comment's wording "bit 2" is only right if bits are counted
+    from one.
   refs:
   - cport/src/game/asm32_8119438.c
 open_questions:
@@ -53,5 +52,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the sub-handler only when bit 2 of
-  the sprite flag byte is set.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the sub-handler only when bit 2 of the sprite
+  flag byte is set.'

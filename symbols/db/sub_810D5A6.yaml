@@ -2,19 +2,18 @@ name: sub_810D5A6
 address: '0x0810D5A6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_runAiFrameAndPostStep_810D5A6. If PhaseInitialized is 0 and ExtraVars
-  is nonzero, clears AI attack invulnerabilities; runs battleObject_initAndRunAI_8016B02, then calls sub_810D4BA
-  if CurAction is not 4 and ExtraVars is nonzero.'
+summary: 'Proposed name: battleObject_runAiFrameAndPostStep_810D5A6. If PhaseInitialized is 0 and ExtraVars is nonzero,
+  clears AI attack invulnerabilities; runs battleObject_initAndRunAI_8016B02, then calls sub_810D4BA if CurAction
+  is not 4 and ExtraVars is nonzero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D5A6 sits at 0x0810D5A6 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810D5A6 sits at 0x0810D5A6 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D5A6::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D590 /  / thumb_local_start / sub_810D5A6::
-    / push {lr} / ldrb r0, [r5,#oBattleObject_PhaseInitialized]'
+  result: 'definition and lines around it: thumb_func_end sub_810D590 /  / thumb_local_start / sub_810D5A6:: / push
+    {lr} / ldrb r0, [r5,#oBattleObject_PhaseInitialized]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810D554, locret_810D5CC.
@@ -22,20 +21,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The first block branches to loc_810D5B8 if PhaseInitialized is nonzero or ExtraVars is 0. Otherwise
-    it calls object_clearAiAttackInvulnerables. After bl battleObject_initAndRunAI_8016B02, CurAction
-    equal to 4 or ExtraVars equal to 0 returns. Otherwise it calls sub_810D4BA.
+  detail: The first block branches to loc_810D5B8 if PhaseInitialized is nonzero or ExtraVars is 0. Otherwise it
+    calls object_clearAiAttackInvulnerables. After bl battleObject_initAndRunAI_8016B02, CurAction equal to 4 or
+    ExtraVars equal to 0 returns. Otherwise it calls sub_810D4BA.
 - method: assembly-reading
   date: '2026-12-22'
   detail: If PhaseInitialized is 0 and ExtraVars is nonzero, the routine calls object_clearAiAttackInvulnerables.
-    It then calls battleObject_initAndRunAI_8016B02, and calls sub_810D4BA only when CurAction is not
-    4 and ExtraVars is nonzero.
+    It then calls battleObject_initAndRunAI_8016B02, and calls sub_810D4BA only when CurAction is not 4 and ExtraVars
+    is nonzero.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Like sub_810D590, it is referenced from the virus AI handler table off_810D554, which suggests
-    it is a per-frame step of the virus AI.
+  detail: Like sub_810D590, it is referenced from the virus AI handler table off_810D554, which suggests it is a
+    per-frame step of the virus AI.
   refs:
   - cport/src/game/dat31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D5A6|battleObject_runAiFrameAndPostStep_810D5A6'
@@ -54,3 +53,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

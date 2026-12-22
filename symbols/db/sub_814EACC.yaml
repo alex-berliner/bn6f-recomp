@@ -2,36 +2,34 @@ name: sub_814EACC
 address: '0x0814EACC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sound_fadeOutMusicPlayerTemporarily_814EACC. If the word at r0+0x34 is 0x68736D53
-  ("Smsh"), stores the low 16 bits of r1 as halfwords at +0x26 and +0x24 and 0x101 at +0x28, which matches
-  the M4A library''s temporary music fade-out; otherwise does nothing.'
+summary: 'Proposed name: sound_fadeOutMusicPlayerTemporarily_814EACC. If the word at r0+0x34 is 0x68736D53 ("Smsh"),
+  stores the low 16 bits of r1 as halfwords at +0x26 and +0x24 and 0x101 at +0x28, which matches the M4A library''s
+  temporary music fade-out; otherwise does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function compares the word at [r2,#0x34] with the sentinel 0x68736D53 and returns early
-    if it does not match. When it matches, it writes the 16-bit argument to offsets 0x24 and 0x26 and
-    the constant 0x101 to offset 0x28.
+  detail: The function compares the word at [r2,#0x34] with the sentinel 0x68736D53 and returns early if it does
+    not match. When it matches, it writes the 16-bit argument to offsets 0x24 and 0x26 and the constant 0x101 to
+    offset 0x28.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The sentinel guard and the sibling sub_814FA14 use the same 0x68736D53 check at offset 0x34,
-    which points to a sound-driver structure. No caller is listed, so the exact role of the fields is
-    not confirmed.
+  detail: The sentinel guard and the sibling sub_814FA14 use the same 0x68736D53 check at offset 0x34, which points
+    to a sound-driver structure. No caller is listed, so the exact role of the fields is not confirmed.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_814EACC and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EACC|sound_setVoiceParamsIfValid_814EACC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EACC|sound_setVoiceParamsIfValid_814EACC' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r3, [r2,#0x34] is compared with dword_814EAE8 = 0x68736D53, and bne skips all the stores.
-    strh r1 to +0x26 and +0x24, then strh of 0x101 to +0x28.
+  detail: ldr r3, [r2,#0x34] is compared with dword_814EAE8 = 0x68736D53, and bne skips all the stores. strh r1
+    to +0x26 and +0x24, then strh of 0x101 to +0x28.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r3, [r2,#0x34] is compared with 0x68736D53, and bne skips all three stores. r1 is truncated
-    to 16 bits, stored by strh at +0x26 and +0x24, then 0x101 is stored at +0x28. The library match comes
-    from outside this code: the ident check, the offsets and 0x101 fit m4aMPlayFadeOutTemporarily in the
-    standard GBA M4A driver.'
+  detail: 'ldr r3, [r2,#0x34] is compared with 0x68736D53, and bne skips all three stores. r1 is truncated to 16
+    bits, stored by strh at +0x26 and +0x24, then 0x101 is stored at +0x28. The library match comes from outside
+    this code: the ident check, the offsets and 0x101 fit m4aMPlayFadeOutTemporarily in the standard GBA M4A driver.'
 open_questions:
 - No caller is shown, so which music player and what fade speed are passed is unknown.
 sources:
@@ -49,8 +47,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Stores a 16-bit value into two fields of
-  a sound structure, and sets a fixed flag word, only when the structure''s validity marker is present.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Stores a 16-bit value into two fields of a sound structure,
+  and sets a fixed flag word, only when the structure''s validity marker is present.
 
-  Earlier reading by a model, judged not quite right: If the word at r0+0x34 is 0x68736D53 (''Smsh''),
-  stores the low 16 bits of r1 at +0x26 and +0x24 and stores 0x101 at +0x28; otherwise does nothing.'
+  Earlier reading by a model, judged not quite right: If the word at r0+0x34 is 0x68736D53 (''Smsh''), stores the
+  low 16 bits of r1 at +0x26 and +0x24 and stores 0x101 at +0x28; otherwise does nothing.'

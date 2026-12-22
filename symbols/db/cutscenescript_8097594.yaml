@@ -4,36 +4,32 @@ kind: data
 status: probable
 summary: 'Cutscene script, started by the map script mapscript_804D228. Commands: lock_player_for_non_npc_dialogue_809e0b0,
   nop_80377d0, decomp_text_archive, pause, do_pet_effect, free_all_ow_npc_objects_if_different_map, run_cutscene_camera_script,
-  make_ow_player_invisible, disable_ow_player_wall_collision_809e254, set_cutscene_skip_script.... Text:
-  CompText87D7318.'
-details: 'Earlier reading by a model, not checked: A cutscene script of cs_ commands that locks the player,
-  shows text, moves the camera, hides the player and runs a skip script, started by the ACDCTown map entry.'
+  make_ow_player_invisible, disable_ow_player_wall_collision_809e254, set_cutscene_skip_script.... Text: CompText87D7318.'
+details: 'Earlier reading by a model, not checked: A cutscene script of cs_ commands that locks the player, shows
+  text, moves the camera, hides the player and runs a skip script, started by the ACDCTown map entry.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The body is a list of cs_ cutscene macros (cs_lock_player_for_non_npc_dialogue_809e0b0, cs_decomp_text_archive,
-    cs_run_cutscene_camera_script, cs_make_ow_player_invisible, cs_set_cutscene_skip_script and others),
-    which matches a cutscene script.
+    cs_run_cutscene_camera_script, cs_make_ow_player_invisible, cs_set_cutscene_skip_script and others), which matches
+    a cutscene script.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8097594::?' bn6f/data/dat27.s
-  result: 'definition and first lines: cutscenescript_8097594: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87D7318 + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+  result: 'definition and first lines: cutscenescript_8097594: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=CompText87D7318 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The ACDCTown map data starts this label with ms_start_cutscene, so the data is run as a cutscene
-    when the map is entered. The 22 truncated lines were not visible.
+  detail: The ACDCTown map data starts this label with ms_start_cutscene, so the data is run as a cutscene when
+    the map is entered. The 22 truncated lines were not visible.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097594' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097594' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat27.s, bn6f/maps/ACDCTown/data.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
-    gets here from the pointer at 0x0804D22F in mapscript_804D228. It is the only pointer to it in the
-    ROM.'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format gets here
+    from the pointer at 0x0804D22F in mapscript_804D228. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat27.s
   - tools/data_walk.py
@@ -48,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 - The 22 lines after the shown part were not visible, so the full command list is unchecked.

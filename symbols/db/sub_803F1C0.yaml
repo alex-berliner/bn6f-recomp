@@ -2,30 +2,29 @@ name: sub_803F1C0
 address: '0x0803F1C0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_compareEntryCounters_803F1C0. Builds a mask from byte +1 of two 0xC-spaced
-  entries (i = 0, 1) in new buffer r0 and old buffer r1: sets bit 2+i if unchanged, bit i if neither unchanged
-  nor old+1, and bit 4 if the two new bytes differ.'
+summary: 'Proposed name: link_compareEntryCounters_803F1C0. Builds a mask from byte +1 of two 0xC-spaced entries
+  (i = 0, 1) in new buffer r0 and old buffer r1: sets bit 2+i if unchanged, bit i if neither unchanged nor old+1,
+  and bit 4 if the two new bytes differ.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function walks two buffers at offsets 1 and 13, compares each byte with the same byte in
-    the other buffer, and also tests the byte plus one and the byte minus one with a 0xFF mask.
+  detail: The function walks two buffers at offsets 1 and 13, compares each byte with the same byte in the other
+    buffer, and also tests the byte plus one and the byte minus one with a 0xFF mask.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'It ORs bit values into the result based on the comparison: 4 shifted by the index for one case,
-    1 shifted by the index for another, and 0x10 when the bytes at offsets 1 and 13 differ.'
+  detail: 'It ORs bit values into the result based on the comparison: 4 shifted by the index for one case, 1 shifted
+    by the index for another, and 0x10 when the bytes at offsets 1 and 13 differ.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both sub_803F17C and sub_803F26C call this function and use its return value as a mask, so it
-    is a shared comparison helper for the link state code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F1C0|rfu_compareLinkStateSlotBits_803F1C0'
-    bn6f | grep -v '// symdb:'
+  detail: Both sub_803F17C and sub_803F26C call this function and use its return value as a mask, so it is a shared
+    comparison helper for the link state code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F1C0|rfu_compareLinkStateSlotBits_803F1C0' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: (old+1)&0xFF equal to new sets nothing. Old equal to new sets 4 << r5. Any other value sets
-    1 << r5. The loop uses offsets 1 and 0xD. Afterwards it compares r0[1] with r0[0xD] and ORs in 0x10
-    if they differ.
+  detail: (old+1)&0xFF equal to new sets nothing. Old equal to new sets 4 << r5. Any other value sets 1 << r5. The
+    loop uses offsets 1 and 0xD. Afterwards it compares r0[1] with r0[0xD] and ORs in 0x10 if they differ.
 open_questions:
 - Byte +1 behaves like a counter in this test, but its meaning is not shown here.
 sources:
@@ -39,5 +38,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Compares two link state buffers entry by
-  entry and builds a bit mask that records which entries moved up, moved down, or differ.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Compares two link state buffers entry by entry and
+  builds a bit mask that records which entries moved up, moved down, or differ.'

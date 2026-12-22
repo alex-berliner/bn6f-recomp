@@ -7,13 +7,13 @@ summary: 'Proposed name: palAnimFrameExpoSite_858F0D0. Palette animation frame 3
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_858F0D0 sits at 0x0858F0D0 in bn6f/data/dat38_60.s, 32 bytes up to unk_858F0F0; 1 x .word.
-    Neighbours: unk_858F0B0 before, unk_858F0F0 after.'
+  detail: 'unk_858F0D0 sits at 0x0858F0D0 in bn6f/data/dat38_60.s, 32 bytes up to unk_858F0F0; 1 x .word. Neighbours:
+    unk_858F0B0 before, unk_858F0F0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_858F0D0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_858F0D0:: / .word 0x7DCF7DCF, 0x71C47865, 0x59626583, 0x3CC04D41,
-    0x77F7 /  / unk_858F0F0:: / .word 0x78657DCF, 0x77F47DCF, 0x71C47E85, 0x4D4161A0, 0x6FF9'
+  result: 'definition and first lines: unk_858F0D0:: / .word 0x7DCF7DCF, 0x71C47865, 0x59626583, 0x3CC04D41, 0x77F7
+    /  / unk_858F0F0:: / .word 0x78657DCF, 0x77F47DCF, 0x71C47E85, 0x4D4161A0, 0x6FF9'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -21,21 +21,21 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced twice in bn6f/maps/ExpoSite/warps_gfx_anims.s as a gfx_anim_data_ptr entry with delay
-    0x06, alternating with neighbouring blocks unk_858F090, unk_858F0B0 and unk_858F0F0 in a looping sequence.
+  detail: Referenced twice in bn6f/maps/ExpoSite/warps_gfx_anims.s as a gfx_anim_data_ptr entry with delay 0x06,
+    alternating with neighbouring blocks unk_858F090, unk_858F0B0 and unk_858F0F0 in a looping sequence.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are 15-bit colour values (for example 0x7FFF, 0x0000-like fields), consistent with
-    GBA palette entries, and the block is 32 bytes, one 16-colour palette row.
+  detail: The words are 15-bit colour values (for example 0x7FFF, 0x0000-like fields), consistent with GBA palette
+    entries, and the block is 32 bytes, one 16-colour palette row.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08062A8C in byte_8062A70. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08062A8C in byte_8062A70. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -50,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

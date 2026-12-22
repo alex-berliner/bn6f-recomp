@@ -2,13 +2,12 @@ name: sub_814204C
 address: '0x0814204C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: nullsub_814204C. Empty function: saves r4-r7 and lr, then restores them and returns
-  without doing anything else.'
+summary: 'Proposed name: nullsub_814204C. Empty function: saves r4-r7 and lr, then restores them and returns without
+  doing anything else.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_814204C sits at 0x0814204C in bn6f/asm/asm37_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_814204C sits at 0x0814204C in bn6f/asm/asm37_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm37_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_814204C::?' bn6f/asm/asm37_1.s
@@ -21,14 +20,14 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. There are no reads, writes or
-    calls, and r0 is left unchanged.
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. There are no reads, writes or calls, and
+    r0 is left unchanged.
 open_questions:
-- The context does not show why this empty routine exists or whether anything reaches it. No callers or
-  referrers were found.
+- The context does not show why this empty routine exists or whether anything reaches it. No callers or referrers
+  were found.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -38,5 +37,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

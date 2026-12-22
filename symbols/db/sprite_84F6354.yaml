@@ -2,33 +2,33 @@ name: sprite_84F6354
 address: '0x084F6354'
 kind: data
 status: probable
-summary: 'Proposed name: mugshotSprite_4A_84F6354. Sprite 0x4A of category offset 0x20 in SpritePointersList
-  (mugshotSpritePtrs): frames, tiles, palettes and object layouts that sprite_load reads.'
-details: 'Earlier reading by a model, not checked: Mugshot portrait graphics with the 0x22 header layout,
-  referenced as the mugshot for index 0x4a.'
+summary: 'Proposed name: mugshotSprite_4A_84F6354. Sprite 0x4A of category offset 0x20 in SpritePointersList (mugshotSpritePtrs):
+  frames, tiles, palettes and object layouts that sprite_load reads.'
+details: 'Earlier reading by a model, not checked: Mugshot portrait graphics with the 0x22 header layout, referenced
+  as the mugshot for index 0x4a.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only reference is an entry in mugshotSpritePtrs at index 0x4a. The table is indexed by mugshot
-    number, so the data is a portrait image.
+  detail: The only reference is an entry in mugshotSpritePtrs at index 0x4a. The table is indexed by mugshot number,
+    so the data is a portrait image.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84F6354' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from mugshotSpritePtrs'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The header matches the 0x22 records (size-like words 0x45C, 0x4CC, 0x480, 0x440). The body is
-    nibble-pair pixel data with values such as 0xEE, 0x33, 0xAA and 0xFF, which fits palette-indexed tiles.
+  detail: The header matches the 0x22 records (size-like words 0x45C, 0x4CC, 0x480, 0x440). The body is nibble-pair
+    pixel data with values such as 0xEE, 0x33, 0xAA and 0xFF, which fits palette-indexed tiles.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^sprite_84F6354::?' bn6f/data/dat38_59.s
-  result: 'definition and first lines: sprite_84F6354:: / .byte 0x22, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x18, 0x0, 0x / .byte 0x0, 0x0, 0x80, 0x4, 0x0, 0x0, 0xCC, 0x4, 0x0, 0x0, 0x / .byte 0x40, 0x4, 0x0,
-    0x0, 0xA0, 0xEE, 0xEE, 0xEE, 0xEE, 0xE / .byte 0xEE, 0xEE, 0xEE, 0xEE, 0xEA, 0xEE, 0xEE, 0xEE, 0xAE, '
+  result: 'definition and first lines: sprite_84F6354:: / .byte 0x22, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x0, 0x0, 0x80, 0x4, 0x0, 0x0, 0xCC, 0x4, 0x0, 0x0, 0x / .byte 0x40, 0x4, 0x0, 0x0, 0xA0, 0xEE, 0xEE,
+    0xEE, 0xEE, 0xE / .byte 0xEE, 0xEE, 0xEE, 0xEE, 0xEA, 0xEE, 0xEE, 0xEE, 0xAE, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
-    at 0x080326C0 in mugshotSpritePtrs. It is the only pointer to it in the ROM.'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer at 0x080326C0
+    in mugshotSpritePtrs. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -43,9 +43,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The header fields are not decoded, so the exact format is unknown. Whether the name should say mugshot
-  is also open.
+- The header fields are not decoded, so the exact format is unknown. Whether the name should say mugshot is also
+  open.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

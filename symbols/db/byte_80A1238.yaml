@@ -2,35 +2,32 @@ name: byte_80A1238
 address: '0x080A1238'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map8C_04_1_80A1238. Weighted contents list of entry 1 (type
-  1, flag 0x1609) of map 0x8C:0x04''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Third 12-byte sprite animation record in the group
-  referenced by dword_80A11F8.'
+summary: 'Proposed name: mysteryDataContents_map8C_04_1_80A1238. Weighted contents list of entry 1 (type 1, flag
+  0x1609) of map 0x8C:0x04''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: Third 12-byte sprite animation record in the group referenced
+  by dword_80A11F8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A11F8 references this label between the 0x16090001 entries, so it is part of the same
-    record group.
+  detail: dword_80A11F8 references this label between the 0x16090001 entries, so it is part of the same record group.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1238|spriteAnimDataRecordC_80A1238'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1238|spriteAnimDataRecordC_80A1238' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A11F8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Begins with 0x02 0x20 instead of 0x01, so it differs from its siblings in type, with a 0xFF
-    0xFF value pair.
+  detail: Begins with 0x02 0x20 instead of 0x01, so it differs from its siblings in type, with a 0xFF 0xFF value
+    pair.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1238|spriteAnimDataRecordC_80A1238)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1238:: / .byte 0x2, 0x20, 0xFF, 0xFF, 0x81, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / dword_80A1244:: / .word 0x160A0001 / .word byte_80A1260'
+  result: 'definition and first lines: byte_80A1238:: / .byte 0x2, 0x20, 0xFF, 0xFF, 0x81, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    dword_80A1244:: / .word 0x160A0001 / .word byte_80A1260'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A120C in dword_80A11F8. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A120C in dword_80A11F8. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Why the first byte is 0x02 here, and what distinguishes this record type from the 0x01 ones.
 sources:

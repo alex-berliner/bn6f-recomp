@@ -2,42 +2,42 @@ name: dispatch_8089140
 address: '0x08089140'
 kind: function
 status: probable
-summary: Calls the handler in table off_8089154 at the byte offset held at r5+0, then tests the handler's
-  r0 against zero so the flags show the result.
+summary: Calls the handler in table off_8089154 at the byte offset held at r5+0, then tests the handler's r0 against
+  zero so the flags show the result.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function loads off_8089154, indexes it with the byte at [r5, #0], calls the handler with
-    mov lr, pc and bx r0, then tests r0. This is the same pattern as dispatch_8089E90 and dispatch_808A028.'
+  detail: 'The function loads off_8089154, indexes it with the byte at [r5, #0], calls the handler with mov lr,
+    pc and bx r0, then tests r0. This is the same pattern as dispatch_8089E90 and dispatch_808A028.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8088CA0 is the only listed caller and only shows that it refers to this function. Its role
-    is not described, so the context does not show what kind of object is being dispatched.
+  detail: sub_8088CA0 is the only listed caller and only shows that it refers to this function. Its role is not
+    described, so the context does not show what kind of object is being dispatched.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_8089140' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Three callees are listed (sub_8089160, sub_808917C, sub_8089234), but they are not described.
-    The jump table entries are probably these or similar handlers, but the context does not confirm it.
+  detail: Three callees are listed (sub_8089160, sub_808917C, sub_8089234), but they are not described. The jump
+    table entries are probably these or similar handlers, but the context does not confirm it.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r1, [r5, #0] and ldr r0, [r0, r1] use the byte unscaled as an offset into off_8089154,
-    then mov lr, pc and bx r0 call the entry. tst r0, r0 follows the call, and pop {r4-r7, pc} leaves
-    r0 and the flags as they are. The listed callees sub_8089160, sub_808917C and sub_8089234 are camera
-    and PET view handlers, and sub_8089160 sets the state byte to 4.'
+  detail: 'ldrb r1, [r5, #0] and ldr r0, [r0, r1] use the byte unscaled as an offset into off_8089154, then mov
+    lr, pc and bx r0 call the entry. tst r0, r0 follows the call, and pop {r4-r7, pc} leaves r0 and the flags as
+    they are. The listed callees sub_8089160, sub_808917C and sub_8089234 are camera and PET view handlers, and
+    sub_8089160 sets the state byte to 4.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads off_8089154, reads the byte at r5+0, loads the word at that byte offset and
-    calls it through bx with lr set by hand.
+  detail: The assembly loads off_8089154, reads the byte at r5+0, loads the word at that byte offset and calls it
+    through bx with lr set by hand.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_8089140' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After the call, tst r0, r0 sets the flags and pop {r4-r7, pc} leaves them and r0 unchanged.
-    The callee sub_808917C writes 8 to the state byte at r5, which fits its use as a table offset.
+  detail: After the call, tst r0, r0 sets the flags and pop {r4-r7, pc} leaves them and r0 unchanged. The callee
+    sub_808917C writes 8 to the state byte at r5, which fits its use as a table offset.
 open_questions:
-- The table words are not shown, so the order of the handlers is not confirmed. The one listed referrer
-  does not show who calls this dispatcher.
+- The table words are not shown, so the order of the handlers is not confirmed. The one listed referrer does not
+  show who calls this dispatcher.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -53,5 +53,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Looks up a handler in a jump table using
-  the state byte at offset 0 of the object in r5, calls it, and returns the handler''s result as flags.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up a handler in a jump table using the state
+  byte at offset 0 of the object in r5, calls it, and returns the handler''s result as flags.'

@@ -2,20 +2,20 @@ name: byte_8121458
 address: '0x08121458'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi00_14_8121458. Effect list 14 of PET navi 0x0: 6 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+summary: 'Proposed name: naviEffects_navi00_14_8121458. Effect list 14 of PET navi 0x0: 6 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8121458 sits at 0x08121458 in bn6f/data/dat32.s, 52 bytes up to off_812148C; 4 x .byte.
-    Neighbours: byte_8121424 (Proposed name: screenSlideStepRecord_8121424. Seventh record of the sl)
-    before, off_812148C (Proposed name: sub8121198TableB_812148C. Second of four pointers in th) after.'
+  detail: 'byte_8121458 sits at 0x08121458 in bn6f/data/dat32.s, 52 bytes up to off_812148C; 4 x .byte. Neighbours:
+    byte_8121424 (Proposed name: screenSlideStepRecord_8121424. Seventh record of the sl) before, off_812148C (Proposed
+    name: sub8121198TableB_812148C. Second of four pointers in th) after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_8121458::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8121458:: / .byte 0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
-    0x0, 0x2, 0x0, 0x0, 0x0, 0x8, 0x0, 0x0, / .byte 0xFF, 0xFF, 0xFF, 0xFF'
+  result: 'definition and first lines: byte_8121458:: / .byte 0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0,
+    0x0, 0x8, 0x0, 0x0, / .byte 0xFF, 0xFF, 0xFF, 0xFF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8121234.
@@ -23,21 +23,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed as the third pointer in off_8121234, among the records the owning table points to. The
-    surrounding table is probably the same pointer table as byte_812130C.
+  detail: Listed as the third pointer in off_8121234, among the records the owning table points to. The surrounding
+    table is probably the same pointer table as byte_812130C.
   refs:
   - bn6f/data/dat32.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record has 0x12C at word 4, then groups of value, count pairs (3, 3, 3, then 0xC, 2, 0x8,
-    2), and ends with FFFFFFFF. It is longer than the 36-byte records next to it, so its fields differ.
+  detail: The record has 0x12C at word 4, then groups of value, count pairs (3, 3, 3, then 0xC, 2, 0x8, 2), and
+    ends with FFFFFFFF. It is longer than the 36-byte records next to it, so its fields differ.
   refs:
   - bn6f/data/dat32.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x0812126C in off_8121234. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x0812126C in off_8121234. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -52,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

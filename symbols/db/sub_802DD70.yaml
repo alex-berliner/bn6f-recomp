@@ -2,25 +2,25 @@ name: sub_802DD70
 address: '0x0802DD70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_lookupU16TableBy7_802DD70. Returns the 16-bit entry at row r0, column
-  r1 of the fixed table byte_802DD88, which has 7 entries per row.'
+summary: 'Proposed name: battle_lookupU16TableBy7_802DD70. Returns the 16-bit entry at row r0, column r1 of the
+  fixed table byte_802DD88, which has 7 entries per row.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is battle_initNaviFromStats, which initializes a navi battle actor from
-    its selected NaviStats entry. That fits a stat table lookup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DD70|battle_lookupNaviStatValue_802DD70'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed caller is battle_initNaviFromStats, which initializes a navi battle actor from its selected
+    NaviStats entry. That fits a stat table lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DD70|battle_lookupNaviStatValue_802DD70' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function multiplies r0 by 14 and adds 2 times r1, then reads a halfword from byte_802DD88.
-    The table holds values such as 0x3E7 and 0x64 to 0x1C2, which look like per-navi stat values.
+  detail: The function multiplies r0 by 14 and adds 2 times r1, then reads a halfword from byte_802DD88. The table
+    holds values such as 0x3E7 and 0x64 to 0x1C2, which look like per-navi stat values.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The offset is r0*0xE plus r1*2, followed by `ldrh r0, [r1,r4]` with r1 = byte_802DD88. The table
-    holds 13 rows of 7 halfwords plus one zero halfword. The first row is all 999 and the other rows range
-    from 100 to 450. The only listed caller is battle_initNaviFromStats.
+  detail: The offset is r0*0xE plus r1*2, followed by `ldrh r0, [r1,r4]` with r1 = byte_802DD88. The table holds
+    13 rows of 7 halfwords plus one zero halfword. The first row is all 999 and the other rows range from 100 to
+    450. The only listed caller is battle_initNaviFromStats.
 open_questions:
 - What the row and column indices select and what the values are used for are not shown.
 sources:
@@ -34,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Looks up a 16-bit value from a fixed table
-  using a navi index and a stat index.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up a 16-bit value from a fixed table using a
+  navi index and a stat index.'

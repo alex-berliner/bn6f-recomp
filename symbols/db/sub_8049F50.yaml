@@ -3,20 +3,20 @@ address: '0x08049F50'
 kind: function
 status: hypothesis
 summary: 'Proposed name: chatbox_runEntry0aAndDrawBlock28WithPhase_8049F50. Calls sub_803BA64, then sub_803BAE2
-  with 0, sub_803B522 with 0xA, loads background tile block 0x28, and calls the tile block step-and-draw
-  routine with 1.'
+  with 0, sub_803B522 with 0xA, loads background tile block 0x28, and calls the tile block step-and-draw routine
+  with 1.'
 interface: void sub_8049F50(void);
-details: "Tail of a guest/multi-CPU bring-up sequence in bn6f. Calls:\n  - sub_803BA64: no-arg init/shutdown\
-  \ of guest subsystem.\n  - sub_803BAE2(0): clears/initializes the guest's work queue or mail box to\
-  \ slot 0.\n  - sub_803B522(0x0A): likely configures an IRQ/priority or buffer slot id 10.\n  - sub_803B674(0x28\
-  \ = 40): guest stack/buffer size in words or bytes.\n  - sub_803A8B4(1): enables the guest with flag/mode\
-  \ 1.\nPure setup; no inputs/outputs preserved across the call. The \"0x28\" stack size and 0x0A id are\n\
-  hard-coded constants typical of BN's guest (program editor) bring-up prologue.\n\nRegister form, old\
-  \ prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).\n\
-  Earlier reading by a model, judged not quite right: Boots the guest-system runtime, resetting its queue/state,\
-  \ setting stack size 0x28, and enabling the guest with flag 1.\nEarlier reading by a model, judged not\
-  \ quite right: Calls sub_803BA64, then sub_803BAE2(0), sub_803B522(0xA), the background tile block loader\
-  \ 803B674 with index 0x28, and the 2x2 tile stamp 803A8B4 with row offset 1."
+details: "Tail of a guest/multi-CPU bring-up sequence in bn6f. Calls:\n  - sub_803BA64: no-arg init/shutdown of\
+  \ guest subsystem.\n  - sub_803BAE2(0): clears/initializes the guest's work queue or mail box to slot 0.\n  -\
+  \ sub_803B522(0x0A): likely configures an IRQ/priority or buffer slot id 10.\n  - sub_803B674(0x28 = 40): guest\
+  \ stack/buffer size in words or bytes.\n  - sub_803A8B4(1): enables the guest with flag/mode 1.\nPure setup; no\
+  \ inputs/outputs preserved across the call. The \"0x28\" stack size and 0x0A id are\nhard-coded constants typical\
+  \ of BN's guest (program editor) bring-up prologue.\n\nRegister form, old prompt; queued for retype (the farm's\
+  \ prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).\nEarlier reading by a model, judged\
+  \ not quite right: Boots the guest-system runtime, resetting its queue/state, setting stack size 0x28, and enabling\
+  \ the guest with flag 1.\nEarlier reading by a model, judged not quite right: Calls sub_803BA64, then sub_803BAE2(0),\
+  \ sub_803B522(0xA), the background tile block loader 803B674 with index 0x28, and the 2x2 tile stamp 803A8B4 with\
+  \ row offset 1."
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -24,16 +24,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file
-    inbox_farm_old_4.c sub_8049F50
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file inbox_farm_old_4.c
+    sub_8049F50
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8049F50
 
     ./wf verify --function sub_8049F50 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-053933-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-053933-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,34 +54,32 @@ evidence:
   reproduce: grep -l '^08049f50 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8049FA4 is a top-level dispatcher that runs the current menu or battle substate handler,
-    and it calls this function.
+  detail: sub_8049FA4 is a top-level dispatcher that runs the current menu or battle substate handler, and it calls
+    this function.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F50|battle_runSceneSetupSequence_8049F50'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F50|battle_runSceneSetupSequence_8049F50' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls five helpers in order with fixed arguments (0, 0x0A, 0x28, 1). It includes
-    sub_803B674, which loads a background tile block, and sub_803A8B4, which stamps a graphic onto the
-    background.
+  detail: The function calls five helpers in order with fixed arguments (0, 0x0A, 0x28, 1). It includes sub_803B674,
+    which loads a background tile block, and sub_803A8B4, which stamps a graphic onto the background.
   refs:
   - cport/src/game/asm03_2.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The assembly is five bl calls in a row with r0 set to 0, 0xA, 0x28 and 1 before the last four.
-    It has no branches and no memory access of its own. The known meanings of the callees are end-marker
-    copy, sprite record animation phase, text table entry, 32x32 background tile block load and 2x2 tile
-    stamp. The only listed caller is battleObj_dispatchSubstateAndRefresh_8049FA4.
+  detail: The assembly is five bl calls in a row with r0 set to 0, 0xA, 0x28 and 1 before the last four. It has
+    no branches and no memory access of its own. The known meanings of the callees are end-marker copy, sprite record
+    animation phase, text table entry, 32x32 background tile block load and 2x2 tile stamp. The only listed caller
+    is battleObj_dispatchSubstateAndRefresh_8049FA4.
   refs:
   - cport/src/game/asm03_2.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The body is five calls in order: sub_803BA64, sub_803BAE2 (r0=0), sub_803B522 (r0=0xA), battle_loadBackgroundTileBlockByIndex_803B674
-    (r0=0x28) and battleObject_stepAndDrawTileBlockAtRow_803A8B4 (r0=1). The known meanings say sub_803B522
-    runs a text script entry and sub_803BAE2 advances an animation phase counter. The only listed caller
-    is battleObj_dispatchSubstateAndRefresh_8049FA4.'
+    (r0=0x28) and battleObject_stepAndDrawTileBlockAtRow_803A8B4 (r0=1). The known meanings say sub_803B522 runs
+    a text script entry and sub_803BAE2 advances an animation phase counter. The only listed caller is battleObj_dispatchSubstateAndRefresh_8049FA4.'
   refs:
   - cport/src/game/asm03_2.c
 changes:
@@ -105,6 +103,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battles2
@@ -134,11 +136,11 @@ signature:
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, ram eS200A290'
   - 'result: captures at exit: r0 int 0x1'
-  - 'model minimax/MiniMax-M3: Drop nothing else: upper bound is just r5, own code reads no register first,
-    and captured calls confirm r5 is the object.'
+  - 'model minimax/MiniMax-M3: Drop nothing else: upper bound is just r5, own code reads no register first, and
+    captured calls confirm r5 is the object.'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:62132b6d28dc33fc

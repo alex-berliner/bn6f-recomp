@@ -2,47 +2,46 @@ name: sub_80EE89C
 address: '0x080EE89C'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_spawnType3A1AtTargetPanelOnFrameFlag_80EE89C. When frame parameter bit
-  0x80 is set, spawns a type 3 object 0xA1 with the attack damage at the first panel with flag 0x4000000
-  << alliance in the column found ahead (rows own, -1, +1, -2, +2), else 3 columns in front in its own
-  row; then plays sound 0xC4, sets the step timer to 20 and the step to 8.'
+summary: 'Proposed name: aiAttack_spawnType3A1AtTargetPanelOnFrameFlag_80EE89C. When frame parameter bit 0x80 is
+  set, spawns a type 3 object 0xA1 with the attack damage at the first panel with flag 0x4000000 << alliance in
+  the column found ahead (rows own, -1, +1, -2, +2), else 3 columns in front in its own row; then plays sound 0xC4,
+  sets the step timer to 20 and the step to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Checks the 0x80 flag from sprite_getFrameParameters, then scans panels ahead with a signed offset
-    table and checks each panel against the alliance bit, which is target selection for an attack.
+  detail: Checks the 0x80 flag from sprite_getFrameParameters, then scans panels ahead with a signed offset table
+    and checks each panel against the alliance bit, which is target selection for an attack.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads oAIAttackVars_Damage, calls sub_80D981C, plays sound 0xC4, sets StepTimer to 0x14, and
-    sets HitElement to 8, which is the spawn and hand-off of the strike.
+  detail: Reads oAIAttackVars_Damage, calls sub_80D981C, plays sound 0xC4, sets StepTimer to 0x14, and sets HitElement
+    to 8, which is the spawn and hand-off of the strike.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Called from sub_80EE840 as the second wood dispatch entry, after the windup step ai_stepWoodAttackAnim,
     so it is the strike phase.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE89C|aiAttack_fireWoodStrikeAtPanel_80EE89C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE89C|aiAttack_fireWoodStrikeAtPanel_80EE89C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'sprite_getFrameParameters, then tst r0, #0x80 and beq to the return. byte_80EE904 is 0, -1,
-    +2, -3, +4, 0x7F. Each value is added to the running row in r1, and each panel is tested with 0x4000000
-    shifted by Alliance. If the count in r1 is 0 or the list ends: column = PanelX + 3 * object_getFrontDirection,
-    row = PanelY. r6 = Damage, bl sub_80D981C, PlaySoundEffect(0xC4), StepTimer = 0x14, halfword 8 stored
-    at oAIAttackVars_HitElement.'
+  detail: 'sprite_getFrameParameters, then tst r0, #0x80 and beq to the return. byte_80EE904 is 0, -1, +2, -3, +4,
+    0x7F. Each value is added to the running row in r1, and each panel is tested with 0x4000000 shifted by Alliance.
+    If the count in r1 is 0 or the list ends: column = PanelX + 3 * object_getFrontDirection, row = PanelY. r6 =
+    Damage, bl sub_80D981C, PlaySoundEffect(0xC4), StepTimer = 0x14, halfword 8 stored at oAIAttackVars_HitElement.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The function returns early unless the frame parameters have bit 0x80. The offsets 0, -1, +2,
-    -3, +4 are added cumulatively to the own row, and 0x7F ends the list.
+  detail: The function returns early unless the frame parameters have bit 0x80. The offsets 0, -1, +2, -3, +4 are
+    added cumulatively to the own row, and 0x7F ends the list.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE89C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: If no panel is found, the column is front direction times 3 plus PanelX. The position and the
-    damage go to sub_80D981C, followed by sound 0xC4, timer 0x14 and value 8 at attack vars +0.
+  detail: If no panel is found, the column is front direction times 3 plus PanelX. The position and the damage go
+    to sub_80D981C, followed by sound 0xC4, timer 0x14 and value 8 at attack vars +0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -62,6 +61,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: On the flagged animation frame, finds a
-  valid target panel ahead of the attacker, spawns the strike there with the attack damage, plays a sound,
-  and sets a short step timer.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: On the flagged animation frame, finds a valid target
+  panel ahead of the attacker, spawns the strike there with the attack damage, plays a sound, and sets a short step
+  timer.'

@@ -2,36 +2,34 @@ name: byte_81BB6FC
 address: '0x081BB6FC'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong168Track1_81BB6FC. Track 1 of 1 of song 0x168: an m4a command stream
-  (waits, notes, voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Sound command byte stream for a music track, read as
-  the track data of the song whose header is dword_81BB70C.'
+summary: 'Proposed name: musicSong168Track1_81BB6FC. Track 1 of 1 of song 0x168: an m4a command stream (waits, notes,
+  voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Sound command byte stream for a music track, read as the track
+  data of the song whose header is dword_81BB70C.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 16 bytes are a run of command bytes in the 0xB0 to 0xBF range (0xBC, 0xBB, 0xBD, 0xBF, 0xBE,
-    0xB1 with parameter bytes), which looks like a sound driver track stream rather than graphics or text.
+  detail: The 16 bytes are a run of command bytes in the 0xB0 to 0xBF range (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xB1
+    with parameter bytes), which looks like a sound driver track stream rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BB6FC|musicTrackDataSeq_81BB6FC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BB6FC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xE7, 0x2D, 0x7F, 0x98, 0xB1, 0x0 / dword_81BB70C:: / .word 0xC00001'
+  result: 'definition and first lines: byte_81BB6FC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xE7, 0x2D, 0x7F, 0x98, 0xB1, 0x0 / dword_81BB70C:: / .word 0xC00001'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BB70C points to this label as its third word, so it is the data block the song header
-    refers to. The second reference, to byte_81BB718, shows the stream continues past this block, and
-    the stored bytes differ slightly from the copy in dword_81BB70C, so this may be a shared or patched
-    copy.
+  detail: dword_81BB70C points to this label as its third word, so it is the data block the song header refers to.
+    The second reference, to byte_81BB718, shows the stream continues past this block, and the stored bytes differ
+    slightly from the copy in dword_81BB70C, so this may be a shared or patched copy.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB6FC|musicTrackDataSeq_81BB6FC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB6FC|musicTrackDataSeq_81BB6FC' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB70C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x081BB714 in musicSongHeader_81BB70C. It is the only pointer to it
-    in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x081BB714 in musicSongHeader_81BB70C. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -50,8 +48,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- The command set of the sound driver is not in the context, so the exact meaning of each byte is unknown.
-  The stream may run into byte_81BB718.
+- The command set of the sound driver is not in the context, so the exact meaning of each byte is unknown. The stream
+  may run into byte_81BB718.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -2,30 +2,29 @@ name: sub_3006C8E
 address: '0x03006C8E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: advancePointerByByte1Lookup_3006C8E. Adds to r0 a byte read from address 0x05040404
-  + (byte at r0+1) and sets r4 = 1; the `ldr` loads the first word of the byte table that follows the
-  code, not the table''s address.'
+summary: 'Proposed name: advancePointerByByte1Lookup_3006C8E. Adds to r0 a byte read from address 0x05040404 + (byte
+  at r0+1) and sets r4 = 1; the `ldr` loads the first word of the byte table that follows the code, not the table''s
+  address.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the opcode byte at offset 1 of the command pointer, uses it as an index into the byte
-    table at byte_3006C9C, and adds the table value to the pointer in r0. It also sets r4 to 1, which
-    looks like a continue flag.
+  detail: Reads the opcode byte at offset 1 of the command pointer, uses it as an index into the byte table at byte_3006C9C,
+    and adds the table value to the pointer in r0. It also sets r4 to 1, which looks like a continue flag.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from sprite_queueTileGrid, which draws a grid of sprite metatiles from a static descriptor
-    table, and from sub_3006A5E, so it appears to be the command-stream skipper for that tile data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006C8E|sprite_advanceTileCmdByOpcode_3006C8E'
-    bn6f | grep -v '// symdb:'
+  detail: Called from sprite_queueTileGrid, which draws a grid of sprite metatiles from a static descriptor table,
+    and from sub_3006A5E, so it appears to be the command-stream skipper for that tile data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006C8E|sprite_advanceTileCmdByOpcode_3006C8E' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrb r1, [r0,#1]`, `ldr r2, byte_3006C9C`, `ldrb r1, [r2,r1]`, `mov r4, #1`, `add r0, r0,
-    r1`. `ldr` reads a whole word at byte_3006C9C, whose first bytes are 04 04 04 05, so r2 = 0x05040404.
-    The source comment says the pool label was forgotten.'
+  detail: '`ldrb r1, [r0,#1]`, `ldr r2, byte_3006C9C`, `ldrb r1, [r2,r1]`, `mov r4, #1`, `add r0, r0, r1`. `ldr`
+    reads a whole word at byte_3006C9C, whose first bytes are 04 04 04 05, so r2 = 0x05040404. The source comment
+    says the pool label was forgotten.'
 open_questions:
-- The table bytes (4,4,4,5,5,0,3,4,4,4,4,0) look like lengths indexed by byte 1, which suggests the table
-  address was intended. What is actually read at 0x05040404 + index at run time is not shown.
+- The table bytes (4,4,4,5,5,0,3,4,4,4,4,0) look like lengths indexed by byte 1, which suggests the table address
+  was intended. What is actually read at 0x05040404 + index at run time is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Steps a tile command pointer forward by
-  a length looked up from a byte table indexed by the opcode.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Steps a tile command pointer forward by a length looked
+  up from a byte table indexed by the opcode.'

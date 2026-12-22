@@ -2,15 +2,12 @@ name: ccs_80846D0
 address: '0x080846D0'
 kind: data
 status: probable
-summary: 'Cutscene camera script, run by the cutscene cutscenescript_80846E8. Commands: set_camera_pos,
-  end.'
-details: 'Earlier reading by a model, not checked: A short camera script that sets the camera position
-  and ends.'
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_80846E8. Commands: set_camera_pos, end.'
+details: 'Earlier reading by a model, not checked: A short camera script that sets the camera position and ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body uses ccs_set_camera_pos and ccs_end, which are camera-script macros. The ccs prefix
-    matches this.
+  detail: The body uses ccs_set_camera_pos and ccs_end, which are camera-script macros. The ccs prefix matches this.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_80846D0::?' bn6f/data/dat21.s
@@ -18,17 +15,17 @@ evidence:
     / ccs_end /  / ccs_80846D8:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80846E8 passes it to cs_run_cutscene_camera_script, the same way it runs the
-    other camera scripts.
+  detail: cutscenescript_80846E8 passes it to cs_run_cutscene_camera_script, the same way it runs the other camera
+    scripts.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80846D0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80846E8'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x080846F5 in cutscenescript_80846E8. It
-    is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x080846F5 in cutscenescript_80846E8. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -43,9 +40,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
-- The context does not expand the ccs abbreviation, so the meaning of the prefix is inferred from the
-  macros and the caller.
+- The context does not expand the ccs abbreviation, so the meaning of the prefix is inferred from the macros and
+  the caller.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -7,8 +7,8 @@ summary: 'Proposed name: battleObject_clearSpriteScale_811BAEC. Wrapper that onl
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The whole function is a tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A, which
-    zeros the scale counter and rebuilds the sprite as unscalable.
+  detail: The whole function is a tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A, which zeros the
+    scale counter and rebuilds the sprite as unscalable.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_811B9B4, and the function does nothing beyond the callee's work.
@@ -17,8 +17,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is push {lr}; bl sprite_clearScaleCounterAndMakeUnscalable_804668A; pop {pc}. sub_811B9B4
-    refers to it as one of its state handlers.
+  detail: The body is push {lr}; bl sprite_clearScaleCounterAndMakeUnscalable_804668A; pop {pc}. sub_811B9B4 refers
+    to it as one of its state handlers.
 open_questions:
 - The context does not show which object state selects this handler.
 sources:
@@ -32,5 +32,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Resets the sprite''s scale counter and makes
-  the sprite unscalable.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Resets the sprite''s scale counter and makes the sprite
+  unscalable.'

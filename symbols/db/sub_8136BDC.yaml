@@ -2,43 +2,41 @@ name: sub_8136BDC
 address: '0x08136BDC'
 kind: function
 status: probable
-summary: 'Proposed name: navicust_setByte2To4AndGetCellProgramId_8136BDC. Stores 4 in the byte at +2 of
-  the struct at r5, then calls navicust_getCellProgramId.'
+summary: 'Proposed name: navicust_setByte2To4AndGetCellProgramId_8136BDC. Stores 4 in the byte at +2 of the struct
+  at r5, then calls navicust_getCellProgramId.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from e_waitChatboxThenFadeOut, a cutscene step that closes the textbox and fades out,
-    so this function probably runs as one step of that event sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136BDC|e_beginCellProgramLookup_8136BDC'
-    bn6f | grep -v '// symdb:'
+  detail: Called from e_waitChatboxThenFadeOut, a cutscene step that closes the textbox and fades out, so this function
+    probably runs as one step of that event sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136BDC|e_beginCellProgramLookup_8136BDC' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Writes the value 4 to the byte at r5+2 and then calls navicust_getCellProgramId, which reads
-    a Navi Cust board cell and converts it to a program ID.
+  detail: Writes the value 4 to the byte at r5+2 and then calls navicust_getCellProgramId, which reads a Navi Cust
+    board cell and converts it to a program ID.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#4; strb r0,[r5,#2]; bl navicust_getCellProgramId; then returns. The only listed caller
-    is e_waitChatboxThenFadeOut.
+  detail: mov r0,#4; strb r0,[r5,#2]; bl navicust_getCellProgramId; then returns. The only listed caller is e_waitChatboxThenFadeOut.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly is only a store of 4 to [r5,#2] followed by a call to navicust_getCellProgramId
-    and a return.
+  detail: The assembly is only a store of 4 to [r5,#2] followed by a call to navicust_getCellProgramId and a return.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136BDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The context does not show what the byte at +2 means. The readable C's reading of r5 as a Navi
-    Cust cell is not supported by the assembly or by the caller e_waitChatboxThenFadeOut.
+  detail: The context does not show what the byte at +2 means. The readable C's reading of r5 as a Navi Cust cell
+    is not supported by the assembly or by the caller e_waitChatboxThenFadeOut.
   refs:
   - cport/src/game/asm36.c
 open_questions:
-- The context does not show what byte +2 means, for example whether it is a step index, or why the cell
-  lookup runs here.
+- The context does not show what byte +2 means, for example whether it is a step index, or why the cell lookup runs
+  here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -54,5 +52,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Sets the cutscene step to 4 and looks up
-  the Navi Cust cell program.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets the cutscene step to 4 and looks up the Navi
+  Cust cell program.'

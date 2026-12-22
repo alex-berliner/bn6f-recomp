@@ -2,34 +2,32 @@ name: byte_815760C
 address: '0x0815760C'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_815760C. m4a voice group of song 0x10E: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Fixed 12-byte descriptor record in the same five-record
-  run, probably a third animation part of the same battle sprite.'
+summary: 'Proposed name: musicVoiceGroup_815760C. m4a voice group of song 0x10E: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Fixed 12-byte descriptor record in the same five-record run,
+  probably a third animation part of the same battle sprite.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D includes this record in the middle of its pointer block. dword_81BA1AC references
-    it with the 0x800001 header pattern used by the sibling records.
+  detail: byte_8155E8D includes this record in the middle of its pointer block. dword_81BA1AC references it with
+    the 0x800001 header pattern used by the sibling records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815760C|battleAnimPartDesc_815760C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA1AC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815760C|battleAnimPartDesc_815760C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA1AC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The first byte is 0x9 instead of 0xC, which suggests a variant of the same record layout.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815760C|battleAnimPartDesc_815760C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815760C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157618:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x3, 0x0 / byte_8157624::'
+  result: 'definition and first lines: byte_815760C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157618:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x3, 0x0 / byte_8157624::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BA1B0 in musicTrackHeader_81BA1AC. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BA1B0 in musicTrackHeader_81BA1AC. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Why the type byte changes from 0xC to 0x9 is not shown in the context.
 sources:

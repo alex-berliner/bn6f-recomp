@@ -2,20 +2,18 @@ name: byte_815FB1C
 address: '0x0815FB1C'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x1C4). What points at it
-  is the voice group pointer of unused song 20 left in the ROM (header at 0x081C276C, nothing points at
-  it).'
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x1C4). What points at it is the voice
+  group pointer of unused song 20 left in the ROM (header at 0x081C276C, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FB1C sits at 0x0815FB1C in bn6f/data/dat37.s, 12 bytes up to byte_815FB28; 2 x .byte.
-    Neighbours: byte_815FB04 before, byte_815FB28 after.'
+  detail: 'byte_815FB1C sits at 0x0815FB1C in bn6f/data/dat37.s, 12 bytes up to byte_815FB28; 2 x .byte. Neighbours:
+    byte_815FB04 before, byte_815FB28 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FB1C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FB1C:: / .byte 0xDF, 0x3C, 0xC4, 0x22, 0xDC, 0xFB, 0xE5,
-    0xEB, 0xF1 / .byte 0xB9, 0xE9, 0xC7 / byte_815FB28:: / .byte 0x82, 0xC1, 0x99, 0xB1, 0xD1, 0xEA, 0xEF,
-    0xD6, 0xC0'
+  result: 'definition and first lines: byte_815FB1C:: / .byte 0xDF, 0x3C, 0xC4, 0x22, 0xDC, 0xFB, 0xE5, 0xEB, 0xF1
+    / .byte 0xB9, 0xE9, 0xC7 / byte_815FB28:: / .byte 0x82, 0xC1, 0x99, 0xB1, 0xD1, 0xEA, 0xEF, 0xD6, 0xC0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C275C.
@@ -23,21 +21,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word in the record at byte_81C275C, followed by a .word pointing back
-    to byte_81C275C. The record ends in a header pattern (0xB1, 0x0, 0x1, 0x0, 0x80, 0x0) that matches
-    the other entries in this group.
+  detail: The only reference is a .word in the record at byte_81C275C, followed by a .word pointing back to byte_81C275C.
+    The record ends in a header pattern (0xB1, 0x0, 0x1, 0x0, 0x80, 0x0) that matches the other entries in this
+    group.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes look random with no recognizable text or table structure, so the content is probably
-    compressed or packed.
+  detail: The 12 bytes look random with no recognizable text or table structure, so the content is probably compressed
+    or packed.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C2770 in byte_81C275C. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C2770
+    in byte_81C275C. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -52,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

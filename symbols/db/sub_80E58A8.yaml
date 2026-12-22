@@ -2,21 +2,19 @@ name: sub_80E58A8
 address: '0x080E58A8'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_spawnType4Index44Child_80E58A8. Spawns type 4 object 0x44. On success
-  it copies the r5 object''s halfword +0x16 to the new object, stores r5 at +0x4C, r7 at +0x60 and r6
-  at +0x64, writes the new object to [r7] if r7 is nonzero, and clears bit 0x10 of its byte 0. Returns
-  the object in r0, or 0.'
+summary: 'Proposed name: battleObject_spawnType4Index44Child_80E58A8. Spawns type 4 object 0x44. On success it copies
+  the r5 object''s halfword +0x16 to the new object, stores r5 at +0x4C, r7 at +0x60 and r6 at +0x64, writes the
+  new object to [r7] if r7 is nonzero, and clears bit 0x10 of its byte 0. Returns the object in r0, or 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls object_spawnType4 with type 0x44, then copies a halfword from the caller's
-    object at offset 0x16 into the new object. It stores the caller's pointer at offset 0x4c, stores r7
-    at offset 0x60, and stores r6 at offset 0x64.
+  detail: The function calls object_spawnType4 with type 0x44, then copies a halfword from the caller's object at
+    offset 0x16 into the new object. It stores the caller's pointer at offset 0x4c, stores r7 at offset 0x60, and
+    stores r6 at offset 0x64.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: If r7 is non-zero, it writes the new object's pointer into the location r7 points to, which
-    looks like a linked-list or back-reference insertion. It then clears bit 0x10 in the child's first
-    flag byte.
+  detail: If r7 is non-zero, it writes the new object's pointer into the location r7 points to, which looks like
+    a linked-list or back-reference insertion. It then clears bit 0x10 in the child's first flag byte.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80E58A8 and its callers and callees in bn6f.
@@ -25,34 +23,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0x44 then bl object_spawnType4. mov r0, r5 then pop {r5} leaves the new object in
-    r0 and the old r5 restored, and beq exits if the new object is 0. ldrh/strh at +0x16, str r5 at +0x4C,
-    str r7 at +0x60, str r0 to [r7] unless r7 is 0, str r6 at +0x64, then bic with #0x10 on byte 0.'
+  detail: 'mov r0, #0x44 then bl object_spawnType4. mov r0, r5 then pop {r5} leaves the new object in r0 and the
+    old r5 restored, and beq exits if the new object is 0. ldrh/strh at +0x16, str r5 at +0x4C, str r7 at +0x60,
+    str r0 to [r7] unless r7 is 0, str r6 at +0x64, then bic with #0x10 on byte 0.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code sets r0 to 0x44, calls object_spawnType4, moves the returned r5 into r0 and skips all
-    setup if it is zero. The pop of the caller's r5 keeps those flags.
+  detail: The code sets r0 to 0x44, calls object_spawnType4, moves the returned r5 into r0 and skips all setup if
+    it is zero. The pop of the caller's r5 keeps those flags.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E58A8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The stores are ldrh/strh at +0x16, str r5 at +0x4C, str r7 at +0x60, a conditional str r0 to
-    [r7], str r6 at +0x64, and a bic with 0x10 on byte 0.
+  detail: The stores are ldrh/strh at +0x16, str r5 at +0x4C, str r7 at +0x60, a conditional str r0 to [r7], str
+    r6 at +0x64, and a bic with 0x10 on byte 0.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: No callers or referrers were found, and the C comment says the project marks it as unused. Nothing
-    in the context shows what object 0x44 is for.
+  detail: No callers or referrers were found, and the C comment says the project marks it as unused. Nothing in
+    the context shows what object 0x44 is for.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- No callers or referrers were found, and the readable C marks it as dead code. The context does not show
-  what object 0x44 is, what +0x60 and +0x64 hold, or what bit 0x10 means.
+- No callers or referrers were found, and the readable C marks it as dead code. The context does not show what object
+  0x44 is, what +0x60 and +0x64 hold, or what bit 0x10 means.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -68,5 +66,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a child battle object that stores
-  its owner, a link pointer and a context pointer, and clears a flag bit on the child.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a child battle object that stores its owner,
+  a link pointer and a context pointer, and clears a flag bit on the child.'

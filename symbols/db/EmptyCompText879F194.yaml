@@ -3,13 +3,13 @@ address: '0x0879F194'
 kind: data
 status: probable
 summary: LZ77 text archive 0 of map 0x8C:0x05, by message slot.
-details: 'Earlier reading by a model, not checked: A compressed text script archive slot that the chatbox
-  table reuses in two places. Its content being empty is not shown.'
+details: 'Earlier reading by a model, not checked: A compressed text script archive slot that the chatbox table
+  reuses in two places. Its content being empty is not shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of a file with the same name, and the reported size of about
-    0 bytes is listed for all four labels, so it does not confirm that the data is empty.
+  detail: The definition is only an .incbin of a file with the same name, and the reported size of about 0 bytes
+    is listed for all four labels, so it does not confirm that the data is empty.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText879F194::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText879F1A0:: / .incbin "data/textscript/compressed/CompText879F1A0.s.lz" / CompText879F1AC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The table off_8044DD0 used by chatbox_8043A5C lists this label in two adjacent slots, which
-    fits a placeholder for a sub-type that shows no text, but the context does not show the indexing code.
+  detail: The table off_8044DD0 used by chatbox_8043A5C lists this label in two adjacent slots, which fits a placeholder
+    for a sub-type that shows no text, but the context does not show the indexing code.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText879F194' bn6f | grep -v '// symdb:'
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the compressed file decompresses to an empty script, and which sub-types use the two slots.

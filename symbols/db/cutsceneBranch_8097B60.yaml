@@ -1,0 +1,61 @@
+name: cutsceneBranch_8097B60
+address: '0x08097B60'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneBranch_8097B60. Cutscene script, a branch target of cutsceneSkipClearEventScript_8097B51.
+  Commands: jump, end_for_map_reload_maybe_8037c64.'
+details: 'Earlier reading by a model, not checked: Cutscene branch that jumps back to the variable 4 branch
+  selector and then ends the script with map reload end opcodes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8097B51 reaches this block through cs_jump_if_flag_range_clear on EVENT_FDC, so the block
+    runs when that flag range is clear.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8097B60|cutsceneFlagClearedReturnBranch_8097B60'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from byte_8097B51; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is one cs_jump to cutscenescript_8097AE8 followed by three cs_end_for_map_reload_maybe_8037c64
+    opcodes.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_8097B60|cutsceneFlagClearedReturnBranch_8097B60)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_8097B60:: / cs_jump destination1=cutscenescript_8097AE8 /
+    cs_end_for_map_reload_maybe_8037c64 / cs_end_for_map_reload_maybe_8037c64 / cs_end_for_map_reload_maybe_8037c64'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x08097B58 in cutsceneSkipClearEventScript_8097B51. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8097B60
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_8097B60 -> cutsceneBranch_8097B60
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- The exact game situation behind the cleared EVENT_FDC flag and the map reload ends is not known from
+  the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8097B60

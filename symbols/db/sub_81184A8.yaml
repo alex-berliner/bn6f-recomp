@@ -2,47 +2,46 @@ name: sub_81184A8
 address: '0x081184A8'
 kind: function
 status: probable
-summary: 'Proposed name: battle_beastOut_activateAndRefreshSprite_81184A8. Sets byte +0x0 of the object
-  at r5 to 1 and byte +0xC to 0, then runs the sub-record easing step, sets the palette from the offset
-  table and builds the Beast/SP sprite mask.'
+summary: 'Proposed name: battle_beastOut_activateAndRefreshSprite_81184A8. Sets byte +0x0 of the object at r5 to
+  1 and byte +0xC to 0, then runs the sub-record easing step, sets the palette from the offset table and builds
+  the Beast/SP sprite mask.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller battle_beastOut_runBattleStep_81183C4 is the beast-out per-frame step, and this routine
-    is likely the setup run when that sequence begins.
+  detail: The caller battle_beastOut_runBattleStep_81183C4 is the beast-out per-frame step, and this routine is
+    likely the setup run when that sequence begins.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81184A8|battle_beastOut_setupSpriteAndPalette_81184A8'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: The routine sets the state byte at [r5] to 1, clears the byte at [r5+0xc], and then calls sub_8118744,
-    battleObject_setPaletteFromOffsetTable_81185E4, and battle_beastSpBuildSpriteMaskFromFlagTable in
-    turn. Those are the state, palette, and sprite mask steps of an actor setup.
+    battleObject_setPaletteFromOffsetTable_81185E4, and battle_beastSpBuildSpriteMaskFromFlagTable in turn. Those
+    are the state, palette, and sprite mask steps of an actor setup.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r4,#1; strb r4,[r5]; mov r1,#0; strb r1,[r5,#0xc]. bl battle_easeSubRecordFieldsStep_8118744,
-    bl battleObject_setPaletteFromOffsetTable_81185E4 and bl battle_beastSpBuildSpriteMaskFromFlagTable
-    run in that order with no branch. The only listed referrer is battle_beastOut_runBattleStep_81183C4.
+  detail: mov r4,#1; strb r4,[r5]; mov r1,#0; strb r1,[r5,#0xc]. bl battle_easeSubRecordFieldsStep_8118744, bl battleObject_setPaletteFromOffsetTable_81185E4
+    and bl battle_beastSpBuildSpriteMaskFromFlagTable run in that order with no branch. The only listed referrer
+    is battle_beastOut_runBattleStep_81183C4.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly stores 1 at [r5] and 0 at [r5,#0xc], then makes exactly the three calls in that
-    order and returns.
+  detail: The assembly stores 1 at [r5] and 0 at [r5,#0xc], then makes exactly the three calls in that order and
+    returns.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81184A8' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The beast-out context comes from the reference by battle_beastOut_runBattleStep_81183C4 and
-    from the Beast/SP mask callee. The C name DirectionAngle for +0xC is not shown by anything in this
-    context.
+  detail: The beast-out context comes from the reference by battle_beastOut_runBattleStep_81183C4 and from the Beast/SP
+    mask callee. The C name DirectionAngle for +0xC is not shown by anything in this context.
   refs:
   - cport/src/game/asm32.c
 open_questions:
-- The context does not show at which step of the beast-out sequence this runs. The readable C calls +0xC
-  DirectionAngle, but sub_81189E0 treats +0xC of its r5 object as an animation number.
+- The context does not show at which step of the beast-out sequence this runs. The readable C calls +0xC DirectionAngle,
+  but sub_81189E0 treats +0xC of its r5 object as an animation number.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -58,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Sets up a beast-out actor''s state, sprite
-  palette, and element visibility mask when the beast-out sequence starts.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets up a beast-out actor''s state, sprite palette,
+  and element visibility mask when the beast-out sequence starts.'

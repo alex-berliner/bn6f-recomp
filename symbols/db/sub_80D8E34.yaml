@@ -2,59 +2,58 @@ name: sub_80D8E34
 address: '0x080D8E34'
 kind: function
 status: probable
-summary: 'Proposed name: eraseBeamObject_init_80D8E34. Init state of the erase beam object. It loads sprite
-  (0x80, 0x10) with no shadow, sets header flag 0x2, animation 0, palette 0 and facing flip, and sets
-  Timer to 70 if Param1 is 0 and 0xFFFF otherwise. It places the object from its panel, moves X toward
-  the front by 60, 70 or 60 pixels for Param1 0, 1 or 2, switches to the update state and calls object_countdownTimerUntilDestroy.'
+summary: 'Proposed name: eraseBeamObject_init_80D8E34. Init state of the erase beam object. It loads sprite (0x80,
+  0x10) with no shadow, sets header flag 0x2, animation 0, palette 0 and facing flip, and sets Timer to 70 if Param1
+  is 0 and 0xFFFF otherwise. It places the object from its panel, moves X toward the front by 60, 70 or 60 pixels
+  for Param1 0, 1 or 2, switches to the update state and calls object_countdownTimerUntilDestroy.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller eraseBeamObject_80D8E10 is a per-frame dispatcher for start, countdown, and destroy
-    states, so this function looks like the start-state handler of a beam-type object.
+  detail: The caller eraseBeamObject_80D8E10 is a per-frame dispatcher for start, countdown, and destroy states,
+    so this function looks like the start-state handler of a beam-type object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8E34|battleObject_initTimedBeamSprite_80D8E34'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It sets the timer to 0x46 or 0x3C depending on Param1, then offsets X by a value from a small
-    table (0x3C or 0x46) multiplied by the front direction.
+  detail: It sets the timer to 0x46 or 0x3C depending on Param1, then offsets X by a value from a small table (0x3C
+    or 0x46) multiplied by the front direction.
 - method: assembly-reading
   date: '2026-12-15'
   detail: It ends by writing CUR_STATE_UPDATE to the state field and calling object_countdownTimerUntilDestroy,
     which hands the object to its timed update.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: sprite_load gets r0=0x80, r1=0x10, r2=0x4C, followed by sprite_noShadow, sprite_setAnimation
-    with 0, sprite_setPalette with 0 and sprite_setFlip with the result of object_getFlip. Bit 1 of Flags
-    is also set. r0=0x46 is stored to Timer. If Param1 is not 0, 0x47 is subtracted first, so 0xFFFF is
-    stored. The object_getFrontDirection result is multiplied by the word byte_80D8EA4[Param1] (0x3C0000,
-    0x460000, 0x3C0000) and added to X. CUR_STATE_UPDATE is then written to the state word. The only referrer
-    is the state dispatcher eraseBeamObject_80D8E10.
+  detail: sprite_load gets r0=0x80, r1=0x10, r2=0x4C, followed by sprite_noShadow, sprite_setAnimation with 0, sprite_setPalette
+    with 0 and sprite_setFlip with the result of object_getFlip. Bit 1 of Flags is also set. r0=0x46 is stored to
+    Timer. If Param1 is not 0, 0x47 is subtracted first, so 0xFFFF is stored. The object_getFrontDirection result
+    is multiplied by the word byte_80D8EA4[Param1] (0x3C0000, 0x460000, 0x3C0000) and added to X. CUR_STATE_UPDATE
+    is then written to the state word. The only referrer is the state dispatcher eraseBeamObject_80D8E10.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'sprite_load gets r0=0x80 and r1=0x10. It is followed by sprite_noShadow, orr of the header
-    Flags with 2, sprite_setAnimation(0), sprite_setPalette(0) and sprite_setFlip with the result of object_getFlip.
-    r0 is 0x46. ''sub r0, #0x47'' runs when Param1 is nonzero, giving -1, and strh stores it to Timer.
-    byte_80D8EA4 holds the words 0x3C0000, 0x460000 and 0x3C0000. The entry picked by Param1 is multiplied
-    by object_getFrontDirection and added to X. The only referrer is eraseBeamObject_80D8E10. The function
-    ends by storing CUR_STATE_UPDATE and calling object_countdownTimerUntilDestroy.'
+  detail: 'sprite_load gets r0=0x80 and r1=0x10. It is followed by sprite_noShadow, orr of the header Flags with
+    2, sprite_setAnimation(0), sprite_setPalette(0) and sprite_setFlip with the result of object_getFlip. r0 is
+    0x46. ''sub r0, #0x47'' runs when Param1 is nonzero, giving -1, and strh stores it to Timer. byte_80D8EA4 holds
+    the words 0x3C0000, 0x460000 and 0x3C0000. The entry picked by Param1 is multiplied by object_getFrontDirection
+    and added to X. The only referrer is eraseBeamObject_80D8E10. The function ends by storing CUR_STATE_UPDATE
+    and calling object_countdownTimerUntilDestroy.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Timer is 0x46 when Param1 is 0. Otherwise 0x47 is subtracted, giving -1, which is stored as
-    the halfword 0xFFFF.
+  detail: Timer is 0x46 when Param1 is 0. Otherwise 0x47 is subtracted, giving -1, which is stored as the halfword
+    0xFFFF.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8E34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table words are 0x3C0000, 0x460000 and 0x3C0000, indexed by Param1. Each is multiplied by
-    the front direction and added to X.
+  detail: The table words are 0x3C0000, 0x460000 and 0x3C0000, indexed by Param1. Each is multiplied by the front
+    direction and added to X.
 - method: caller-analysis
   date: '2026-12-22'
   detail: The state word is written with CUR_STATE_UPDATE before the countdown call. The caller eraseBeamObject_80D8E10
     dispatches state handlers for this object.
 open_questions:
-- The context does not show how object_countdownTimerUntilDestroy treats a Timer of 0xFFFF, or what the
-  values of Param1 stand for.
+- The context does not show how object_countdownTimerUntilDestroy treats a Timer of 0xFFFF, or what the values of
+  Param1 stand for.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -74,11 +73,15 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Sets up a timed beam-style battle object:
-  loads its sprite, sets a lifetime timer, shifts its X position forward by a table value in its facing
-  direction, and starts its countdown.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets up a timed beam-style battle object: loads its
+  sprite, sets a lifetime timer, shifts its X position forward by a table value in its facing direction, and starts
+  its countdown.
 
-  Earlier reading by a model, judged not quite right: Init state of the erase beam object: loads its sprite
-  (0x80, 0x10) with no shadow, animation 0, palette 0 and facing flip, sets Timer to 70 if Param1 is 0
-  and to 0xFFFF otherwise, places it from its panel, shifts X forward by a Param1-indexed offset (60,
-  70 or 60 in 16.16), switches to the update state and calls object_countdownTimerUntilDestroy.'
+  Earlier reading by a model, judged not quite right: Init state of the erase beam object: loads its sprite (0x80,
+  0x10) with no shadow, animation 0, palette 0 and facing flip, sets Timer to 70 if Param1 is 0 and to 0xFFFF otherwise,
+  places it from its panel, shifts X forward by a Param1-indexed offset (60, 70 or 60 in 16.16), switches to the
+  update state and calls object_countdownTimerUntilDestroy.'

@@ -2,61 +2,57 @@ name: sub_80DF930
 address: '0x080DF930'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_initFlyingFromPanelX7_80DF930. Init state of a battle object: loads
-  its sprite, places it at panel X 7 on a random row 1 to 3, sets a negative X velocity picked by +0x61,
-  sets animation, damage and collision flags picked by +0x60 (which may first be rerolled at random),
-  then switches to the update state, or frees the object if no collision slot is free.'
+summary: 'Proposed name: battleObject_initFlyingFromPanelX7_80DF930. Init state of a battle object: loads its sprite,
+  places it at panel X 7 on a random row 1 to 3, sets a negative X velocity picked by +0x61, sets animation, damage
+  and collision flags picked by +0x60 (which may first be rerolled at random), then switches to the update state,
+  or frees the object if no collision slot is free.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller t3_0xd1_80DF90C is a per-frame state dispatcher for a second battle object type,
-    so this routine is most likely that type's init step that runs once when the object is created.
+  detail: Its only caller t3_0xd1_80DF90C is a per-frame state dispatcher for a second battle object type, so this
+    routine is most likely that type's init step that runs once when the object is created.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF930|battleObject_initRandomPanelSpawn_80DF930'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads a sprite and hides its shadow, picks a random animation index and a random panel row
-    with GetPositiveSignedRNG, then places the object with object_setCoordinatesFromPanels and sets a
-    fixed panel column of 7.
+  detail: It loads a sprite and hides its shadow, picks a random animation index and a random panel row with GetPositiveSignedRNG,
+    then places the object with object_setCoordinatesFromPanels and sets a fixed panel column of 7.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It creates and sets up collision data, applies a hit effect, and writes CUR_STATE_UPDATE into
-    the current state field before calling object_updateCollisionStateBasic. This is the usual pattern
-    of a battle object init.
+  detail: It creates and sets up collision data, applies a hit effect, and writes CUR_STATE_UPDATE into the current
+    state field before calling object_updateCollisionStateBasic. This is the usual pattern of a battle object init.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: svc 6 divides [r2+0x26] by [r2+0x24]. On a quotient of 2 or more, byte_80DFA48[rng & 0xF] is
-    stored at r5+0x60 unless it is 0xFF. PanelY = byte_80DFA10[rng & 0xF], which holds only 1, 2 and 3.
-    PanelX = 7, then object_setCoordinatesFromPanels is called. XVelocity = byte_80DFA00 word [+0x61],
-    all three entries negative. Damage = byte_80DFA24[+0x60]. A zero return from object_createCollisionData
-    leads to object_freeMemory; otherwise the state word is set to CUR_STATE_UPDATE.
+  detail: svc 6 divides [r2+0x26] by [r2+0x24]. On a quotient of 2 or more, byte_80DFA48[rng & 0xF] is stored at
+    r5+0x60 unless it is 0xFF. PanelY = byte_80DFA10[rng & 0xF], which holds only 1, 2 and 3. PanelX = 7, then object_setCoordinatesFromPanels
+    is called. XVelocity = byte_80DFA00 word [+0x61], all three entries negative. Damage = byte_80DFA24[+0x60].
+    A zero return from object_createCollisionData leads to object_freeMemory; otherwise the state word is set to
+    CUR_STATE_UPDATE.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: PanelX is set to 7 and PanelY comes from byte_80DFA10, which holds only 1, 2 and 3, indexed
-    by a random value. The XVelocity table byte_80DFA00 holds three negative words indexed by +0x61.
+  detail: PanelX is set to 7 and PanelY comes from byte_80DFA10, which holds only 1, 2 and 3, indexed by a random
+    value. The XVelocity table byte_80DFA00 holds three negative words indexed by +0x61.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF930' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The byte at +0x60 indexes the animation table, the damage table byte_80DFA24 and the collision
-    flag table byte_80DFA30. If object_createCollisionData returns 0 the object is freed, otherwise the
-    state is set to CUR_STATE_UPDATE.
+  detail: The byte at +0x60 indexes the animation table, the damage table byte_80DFA24 and the collision flag table
+    byte_80DFA30. If object_createCollisionData returns 0 the object is freed, otherwise the state is set to CUR_STATE_UPDATE.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Through the pointer at ExtraVars+4, if the halfword at +0x26 divided by the one at +0x24 is
-    at least 2, a random entry of byte_80DFA48 replaces +0x60 unless that entry is 0xFF.
+  detail: Through the pointer at ExtraVars+4, if the halfword at +0x26 divided by the one at +0x24 is at least 2,
+    a random entry of byte_80DFA48 replaces +0x60 unless that entry is 0xFF.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What the object is, what the pointer at ExtraVars+4 points to, and what sets the bytes at +0x60 and
-  +0x61.
+- What the object is, what the pointer at ExtraVars+4 points to, and what sets the bytes at +0x60 and +0x61.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -72,5 +68,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Sets up a new battle object at a random
-  panel with a random animation, starting velocity and collision box, then switches it to its update state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets up a new battle object at a random panel with
+  a random animation, starting velocity and collision box, then switches it to its update state.'

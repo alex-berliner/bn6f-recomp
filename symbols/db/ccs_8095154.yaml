@@ -2,15 +2,13 @@ name: ccs_8095154
 address: '0x08095154'
 kind: data
 status: probable
-summary: 'Cutscene camera script, run by the cutscene cutscenescript_809515C. Commands: set_camera_pos,
-  end.'
-details: 'Earlier reading by a model, not checked: A camera script that sets the overworld camera position
-  and ends.'
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_809515C. Commands: set_camera_pos, end.'
+details: 'Earlier reading by a model, not checked: A camera script that sets the overworld camera position and ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only ccs_set_camera_pos with fixed coordinates followed by ccs_end, which matches
-    the camera-script prefix in the name.
+  detail: The body is only ccs_set_camera_pos with fixed coordinates followed by ccs_end, which matches the camera-script
+    prefix in the name.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^ccs_8095154::?' bn6f/data/dat27.s
@@ -26,9 +24,9 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_809515C'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x080951BE in cutscenescript_809515C. It
-    is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x080951BE in cutscenescript_809515C. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat27.s
   - tools/data_walk.py
@@ -43,9 +41,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
-- The context does not expand the ccs prefix, so the exact meaning of the abbreviation is assumed from
-  the commands used.
+- The context does not expand the ccs prefix, so the exact meaning of the abbreviation is assumed from the commands
+  used.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

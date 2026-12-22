@@ -2,44 +2,43 @@ name: sub_803F6F4
 address: '0x0803F6F4'
 kind: function
 status: probable
-summary: 'Proposed name: link_resetStateAndSetFlag172F_803F6F4. Zero-fills 0x20 bytes at eStruct200F360,
-  resets eLinkState with argument 0, calls sub_803DCE8(0x10, 2, 4, 4) and sub_813DBC0(0, 0, dword_803F734[r0]),
-  writes 0x3C to the halfword at eLinkState+0xC, and sets event flag 0x172F.'
+summary: 'Proposed name: link_resetStateAndSetFlag172F_803F6F4. Zero-fills 0x20 bytes at eStruct200F360, resets
+  eLinkState with argument 0, calls sub_803DCE8(0x10, 2, 4, 4) and sub_813DBC0(0, 0, dword_803F734[r0]), writes
+  0x3C to the halfword at eLinkState+0xC, and sets event flag 0x172F.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function zero-fills the eStruct200F360 block, calls eLinkState_ResetForNewUse_803DE88, and
-    calls sub_803DCE8 with layout values 0x10, 2, 4, 4, which together reset the link state.
+  detail: The function zero-fills the eStruct200F360 block, calls eLinkState_ResetForNewUse_803DE88, and calls sub_803DCE8
+    with layout values 0x10, 2, 4, 4, which together reset the link state.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It picks a table entry by index, passes it to sub_813DBC0, stores 0x3C into the eLinkState camera
-    field at offset 0xC, and sets event flag 172F.
+  detail: It picks a table entry by index, passes it to sub_813DBC0, stores 0x3C into the eLinkState camera field
+    at offset 0xC, and sets event flag 172F.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees are all link state, camera and event flag helpers, and the function has no listed
-    callers, so it is most likely a one-time setup routine run when a link battle begins.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F6F4|link_initLinkStateForBattle_803F6F4'
-    bn6f | grep -v '// symdb:'
+  detail: The callees are all link state, camera and event flag helpers, and the function has no listed callers,
+    so it is most likely a one-time setup routine run when a link battle begins.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F6F4|link_initLinkStateForBattle_803F6F4' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`ZeroFillByHalfword` with r0 = eStruct200F360 and r1 = 0x20, then `eLinkState_ResetForNewUse_803DE88`
-    with r0 = 0. The argument is kept in r4, shifted left by 2 and used to load r2 from dword_803F734,
-    whose first word is 0x4000. `strh r1, [r0,#0xc]` with r0 = eLinkState and r1 = 0x3c, then `movflag
-    EVENT_172F` and `bl SetEventFlagFromImmediate`.'
+    with r0 = 0. The argument is kept in r4, shifted left by 2 and used to load r2 from dword_803F734, whose first
+    word is 0x4000. `strh r1, [r0,#0xc]` with r0 = eLinkState and r1 = 0x3c, then `movflag EVENT_172F` and `bl SetEventFlagFromImmediate`.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly makes these calls in this order with these constants. The incoming r0 is saved
-    in r4, scaled by 4 and used to index dword_803F734, whose shown word is 0x4000.
+  detail: The assembly makes these calls in this order with these constants. The incoming r0 is saved in r4, scaled
+    by 4 and used to index dword_803F734, whose shown word is 0x4000.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F6F4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: strh writes 0x3C at offset 0xC from the pointer to eLinkState, then EVENT_172F is set. No callers
-    are known, so the wider purpose is not shown.
+  detail: strh writes 0x3C at offset 0xC from the pointer to eLinkState, then EVENT_172F is set. No callers are
+    known, so the wider purpose is not shown.
 open_questions:
-- No caller is known. The context does not show what flag 0x172F or the 0x3C halfword are used for, or
-  which values r0 can take.
+- No caller is known. The context does not show what flag 0x172F or the 0x3C halfword are used for, or which values
+  r0 can take.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -55,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Clears the link state buffer and resets
-  the link state and camera fields, sets up a link layout, then sets an event flag to start a link battle.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clears the link state buffer and resets the link state
+  and camera fields, sets up a link layout, then sets an event flag to start a link battle.'

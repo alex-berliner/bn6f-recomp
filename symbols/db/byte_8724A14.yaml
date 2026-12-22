@@ -2,35 +2,34 @@ name: byte_8724A14
 address: '0x08724A14'
 kind: data
 status: probable
-summary: 'Proposed name: chipPalette_0A8_8724A14. Battle chip 0x0A8: picture palette, ChipData field at
-  +0x28.'
-details: 'Earlier reading by a model, not checked: Short palette of 11 GBA colors (22 bytes, 15-bit BGR,
-  first entry 0x0000 as transparent) used as the palette for one chip in the chip data table.'
+summary: 'Proposed name: chipPalette_0A8_8724A14. Battle chip 0x0A8: picture palette, ChipData field at +0x28.'
+details: 'Earlier reading by a model, not checked: Short palette of 11 GBA colors (22 bytes, 15-bit BGR, first entry
+  0x0000 as transparent) used as the palette for one chip in the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this label in the chip_palette_ptr field of a chip data struct, next
-    to chip icon and chip image pointers, so it is the chip's palette.
+  detail: ChipDataArr_8021DA8 stores this label in the chip_palette_ptr field of a chip data struct, next to chip
+    icon and chip image pointers, so it is the chip's palette.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724A14|chipPaletteShort_8724A14' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724A14|chipPaletteShort_8724A14' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 22 bytes read as 11 little-endian 15-bit colors starting with 0x0000, which fits a GBA palette,
-    but an odd count of 11 means it is a partial palette.
+  detail: The 22 bytes read as 11 little-endian 15-bit colors starting with 0x0000, which fits a GBA palette, but
+    an odd count of 11 means it is a partial palette.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8724A14|chipPaletteShort_8724A14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8724A14:: / .byte 0x0, 0x0, 0x11, 0x0, 0x32, 0x21, 0x19, 0x0,
-    0x9A, 0x19 / .byte 0x6F, 0x7E, 0x6, 0xED, 0x3D, 0x89, 0x31, 0xA1, 0x3, 0x / .byte 0xEC, 0x7B, 0x31,
-    0x7E, 0x8C, 0x7D, 0xC6, 0x6C, 0x21,  / byte_8724A34::'
+  result: 'definition and first lines: byte_8724A14:: / .byte 0x0, 0x0, 0x11, 0x0, 0x32, 0x21, 0x19, 0x0, 0x9A,
+    0x19 / .byte 0x6F, 0x7E, 0x6, 0xED, 0x3D, 0x89, 0x31, 0xA1, 0x3, 0x / .byte 0xEC, 0x7B, 0x31, 0x7E, 0x8C, 0x7D,
+    0xC6, 0x6C, 0x21,  / byte_8724A34::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'getChip8021DA8 reads it. Role: chip palette. The walk of the chips format gets here from the
-    pointer at 0x08023AB0 in ChipDataArr. It is the only pointer to it in the ROM.'
+  detail: 'getChip8021DA8 reads it. Role: chip palette. The walk of the chips format gets here from the pointer
+    at 0x08023AB0 in ChipDataArr. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -45,8 +44,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether the palette is loaded into a sub-palette slot with the rest left unchanged, and why it has 11
-  entries instead of 16.
+- Whether the palette is loaded into a sub-palette slot with the rest left unchanged, and why it has 11 entries
+  instead of 16.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

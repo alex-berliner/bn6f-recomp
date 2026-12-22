@@ -2,53 +2,51 @@ name: sub_8004B72
 address: '0x08004B72'
 kind: function
 status: probable
-summary: 'Proposed name: text_formatSignedDecimal_8004B72. Writes the signed value in r2 as decimal halfwords
-  at r1, bounded by r5. A negative value gets 0xD first and is negated (nothing is written if r1 >= r5).
-  The digits come from sub_8004BFC with 10 places, and r4 = 1 on return.'
+summary: 'Proposed name: text_formatSignedDecimal_8004B72. Writes the signed value in r2 as decimal halfwords at
+  r1, bounded by r5. A negative value gets 0xD first and is negated (nothing is written if r1 >= r5). The digits
+  come from sub_8004BFC with 10 places, and r4 = 1 on return.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine checks whether r2 is negative. If so, it writes tile 0x0D, negates the value, and
-    continues. It then calls sub_8004BFC with r6 set to 10 and a table of powers of ten from 1000000000
-    down to 1.
+  detail: The routine checks whether r2 is negative. If so, it writes tile 0x0D, negates the value, and continues.
+    It then calls sub_8004BFC with r6 set to 10 and a table of powers of ten from 1000000000 down to 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80049FC dispatches to this routine from its % escape table, which fits a signed decimal
-    conversion code.
+  detail: sub_80049FC dispatches to this routine from its % escape table, which fits a signed decimal conversion
+    code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004B72|text_formatSignedDecimalToTiles_8004B72'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'cmp r2, #0 and cmp r1, r5 guard the sign path, which does strh of 0xD at r1, adds 2 to r1,
-    then uses mvn, eor and add #1 to negate r2. r0 = byte_8004BA0, whose words are 1000000000, 100000000
-    and so on down to 1; r6 = 10; then bl sub_8004BFC. r3 is pushed and popped around the sign path, so
-    r3 and r8 reach sub_8004BFC as the caller gave them. r0 and r5 to r7 are restored on return.'
+  detail: 'cmp r2, #0 and cmp r1, r5 guard the sign path, which does strh of 0xD at r1, adds 2 to r1, then uses
+    mvn, eor and add #1 to negate r2. r0 = byte_8004BA0, whose words are 1000000000, 100000000 and so on down to
+    1; r6 = 10; then bl sub_8004BFC. r3 is pushed and popped around the sign path, so r3 and r8 reach sub_8004BFC
+    as the caller gave them. r0 and r5 to r7 are restored on return.'
   refs:
   - cport/src/game/asm00_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When r2 < 0 and r1 < r5, the code stores 0xD at r1, advances r1 by 2 and negates r2 with mvn/eor
-    and add 1. When r1 >= r5 it skips the digit call.
+  detail: When r2 < 0 and r1 < r5, the code stores 0xD at r1, advances r1 by 2 and negates r2 with mvn/eor and add
+    1. When r1 >= r5 it skips the digit call.
   refs:
   - cport/src/game/asm00_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004B72' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table at byte_8004BA0 decodes to the powers of ten from 1000000000 down to 1. r6 = 10 is
-    passed to sub_8004BFC, then r4 is set to 1.
+  detail: The table at byte_8004BA0 decodes to the powers of ten from 1000000000 down to 1. r6 = 10 is passed to
+    sub_8004BFC, then r4 is set to 1.
   refs:
   - cport/src/game/asm00_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C is marked as dead code, so this reading rests on the instructions and not on a run. That
-    0xD is a minus glyph is inferred from the sign test.
+  detail: The C is marked as dead code, so this reading rests on the instructions and not on a run. That 0xD is
+    a minus glyph is inferred from the sign test.
   refs:
   - cport/src/game/asm00_1.c
 open_questions:
-- What character halfword 0xD draws is not shown, though its place before a negated value points to a
-  minus sign.
+- What character halfword 0xD draws is not shown, though its place before a negated value points to a minus sign.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -64,5 +62,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Writes a signed 32-bit integer as decimal
-  digit tiles, emitting a leading sign tile when the value is negative.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Writes a signed 32-bit integer as decimal digit tiles,
+  emitting a leading sign tile when the value is negative.'

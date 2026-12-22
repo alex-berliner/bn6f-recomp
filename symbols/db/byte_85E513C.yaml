@@ -2,20 +2,19 @@ name: byte_85E513C
 address: '0x085E513C'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameSeasideArea_85E513C. Palette animation frame 2 of 4 of the script
-  byte_807534C in SeasideArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and
-  shown for 8 frames.'
+summary: 'Proposed name: palAnimFrameSeasideArea_85E513C. Palette animation frame 2 of 4 of the script byte_807534C
+  in SeasideArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85E513C sits at 0x085E513C in bn6f/data/dat38_60.s, 32 bytes up to byte_85E515C; 4 x .byte.
-    Neighbours: byte_85E511C before, byte_85E515C after.'
+  detail: 'byte_85E513C sits at 0x085E513C in bn6f/data/dat38_60.s, 32 bytes up to byte_85E515C; 4 x .byte. Neighbours:
+    byte_85E511C before, byte_85E515C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85E513C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85E513C:: / .byte 0x0, 0x0, 0x24, 0x7F, 0x43, 0x7E, 0xA0,
-    0x7D, 0xE0, 0x / .byte 0xC0, 0x64, 0x40, 0x50, 0xBA, 0x7F, 0x37, 0x73, 0xD4,  / .byte 0x2E, 0x4E,
-    0x6A, 0x35, 0xF1, 0x7F, 0xA7, 0x7F, 0x20,  / .byte 0xFF, 0x7F'
+  result: 'definition and first lines: byte_85E513C:: / .byte 0x0, 0x0, 0x24, 0x7F, 0x43, 0x7E, 0xA0, 0x7D, 0xE0,
+    0x / .byte 0xC0, 0x64, 0x40, 0x50, 0xBA, 0x7F, 0x37, 0x73, 0xD4,  / .byte 0x2E, 0x4E, 0x6A, 0x35, 0xF1, 0x7F,
+    0xA7, 0x7F, 0x20,  / .byte 0xFF, 0x7F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SeasideArea/warps_gfx_anims.s.
@@ -23,23 +22,22 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SeasideArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used twice in warps_gfx_anims.s (lines 126 and 146) as a gfx_anim_data_ptr with delay 8, inside
-    a sequence that starts with gfx_anim_pal_copy to unk_3001A20 and ends with gfx_anim_loop. This is
-    a palette cycle loop, not a single static palette.
+  detail: Used twice in warps_gfx_anims.s (lines 126 and 146) as a gfx_anim_data_ptr with delay 8, inside a sequence
+    that starts with gfx_anim_pal_copy to unk_3001A20 and ends with gfx_anim_loop. This is a palette cycle loop,
+    not a single static palette.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first 12 colours are the same as the other frames. The last four colours (0x7FA7, 0x7F20,
-    0x7FFF, 0x7FF1) are in the same order as in byte_85E511C, so this frame is one step of a four-entry
-    rotation.
+  detail: The first 12 colours are the same as the other frames. The last four colours (0x7FA7, 0x7F20, 0x7FFF,
+    0x7FF1) are in the same order as in byte_85E511C, so this frame is one step of a four-entry rotation.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08075360 in byte_807534C. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08075360 in byte_807534C. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -54,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

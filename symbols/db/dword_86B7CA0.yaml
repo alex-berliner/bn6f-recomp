@@ -2,19 +2,19 @@ name: dword_86B7CA0
 address: '0x086B7CA0'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86B7CA0. 0x40 bytes that sprite_drawRightAligned3DigitNumber copies,
-  picked from the table off_801D8D8 by index with QueueEightWordAlignedGFXTransfer.'
+summary: 'Proposed name: gfxData_86B7CA0. 0x40 bytes that sprite_drawRightAligned3DigitNumber copies, picked from
+  the table off_801D8D8 by index with QueueEightWordAlignedGFXTransfer.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86B7CA0 sits at 0x086B7CA0 in bn6f/data/dat38_60.s, 64 bytes up to dword_86B7CE0; 4 x
-    .word. Neighbours: dword_86B7C60 before, dword_86B7CE0 after.'
+  detail: 'dword_86B7CA0 sits at 0x086B7CA0 in bn6f/data/dat38_60.s, 64 bytes up to dword_86B7CE0; 4 x .word. Neighbours:
+    dword_86B7C60 before, dword_86B7CE0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_86B7CA0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_86B7CA0:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x21111100,
-    0x21111110, 0x22222110, 0x2110, 0x2111110 / .word 0x21111110, 0x21122110, 0x21102110, 0x21111110,
-    0x2211 / .word 0x2222200, 0x0'
+  result: 'definition and first lines: dword_86B7CA0:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x21111100, 0x21111110,
+    0x22222110, 0x2110, 0x2111110 / .word 0x21111110, 0x21122110, 0x21102110, 0x21111110, 0x2211 / .word 0x2222200,
+    0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -22,21 +22,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 references this block in the same five-entry .word pointer
-    list as dword_86B7C60, dword_86B7CE0, and the other blocks, so it is one option of a selected set.
+  detail: battle_shouldUseSimpleAnimMode_801D814 references this block in the same five-entry .word pointer list
+    as dword_86B7C60, dword_86B7CE0, and the other blocks, so it is one option of a selected set.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The layout matches the other blocks in the series: zero padding, a middle run of nibble-packed
-    0x1 and 0x2 digits, and a zero end. The values differ slightly from the neighbours.'
+  detail: 'The layout matches the other blocks in the series: zero padding, a middle run of nibble-packed 0x1 and
+    0x2 digits, and a zero end. The values differ slightly from the neighbours.'
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, sprite_drawRightAligned3DigitNumber read it. Role: graphics
-    source. The walk of the code_loads format gets here from the pointer at 0x0801D8F0 in off_801D8D8.
-    It is the only pointer to it in the ROM.'
+  detail: 'QueueEightWordAlignedGFXTransfer, sprite_drawRightAligned3DigitNumber read it. Role: graphics source.
+    The walk of the code_loads format gets here from the pointer at 0x0801D8F0 in off_801D8D8. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -51,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

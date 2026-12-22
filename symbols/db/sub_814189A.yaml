@@ -7,40 +7,40 @@ summary: 'Proposed name: story_initStateAndSumFlagGroups_814189A. Runs story_ini
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller beast_spawnObjectsAndSetup_8141F7C spawns a set of scriptable objects for a beast
-    spread config, so this routine is likely one of the steps of that setup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814189A|beast_spreadSetupAndFinish_814189A'
-    bn6f | grep -v '// symdb:'
+  detail: The caller beast_spawnObjectsAndSetup_8141F7C spawns a set of scriptable objects for a beast spread config,
+    so this routine is likely one of the steps of that setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814189A|beast_spreadSetupAndFinish_814189A' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat23.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads the eStruct2001010 base, calls two helpers in sequence and returns 0. It is
-    a thin sequencing wrapper with no logic of its own.
+  detail: The routine loads the eStruct2001010 base, calls two helpers in sequence and returns 0. It is a thin sequencing
+    wrapper with no logic of its own.
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The assembly is two bl calls followed by mov r0, #0 and pop {r4-r7,pc}. r5 is loaded with eStruct2001010
-    before the first call. The first callee clears a block at eStruct2001010+8, stores 0x50 at +0x10 and
-    sets event flag 700. The second callee sums set flag counts for groups 0, 1 and 2 and stores the low
-    byte at eStruct2001010+0x16. It is called by beast_spawnObjectsAndSetup_8141F7C and sub_808A19C.'
+    before the first call. The first callee clears a block at eStruct2001010+8, stores 0x50 at +0x10 and sets event
+    flag 700. The second callee sums set flag counts for groups 0, 1 and 2 and stores the low byte at eStruct2001010+0x16.
+    It is called by beast_spawnObjectsAndSetup_8141F7C and sub_808A19C.'
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The assembly makes the two calls in this order, then executes mov r0, #0 before returning.
-    The r5 load of eStruct2001010 is not used by this function itself.'
+  detail: 'The assembly makes the two calls in this order, then executes mov r0, #0 before returning. The r5 load
+    of eStruct2001010 is not used by this function itself.'
   refs:
   - cport/src/game/asm37_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814189A' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat23.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The readable C omits the mov r0, #0 and treats r0 as a clobber. The return of 0 comes from
-    the assembly, and the context does not show whether either caller reads it.'
+  detail: 'The readable C omits the mov r0, #0 and treats r0 as a clobber. The return of 0 comes from the assembly,
+    and the context does not show whether either caller reads it.'
   refs:
   - cport/src/game/asm37_1.c
 open_questions:
-- The context does not show whether either caller uses the returned 0. The C rewrite treats r0 as clobbered
-  and does not set it.
+- The context does not show whether either caller uses the returned 0. The C rewrite treats r0 as clobbered and
+  does not set it.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -56,5 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the setup step of the beast spread
-  routine, then returns 0 to the caller.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the setup step of the beast spread routine, then
+  returns 0 to the caller.'

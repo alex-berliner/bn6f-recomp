@@ -2,51 +2,50 @@ name: sub_80D66E2
 address: '0x080D66E2'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_stepColumnsAndTurn_80D66E2. After a Param1 countdown, moves the
-  object one column by its XVelocity and snaps it to that panel raised; if the next column fails its checks,
-  it negates XVelocity instead and zeroes the timer so the next call tries again at once.'
+summary: 'Proposed name: battleObject_stepColumnsAndTurn_80D66E2. After a Param1 countdown, moves the object one
+  column by its XVelocity and snaps it to that panel raised; if the next column fails its checks, it negates XVelocity
+  instead and zeroes the timer so the next call tries again at once.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry the Timer is loaded from Param1. Each frame the Timer is decremented, and when
-    it goes negative the code checks the next panel along XVelocity. If that panel is valid and not blocked,
-    it stores the new panel X and Y and snaps the object onto it with object_snapToPanelRaised.
+  detail: On first entry the Timer is loaded from Param1. Each frame the Timer is decremented, and when it goes
+    negative the code checks the next panel along XVelocity. If that panel is valid and not blocked, it stores the
+    new panel X and Y and snaps the object onto it with object_snapToPanelRaised.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the next panel is invalid, the column check fails, or the adjacent-foe count is zero in one
-    branch, the code negates XVelocity, resets Timer and CurPhase, and sets PhaseInitialized to 1. This
-    is a reverse-at-edge step.
+  detail: If the next panel is invalid, the column check fails, or the adjacent-foe count is zero in one branch,
+    the code negates XVelocity, resets Timer and CurPhase, and sets PhaseInitialized to 1. This is a reverse-at-edge
+    step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D65FC is a CircGun object step that runs the current phase handler, and this function
-    is one such phase. The callees are all panel and facing helpers, which points to panel-based movement.
+  detail: sub_80D65FC is a CircGun object step that runs the current phase handler, and this function is one such
+    phase. The callees are all panel and facing helpers, which points to panel-based movement.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D66E2|battleObject_patrolPanelsAndTurn_80D66E2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When PhaseInitialized is 0, Timer is set to Param1 and PhaseInitialized to 4. Timer is decremented
-    and nothing else happens while the result is not negative. It turns if XVelocity differs from the
-    front direction and battle_countAdjacentPanelsOfOtherAlliance_800D5F0(PanelX+XVelocity, Alliance)
-    returns 0, if object_isValidPanel fails, or if object_getPanelsInColumnFiltered (filters from byte_80D676C
-    by Alliance) returns 3. A step writes PanelX and PanelY, calls object_snapToPanelRaised and clears
-    PhaseInitialized. A turn negates XVelocity, clears Timer and CurPhase, and sets PhaseInitialized to
-    1.
+  detail: When PhaseInitialized is 0, Timer is set to Param1 and PhaseInitialized to 4. Timer is decremented and
+    nothing else happens while the result is not negative. It turns if XVelocity differs from the front direction
+    and battle_countAdjacentPanelsOfOtherAlliance_800D5F0(PanelX+XVelocity, Alliance) returns 0, if object_isValidPanel
+    fails, or if object_getPanelsInColumnFiltered (filters from byte_80D676C by Alliance) returns 3. A step writes
+    PanelX and PanelY, calls object_snapToPanelRaised and clears PhaseInitialized. A turn negates XVelocity, clears
+    Timer and CurPhase, and sets PhaseInitialized to 1.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The timer is loaded from Param1 and counted down. On success PanelX becomes PanelX plus XVelocity,
-    object_snapToPanelRaised runs and PhaseInitialized is cleared so the countdown restarts.
+  detail: The timer is loaded from Param1 and counted down. On success PanelX becomes PanelX plus XVelocity, object_snapToPanelRaised
+    runs and PhaseInitialized is cleared so the countdown restarts.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D66E2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It turns around if the next panel is invalid, if the filtered column count is 3, or, when XVelocity
-    differs from the front direction, if the other-alliance count is 0. The turn path also clears CurPhase
-    and leaves the timer at 0 with PhaseInitialized at 1.
+  detail: It turns around if the next panel is invalid, if the filtered column count is 3, or, when XVelocity differs
+    from the front direction, if the other-alliance count is 0. The turn path also clears CurPhase and leaves the
+    timer at 0 with PhaseInitialized at 1.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -66,5 +65,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Moves the object one panel at a time in
-  its facing direction after a countdown, and turns it around when the next panel is blocked or invalid.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Moves the object one panel at a time in its facing
+  direction after a countdown, and turns it around when the next panel is blocked or invalid.'

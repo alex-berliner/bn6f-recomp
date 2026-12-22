@@ -2,34 +2,32 @@ name: byte_80A15EC
 address: '0x080A15EC'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataPlacement_map8D_01_0_80A15EC. Weighted placement list of entry 0 (type
-  1, flag 0x1622) of map 0x8D:0x01''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: First 12-byte sub-record used by the second record
-  group.'
+summary: 'Proposed name: mysteryDataPlacement_map8D_01_0_80A15EC. Weighted placement list of entry 0 (type 1, flag
+  0x1622) of map 0x8D:0x01''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
+details: 'Earlier reading by a model, not checked: First 12-byte sub-record used by the second record group.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_80A15D0 points to this block as its first pointer after the 0x16220001 header.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A15EC|recordGroupBSubrecordA_80A15EC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A15EC|recordGroupBSubrecordA_80A15EC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A15D0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 12 bytes starting 0x01, 0x20, 0x3C. It is structurally similar to its siblings
-    byte_80A15F8, byte_80A1604 and byte_80A1610.
+  detail: The block is 12 bytes starting 0x01, 0x20, 0x3C. It is structurally similar to its siblings byte_80A15F8,
+    byte_80A1604 and byte_80A1610.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A15EC|recordGroupBSubrecordA_80A15EC)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A15EC:: / .byte 0x1, 0x20, 0x3C, 0x0, 0x74, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0 / byte_80A15F8:: / .byte 0x1, 0x20, 0x3A, 0x0, 0x74, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A1604::'
+  result: 'definition and first lines: byte_80A15EC:: / .byte 0x1, 0x20, 0x3C, 0x0, 0x74, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0 / byte_80A15F8:: / .byte 0x1, 0x20, 0x3A, 0x0, 0x74, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A1604::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A15D4 in dword_80A15D0. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A15D4 in dword_80A15D0. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -44,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the individual fields (0x3C, 0x74) control is unknown.
 sources:

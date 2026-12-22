@@ -2,25 +2,22 @@ name: sub_801DDD8
 address: '0x0801DDD8'
 kind: function
 status: probable
-summary: 'Proposed name: battle_call3005EBAAndClearFlag10_801DDD8. Battle screen update handler that calls
-  sub_3005EBA (through call_sub_3005EBA) with r0-r5 = 6, 0, 3, 0, 0x12, 2, then clears flag bit 0x10 in
-  the word at eStruct2035280+0x44.'
-interface: void sub_801DDD8(void); // caller's r4/r5 are used as scratch and restored; returns whatever
-  r0-r3 and NZCV the second callee leaves
-details: 'No parameters of its own: the function just pushes r4/r5/lr, overwrites r4 and r5 with call
-  arguments (so the caller''s values there are dead), and makes two calls. First call_sub_3005EBA(6, 0,
-  3, 0, 0x12, 2) — the argument shape (six small ints, 0x12 = 18) looks like a textbox/window descriptor
-  such as font or box id, x, y, width in characters, and a mode/count. Second call is sub_801BEC2 with
-  r0 = 0x10 (built as 1 << 4) and r1 = 4; note r2 and r3 are deliberately NOT reloaded, so sub_801BEC2
-  sees whatever call_sub_3005EBA left in them, and the LSL that builds r0 sets N/Z/C (C = 0, from the
-  bit shifted out of 1) which are also carried into the call. Returns with r0-r3 and flags from sub_801BEC2,
-  r4/r5 restored via pop. Without knowing call_sub_3005EBA''s exact meaning this is a guess; the fixed
-  argument list suggests it is a one-off scripted window open for one specific dialog/screen rather than
-  a general helper.
+summary: 'Proposed name: battle_call3005EBAAndClearFlag10_801DDD8. Battle screen update handler that calls sub_3005EBA
+  (through call_sub_3005EBA) with r0-r5 = 6, 0, 3, 0, 0x12, 2, then clears flag bit 0x10 in the word at eStruct2035280+0x44.'
+interface: void sub_801DDD8(void); // caller's r4/r5 are used as scratch and restored; returns whatever r0-r3 and
+  NZCV the second callee leaves
+details: 'No parameters of its own: the function just pushes r4/r5/lr, overwrites r4 and r5 with call arguments
+  (so the caller''s values there are dead), and makes two calls. First call_sub_3005EBA(6, 0, 3, 0, 0x12, 2) — the
+  argument shape (six small ints, 0x12 = 18) looks like a textbox/window descriptor such as font or box id, x, y,
+  width in characters, and a mode/count. Second call is sub_801BEC2 with r0 = 0x10 (built as 1 << 4) and r1 = 4;
+  note r2 and r3 are deliberately NOT reloaded, so sub_801BEC2 sees whatever call_sub_3005EBA left in them, and
+  the LSL that builds r0 sets N/Z/C (C = 0, from the bit shifted out of 1) which are also carried into the call.
+  Returns with r0-r3 and flags from sub_801BEC2, r4/r5 restored via pop. Without knowing call_sub_3005EBA''s exact
+  meaning this is a guess; the fixed argument list suggests it is a one-off scripted window open for one specific
+  dialog/screen rather than a general helper.
 
-  Earlier reading by a model, judged not quite right: Small wrapper that issues one fixed chatbox/window
-  setup call with hardcoded dimensions (6, 0, 3, 0, 18, 2) and then a follow-up animate/wait call (0x10,
-  4).'
+  Earlier reading by a model, judged not quite right: Small wrapper that issues one fixed chatbox/window setup call
+  with hardcoded dimensions (6, 0, 3, 0, 18, 2) and then a follow-up animate/wait call (0x10, 4).'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -28,16 +25,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c
-    sub_801DDD8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c sub_801DDD8
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_801DDD8
 
     ./wf verify --function sub_801DDD8 --snapshots build-snapshots'
-  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    295 out of domain (verify run convert-20261009-003052-verify-2)'
+  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 295 out
+    of domain (verify run convert-20261009-003052-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,15 +54,14 @@ evidence:
   reproduce: grep -l '^0801ddd8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls call_sub_3005EBA with fixed arguments (6, 0, 3, 0, 0x12, 2), which look like
-    a window or textbox descriptor. It then calls flags_clearBits_20352C4_801BEC2 with mask 0x10 to clear
-    one flag bit.
+  detail: The function calls call_sub_3005EBA with fixed arguments (6, 0, 3, 0, 0x12, 2), which look like a window
+    or textbox descriptor. It then calls flags_clearBits_20352C4_801BEC2 with mask 0x10 to clear one flag bit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is dispatch_801DACC, which is itself unnamed, so the context does not
-    show the game-level situation that triggers this setup.
+  detail: The only listed caller is dispatch_801DACC, which is itself unnamed, so the context does not show the
+    game-level situation that triggers this setup.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DDD8|battle_setupTextWindowClearFlag_801DDD8'
@@ -74,45 +69,43 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus (first executed at game frame 11577; null deterministic):
-    return:0: vram_bg@11579 x118, vram_obj@11579 x118, display_io@11578 x828, sound_io@11578 x138, screen@60
-    x54; return:1: vram_bg@11579 x118, vram_obj@11579 x118, display_io@11578 x828, sound_io@11578 x138,
-    screen@60 x54; skip: vram_bg@11579 x118, vram_obj@11579 x118, display_io@11578 x876, sound_io@11578
-    x146, screen@60 x54. Screenshots: Baseline and patched frames match for the MEGAMAN DELETED banner
-    and the field, but the patched frame shows a CUSTOM gauge at the top that the baseline lacks, for
-    return:0, return:1 and skip alike. Verdict hypothesis: The proposed text-window setup would change
-    the chatbox or window, and the only visible change is a top gauge, which that meaning does not predict.'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11577; null deterministic): return:0:
+    vram_bg@11579 x118, vram_obj@11579 x118, display_io@11578 x828, sound_io@11578 x138, screen@60 x54; return:1:
+    vram_bg@11579 x118, vram_obj@11579 x118, display_io@11578 x828, sound_io@11578 x138, screen@60 x54; skip: vram_bg@11579
+    x118, vram_obj@11579 x118, display_io@11578 x876, sound_io@11578 x146, screen@60 x54. Screenshots: Baseline
+    and patched frames match for the MEGAMAN DELETED banner and the field, but the patched frame shows a CUSTOM
+    gauge at the top that the baseline lacks, for return:0, return:1 and skip alike. Verdict hypothesis: The proposed
+    text-window setup would change the chatbox or window, and the only visible change is a top gauge, which that
+    meaning does not predict.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-134748 (spare)
-  reproduce: ./wf intervene --function sub_801DDD8 --intervention skip --route scn_battles1_virus --frames
-    120
-  result: 'skip: vram_bg@11579 x118, vram_obj@11579 x118, display_io@11578 x876, sound_io@11578 x146,
-    screen@60 x54'
+  reproduce: ./wf intervene --function sub_801DDD8 --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: vram_bg@11579 x118, vram_obj@11579 x118, display_io@11578 x876, sound_io@11578 x146, screen@60
+    x54'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0=6, r1=0, r2=3, r3=0, r4=0x12, r5=2 are loaded before bl call_sub_3005EBA. mov r0,#1, mov
-    r1,#4, lsl r0,r1 give mask 0x10, passed to flags_clearBits_20352C4_801BEC2. dispatch_801DACC refers
-    to it as one of its battle screen update handlers.
+  detail: r0=6, r1=0, r2=3, r3=0, r4=0x12, r5=2 are loaded before bl call_sub_3005EBA. mov r0,#1, mov r1,#4, lsl
+    r0,r1 give mask 0x10, passed to flags_clearBits_20352C4_801BEC2. dispatch_801DACC refers to it as one of its
+    battle screen update handlers.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads exactly those six values before bl call_sub_3005EBA. That callee passes the
-    registers on to sub_3005EBA unchanged.
+  detail: The assembly loads exactly those six values before bl call_sub_3005EBA. That callee passes the registers
+    on to sub_3005EBA unchanged.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DDD8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then builds 1 << 4 = 0x10 in r0 and calls flags_clearBits_20352C4_801BEC2, which clears those
-    bits.
+  detail: It then builds 1 << 4 = 0x10 in r0 and calls flags_clearBits_20352C4_801BEC2, which clears those bits.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: dispatch_801DACC refers to it as one of the battle screen update handlers. The context does
-    not show what sub_3005EBA draws, so the window setup reading in the C comment is not established.
+  detail: dispatch_801DACC refers to it as one of the battle screen update handlers. The context does not show what
+    sub_3005EBA draws, so the window setup reading in the C comment is not established.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 changes:
@@ -125,8 +118,8 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -141,6 +134,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle
@@ -172,8 +169,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'result: captures at exit: r0 int 0x10'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:0d9574c57be86de3

@@ -2,50 +2,50 @@ name: reqBBS_813FA54
 address: '0x0813FA54'
 kind: function
 status: probable
-summary: 'Request BBS menu step: writes bytes +9=0x1A, +0xA=0x36, +3=0, +2=0xFF, +7=0x50 and +6=0x50 in
-  the Unk200f3a0 struct. If IsScreenFadeActive returns with Z clear, it also sets Unk2009740 byte +0 to
-  0xF7 and bytes +4 and +6 to 0, sets the r5 state byte to 0x30 and writes the same six bytes again. Always
-  calls reqBBS_813F8F0 and returns 0.'
+summary: 'Request BBS menu step: writes bytes +9=0x1A, +0xA=0x36, +3=0, +2=0xFF, +7=0x50 and +6=0x50 in the Unk200f3a0
+  struct. If IsScreenFadeActive returns with Z clear, it also sets Unk2009740 byte +0 to 0xF7 and bytes +4 and +6
+  to 0, sets the r5 state byte to 0x30 and writes the same six bytes again. Always calls reqBBS_813F8F0 and returns
+  0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is reqBBS_subsystemCotnrol, which dispatches the subsystem states. This suggests
-    the function is one state handler, and the r5 state byte it writes is probably owned by that dispatcher.
+  detail: The only caller is reqBBS_subsystemCotnrol, which dispatches the subsystem states. This suggests the function
+    is one state handler, and the r5 state byte it writes is probably owned by that dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FA54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes fixed values into the struct at oToolkit_Unk200f3a0_Ptr, then calls IsScreenFadeActive.
-    When the fade is active, the branch skips the block that writes oToolkit_Unk2009740_Ptr fields and
-    sets [r5] to 0x30. The same struct writes are repeated inside that block. Both paths end at reqBBS_813F8F0.
+  detail: It writes fixed values into the struct at oToolkit_Unk200f3a0_Ptr, then calls IsScreenFadeActive. When
+    the fade is active, the branch skips the block that writes oToolkit_Unk2009740_Ptr fields and sets [r5] to 0x30.
+    The same struct writes are repeated inside that block. Both paths end at reqBBS_813F8F0.
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function never loads r5, so the state pointer must be set by the caller before the call.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The six strb writes to the oToolkit_Unk200f3a0_Ptr struct run before bl IsScreenFadeActive and
-    again inside the conditional block. beq loc_813FAA6 skips the 0xF7, 0, 0, 0x30 writes and the repeated
-    six writes when Z is set. IsScreenFadeActive compares the first fade slot's active flag with 1, so
-    Z clear appears to mean no fade is running.
+  detail: The six strb writes to the oToolkit_Unk200f3a0_Ptr struct run before bl IsScreenFadeActive and again inside
+    the conditional block. beq loc_813FAA6 skips the 0xF7, 0, 0, 0x30 writes and the repeated six writes when Z
+    is set. IsScreenFadeActive compares the first fade slot's active flag with 1, so Z clear appears to mean no
+    fade is running.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly stores exactly these six bytes before calling IsScreenFadeActive, and stores them
-    again on the path where beq is not taken.
+  detail: The assembly stores exactly these six bytes before calling IsScreenFadeActive, and stores them again on
+    the path where beq is not taken.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FA54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The beq to loc_813FAA6 skips the Unk2009740 writes and the 0x30 state write. Both paths call
-    reqBBS_813F8F0 and set r0 to 0.
+  detail: The beq to loc_813FAA6 skips the Unk2009740 writes and the 0x30 state write. Both paths call reqBBS_813F8F0
+    and set r0 to 0.
   refs:
   - cport/src/game/reqBBS.c
 open_questions:
-- The context does not show what these struct bytes control. The C comments disagree with each other on
-  whether the conditional block runs during a fade or after it.
+- The context does not show what these struct bytes control. The C comments disagree with each other on whether
+  the conditional block runs during a fade or after it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -61,6 +61,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: A step of the request BBS menu state machine.
-  It sets up the display values in two toolkit structs. If no screen fade is running, it also sets the
-  state byte at r5 to 0x30. It then calls the shared helper reqBBS_813F8F0.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: A step of the request BBS menu state machine. It sets
+  up the display values in two toolkit structs. If no screen fade is running, it also sets the state byte at r5
+  to 0x30. It then calls the shared helper reqBBS_813F8F0.'

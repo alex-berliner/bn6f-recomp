@@ -2,9 +2,8 @@ name: sub_8123CFC
 address: '0x08123CFC'
 kind: function
 status: probable
-summary: 'Proposed name: battle_callAlignRowCheckFixedArgs_8123CFC. Calls battle_alignRowCheck_81348DC
-  with fixed r0=0x24, r1=0x9D, r2=0x48, r3=4 and r4=4, leaving r5 as the caller set it. No caller was
-  found.'
+summary: 'Proposed name: battle_callAlignRowCheckFixedArgs_8123CFC. Calls battle_alignRowCheck_81348DC with fixed
+  r0=0x24, r1=0x9D, r2=0x48, r3=4 and r4=4, leaving r5 as the caller set it. No caller was found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,33 +11,33 @@ evidence:
     The values are constants, so it is a thin wrapper.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callee checks a battle object's column against an expected row offset and repositions it
-    or sets a misalignment flag, which fits a fixed-parameter alignment check.
+  detail: The callee checks a battle object's column against an expected row offset and repositions it or sets a
+    misalignment flag, which fits a fixed-parameter alignment check.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_8123CFC and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123CFC|battle_verifyFixedAlignment_8123CFC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123CFC|battle_verifyFixedAlignment_8123CFC' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: The body is five mov instructions (r0=#0x24, r1=#0x9d, r2=#0x48, r3=#4, r4=#4), then bl battle_alignRowCheck_81348DC.
-    r4 and lr are pushed and popped around it. No instruction touches r5, and the listed callers and referrers
-    are none.
+    r4 and lr are pushed and popped around it. No instruction touches r5, and the listed callers and referrers are
+    none.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the five constants, calls battle_alignRowCheck_81348DC and returns. r4 is
-    pushed and popped around the call, and r5 is not touched.
+  detail: The assembly loads the five constants, calls battle_alignRowCheck_81348DC and returns. r4 is pushed and
+    popped around the call, and r5 is not touched.
   refs:
   - cport/src/game/asm33.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123CFC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: No callers or referrers are listed, and the readable C marks the function as unused dead code.
-    The context does not show what each constant stands for.
+  detail: No callers or referrers are listed, and the readable C marks the function as unused dead code. The context
+    does not show what each constant stands for.
   refs:
   - cport/src/game/asm33.c
 open_questions:
@@ -58,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Wrapper that runs the battle column alignment
-  check with a fixed set of column, row and offset values.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Wrapper that runs the battle column alignment check
+  with a fixed set of column, row and offset values.'

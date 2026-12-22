@@ -7,13 +7,12 @@ summary: Empty routine that returns at once and changes nothing. battle_dispatch
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_55 sits at 0x080145BE in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine
-    entry.
+  detail: nullsub_55 sits at 0x080145BE in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_55::?' bn6f/asm/asm00_2.s
-  result: 'definition and lines around it: thumb_func_end nullsub_54 /  / thumb_local_start / nullsub_55:
-    / mov pc, lr / thumb_func_end nullsub_55'
+  result: 'definition and lines around it: thumb_func_end nullsub_54 /  / thumb_local_start / nullsub_55: / mov
+    pc, lr / thumb_func_end nullsub_55'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from sub_8014536.
@@ -34,16 +33,16 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The context lists battle_dispatchTransformationAiHandler_8014536 as a referrer. The C comment
-    also marks it as dead code for Falzar (gregar).
+  detail: The context lists battle_dispatchTransformationAiHandler_8014536 as a referrer. The C comment also marks
+    it as dead code for Falzar (gregar).
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- The context does not show how the dispatcher refers to it, for example as a jump table entry, or for
-  which transformation value.
+- The context does not show how the dispatcher refers to it, for example as a jump table entry, or for which transformation
+  value.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -57,5 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.'

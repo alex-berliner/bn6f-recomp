@@ -2,47 +2,43 @@ name: ply_goto
 address: '0x0814E0DC'
 kind: function
 status: probable
-summary: Builds a 32-bit little-endian address from the 4 bytes at the track's read pointer (r1 +0x40)
-  and stores it back as the new read pointer, so the track continues from that address.
+summary: Builds a 32-bit little-endian address from the 4 bytes at the track's read pointer (r1 +0x40) and stores
+  it back as the new read pointer, so the track continues from that address.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ply_patt says it yields via ply_goto after advancing a step, which fits a jump to the next stream
-    position.
+  detail: ply_patt says it yields via ply_goto after advancing a step, which fits a jump to the next stream position.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ply_goto' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads three bytes from the stream pointer at track+0x40, assembles them into a shifted address,
-    passes the result through sub_814E0B4, and stores the combined value back into track+0x40.
+  detail: It reads three bytes from the stream pointer at track+0x40, assembles them into a shifted address, passes
+    the result through sub_814E0B4, and stores the combined value back into track+0x40.
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus (first executed at game frame 530; null deterministic):
-    return:0: display_io@531 x936, sound_io@531 x156; return:1: display_io@531 x936, sound_io@531 x156;
-    skip: display_io@531 x900, sound_io@531 x150. Screenshots: no screenshots Verdict hypothesis: Only
-    display_io and sound_io registers differ, with no screen change, so the packet says nothing about
-    a music read position.'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 530; null deterministic): return:0:
+    display_io@531 x936, sound_io@531 x156; return:1: display_io@531 x936, sound_io@531 x156; skip: display_io@531
+    x900, sound_io@531 x150. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers
+    differ, with no screen change, so the packet says nothing about a music read position.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-134748 (spare)
-  reproduce: ./wf intervene --function ply_goto --intervention return:0 --route scn_battles1_virus --frames
-    120
+  reproduce: ./wf intervene --function ply_goto --intervention return:0 --route scn_battles1_virus --frames 120
   result: 'return:0: display_io@531 x936, sound_io@531 x156'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r2,[r1,#0x40], then the bytes at r2+3, +2 and +1 are loaded and combined with lsl #8 and
-    orr. After a final lsl #8, bl sub_814E0B4 loads the byte at *r2 into r3. orr r0,r3 and str r0,[r1,#0x40]
-    follow, so all 32 bits come from the stream.'
+  detail: 'ldr r2,[r1,#0x40], then the bytes at r2+3, +2 and +1 are loaded and combined with lsl #8 and orr. After
+    a final lsl #8, bl sub_814E0B4 loads the byte at *r2 into r3. orr r0,r3 and str r0,[r1,#0x40] follow, so all
+    32 bits come from the stream.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads bytes 3, 2 and 1 from the pointer at r1 +0x40, shifting by 8 each time. It
-    then ORs in byte 0, which sub_814E0B4 loads into r3, and stores the result back to r1 +0x40.
+  detail: The assembly loads bytes 3, 2 and 1 from the pointer at r1 +0x40, shifting by 8 each time. It then ORs
+    in byte 0, which sub_814E0B4 loads into r3, and stores the result back to r1 +0x40.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ply_goto' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_814E0B4 loads from r2 into r3 and continues into sub_814E0B6, whose checks are not shown
-    here. ply_patt is described as reaching ply_goto after writing the next pointer, which fits a jump
-    command.
+  detail: sub_814E0B4 loads from r2 into r3 and continues into sub_814E0B6, whose checks are not shown here. ply_patt
+    is described as reaching ply_goto after writing the next pointer, which fits a jump command.
 open_questions:
 - What check sub_814E0B6 applies to the first byte is not shown here.
 sources:
@@ -61,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Jumps a track to a new read position in
-  its music data, using a 24-bit address stored in the stream.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Jumps a track to a new read position in its music
+  data, using a 24-bit address stored in the stream.'

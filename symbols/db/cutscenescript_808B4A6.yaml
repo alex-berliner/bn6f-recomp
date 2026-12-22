@@ -2,16 +2,16 @@ name: cutscenescript_808B4A6
 address: '0x0808B4A6'
 kind: data
 status: probable
-summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_808B348.
-  Commands: set_chatbox_flags, load_gfx_anims, set_screen_fade, wait_screen_fade, pause, set_screen_fade,
-  wait_screen_fade, jump.'
-details: 'Earlier reading by a model, not checked: A cutscene skip script that loads graphics animations,
-  fades the screen, pauses, fades again and jumps to byte_808B458.'
+summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_808B348. Commands:
+  set_chatbox_flags, load_gfx_anims, set_screen_fade, wait_screen_fade, pause, set_screen_fade, wait_screen_fade,
+  jump.'
+details: 'Earlier reading by a model, not checked: A cutscene skip script that loads graphics animations, fades
+  the screen, pauses, fades again and jumps to byte_808B458.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a sequence of cutscene macros (chatbox flags, graphics animation load, screen fades,
-    pause, jump), so it is a cutscene script.
+  detail: The body is a sequence of cutscene macros (chatbox flags, graphics animation load, screen fades, pause,
+    jump), so it is a cutscene script.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_808B4A6::?' bn6f/data/dat23.s
@@ -19,18 +19,17 @@ evidence:
     ptr1=off_80348FC / cs_set_screen_fade byte1=0xFF byte2=0x18 byte3=0xFF / cs_wait_screen_fade'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808B348 passes it to cs_set_cutscene_skip_script at two places, so it is used
-    as the skip script. The name does not mention skip.
+  detail: cutscenescript_808B348 passes it to cs_set_cutscene_skip_script at two places, so it is used as the skip
+    script. The name does not mention skip.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808B4A6' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808B4A6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808B348'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts
-    format gets here from the pointer at 0x0808B36F in cutscenescript_808B348. 2 pointers lead to it;
-    every one is followed and gives it this role.'
+  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0808B36F in cutscenescript_808B348. 2 pointers lead to it; every one is followed
+    and gives it this role.'
   refs:
   - bn6f/data/dat23.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Which graphics animation set off80348FC holds and whether this script is used only as a skip script.

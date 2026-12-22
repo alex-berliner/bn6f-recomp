@@ -4,13 +4,13 @@ kind: data
 status: probable
 summary: 'Proposed name: gfxData_86CF508. Graphics data: LZ77 data that unpacks to 0x4B4 bytes in eDecompBuffer2013A00,
   then is copied to eTextScript201BA00, by entry 1 of the transfer list off_8132D80 of saveMenu_config_textscript_8132CB8.'
-details: 'Earlier reading by a model, not checked: A compressed blob (.lz) of save menu background data,
-  decompressed before the save menu is shown.'
+details: 'Earlier reading by a model, not checked: A compressed blob (.lz) of save menu background data, decompressed
+  before the save menu is shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/scripts/comp_86CF508.lz, so the body is compressed
-    data with no visible structure. The name only records that it is compressed.
+  detail: The definition is a single .incbin of data/scripts/comp_86CF508.lz, so the body is compressed data with
+    no visible structure. The name only records that it is compressed.
   refs:
   - bn6f/data/dat38_71.s
   reproduce: grep -n -A8 -E '^comp_86CF508::?' bn6f/data/dat38_71.s
@@ -18,17 +18,16 @@ evidence:
     / .incbin "data/textscript/compressed/CompTextScriptNetworkPly / TextScriptNetworkSave86CF730::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: saveMenu_config_textscript_8132CB8 passes comp_86CF508 with COMPRESSED_PTR_FLAG as one of the
-    save menu assets, which matches a compressed background blob. The name does not say what the blob
-    contains.
+  detail: saveMenu_config_textscript_8132CB8 passes comp_86CF508 with COMPRESSED_PTR_FLAG as one of the save menu
+    assets, which matches a compressed background blob. The name does not say what the blob contains.
   refs:
   - bn6f/data/dat38_71.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86CF508' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_71.s; referenced from comp_86CF508, saveMenu_config_textscript_8132CB8'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
-    from the pointer at 0x08132D8C in off_8132D80. It is the only pointer to it in the ROM.'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here from the
+    pointer at 0x08132D8C in off_8132D80. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_71.s
   - tools/data_walk.py
@@ -43,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - What the decompressed data holds (background graphics, layout, or script) is not shown by the context.

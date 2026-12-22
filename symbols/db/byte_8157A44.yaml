@@ -2,35 +2,33 @@ name: byte_8157A44
 address: '0x08157A44'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157A44. m4a voice group of song 0x158: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Short fixed-size parameter record, probably one step
-  of an animation or effect sequence, shared with the table at byte_8155E8D.'
+summary: 'Proposed name: musicVoiceGroup_8157A44. m4a voice group of song 0x158: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Short fixed-size parameter record, probably one step of an animation
+  or effect sequence, shared with the table at byte_8155E8D.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this record as one of its consecutive entries, and dword_81BB2DC wraps it
-    with flag 0x800001 and two neighbouring pointers, which suggests a linked list of records.
+  detail: byte_8155E8D lists this record as one of its consecutive entries, and dword_81BB2DC wraps it with flag
+    0x800001 and two neighbouring pointers, which suggests a linked list of records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157A44|animParamRecord_8157A44' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB2DC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157A44|animParamRecord_8157A44' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB2DC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes hold small values with a 0x3C byte in the second position and 0xF near the end,
-    the same layout as its neighbours, which points to a common record format.
+  detail: The 12 bytes hold small values with a 0x3C byte in the second position and 0xF near the end, the same
+    layout as its neighbours, which points to a common record format.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157A44|animParamRecord_8157A44)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157A44:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157A50:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x7, 0x0 / byte_8157A5C::'
+  result: 'definition and first lines: byte_8157A44:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157A50:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x7, 0x0 / byte_8157A5C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BB2E0 in musicSongHeader_81BB2DC. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BB2E0 in musicSongHeader_81BB2DC. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,8 +43,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- The game-level purpose of the fields is not visible in this context. The meaning of 0x3C and 0xF is
-  unknown.
+- The game-level purpose of the fields is not visible in this context. The meaning of 0x3C and 0xF is unknown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

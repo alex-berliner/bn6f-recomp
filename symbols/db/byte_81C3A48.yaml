@@ -2,38 +2,35 @@ name: byte_81C3A48
 address: '0x081C3A48'
 kind: data
 status: probable
-summary: 'Proposed name: musicUnusedSong5CTrack1_81C3A48. Track 1 of 1 of unused song 92 left in the ROM
-  (header at 0x081C3A84, nothing points at it): an m4a command stream (waits, notes, voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: A shorter music track stream that ends with 0xB1 and
-  is followed by a small song header, two words pointing to a voice table (byte_815FF6C) and back to this
-  track.'
+summary: 'Proposed name: musicUnusedSong5CTrack1_81C3A48. Track 1 of 1 of unused song 92 left in the ROM (header
+  at 0x081C3A84, nothing points at it): an m4a command stream (waits, notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: A shorter music track stream that ends with 0xB1 and is followed
+  by a small song header, two words pointing to a voice table (byte_815FF6C) and back to this track.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block has the same command set, then 0xB1 followed by 0x1, 0x0, 0x80, 0x0 and two .word
-    pointers. This is the layout of a sound-engine track header, with the first pointer going to a voice
-    or instrument table.
+  detail: The block has the same command set, then 0xB1 followed by 0x1, 0x0, 0x80, 0x0 and two .word pointers.
+    This is the layout of a sound-engine track header, with the first pointer going to a voice or instrument table.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81C3A48|bgmSongTrackDataC_81C3A48)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C3A48:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x60, 0xBF, 0x / .byte 0xD5, 0x50, 0x10, 0x86, 0x4F, 0x20, 0x86, 0x4E, 0x40,  / .byte 0x4D, 0x60,
-    0x86, 0x4C, 0x70, 0x86, 0x4B, 0x7F, 0x86,  / .byte 0x70, 0x86, 0x49, 0x60, 0x86, 0x48, 0x50, 0x86,
-    0x47, '
+  result: 'definition and first lines: byte_81C3A48:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x60, 0xBF,
+    0x / .byte 0xD5, 0x50, 0x10, 0x86, 0x4F, 0x20, 0x86, 0x4E, 0x40,  / .byte 0x4D, 0x60, 0x86, 0x4C, 0x70, 0x86,
+    0x4B, 0x7F, 0x86,  / .byte 0x70, 0x86, 0x49, 0x60, 0x86, 0x48, 0x50, 0x86, 0x47, '
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced from inside byte_81C3A48 itself at the header pointer position, and it is the
-    next block after byte_81C392D in the same dat37 song data.
+  detail: It is referenced from inside byte_81C3A48 itself at the header pointer position, and it is the next block
+    after byte_81C392D in the same dat37 song data.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3A48|bgmSongTrackDataC_81C3A48' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3A48|bgmSongTrackDataC_81C3A48' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C3A48; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
-    at 0x081C3A8C in byte_81C3A48. It is the only pointer to it in the ROM. The 12 bytes after it, up
-    to the next symbol, are not covered.'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer at 0x081C3A8C
+    in byte_81C3A48. It is the only pointer to it in the ROM. The 12 bytes after it, up to the next symbol, are
+    not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -48,8 +45,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether the trailing words are a track header for this song or a separate small sound, and what the
-  voice table at byte_815FF6C holds.
+- Whether the trailing words are a track header for this song or a separate small sound, and what the voice table
+  at byte_815FF6C holds.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

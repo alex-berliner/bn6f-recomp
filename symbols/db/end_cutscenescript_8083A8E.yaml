@@ -2,23 +2,23 @@ name: end_cutscenescript_8083A8E
 address: '0x08083A8E'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script cutscenescript_8083A85, whose last command
-  is cs_end_for_map_reload_maybe_8037c64. Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: Two zero bytes placed between cutscenescript_8083A45
-  and ccs_8083A90, possibly a terminator at the end of the preceding block.'
+summary: End marker the disassembly puts right after the script cutscenescript_8083A85, whose last command is cs_end_for_map_reload_maybe_8037c64.
+  Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: Two zero bytes placed between cutscenescript_8083A45 and ccs_8083A90,
+  possibly a terminator at the end of the preceding block.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two 0x00 bytes. A zero terminator at the end of a block would fit the name,
-    but the bytes are not shown to be a cutscene command or a terminator.
+  detail: The definition is two 0x00 bytes. A zero terminator at the end of a block would fit the name, but the
+    bytes are not shown to be a cutscene command or a terminator.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8083A8E::?' bn6f/data/dat21.s
   result: 'definition and first lines: end_cutscenescript_8083A8E: / .byte 0x00 / .byte 0x00 /  / ccs_8083A90:'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label sits between two neighbouring labels, which is consistent with an end marker for the
-    preceding block.
+  detail: The label sits between two neighbouring labels, which is consistent with an end marker for the preceding
+    block.
   refs:
   - bn6f/data/dat21.s
 - method: caller-analysis
@@ -26,13 +26,12 @@ evidence:
   detail: 'Uses of end_cutscenescript_8083A8E: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8083A8E' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8083A8E' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script cutscenescript_8083A85 ends with cs_end_for_map_reload_maybe_8037c64 in the line
-    before this label, and no pointer in the ROM leads here as a script of its own.
+  detail: The script cutscenescript_8083A85 ends with cs_end_for_map_reload_maybe_8037c64 in the line before this
+    label, and no pointer in the ROM leads here as a script of its own.
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -47,9 +46,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No references show how the two zero bytes are read. It is unknown whether they are a script terminator
-  or just padding.
+- No references show how the two zero bytes are read. It is unknown whether they are a script terminator or just
+  padding.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

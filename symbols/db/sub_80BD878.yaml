@@ -3,24 +3,24 @@ address: '0x080BD878'
 kind: function
 status: hypothesis
 summary: 'Proposed name: battle_waitThenSetAction8_80BD878. Timed wait phase: the first call sets PhaseInitialized
-  to 4 and Timer to 40; later calls count Timer down, and at 0 or below set CurAction to 8 and clear CurPhase
-  and PhaseInitialized.'
+  to 4 and Timer to 40; later calls count Timer down, and at 0 or below set CurAction to 8 and clear CurPhase and
+  PhaseInitialized.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchCurPhase tail-calls this handler based on oBattleObject_CurPhase, so it is one
-    phase of the battle object state machine.
+  detail: battle_dispatchCurPhase tail-calls this handler based on oBattleObject_CurPhase, so it is one phase of
+    the battle object state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD878|battleObject_phaseDelayThenAdvance_80BD878'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets PhaseInitialized to 4 and Timer to 0x28. On later calls it decrements
-    the timer and, once it is no longer positive, writes CurAction 8 and clears CurPhaseAndPhaseInitialized.
+  detail: On the first call it sets PhaseInitialized to 4 and Timer to 0x28. On later calls it decrements the timer
+    and, once it is no longer positive, writes CurAction 8 and clears CurPhaseAndPhaseInitialized.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When PhaseInitialized is 0 it stores 4 there and 0x28 in Timer, then returns. Otherwise it
-    does sub #1 on Timer and returns on bgt. If not, it stores 8 to CurAction and halfword 0 to CurPhaseAndPhaseInitialized.'
+  detail: 'When PhaseInitialized is 0 it stores 4 there and 0x28 in Timer, then returns. Otherwise it does sub #1
+    on Timer and returns on bgt. If not, it stores 8 to CurAction and halfword 0 to CurPhaseAndPhaseInitialized.'
 open_questions:
 - The code does not show what action 8 does or what the wait is for.
 sources:
@@ -34,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Runs a timed wait phase: on first entry
-  it starts a 40-frame timer, then when the timer runs out it sets the action to 8 and clears the phase'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs a timed wait phase: on first entry it starts
+  a 40-frame timer, then when the timer runs out it sets the action to 8 and clears the phase'

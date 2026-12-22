@@ -4,11 +4,11 @@ kind: function
 previous_names: []
 status: hypothesis
 summary: 'Proposed name: scenario_setEventFlagFromBbsResult_8083C6C. If EVENT_4E9 is clear, calls reqBBS_81409E4,
-  and for a result of 0x60 to 0x68 stores result-0x60 at byte +4 of the scenario state block, looks up
-  an event flag in one of three tables chosen by byte +5 of the structure at r10+0x3c (0, 1 or other),
-  and if that flag is clear sets it and EVENT_4E9.'
-interface: (r0 = unused, r1 = 0x40, r2 = 0, r3 = pointer/word 0x02001d25) -> r0 = 0, NZ+C+ flags cleared
-  ; no other caller-visible state
+  and for a result of 0x60 to 0x68 stores result-0x60 at byte +4 of the scenario state block, looks up an event
+  flag in one of three tables chosen by byte +5 of the structure at r10+0x3c (0, 1 or other), and if that flag is
+  clear sets it and EVENT_4E9.'
+interface: (r0 = unused, r1 = 0x40, r2 = 0, r3 = pointer/word 0x02001d25) -> r0 = 0, NZ+C+ flags cleared ; no other
+  caller-visible state
 details: 'Behaviour inferred from captured-call snapshots (r0=0, r1=0x40, r2=0, r3=0x02001d25 fixed across
 
   all 40 captures) plus the direct callees listed. The block reads/writes a few event/story flags
@@ -37,19 +37,19 @@ details: 'Behaviour inferred from captured-call snapshots (r0=0, r1=0x40, r2=0, 
 
   probable not certain).
 
-  Earlier reading by a model, judged not quite right: Handles a "story 7" on-touch BBS by clearing/storing
-  event flags and then running the player NPC script-array trigger via reqBBS_81409E4.'
+  Earlier reading by a model, judged not quite right: Handles a "story 7" on-touch BBS by clearing/storing event
+  flags and then running the player NPC script-array trigger via reqBBS_81409E4.'
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: "- All 40 captured entries share r0=0, r1=0x40, r2=0, r3=0x02001d25, sp=03007dac, lr=08035e88,\n\
-    \  strongly suggesting a single, deterministic wrapper around an event-flag + BBS pair.\n- Callee\
-    \ set contains exactly the four SetEventFlag*/TestEventFlag* helpers plus the BBS\n  trigger reqBBS_81409E4,\
-    \ which matches a \"check/set a story flag, then fire an on-touch BBS\".\n- Capture filenames `snap_story7_*.bin`\
-    \ and r1=0x40 (a likely story/chapter tag) point at a\n  story-7 specific touch BBS, fitting the `reqBBS_81409E4`\
-    \ summary \"overworld player NPC\n  script-array ... on-touch BBS\".\n- Contract in lists r4/r5/r10/lr,\
-    \ matching reqBBS_81409E4's \"in=['r10','lr']\" plus saved\n  scratch; contract out lists all caller-saved\
-    \ regs and lr, matching the BBS helper's out."
+  detail: "- All 40 captured entries share r0=0, r1=0x40, r2=0, r3=0x02001d25, sp=03007dac, lr=08035e88,\n  strongly\
+    \ suggesting a single, deterministic wrapper around an event-flag + BBS pair.\n- Callee set contains exactly\
+    \ the four SetEventFlag*/TestEventFlag* helpers plus the BBS\n  trigger reqBBS_81409E4, which matches a \"check/set\
+    \ a story flag, then fire an on-touch BBS\".\n- Capture filenames `snap_story7_*.bin` and r1=0x40 (a likely\
+    \ story/chapter tag) point at a\n  story-7 specific touch BBS, fitting the `reqBBS_81409E4` summary \"overworld\
+    \ player NPC\n  script-array ... on-touch BBS\".\n- Contract in lists r4/r5/r10/lr, matching reqBBS_81409E4's\
+    \ \"in=['r10','lr']\" plus saved\n  scratch; contract out lists all caller-saved regs and lr, matching the BBS\
+    \ helper's out."
   refs:
   - bn6f/data/dat21.s
   reproduce: 'python3 tools/asmcat.py 0x08083C6C
@@ -62,10 +62,9 @@ evidence:
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on story7 (first executed at game frame 363; null deterministic): return:0: display_io@365
-    x984, sound_io@365 x164; return:1: display_io@365 x984, sound_io@365 x164; skip: display_io@365 x864,
-    sound_io@365 x144. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
-    anchors differ and no screen change is recorded, so the effects say nothing about an on-touch event
-    handler.'
+    x984, sound_io@365 x164; return:1: display_io@365 x984, sound_io@365 x164; skip: display_io@365 x864, sound_io@365
+    x144. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register anchors differ and
+    no screen change is recorded, so the effects say nothing about an on-touch event handler.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_8083C6C --intervention return:0 --route story7 --frames 120
@@ -73,11 +72,10 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'TestEventFlagFromImmediate on EVENT_4E9 exits if set. r4 is byte_8083CD4, byte_8083CE0 or byte_8083CF2
-    according to ldrb [[r10+0x3c],#5]. After the 0x60 to 0x68 range check: strb r0,[r5,#4], ldrh r1,[r4,r0*2],
-    TestEventFlag, then SetEventFlag on that id and SetEventFlagFromImmediate on EVENT_4E9.'
+    according to ldrb [[r10+0x3c],#5]. After the 0x60 to 0x68 range check: strb r0,[r5,#4], ldrh r1,[r4,r0*2], TestEventFlag,
+    then SetEventFlag on that id and SetEventFlagFromImmediate on EVENT_4E9.'
 open_questions:
-- The context does not show what reqBBS_81409E4 returns, what byte +5 selects, or what the flags stand
-  for.
+- The context does not show what reqBBS_81409E4 returns, what byte +5 selects, or what the flags stand for.
 sources:
 - discovery session 2026-10-14 batch 44 (outside model minimax/MiniMax-M3)
 - tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
@@ -90,3 +88,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

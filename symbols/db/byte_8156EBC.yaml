@@ -2,35 +2,32 @@ name: byte_8156EBC
 address: '0x08156EBC'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8156EBC. m4a voice group of song 0x83: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Second 12-byte record for the sound selection effect,
-  placed after the select frame in the shared table.'
+summary: 'Proposed name: musicVoiceGroup_8156EBC. m4a voice group of song 0x83: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Second 12-byte record for the sound selection effect, placed
+  after the select frame in the shared table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists byte_8156EBC in sequence after byte_8156EB0. It also appears with a 0x700001
-    header and byte_81B8730 in dword_81B8748, which follows the select sequence in SoundSelect82_81B8724's
-    data.
+  detail: byte_8155E8D lists byte_8156EBC in sequence after byte_8156EB0. It also appears with a 0x700001 header
+    and byte_81B8730 in dword_81B8748, which follows the select sequence in SoundSelect82_81B8724's data.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156EBC|soundSelectAnimFrameTwo_8156EBC'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8748; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156EBC|soundSelectAnimFrameTwo_8156EBC' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8748; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: Its 12 bytes match the other step records, so it is one more frame in the run.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156EBC|soundSelectAnimFrameTwo_8156EBC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156EBC:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8156EC8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0 / dword_8156ED4::'
+  result: 'definition and first lines: byte_8156EBC:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8156EC8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0 / dword_8156ED4::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B874C in musicSongHeader_81B8748. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B874C in musicSongHeader_81B8748. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,8 +42,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- It is unclear whether this belongs to the select sequence or to the cursor sequence. The context does
-  not settle it.
+- It is unclear whether this belongs to the select sequence or to the cursor sequence. The context does not settle
+  it.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

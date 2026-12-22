@@ -2,38 +2,36 @@ name: tornadoAiAttack_80ED454
 address: '0x080ED454'
 kind: function
 status: probable
-summary: 'Calls the attack step picked by the byte at oAIAttackVars_HitElement of the vars at r7, used
-  as a byte offset: 0 runs ai_strikeTwoFrontPanels, 4 runs ai_attackReleasePhase.'
+summary: 'Calls the attack step picked by the byte at oAIAttackVars_HitElement of the vars at r7, used as a byte
+  offset: 0 runs ai_strikeTwoFrontPanels, 4 runs ai_attackReleasePhase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads oAIAttackVars_HitElement and uses that byte directly as an index into a two-entry word
-    table with no shift. Entry 0 is ai_strikeTwoFrontPanels and entry 4 is ai_attackReleasePhase.
+  detail: It loads oAIAttackVars_HitElement and uses that byte directly as an index into a two-entry word table
+    with no shift. Entry 0 is ai_strikeTwoFrontPanels and entry 4 is ai_attackReleasePhase.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: nullsub_105 is the stub at the start of the AI attack jumptable region. The context says this
-    function is reached from there, so it is one of the AI attack state handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tornadoAiAttack_80ED454' bn6f | grep -v '//
-    symdb:'
+  detail: nullsub_105 is the stub at the start of the AI attack jumptable region. The context says this function
+    is reached from there, so it is one of the AI attack state handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tornadoAiAttack_80ED454' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: ai_attackReleasePhase is described as running with AttackElement set to 4. That matches the
-    table slot used here, so the element value selects the phase.
+  detail: ai_attackReleasePhase is described as running with AttackElement set to 4. That matches the table slot
+    used here, so the element value selects the phase.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r7,#oAIAttackVars_HitElement], then ldr r1, [r1,r0] from off_80ED468, then bx r1.
-    off_80ED468 holds ai_strikeTwoFrontPanels+1 and ai_attackReleasePhase+1.
+  detail: ldrb r0, [r7,#oAIAttackVars_HitElement], then ldr r1, [r1,r0] from off_80ED468, then bx r1. off_80ED468
+    holds ai_strikeTwoFrontPanels+1 and ai_attackReleasePhase+1.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the byte at r7 oAIAttackVars_HitElement, reads off_80ED468 at that byte offset
-    and branches to it. The table holds ai_strikeTwoFrontPanels and ai_attackReleasePhase.
+  detail: The assembly loads the byte at r7 oAIAttackVars_HitElement, reads off_80ED468 at that byte offset and
+    branches to it. The table holds ai_strikeTwoFrontPanels and ai_attackReleasePhase.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tornadoAiAttack_80ED454' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tornadoAiAttack_80ED454' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
@@ -41,8 +39,8 @@ evidence:
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The byte is named HitElement but is used here as a step offset. Tornado comes only from the existing
-  label. The code that runs this dispatcher is not shown beyond a reference from nullsub_105's entry.
+- The byte is named HitElement but is used here as a step offset. Tornado comes only from the existing label. The
+  code that runs this dispatcher is not shown beyond a reference from nullsub_105's entry.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -58,6 +56,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Attack-phase dispatcher for a tornado-type
-  AI attack. It reads the hit element byte from the attack vars and jumps to the matching step handler,
-  either the two-front-panel strike or the release phase.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Attack-phase dispatcher for a tornado-type AI attack.
+  It reads the hit element byte from the attack vars and jumps to the matching step handler, either the two-front-panel
+  strike or the release phase.'

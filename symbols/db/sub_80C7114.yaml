@@ -2,54 +2,51 @@ name: sub_80C7114
 address: '0x080C7114'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnType3Object18OnPanel_80C7114. Spawns type 3 object 0x18 and, if that
-  succeeds, writes the incoming r0, r1 and r2 to its +0x12, +0x13 and +0x0E (the first two are panel X
-  and Y), copies the parent''s byte at +0x16 and stores r6 at its +0x2C.'
+summary: 'Proposed name: battle_spawnType3Object18OnPanel_80C7114. Spawns type 3 object 0x18 and, if that succeeds,
+  writes the incoming r0, r1 and r2 to its +0x12, +0x13 and +0x0E (the first two are panel X and Y), copies the
+  parent''s byte at +0x16 and stores r6 at its +0x2C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3 with type 0x18, and only if the spawn succeeds does it copy r1, r2,
-    and r3 into the new object at offsets 0x12, 0x13, and 0xe, plus the parent's field at 0x16 and r6
-    at 0x2c.
+  detail: It calls object_spawnType3 with type 0x18, and only if the spawn succeeds does it copy r1, r2, and r3
+    into the new object at offsets 0x12, 0x13, and 0xe, plus the parent's field at 0x16 and r6 at 0x2c.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_forEachShapePanel calls it once for every shape offset that lands on a valid grid panel,
-    so it creates one child per panel in the shape.
+  detail: battle_forEachShapePanel calls it once for every shape offset that lands on a valid grid panel, so it
+    creates one child per panel in the shape.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7114|battleObject_spawnPanelShapeChild_80C7114'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 is set to 0x18 before object_spawnType3, and the new object in r5 is moved to r0. A zero
-    result skips all the writes. pop {r1-r3,r5} brings the saved r0, r1 and r2 back as r1, r2 and r3 and
-    restores the parent in r5, so strb r1, r2, r3 write the original arguments. ldrb r1, [r5,#0x16] then
-    strb to the new object copies the parent's byte, and str r6, [r0,#0x2c] stores r6. The only listed
-    caller is battle_forEachShapePanel.
+  detail: r0 is set to 0x18 before object_spawnType3, and the new object in r5 is moved to r0. A zero result skips
+    all the writes. pop {r1-r3,r5} brings the saved r0, r1 and r2 back as r1, r2 and r3 and restores the parent
+    in r5, so strb r1, r2, r3 write the original arguments. ldrb r1, [r5,#0x16] then strb to the new object copies
+    the parent's byte, and str r6, [r0,#0x2c] stores r6. The only listed caller is battle_forEachShapePanel.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 to r2 and the parent pointer r5 are saved around object_spawnType3 with r0 = 0x18. They are
-    popped into r1 to r3 and r5, and a zero new object pointer skips all writes.
+  detail: r0 to r2 and the parent pointer r5 are saved around object_spawnType3 with r0 = 0x18. They are popped
+    into r1 to r3 and r5, and a zero new object pointer skips all writes.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7114' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The stores go to +0x12, +0x13 and +0x0E of the new object, then the parent's +0x16 byte is copied
-    and r6 is stored at +0x2C.
+  detail: The stores go to +0x12, +0x13 and +0x0E of the new object, then the parent's +0x16 byte is copied and
+    r6 is stored at +0x2C.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battle_forEachShapePanel calls a worker for each valid panel of a shape, which fits the first
-    two values being panel coordinates. The readable C notes this function is marked unreachable.
+  detail: battle_forEachShapePanel calls a worker for each valid panel of a shape, which fits the first two values
+    being panel coordinates. The readable C notes this function is marked unreachable.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What type 3 object 0x18 is and what r2 and r6 mean are not shown. The C file says this code is marked
-  unreachable.
+- What type 3 object 0x18 is and what r2 and r6 mean are not shown. The C file says this code is marked unreachable.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -65,5 +62,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 child object on one shape
-  panel and copies the parent''s parameters into it.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 child object on one shape panel and
+  copies the parent''s parameters into it.'

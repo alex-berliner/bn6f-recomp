@@ -2,19 +2,18 @@ name: byte_8151985
 address: '0x08151984'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_8151250 (at +0x735). What points at it
-  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
+summary: 'Not a real label: an address inside the wave data byte_8151250 (at +0x735). What points at it is a pointer
+  table among the unused sound data left in the ROM (nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8151985 sits at 0x08151984 in bn6f/data/dat37.s, 12 bytes up to byte_8151991; 2 x .byte.
-    Neighbours: byte_8151971 before, byte_8151991 after.'
+  detail: 'byte_8151985 sits at 0x08151984 in bn6f/data/dat37.s, 12 bytes up to byte_8151991; 2 x .byte. Neighbours:
+    byte_8151971 before, byte_8151991 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8151985::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8151985:: / .byte 0xED, 0xB, 0x38, 0x5C, 0x66, 0x5B, 0x40,
-    0x23, 0xFA / .byte 0xCC, 0xB1, 0xA8 / byte_8151991:: / .byte 0xBA, 0xDE, 0x2, 0x13, 0xE, 0x2, 0xCF,
-    0xA6, 0xAD, 0xD'
+  result: 'definition and first lines: byte_8151985:: / .byte 0xED, 0xB, 0x38, 0x5C, 0x66, 0x5B, 0x40, 0x23, 0xFA
+    / .byte 0xCC, 0xB1, 0xA8 / byte_8151991:: / .byte 0xBA, 0xDE, 0x2, 0x13, 0xE, 0x2, 0xCF, 0xA6, 0xAD, 0xD'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C21B8.
@@ -22,20 +21,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C21B8 references this label as the middle of five consecutive .word pointers to byte
-    tables, between byte_8151971 and byte_8151991.
+  detail: byte_81C21B8 references this label as the middle of five consecutive .word pointers to byte tables, between
+    byte_8151971 and byte_8151991.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: It is shorter than its neighbours (12 bytes instead of 20), but the values still form a smooth
-    rise and fall (0xED to 0x66 to 0x23 to 0xFA to 0xA8).
+  detail: It is shorter than its neighbours (12 bytes instead of 20), but the values still form a smooth rise and
+    fall (0xED to 0x66 to 0x23 to 0xFA to 0xA8).
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C2230 in byte_81C21B8. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C2230
+    in byte_81C21B8. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -50,6 +49,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -2,39 +2,38 @@ name: sub_80D16D6
 address: '0x080D16D6'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_spawnType3_0x67AtPanel_80D16D6. Spawns type-3 object 0x67 and, if
-  that succeeds, gives it panel X r0, panel Y r1, element r2, the r5 object as RelatedObject1Ptr and that
-  object''s alliance and facing. It stores r6 in the new object''s ExtraVars+8, writes the new object''s
-  address to [r6], and sets bit 0x10 of its header flags.'
+summary: 'Proposed name: battleObject_spawnType3_0x67AtPanel_80D16D6. Spawns type-3 object 0x67 and, if that succeeds,
+  gives it panel X r0, panel Y r1, element r2, the r5 object as RelatedObject1Ptr and that object''s alliance and
+  facing. It stores r6 in the new object''s ExtraVars+8, writes the new object''s address to [r6], and sets bit
+  0x10 of its header flags.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType3 with type 0x67, then on success copies PanelX, PanelY and Element from
-    the caller-supplied registers into the new object and stores the source object in RelatedObject1Ptr.
+  detail: Calls object_spawnType3 with type 0x67, then on success copies PanelX, PanelY and Element from the caller-supplied
+    registers into the new object and stores the source object in RelatedObject1Ptr.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Copies AllianceAndDirectionFlip from the source object and sets flag 0x10 on the new object,
-    so the child inherits the parent's side and facing.
+  detail: Copies AllianceAndDirectionFlip from the source object and sets flag 0x10 on the new object, so the child
+    inherits the parent's side and facing.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80F62EC, which has no name yet, so the purpose is inferred from
-    the code alone.
+  detail: Its only listed caller is sub_80F62EC, which has no name yet, so the purpose is inferred from the code
+    alone.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D16D6|battleObject_spawnLinkedAtPanel_80D16D6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`push {r0-r2,r5}; mov r0, #0x67; bl object_spawnType3; mov r0, r5; pop {r1-r3,r5}; beq` returns
-    without writes when no object was spawned. `strb r1/r2/r3` write PanelX, PanelY and Element. `str
-    r5` writes RelatedObject1Ptr, `str r6` writes ExtraVars+8, and `str r0, [r6]` stores the new object
-    in the slot. `ldrh/strh AllianceAndDirectionFlip` copies from r5 to the new object, then `orr` with
-    0x10 updates oObjectHeader_Flags.'
+  detail: '`push {r0-r2,r5}; mov r0, #0x67; bl object_spawnType3; mov r0, r5; pop {r1-r3,r5}; beq` returns without
+    writes when no object was spawned. `strb r1/r2/r3` write PanelX, PanelY and Element. `str r5` writes RelatedObject1Ptr,
+    `str r6` writes ExtraVars+8, and `str r0, [r6]` stores the new object in the slot. `ldrh/strh AllianceAndDirectionFlip`
+    copies from r5 to the new object, then `orr` with 0x10 updates oObjectHeader_Flags.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is set to 0x67 before object_spawnType3. The saved r0, r1, r2 and r5 are popped into r1,
-    r2, r3 and r5, and beq skips all writes when the returned object is 0.
+  detail: r0 is set to 0x67 before object_spawnType3. The saved r0, r1, r2 and r5 are popped into r1, r2, r3 and
+    r5, and beq skips all writes when the returned object is 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D16D6' bn6f | grep -v '// symdb:'
@@ -62,5 +61,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a child battle object at the parent''s
-  panel, copying its position, element, alliance and facing, and linking it back to the parent.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a child battle object at the parent''s panel,
+  copying its position, element, alliance and facing, and linking it back to the parent.'

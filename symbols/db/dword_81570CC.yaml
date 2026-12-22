@@ -2,41 +2,38 @@ name: dword_81570CC
 address: '0x081570CC'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_81570CC. m4a voice group of song 0xA9: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Small 12-byte record of the sound data for one background
-  music track, with a 0x3C00 word, a pointer to byte_8169B78 and a 0xFF00FF word.'
+summary: 'Proposed name: musicVoiceGroup_81570CC. m4a voice group of song 0xA9: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Small 12-byte record of the sound data for one background music
+  track, with a 0x3C00 word, a pointer to byte_8169B78 and a 0xFF00FF word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81B8D54 uses this record as the second word of its song header, the slot where the music
-    header points to the track's instrument set, so the record describes the sound data for that track.
+  detail: dword_81B8D54 uses this record as the second word of its song header, the slot where the music header
+    points to the track's instrument set, so the record describes the sound data for that track.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81570CC|soundTrackInstrumentSet_81570CC'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8D54; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81570CC|soundTrackInstrumentSet_81570CC' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8D54; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this record in a long run of same-shaped records, which suggests a table
-    of per-track sound descriptors rather than one-off data.
+  detail: byte_8155E8D lists this record in a long run of same-shaped records, which suggests a table of per-track
+    sound descriptors rather than one-off data.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is 0x3C00, a pointer to byte_8169B78, then 0xFF00FF, the same layout as its neighbours
-    dword_81570D8 and dword_81570E4.
+  detail: The record is 0x3C00, a pointer to byte_8169B78, then 0xFF00FF, the same layout as its neighbours dword_81570D8
+    and dword_81570E4.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81570CC|soundTrackInstrumentSet_81570CC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81570CC:: / .word 0x3C00 / .word byte_8169B78 / .word 0xFF00FF
-    / dword_81570D8::'
+  result: 'definition and first lines: dword_81570CC:: / .word 0x3C00 / .word byte_8169B78 / .word 0xFF00FF / dword_81570D8::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B8D58 in dword_81B8D54. 2 pointers lead to it; every one is followed and gives
-    it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B8D58 in dword_81B8D54. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -51,6 +48,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the 0x3C00 and 0xFF00FF words control, and what byte_8169B78 holds.
 sources:

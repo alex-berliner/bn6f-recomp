@@ -2,34 +2,33 @@ name: sub_8000E28
 address: '0x08000E28'
 kind: function
 status: probable
-summary: 'Proposed name: toolkit_getS2001c04Word18_8000E28. Returns in r0 the word at +0x18 of the struct
-  that the toolkit''s S2001c04 pointer refers to, and leaves that struct''s address in r3.'
+summary: 'Proposed name: toolkit_getS2001c04Word18_8000E28. Returns in r0 the word at +0x18 of the struct that the
+  toolkit''s S2001c04 pointer refers to, and leaves that struct''s address in r3.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8000E28 sits at 0x08000E28 in bn6f/asm/asm00_0.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8000E28 sits at 0x08000E28 in bn6f/asm/asm00_0.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_8000E28::?' bn6f/asm/asm00_0.s
-  result: 'definition and lines around it: thumb_func_end CapIncrementGameTimeFrames /  / thumb_func_start
-    sub_8000E28 / sub_8000E28: / mov r3, r10 / ldr r3, [r3,#oToolkit_S2001c04_Ptr]'
+  result: 'definition and lines around it: thumb_func_end CapIncrementGameTimeFrames /  / thumb_func_start sub_8000E28
+    / sub_8000E28: / mov r3, r10 / ldr r3, [r3,#oToolkit_S2001c04_Ptr]'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 7 reference lines name it, from playCreditsScene_81382D0, clock_breakPlayTimeIntoHMSF_8000DE0,
-    read_s2001c04_field_18, call_sub_8138768, call_sub_8000E28.
+  detail: 7 reference lines name it, from playCreditsScene_81382D0, clock_breakPlayTimeIntoHMSF_8000DE0, read_s2001c04_field_18,
+    call_sub_8138768, call_sub_8000E28.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8000E28' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r3, r10; ldr r3, [r3,#oToolkit_S2001c04_Ptr]; ldr r0, [r3,#0x18]; mov pc, lr. The only listed
-    caller is playCreditsScene_81382D0.
+  detail: mov r3, r10; ldr r3, [r3,#oToolkit_S2001c04_Ptr]; ldr r0, [r3,#0x18]; mov pc, lr. The only listed caller
+    is playCreditsScene_81382D0.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads r3 from the toolkit's S2001c04 pointer through r10, loads r0 from [r3+0x18]
-    and returns. It writes no memory.
+  detail: The assembly loads r3 from the toolkit's S2001c04 pointer through r10, loads r0 from [r3+0x18] and returns.
+    It writes no memory.
   refs:
   - cport/src/game/asm00_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8000E28' bn6f | grep -v '// symdb:'
@@ -42,8 +41,8 @@ evidence:
 open_questions:
 - The context does not show what the word at +0x18 holds or how the credits scene uses it.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -57,5 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

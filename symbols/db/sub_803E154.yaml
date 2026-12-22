@@ -2,46 +2,46 @@ name: sub_803E154
 address: '0x0803E154'
 kind: function
 status: probable
-summary: 'Proposed name: link_copyFieldsToRecord60_803E154. Fills the record at r5 from the one at r7:
-  word +0x1C to +4, halfword +0xA to +2, word +0x44 to +0xC and word +0x20 to +8. It then writes halfword
-  0x60 at +0 and returns 0x60.'
+summary: 'Proposed name: link_copyFieldsToRecord60_803E154. Fills the record at r5 from the one at r7: word +0x1C
+  to +4, halfword +0xA to +2, word +0x44 to +0xC and word +0x20 to +8. It then writes halfword 0x60 at +0 and returns
+  0x60.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads words and halfwords from offsets 0x1c, 0x0a, 0x44 and 0x20 of r7 and stores them at
-    offsets 4, 2, 0xc and 8 of r5. It then stores the constant 0x60 as a halfword at offset 0. This looks
-    like filling a fixed-layout packet or state record.
+  detail: It loads words and halfwords from offsets 0x1c, 0x0a, 0x44 and 0x20 of r7 and stores them at offsets 4,
+    2, 0xc and 8 of r5. It then stores the constant 0x60 as a halfword at offset 0. This looks like filling a fixed-layout
+    packet or state record.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ho_803E114 is a link state dispatcher, which suggests this is one of the per-state handlers
-    that prepares link data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E154|link_packOutgoingStateBlock_803E154'
-    bn6f | grep -v '// symdb:'
+  detail: ho_803E114 is a link state dispatcher, which suggests this is one of the per-state handlers that prepares
+    link data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E154|link_packOutgoingStateBlock_803E154' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr/str and ldrh/strh pairs move r7+0x1C, +0xA, +0x44 and +0x20 to r5+4, +2, +0xC and +8. mov
-    r0, #0x60 then strh r0, [r5] writes the first halfword, and r0 is still 0x60 at return. ho_803E114,
-    which dispatches on eLinkState, refers to this function.'
+  detail: 'ldr/str and ldrh/strh pairs move r7+0x1C, +0xA, +0x44 and +0x20 to r5+4, +2, +0xC and +8. mov r0, #0x60
+    then strh r0, [r5] writes the first halfword, and r0 is still 0x60 at return. ho_803E114, which dispatches on
+    eLinkState, refers to this function.'
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C and the assembly show the same four copies with these offsets and widths, then strh of
-    0x60 at offset 0, with r0 left as 0x60.
+  detail: The C and the assembly show the same four copies with these offsets and widths, then strh of 0x60 at offset
+    0, with r0 left as 0x60.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E154' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only referrer, ho_803E114, is a hypothesis that describes a dispatch on the link state.
-    This is weak support for the link_ prefix.
+  detail: The only referrer, ho_803E114, is a hypothesis that describes a dispatch on the link state. This is weak
+    support for the link_ prefix.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
-- What the two records are, what the copied fields hold and what 0x60 means (a type, a size or something
-  else) are not shown.
+- What the two records are, what the copied fields hold and what 0x60 means (a type, a size or something else) are
+  not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -57,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Copies several state fields from the working
-  object into an output buffer and writes a fixed 0x60 header value at its start.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Copies several state fields from the working object
+  into an output buffer and writes a fixed 0x60 header value at its start.'

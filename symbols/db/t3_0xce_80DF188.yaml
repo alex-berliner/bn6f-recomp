@@ -2,8 +2,8 @@ name: t3_0xce_80DF188
 address: '0x080DF188'
 kind: function
 status: probable
-summary: 'Calls the handler chosen by the object''s CurState byte (0: sub_80DF1AC, 4: sub_80DF1FC, 8:
-  object_genericDestroy), then calls object_updateSpriteTimestop.'
+summary: 'Calls the handler chosen by the object''s CurState byte (0: sub_80DF1AC, 4: sub_80DF1FC, 8: object_genericDestroy),
+  then calls object_updateSpriteTimestop.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,34 +11,34 @@ evidence:
     calls the handler, then calls object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The last table entry is object_genericDestroy, so the final state is probably removal of the
-    object. The first two handlers have no descriptions, so their roles are unknown.
+  detail: The last table entry is object_genericDestroy, so the final state is probably removal of the object. The
+    first two handlers have no descriptions, so their roles are unknown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xce_80DF188' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState] then ldr r1, [r1,r0] indexes off_80DF1A0 by byte offset,
-    and bx r1 calls the entry. off_80DF1A0 holds sub_80DF1AC, sub_80DF1FC and object_genericDestroy. bl
-    object_updateSpriteTimestop follows the handler's return.
+  detail: ldrb r0, [r5,#oBattleObject_CurState] then ldr r1, [r1,r0] indexes off_80DF1A0 by byte offset, and bx
+    r1 calls the entry. off_80DF1A0 holds sub_80DF1AC, sub_80DF1FC and object_genericDestroy. bl object_updateSpriteTimestop
+    follows the handler's return.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads CurState, uses it as a byte offset into off_80DF1A0, and calls the entry.
-    The table holds sub_80DF1AC, sub_80DF1FC and object_genericDestroy.
+  detail: The assembly loads CurState, uses it as a byte offset into off_80DF1A0, and calls the entry. The table
+    holds sub_80DF1AC, sub_80DF1FC and object_genericDestroy.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xce_80DF188' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then always calls object_updateSpriteTimestop. The lifted C does the same and notes that
-    the project marks this function as unreachable dead code.
+  detail: It then always calls object_updateSpriteTimestop. The lifted C does the same and notes that the project
+    marks this function as unreachable dead code.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The readable C says symbols/coverage-exclude.tsv marks this unreachable. The context does not show which
-  object in the game it drives.
+- The readable C says symbols/coverage-exclude.tsv marks this unreachable. The context does not show which object
+  in the game it drives.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -54,6 +54,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle
-  object with three states. It runs the handler for the current state, then advances the sprite under
-  time-stop rules. The first two handlers are unnamed, and the third destroys the object.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle object with
+  three states. It runs the handler for the current state, then advances the sprite under time-stop rules. The first
+  two handlers are unnamed, and the third destroys the object.'

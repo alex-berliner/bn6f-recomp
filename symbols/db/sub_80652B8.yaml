@@ -2,34 +2,33 @@ name: sub_80652B8
 address: '0x080652B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_stepObjectZUntilFloor_80652B8. Subtracts the word at +0x78 from the word at
-  +0x74 of the struct at [r10+0x10] and adds the result to the r5 object''s Z (+0x2C); while Z stays above
-  -0x200000 it also lowers X (+0x24) by 0x20000, otherwise it sets Z to -0x200000 and calls sub_809F904
-  to clear byte +0x19.'
+summary: 'Proposed name: ow_stepObjectZUntilFloor_80652B8. Subtracts the word at +0x78 from the word at +0x74 of
+  the struct at [r10+0x10] and adds the result to the r5 object''s Z (+0x2C); while Z stays above -0x200000 it also
+  lowers X (+0x24) by 0x20000, otherwise it sets Z to -0x200000 and calls sub_809F904 to clear byte +0x19.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Subtracts the step value at state offset 0x78 from the value at 0x74, adds the result to the
-    NPC value at offset 0x2c, and clamps it at -0x200000, which looks like a terminal velocity.
+  detail: Subtracts the step value at state offset 0x78 from the value at 0x74, adds the result to the NPC value
+    at offset 0x2c, and clamps it at -0x200000, which looks like a terminal velocity.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the clamp is hit, it stores the limit at offset 0x2c and calls sub_809F904. Otherwise it
-    subtracts 0x40000 from the NPC value at offset 0x24, which looks like a position update.
+  detail: When the clamp is hit, it stores the limit at offset 0x2c and calls sub_809F904. Otherwise it subtracts
+    0x40000 from the NPC value at offset 0x24, which looks like a position update.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80652B8 and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80652B8|ow_cutsceneApplyGravityStep_80652B8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80652B8|ow_cutsceneApplyGravityStep_80652B8' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/maps/ExpoSite/data.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 = [r10+0x10]; r1 = [r7+0x74] - [r7+0x78] is stored back to [r7+0x74], then added to [r5+0x2c]
-    and stored. r1 = -0x20 << 16 = -0x200000. If the new Z is greater (signed), [r5+0x24] is reduced by
-    4 << 15 = 0x20000 and the function returns. At loc_80652E2, which is a local branch, r1 is stored
-    to [r5+0x2c] and sub_809F904 is called. The limit applies to Z, not to the step value at +0x74.
+  detail: r7 = [r10+0x10]; r1 = [r7+0x74] - [r7+0x78] is stored back to [r7+0x74], then added to [r5+0x2c] and stored.
+    r1 = -0x20 << 16 = -0x200000. If the new Z is greater (signed), [r5+0x24] is reduced by 4 << 15 = 0x20000 and
+    the function returns. At loc_80652E2, which is a local branch, r1 is stored to [r5+0x2c] and sub_809F904 is
+    called. The limit applies to Z, not to the step value at +0x74.
 open_questions:
-- The context does not show what struct [r10+0x10] is, who calls this routine, or what byte +0x19 of the
-  object controls.
+- The context does not show what struct [r10+0x10] is, who calls this routine, or what byte +0x19 of the object
+  controls.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -41,5 +40,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Advances a falling or rising NPC by one
-  step, caps its velocity at a limit, and clears the NPC byte when the cap is reached.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Advances a falling or rising NPC by one step, caps
+  its velocity at a limit, and clears the NPC byte when the cap is reached.'

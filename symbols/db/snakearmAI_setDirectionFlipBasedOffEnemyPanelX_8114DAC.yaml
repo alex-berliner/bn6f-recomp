@@ -2,38 +2,38 @@ name: snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC
 address: '0x08114DAC'
 kind: function
 status: probable
-summary: Clears DirectionFlip and gets the front direction (+1 or -1), then leaves DirectionFlip at 0
-  if (byte at +0x62 - PanelX) >> 1 (signed) equals that direction, and sets it to 1 otherwise.
+summary: Clears DirectionFlip and gets the front direction (+1 or -1), then leaves DirectionFlip at 0 if (byte at
+  +0x62 - PanelX) >> 1 (signed) equals that direction, and sets it to 1 otherwise.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It clears DirectionFlip, then reads the current front direction (+1 or -1) from object_getFrontDirection.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It computes (byte at object offset 0x62 minus own PanelX) arithmetic-shifted right by 1. If
-    that value equals the front direction, DirectionFlip stays 0. Otherwise it is set to 1.
+  detail: It computes (byte at object offset 0x62 minus own PanelX) arithmetic-shifted right by 1. If that value
+    equals the front direction, DirectionFlip stays 0. Otherwise it is set to 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8114AF0 calls this routine alongside snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E,
-    so it is part of the same positioning step.
+  detail: sub_8114AF0 calls this routine alongside snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E, so it is
+    part of the same positioning step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The name suggests the byte at 0x62 is the enemy's panel X. The code treats it as a column, but
-    nothing here confirms where that byte is written.
+  detail: The name suggests the byte at 0x62 is the enemy's panel X. The code treats it as a column, but nothing
+    here confirms where that byte is written.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'strb 0 to DirectionFlip comes before bl object_getFrontDirection, so the direction is read
-    with the flip cleared. r1 = byte[r5+0x62] - PanelX, then asr #1. cmp r0, r1 with beq stores r3=0,
-    and the other path stores r3=1.'
+  detail: 'strb 0 to DirectionFlip comes before bl object_getFrontDirection, so the direction is read with the flip
+    cleared. r1 = byte[r5+0x62] - PanelX, then asr #1. cmp r0, r1 with beq stores r3=0, and the other path stores
+    r3=1.'
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly stores 0 to DirectionFlip before calling object_getFrontDirection. It then compares
-    the result with (byte[0x62] - PanelX) asr 1 and stores 0 on equality, else 1.
+  detail: The assembly stores 0 to DirectionFlip before calling object_getFrontDirection. It then compares the result
+    with (byte[0x62] - PanelX) asr 1 and stores 0 on equality, else 1.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC'
@@ -41,19 +41,19 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: This is not a general face-toward-the-column test. With direction +1 the flip stays 0 only for
-    a difference of 2 or 3, and with -1 only for -1 or -2.
+  detail: This is not a general face-toward-the-column test. With direction +1 the flip stays 0 only for a difference
+    of 2 or 3, and with -1 only for -1 or -2.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller sub_8114AF0 finds the closest enemy and moves the snake arm near it. This function
-    does not itself show what the byte at +0x62 holds.
+  detail: The caller sub_8114AF0 finds the closest enemy and moves the snake arm near it. This function does not
+    itself show what the byte at +0x62 holds.
   refs:
   - cport/src/game/asm32.c
 open_questions:
-- This function does not show what the byte at +0x62 holds. It is presumably a target column, but the
-  writer of that byte is not in the context.
+- This function does not show what the byte at +0x62 holds. It is presumably a target column, but the writer of
+  that byte is not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -69,5 +69,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Sets the snake arm''s DirectionFlip so it
-  faces toward a column stored at object offset 0x62, based on the half distance from its own panel X.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets the snake arm''s DirectionFlip so it faces toward
+  a column stored at object offset 0x62, based on the half distance from its own panel X.'

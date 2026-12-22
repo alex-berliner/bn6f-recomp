@@ -2,37 +2,35 @@ name: byte_81A8D57
 address: '0x081A8D56'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong22Track4_81A8D57. Track 4 of 6 of song 0x22: an m4a command stream (waits,
-  notes, voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Music sequence data for one background track, made
-  of note, duration and control bytes, selected from a track pointer table.'
+summary: 'Proposed name: musicSong22Track4_81A8D57. Track 4 of 6 of song 0x22: an m4a command stream (waits, notes,
+  voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Music sequence data for one background track, made of note, duration
+  and control bytes, selected from a track pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as an entry in dword_81A929C, a table of pointers to sequence blocks, so it is one of
-    several selectable tracks.
+  detail: Listed as an entry in dword_81A929C, a table of pointers to sequence blocks, so it is one of several selectable
+    tracks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A8D57|bgmSequenceTrackData_81A8D57'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A8D57|bgmSequenceTrackData_81A8D57' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A929C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Begins with control bytes 0xBC, 0xBD, 0xBE, 0xBF, 0xC0 (setup-style values) and then repeats
-    note-like bytes (0x25, 0x29, 0x2A, 0x2E, 0x36) with durations (0x34, 0x3C, 0x48), a pattern typical
-    of a GBA sound driver sequence.
+  detail: Begins with control bytes 0xBC, 0xBD, 0xBE, 0xBF, 0xC0 (setup-style values) and then repeats note-like
+    bytes (0x25, 0x29, 0x2A, 0x2E, 0x36) with durations (0x34, 0x3C, 0x48), a pattern typical of a GBA sound driver
+    sequence.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A8D57|bgmSequenceTrackData_81A8D57)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A8D57:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0x82, 0xBE, 0x40,
-    0x81, 0xBF, 0x / .byte 0x81, 0xC0, 0x40, 0x88, 0xD2, 0x2A, 0x48, 0x8C, 0x2A,  / .byte 0x8C, 0xD5,
-    0x2E, 0x48, 0x8C, 0xD2, 0x2A, 0x86, 0x2A,  / .byte 0x86, 0x2A, 0x48, 0x8C, 0x2A, 0x3C, 0x8C, 0xD5,
-    0x2E, '
+  result: 'definition and first lines: byte_81A8D57:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0x82, 0xBE, 0x40, 0x81, 0xBF,
+    0x / .byte 0x81, 0xC0, 0x40, 0x88, 0xD2, 0x2A, 0x48, 0x8C, 0x2A,  / .byte 0x8C, 0xD5, 0x2E, 0x48, 0x8C, 0xD2,
+    0x2A, 0x86, 0x2A,  / .byte 0x86, 0x2A, 0x48, 0x8C, 0x2A, 0x3C, 0x8C, 0xD5, 0x2E, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x081A92B0 in musicSongTrackTable_81A929C. It is the only pointer to
-    it in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x081A92B0 in musicSongTrackTable_81A929C. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -47,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which song or scene uses this track, and what the individual control bytes do exactly.
 sources:

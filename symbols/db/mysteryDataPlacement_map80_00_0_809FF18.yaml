@@ -1,0 +1,61 @@
+name: mysteryDataPlacement_map80_00_0_809FF18
+address: '0x0809FF18'
+kind: data
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map80_00_0_809FF18. Weighted placement list of entry 0 (type
+  1, flag 0x14E0) of map 0x80:0x00''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: Placement record for the blue mystery data entry, with
+  a type byte, a value of 32, and two coordinate-like halfwords.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_809FEE4 stores byte_809FF18 as placements_ptr, so the data describes where the mystery
+    data is placed.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809FF18|mysteryDataBluePlacements_809FF18'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat28.s; referenced from dword_809FEE4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are 1, 32, then halfwords 386 and 138 and a zero, which look like a placement record
+    but the field meanings are not named.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_809FF18|mysteryDataBluePlacements_809FF18)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_809FF18:: / .byte 1, 32 / .hword 386, 138, 0 / .byte 0 / .balign
+    4, 0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x0809FEE8 in mysteryDataBlueEntry_809FEE4. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_809FF18
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_809FF18 -> mysteryDataPlacement_map80_00_0_809FF18
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- Whether 386 and 138 are map coordinates or screen positions is unknown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_809FF18

@@ -2,34 +2,32 @@ name: byte_81576B4
 address: '0x081576B4'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_81576B4. m4a voice group of song 0x11B: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Third 12-byte sprite effect record in the run, with
-  a different leading byte from the first two.'
+summary: 'Proposed name: musicVoiceGroup_81576B4. m4a voice group of song 0x11B: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Third 12-byte sprite effect record in the run, with a different
+  leading byte from the first two.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed in byte_8155E8D between byte_81576A8 and byte_81576C0, and referenced from the 0x800001
-    block at dword_81BA454.
+  detail: Listed in byte_8155E8D between byte_81576A8 and byte_81576C0, and referenced from the 0x800001 block at
+    dword_81BA454.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81576B4|spriteEffectRecord_81576B4' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA454; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81576B4|spriteEffectRecord_81576B4' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA454; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: Leading byte is 0xC instead of 0x9, with 0x3C second and a trailing 0xF byte.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81576B4|spriteEffectRecord_81576B4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81576B4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_81576C0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / dword_81576CC::'
+  result: 'definition and first lines: byte_81576B4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_81576C0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / dword_81576CC::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BA458 in musicSongHeader_81BA454. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BA458 in musicSongHeader_81BA454. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Why the leading byte changes from 0x9 to 0xC is not shown.
 sources:

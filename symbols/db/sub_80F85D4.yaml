@@ -2,8 +2,8 @@ name: sub_80F85D4
 address: '0x080F85D4'
 kind: function
 status: probable
-summary: 'Proposed name: battle_getAiTierByte_80F85D4. Calls sub_800FE28 with the byte table {38, 30,
-  24, 16} and the caller''s r5, and returns in r0 the byte picked by r5''s enemy AI difficulty tier.'
+summary: 'Proposed name: battle_getAiTierByte_80F85D4. Calls sub_800FE28 with the byte table {38, 30, 24, 16} and
+  the caller''s r5, and returns in r0 the byte picked by r5''s enemy AI difficulty tier.'
 interface: u32 sub_80F85D4(u32 r5 /* forwarded to sub_800FE28 */); returns r0 of sub_800FE28
 details: 'Nothing but a trampoline: pushes lr, loads r0 with the address of the constant dword
 
@@ -23,12 +23,11 @@ details: 'Nothing but a trampoline: pushes lr, loads r0 with the address of the 
 
   or counts the listed flags.
 
-  Earlier reading by a model, judged not quite right: Thin wrapper that passes a hardcoded 4-entry flag
-  table (dword_80F85E4 = "0x10181E26") to sub_800FE28 and returns its result.
+  Earlier reading by a model, judged not quite right: Thin wrapper that passes a hardcoded 4-entry flag table (dword_80F85E4
+  = "0x10181E26") to sub_800FE28 and returns its result.
 
-  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with the byte table at dword_80F85E4
-  (38, 30, 24, 16) and the caller''s r5, and returns the result in r0: the entry for r5''s enemy AI difficulty
-  tier.'
+  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with the byte table at dword_80F85E4 (38,
+  30, 24, 16) and the caller''s r5, and returns the result in r0: the entry for r5''s enemy AI difficulty tier.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -36,16 +35,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
-    sub_80F85D4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80F85D4
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80F85D4
 
     ./wf verify --function sub_80F85D4 --snapshots build-snapshots'
-  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -66,46 +64,46 @@ evidence:
   reproduce: grep -l '^080f85d4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It is a trampoline that loads a fixed 4-byte table address (0x10181E26) into r0 and tail-calls
-    sub_800FE28, returning that result unchanged.
+  detail: It is a trampoline that loads a fixed 4-byte table address (0x10181E26) into r0 and tail-calls sub_800FE28,
+    returning that result unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller battle_aiEnemyAiActionHandler_80F8448 chooses an attack script based on HP ratios
-    and difficulty tier, and sub_800FE28 is described as a lookup into the AI difficulty tier table.
+  detail: Its caller battle_aiEnemyAiActionHandler_80F8448 chooses an attack script based on HP ratios and difficulty
+    tier, and sub_800FE28 is described as a lookup into the AI difficulty tier table.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85D4|ai_lookupDifficultyTierEntry_80F85D4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85D4|ai_lookupDifficultyTierEntry_80F85D4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80F85E4; bl sub_800FE28; pop {pc}. r5 is not changed before the call and r0 is
-    not changed after it. dword_80F85E4 is .word 0x10181E26, which is bytes 0x26, 0x1E, 0x18, 0x10 in
-    memory order. The callee sub_800FE28 is described as returning the table byte at the enemy AI difficulty
-    tier for r5. Its only listed caller here is battle_aiEnemyAiActionHandler_80F8448.
+  detail: ldr r0, =dword_80F85E4; bl sub_800FE28; pop {pc}. r5 is not changed before the call and r0 is not changed
+    after it. dword_80F85E4 is .word 0x10181E26, which is bytes 0x26, 0x1E, 0x18, 0x10 in memory order. The callee
+    sub_800FE28 is described as returning the table byte at the enemy AI difficulty tier for r5. Its only listed
+    caller here is battle_aiEnemyAiActionHandler_80F8448.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80F85E4 then bl sub_800FE28 then pop {pc}. The word 0x10181E26 is the little-endian
-    bytes 38, 30, 24, 16. The callee entry says sub_800FE28 returns the table byte at the enemy AI difficulty
-    tier for r5. r5 is not changed before the call.
+  detail: ldr r0, =dword_80F85E4 then bl sub_800FE28 then pop {pc}. The word 0x10181E26 is the little-endian bytes
+    38, 30, 24, 16. The callee entry says sub_800FE28 returns the table byte at the enemy AI difficulty tier for
+    r5. r5 is not changed before the call.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The function loads r0 with the address of dword_80F85E4 (0x10181E26, bytes 38, 30, 24, 16),
-    calls sub_800FE28 with r5 untouched, and returns.
+  detail: The function loads r0 with the address of dword_80F85E4 (0x10181E26, bytes 38, 30, 24, 16), calls sub_800FE28
+    with r5 untouched, and returns.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_800FE28 (probable) reads the table byte at the AI difficulty tier of r5. The only listed
-    caller is an enemy AI action handler that uses difficulty tiers.
+  detail: sub_800FE28 (probable) reads the table byte at the AI difficulty tier of r5. The only listed caller is
+    an enemy AI action handler that uses difficulty tiers.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -133,6 +131,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

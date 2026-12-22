@@ -2,10 +2,10 @@ name: cutscenescript_8098349
 address: '0x08098348'
 kind: data
 status: probable
-summary: 'Cutscene script, run as a second process by cutscenescript_8098284. Commands: do_camera_shake,
-  pause, jump, end_for_map_reload_maybe_8037c64.'
-details: 'Earlier reading by a model, not checked: A looping cutscene script that shakes the camera, pauses,
-  and jumps back to itself until a map reload ends it.'
+summary: 'Cutscene script, run as a second process by cutscenescript_8098284. Commands: do_camera_shake, pause,
+  jump, end_for_map_reload_maybe_8037c64.'
+details: 'Earlier reading by a model, not checked: A looping cutscene script that shakes the camera, pauses, and
+  jumps back to itself until a map reload ends it.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -14,22 +14,21 @@ evidence:
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8098349::?' bn6f/data/dat27.s
-  result: 'definition and first lines: cutscenescript_8098349: / cs_do_camera_shake byte1=0x01 byte2=0x06
-    byte3=0x00 / cs_pause byte1=0xFF byte2=0x06 / cs_jump destination1=cutscenescript_8098349 / cs_end_for_map_reload_maybe_8037c64'
+  result: 'definition and first lines: cutscenescript_8098349: / cs_do_camera_shake byte1=0x01 byte2=0x06 byte3=0x00
+    / cs_pause byte1=0xFF byte2=0x06 / cs_jump destination1=cutscenescript_8098349 / cs_end_for_map_reload_maybe_8037c64'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8098284 starts it with cs_spawn_cutscene_process, so it runs as a separate background
-    process alongside another cutscene.
+  detail: cutscenescript_8098284 starts it with cs_spawn_cutscene_process, so it runs as a separate background process
+    alongside another cutscene.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8098349' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8098349' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8098284, cutscenescript_8098349'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_spawn_cutscene_process reads it. Role: cutscene script. The walk of the scripts
-    format gets here from the pointer at 0x080982CB in cutscenescript_8098284. 2 pointers lead to it;
-    every one is followed and gives it this role.'
+  detail: 'CutsceneCmd_spawn_cutscene_process reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x080982CB in cutscenescript_8098284. 2 pointers lead to it; every one is followed
+    and gives it this role.'
   refs:
   - bn6f/data/dat27.s
   - tools/data_walk.py
@@ -44,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - What triggers the camera shake, and which event starts the spawning script.

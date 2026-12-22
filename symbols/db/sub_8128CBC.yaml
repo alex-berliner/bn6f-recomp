@@ -2,15 +2,15 @@ name: sub_8128CBC
 address: '0x08128CBC'
 kind: function
 status: probable
-summary: 'Proposed name: subMenu_runEventSceneState_8128CBC. Runs one submenu screen handler chosen by
-  the byte at [r5+1], used as a table offset: 0 runs init_eventSceneState and 4 runs battle_tickStateAndEntities.'
+summary: 'Proposed name: subMenu_runEventSceneState_8128CBC. Runs one submenu screen handler chosen by the byte
+  at [r5+1], used as a table offset: 0 runs init_eventSceneState and 4 runs battle_tickStateAndEntities.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: SubMenuControl is the per-frame dispatcher for the pause menu and runs the active screen handler,
-    and this function is called from it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128CBC|subMenu_runActiveScreenHandler_8128CBC'
-    bn6f | grep -v '// symdb:'
+  detail: SubMenuControl is the per-frame dispatcher for the pause menu and runs the active screen handler, and
+    this function is called from it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128CBC|subMenu_runActiveScreenHandler_8128CBC' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,9 +18,8 @@ evidence:
     or battle_tickStateAndEntities, which fits an init-or-tick screen dispatch.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1, [r5,#1]; ldr r0, [r0,r1]; bx r0, with r0 first loaded as off_8128CD0. off_8128CD0 holds
-    init_eventSceneState+1 and then battle_tickStateAndEntities+1. SubMenuControl, the pause menu dispatcher,
-    refers to this function.
+  detail: ldrb r1, [r5,#1]; ldr r0, [r0,r1]; bx r0, with r0 first loaded as off_8128CD0. off_8128CD0 holds init_eventSceneState+1
+    and then battle_tickStateAndEntities+1. SubMenuControl, the pause menu dispatcher, refers to this function.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
@@ -33,8 +32,8 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: SubMenuControl, the confirmed pause menu dispatcher, refers to this function as a screen handler.
-    The 'event scene' wording rests only on the probable name of the init callee.
+  detail: SubMenuControl, the confirmed pause menu dispatcher, refers to this function as a screen handler. The
+    'event scene' wording rests only on the probable name of the init callee.
   refs:
   - cport/src/game/asm33_81263D0.c
 open_questions:
@@ -54,5 +53,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the init or tick handler of the current
-  pause menu screen, chosen by a state byte.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the init or tick handler of the current pause
+  menu screen, chosen by a state byte.'

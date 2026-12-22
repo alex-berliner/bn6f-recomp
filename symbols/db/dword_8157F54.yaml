@@ -2,35 +2,32 @@ name: dword_8157F54
 address: '0x08157F54'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157F54. m4a voice group of song 0x1AF: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Graphics descriptor holding an attribute word, a pointer
-  to tile graphics, and a 0xFF00FF value, used as a sprite entry.'
+summary: 'Proposed name: musicVoiceGroup_8157F54. m4a voice group of song 0x1AF: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Graphics descriptor holding an attribute word, a pointer to tile
+  graphics, and a 0xFF00FF value, used as a sprite entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565F5 lists this entry in its table, and dword_81BC718 points at it after a 0x800002
-    header word, which differs from the 0x800001 header of the other blocks.
+  detail: byte_81565F5 lists this entry in its table, and dword_81BC718 points at it after a 0x800002 header word,
+    which differs from the 0x800001 header of the other blocks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157F54|spriteGfxDescriptorA_8157F54'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565F5, dword_81BC718; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157F54|spriteGfxDescriptorA_8157F54' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565F5, dword_81BC718; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The entry is 0x3C00, then a pointer to byte_817D37C, then 0xFF00FF. The pointer suggests graphics
-    data and the 0xFF00FF looks like a color or mask value.
+  detail: The entry is 0x3C00, then a pointer to byte_817D37C, then 0xFF00FF. The pointer suggests graphics data
+    and the 0xFF00FF looks like a color or mask value.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157F54|spriteGfxDescriptorA_8157F54)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157F54:: / .word 0x3C00 / .word byte_817D37C / .word 0xFF00FF
-    / dword_8157F60::'
+  result: 'definition and first lines: dword_8157F54:: / .word 0x3C00 / .word byte_817D37C / .word 0xFF00FF / dword_8157F60::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BC71C in musicSongHeader_81BC718. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BC71C in musicSongHeader_81BC718. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Exact meaning of 0x3C00, and whether 0xFF00FF is a palette key or a transparency mask.
 sources:

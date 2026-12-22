@@ -2,8 +2,8 @@ name: reqBBS_dead_813E634
 address: '0x0813E634'
 kind: function
 status: probable
-summary: Using r0 as an index, calls ByteFill on byte_2001400 + r0*0x40 (count 0x40, value 0x40), then
-  zeroes 4 bytes each at BBSMessageCounts + r0*4 and unk_2000FF0 + r0*4.
+summary: Using r0 as an index, calls ByteFill on byte_2001400 + r0*0x40 (count 0x40, value 0x40), then zeroes 4
+  bytes each at BBSMessageCounts + r0*4 and unk_2000FF0 + r0*4.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -12,30 +12,30 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The index in r0 is scaled by 0x40 for the byte block and by 4 for the two word tables, then
-    ByteFill and ZeroFillByWord clear those areas for that index.
+  detail: The index in r0 is scaled by 0x40 for the byte block and by 4 for the two word tables, then ByteFill and
+    ZeroFillByWord clear those areas for that index.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`lsl r0, r0, #6` plus byte_2001400 gives the ByteFill address, with `mov r1, #0x40` as the
-    count and `mov r2, #0x40` as the value. r4 keeps the index. `lsl r0, r4, #2` is added to BBSMessageCounts
-    and then to unk_2000FF0, each followed by ZeroFillByWord with size 4.'
+  detail: '`lsl r0, r0, #6` plus byte_2001400 gives the ByteFill address, with `mov r1, #0x40` as the count and
+    `mov r2, #0x40` as the value. r4 keeps the index. `lsl r0, r4, #2` is added to BBSMessageCounts and then to
+    unk_2000FF0, each followed by ZeroFillByWord with size 4.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is kept in r4 and shifted left by 6 to form the ByteFill address, with r1 = 0x40 and r2 =
-    0x40. The block is filled with 0x40, not with zero.
+  detail: r0 is kept in r4 and shifted left by 6 to form the ByteFill address, with r1 = 0x40 and r2 = 0x40. The
+    block is filled with 0x40, not with zero.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_dead_813E634' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r4 shifted left by 2 indexes BBSMessageCounts and unk_2000FF0, and each gets a ZeroFillByWord
-    call with size 4.
+  detail: r4 shifted left by 2 indexes BBSMessageCounts and unk_2000FF0, and each gets a ZeroFillByWord call with
+    size 4.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The context does not show that this data is saved data or that the index is a board number beyond
-    what the symbol names suggest. No callers or referrers were found.
+  detail: The context does not show that this data is saved data or that the index is a board number beyond what
+    the symbol names suggest. No callers or referrers were found.
 open_questions:
-- No caller or referrer was found, so the range of the index and what it selects are not shown. The code
-  does not show what the fill value 0x40 stands for.
+- No caller or referrer was found, so the range of the index and what it selects are not shown. The code does not
+  show what the fill value 0x40 stands for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -51,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Clears one board''s saved BBS data: a 0x40-byte
-  block in RAM at byte_2001400 (fill value 0x40), plus two per-board counter words in BBSMessageCounts
-  and unk_2000FF0. The board index comes in r0.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clears one board''s saved BBS data: a 0x40-byte block
+  in RAM at byte_2001400 (fill value 0x40), plus two per-board counter words in BBSMessageCounts and unk_2000FF0.
+  The board index comes in r0.'

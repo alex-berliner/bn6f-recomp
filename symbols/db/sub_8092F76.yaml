@@ -2,20 +2,19 @@ name: sub_8092F76
 address: '0x08092F76'
 kind: function
 status: hypothesis
-summary: 'Proposed name: groundmanMinigame_checkBits1And2_8092F76. GroundMan minigame step on the halfword
-  at +2 of the struct at [r10+4]: bit 0x2 clears minigame entries 3 and 4, plays SOUND_EXIT_SUBMENU, sets
-  the countdown to 0xA and state [r5] to 0x10; else bit 0x1 sets the countdown to 0x1E, plays sound 0x182
-  and sets state 0x14; else calls e_bounceValue; always returns 1.'
+summary: 'Proposed name: groundmanMinigame_checkBits1And2_8092F76. GroundMan minigame step on the halfword at +2
+  of the struct at [r10+4]: bit 0x2 clears minigame entries 3 and 4, plays SOUND_EXIT_SUBMENU, sets the countdown
+  to 0xA and state [r5] to 0x10; else bit 0x1 sets the countdown to 0x1E, plays sound 0x182 and sets state 0x14;
+  else calls e_bounceValue; always returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8092F76 sits at 0x08092F76 in bn6f/data/dat26.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8092F76 sits at 0x08092F76 in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_8092F76::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end sub_8092F64 /  / thumb_local_start / sub_8092F76::
-    / push {r4-r7,lr} / mov r4, r10'
+  result: 'definition and lines around it: thumb_func_end sub_8092F64 /  / thumb_local_start / sub_8092F76:: / push
+    {r4-r7,lr} / mov r4, r10'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_8092E90, loc_8092FBA.
@@ -24,19 +23,19 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r4,[r4,#4] and ldrh r4,[r4,#2] load the value. tst with 2 comes first and branches to loc_8092F8C,
-    then tst with 1 branches to loc_8092FA2, else it goes to loc_8092FB6. loc_8092F8C and loc_8092FA2
-    make the calls and do strb r0,[r5] with 0x10 or 0x14. The second sound ID is 0x83 + 0xFF = 0x182.
-    All paths reach loc_8092FBA, which does mov r0,#1 and returns.
+    then tst with 1 branches to loc_8092FA2, else it goes to loc_8092FB6. loc_8092F8C and loc_8092FA2 make the calls
+    and do strb r0,[r5] with 0x10 or 0x14. The second sound ID is 0x83 + 0xFF = 0x182. All paths reach loc_8092FBA,
+    which does mov r0,#1 and returns.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r4,[r10,#4] then ldrh r4,[r4,#2]; tst with 2 branches to loc_8092F8C first, then tst with
-    1 branches to loc_8092FA2, else loc_8092FB6 calls e_bounceValue. loc_8092F8C calls battle_clearGroundmanMinigameEntries3and4,
+  detail: ldr r4,[r10,#4] then ldrh r4,[r4,#2]; tst with 2 branches to loc_8092F8C first, then tst with 1 branches
+    to loc_8092FA2, else loc_8092FB6 calls e_bounceValue. loc_8092F8C calls battle_clearGroundmanMinigameEntries3and4,
     plays SOUND_EXIT_SUBMENU, calls sub_80931FA(0xA) and does strb 0x10 to [r5]. loc_8092FA2 calls sub_80931FA(0x1E),
-    plays 0x83+0xFF = 0x182 and stores 0x14 to [r5]. sub_80931FA stores r0 at r5+0x18, the countdown.
-    All paths reach mov r0,#1.
+    plays 0x83+0xFF = 0x182 and stores 0x14 to [r5]. sub_80931FA stores r0 at r5+0x18, the countdown. All paths
+    reach mov r0,#1.
 open_questions:
-- The context does not name the struct at [r10+4], so it does not show that bits 0x1 and 0x2 are buttons.
-  What e_bounceValue does here is not shown.
+- The context does not name the struct at [r10+4], so it does not show that bits 0x1 and 0x2 are buttons. What e_bounceValue
+  does here is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -52,7 +51,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Tests the halfword at +2 of the struct at
-  [r10+4]. If bit 0x2 is set, it clears Groundman minigame entries 3 and 4, plays SOUND_EXIT_SUBMENU,
-  calls sub_80931FA(0xA) and stores 0x10 to [r5]. Else if bit 0x1 is set, it calls sub_80931FA(0x1E),
-  plays sound 0x182 and stores 0x14 to [r5]. Otherwise it calls e_bounceValue. It always returns 1.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Tests the halfword at +2 of the struct at [r10+4].
+  If bit 0x2 is set, it clears Groundman minigame entries 3 and 4, plays SOUND_EXIT_SUBMENU, calls sub_80931FA(0xA)
+  and stores 0x10 to [r5]. Else if bit 0x1 is set, it calls sub_80931FA(0x1E), plays sound 0x182 and stores 0x14
+  to [r5]. Otherwise it calls e_bounceValue. It always returns 1.'

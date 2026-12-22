@@ -2,8 +2,7 @@ name: ccs_8096B36
 address: '0x08096B36'
 kind: data
 status: probable
-summary: 'Cutscene camera script, run by the cutscene cutscenescript_8096B5C. Commands: simple_scroll,
-  end.'
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_8096B5C. Commands: simple_scroll, end.'
 details: 'Earlier reading by a model, not checked: Camera script that runs a simple scroll and then ends.'
 evidence:
 - method: data-inspection
@@ -16,17 +15,17 @@ evidence:
     ccs_end /  / // symdb: Proposed name: cutsceneCameraPosScript_8096B40. Ca'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8096B5C runs it with cs_run_cutscene_camera_script, between a chatbox wait and
-    a text script call.
+  detail: cutscenescript_8096B5C runs it with cs_run_cutscene_camera_script, between a chatbox wait and a text script
+    call.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8096B36' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8096B5C'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x08096C2B in cutscenescript_8096B5C. It
-    is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x08096C2B in cutscenescript_8096B5C. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat27.s
   - tools/data_walk.py
@@ -41,9 +40,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
-- The symdb note attached to this label proposes cutsceneCameraPosScript_8096B40, which is a different
-  label. The note is cut off, so its reasoning is not visible here.
+- The symdb note attached to this label proposes cutsceneCameraPosScript_8096B40, which is a different label. The
+  note is cut off, so its reasoning is not visible here.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

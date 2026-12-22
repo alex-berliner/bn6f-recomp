@@ -2,35 +2,34 @@ name: byte_80A233C
 address: '0x080A233C'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map92_01_3_80A233C. Weighted contents list of entry 3 (type
-  5, flag 0x144B) of map 0x92:0x01''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Second copy of the 68-byte mystery data parameter list,
-  with the same contents as byte_80A22F8.'
+summary: 'Proposed name: mysteryDataContents_map92_01_3_80A233C. Weighted contents list of entry 3 (type 5, flag
+  0x144B) of map 0x92:0x01''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: Second copy of the 68-byte mystery data parameter list, with
+  the same contents as byte_80A22F8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_80A2254 uses byte_80A233C as the second pointer of the triple tagged 0x144B0005.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A233C|mysteryDataEntryParamsLongB_80A233C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A233C|mysteryDataEntryParamsLongB_80A233C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2254; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 68 bytes are identical to byte_80A22F8, which suggests a shared parameter list used by more
-    than one entry.
+  detail: The 68 bytes are identical to byte_80A22F8, which suggests a shared parameter list used by more than one
+    entry.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A233C|mysteryDataEntryParamsLongB_80A233C)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A233C:: / .byte 0x6, 0x20, 0xFF, 0x1, 0xA, 0x0, 0x0, 0x0,
-    0x6, 0x20, 0 / .byte 0x48, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xE, 0x38, 0x0,  / .byte 0x1, 0x20, 0xFF,
-    0x1A, 0x8F, 0x0, 0x0, 0x0, 0x3, 0x20, / .byte 0x58, 0x2, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0xE8, 0x3,'
+  result: 'definition and first lines: byte_80A233C:: / .byte 0x6, 0x20, 0xFF, 0x1, 0xA, 0x0, 0x0, 0x0, 0x6, 0x20,
+    0 / .byte 0x48, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xE, 0x38, 0x0,  / .byte 0x1, 0x20, 0xFF, 0x1A, 0x8F, 0x0, 0x0,
+    0x0, 0x3, 0x20, / .byte 0x58, 0x2, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0xE8, 0x3,'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A2280 in mysteryDataMapGroup93Entries_80A2254.
-    It is the only pointer to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A2280 in mysteryDataMapGroup93Entries_80A2254. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether the two identical lists are reused on purpose or were duplicated in the data.
 sources:

@@ -2,21 +2,19 @@ name: byte_815FAD4
 address: '0x0815FAD4'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x17C). What points at it
-  is the voice group pointer of unused song 15 left in the ROM (header at 0x081C265C, nothing points at
-  it).'
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x17C). What points at it is the voice
+  group pointer of unused song 15 left in the ROM (header at 0x081C265C, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FAD4 sits at 0x0815FAD4 in bn6f/data/dat37.s, 12 bytes up to byte_815FAE0; 2 x .byte.
-    Neighbours: byte_815FAC8 before, byte_815FAE0 (Proposed name: compressedGfxBlock_815FAE0. Small binary
-    block with no ) after.'
+  detail: 'byte_815FAD4 sits at 0x0815FAD4 in bn6f/data/dat37.s, 12 bytes up to byte_815FAE0; 2 x .byte. Neighbours:
+    byte_815FAC8 before, byte_815FAE0 (Proposed name: compressedGfxBlock_815FAE0. Small binary block with no ) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FAD4::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FAD4:: / .byte 0xF9, 0x7E, 0x15, 0x23, 0x2E, 0x45, 0x42,
-    0x59, 0x49 / .byte 0x6A, 0x29, 0x60 / // symdb: Proposed name: compressedGfxBlock_815FAE0. Small b
-    / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: byte_815FAD4:: / .byte 0xF9, 0x7E, 0x15, 0x23, 0x2E, 0x45, 0x42, 0x59, 0x49
+    / .byte 0x6A, 0x29, 0x60 / // symdb: Proposed name: compressedGfxBlock_815FAE0. Small b / // symdb: hypothesis;
+    evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2640.
@@ -24,20 +22,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C2640 holds a .word pointer to byte_815FAD4 followed by a .word pointing back at the
-    record address, the same pattern as the other records in this area.
+  detail: byte_81C2640 holds a .word pointer to byte_815FAD4 followed by a .word pointing back at the record address,
+    the same pattern as the other records in this area.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes have no readable layout, so the content can only be guessed at as packed or compressed
-    data.
+  detail: The bytes have no readable layout, so the content can only be guessed at as packed or compressed data.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C2660 in byte_81C2640. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C2660
+    in byte_81C2640. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -52,6 +49,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

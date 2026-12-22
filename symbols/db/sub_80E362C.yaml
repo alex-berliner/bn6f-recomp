@@ -2,49 +2,47 @@ name: sub_80E362C
 address: '0x080E362C'
 kind: function
 status: hypothesis
-summary: Lists the panels (x 1-6, y 1-3) whose flags share a bit with the mask chosen by Alliance. If
-  there are any, it plays the Element's sound (if nonzero), calls object_spawnDimmingCollisionRegion on
-  each listed panel with per-Element parameters, then calls sub_80E2FE8.
+summary: Lists the panels (x 1-6, y 1-3) whose flags share a bit with the mask chosen by Alliance. If there are
+  any, it plays the Element's sound (if nonzero), calls object_spawnDimmingCollisionRegion on each listed panel
+  with per-Element parameters, then calls sub_80E2FE8.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loops over a 7 by 4 panel grid, calls object_getPanelDataOffset for each cell and
-    tests its flags against a mask taken from a table indexed by the object's Alliance. Matching cells
-    are packed into a stack list.
+  detail: The function loops over a 7 by 4 panel grid, calls object_getPanelDataOffset for each cell and tests its
+    flags against a mask taken from a table indexed by the object's Alliance. Matching cells are packed into a stack
+    list.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: For each stored panel it calls object_spawnDimmingCollisionRegion with element-specific values
-    from byte_80E36EC. Before that it may call PlaySoundEffect, and at the end it calls sub_80E2FE8 with
-    fixed arguments.
+  detail: For each stored panel it calls object_spawnDimmingCollisionRegion with element-specific values from byte_80E36EC.
+    Before that it may call PlaySoundEffect, and at the end it calls sub_80E2FE8 with fixed arguments.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E35E8 calls this routine once, on the first visit of its timed wait, which fits a panel
-    dimming effect at the start of the sequence.
+  detail: sub_80E35E8 calls this routine once, on the first visit of its timed wait, which fits a panel dimming
+    effect at the start of the sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E362C|battleObject_spawnDimmingOnAlliancePanels_80E362C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The mask is the word byte_80E36E4[Alliance]. The double loop calls object_getPanelDataOffset,
-    tests Flags against the mask, and stores x | (y << 4) on the stack. If the count is zero it exits.
-    Otherwise it calls PlaySoundEffect with the halfword byte_80E3714[Element] when nonzero. For each
-    stored panel, last first, it passes x, y, Element, r3 = 0, two words from byte_80E36EC[Element] in
-    r4 and r7, and the damage word plus Z16Save in r6. It then calls sub_80E2FE8 once with r0 = 0x80,
-    r1 = 2, r3 = 0 and r4 = byte_80E371E[Element].
+  detail: The mask is the word byte_80E36E4[Alliance]. The double loop calls object_getPanelDataOffset, tests Flags
+    against the mask, and stores x | (y << 4) on the stack. If the count is zero it exits. Otherwise it calls PlaySoundEffect
+    with the halfword byte_80E3714[Element] when nonzero. For each stored panel, last first, it passes x, y, Element,
+    r3 = 0, two words from byte_80E36EC[Element] in r4 and r7, and the damage word plus Z16Save in r6. It then calls
+    sub_80E2FE8 once with r0 = 0x80, r1 = 2, r3 = 0 and r4 = byte_80E371E[Element].
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The mask is the word byte_80E36E4[Alliance]. Each panel from object_getPanelDataOffset is tested
-    with tst against it, and matches are stored on the stack as x | (y << 4). If the count is 0 it exits
-    at once. Otherwise it plays the halfword byte_80E3714[Element] if nonzero, then loops over the list
-    in reverse, loading r4 and r7 from the 8-byte row byte_80E36EC[Element]. After the loop it calls sub_80E2FE8
-    with r0 = 0x80, r1 = 2, r3 = 0 and r4 = byte_80E371E[Element].
+  detail: The mask is the word byte_80E36E4[Alliance]. Each panel from object_getPanelDataOffset is tested with
+    tst against it, and matches are stored on the stack as x | (y << 4). If the count is 0 it exits at once. Otherwise
+    it plays the halfword byte_80E3714[Element] if nonzero, then loops over the list in reverse, loading r4 and
+    r7 from the 8-byte row byte_80E36EC[Element]. After the loop it calls sub_80E2FE8 with r0 = 0x80, r1 = 2, r3
+    = 0 and r4 = byte_80E371E[Element].
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The context does not show what the panel flag bits in the alliance mask mean, or what the per-Element
-  parameters do.
+- The context does not show what the panel flag bits in the alliance mask mean, or what the per-Element parameters
+  do.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -60,9 +58,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Finds the battle panels owned by the object''s
-  alliance, plays a sound for its element, and spawns a dimming collision region on each matching panel.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Finds the battle panels owned by the object''s alliance,
+  plays a sound for its element, and spawns a dimming collision region on each matching panel.
 
-  Earlier reading by a model, judged not quite right: Collects panels (x 1-6, y 1-3) whose flags share
-  a bit with this object''s alliance mask and, if any, plays the sound listed for its element (if nonzero),
-  calls object_spawnDimmingCollisionRegion on each, then calls sub_80E2FE8.'
+  Earlier reading by a model, judged not quite right: Collects panels (x 1-6, y 1-3) whose flags share a bit with
+  this object''s alliance mask and, if any, plays the sound listed for its element (if nonzero), calls object_spawnDimmingCollisionRegion
+  on each, then calls sub_80E2FE8.'

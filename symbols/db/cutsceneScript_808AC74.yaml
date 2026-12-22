@@ -1,0 +1,68 @@
+name: cutsceneScript_808AC74
+address: '0x0808AC74'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneScript_808AC74. Cutscene script, started by the map script mapscript_804F057.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, pause, set_screen_fade, wait_screen_fade,
+  decomp_text_archive, run_cutscene_camera_script, spawn_ow_npc_objects_from_list, make_ow_player_invisible,
+  disable_ow_player_wall_collision_809e254, pause, set_var.... Text: CompText87B7CBC.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_808AC74 sits at 0x0808AC74 in bn6f/data/dat23.s, 126 bytes up to cutscenescript_808ACF3;
+    10 x macro cs_pause, 4 x macro cs_run_cutscene_camera_script, 4 x macro cs_set_var. Neighbours: end_ccs_808AC73
+    before, cutscenescript_808ACF3 after.'
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^byte_808AC74::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_808AC74:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CentralTown/data.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808AC74' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat23.s, bn6f/maps/CentralTown/data.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The CentralTown map data at bn6f/maps/CentralTown/data.s:600 checks EVENT_810, sets it, and
+    then calls ms_start_cutscene with this label, so the script runs once as a one-time event.
+  refs:
+  - bn6f/data/dat23.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The command list is a fixed cutscene sequence (lock, fade, text, camera, NPC spawn, fade back)
+    similar to the other cutscene scripts in dat23.s.
+  refs:
+  - bn6f/data/dat23.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0804F06C in mapscript_804F057. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat23.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_808AC74
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_808AC74 -> cutsceneScript_808AC74
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_808AC74

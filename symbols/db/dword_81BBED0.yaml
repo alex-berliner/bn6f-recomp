@@ -2,19 +2,19 @@ name: dword_81BBED0
 address: '0x081BBED0'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong18CHeader_81BBED0. m4a song header of song 0x18C: 1 tracks, priority
-  128, reverb 0, then the voice group and the track pointers.'
-details: 'Earlier reading by a model, not checked: Song header record for a second music entry: a 0x800001
-  flag word, a pointer to a shared block, and a pointer to a track command stream.'
+summary: 'Proposed name: musicSong18CHeader_81BBED0. m4a song header of song 0x18C: 1 tracks, priority 128, reverb
+  0, then the voice group and the track pointers.'
+details: 'Earlier reading by a model, not checked: Song header record for a second music entry: a 0x800001 flag
+  word, a pointer to a shared block, and a pointer to a track command stream.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists this label as an entry between two 0x001C001C and 0x001B001B value pairs,
-    the same per-song layout as dword_81BBE48.
+  detail: sound_MusicTable lists this label as an entry between two 0x001C001C and 0x001B001B value pairs, the same
+    per-song layout as dword_81BBE48.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBED0|musicSongHeader_81BBED0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBED0|musicSongHeader_81BBED0' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
@@ -23,12 +23,12 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BBED0|musicSongHeader_81BBED0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BBED0:: / .word 0x800001 / .word dword_8157D5C / .word
-    byte_81BBE58 / byte_81BBEDC::'
+  result: 'definition and first lines: dword_81BBED0:: / .word 0x800001 / .word dword_8157D5C / .word byte_81BBE58
+    / byte_81BBEDC::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets
-    here from the pointer at 0x08159058 in sound_MusicTable. It is the only pointer to it in the ROM.'
+  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets here from
+    the pointer at 0x08159058 in sound_MusicTable. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Why the flag differs from dword_81BBE48 (0x800001 vs 0x800002) and what dword_8157D5C holds.
 sources:

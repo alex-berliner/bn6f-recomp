@@ -2,61 +2,57 @@ name: chatbox_8042D68
 address: '0x08042D68'
 kind: function
 status: probable
-summary: 'Chatbox step: counts down +0xC, then on a first pass zeroes +0x13 and sets +4 to 1. On later
-  frames, if bit 0 of +0x26 is set and +0x13 is 8, it plays the sound at +0x6E, clears chatbox flags 0x11
-  and event flag bits 7, sets event flags 8 and 0x20, resets +4 and +0xC, stores 4 at +0x78 and advances
-  r4 by 2. If bit 0 is clear, bit 3 is set and +0x13 is not 8, it plays the sound at +0x6C and sets +0x13
-  to 8.'
+summary: 'Chatbox step: counts down +0xC, then on a first pass zeroes +0x13 and sets +4 to 1. On later frames, if
+  bit 0 of +0x26 is set and +0x13 is 8, it plays the sound at +0x6E, clears chatbox flags 0x11 and event flag bits
+  7, sets event flags 8 and 0x20, resets +4 and +0xC, stores 4 at +0x78 and advances r4 by 2. If bit 0 is clear,
+  bit 3 is set and +0x13 is not 8, it plays the sound at +0x6C and sets +0x13 to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine sets a flag bit with chatbox_setflags_3e and calls chatbox_8040DBC. It then counts
-    down the halfword at chatbox+0x0C while it is positive, which looks like a wait timer before input
-    is read.
+  detail: The routine sets a flag bit with chatbox_setflags_3e and calls chatbox_8040DBC. It then counts down the
+    halfword at chatbox+0x0C while it is positive, which looks like a wait timer before input is read.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Once the timer is done, the state byte at chatbox+4 starts at 0 and is set to 1. In the active
-    state the input word at chatbox+0x26 is tested. Bit 0 confirms: it plays a sound, clears flags, sets
-    event flags from the cursor byte at chatbox+0x13, sets chatbox+0x78 to 4, and advances the script
-    by 2. Bit 3 moves the cursor to 8 and plays a sound.'
+  detail: 'Once the timer is done, the state byte at chatbox+4 starts at 0 and is set to 1. In the active state
+    the input word at chatbox+0x26 is tested. Bit 0 confirms: it plays a sound, clears flags, sets event flags from
+    the cursor byte at chatbox+0x13, sets chatbox+0x78 to 4, and advances the script by 2. Bit 3 moves the cursor
+    to 8 and plays a sound.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A second routine body follows the first without its own label. It handles a different input
-    bit, moves the cursor toward a value read from a 32-bit field at chatbox+0x80, and then reads a follow-up
-    byte and passes it to chatbox_config_80408D0 unless it is 0xFF.
+  detail: A second routine body follows the first without its own label. It handles a different input bit, moves
+    the cursor toward a value read from a 32-bit field at chatbox+0x80, and then reads a follow-up byte and passes
+    it to chatbox_config_80408D0 unless it is 0xFF.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers were listed in the context, so the opcode or dispatcher that reaches this handler
-    is unknown.
+  detail: No callers were listed in the context, so the opcode or dispatcher that reaches this handler is unknown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042D68' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Every call sets flag 1 and calls chatbox_8040DBC. If the halfword at +0xC is above 0, it is
-    decremented and the step returns 0. If byte +4 is not 1, it zeroes +0x13, sets +4 to 1, sets flag
-    0x10 and returns. At loc_8042DBA with +0x13 equal to 8, it clears flags 0x11, clears event bits 7,
-    sets event bits from +0x13 and then 0x20, zeroes +4 and +0xC, writes 4 to the word at +0x78 and does
-    add r4, #2. All paths of this routine return 0. loc_8042D96 only sets +0x13 to 8 on bit 3 when it
-    is not already 8. No code here steps +0x13 up or down. The listing also holds a second unlabeled routine
-    after the first pop, starting with its own push {lr}. The calls to chatbox_8042EC8 and chatbox_8042F10
-    belong to it, and the first routine does not branch into it.'
+  detail: 'Every call sets flag 1 and calls chatbox_8040DBC. If the halfword at +0xC is above 0, it is decremented
+    and the step returns 0. If byte +4 is not 1, it zeroes +0x13, sets +4 to 1, sets flag 0x10 and returns. At loc_8042DBA
+    with +0x13 equal to 8, it clears flags 0x11, clears event bits 7, sets event bits from +0x13 and then 0x20,
+    zeroes +4 and +0xC, writes 4 to the word at +0x78 and does add r4, #2. All paths of this routine return 0. loc_8042D96
+    only sets +0x13 to 8 on bit 3 when it is not already 8. No code here steps +0x13 up or down. The listing also
+    holds a second unlabeled routine after the first pop, starting with its own push {lr}. The calls to chatbox_8042EC8
+    and chatbox_8042F10 belong to it, and the first routine does not branch into it.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A positive +0xC is decremented and the function returns 0. Otherwise, if +4 is not 1, it zeroes
-    +0x13, sets +4 to 1 and sets chatbox flag 0x10.
+  detail: A positive +0xC is decremented and the function returns 0. Otherwise, if +4 is not 1, it zeroes +0x13,
+    sets +4 to 1 and sets chatbox flag 0x10.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042D68' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loc_8042DBA path runs only when +0x13 is 8. It passes that value to chatbox_set_eFlags2009F38,
-    then sets 0x20 and adds 2 to r4.
+  detail: The loc_8042DBA path runs only when +0x13 is 8. It passes that value to chatbox_set_eFlags2009F38, then
+    sets 0x20 and adds 2 to r4.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The listing continues past this function into a second routine with its own push {lr}. The calls
-    to chatbox_8042EC8, chatbox_8042F10 and chatbox_config_80408D0 are in that routine, not in this one.
+  detail: The listing continues past this function into a second routine with its own push {lr}. The calls to chatbox_8042EC8,
+    chatbox_8042F10 and chatbox_config_80408D0 are in that routine, not in this one.
 open_questions:
-- No callers are shown, including for the second unlabeled routine. The context does not show that +0x26
-  holds key presses (bits 0 and 3 would be A and Start) or what +0x13 selects.
+- No callers are shown, including for the second unlabeled routine. The context does not show that +0x26 holds key
+  presses (bits 0 and 3 would be A and Start) or what +0x13 selects.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -72,6 +68,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: A chatbox script step that waits on a timer,
-  then reads the player''s input to move a cursor and confirm a choice, playing sounds and setting event
-  flags before it moves on.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: A chatbox script step that waits on a timer, then
+  reads the player''s input to move a cursor and confirm a choice, playing sounds and setting event flags before
+  it moves on.'

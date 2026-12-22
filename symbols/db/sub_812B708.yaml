@@ -2,40 +2,39 @@ name: sub_812B708
 address: '0x0812B708'
 kind: function
 status: probable
-summary: 'Proposed name: beastLinkGate_reinitScene_812B708. Re-initialises the scene: stops the wireless
-  adapter if eStruct200BC30_getJumpOffset00 is nonzero, resets link and battle scene, loads graphics,
-  calls sub_8132614, sets r5+0x1B to 1 if its old bit 0 was clear (else 0), sets r5+3 to 0x10 and r5+0x1E
-  to 0, zeroes 16 bytes at unk_20251A0, loads background tiles and spawns records from byte_8129150.'
+summary: 'Proposed name: beastLinkGate_reinitScene_812B708. Re-initialises the scene: stops the wireless adapter
+  if eStruct200BC30_getJumpOffset00 is nonzero, resets link and battle scene, loads graphics, calls sub_8132614,
+  sets r5+0x1B to 1 if its old bit 0 was clear (else 0), sets r5+3 to 0x10 and r5+0x1E to 0, zeroes 16 bytes at
+  unk_20251A0, loads background tiles and spawns records from byte_8129150.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is e_beastLinkGateFrameHandler, the per-frame driver of the Beast Link gate
-    sequence, so this function is a setup or reset step within that sequence.
+  detail: Its only caller is e_beastLinkGateFrameHandler, the per-frame driver of the Beast Link gate sequence,
+    so this function is a setup or reset step within that sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B708|e_beastLinkGate_resetSceneAndSpawn_812B708'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stops the wireless adapter if a jump offset is set, re-initializes link, initializes the
-    battle scene, loads the entity graphics, clears a 16-byte block, loads background tiles, and spawns
-    records from a table. Together these reset and rebuild the scene.
+  detail: It stops the wireless adapter if a jump offset is set, re-initializes link, initializes the battle scene,
+    loads the entity graphics, clears a 16-byte block, loads background tiles, and spawns records from a table.
+    Together these reset and rebuild the scene.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: cmp r0,#0 and beq skip rfu_REQ_stopMode and rfu_waitREQComplete. r4 is read from [r5,#0x1b]
-    before the init calls. Then mov r0,#1, bic r0,r4 and strb r0,[r5,#0x1b]. It calls link_initAndReset_8144240,
-    battle_initScene_8129248, loadEntityJumpOffset00Gfx_812B530, sub_8132614, ZeroFillByWord(unk_20251A0,
-    0x10), screens3_loadBackgroundTiles and battle_spawnEStructRecordsFromTable_80465A0(byte_8129150).
-    The only referrer is e_beastLinkGateFrameHandler.
+  detail: cmp r0,#0 and beq skip rfu_REQ_stopMode and rfu_waitREQComplete. r4 is read from [r5,#0x1b] before the
+    init calls. Then mov r0,#1, bic r0,r4 and strb r0,[r5,#0x1b]. It calls link_initAndReset_8144240, battle_initScene_8129248,
+    loadEntityJumpOffset00Gfx_812B530, sub_8132614, ZeroFillByWord(unk_20251A0, 0x10), screens3_loadBackgroundTiles
+    and battle_spawnEStructRecordsFromTable_80465A0(byte_8129150). The only referrer is e_beastLinkGateFrameHandler.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The old byte r5+0x1B is saved in r4 before the calls. After them, mov r0,#1 and bic r0,r4 store
-    the inverse of old bit 0, which also clears the other bits.
+  detail: The old byte r5+0x1B is saved in r4 before the calls. After them, mov r0,#1 and bic r0,r4 store the inverse
+    of old bit 0, which also clears the other bits.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B708' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly then writes 0x10 to r5+3 and 0 to r5+0x1E, zero-fills 0x10 bytes at unk_20251A0
-    and passes byte_8129150 to the record spawner.
+  detail: The assembly then writes 0x10 to r5+3 and 0 to r5+0x1E, zero-fills 0x10 bytes at unk_20251A0 and passes
+    byte_8129150 to the record spawner.
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only referrer is e_beastLinkGateFrameHandler, which supports the Beast Link gate prefix.
@@ -56,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Resets the link and battle scene state,
-  reloads the gate graphics and background, and spawns the gate''s entity records.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Resets the link and battle scene state, reloads the
+  gate graphics and background, and spawns the gate''s entity records.'

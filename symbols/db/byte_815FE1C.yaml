@@ -2,20 +2,18 @@ name: byte_815FE1C
 address: '0x0815FE1C'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x4C4). What points at it
-  is the voice group pointer of unused song 71 left in the ROM (header at 0x081C3454, nothing points at
-  it).'
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x4C4). What points at it is the voice
+  group pointer of unused song 71 left in the ROM (header at 0x081C3454, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FE1C sits at 0x0815FE1C in bn6f/data/dat37.s, 12 bytes up to byte_815FE28; 2 x .byte.
-    Neighbours: byte_815FE10 before, byte_815FE28 after.'
+  detail: 'byte_815FE1C sits at 0x0815FE1C in bn6f/data/dat37.s, 12 bytes up to byte_815FE28; 2 x .byte. Neighbours:
+    byte_815FE10 before, byte_815FE28 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FE1C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FE1C:: / .byte 0xC8, 0x4, 0x14, 0xED, 0x16, 0xE9, 0xD2,
-    0xF9, 0x32 / .byte 0xF2, 0x1, 0x3E / byte_815FE28:: / .byte 0x5A, 0x3E, 0x29, 0x79, 0x60, 0x2E, 0x5C,
-    0x61, 0x21'
+  result: 'definition and first lines: byte_815FE1C:: / .byte 0xC8, 0x4, 0x14, 0xED, 0x16, 0xE9, 0xD2, 0xF9, 0x32
+    / .byte 0xF2, 0x1, 0x3E / byte_815FE28:: / .byte 0x5A, 0x3E, 0x29, 0x79, 0x60, 0x2E, 0x5C, 0x61, 0x21'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3430.
@@ -23,21 +21,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word inside the record byte_81C3430, which sits between byte_81C3408
-    and byte_81C3460 in the same chain of records. Those records pair a payload pointer with a back pointer
-    to their own record, but no reading function is shown in the context.
+  detail: The only reference is a .word inside the record byte_81C3430, which sits between byte_81C3408 and byte_81C3460
+    in the same chain of records. Those records pair a payload pointer with a back pointer to their own record,
+    but no reading function is shown in the context.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes (0xC8, 0x04, 0x14, 0xED, and so on) show no text or clear structure, so the element
-    type is unknown.
+  detail: The bytes (0xC8, 0x04, 0x14, 0xED, and so on) show no text or clear structure, so the element type is
+    unknown.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C3458 in byte_81C3430. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C3458
+    in byte_81C3430. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -52,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

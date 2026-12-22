@@ -2,36 +2,35 @@ name: sub_811CC74
 address: '0x0811CC74'
 kind: function
 status: probable
-summary: 'Proposed name: object_dispatchByStateByte08_811CC74. Calls one of three object handlers chosen
-  by the byte at r5+8, used as a byte offset: 0 is object_initVariant, 4 is object_runStateHandler, 8
-  is sub_811D2E0.'
+summary: 'Proposed name: object_dispatchByStateByte08_811CC74. Calls one of three object handlers chosen by the
+  byte at r5+8, used as a byte offset: 0 is object_initVariant, 4 is object_runStateHandler, 8 is sub_811D2E0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the byte at [r5,#8], uses it to index a three-entry table of handler addresses,
-    and calls the chosen handler with blx-style return.
+  detail: The function reads the byte at [r5,#8], uses it to index a three-entry table of handler addresses, and
+    calls the chosen handler with blx-style return.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees are object_initVariant, which sets up an object, and object_runStateHandler, which
-    runs per-state logic. The caller entity_runStateHandler_8046450 is a generic per-state dispatcher,
-    so this routine is the object-level version of that pattern.
+  detail: The callees are object_initVariant, which sets up an object, and object_runStateHandler, which runs per-state
+    logic. The caller entity_runStateHandler_8046450 is a generic per-state dispatcher, so this routine is the object-level
+    version of that pattern.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC74|object_dispatchInitOrStateHandler_811CC74'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1,[r5,#8]; ldr r0,[r0,r1]; bx r0, with no shift on r1. The table at off_811CC88 holds
-    object_initVariant+1, object_runStateHandler+1 and sub_811D2E0+1.
+  detail: ldrb r1,[r5,#8]; ldr r0,[r0,r1]; bx r0, with no shift on r1. The table at off_811CC88 holds object_initVariant+1,
+    object_runStateHandler+1 and sub_811D2E0+1.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It loads the byte at [r5,#8], reads a pointer from the table off_811CC88 at that offset, and
-    calls it with mov lr, pc and bx r0.
+  detail: It loads the byte at [r5,#8], reads a pointer from the table off_811CC88 at that offset, and calls it
+    with mov lr, pc and bx r0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC74' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds object_initVariant, object_runStateHandler and sub_811D2E0 in that order. There
-    is no bounds check.
+  detail: The table holds object_initVariant, object_runStateHandler and sub_811D2E0 in that order. There is no
+    bounds check.
 open_questions:
 - The context does not show which kind of object uses this dispatcher.
 sources:
@@ -49,5 +48,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Picks one of three object handlers from
-  the object''s mode byte and runs it, covering init, the normal state handler, and a third case.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Picks one of three object handlers from the object''s
+  mode byte and runs it, covering init, the normal state handler, and a third case.'

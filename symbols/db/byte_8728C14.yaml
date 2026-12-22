@@ -2,35 +2,35 @@ name: byte_8728C14
 address: '0x08728C14'
 kind: data
 status: probable
-summary: 'Proposed name: chipIcon_067_8728C14. Battle chip 0x067: icon (16x16, 4 bits per pixel), ChipData
-  field at +0x20.'
-details: 'Earlier reading by a model, not checked: Second copy of the same small chip icon graphic, used
-  by another chip entry in the chip data table. Its palette pointer differs from the other copies.'
+summary: 'Proposed name: chipIcon_067_8728C14. Battle chip 0x067: icon (16x16, 4 bits per pixel), ChipData field
+  at +0x20.'
+details: 'Earlier reading by a model, not checked: Second copy of the same small chip icon graphic, used by another
+  chip entry in the chip data table. Its palette pointer differs from the other copies.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this as chip_icon_ptr for a chip entry with chip_gate_usage_limit 0x03
-    and dark_chip_id 0xFF, next to the same image and a different palette pointer.
+  detail: ChipDataArr_8021DA8 uses this as chip_icon_ptr for a chip entry with chip_gate_usage_limit 0x03 and dark_chip_id
+    0xFF, next to the same image and a different palette pointer.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8728C14|chipIconGateTiles_8728C14' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8728C14|chipIconGateTiles_8728C14' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 20 bytes match byte_8728B94 and byte_8728C94 exactly, using only a few nibble values in
-    repeating rows, so this is a small palette-index icon.
+  detail: The 20 bytes match byte_8728B94 and byte_8728C94 exactly, using only a few nibble values in repeating
+    rows, so this is a small palette-index icon.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8728C14|chipIconGateTiles_8728C14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8728C14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x11, 0x11, 0x11, 0x59, 0x22, 0x22, 0x22, 0x59, 0x11 / .byte 0x11, 0x51, 0x59,
-    0x22, 0x22, 0x52, 0x59, 0x11, 0x55 / .byte 0x15, 0x59, 0x22, 0x55, 0x25, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8728C14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x11, 0x11, 0x11, 0x59, 0x22, 0x22, 0x22, 0x59, 0x11 / .byte 0x11, 0x51, 0x59, 0x22, 0x22, 0x52, 0x59,
+    0x11, 0x55 / .byte 0x15, 0x59, 0x22, 0x55, 0x25, 0x99, 0x99, 0x99, 0x99'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer
-    at 0x08022F7C in ChipDataArr. It is the only pointer to it in the ROM.'
+  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer at
+    0x08022F7C in ChipDataArr. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -45,8 +45,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether this copy really belongs to a gate chip, and which chip it is for. The data alone does not show
-  it.
+- Whether this copy really belongs to a gate chip, and which chip it is for. The data alone does not show it.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

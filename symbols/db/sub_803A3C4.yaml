@@ -2,44 +2,41 @@ name: sub_803A3C4
 address: '0x0803A3C4'
 kind: function
 status: probable
-summary: 'Proposed name: battle_splitScrollIntroStep_803A3C4. Adds 8 to bytes +4 and +6 and subtracts
-  8 from bytes +5 and +7 of the toolkit Unk200f3a0 block. When +6 equals 0x91 it sets LCD control to 0x1F40,
-  loads two GFX anims and sets r5 byte +2 to 0x10. It then draws the split strip scroll and returns 0.'
+summary: 'Proposed name: battle_splitScrollIntroStep_803A3C4. Adds 8 to bytes +4 and +6 and subtracts 8 from bytes
+  +5 and +7 of the toolkit Unk200f3a0 block. When +6 equals 0x91 it sets LCD control to 0x1F40, loads two GFX anims
+  and sets r5 byte +2 to 0x10. It then draws the split strip scroll and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each call subtracts 8 from one pair of bytes in the toolkit struct and adds 8 to the other pair,
-    which moves two scroll values in opposite directions by a fixed step.
+  detail: Each call subtracts 8 from one pair of bytes in the toolkit struct and adds 8 to the other pair, which
+    moves two scroll values in opposite directions by a fixed step.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the value reaches 0x91 it writes 0x1F40 to the LCD control via SetRenderInfoLCDControl,
-    loads two GFX animation scripts, and sets a byte in the work struct to 0x10. This is a one time end
-    of motion setup.
+  detail: When the value reaches 0x91 it writes 0x1F40 to the LCD control via SetRenderInfoLCDControl, loads two
+    GFX animation scripts, and sets a byte in the work struct to 0x10. This is a one time end of motion setup.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_803A2A4, and it calls this together with sub_803A410, which draws
-    the same split strip data each frame. The step and draw pattern suggests a timed screen effect.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A3C4|battle_splitScrollIntroStep_803A3C4'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed caller is sub_803A2A4, and it calls this together with sub_803A410, which draws the same
+    split strip data each frame. The step and draw pattern suggests a timed screen effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A3C4|battle_splitScrollIntroStep_803A3C4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb/add or sub #8/strb on offsets 5, 4, 7 and 6 of the pointer from oToolkit_Unk200f3a0_Ptr.
-    cmp r0,#0x91 on the new +6 value gates SetRenderInfoLCDControl(0x1F40), LoadGFXAnim(off_8039308),
-    LoadGFXAnim(byte_8039350) and strb 0x10 to [r5,#2]. bl drawSplitStripScroll runs on both paths, followed
-    by mov r0,#0. It is referred to by battle_dispatchTransitionPhase_803A2A4, which picks a handler from
-    the byte at +2.'
+  detail: 'ldrb/add or sub #8/strb on offsets 5, 4, 7 and 6 of the pointer from oToolkit_Unk200f3a0_Ptr. cmp r0,#0x91
+    on the new +6 value gates SetRenderInfoLCDControl(0x1F40), LoadGFXAnim(off_8039308), LoadGFXAnim(byte_8039350)
+    and strb 0x10 to [r5,#2]. bl drawSplitStripScroll runs on both paths, followed by mov r0,#0. It is referred
+    to by battle_dispatchTransitionPhase_803A2A4, which picks a handler from the byte at +2.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The four byte updates, the compare with 0x91, the LCD write, both LoadGFXAnim calls, the store
-    of 0x10 to [r5,#2] and the return of 0 are all in the assembly.
+  detail: The four byte updates, the compare with 0x91, the LCD write, both LoadGFXAnim calls, the store of 0x10
+    to [r5,#2] and the return of 0 are all in the assembly.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A3C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battle_dispatchTransitionPhase_803A2A4 selects its handlers by the byte at object offset 2 and
-    refers to this function. drawSplitStripScroll runs on every call, whether or not the 0x91 branch is
-    taken.
+  detail: battle_dispatchTransitionPhase_803A2A4 selects its handlers by the byte at object offset 2 and refers
+    to this function. drawSplitStripScroll runs on every call, whether or not the 0x91 branch is taken.
 open_questions:
 - The context does not show what bytes +4 to +7 of the Unk200f3a0 block control on screen.
 sources:
@@ -57,6 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Moves the split screen strip scroll one
-  step each frame and, when it reaches its end position, switches the LCD mode and loads the matching
-  graphics animation scripts.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Moves the split screen strip scroll one step each
+  frame and, when it reaches its end position, switches the LCD mode and loads the matching graphics animation scripts.'

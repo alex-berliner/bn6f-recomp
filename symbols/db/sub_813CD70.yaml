@@ -7,47 +7,46 @@ summary: 'Proposed name: pet_callCurNaviStatByte63RoutineWith2_813CD70. Sets r2 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 2 into r2 and then calls pet_clearCurNaviStatsByte63, the same wrapper pattern
-    as sub_813CD66 with a different argument.
+  detail: The function loads 2 into r2 and then calls pet_clearCurNaviStatsByte63, the same wrapper pattern as sub_813CD66
+    with a different argument.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: pet_processPETNaviStatSlots_813CBCC uses min(count, 3) to pick a tier, so the value 2 probably
-    corresponds to the second count tier.
+  detail: pet_processPETNaviStatSlots_813CBCC uses min(count, 3) to pick a tier, so the value 2 probably corresponds
+    to the second count tier.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD70|pet_clearNaviStatByte63AtLevel2_813CD70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r2, #2` then `bl pet_clearCurNaviStatsByte63`, between `push {lr}` and `pop {pc}`. The
-    callee''s known meaning is that it zeroes the byte at offset 0x63 of the current navi''s NaviStats
-    record.'
+  detail: '`mov r2, #2` then `bl pet_clearCurNaviStatsByte63`, between `push {lr}` and `pop {pc}`. The callee''s
+    known meaning is that it zeroes the byte at offset 0x63 of the current navi''s NaviStats record.'
   refs:
   - cport/src/game/asm37_0.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The assembly is push {lr}; mov r2, #2; bl pet_clearCurNaviStatsByte63; pop {pc}. The callee''s
-    known meaning ties it to byte 0x63 of the currently selected PET navi''s NaviStats. pet_processPETNaviStatSlots_813CBCC
+  detail: 'The assembly is push {lr}; mov r2, #2; bl pet_clearCurNaviStatsByte63; pop {pc}. The callee''s known
+    meaning ties it to byte 0x63 of the currently selected PET navi''s NaviStats. pet_processPETNaviStatSlots_813CBCC
     refers to this function; its entry describes a NaviCust bug dispatch table.'
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The assembly is only push, mov r2 #2, bl pet_clearCurNaviStatsByte63 and pop. The readable
-    C does the same.'
+  detail: 'The assembly is only push, mov r2 #2, bl pet_clearCurNaviStatsByte63 and pop. The readable C does the
+    same.'
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callee is described (probable) as zeroing byte 0x63. Its code is not shown, so the context
-    does not show what it does with the 2 in r2.
+  detail: The callee is described (probable) as zeroing byte 0x63. Its code is not shown, so the context does not
+    show what it does with the 2 in r2.
   refs:
   - cport/src/game/asm37_0.c
 open_questions:
-- The callee's body is not shown. Its known meaning says it zeroes the byte, but this caller passes 2
-  in r2, and the sibling sub_813CE6A stores r2 into byte 0x62. Check whether the callee really stores
-  r2, which would make this write 2 to byte 0x63.
+- The callee's body is not shown. Its known meaning says it zeroes the byte, but this caller passes 2 in r2, and
+  the sibling sub_813CE6A stores r2 into byte 0x62. Check whether the callee really stores r2, which would make
+  this write 2 to byte 0x63.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -67,8 +66,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Clears the stat byte at offset 0x63 of the
-  current PET navi''s stats, using the level 2 argument.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clears the stat byte at offset 0x63 of the current
+  PET navi''s stats, using the level 2 argument.
 
-  Earlier reading by a model, judged not quite right: Sets r2 to 2 and calls pet_clearCurNaviStatsByte63,
-  described as zeroing byte 0x63 of the currently selected PET navi''s NaviStats, then returns.'
+  Earlier reading by a model, judged not quite right: Sets r2 to 2 and calls pet_clearCurNaviStatsByte63, described
+  as zeroing byte 0x63 of the currently selected PET navi''s NaviStats, then returns.'

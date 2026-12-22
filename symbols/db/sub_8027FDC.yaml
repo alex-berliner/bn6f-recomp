@@ -2,9 +2,9 @@ name: sub_8027FDC
 address: '0x08027FDC'
 kind: function
 status: probable
-summary: 'Proposed name: battle_replaceSpecialChipSelection_8027FDC. If the active-chip entry selected
-  by r7[3] starts with 0xA or 0xB, searches for a regular chip slot and stores it in r7[3], or 0xFF if
-  the result equals r6 (which may first be raised by 1).'
+summary: 'Proposed name: battle_replaceSpecialChipSelection_8027FDC. If the active-chip entry selected by r7[3]
+  starts with 0xA or 0xB, searches for a regular chip slot and stores it in r7[3], or 0xFF if the result equals
+  r6 (which may first be raised by 1).'
 interface: 'void sub_8027FDC(void);
 
   // inputs:  r6 = chip id (0..0xB), r7 -> state struct (u8[?])
@@ -14,25 +14,23 @@ interface: 'void sub_8027FDC(void);
   // clobbers: r0, r1, flags N/Z/C/V; preserves r4, r6, r7, lr
 
   '
-details: "Reads state[3], calls getLocOfActiveChips_8027E1C(state[3]) to get the\nactive-chip record,\
-  \ and checks its byte 0. Only the values 0xA and 0xB are\nconsidered \"active\" -- for everything else\
-  \ the function returns with\nstate[3] untouched and r1 left as 0xFF (the \"no active chip\" sentinel).\n\
-  \nFor the active case it picks one of two base addresses:\n  * 0x802A817 (default for id==0xA, or id<5,\
-  \ or state[0] not in {4,8})\n  * 0x802A81F (used when id != 0xA, id >= 5, and state[0] is 8 or 4)\n\
-  and on the second base it bumps the id by +1.\n\nThen it indexes the 12-byte table at 0x08028028 by\
-  \ the (possibly bumped)\nid and calls sub_8028034(base + table[id]). If the returned byte equals\nthe\
-  \ id it stores 0xFF into state[3], else it stores the returned byte.\nEffect: when the lookup matches\
-  \ the current id it clears the \"active chip\"\nslot; otherwise it advances to the next entry in the\
-  \ table chain for that\nid. The table values (1,2,3,5,7 / 1,2,3,4,5) read like next-slot offsets\nwalked\
-  \ by sub_8028034 until a non-match lands on 0xFF or a real value.\n\nQuirks: r1's final value is 0xFF\
-  \ on the early-return path and state[0] on\nthe main path; that asymmetry mirrors the assembly exactly\
-  \ but callers are\nnot expected to use r1, only state[3].\nEarlier reading by a model, judged not quite\
-  \ right: Per-frame update for the chip-select screen's \"currently selected/active\" chip pointer (state[3]),\
-  \ using a small id-indexed lookup table.\nEarlier reading by a model, judged not quite right: If byte\
-  \ 0 of the active-chip entry indexed by the byte at r7+3 is 0xA or 0xB, searches a slot list for slot\
-  \ r6 with battle_findFirstRegularChipSlot and stores the result at r7+3, or 0xFF if the result equals\
-  \ the slot. The list is at byte_802A817 (r6 == 0xA or r6 < 5) or byte_802A81F (otherwise, with the slot\
-  \ raised by 1 when the byte at r7 is 4 or 8), plus byte_8028028[slot]."
+details: "Reads state[3], calls getLocOfActiveChips_8027E1C(state[3]) to get the\nactive-chip record, and checks\
+  \ its byte 0. Only the values 0xA and 0xB are\nconsidered \"active\" -- for everything else the function returns\
+  \ with\nstate[3] untouched and r1 left as 0xFF (the \"no active chip\" sentinel).\n\nFor the active case it picks\
+  \ one of two base addresses:\n  * 0x802A817 (default for id==0xA, or id<5, or state[0] not in {4,8})\n  * 0x802A81F\
+  \ (used when id != 0xA, id >= 5, and state[0] is 8 or 4)\nand on the second base it bumps the id by +1.\n\nThen\
+  \ it indexes the 12-byte table at 0x08028028 by the (possibly bumped)\nid and calls sub_8028034(base + table[id]).\
+  \ If the returned byte equals\nthe id it stores 0xFF into state[3], else it stores the returned byte.\nEffect:\
+  \ when the lookup matches the current id it clears the \"active chip\"\nslot; otherwise it advances to the next\
+  \ entry in the table chain for that\nid. The table values (1,2,3,5,7 / 1,2,3,4,5) read like next-slot offsets\n\
+  walked by sub_8028034 until a non-match lands on 0xFF or a real value.\n\nQuirks: r1's final value is 0xFF on\
+  \ the early-return path and state[0] on\nthe main path; that asymmetry mirrors the assembly exactly but callers\
+  \ are\nnot expected to use r1, only state[3].\nEarlier reading by a model, judged not quite right: Per-frame update\
+  \ for the chip-select screen's \"currently selected/active\" chip pointer (state[3]), using a small id-indexed\
+  \ lookup table.\nEarlier reading by a model, judged not quite right: If byte 0 of the active-chip entry indexed\
+  \ by the byte at r7+3 is 0xA or 0xB, searches a slot list for slot r6 with battle_findFirstRegularChipSlot and\
+  \ stores the result at r7+3, or 0xFF if the result equals the slot. The list is at byte_802A817 (r6 == 0xA or\
+  \ r6 < 5) or byte_802A81F (otherwise, with the slot raised by 1 when the byte at r7 is 4 or 8), plus byte_8028028[slot]."
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -40,16 +38,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 48' --file inbox_farm_48.c
-    sub_8027FDC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 48' --file inbox_farm_48.c sub_8027FDC
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8027FDC
 
     ./wf verify --function sub_8027FDC --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    176 out of domain (verify run convert-20261011-001226-verify-5)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 176 out
+    of domain (verify run convert-20261011-001226-verify-5)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -66,26 +63,26 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-001226-verify-5)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08027fdc ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story7 (first executed at game frame 1183; null deterministic): return:0:
-    display_io@1185 x1248, sound_io@1185 x208; return:1: display_io@1185 x1248, sound_io@1185 x208; skip:
-    display_io@1185 x1248, sound_io@1185 x208. Screenshots: no screenshots Verdict hypothesis: Only display_io
-    (x1248) and sound_io (x208) differ, identically for skip, return:0 and return:1, with no screen change.
-    That fits a state write to the chip-select pointer but does not single out the active-chip meaning.
-    Only register anchors differ and the screen does not change, so the runs show the function matters
-    but say nothing about its meaning (orchestrator review: register-only effects keep a hypothesis).'
+  detail: 'interventions on story7 (first executed at game frame 1183; null deterministic): return:0: display_io@1185
+    x1248, sound_io@1185 x208; return:1: display_io@1185 x1248, sound_io@1185 x208; skip: display_io@1185 x1248,
+    sound_io@1185 x208. Screenshots: no screenshots Verdict hypothesis: Only display_io (x1248) and sound_io (x208)
+    differ, identically for skip, return:0 and return:1, with no screen change. That fits a state write to the chip-select
+    pointer but does not single out the active-chip meaning. Only register anchors differ and the screen does not
+    change, so the runs show the function matters but say nothing about its meaning (orchestrator review: register-only
+    effects keep a hypothesis).'
   refs:
   - build-wf-runs/intervene-pilot-20261215-114623 (spare)
   reproduce: ./wf intervene --function sub_8027FDC --intervention return:0 --route story7 --frames 120
   result: 'return:0: display_io@1185 x1248, sound_io@1185 x208'
 - method: assembly-reading
   date: '2026-12-18'
-  detail: Only active chip entries with ID 0xA or 0xB trigger a search for a regular chip slot. The result
-    is stored in selection byte 3, with 0xFF used when the result matches the search slot.
+  detail: Only active chip entries with ID 0xA or 0xB trigger a search for a regular chip slot. The result is stored
+    in selection byte 3, with 0xFF used when the result matches the search slot.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
@@ -99,40 +96,38 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r7,#3], then bl getLocOfActiveChips_8027E1C and ldrb r0,[r0]. Any value other than
-    0xA or 0xB branches to the return without a store. r0 is loaded with byte_802A81F before the tests
-    of [r7] against 8 and 4. Those tests only decide whether add r6,#1 runs. add r0,r0,byte_8028028[r6],
-    then bl battle_findFirstRegularChipSlot. cmp r0,r6 replaces an equal result with 0xFF before strb
-    r0,[r7,#3]. r6 is restored by the pop.
+  detail: ldrb r0,[r7,#3], then bl getLocOfActiveChips_8027E1C and ldrb r0,[r0]. Any value other than 0xA or 0xB
+    branches to the return without a store. r0 is loaded with byte_802A81F before the tests of [r7] against 8 and
+    4. Those tests only decide whether add r6,#1 runs. add r0,r0,byte_8028028[r6], then bl battle_findFirstRegularChipSlot.
+    cmp r0,r6 replaces an equal result with 0xFF before strb r0,[r7,#3]. r6 is restored by the pop.
   refs:
   - cport/src/game/asm03_0.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r7,#3] goes to getLocOfActiveChips_8027E1C. The first byte of the result is compared
-    with 0xA and 0xB, and any other value returns with nothing written. cmp r6, #0xa and cmp r6, #5 with
-    blt keep byte_802A817. Otherwise byte_802A81F is loaded, and a byte at [r7] of 8 or 4 does add r6,
-    #1. r0 = table + byte_8028028[r6] goes to battle_findFirstRegularChipSlot. A result equal to r6 becomes
-    0xFF before strb r0, [r7,#3].'
+  detail: 'ldrb r0, [r7,#3] goes to getLocOfActiveChips_8027E1C. The first byte of the result is compared with 0xA
+    and 0xB, and any other value returns with nothing written. cmp r6, #0xa and cmp r6, #5 with blt keep byte_802A817.
+    Otherwise byte_802A81F is loaded, and a byte at [r7] of 8 or 4 does add r6, #1. r0 = table + byte_8028028[r6]
+    goes to battle_findFirstRegularChipSlot. A result equal to r6 becomes 0xFF before strb r0, [r7,#3].'
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first byte of the entry returned by getLocOfActiveChips_8027E1C is compared with 0xA and
-    0xB, and any other value returns with no store.
+  detail: The first byte of the entry returned by getLocOfActiveChips_8027E1C is compared with 0xA and 0xB, and
+    any other value returns with no store.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027FDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The search list is byte_802A817 when r6 is 10 or below 5, else byte_802A81F, with r6 raised
-    by 1 if r7[0] is 4 or 8. The list is offset by byte_8028028[r6].
+  detail: The search list is byte_802A817 when r6 is 10 or below 5, else byte_802A81F, with r6 raised by 1 if r7[0]
+    is 4 or 8. The list is offset by byte_8028028[r6].
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The result of battle_findFirstRegularChipSlot is stored at r7+3, replaced by 0xFF when it equals
-    r6. battle_initActiveChipEntries calls this while refreshing selection indexes.
+  detail: The result of battle_findFirstRegularChipSlot is stored at r7+3, replaced by 0xFF when it equals r6. battle_initActiveChipEntries
+    calls this while refreshing selection indexes.
   refs:
   - cport/src/game/asm03_0.c
 changes:
@@ -141,12 +136,11 @@ changes:
   where: recomp a6b6c1a
   tool: tools/wf convert (minimax/MiniMax-M3)
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/asm03_0.c after review against the assembly (the lifted
-    original runs again): The base switch is wrongly tied to the [r7] test. In the asm, once r6 != 0xA
-    and r6 >= 5 (signed), `ldr r0, off_8028020 // =byte_802A81F` runs unconditionally. Only `add r6,#1`
-    depends on `ldrb r1,[r7]` being 8 or 4. The C does `if (id != 0xA && (s32)id >= 5 && (flag == 8 ||
-    flag == 4)) { base = 0x802A81F; bumped_id = id + 1; }`, so base stays 0x802A817 whenever [r7] is not
-    8 or 4. Input: r6=5, [r...'
+  what: 'readable C taken out of cport/src/game/asm03_0.c after review against the assembly (the lifted original
+    runs again): The base switch is wrongly tied to the [r7] test. In the asm, once r6 != 0xA and r6 >= 5 (signed),
+    `ldr r0, off_8028020 // =byte_802A81F` runs unconditionally. Only `add r6,#1` depends on `ldrb r1,[r7]` being
+    8 or 4. The C does `if (id != 0xA && (s32)id >= 5 && (flag == 8 || flag == 4)) { base = 0x802A81F; bumped_id
+    = id + 1; }`, so base stays 0x802A817 whenever [r7] is not 8 or 4. Input: r6=5, [r...'
   tool: review (Claude, workstream J)
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
@@ -168,6 +162,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 coverage:
 - battle
 - battles1
@@ -186,8 +184,8 @@ coverage:
 - story8
 - story9
 open_questions:
-- The context does not show what the values 0xA and 0xB stand for, what r6 and the byte at r7 represent,
-  or what the two slot lists contain.
+- The context does not show what the values 0xA and 0xB stand for, what r6 and the byte at r7 represent, or what
+  the two slot lists contain.
 sources:
 - tools/wf run convert-20261011-001226
 - recomp a6b6c1a
@@ -210,8 +208,7 @@ signature:
   - 'contract (lifter, refined): may read r6 r7; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r6 r7'
   - 'r6: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
-  - 'r7: captures: 40 calls, ram unk_20365C0, unk_20365C0+0xc, unk_20365C0+0x18, unk_20365C0+0x24 (stride
-    0xc)'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'r7: captures: 40 calls, ram unk_20365C0, unk_20365C0+0xc, unk_20365C0+0x18, unk_20365C0+0x24 (stride 0xc)'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'

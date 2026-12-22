@@ -2,25 +2,25 @@ name: sub_8013F14
 address: '0x08013F14'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setStatusEffectTimer600_8013F14. Stores 0x258 (600) as a halfword into
-  StatusEffectTimer in the collision data of the battle object in r5.'
+summary: 'Proposed name: battle_setStatusEffectTimer600_8013F14. Stores 0x258 (600) as a halfword into StatusEffectTimer
+  in the collision data of the battle object in r5.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller battle_dispatchNaviBattleEffectHandler_8013E58 picks one of nine handlers from a
-    table, so this small function is one handler in that table.
+  detail: The caller battle_dispatchNaviBattleEffectHandler_8013E58 picks one of nine handlers from a table, so
+    this small function is one handler in that table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013F14|battle_naviEffectSetStatusTimer_8013F14'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the constant 0x258 and stores it into oCollisionData_StatusEffectTimer of
-    the object's collision data. Nothing else is touched.
+  detail: The function loads the constant 0x258 and stores it into oCollisionData_StatusEffectTimer of the object's
+    collision data. Nothing else is touched.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =0x258; ldr r1, [r5, CollisionDataPtr]; strh r0, [r1, oCollisionData_StatusEffectTimer].
-    The function does nothing else. battle_dispatchNaviBattleEffectHandler_8013E58 refers to it as one
-    of the handlers in its table.
+  detail: ldr r0, =0x258; ldr r1, [r5, CollisionDataPtr]; strh r0, [r1, oCollisionData_StatusEffectTimer]. The function
+    does nothing else. battle_dispatchNaviBattleEffectHandler_8013E58 refers to it as one of the handlers in its
+    table.
 open_questions:
 - The code does not show which effect this timer value belongs to, or the unit of the timer.
 sources:
@@ -34,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets the status effect timer in the navi''s
-  collision data to 0x258 (600). It is one of the effect handlers the navi effect dispatcher can pick.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets the status effect timer in the navi''s collision
+  data to 0x258 (600). It is one of the effect handlers the navi effect dispatcher can pick.'

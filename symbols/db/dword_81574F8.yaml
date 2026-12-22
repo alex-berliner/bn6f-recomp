@@ -2,35 +2,32 @@ name: dword_81574F8
 address: '0x081574F8'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_81574F8. m4a voice group of song 0xF9: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Entry holding a pointer to a sprite graphics block
-  (byte_81787AC) plus a 0xFF00FF value, probably a sprite sheet header in a sprite record list.'
+summary: 'Proposed name: musicVoiceGroup_81574F8. m4a voice group of song 0xF9: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Entry holding a pointer to a sprite graphics block (byte_81787AC)
+  plus a 0xFF00FF value, probably a sprite sheet header in a sprite record list.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12-byte entry starts with 0x3C08 and points to byte_81787AC, which suggests a pointer to
-    graphics data with a small header and a color or mask word.
+  detail: The 12-byte entry starts with 0x3C08 and points to byte_81787AC, which suggests a pointer to graphics
+    data with a small header and a color or mask word.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81574F8|spriteSheetHeaderEntry_81574F8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81574F8:: / .word 0x3C08 / .word byte_81787AC / .word 0xFF00FF
-    / byte_8157504::'
+  result: 'definition and first lines: dword_81574F8:: / .word 0x3C08 / .word byte_81787AC / .word 0xFF00FF / byte_8157504::'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label in a sliding window with its neighbours, and dword_81B9B98 references
-    it right after a 0x800001 marker, which suggests it is one record in a sprite list.
+  detail: byte_8155E8D lists this label in a sliding window with its neighbours, and dword_81B9B98 references it
+    right after a 0x800001 marker, which suggests it is one record in a sprite list.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81574F8|spriteSheetHeaderEntry_81574F8'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9B98; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81574F8|spriteSheetHeaderEntry_81574F8' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9B98; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B9B9C in musicSongHeader_81B9B98. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B9B9C in musicSongHeader_81B9B98. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact meaning of 0x3C08 and 0xFF00FF, and whether byte_81787AC is the graphics or a palette.
 sources:

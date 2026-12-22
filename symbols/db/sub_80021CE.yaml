@@ -2,27 +2,26 @@ name: sub_80021CE
 address: '0x080021CE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: gfx_copyWordsReversedMasked_80021CE. Copies 16 words from r4 to r5, writing each
-  group of 8 words in reverse order. Each word w becomes ((w & r2) >> 8 | (w & r3) << 8) rotated by 16
-  bits, with the masks r2 and r3 supplied from outside.'
+summary: 'Proposed name: gfx_copyWordsReversedMasked_80021CE. Copies 16 words from r4 to r5, writing each group
+  of 8 words in reverse order. Each word w becomes ((w & r2) >> 8 | (w & r3) << 8) rotated by 16 bits, with the
+  masks r2 and r3 supplied from outside.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, buildGFXAnimFrame_8001CFC, is described as decoding one graphics animation
-    frame into a per-tile scratch buffer, which fits a word-level transform of frame data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80021CE|gfx_remapFrameWordsMasked_80021CE'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, buildGFXAnimFrame_8001CFC, is described as decoding one graphics animation frame into
+    a per-tile scratch buffer, which fits a word-level transform of frame data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80021CE|gfx_remapFrameWordsMasked_80021CE' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The same sequence repeats 16 times: load a word from the source, mask it with r2 and r3, swap
-    the two halves by shifting, rotate right by 16, and store to the destination. The routine has no callees
-    and no branches.'
+  detail: 'The same sequence repeats 16 times: load a word from the source, mask it with r2 and r3, swap the two
+    halves by shifting, rotate right by 16, and store to the destination. The routine has no callees and no branches.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Source words at r4+0x00..0x1C are stored at r5+0x1C down to r5+0x00. Words at r4+0x20..0x3C
-    are stored at r5+0x3C down to r5+0x20. Each word goes through and with r2 and r3, lsr #8 and lsl #8,
-    orr, then ror by 0x10. buildGFXAnimFrame_8001CFC refers to this routine.'
+  detail: 'Source words at r4+0x00..0x1C are stored at r5+0x1C down to r5+0x00. Words at r4+0x20..0x3C are stored
+    at r5+0x3C down to r5+0x20. Each word goes through and with r2 and r3, lsr #8 and lsl #8, orr, then ror by 0x10.
+    buildGFXAnimFrame_8001CFC refers to this routine.'
 open_questions:
 - The values of the r2 and r3 masks are not shown, so it is not known whether this mirrors tile pixels.
 sources:
@@ -36,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Remaps a block of 16 packed words into the
-  frame output buffer using a mask pair and a half-word swap with rotate, one step of frame decoding.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Remaps a block of 16 packed words into the frame output
+  buffer using a mask pair and a half-word swap with rotate, one step of frame decoding.'

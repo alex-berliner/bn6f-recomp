@@ -2,42 +2,41 @@ name: sub_80D5240
 address: '0x080D5240'
 kind: function
 status: probable
-summary: 'Proposed name: object_spawnLinkedHitThenCountdown_80D5240. If CurPhase is 0, sets CurPhase to
-  4, sets collision region 1, spawns a linked hit object and sets Timer to Param2+1; otherwise counts
-  Timer down and, at zero or below, sets CurAnim 0x18, CurAction 4 and CurPhase 0.'
+summary: 'Proposed name: object_spawnLinkedHitThenCountdown_80D5240. If CurPhase is 0, sets CurPhase to 4, sets
+  collision region 1, spawns a linked hit object and sets Timer to Param2+1; otherwise counts Timer down and, at
+  zero or below, sets CurAnim 0x18, CurAction 4 and CurPhase 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_lingerDuringOwnerDeletion runs a per-frame sub-state handler for an object that survives
-    while its related object is deleted, and this function is that sub-state handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5240|object_tickLingerTimer_80D5240'
-    bn6f | grep -v '// symdb:'
+  detail: object_lingerDuringOwnerDeletion runs a per-frame sub-state handler for an object that survives while
+    its related object is deleted, and this function is that sub-state handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5240|object_tickLingerTimer_80D5240' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When CurPhase is 0 it sets CurPhase to 4, calls object_setCollisionRegion with region 1, and
-    loads Timer from Param2 plus 1. Otherwise it decrements Timer and, when it is no longer positive,
-    sets CurAnim to 0x18, CurAction to 4 and CurPhase back to 0.
+  detail: When CurPhase is 0 it sets CurPhase to 4, calls object_setCollisionRegion with region 1, and loads Timer
+    from Param2 plus 1. Otherwise it decrements Timer and, when it is no longer positive, sets CurAnim to 0x18,
+    CurAction to 4 and CurPhase back to 0.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'With CurPhase 0: stores 4 in CurPhase, calls object_setCollisionRegion with r0=1, then calls
-    the spawn function with r0=r5+8, r1=0xff, r4=1 (r4 is saved and restored), and stores Param2+1 in
-    Timer. loc_80D526A subtracts 1 from Timer. When the result is not greater than 0 it writes CurAnim=0x18,
-    CurAction=4 and CurPhase=0.'
+  detail: 'With CurPhase 0: stores 4 in CurPhase, calls object_setCollisionRegion with r0=1, then calls the spawn
+    function with r0=r5+8, r1=0xff, r4=1 (r4 is saved and restored), and stores Param2+1 in Timer. loc_80D526A subtracts
+    1 from Timer. When the result is not greater than 0 it writes CurAnim=0x18, CurAction=4 and CurPhase=0.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first path stores 4 to CurPhase, calls object_setCollisionRegion with 1, calls the spawn
-    function and stores Param2+1 to Timer.
+  detail: The first path stores 4 to CurPhase, calls object_setCollisionRegion with 1, calls the spawn function
+    and stores Param2+1 to Timer.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5240' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The other path decrements Timer. When the result is not greater than 0, it stores 0x18 to CurAnim,
-    4 to CurAction and 0 to CurPhase.
+  detail: The other path decrements Timer. When the result is not greater than 0, it stores 0x18 to CurAnim, 4 to
+    CurAction and 0 to CurPhase.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -57,6 +56,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the lingering object''s sub-state:
-  on first call it sets up the collision region and starts a countdown, then counts down and resets the
-  object when the timer runs out.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the lingering object''s sub-state: on first call
+  it sets up the collision region and starts a countdown, then counts down and resets the object when the timer
+  runs out.'

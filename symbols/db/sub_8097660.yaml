@@ -7,13 +7,12 @@ summary: 'Proposed name: cutscene_runSoundCalls_8097660. Calls sound_80006A2(0xe
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8097660 sits at 0x08097660 in bn6f/data/dat27.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8097660 sits at 0x08097660 in bn6f/data/dat27.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -B3 -A6 -E '^sub_8097660::?' bn6f/data/dat27.s
-  result: 'definition and lines around it: thumb_func_end sub_8097654 /  / thumb_local_start / sub_8097660:
-    / push {r4-r7, lr} / mov r0, #0xe'
+  result: 'definition and lines around it: thumb_func_end sub_8097654 /  / thumb_local_start / sub_8097660: / push
+    {r4-r7, lr} / mov r0, #0xe'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from cutscenescript_8097594.
@@ -21,20 +20,19 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0xe; mov r1, #8; mov r2, #0x1f come before bl sound_80006A2. r2 is built as 0xff,
-    plus 1, then negated, giving -0x100 for sound_800065A. r0 is 0x1f and r1 is loaded with 0xffff. r0
-    = 0x1f and r1 = 0xd0 go to sound_dispatchSmashHandler_8000672, then mov r0, #0 and return. cutscenescript_8097594
-    refers to this routine.'
+  detail: 'mov r0, #0xe; mov r1, #8; mov r2, #0x1f come before bl sound_80006A2. r2 is built as 0xff, plus 1, then
+    negated, giving -0x100 for sound_800065A. r0 is 0x1f and r1 is loaded with 0xffff. r0 = 0x1f and r1 = 0xd0 go
+    to sound_dispatchSmashHandler_8000672, then mov r0, #0 and return. cutscenescript_8097594 refers to this routine.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads exactly these arguments before the three calls. r2 is 0xff plus 1 and then
-    negated, which gives -0x100.
+  detail: The assembly loads exactly these arguments before the three calls. r2 is 0xff plus 1 and then negated,
+    which gives -0x100.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8097660' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is set to 0 before the return. cutscenescript_8097594 refers to this function, which supports
-    the cutscene prefix.
+  detail: r0 is set to 0 before the return. cutscenescript_8097594 refers to this function, which supports the cutscene
+    prefix.
 open_questions:
 - The context does not show what the argument values select, or what can be heard.
 sources:
@@ -52,3 +50,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

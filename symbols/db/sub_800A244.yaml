@@ -2,32 +2,31 @@ name: sub_800A244
 address: '0x0800A244'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_getGatedReadyMask_800A244. Returns 0 unless the battle flag 0x40 test
-  gives 1, there is no time stop, battle_isBattleOver returns 0, and byte +0x50 of entries 0 and 1 of
-  the 0x2036120 array are both 0; then returns sub_800A29A(0), ORed with sub_800A29A(1) if battle effects
-  bit 0x8 is set.'
+summary: 'Proposed name: battle_getGatedReadyMask_800A244. Returns 0 unless the battle flag 0x40 test gives 1, there
+  is no time stop, battle_isBattleOver returns 0, and byte +0x50 of entries 0 and 1 of the 0x2036120 array are both
+  0; then returns sub_800A29A(0), ORed with sub_800A29A(1) if battle effects bit 0x8 is set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateMainFlow_80080D2 calls it once per frame before ticking the phase state machine,
-    which fits a gate that decides whether the main flow may proceed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A244|battle_canMainFlowAdvance_800A244'
-    bn6f | grep -v '// symdb:'
+  detail: battle_updateMainFlow_80080D2 calls it once per frame before ticking the phase state machine, which fits
+    a gate that decides whether the main flow may proceed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A244|battle_canMainFlowAdvance_800A244' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns 0 early if time stop is active, the battle is over, or the byte at offset 0x50 is
-    set for either alliance entry. Otherwise it ORs in the per-alliance results of sub_800A29A, with an
-    extra term gated by battle effects bit 8.
+  detail: It returns 0 early if time stop is active, the battle is over, or the byte at offset 0x50 is set for either
+    alliance entry. Otherwise it ORs in the per-alliance results of sub_800A29A, with an extra term gated by battle
+    effects bit 8.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The first three calls branch to loc_800A296, which returns 0: flag test not equal to 1, nonzero
-    time stop test, or nonzero battle_isBattleOver result. ldrb at +0x50 from getEntryPtr_2036120_1D0_802E070(0)
-    and (1) are ORed, and a nonzero value returns 0. sub_800A29A(0) is pushed; sub_800A29A(1) is called
-    only when GetBattleEffects & 8 is nonzero; the two are combined with orr.'
+  detail: 'The first three calls branch to loc_800A296, which returns 0: flag test not equal to 1, nonzero time
+    stop test, or nonzero battle_isBattleOver result. ldrb at +0x50 from getEntryPtr_2036120_1D0_802E070(0) and
+    (1) are ORed, and a nonzero value returns 0. sub_800A29A(0) is pushed; sub_800A29A(1) is called only when GetBattleEffects
+    & 8 is nonzero; the two are combined with orr.'
 open_questions:
-- The meaning of byte +0x50 and of effects bit 0x8 is not shown. The description of battle_isBattleOver
-  (0 means the battle should end) seems to conflict with this code continuing only on 0.
+- The meaning of byte +0x50 and of effects bit 0x8 is not shown. The description of battle_isBattleOver (0 means
+  the battle should end) seems to conflict with this code continuing only on 0.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +38,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Returns nonzero when the battle is running,
-  not time-stopped, and the alliance ready checks pass, so the main flow may advance this frame.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns nonzero when the battle is running, not time-stopped,
+  and the alliance ready checks pass, so the main flow may advance this frame.'

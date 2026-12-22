@@ -2,20 +2,18 @@ name: unk_859E500
 address: '0x0859E500'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameAquariumComp_859E500. Palette animation frame 4 of 6 of the script
-  off_80679D4 in AquariumComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and
-  shown for 24 frames.'
+summary: 'Proposed name: palAnimFrameAquariumComp_859E500. Palette animation frame 4 of 6 of the script off_80679D4
+  in AquariumComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and shown for 24 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_859E500 sits at 0x0859E500 in bn6f/data/dat38_60.s, 36 bytes up to unk_859E524; 2 x .word.
-    Neighbours: unk_859E4E0 (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/Aquarium) before,
-    unk_859E524 after.'
+  detail: 'unk_859E500 sits at 0x0859E500 in bn6f/data/dat38_60.s, 36 bytes up to unk_859E524; 2 x .word. Neighbours:
+    unk_859E4E0 (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/Aquarium) before, unk_859E524 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_859E500::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_859E500:: / .word 0x440050A0, 0x7DA04400, 0x7E817E81, 0x7EE67E81,
-    0x7F8F / .word 0x00000020 /  / unk_859E524::'
+  result: 'definition and first lines: unk_859E500:: / .word 0x440050A0, 0x7DA04400, 0x7E817E81, 0x7EE67E81, 0x7F8F
+    / .word 0x00000020 /  / unk_859E524::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
@@ -23,9 +21,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x080679F8 in off_80679D4. It is the only pointer
-    to it in the ROM. The 4 bytes after it, up to the next symbol, are not covered.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x080679F8 in off_80679D4. It is the only pointer to it in the
+    ROM. The 4 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -40,6 +38,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

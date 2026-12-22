@@ -2,26 +2,25 @@ name: sub_81327A0
 address: '0x081327A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setState8WhenFadeInactive_81327A0. Calls IsScreenFadeActive and, unless
-  it returns with Z set (the first fade slot''s flag equals 1, meaning still running), stores 8 in the
-  state byte at r5+0x48.'
+summary: 'Proposed name: battle_setState8WhenFadeInactive_81327A0. Calls IsScreenFadeActive and, unless it returns
+  with Z set (the first fade slot''s flag equals 1, meaning still running), stores 8 in the state byte at r5+0x48.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls IsScreenFadeActive and returns early when the fade is still active. Otherwise it writes
-    8 to the state byte at [r5+0x48].
+  detail: It calls IsScreenFadeActive and returns early when the fade is still active. Otherwise it writes 8 to
+    the state byte at [r5+0x48].
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_8132764 runs it as one step of a state chain, and sub_81327B0 checks for state
-    8 that this routine sets, so the handoff is consistent.
+  detail: The caller sub_8132764 runs it as one step of a state chain, and sub_81327B0 checks for state 8 that this
+    routine sets, so the handoff is consistent.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81327A0|battle_customScreen_advanceWhenFadeDone_81327A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`bl IsScreenFadeActive` then `beq locret_81327AE` skips the write when Z is set. `mov r1, #8;
-    mov r0, #0x48; strb r1, [r5,r0]` writes 8 to r5+0x48. The referrer sub_8132764 picks a handler from
-    the byte at that offset.'
+  detail: '`bl IsScreenFadeActive` then `beq locret_81327AE` skips the write when Z is set. `mov r1, #8; mov r0,
+    #0x48; strb r1, [r5,r0]` writes 8 to r5+0x48. The referrer sub_8132764 picks a handler from the byte at that
+    offset.'
 open_questions:
 - The context does not show what object r5 points to, or that this belongs to the custom screen.
 sources:
@@ -35,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Waits while the screen fade is running,
-  then moves the custom screen state to 8 once the fade has ended.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Waits while the screen fade is running, then moves
+  the custom screen state to 8 once the fade has ended.'

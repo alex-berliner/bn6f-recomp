@@ -2,24 +2,24 @@ name: sub_811CF94
 address: '0x0811CF94'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_countDownThenSetByte8To8_811CF94. Subtracts 1 from the byte at r5+0x12
-  and, when the result is zero, writes 8 to the byte at r5+8.'
+summary: 'Proposed name: object_countDownThenSetByte8To8_811CF94. Subtracts 1 from the byte at r5+0x12 and, when
+  the result is zero, writes 8 to the byte at r5+8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code is the same shape as sub_811CF44 but uses the counter at [r5,#0x12] instead of [r5,#0xc],
-    then writes 8 to [r5,#8] when the counter reaches zero.
+  detail: The code is the same shape as sub_811CF44 but uses the counter at [r5,#0x12] instead of [r5,#0xc], then
+    writes 8 to [r5,#8] when the counter reaches zero.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_runStateHandler dispatches to this routine through its state handler table, so it is
-    one of the per-state tick steps of the object.
+  detail: object_runStateHandler dispatches to this routine through its state handler table, so it is one of the
+    per-state tick steps of the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CF94|battleObject_tickWaitFieldToState8_811CF94'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r5,#0x12]; sub r0, #1; strb r0, [r5,#0x12] decrements the counter byte and stores
-    it back. bne skips the write. Otherwise mov r0, #8; strb r0, [r5,#8].'
+  detail: 'ldrb r0, [r5,#0x12]; sub r0, #1; strb r0, [r5,#0x12] decrements the counter byte and stores it back.
+    bne skips the write. Otherwise mov r0, #8; strb r0, [r5,#8].'
 open_questions:
 - The context does not show what the counter times or what value 8 in the byte at +8 selects.
 sources:
@@ -33,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Decrements a wait counter at offset 0x12
-  and, when it hits zero, sets the state byte at offset 8 to 8.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Decrements a wait counter at offset 0x12 and, when
+  it hits zero, sets the state byte at offset 8 to 8.'

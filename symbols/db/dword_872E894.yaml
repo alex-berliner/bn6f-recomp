@@ -2,8 +2,8 @@ name: dword_872E894
 address: '0x0872E894'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_872E894. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ
-  VRAM 0x06017680, picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
+summary: 'Proposed name: gfxData_872E894. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ VRAM 0x06017680,
+  picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -13,9 +13,9 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^dword_872E894::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872E894:: / .word 0x11111100, 0x1DDDD100, 0xDDDDD100, 0xDDDDD100,
-    0x3D34 / .word 0x3D449100, 0xD3439100, 0x35599100, 0x11111111, 0xAAAA / .word 0xAAAAAA11, 0x11AAAD33,
-    0x111177D3, 0x1111DD7D, 0xA366 / .word 0x77CE6877, 0x11111111, 0x11BCCCCB, 0xCCCCAAAA, 0xAAAA'
+  result: 'definition and first lines: dword_872E894:: / .word 0x11111100, 0x1DDDD100, 0xDDDDD100, 0xDDDDD100, 0x3D34
+    / .word 0x3D449100, 0xD3439100, 0x35599100, 0x11111111, 0xAAAA / .word 0xAAAAAA11, 0x11AAAD33, 0x111177D3, 0x1111DD7D,
+    0xA366 / .word 0x77CE6877, 0x11111111, 0x11BCCCCB, 0xCCCCAAAA, 0xAAAA'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_ai_tickPwrAtkPresses_801CC94.
@@ -23,22 +23,22 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_ai_tickPwrAtkPresses_801CC94 references this label in a short run of pointer words next
-    to dword_872E694, dword_872E794, byte_872DF94 and dword_872E094, so it is one of a set of selectable
-    data sources rather than a standalone table.
+  detail: battle_ai_tickPwrAtkPresses_801CC94 references this label in a short run of pointer words next to dword_872E694,
+    dword_872E794, byte_872DF94 and dword_872E094, so it is one of a set of selectable data sources rather than
+    a standalone table.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are built from repeated nibbles such as 0x11111111, 0x7E4FFF44 and 0x89977777, which
-    looks like 4bpp pixel rows. The 56-byte size does not match a single 8x8 tile of 32 bytes.
+  detail: The words are built from repeated nibbles such as 0x11111111, 0x7E4FFF44 and 0x89977777, which looks like
+    4bpp pixel rows. The 56-byte size does not match a single 8x8 tile of 32 bytes.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source.
-    The walk of the code_loads format gets here from the pointer at 0x0801CD40 in off_801CD08. It is the
-    only pointer to it in the ROM.'
+  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source. The
+    walk of the code_loads format gets here from the pointer at 0x0801CD40 in off_801CD08. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -53,6 +53,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -2,45 +2,44 @@ name: sub_811A858
 address: '0x0811A858'
 kind: function
 status: probable
-summary: 'Proposed name: sprite_runStateHandler_811A858. Calls one of three handlers (initSpriteObj23,
-  gui_syncFlagBitFromEvent_811A8D0 or sub_811A8EC), using the state byte at [r5+8] unscaled as a byte
-  offset into off_811A86C.'
+summary: 'Proposed name: sprite_runStateHandler_811A858. Calls one of three handlers (initSpriteObj23, gui_syncFlagBitFromEvent_811A8D0
+  or sub_811A8EC), using the state byte at [r5+8] unscaled as a byte offset into off_811A86C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the state byte at offset 8 of r5, indexes a three-word table at off_811A86C, and calls
-    the handler through a blx-style call before returning.
+  detail: It reads the state byte at offset 8 of r5, indexes a three-word table at off_811A86C, and calls the handler
+    through a blx-style call before returning.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: entity_runStateHandler_8046450 dispatches to per-state handlers in the same way, and this function
-    uses the same pattern with the initSpriteObj23 handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A858|sprite_dispatchStateTableEntry_811A858'
-    bn6f | grep -v '// symdb:'
+  detail: entity_runStateHandler_8046450 dispatches to per-state handlers in the same way, and this function uses
+    the same pattern with the initSpriteObj23 handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A858|sprite_dispatchStateTableEntry_811A858' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r1, [r5,#8], then ldr r0, [r0,r1] with r0 = off_811A86C, then mov lr, pc and bx r0. The
-    table has three words: initSpriteObj23+1, gui_syncFlagBitFromEvent_811A8D0+1 and sub_811A8EC+1. The
-    code does no bounds check.'
+  detail: 'ldrb r1, [r5,#8], then ldr r0, [r0,r1] with r0 = off_811A86C, then mov lr, pc and bx r0. The table has
+    three words: initSpriteObj23+1, gui_syncFlagBitFromEvent_811A8D0+1 and sub_811A8EC+1. The code does no bounds
+    check.'
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly does ldrb r1,[r5,#8], then ldr r0,[r0,r1] from off_811A86C and bx r0, so the state
-    byte is a byte offset.
+  detail: The assembly does ldrb r1,[r5,#8], then ldr r0,[r0,r1] from off_811A86C and bx r0, so the state byte is
+    a byte offset.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A858' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds exactly the three listed handlers. entity_runStateHandler_8046450 is listed
-    as referring to this function.
+  detail: The table holds exactly the three listed handlers. entity_runStateHandler_8046450 is listed as referring
+    to this function.
   refs:
   - cport/src/game/asm32_8119438.c
 open_questions:
-- The context does not show what object r5 points to in the game. It also does not show who calls this
-  function; the one listed referrer is only marked as referring to it.
+- The context does not show what object r5 points to in the game. It also does not show who calls this function;
+  the one listed referrer is only marked as referring to it.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -56,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Calls one of three GUI sprite state handlers
-  chosen by the sprite''s state byte.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Calls one of three GUI sprite state handlers chosen
+  by the sprite''s state byte.'

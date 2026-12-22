@@ -2,35 +2,34 @@ name: byte_80A0804
 address: '0x080A0804'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataPlacement_map83_00_0_80A0804. Weighted placement list of entry 0 (type
-  1, flag 0x1540) of map 0x83:0x00''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: 12-byte record referenced by the first pointer slot
-  of the entry table, with a 0x01 0x20 header and small signed values.'
+summary: 'Proposed name: mysteryDataPlacement_map83_00_0_80A0804. Weighted placement list of entry 0 (type 1, flag
+  0x1540) of map 0x83:0x00''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
+details: 'Earlier reading by a model, not checked: 12-byte record referenced by the first pointer slot of the entry
+  table, with a 0x01 0x20 header and small signed values.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A07D0 points to this record in its first entry, so it is one of the per-entry data blocks
-    of that table.
+  detail: dword_80A07D0 points to this record in its first entry, so it is one of the per-entry data blocks of that
+    table.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0804|battleSpriteEntryRecord_80A0804'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0804|battleSpriteEntryRecord_80A0804' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A07D0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record starts with 0x01, 0x20, then halfword-sized values such as 0xFEE8 and 0x0038, which
-    look like offsets or parameters.
+  detail: The record starts with 0x01, 0x20, then halfword-sized values such as 0xFEE8 and 0x0038, which look like
+    offsets or parameters.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A0804|battleSpriteEntryRecord_80A0804)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0804:: / .byte 0x1, 0x20, 0xE8, 0xFE, 0x38, 0x0, 0x40,
-    0x0, 0x0, 0x0, / byte_80A0810:: / .byte 0x1, 0x20, 0x9A, 0x0, 0x4, 0x1, 0x0, 0x0, 0x0, 0x0, 0x / byte_80A081C::'
+  result: 'definition and first lines: byte_80A0804:: / .byte 0x1, 0x20, 0xE8, 0xFE, 0x38, 0x0, 0x40, 0x0, 0x0,
+    0x0, / byte_80A0810:: / .byte 0x1, 0x20, 0x9A, 0x0, 0x4, 0x1, 0x0, 0x0, 0x0, 0x0, 0x / byte_80A081C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A07D4 in dword_80A07D0. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A07D4 in dword_80A07D0. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact field meanings and the game object these records describe.
 sources:

@@ -2,35 +2,33 @@ name: byte_80B45DC
 address: '0x080B45DC'
 kind: data
 status: probable
-summary: 'Proposed name: encounterList_map8D_0E_80B45DC. Random encounter list of map 0x8D:0x0E: 8 battle
-  settings records of 0x10 bytes, ended by 0xFF.'
-details: 'Earlier reading by a model, not checked: One entry of the battle terminate state table, a short
-  fixed record of config bytes followed by a pointer to a follow-up data block.'
+summary: 'Proposed name: encounterList_map8D_0E_80B45DC. Random encounter list of map 0x8D:0x0E: 8 battle settings
+  records of 0x10 bytes, ended by 0xFF.'
+details: 'Earlier reading by a model, not checked: One entry of the battle terminate state table, a short fixed
+  record of config bytes followed by a pointer to a follow-up data block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as one of the consecutive entries of off_80B41E4, the pointer table indexed by the battle
-    terminate code.
+  detail: Listed as one of the consecutive entries of off_80B41E4, the pointer table indexed by the battle terminate
+    code.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B45DC|battleTerminateStateData_80B45DC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B45DC|battleTerminateStateData_80B45DC' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B41E4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Longer than the other entries, about 132 bytes, and holds several records of the same layout
-    with embedded pointers. It may be a multi-record entry.
+  detail: Longer than the other entries, about 132 bytes, and holds several records of the same layout with embedded
+    pointers. It may be a multi-record entry.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B45DC|battleTerminateStateData_80B45DC)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B45DC:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B4A05 / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B45DC:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B4A05 / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
-    format gets here from the pointer at 0x080B421C in off_80B41E4. It is the only pointer to it in the
-    ROM.'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters format gets
+    here from the pointer at 0x080B421C in off_80B41E4. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Why this entry is about twice the size of the others, and whether it is one state or several.
 sources:

@@ -2,20 +2,18 @@ name: byte_815FF30
 address: '0x0815FF30'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x5D8). What points at it
-  is the voice group pointer of unused song 88 left in the ROM (header at 0x081C3800, nothing points at
-  it).'
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x5D8). What points at it is the voice
+  group pointer of unused song 88 left in the ROM (header at 0x081C3800, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FF30 sits at 0x0815FF30 in bn6f/data/dat37.s, 12 bytes up to byte_815FF3C; 2 x .byte.
-    Neighbours: byte_815FF24 before, byte_815FF3C after.'
+  detail: 'byte_815FF30 sits at 0x0815FF30 in bn6f/data/dat37.s, 12 bytes up to byte_815FF3C; 2 x .byte. Neighbours:
+    byte_815FF24 before, byte_815FF3C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FF30::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FF30:: / .byte 0xE3, 0xED, 0x16, 0x37, 0x11, 0x20, 0x30,
-    0x0, 0x44 / .byte 0x64, 0x34, 0x6 / byte_815FF3C:: / .byte 0x73, 0x27, 0xEE, 0x10, 0x34, 0xE4, 0x16,
-    0x3B, 0xE0'
+  result: 'definition and first lines: byte_815FF30:: / .byte 0xE3, 0xED, 0x16, 0x37, 0x11, 0x20, 0x30, 0x0, 0x44
+    / .byte 0x64, 0x34, 0x6 / byte_815FF3C:: / .byte 0x73, 0x27, 0xEE, 0x10, 0x34, 0xE4, 0x16, 0x3B, 0xE0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C37DC.
@@ -23,20 +21,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word pointer inside byte_81C37DC at dat37.s:49847, followed by the
-    label byte_81C380C. So the block is part of a chain of pointer records, not code called from a function.
+  detail: The only reference is a .word pointer inside byte_81C37DC at dat37.s:49847, followed by the label byte_81C380C.
+    So the block is part of a chain of pointer records, not code called from a function.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes (0xE3, 0xED, 0x16, 0x37, ...) do not show a clear fixed record layout, so the element
-    format is not known.
+  detail: The 12 bytes (0xE3, 0xED, 0x16, 0x37, ...) do not show a clear fixed record layout, so the element format
+    is not known.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C3804 in byte_81C37DC. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C3804
+    in byte_81C37DC. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -51,6 +49,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

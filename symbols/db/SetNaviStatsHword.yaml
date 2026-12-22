@@ -2,14 +2,14 @@ name: SetNaviStatsHword
 address: '0x0801372C'
 kind: function
 status: hypothesis
-summary: Stores the low 16 bits of r2 at byte offset r1 in NaviStats entry 0 if r0 is zero, or entry 1
-  if r0 is nonzero, using the table at the toolkit's NaviStatsPtr.
+summary: Stores the low 16 bits of r2 at byte offset r1 in NaviStats entry 0 if r0 is zero, or entry 1 if r0 is
+  nonzero, using the table at the toolkit's NaviStatsPtr.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'It uses the same slot selection as the byte reader: r0 becomes 0 or 1, scaled by oNaviStats_Size
-    and added to the toolkit NaviStats pointer. It then stores the halfword in r2 at offset r1 of that
-    entry, which matches the Set name.'
+  detail: 'It uses the same slot selection as the byte reader: r0 becomes 0 or 1, scaled by oNaviStats_Size and
+    added to the toolkit NaviStats pointer. It then stores the halfword in r2 at offset r1 of that entry, which
+    matches the Set name.'
 - method: caller-analysis
   date: '2026-12-09'
   detail: No callers or referrers are listed, so the game-side use cannot be confirmed from the context.
@@ -17,13 +17,12 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'cmp r0, #0 / beq skips mov r0, #1, so any nonzero r0 becomes 1. r0 is multiplied by oNaviStats_Size
-    and added to [r10+oToolkit_NaviStatsPtr], then strh r2, [r3,r1] stores the value.'
+  detail: 'cmp r0, #0 / beq skips mov r0, #1, so any nonzero r0 becomes 1. r0 is multiplied by oNaviStats_Size and
+    added to [r10+oToolkit_NaviStatsPtr], then strh r2, [r3,r1] stores the value.'
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- No callers are listed and the C file marks this function as unused, so which fields it writes is not
-  shown.
+- No callers are listed and the C file marks this function as unused, so which fields it writes is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Writes one halfword field into a NaviStats
-  entry, choosing slot 0 or slot 1 from the toolkit''s NaviStats table.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Writes one halfword field into a NaviStats entry,
+  choosing slot 0 or slot 1 from the toolkit''s NaviStats table.'

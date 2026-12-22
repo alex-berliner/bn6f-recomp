@@ -2,19 +2,18 @@ name: sub_812E910
 address: '0x0812E910'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_setupPairedValuesAndWindow_812E910. Stores the halfwords at r4+0xA and r4+0x1A
-  into r5+0x2A and r5+0x2C (swapped if sub_803DD60 returns nonzero), sets up state and renders window
-  text using r5+0x2C, then switches to state 0x28 and runs a text script if both values are 0x90.'
+summary: 'Proposed name: link_setupPairedValuesAndWindow_812E910. Stores the halfwords at r4+0xA and r4+0x1A into
+  r5+0x2A and r5+0x2C (swapped if sub_803DD60 returns nonzero), sets up state and renders window text using r5+0x2C,
+  then switches to state 0x28 and runs a text script if both values are 0x90.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E910 sits at 0x0812E910 in bn6f/data/dat34.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812E910 sits at 0x0812E910 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E910::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E898 /  / thumb_local_start / sub_812E910::
-    / push {r4-r7,lr} / mov r0, r4'
+  result: 'definition and lines around it: thumb_func_end sub_812E898 /  / thumb_local_start / sub_812E910:: / push
+    {r4-r7,lr} / mov r0, r4'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from loc_812DEB2, dword_812E9A8.
@@ -22,15 +21,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r6 = [r4+0xA] and r7 = [r4+0x1A]. A nonzero result from sub_803DD60 gives +0x2A = r7 and +0x2C
-    = r6, and zero gives the reverse. It writes 0x10 to byte r5+2, calls battleSetSelectedWindow with
-    r0 = [r5+0x2C], stores the t3_renderTextByWindowId result at r5+0x30, and calls loc_812EE38 with r0
-    = 1. When both values are 0x90 it sets byte r5+2 to 0x28, runs the script call with 0x3C, calls sub_8046696(6)
-    and writes 0xFEDC to r5+0x2A. Otherwise it calls loc_812EDEA and battle_applyObjOamAttrByIndex(0,
-    6).
+  detail: r6 = [r4+0xA] and r7 = [r4+0x1A]. A nonzero result from sub_803DD60 gives +0x2A = r7 and +0x2C = r6, and
+    zero gives the reverse. It writes 0x10 to byte r5+2, calls battleSetSelectedWindow with r0 = [r5+0x2C], stores
+    the t3_renderTextByWindowId result at r5+0x30, and calls loc_812EE38 with r0 = 1. When both values are 0x90
+    it sets byte r5+2 to 0x28, runs the script call with 0x3C, calls sub_8046696(6) and writes 0xFEDC to r5+0x2A.
+    Otherwise it calls loc_812EDEA and battle_applyObjOamAttrByIndex(0, 6).
 open_questions:
-- The code does not show what the two halfwords mean, what value 0x90 stands for, or what the records
-  at r4 and r5 are.
+- The code does not show what the two halfwords mean, what value 0x90 stands for, or what the records at r4 and
+  r5 are.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -42,3 +40,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

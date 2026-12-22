@@ -2,20 +2,18 @@ name: sub_812DD2C
 address: '0x0812DD2C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_linkFadeStep_812DD2C. Sets byte r5+0x10 to 0x13 and polls the link handler;
-  on result 4, or later when the screen fade test passes with r5+3 not 4, it restores the map background,
-  sets r5+3 to 4 and starts a screen fade (8, 0x10), and when r5+3 is 4 it instead sets r5+3 to 8 and
-  r5+0x26 to 4.'
+summary: 'Proposed name: submenu_linkFadeStep_812DD2C. Sets byte r5+0x10 to 0x13 and polls the link handler; on
+  result 4, or later when the screen fade test passes with r5+3 not 4, it restores the map background, sets r5+3
+  to 4 and starts a screen fade (8, 0x10), and when r5+3 is 4 it instead sets r5+3 to 8 and r5+0x26 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812DD2C sits at 0x0812DD2C in bn6f/data/dat34.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812DD2C sits at 0x0812DD2C in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812DD2C::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812DD08 /  / thumb_local_start / sub_812DD2C::
-    / push {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812DD08 /  / thumb_local_start / sub_812DD2C:: / push
+    {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 3 reference lines name it, from off_812DD1C, locret_812DDE4.
@@ -23,12 +21,11 @@ evidence:
   result: '4 lines in 1 files: bn6f/data/dat34.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0x13; strb r0, [r5,#0x10]; a link_dispatchModeHandler_803EAE4 result of 1 returns
-    at once, and 4 goes to loc_812DDB0, which calls sub_812ED58 and then loc_812DDCC. When r4 & 0x10 is
-    clear, r5+0x26 and r5+0x2A are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd.
-    loc_812DDB6 returns if IsScreenFadeActive leaves Z set. Otherwise it tests r5+3 against 4 and takes
-    one of the two updates. The record checks in loc_812DD82 (+4, +2, +8 nonzero, +0xA at most 0x814C)
-    all end at loc_812DDB6, whether they pass or fail.'
+  detail: 'mov r0, #0x13; strb r0, [r5,#0x10]; a link_dispatchModeHandler_803EAE4 result of 1 returns at once, and
+    4 goes to loc_812DDB0, which calls sub_812ED58 and then loc_812DDCC. When r4 & 0x10 is clear, r5+0x26 and r5+0x2A
+    are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd. loc_812DDB6 returns if IsScreenFadeActive
+    leaves Z set. Otherwise it tests r5+3 against 4 and takes one of the two updates. The record checks in loc_812DD82
+    (+4, +2, +8 nonzero, +0xA at most 0x814C) all end at loc_812DDB6, whether they pass or fail.'
 open_questions:
 - The assembly is cut, so the target loc_812DDDE, taken when status bit 8 is set and eStruct200BC30_getJumpOffset00
   returns 0, is not shown. What sub_812ED58 does is not shown.
@@ -43,3 +40,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

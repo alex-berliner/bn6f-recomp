@@ -15,18 +15,18 @@ evidence:
     ccs_end /  / ccs_8085591:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is referenced from byte_80855AC, where it is run through cs_run_cutscene_camera_script between
-    cs_wait_camera_script and a cs_wait_var_equal. This shows it is a camera script, but the name in the
-    context is not given. The name is not shown to be a cutscene script.
+  detail: It is referenced from byte_80855AC, where it is run through cs_run_cutscene_camera_script between cs_wait_camera_script
+    and a cs_wait_var_equal. This shows it is a camera script, but the name in the context is not given. The name
+    is not shown to be a cutscene script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8085587' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from byte_80855AC'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x08085627 in byte_80855AC. It is the only
-    pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x08085627 in byte_80855AC. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -41,6 +41,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

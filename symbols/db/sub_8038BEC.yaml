@@ -2,26 +2,25 @@ name: sub_8038BEC
 address: '0x08038BEC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_exitStateDelayThenState4_8038BEC. Counts down the halfword timer at r5+4.
-  At zero it sets the state byte at +2 to 4 and the timer to 10, calls sub_8038FB4 with the byte at +6,
-  and stores 0x700 in the word at +8.'
+summary: 'Proposed name: battle_exitStateDelayThenState4_8038BEC. Counts down the halfword timer at r5+4. At zero
+  it sets the state byte at +2 to 4 and the timer to 10, calls sub_8038FB4 with the byte at +6, and stores 0x700
+  in the word at +8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine decrements the 16-bit timer at [r5+4]. On reaching zero it sets state 4 at [r5+2],
-    reloads the timer with 0xA, calls sub_8038FB4 with the byte at [r5+6], and stores 0x700 into [r5+8].
+  detail: The routine decrements the 16-bit timer at [r5+4]. On reaching zero it sets state 4 at [r5+2], reloads
+    the timer with 0xA, calls sub_8038FB4 with the byte at [r5+6], and stores 0x700 into [r5+8].
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_8038B9C, the state dispatcher. It is one of the table handlers for the
-    exit sequence.
+  detail: Its only caller is sub_8038B9C, the state dispatcher. It is one of the table handlers for the exit sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038BEC|battle_exitCountdownThenAdvanceState_8038BEC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrh r0,[r5,#4]; sub #1; strh; bne skips everything else until the result is zero. strb 4 to
-    [r5,#2], strh 0xA to [r5,#4], bl sub_8038FB4 with r0 = byte [r5,#6], then str 0x700 to [r5,#8]. The
-    only referrer, battle_dispatchExitTransitionState_8038B9C, picks a handler by the byte at offset 2.'
+  detail: 'ldrh r0,[r5,#4]; sub #1; strh; bne skips everything else until the result is zero. strb 4 to [r5,#2],
+    strh 0xA to [r5,#4], bl sub_8038FB4 with r0 = byte [r5,#6], then str 0x700 to [r5,#8]. The only referrer, battle_dispatchExitTransitionState_8038B9C,
+    picks a handler by the byte at offset 2.'
 open_questions:
 - The code here does not show what the word at +8 or the byte at +6 stands for, or what is being exited.
 sources:
@@ -35,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Counts down the exit timer, and when it
-  reaches zero moves to the next exit state and sets a speed value.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts down the exit timer, and when it reaches zero
+  moves to the next exit state and sets a speed value.'

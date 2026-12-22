@@ -2,36 +2,34 @@ name: byte_8157510
 address: '0x08157510'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157510. m4a voice group of song 0xFB: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: 24-byte block of two 12-byte sprite part records, probably
-  two parts defined together.'
+summary: 'Proposed name: musicVoiceGroup_8157510. m4a voice group of song 0xFB: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: 24-byte block of two 12-byte sprite part records, probably two
+  parts defined together.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 24 bytes split into two 12-byte records that both start with 0xC and 0x3C, so the block
-    is probably two parts stored together.
+  detail: The 24 bytes split into two 12-byte records that both start with 0xC and 0x3C, so the block is probably
+    two parts stored together.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157510|spritePartPairRecords_8157510)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157510:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157528:: / .byte 0x9,
-    0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
+  result: 'definition and first lines: byte_8157510:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157528:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced in byte_8155E8D and by dword_81B9C18 after a 0x800001 marker, the same way as the
-    single-record labels.
+  detail: Referenced in byte_8155E8D and by dword_81B9C18 after a 0x800001 marker, the same way as the single-record
+    labels.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157510|spritePartPairRecords_8157510'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9C18; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157510|spritePartPairRecords_8157510' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9C18; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B9C1C in dword_81B9C18. 2 pointers lead to it; every one is followed and gives
-    it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B9C1C in dword_81B9C18. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -46,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether the two halves are separate sprite parts or one record with two sub-entries.
 sources:

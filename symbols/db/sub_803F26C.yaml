@@ -2,53 +2,51 @@ name: sub_803F26C
 address: '0x0803F26C'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_stepRingEntryMatch_803F26C. If byte 0x200AC34 is 0, copies index 0x200AC33
-  to 0x200AC35 and sets the byte to 1. Else, if sub_803F460 returns 0, compares entry r0 with ring slot
-  0x200AC35: on a match it pushes a 12-byte block from each through queue_pushRingEntry, clears the flag
-  if r0[1] equals r0[0xD], and advances the index mod 8. On a mismatch it steps 0x200AC33 back one slot
-  if sub_803F1C0 on that previous slot and r0 has both bits of 0xC set.'
+summary: 'Proposed name: rfu_stepRingEntryMatch_803F26C. If byte 0x200AC34 is 0, copies index 0x200AC33 to 0x200AC35
+  and sets the byte to 1. Else, if sub_803F460 returns 0, compares entry r0 with ring slot 0x200AC35: on a match
+  it pushes a 12-byte block from each through queue_pushRingEntry, clears the flag if r0[1] equals r0[0xD], and
+  advances the index mod 8. On a mismatch it steps 0x200AC33 back one slot if sub_803F1C0 on that previous slot
+  and r0 has both bits of 0xC set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_prepareLinkState calls it after reading a mask from sub_803F17C, and the function is part
-    of the RFU link state preparation path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F26C|rfu_pumpLinkRingQueue_803F26C'
-    bn6f | grep -v '// symdb:'
+  detail: rfu_prepareLinkState calls it after reading a mask from sub_803F17C, and the function is part of the RFU
+    link state preparation path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F26C|rfu_pumpLinkRingQueue_803F26C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It checks a pending flag at 200AC34. If the flag is set, it compares entries with sub_803F214
-    and calls queue_pushRingEntry to add one 24-byte entry to the 8-slot ring. It then advances the write
-    index modulo 8 and clears a work flag with testAndClearWorkFlag. If the flag is clear, it copies the
-    current index and sets the pending flag.
+  detail: It checks a pending flag at 200AC34. If the flag is set, it compares entries with sub_803F214 and calls
+    queue_pushRingEntry to add one 24-byte entry to the 8-slot ring. It then advances the write index modulo 8 and
+    clears a work flag with testAndClearWorkFlag. If the flag is clear, it copies the current index and sets the
+    pending flag.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The loc_803F31A path does strb of [r5,#3] into [r5,#5] and stores 1 at [r5,#4]. sub_803F214
-    gets r0, the 0x40-byte slot of word_200A010 and a flag from sub_803F1C0 & 5. On 0 it pushes (r0, slot+0xC)
-    if the flag is set, else (slot, r0+0xC). testAndClearWorkFlag runs if r7[1] equals r7[0xD]. On a nonzero
-    compare, sub_803F1C0 is run on slot (0x200AC33 - 1) & 7 and r0. If (result & 0xC) equals 0xC, that
-    slot number is stored back to 0x200AC33.
+  detail: The loc_803F31A path does strb of [r5,#3] into [r5,#5] and stores 1 at [r5,#4]. sub_803F214 gets r0, the
+    0x40-byte slot of word_200A010 and a flag from sub_803F1C0 & 5. On 0 it pushes (r0, slot+0xC) if the flag is
+    set, else (slot, r0+0xC). testAndClearWorkFlag runs if r7[1] equals r7[0xD]. On a nonzero compare, sub_803F1C0
+    is run on slot (0x200AC33 - 1) & 7 and r0. If (result & 0xC) equals 0xC, that slot number is stored back to
+    0x200AC33.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The zero flag path at loc_803F31A copies byte 3 to byte 5 of unk_200AC30 and sets byte 4 to
-    1.
+  detail: The zero flag path at loc_803F31A copies byte 3 to byte 5 of unk_200AC30 and sets byte 4 to 1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F26C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_803F1C0 on the slot and the previous byte_200BC70 entry gives r4 (mask 5). r4 is passed
-    to sub_803F214 and selects which block is taken at offset 0 and which at offset 0xC.
+  detail: sub_803F1C0 on the slot and the previous byte_200BC70 entry gives r4 (mask 5). r4 is passed to sub_803F214
+    and selects which block is taken at offset 0 and which at offset 0xC.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After a match, equal bytes +1 and +0xD of r0 call testAndClearWorkFlag, and byte 0x200AC35 is
-    incremented and masked with 7.
+  detail: After a match, equal bytes +1 and +0xD of r0 call testAndClearWorkFlag, and byte 0x200AC35 is incremented
+    and masked with 7.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: At loc_803F2F6 the index (0x200AC33 minus 1) and 7 is stored back only when the sub_803F1C0
-    result masked with 0xC equals 0xC.
+  detail: At loc_803F2F6 the index (0x200AC33 minus 1) and 7 is stored back only when the sub_803F1C0 result masked
+    with 0xC equals 0xC.
 open_questions:
-- The context does not show what the two rings carry, or what the bit masks from sub_803F1C0 stand for
-  in this use.
+- The context does not show what the two rings carry, or what the bit masks from sub_803F1C0 stand for in this use.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -64,5 +62,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Moves the link send ring forward by pushing
-  a pending entry into the ring buffer and updating the ring indices.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Moves the link send ring forward by pushing a pending
+  entry into the ring buffer and updating the ring indices.'

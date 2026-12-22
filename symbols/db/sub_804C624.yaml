@@ -2,32 +2,30 @@ name: sub_804C624
 address: '0x0804C624'
 kind: function
 status: hypothesis
-summary: 'Proposed name: bg_updateSineOffsetAndScroll_804C624. Sets halfword +0x18 of r4 to a sine value
-  (indexed by the frame counter) shifted right by 4, then subtracts 2 from halfword +0x1A, plus any drop
-  in halfword +0x16 since the value last saved at r5+0x14, and saves the new +0x16 there.'
+summary: 'Proposed name: bg_updateSineOffsetAndScroll_804C624. Sets halfword +0x18 of r4 to a sine value (indexed
+  by the frame counter) shifted right by 4, then subtracts 2 from halfword +0x1A, plus any drop in halfword +0x16
+  since the value last saved at r5+0x14, and saves the new +0x16 there.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller drawFullscreenBackgroundTiles calls hooks while drawing a fullscreen background,
-    so this function is one of the per-frame background update hooks.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C624|bg_tickSineWobbleAndScroll_804C624'
-    bn6f | grep -v '// symdb:'
+  detail: The caller drawFullscreenBackgroundTiles calls hooks while drawing a fullscreen background, so this function
+    is one of the per-frame background update hooks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C624|bg_tickSineWobbleAndScroll_804C624' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It reads the frame counter, masks it with 0x1FE, looks it up in math_sinTable, shifts the result
-    right by 4, and stores it at offset 0x18 of r4 as a wobble offset. It then saves the previous value
-    at r4+0x16 into r5+0x14, computes the difference, and subtracts 2 plus that difference from the value
-    at r4+0x1A.
+  detail: It reads the frame counter, masks it with 0x1FE, looks it up in math_sinTable, shifts the result right
+    by 4, and stores it at offset 0x18 of r4 as a wobble offset. It then saves the previous value at r4+0x16 into
+    r5+0x14, computes the difference, and subtracts 2 plus that difference from the value at r4+0x1A.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The CurFramePtr halfword is ANDed with 0x1FE and used to index math_sinTable with ldrsh. The
-    result is shifted with asr #4 and stored to [r4,#0x18]. r1 = old [r5,#0x14] minus [r4,#0x16], set
-    to 0 if negative. The new [r4,#0x16] is stored to [r5,#0x14]. [r4,#0x1a] = [r4,#0x1a] - 2 - r1. drawFullscreenBackgroundTiles
-    is the listed referrer.'
+  detail: 'The CurFramePtr halfword is ANDed with 0x1FE and used to index math_sinTable with ldrsh. The result is
+    shifted with asr #4 and stored to [r4,#0x18]. r1 = old [r5,#0x14] minus [r4,#0x16], set to 0 if negative. The
+    new [r4,#0x16] is stored to [r5,#0x14]. [r4,#0x1a] = [r4,#0x1a] - 2 - r1. drawFullscreenBackgroundTiles is the
+    listed referrer.'
 open_questions:
-- r4 is set by the caller and the context does not show which struct it is, or which screen axes these
-  fields drive.
+- r4 is set by the caller and the context does not show which struct it is, or which screen axes these fields drive.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +37,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Each frame sets a sine wave wobble offset
-  from the frame counter and advances a background scroll position by a fixed step plus any movement delta.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Each frame sets a sine wave wobble offset from the
+  frame counter and advances a background scroll position by a fixed step plus any movement delta.'

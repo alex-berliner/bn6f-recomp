@@ -2,19 +2,18 @@ name: dword_86C4B38
 address: '0x086C4B38'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86C4B38. Graphics data: 0x20 bytes copied to BG palette 14 of the palette
-  buffer, by entry 0 of the transfer list off_8138794 of sub_8138768.'
+summary: 'Proposed name: gfxData_86C4B38. Graphics data: 0x20 bytes copied to BG palette 14 of the palette buffer,
+  by entry 0 of the transfer list off_8138794 of sub_8138768.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86C4B38 sits at 0x086C4B38 in bn6f/data/dat38_63.s, 32 bytes up to TextScriptCredits86C4B58;
-    2 x .word, 1 x macro /*For. Neighbours: comp_86C4AA8 before, TextScriptCredits86C4B58 after.'
+  detail: 'dword_86C4B38 sits at 0x086C4B38 in bn6f/data/dat38_63.s, 32 bytes up to TextScriptCredits86C4B58; 2
+    x .word, 1 x macro /*For. Neighbours: comp_86C4AA8 before, TextScriptCredits86C4B58 after.'
   refs:
   - bn6f/data/dat38_63.s
   reproduce: grep -n -A8 -E '^dword_86C4B38::' bn6f/data/dat38_63.s
-  result: 'definition and first lines: dword_86C4B38:: / .word 0x33F0000, 0x1A340EB9, 0x56105EF7, 0x3108358A,
-    0x1F448 / .word 0x1F001F, 0x5EF77BDE, 0x18A635AD / /*For debugging purposes, connect comment at any
-    range!*/'
+  result: 'definition and first lines: dword_86C4B38:: / .word 0x33F0000, 0x1A340EB9, 0x56105EF7, 0x3108358A, 0x1F448
+    / .word 0x1F001F, 0x5EF77BDE, 0x18A635AD / /*For debugging purposes, connect comment at any range!*/'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from sub_8138768.
@@ -22,20 +21,20 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_63.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_8138768 references this label with a 0x20 byte size and unk_3001B20 as the destination,
-    the same pattern as a palette copy.
+  detail: sub_8138768 references this label with a 0x20 byte size and unk_3001B20 as the destination, the same pattern
+    as a palette copy.
   refs:
   - bn6f/data/dat38_63.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 8 words contain BGR555 colour values, including a grey ramp (0x5EF77BDE, 0x18A635AD), so
-    the block reads as a 16-colour palette.
+  detail: The 8 words contain BGR555 colour values, including a grey ramp (0x5EF77BDE, 0x18A635AD), so the block
+    reads as a 16-colour palette.
   refs:
   - bn6f/data/dat38_63.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
-    from the pointer at 0x08138794 in off_8138794. It is the only pointer to it in the ROM.'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here from the
+    pointer at 0x08138794 in off_8138794. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_63.s
   - tools/data_walk.py
@@ -50,6 +49,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

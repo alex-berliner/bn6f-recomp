@@ -2,20 +2,18 @@ name: sub_812CB74
 address: '0x0812CB74'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_updateState13CheckRecords_812CB74. Sets r5+0x10 to 0x13 and branches on
-  link_dispatchModeHandler_803EAE4 (4 calls t4_transitionToTextState1C, 1 returns, other bits gate copying
-  r5+0x26/+0x2A out and checking two 0x10-byte link records), and can then set r5+2 to 4 or 0x18 based
-  on the records'' +0xA values 0xFEDC or 0xFEDB.'
+summary: 'Proposed name: link_updateState13CheckRecords_812CB74. Sets r5+0x10 to 0x13 and branches on link_dispatchModeHandler_803EAE4
+  (4 calls t4_transitionToTextState1C, 1 returns, other bits gate copying r5+0x26/+0x2A out and checking two 0x10-byte
+  link records), and can then set r5+2 to 4 or 0x18 based on the records'' +0xA values 0xFEDC or 0xFEDB.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812CB74 sits at 0x0812CB74 in bn6f/data/dat33.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812CB74 sits at 0x0812CB74 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812CB74::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812CA84 /  / thumb_local_start / sub_812CB74::
-    / push {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812CA84 /  / thumb_local_start / sub_812CB74:: / push
+    {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812CA7C, locret_812CC40.
@@ -23,14 +21,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The result 4 goes to t4_transitionToTextState1C and 1 returns. If bit 0x10 is clear, r5+0x26
-    and r5+0x2A are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd. Bit 8 set returns
-    early. The pointer from sub_81323B0 must not be -1. For two 0x10-byte records, word +4 must equal
-    eLinkState+0x1C and halfword +2 must equal eLinkState+0xA. If both records have 0xFEDB at +0xA and
-    e_compareLinkStates returns 4, it sets r5+2=0x18, r5+0x14=0 and r5+0x28=0x3C. Otherwise it takes the
-    second record if sub_803DD60 is nonzero. If that record has 0xFEDC and the IsScreenFadeActive flag
-    test passes, it sets r5+2=4, clears r5+0x14 and r5+0x26, and writes 0xFEDC to r5+0x2A, also copying
-    both values out.
+  detail: The result 4 goes to t4_transitionToTextState1C and 1 returns. If bit 0x10 is clear, r5+0x26 and r5+0x2A
+    are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd. Bit 8 set returns early. The pointer
+    from sub_81323B0 must not be -1. For two 0x10-byte records, word +4 must equal eLinkState+0x1C and halfword
+    +2 must equal eLinkState+0xA. If both records have 0xFEDB at +0xA and e_compareLinkStates returns 4, it sets
+    r5+2=0x18, r5+0x14=0 and r5+0x28=0x3C. Otherwise it takes the second record if sub_803DD60 is nonzero. If that
+    record has 0xFEDC and the IsScreenFadeActive flag test passes, it sets r5+2=4, clears r5+0x14 and r5+0x26, and
+    writes 0xFEDC to r5+0x2A, also copying both values out.
 open_questions:
 - What the values 0xFEDB and 0xFEDC and the states 4 and 0x18 stand for is not shown.
 sources:
@@ -44,3 +41,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

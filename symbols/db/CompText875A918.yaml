@@ -3,13 +3,13 @@ address: '0x0875A918'
 kind: data
 status: probable
 summary: LZ77 text archive 2 of map group 0x03, by map.
-details: 'Earlier reading by a model, not checked: A compressed text blob (.s.lz) placed directly after
-  CompText875A2C4, used as a chatbox text entry.'
+details: 'Earlier reading by a model, not checked: A compressed text blob (.s.lz) placed directly after CompText875A2C4,
+  used as a chatbox text entry.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is defined only as an incbin of data/textscript/compressed/CompText875A918.s.lz, a
-    compressed text file that matches the name.
+  detail: The label is defined only as an incbin of data/textscript/compressed/CompText875A918.s.lz, a compressed
+    text file that matches the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875A918::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText875B064:: / .incbin "data/textscript/compressed/CompText875B064.s.lz" / CompText875B30C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this label in a pointer table that also lists the other CompText
-    entries, so it is used as a chatbox text source. The indexing code is not in the context.
+  detail: chatbox_8043A5C references this label in a pointer table that also lists the other CompText entries, so
+    it is used as a chatbox text source. The indexing code is not in the context.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875A918' bn6f | grep -v '// symdb:'
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The decompressed text content is not shown. The name only gives the address, not what the text is about.

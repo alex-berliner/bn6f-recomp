@@ -1,0 +1,60 @@
+name: cameraScript_808D878
+address: '0x0808D878'
+kind: data
+status: probable
+summary: 'Proposed name: cameraScript_808D878. Cutscene camera script, run by the cutscene cutscenescript_808D894.
+  Commands: set_camera_pos, end.'
+details: 'Earlier reading by a model, not checked: Short camera script that sets one camera position for
+  a cutscene, run during a screen fade.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_808D894 passes it to cs_run_cutscene_camera_script, between a screen fade wait
+    and a pause before the fade back in. It is a camera-only block, so it is a camera move for that cutscene.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808D878|cutsceneCameraScriptA_808D878'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808D894; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body is a single ccs_set_camera_pos with ccs_end, with no other script commands.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^(byte_808D878|cutsceneCameraScriptA_808D878)::' bn6f/data/dat24.s
+  result: 'definition and first lines: byte_808D878:: / ccs_set_camera_pos hword1=0xFCA0 hword3=0x00A0
+    hword5=0x0000 / ccs_end /  / ccs_808D880:'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x0808D904 in cutscenescript_808D894. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat24.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_808D878
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_808D878 -> cameraScript_808D878
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- Which scene this is and what the camera position values mean on screen.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_808D878

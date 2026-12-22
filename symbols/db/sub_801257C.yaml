@@ -2,39 +2,38 @@ name: sub_801257C
 address: '0x0801257C'
 kind: function
 status: probable
-summary: 'Proposed name: battle_bPwrAtkCall80126EAWith11E_801257C. Passes the constant 0x11E in r0 to
-  loc_80126EA and returns. battle_dispatchBPwrAtkHandler refers to it. What loc_80126EA does with the
-  value is not shown.'
+summary: 'Proposed name: battle_bPwrAtkCall80126EAWith11E_801257C. Passes the constant 0x11E in r0 to loc_80126EA
+  and returns. battle_dispatchBPwrAtkHandler refers to it. What loc_80126EA does with the value is not shown.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler dispatches to per-step handlers by step id, and this function
-    is one of those steps.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801257C|aiAttack_runBPwrStepCode11e_801257C'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler dispatches to per-step handlers by step id, and this function is one of
+    those steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801257C|aiAttack_runBPwrStepCode11e_801257C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 0x11e from a literal pool entry and calls loc_80126EA, the same shape as
-    sibling sub_8012572 but with a different constant.
+  detail: The function loads 0x11e from a literal pool entry and calls loc_80126EA, the same shape as sibling sub_8012572
+    but with a different constant.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is push {lr}; ldr r0, =0x11e; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
-    is listed as referring to it.
+  detail: The body is push {lr}; ldr r0, =0x11e; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler is listed
+    as referring to it.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads 0x11e from off_80126E0 into r0, calls loc_80126EA and returns. The lifted
-    C does the same.
+  detail: The assembly loads 0x11e from off_80126E0 into r0, calls loc_80126EA and returns. The lifted C does the
+    same.
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801257C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only referrer is battle_dispatchBPwrAtkHandler (confirmed). loc_80126EA has no entry, so
-    the role of 0x11E is unknown. The C file marks the function as unreachable dead code.
+  detail: The only referrer is battle_dispatchBPwrAtkHandler (confirmed). loc_80126EA has no entry, so the role
+    of 0x11E is unknown. The C file marks the function as unreachable dead code.
   refs:
   - cport/src/game/asm00_2.c
 open_questions:
@@ -54,5 +53,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the B+power attack step with code 0x11e
-  by passing that constant to the shared step routine.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the B+power attack step with code 0x11e by passing
+  that constant to the shared step routine.'

@@ -8,8 +8,8 @@ details: 'Earlier reading by a model, not checked: A compressed text script entr
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is an .incbin of data/textscript/compressed/EmptyCompText879951C.s.lz, so the file
-    name suggests an empty text script.
+  detail: The label is an .incbin of data/textscript/compressed/EmptyCompText879951C.s.lz, so the file name suggests
+    an empty text script.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText879951C::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText8799528:: / .incbin "data/textscript/compressed/CompText8799528.s.lz" / CompText8799534::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this label in three of the four slots of the pointer table at off_8044BB4,
-    which fits a filler entry for sub-types that show no text.
+  detail: chatbox_8043A5C uses this label in three of the four slots of the pointer table at off_8044BB4, which
+    fits a filler entry for sub-types that show no text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText879951C' bn6f | grep -v '// symdb:'
@@ -43,9 +43,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The decompressed content is not checked, and the reported size of 0 bytes cannot confirm that the text
-  is empty.
+- The decompressed content is not checked, and the reported size of 0 bytes cannot confirm that the text is empty.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

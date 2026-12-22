@@ -2,26 +2,25 @@ name: sub_8012D64
 address: '0x08012D64'
 kind: function
 status: probable
-summary: 'Proposed name: object_transferPanelReserveSlot0To1_8012D64. Calls object_transferPanelReserve
-  with r0 = 0 and r1 = 1, which moves the panel reservation from r7 entry 0 to r7 entry 1; no caller is
-  known.'
+summary: 'Proposed name: object_transferPanelReserveSlot0To1_8012D64. Calls object_transferPanelReserve with r0
+  = 0 and r1 = 1, which moves the panel reservation from r7 entry 0 to r7 entry 1; no caller is known.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing but set r0 to 0 and r1 to 1, call object_transferPanelReserve, and
-    return. It is a thin wrapper with fixed slot numbers.
+  detail: The function does nothing but set r0 to 0 and r1 to 1, call object_transferPanelReserve, and return. It
+    is a thin wrapper with fixed slot numbers.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee moves a panel reservation from one slot entry to another, which matches the 0-to-1
-    transfer that this wrapper performs. There are no callers in the context to confirm when it is used.
+  detail: The callee moves a panel reservation from one slot entry to another, which matches the 0-to-1 transfer
+    that this wrapper performs. There are no callers in the context to confirm when it is used.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012D64|battle_transferPanelReserveSlot0To1_8012D64'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: push {lr}; mov r0,#0; mov r1,#1; bl object_transferPanelReserve; pop {pc}. The callee's known
-    meaning is a move from the r7[r0] entry to the r7[r1] entry. No callers or referrers are listed, and
-    the C comment says coverage-exclude.tsv marks it unused.
+  detail: push {lr}; mov r0,#0; mov r1,#1; bl object_transferPanelReserve; pop {pc}. The callee's known meaning
+    is a move from the r7[r0] entry to the r7[r1] entry. No callers or referrers are listed, and the C comment says
+    coverage-exclude.tsv marks it unused.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: caller-analysis
@@ -33,8 +32,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callee (status probable) is described as moving a reservation from the r7[r0] entry to the
-    r7[r1] entry. No callers or referrers were found.
+  detail: The callee (status probable) is described as moving a reservation from the r7[r0] entry to the r7[r1]
+    entry. No callers or referrers were found.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 open_questions:
@@ -54,5 +53,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Moves the panel reservation held in slot
-  0 over to slot 1 by calling the transfer routine with fixed arguments.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Moves the panel reservation held in slot 0 over to
+  slot 1 by calling the transfer routine with fixed arguments.'

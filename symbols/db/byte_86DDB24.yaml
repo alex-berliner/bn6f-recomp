@@ -2,23 +2,23 @@ name: byte_86DDB24
 address: '0x086DDB24'
 kind: data
 status: probable
-summary: 'Proposed name: gfx_palette_86DDB24. 32 bytes of 16 15-bit colour values (a palette by its data
-  layout), listed with destination iGfxTransferBuffer and size 0x20 in two graphics load lists.'
+summary: 'Proposed name: gfx_palette_86DDB24. 32 bytes of 16 15-bit colour values (a palette by its data layout),
+  listed with destination iGfxTransferBuffer and size 0x20 in two graphics load lists.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: e_renderBgTilemapLayers uses this label as a 0x20-byte source with the eReader tilemap buffers
-    while it builds the scene background layers.
+  detail: e_renderBgTilemapLayers uses this label as a 0x20-byte source with the eReader tilemap buffers while it
+    builds the scene background layers.
   refs:
   - bn6f/data/dat38_84.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86DDB24|eReaderSceneBgTile_86DDB24' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s, bn6f/data/dat38_84.s; referenced
-    from decomp_802B060, e_renderBgTilemapLayers; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86DDB24|eReaderSceneBgTile_86DDB24' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s, bn6f/data/dat38_84.s; referenced from decomp_802B060,
+    e_renderBgTilemapLayers; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: decomp_802B060 copies the same 0x20 bytes from this label into iGfxTransferBuffer, so it is
-    a graphic source copied into the transfer buffer.
+  detail: decomp_802B060 copies the same 0x20 bytes from this label into iGfxTransferBuffer, so it is a graphic
+    source copied into the transfer buffer.
   refs:
   - bn6f/data/dat38_84.s
 - method: data-inspection
@@ -27,20 +27,20 @@ evidence:
   refs:
   - bn6f/data/dat38_84.s
   reproduce: grep -n -A8 -E '^(byte_86DDB24|eReaderSceneBgTile_86DDB24)::' bn6f/data/dat38_84.s
-  result: 'definition and first lines: byte_86DDB24:: / .byte 0x0, 0x0, 0x1F, 0x1B, 0x3E, 0xA, 0xF4, 0x18,
-    0xDF, 0x1 / .byte 0xA2, 0x3, 0xBC, 0x7F, 0x96, 0x7F, 0xA4, 0x1C, 0xBD, 0 / .byte 0x7, 0x21, 0xEA,
-    0x59, 0xA4, 0x1C, 0x93, 0x56, 0x7, 0x / .byte 0x47, 0x35'
+  result: 'definition and first lines: byte_86DDB24:: / .byte 0x0, 0x0, 0x1F, 0x1B, 0x3E, 0xA, 0xF4, 0x18, 0xDF,
+    0x1 / .byte 0xA2, 0x3, 0xBC, 0x7F, 0x96, 0x7F, 0xA4, 0x1C, 0xBD, 0 / .byte 0x7, 0x21, 0xEA, 0x59, 0xA4, 0x1C,
+    0x93, 0x56, 0x7, 0x / .byte 0x47, 0x35'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Both users have the word sequence byte_86DDB24, iGfxTransferBuffer, 0x20, which reads as source,
-    destination and size. All 16 little-endian halfwords of the data are below 0x8000 and the first is
-    0x0000, which fits a 16-colour GBA palette.
+  detail: Both users have the word sequence byte_86DDB24, iGfxTransferBuffer, 0x20, which reads as source, destination
+    and size. All 16 little-endian halfwords of the data are below 0x8000 and the first is 0x0000, which fits a
+    16-colour GBA palette.
   refs:
   - bn6f/data/dat38_84.s
 - method: caller-analysis
   date: '2026-12-22'
-  detail: decomp_802B060 has a load list entry with byte_86DDB24 as source, iGfxTransferBuffer as destination
-    and 0x20 as length.
+  detail: decomp_802B060 has a load list entry with byte_86DDB24 as source, iGfxTransferBuffer as destination and
+    0x20 as length.
   refs:
   - bn6f/data/dat38_84.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86DDB24' bn6f | grep -v '// symdb:'
@@ -52,8 +52,7 @@ evidence:
   - bn6f/data/dat38_84.s
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The data is 16 halfwords, all with bit 15 clear, and the first is 0. This fits one 16-colour
-    GBA palette.
+  detail: The data is 16 halfwords, all with bit 15 clear, and the first is 0. This fits one 16-colour GBA palette.
   refs:
   - bn6f/data/dat38_84.s
 - method: data-inspection
@@ -64,8 +63,8 @@ evidence:
   reproduce: grep -n -A3 -E '^byte_86DDB24::' bn6f/data/dat38_84.s
   result: 16 x 2 = 32 of 32 bytes
 open_questions:
-- The palette reading comes from the data layout. The context does not show which palette slot or screen
-  element uses these colours.
+- The palette reading comes from the data layout. The context does not show which palette slot or screen element
+  uses these colours.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -78,9 +77,13 @@ changes:
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
 - date: '2026-12-22'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261222-025422)
   tool: tools/name_data.py promote-data
-details: 'Earlier reading by a model, judged not quite right: A single 32-byte tile graphic used as a
-  background fill tile for the eReader scene.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: A single 32-byte tile graphic used as a background
+  fill tile for the eReader scene.'

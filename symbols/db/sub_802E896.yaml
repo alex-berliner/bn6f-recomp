@@ -6,18 +6,18 @@ summary: 'Proposed name: zeroFill2000370_802E896. Zero-fills the 0x170 bytes sta
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the address unk_2000370 and a size computed as 0x71 + 0xFF, which is 0x170
-    bytes, then calls ZeroFillByByte. It only clears a memory block.
+  detail: The function loads the address unk_2000370 and a size computed as 0x71 + 0xFF, which is 0x170 bytes, then
+    calls ZeroFillByByte. It only clears a memory block.
 - method: caller-analysis
   date: '2026-12-11'
   detail: No callers are listed. The buffer's purpose is not shown in the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E896|battle_zeroFillWorkBuffer_802E896'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E896|battle_zeroFillWorkBuffer_802E896' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 = unk_2000370 and r1 = 0x71 + 0xFF = 0x170, then `bl ZeroFillByByte`. No callers were found,
-    and the C comment says the coverage exclude list marks it unused.
+  detail: r0 = unk_2000370 and r1 = 0x71 + 0xFF = 0x170, then `bl ZeroFillByByte`. No callers were found, and the
+    C comment says the coverage exclude list marks it unused.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
@@ -29,8 +29,7 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: No callers are found and the C marks it as unused. Nothing shown says what the buffer is used
-    for.
+  detail: No callers are found and the C marks it as unused. Nothing shown says what the buffer is used for.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 open_questions:
@@ -50,5 +49,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Clears a 0x170-byte work buffer at unk_2000370
-  to zero'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clears a 0x170-byte work buffer at unk_2000370 to
+  zero'

@@ -2,34 +2,34 @@ name: byte_81217B0
 address: '0x081217B0'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi02_02_81217B0. Effect list 2 of PET navi 0x2: 4 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
-details: 'Earlier reading by a model, not checked: Third parameter record in the effect table, with leading
-  value 200 and an extra repeated field group.'
+summary: 'Proposed name: naviEffects_navi02_02_81217B0. Effect list 2 of PET navi 0x2: 4 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: Third parameter record in the effect table, with leading value
+  200 and an extra repeated field group.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record starts with 0xC8 (200) and has a second group of fields (0x20, 1, 8, 1) that the
-    first two records do not have, so its layout is longer.
+  detail: The record starts with 0xC8 (200) and has a second group of fields (0x20, 1, 8, 1) that the first two
+    records do not have, so its layout is longer.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_81217B0|effectParamSet2_81217B0)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_81217B0:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8, 0x0, 0x0, 0x0,
-    0x10, 0x0, 0x / .byte 0x0, 0x20, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0 / .byte 0x0, 0x0, 0xFF,
-    0xFF, 0xFF, 0xFF / byte_81217D4::'
+  result: 'definition and first lines: byte_81217B0:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8, 0x0, 0x0, 0x0, 0x10, 0x0,
+    0x / .byte 0x0, 0x20, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0 / .byte 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF /
+    byte_81217D4::'
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is referenced only from off_812174C as the third entry.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81217B0|effectParamSet2_81217B0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81217B0|effectParamSet2_81217B0' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_812174C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x08121754 in off_812174C. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x08121754 in off_812174C. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -44,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Why this record has the extra field group is not shown.
 sources:

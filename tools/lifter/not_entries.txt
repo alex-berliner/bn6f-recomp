@@ -29,7 +29,7 @@ loc_8013308   # the value is inside byte_804D93C+0x34, byte_804DDD0+0x28, byte_8
 locret_80140EC   # the value is inside byte_83CC02A+0x472; 4 bytes of battle_resetNaviBattleState's frame are on the stack here, so nothing outside can enter it
 loc_8014900   # the value is inside cutscenescript_80918EC+0xc4, cutscenescript_80918EC+0x11c; 4 bytes of battle_toggleBattleScreenFadeOrSomething_80148EC's frame are on the stack here, so nothing outside can enter it
 loc_8017000   # the value is inside mapBgTilemapCentralArea_85DDD18+0x1c64, mapBgTilemapSeaside_85E519C+0x418; 16 bytes of battleObject_initNaviObject_8016F56's frame are on the stack here, so nothing outside can enter it
-loc_802005A   # the value is inside byte_808BCAE+0x2; 28 bytes of sub_801FFD6's frame are on the stack here, so nothing outside can enter it
+loc_802005A   # the value is inside cameraScript_808BCAE+0x2; 28 bytes of sub_801FFD6's frame are on the stack here, so nothing outside can enter it
 loc_80200A0   # the value is inside byte_810D010+0xc, byte_81150B4+0xc; 28 bytes of sub_801FFD6's frame are on the stack here, so nothing outside can enter it
 loc_8030200   # the value is inside byte_802A817+0x1; 4 bytes of camera_doShakeEffect_80301e8's frame are on the stack here, so nothing outside can enter it
 loc_8030202   # the value is inside mapscript_806A3D3+0x5, mapscript_806A46F+0x5, mapscript_806AFFF+0x5 and 2 more; 4 bytes of camera_doShakeEffect_80301e8's frame are on the stack here, so nothing outside can enter it

@@ -3,13 +3,13 @@ address: '0x087439D8'
 kind: data
 status: probable
 summary: LZ77 text archive 3 of map group 0x03, by message slot.
-details: 'Earlier reading by a model, not checked: A compressed text script blob (LZ), stored as raw data.
-  Its decompressed contents are not shown.'
+details: 'Earlier reading by a model, not checked: A compressed text script blob (LZ), stored as raw data. Its decompressed
+  contents are not shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of data/textscript/compressed/CompText87439D8.s.lz, so the
-    blob is a compressed text file. The contents are not visible here.
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText87439D8.s.lz, so the blob is a
+    compressed text file. The contents are not visible here.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87439D8::?' bn6f/data/dat38_87.s
@@ -17,9 +17,9 @@ evidence:
     / CompText8743F6C:: / .incbin "data/textscript/compressed/CompText8743F6C.s.lz" / CompText87444C8::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads this label from a pointer table next to other CompText and TextScriptLevBus
-    entries, and the table is followed by off_804489C and off_80448B0. This fits chatbox text data, but
-    does not show what the text is.
+  detail: chatbox_8043A5C reads this label from a pointer table next to other CompText and TextScriptLevBus entries,
+    and the table is followed by off_804489C and off_80448B0. This fits chatbox text data, but does not show what
+    the text is.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87439D8' bn6f | grep -v '// symdb:'
@@ -44,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The number in the name is just the address. What the decompressed text says or controls is not shown.

@@ -2,54 +2,52 @@ name: sub_80EEF70
 address: '0x080EEF70'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_moveToFuturePanelAfterTimer_80EEF70. Subtracts 1 from the attack step
-  timer. Once it is 0 or less, sets animation 3, copies the object''s future panel to its current panel,
-  removes the panel reserve, updates coordinates and collision panels, clears object flag 0x40, writes
-  0x10 to attack vars +0 and sets the timer to 3.'
+summary: 'Proposed name: aiAttack_moveToFuturePanelAfterTimer_80EEF70. Subtracts 1 from the attack step timer. Once
+  it is 0 or less, sets animation 3, copies the object''s future panel to its current panel, removes the panel reserve,
+  updates coordinates and collision panels, clears object flag 0x40, writes 0x10 to attack vars +0 and sets the
+  timer to 3.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80EEE60 dispatches the Beast Jump attack steps by HitElement, and this function is one of
-    those steps. Its name fits the Beast Jump pattern alongside the existing aiAttack_moveToFuturePanelThenHit_80FA780.
+  detail: sub_80EEE60 dispatches the Beast Jump attack steps by HitElement, and this function is one of those steps.
+    Its name fits the Beast Jump pattern alongside the existing aiAttack_moveToFuturePanelThenHit_80FA780.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEF70|aiAttack_beastJumpLandOnFuturePanel_80EEF70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It copies FuturePanelX and FuturePanelY into PanelX and PanelY, releases the panel reservation,
-    recalculates pixel coordinates and collision panels, and clears flag 0x40. This is the landing on
-    the target panel.
+  detail: It copies FuturePanelX and FuturePanelY into PanelX and PanelY, releases the panel reservation, recalculates
+    pixel coordinates and collision panels, and clears flag 0x40. This is the landing on the target panel.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the timer runs out it sets HitElement to 0x10 and resets the timer to 3, which hands control
-    to the next step.
+  detail: When the timer runs out it sets HitElement to 0x10 and resets the timer to 3, which hands control to the
+    next step.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrh, sub #1, strh on oAIAttackVars_StepTimer, then bgt returns while the result is still positive.
-    FuturePanelX and FuturePanelY are loaded and stored to PanelX and PanelY. Then object_removePanelReserve,
-    object_setCoordinatesFromPanels and object_updateCollisionPanels are called. object_clearFlag is called
-    with r0 = 0x40. Then strh 0x10 goes to r7+0 (named oAIAttackVars_HitElement) and strh 3 to the step
-    timer. The referrer sub_80EEE60 indexes a handler table with the field at +0, so it serves as the
-    step index.'
+  detail: 'ldrh, sub #1, strh on oAIAttackVars_StepTimer, then bgt returns while the result is still positive. FuturePanelX
+    and FuturePanelY are loaded and stored to PanelX and PanelY. Then object_removePanelReserve, object_setCoordinatesFromPanels
+    and object_updateCollisionPanels are called. object_clearFlag is called with r0 = 0x40. Then strh 0x10 goes
+    to r7+0 (named oAIAttackVars_HitElement) and strh 3 to the step timer. The referrer sub_80EEE60 indexes a handler
+    table with the field at +0, so it serves as the step index.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code decrements StepTimer and returns early while the result is greater than 0. Otherwise
-    it copies FuturePanelX and FuturePanelY into PanelX and PanelY.
+  detail: The code decrements StepTimer and returns early while the result is greater than 0. Otherwise it copies
+    FuturePanelX and FuturePanelY into PanelX and PanelY.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEF70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then makes the panel, coordinate, collision and flag calls in the stated order, stores 0x10
-    as a halfword at [r7] and stores 3 in StepTimer.
+  detail: It then makes the panel, coordinate, collision and flag calls in the stated order, stores 0x10 as a halfword
+    at [r7] and stores 3 in StepTimer.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The context does not show what flag 0x40 means, what animation 3 looks like, or which attack this is.
-  The C file marks the function as dead code in Falzar.
+- The context does not show what flag 0x40 means, what animation 3 looks like, or which attack this is. The C file
+  marks the function as dead code in Falzar.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -65,6 +63,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Counts down a short timer, then lands the
-  attacking object on its reserved future panel, clears the airborne flag, and advances the attack to
-  its next step.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts down a short timer, then lands the attacking
+  object on its reserved future panel, clears the airborne flag, and advances the attack to its next step.'

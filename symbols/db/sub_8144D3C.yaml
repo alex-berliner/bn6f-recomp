@@ -2,14 +2,13 @@ name: sub_8144D3C
 address: '0x08144D3C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: isByte200F440Or200F448Above5_8144D3C. Returns 1 if the byte at byte_200F440 or
-  the byte at byte_200F448 is above 5 (unsigned), and 0 if both are 5 or less.'
+summary: 'Proposed name: isByte200F440Or200F448Above5_8144D3C. Returns 1 if the byte at byte_200F440 or the byte
+  at byte_200F448 is above 5 (unsigned), and 0 if both are 5 or less.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function compares byte_200F440 with 5 using an unsigned higher test, then does the same
-    for byte_200F448. It returns 0 only if neither value is above 5, and returns 1 otherwise, through
-    the shared exit at loc_8144D5E.
+  detail: The function compares byte_200F440 with 5 using an unsigned higher test, then does the same for byte_200F448.
+    It returns 0 only if neither value is above 5, and returns 1 otherwise, through the shared exit at loc_8144D5E.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_8144D3C and its callers and callees in bn6f.
@@ -18,13 +17,13 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Each byte is loaded with ldrb and tested with cmp r0, #5 then bhi loc_8144D5C, which sets r0
-    to 1. Falling through both tests sets r0 to 0. byte_200F448 is also the byte returned by sub_8144D24,
-    which link_syncInputs calls.'
+  detail: 'Each byte is loaded with ldrb and tested with cmp r0, #5 then bhi loc_8144D5C, which sets r0 to 1. Falling
+    through both tests sets r0 to 0. byte_200F448 is also the byte returned by sub_8144D24, which link_syncInputs
+    calls.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Each byte is loaded with ldrb and compared with cmp r0, #5 and bhi loc_8144D5C, which sets
-    r0 to 1. If neither branch is taken, mov r0, #0 runs and the function returns.'
+  detail: 'Each byte is loaded with ldrb and compared with cmp r0, #5 and bhi loc_8144D5C, which sets r0 to 1. If
+    neither branch is taken, mov r0, #0 runs and the function returns.'
 open_questions:
 - No callers were found. The context does not show what the two bytes count or what the threshold 5 means.
 sources:
@@ -42,8 +41,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Returns 0 when both byte_200F440 and byte_200F448
   are 5 or less, and 1 when either one is above 5.
 
-  Earlier reading by a model, judged not quite right: Returns 1 if the byte at byte_200F440 or the byte
-  at byte_200F448 is above 5 (unsigned), and 0 if both are 5 or less.'
+  Earlier reading by a model, judged not quite right: Returns 1 if the byte at byte_200F440 or the byte at byte_200F448
+  is above 5 (unsigned), and 0 if both are 5 or less.'

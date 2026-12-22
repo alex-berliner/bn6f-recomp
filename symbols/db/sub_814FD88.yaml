@@ -2,26 +2,26 @@ name: sub_814FD88
 address: '0x0814FD88'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sound_trackCmdReadWordTo28_814FD88. Music track command handler: reads 4 bytes,
-  little-endian and one at a time, from the script pointer at r1+0x40, stores the word at r1+0x28, and
-  advances the pointer by 4.'
+summary: 'Proposed name: sound_trackCmdReadWordTo28_814FD88. Music track command handler: reads 4 bytes, little-endian
+  and one at a time, from the script pointer at r1+0x40, stores the word at r1+0x28, and advances the pointer by
+  4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the script pointer from [r1,#0x40], combines four consecutive bytes into one 32-bit value
-    with shifts and masks, stores it to [r1,#0x28], then adds 4 to the script pointer and saves it back.
+  detail: Loads the script pointer from [r1,#0x40], combines four consecutive bytes into one 32-bit value with shifts
+    and masks, stores it to [r1,#0x28], then adds 4 to the script pointer and saves it back.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Listed as referenced from mplayCommandHandlerTable_81C06C0, a jump table of track command handlers
-    indexed by the command byte read from a tracks script, so this is one of the per-command operand readers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FD88|mplay_trackReadWordArgument_814FD88'
-    bn6f | grep -v '// symdb:'
+  detail: Listed as referenced from mplayCommandHandlerTable_81C06C0, a jump table of track command handlers indexed
+    by the command byte read from a tracks script, so this is one of the per-command operand readers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FD88|mplay_trackReadWordArgument_814FD88' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Four ldrb from [r3] to [r3,#3] are shifted by 0, 8, 16 and 24 and merged into r4 with byte
-    masks. str r4, [r1,#0x28] stores the word. add r3, #4 and str r3, [r1,#0x40] advance the pointer.
-    mplayCommandHandlerTable_81C06C0, a table of track command handlers, refers to this function.'
+  detail: 'Four ldrb from [r3] to [r3,#3] are shifted by 0, 8, 16 and 24 and merged into r4 with byte masks. str
+    r4, [r1,#0x28] stores the word. add r3, #4 and str r3, [r1,#0x40] advance the pointer. mplayCommandHandlerTable_81C06C0,
+    a table of track command handlers, refers to this function.'
 open_questions:
 - The context does not show what the word at +0x28 is used for.
 sources:
@@ -35,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Reads a 4-byte little-endian operand from
-  the track script into the track''s 0x28 field and advances the script pointer by 4.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads a 4-byte little-endian operand from the track
+  script into the track''s 0x28 field and advances the script pointer by 4.'

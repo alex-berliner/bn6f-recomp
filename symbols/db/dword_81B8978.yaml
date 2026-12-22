@@ -2,33 +2,33 @@ name: dword_81B8978
 address: '0x081B8978'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong93Header_81B8978. m4a song header of song 0x93: 1 tracks, priority 128,
-  reverb 0, then the voice group and the track pointers.'
-details: 'Earlier reading by a model, not checked: Header record for music slot 0x93 in the sound music
-  table, pointing to its voice data and track data.'
+summary: 'Proposed name: musicSong93Header_81B8978. m4a song header of song 0x93: 1 tracks, priority 128, reverb
+  0, then the voice group and the track pointers.'
+details: 'Earlier reading by a model, not checked: Header record for music slot 0x93 in the sound music table, pointing
+  to its voice data and track data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sound_MusicTable lists dword_81B8978 directly after the 0x93 slot comment, so it is the entry
-    for that music slot.
+  detail: sound_MusicTable lists dword_81B8978 directly after the 0x93 slot comment, so it is the entry for that
+    music slot.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B8978|musicSongHeaderSlot93_81B8978'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B8978|musicSongHeaderSlot93_81B8978' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The record is three words: a flag word 0x800001, a pointer to dword_8156F94 (likely voice or
-    instrument data), and a pointer to byte_81B8968 (track data).'
+  detail: 'The record is three words: a flag word 0x800001, a pointer to dword_8156F94 (likely voice or instrument
+    data), and a pointer to byte_81B8968 (track data).'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81B8978|musicSongHeaderSlot93_81B8978)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81B8978:: / .word 0x800001 / .word dword_8156F94 / .word
-    byte_81B8968 / byte_81B8984::'
+  result: 'definition and first lines: dword_81B8978:: / .word 0x800001 / .word dword_8156F94 / .word byte_81B8968
+    / byte_81B8984::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets
-    here from the pointer at 0x08158890 in sound_MusicTable. It is the only pointer to it in the ROM.'
+  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets here from
+    the pointer at 0x08158890 in sound_MusicTable. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which song is slot 0x93 in game terms, and what does the 0x800001 flag word control?
 sources:

@@ -2,20 +2,19 @@ name: byte_86142A0
 address: '0x086142A0'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameMrWeatherComp_86142A0. Palette animation frame 36 of 48 of the script
-  byte_8069AF0 in MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960
-  and shown for 8 frames.'
+summary: 'Proposed name: palAnimFrameMrWeatherComp_86142A0. Palette animation frame 36 of 48 of the script byte_8069AF0
+  in MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86142A0 sits at 0x086142A0 in bn6f/data/dat38_60.s, 36 bytes up to byte_86142C4; 4 x .byte.
-    Neighbours: byte_8614280 before, byte_86142C4 after.'
+  detail: 'byte_86142A0 sits at 0x086142A0 in bn6f/data/dat38_60.s, 36 bytes up to byte_86142C4; 4 x .byte. Neighbours:
+    byte_8614280 before, byte_86142C4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86142A0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86142A0:: / .byte 0x1F, 0x7C, 0xDC, 0x23, 0xD7, 0x3B, 0xCC,
-    0x6F, 0xFF / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDF, 0x6F / .byte 0x3B, 0x3B, 0x75,
-    0x62, 0x3F, 0x2B, 0x9F, 0x33, 0xFF / .byte 0x3F, 0xDF, 0x22, 0xBF, 0x17, 0x20, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_86142A0:: / .byte 0x1F, 0x7C, 0xDC, 0x23, 0xD7, 0x3B, 0xCC, 0x6F, 0xFF
+    / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDF, 0x6F / .byte 0x3B, 0x3B, 0x75, 0x62, 0x3F, 0x2B, 0x9F,
+    0x33, 0xFF / .byte 0x3F, 0xDF, 0x22, 0xBF, 0x17, 0x20, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -23,8 +22,8 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is 36 bytes of 16-bit color values, with the last four bytes being 0x20 and zeros,
-    which suggests a frame end or padding marker.
+  detail: The data is 36 bytes of 16-bit color values, with the last four bytes being 0x20 and zeros, which suggests
+    a frame end or padding marker.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
@@ -35,10 +34,9 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08069C14 in byte_8069AF0. 4 pointers lead
-    to it; every one is followed and gives it this role. The 4 bytes after it, up to the next symbol,
-    are not covered.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08069C14 in byte_8069AF0. 4 pointers lead to it; every one
+    is followed and gives it this role. The 4 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -53,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -2,37 +2,35 @@ name: byte_8535488
 address: '0x08535488'
 kind: data
 status: probable
-summary: 'Proposed name: mapTileset_03_01_8535488. Background tileset of map 0x03:0x01, from the map''s
-  background descriptor.'
-details: 'Earlier reading by a model, not checked: Background tile graphics (tileset) used by the Seaside
-  Town map backgrounds, referenced as tileset_ptr in each map background descriptor.'
+summary: 'Proposed name: mapTileset_03_01_8535488. Background tileset of map 0x03:0x01, from the map''s background
+  descriptor.'
+details: 'Earlier reading by a model, not checked: Background tile graphics (tileset) used by the Seaside Town map
+  backgrounds, referenced as tileset_ptr in each map background descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: seasideTownMapBgDescriptors stores this label as tileset_ptr in the map_bg_descriptor_struct,
-    so it is the tileset for those maps.
+  detail: seasideTownMapBgDescriptors stores this label as tileset_ptr in the map_bg_descriptor_struct, so it is
+    the tileset for those maps.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8535488|seasideTownMapBgTiles_8535488'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8535488|seasideTownMapBgTiles_8535488' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from seasideTownMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 13172 bytes of packed binary pattern data with no obvious color table layout, which fits
-    tile pixel graphics.
+  detail: About 13172 bytes of packed binary pattern data with no obvious color table layout, which fits tile pixel
+    graphics.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_8535488|seasideTownMapBgTiles_8535488)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8535488:: / .byte 0x0, 0x20, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x88, 0x21, 0x0, 0x0, 0x0, 0x80, 0x0, 0x0, 0 / .byte 0x3F, 0x0, 0x0,
-    0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0x1, 0x24, 0x8, 0x8, 0x30, 0x5, 0x2, 0x2, 0x30, 0x5,
-    0'
+  result: 'definition and first lines: byte_8535488:: / .byte 0x0, 0x20, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x88, 0x21, 0x0, 0x0, 0x0, 0x80, 0x0, 0x0, 0 / .byte 0x3F, 0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1,
+    0xF0, 0x1, 0xF0, / .byte 0x1, 0x24, 0x8, 0x8, 0x30, 0x5, 0x2, 0x2, 0x30, 0x5, 0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'initMapTilesState_803037c reads it. Role: map tileset. The walk of the map_backgrounds format
-    gets here from the pointer at 0x08032B04 in seasideTownMapBgDescriptors. It is the only pointer to
-    it in the ROM.'
+  detail: 'initMapTilesState_803037c reads it. Role: map tileset. The walk of the map_backgrounds format gets here
+    from the pointer at 0x08032B04 in seasideTownMapBgDescriptors. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -47,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Exact tile format (bpp, tile count) and whether it is shared by all Seaside Town maps.
 sources:

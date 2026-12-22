@@ -2,35 +2,34 @@ name: sub_801E0D0
 address: '0x0801E0D0'
 kind: function
 status: probable
-summary: 'Proposed name: battle_setByte203529C_801E0D0. Stores the low byte of r0 at eStruct2035280+0x1C
-  (0x203529C).'
+summary: 'Proposed name: battle_setByte203529C_801E0D0. Stores the low byte of r0 at eStruct2035280+0x1C (0x203529C).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a single byte store of r0 into eStruct2035280 at offset 0x1C. It does nothing
-    else, so it is a plain setter for one state field.
+  detail: The function is a single byte store of r0 into eStruct2035280 at offset 0x1C. It does nothing else, so
+    it is a plain setter for one state field.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Callers include battle_initNaviFromStats and battle_initNaviObjectFromStats, which set up a
-    navi actor for its selected stats entry, and battle_attackEndTimerStep, which runs the attack timer
-    for one battle object. A per-actor index field would fit all three.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E0D0|battle_setCurrentActorIndex_801E0D0'
-    bn6f | grep -v '// symdb:'
+  detail: Callers include battle_initNaviFromStats and battle_initNaviObjectFromStats, which set up a navi actor
+    for its selected stats entry, and battle_attackEndTimerStep, which runs the attack timer for one battle object.
+    A per-actor index field would fit all three.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E0D0|battle_setCurrentActorIndex_801E0D0' bn6f
+    | grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r3, =eStruct2035280 then strb r0, [r3,#0x1c]. There are no other reads, writes or calls.
-    Its callers include battle navi initialisation and attack exit routines.
+  detail: ldr r3, =eStruct2035280 then strb r0, [r3,#0x1c]. There are no other reads, writes or calls. Its callers
+    include battle navi initialisation and attack exit routines.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The whole body loads eStruct2035280 into r3 and does strb r0, [r3,#0x1c]. There are no other
-    effects on memory apart from the lr push.
+  detail: The whole body loads eStruct2035280 into r3 and does strb r0, [r3,#0x1c]. There are no other effects on
+    memory apart from the lr push.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E0D0' bn6f | grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callers are navi init and attack exit routines, but the context does not show what the byte
-    means. The earlier guess of an active actor or slot index is not established.
+  detail: The callers are navi init and attack exit routines, but the context does not show what the byte means.
+    The earlier guess of an active actor or slot index is not established.
 open_questions:
 - The code here does not show what the byte at +0x1C is used for.
 sources:
@@ -48,5 +47,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Stores a one-byte value into a fixed field
-  of the battle state struct, most likely the index of the active actor or slot.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Stores a one-byte value into a fixed field of the
+  battle state struct, most likely the index of the active actor or slot.'

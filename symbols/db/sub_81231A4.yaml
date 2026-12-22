@@ -2,18 +2,18 @@ name: sub_81231A4
 address: '0x081231A4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: addToHalfword2OfWord200DCF0_81231A4. Adds r0 to the halfword at word_200DCF0+2
-  and stores the low 16 bits of the sum back there.'
+summary: 'Proposed name: addToHalfword2OfWord200DCF0_81231A4. Adds r0 to the halfword at word_200DCF0+2 and stores
+  the low 16 bits of the sum back there.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It is the same routine as sub_8123198 but reads and writes the halfword at offset 2 of word_200DCF0,
-    adding the argument in r0.
+  detail: It is the same routine as sub_8123198 but reads and writes the halfword at offset 2 of word_200DCF0, adding
+    the argument in r0.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_8121198, which pairs it with sub_8123198 on the same counter block.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231A4|battle_addAccumulatorSlot1_81231A4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231A4|battle_addAccumulatorSlot1_81231A4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -39,8 +39,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Adds a value to the second 16-bit counter
-  in the shared state block at word_200DCF0 plus 2
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Adds a value to the second 16-bit counter in the shared
+  state block at word_200DCF0 plus 2
 
-  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+2 and
-  stores the low 16 bits of the sum back.'
+  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+2 and stores the
+  low 16 bits of the sum back.'

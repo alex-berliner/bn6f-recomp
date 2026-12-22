@@ -2,46 +2,43 @@ name: sub_800FE28
 address: '0x0800FE28'
 kind: function
 status: probable
-summary: 'Proposed name: ai_getTableByteByDifficultyTier_800FE28. Takes a byte table in r0, gets the enemy
-  AI difficulty tier for r5, and returns the table byte at that tier in r0, with the table address in
-  r1.'
+summary: 'Proposed name: ai_getTableByteByDifficultyTier_800FE28. Takes a byte table in r0, gets the enemy AI difficulty
+  tier for r5, and returns the table byte at that tier in r0, with the table address in r1.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 07c94114; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 07c94114; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2.c
   reproduce: git log -1 --format=%h -S'Next sub_800FE28(' -- cport/src/game
   result: 07c94114
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function pushes r0 (the index), calls battle_getAiDifficultyTier_800FE36 to get a table
-    pointer in r0, pops the index into r1, and returns the byte at [r0 + r1]. It is a plain indexed table
-    read.
+  detail: The function pushes r0 (the index), calls battle_getAiDifficultyTier_800FE36 to get a table pointer in
+    r0, pops the index into r1, and returns the byte at [r0 + r1]. It is a plain indexed table read.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers include ai_getAttackMoveIndex and battle_getAttackDuration, which both pick attack
-    values for the AI. The tier is set from the AI data difficulty byte, so the table likely holds per-tier
-    attack values.
+  detail: Its callers include ai_getAttackMoveIndex and battle_getAttackDuration, which both pick attack values
+    for the AI. The tier is set from the AI data difficulty byte, so the table likely holds per-tier attack values.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800FE28|ai_readDifficultyTierTableByte_800FE28'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800FE28|ai_readDifficultyTierTableByte_800FE28' bn6f
+    | grep -v '// symdb:'
   result: '223 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: push {r0}, then bl battle_getAiDifficultyTier_800FE36, then pop {r1} and ldrb r0,[r0,r1]. The
-    callee reads the enemy's AI data difficulty byte and maps it to a tier from 0 to 2. Several callers
-    use the result as an attack duration or attack selection value.
+  detail: push {r0}, then bl battle_getAiDifficultyTier_800FE36, then pop {r1} and ldrb r0,[r0,r1]. The callee reads
+    the enemy's AI data difficulty byte and maps it to a tier from 0 to 2. Several callers use the result as an
+    attack duration or attack selection value.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code pushes r0, calls battle_getAiDifficultyTier_800FE36, pops the table into r1 and does
-    ldrb r0, [r0,r1].
+  detail: The code pushes r0, calls battle_getAiDifficultyTier_800FE36, pops the table into r1 and does ldrb r0,
+    [r0,r1].
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800FE28' bn6f | grep -v '// symdb:'
@@ -70,5 +67,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Looks up one byte from the AI difficulty
-  tier table, indexed by the caller''s index value.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up one byte from the AI difficulty tier table,
+  indexed by the caller''s index value.'

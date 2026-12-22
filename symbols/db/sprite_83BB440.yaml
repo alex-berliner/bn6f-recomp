@@ -2,35 +2,34 @@ name: sprite_83BB440
 address: '0x083BB440'
 kind: data
 status: probable
-summary: 'Proposed name: spriteCat14_1B_83BB440. Sprite 0x1B of category offset 0x14 in SpritePointersList
-  (off_8032114): frames, tiles, palettes and object layouts that sprite_load reads.'
-details: 'Earlier reading by a model, not checked: A block of raw sprite-related byte data, referenced
-  as entry 0x1b of a sprite pointer table.'
+summary: 'Proposed name: spriteCat14_1B_83BB440. Sprite 0x1B of category offset 0x14 in SpritePointersList (off_8032114):
+  frames, tiles, palettes and object layouts that sprite_load reads.'
+details: 'Earlier reading by a model, not checked: A block of raw sprite-related byte data, referenced as entry
+  0x1b of a sprite pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only reference is an entry in the sprite pointer table off_8032114 at index 0x1b, in the
-    same sub-table as the neighbouring sprite entries. The table is not identified, so the reference only
-    confirms it is a sprite pointer target.
+  detail: The only reference is an entry in the sprite pointer table off_8032114 at index 0x1b, in the same sub-table
+    as the neighbouring sprite entries. The table is not identified, so the reference only confirms it is a sprite
+    pointer target.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_83BB440' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from off_8032114'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block starts with a count-like byte (0x20) followed by repeated 4-byte groups with offset-like
-    values such as 0xDA0 and 0xE14, and ends with zero runs. The structure is not identified.
+  detail: The block starts with a count-like byte (0x20) followed by repeated 4-byte groups with offset-like values
+    such as 0xDA0 and 0xE14, and ends with zero runs. The structure is not identified.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^sprite_83BB440::?' bn6f/data/dat38_33.s
-  result: 'definition and first lines: sprite_83BB440:: / .byte 0x20, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0xB8, 0x0, 0x / .byte 0x0, 0x0, 0x14, 0xE, 0x0, 0x0, 0x80, 0xE, 0x0, 0x0, 0x / .byte 0xDC, 0x0, 0x0,
-    0x0, 0xB0, 0xD, 0x0, 0x0, 0x20, 0xE, 0 / .byte 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x60, 0x2, 0x0, 0x0,
-    0xB'
+  result: 'definition and first lines: sprite_83BB440:: / .byte 0x20, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0xB8, 0x0,
+    0x / .byte 0x0, 0x0, 0x14, 0xE, 0x0, 0x0, 0x80, 0xE, 0x0, 0x0, 0x / .byte 0xDC, 0x0, 0x0, 0x0, 0xB0, 0xD, 0x0,
+    0x0, 0x20, 0xE, 0 / .byte 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x60, 0x2, 0x0, 0x0, 0xB'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
-    at 0x08032180 in off_8032114. It is the only pointer to it in the ROM.'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer at 0x08032180
+    in off_8032114. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_33.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - What the entries in the block mean and what kind of sprite it describes.

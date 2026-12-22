@@ -2,31 +2,30 @@ name: sub_8061BFE
 address: '0x08061BFE'
 kind: function
 status: hypothesis
-summary: Subtracts the word at +0x78 from the word at +0x74 (state at Toolkit+0x10), adds the new +0x74
-  to the word at +0x2C of the object in r5, and if that is -0x200000 or less (signed), sets it to -0x200000
-  and calls sub_809F904 to clear byte +0x19.
+summary: Subtracts the word at +0x78 from the word at +0x74 (state at Toolkit+0x10), adds the new +0x74 to the word
+  at +0x2C of the object in r5, and if that is -0x200000 or less (signed), sets it to -0x200000 and calls sub_809F904
+  to clear byte +0x19.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It has the same speed and deceleration update as sub_8061BB6, reading offsets 0x74 and 0x78
-    and adding the result to [r5,#0x2c].
+  detail: It has the same speed and deceleration update as sub_8061BB6, reading offsets 0x74 and 0x78 and adding
+    the result to [r5,#0x2c].
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It compares the position with the negative limit -0x200000. If the position is still above the
-    limit it returns without changes. Otherwise it writes the limit to [r5,#0x2c] and calls sub_809F904
-    to clear the byte at offset 0x19.
+  detail: It compares the position with the negative limit -0x200000. If the position is still above the limit it
+    returns without changes. Otherwise it writes the limit to [r5,#0x2c] and calls sub_809F904 to clear the byte
+    at offset 0x19.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_8061422, next to sub_8061BB6, and the two form a matching pair with opposite
-    limits.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BFE|npc_stepDecelClampLowerPos_8061BFE'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_8061422, next to sub_8061BB6, and the two form a matching pair with opposite limits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BFE|npc_stepDecelClampLowerPos_8061BFE' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r7,[r7,#0x10], then r1 = [r7,#0x74] - [r7,#0x78] is stored back to +0x74 and added to [r5,#0x2c].
-    The limit is 0x20 negated and shifted left by 16, which is 0xFFE00000. On ble the limit is stored
-    to [r5,#0x2c] and sub_809F904 is called.
+    The limit is 0x20 negated and shifted left by 16, which is 0xFFE00000. On ble the limit is stored to [r5,#0x2c]
+    and sub_809F904 is called.
 open_questions:
 - The context does not show what the word at +0x2C of the object represents.
 sources:
@@ -40,5 +39,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Each frame it applies a decelerating speed
-  to a position and clamps it at a lower limit, clearing the NPC flag when the limit is hit.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Each frame it applies a decelerating speed to a position
+  and clamps it at a lower limit, clearing the NPC flag when the limit is hit.'

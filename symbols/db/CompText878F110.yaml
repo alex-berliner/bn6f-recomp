@@ -3,13 +3,13 @@ address: '0x0878F110'
 kind: data
 status: probable
 summary: LZ77 text archive 3 of map 0x92:0x00, by message slot.
-details: 'Earlier reading by a model, not checked: A compressed chatbox text script blob (LZ-compressed
-  .incbin), placed in a run of similar text script blobs.'
+details: 'Earlier reading by a model, not checked: A compressed chatbox text script blob (LZ-compressed .incbin),
+  placed in a run of similar text script blobs.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of CompText878F110.s.lz, so the body is compressed data with
-    no visible macros.
+  detail: The definition is only an .incbin of CompText878F110.s.lz, so the body is compressed data with no visible
+    macros.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText878F110::?' bn6f/data/dat38_87.s
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The decompressed content is not shown, so the exact purpose of this text script is still unknown.

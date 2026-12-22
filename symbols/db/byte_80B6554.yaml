@@ -2,36 +2,34 @@ name: byte_80B6554
 address: '0x080B6554'
 kind: data
 status: probable
-summary: 'Proposed name: enemySetup_encounterShared_80B6554. Battle object setup list of record 7 of the
-  random encounter list of 15 map slots (first 0x92:0x00, 0x92:0x02, 0x92:0x03): 4 entries of 4 bytes
-  (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0 kind.'
-details: 'Earlier reading by a model, not checked: One battle settings record, used as an entry in the
-  default battle settings list read by byte_80B6338.'
+summary: 'Proposed name: enemySetup_encounterShared_80B6554. Battle object setup list of record 7 of the random
+  encounter list of 15 map slots (first 0x92:0x00, 0x92:0x02, 0x92:0x03): 4 entries of 4 bytes (spawnMegaMan x1,
+  spawnEnemy x3), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: One battle settings record, used as an entry in the default battle
+  settings list read by byte_80B6338.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B6338 points to this block (.word byte_80B6554) in its default list of battle settings
-    entries.
+  detail: byte_80B6338 points to this block (.word byte_80B6554) in its default list of battle settings entries.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6554|battleSettingsRecord_80B6554'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6554|battleSettingsRecord_80B6554' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B6338; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is about 17 bytes with the same 0x11 marker pattern and a closing 0xF0, similar in
-    shape to its sibling records.
+  detail: The block is about 17 bytes with the same 0x11 marker pattern and a closing 0xF0, similar in shape to
+    its sibling records.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B6554|battleSettingsRecord_80B6554)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B6554:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x2, 0x0,
-    0x11, 0x35, / .byte 0x11, 0x26, 0x7F, 0x0, 0xF0 / byte_80B6565:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11,
-    0x34, 0x2, 0x0, 0x11, 0x15,'
+  result: 'definition and first lines: byte_80B6554:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x2, 0x0, 0x11, 0x35,
+    / .byte 0x11, 0x26, 0x7F, 0x0, 0xF0 / byte_80B6565:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x2, 0x0, 0x11,
+    0x15,'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
-    encounters format gets here from the pointer at 0x080B63B4 in byte_80B6338. It is the only pointer
-    to it in the ROM.'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the encounters
+    format gets here from the pointer at 0x080B63B4 in byte_80B6338. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -46,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Field meanings are not visible in the context.
 sources:

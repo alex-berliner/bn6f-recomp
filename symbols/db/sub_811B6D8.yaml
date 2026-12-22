@@ -7,27 +7,27 @@ summary: 'Proposed name: sprite_makeObjectUnscalable_811B6D8. Calls sprite_clear
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing but call sprite_clearScaleCounterAndMakeUnscalable_804668A and return,
-    so it is a thin wrapper around that helper.
+  detail: The function does nothing but call sprite_clearScaleCounterAndMakeUnscalable_804668A and return, so it
+    is a thin wrapper around that helper.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee zeros a sprite scale or cycle counter and rebuilds the sprite as unscalable. The
-    wrapper's name follows that behaviour.
+  detail: The callee zeros a sprite scale or cycle counter and rebuilds the sprite as unscalable. The wrapper's
+    name follows that behaviour.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B6D8|battleObject_makeSpriteUnscalable_811B6D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_811B4AC, which has no description, so the context in which the
-    sprite is made unscalable is not shown.
+  detail: Its only listed caller is sub_811B4AC, which has no description, so the context in which the sprite is
+    made unscalable is not shown.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is push, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop. sub_811B4AC refers
-    to it from its state jump table.
+  detail: The body is push, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop. sub_811B4AC refers to it
+    from its state jump table.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The whole body is one bl to sprite_clearScaleCounterAndMakeUnscalable_804668A between push and
-    pop. The effect comes from that confirmed callee.
+  detail: The whole body is one bl to sprite_clearScaleCounterAndMakeUnscalable_804668A between push and pop. The
+    effect comes from that confirmed callee.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B6D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
@@ -47,5 +47,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Makes the object sprite unscalable by clearing
-  its scale counter through the sprite helper.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Makes the object sprite unscalable by clearing its
+  scale counter through the sprite helper.'

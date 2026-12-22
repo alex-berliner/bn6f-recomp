@@ -2,19 +2,19 @@ name: sub_80E863E
 address: '0x080E863E'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnType52Param2Set2_80E863E. Unused code: spawns a type 0x52 object
-  using the r5 object''s element, its params word with the second byte set to 2, and its words at +0x2C
-  and +0x3C, with r0, r1 and r7 passed through from the caller.'
+summary: 'Proposed name: battle_spawnType52Param2Set2_80E863E. Unused code: spawns a type 0x52 object using the
+  r5 object''s element, its params word with the second byte set to 2, and its words at +0x2C and +0x3C, with r0,
+  r1 and r7 passed through from the caller.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Unlike the sibling sub_80E862E, this function takes Params and ANDs it with 0xffff00ff, which
-    clears one byte, then adds 0x200. The result is passed as r4 to battle_spawnType52, so the spawned
-    object gets modified params.
+  detail: Unlike the sibling sub_80E862E, this function takes Params and ANDs it with 0xffff00ff, which clears one
+    byte, then adds 0x200. The result is passed as r4 to battle_spawnType52, so the spawned object gets modified
+    params.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Element, the 0x2c field and the 0x3c field are loaded the same way as in sub_80E862E, so the
-    two functions are close variants of one spawn helper.
+  detail: Element, the 0x2c field and the 0x3c field are loaded the same way as in sub_80E862E, so the two functions
+    are close variants of one spawn helper.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80E863E and its callers and callees in bn6f.
@@ -23,23 +23,22 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r4, [r5,#4]; and with 0xFFFF00FF; add 0x200. This replaces byte 1 of the params word with
-    2. ldrb r2, [r5,#0xe]; ldr r6, [r5,#0x2c]; ldr r3, [r5,#0x3c]; bl battle_spawnType52. No callers are
-    found, and the C comment says it is marked unused.
+  detail: ldr r4, [r5,#4]; and with 0xFFFF00FF; add 0x200. This replaces byte 1 of the params word with 2. ldrb
+    r2, [r5,#0xe]; ldr r6, [r5,#0x2c]; ldr r3, [r5,#0x3c]; bl battle_spawnType52. No callers are found, and the
+    C comment says it is marked unused.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It loads r2 from +0xE and r4 from +4, masks r4 with 0xFFFF00FF and adds 0x200. It loads r6 from
-    +0x2C and r3 from +0x3C, then calls battle_spawnType52 without changing r0, r1 or r7.
+  detail: It loads r2 from +0xE and r4 from +4, masks r4 with 0xFFFF00FF and adds 0x200. It loads r6 from +0x2C
+    and r3 from +0x3C, then calls battle_spawnType52 without changing r0, r1 or r7.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E863E' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: No callers or referrers were found, and the C comment says the coverage exclude list marks it
-    as unused.
+  detail: No callers or referrers were found, and the C comment says the coverage exclude list marks it as unused.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -59,5 +58,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x52 child object like the
-  copy helper, but with its params field altered first.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x52 child object like the copy helper,
+  but with its params field altered first.'

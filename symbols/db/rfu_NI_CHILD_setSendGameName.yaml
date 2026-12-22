@@ -2,38 +2,34 @@ name: rfu_NI_CHILD_setSendGameName
 address: '0x0814ABB8'
 kind: function
 status: probable
-summary: Calls rfu_STC_setSendData_org with 0x40, slot mask 1<<arg0 (low byte), arg1 as a byte, source
-  *dword_2010CC0 + 0x98 and size 0x1A, and returns the low 16 bits of the result.
+summary: Calls rfu_STC_setSendData_org with 0x40, slot mask 1<<arg0 (low byte), arg1 as a byte, source *dword_2010CC0
+  + 0x98 and size 0x1A, and returns the low 16 bits of the result.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The target mask is 1 shifted left by the first argument. The data pointer is the link struct
-    base plus 0x98. The fixed 0x1a (26) value is passed as the fifth argument, and the flag is 0x40. It
-    then calls rfu_STC_setSendData_org.
+  detail: The target mask is 1 shifted left by the first argument. The data pointer is the link struct base plus
+    0x98. The fixed 0x1a (26) value is passed as the fifth argument, and the flag is 0x40. It then calls rfu_STC_setSendData_org.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller, rfu_handleConnectionEvent, is a connection state machine that advances search-and-connect
     states. A name send during connection setup would fit that role.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_NI_CHILD_setSendGameName' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_NI_CHILD_setSendGameName' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 0x80<<17 is shifted left by the first argument, then right by 24. This gives the one-bit mask
-    passed in r1. r3 = [dword_2010CC0] + 0x98, [sp] = 0x1A, r0 = 0x40, then bl rfu_STC_setSendData_org.
-    lsl/lsr by 16 trims the return value.
+  detail: 0x80<<17 is shifted left by the first argument, then right by 24. This gives the one-bit mask passed in
+    r1. r3 = [dword_2010CC0] + 0x98, [sp] = 0x1A, r0 = 0x40, then bl rfu_STC_setSendData_org. lsl/lsr by 16 trims
+    the return value.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly builds r0=0x40, r1=(1<<arg0) as a byte, r2=arg1 as a byte, r3=*dword_2010CC0+0x98
-    and puts 0x1A on the stack. It then calls the send routine and zero-extends the result to 16 bits.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_NI_CHILD_setSendGameName' bn6f | grep -v
-    '// symdb:'
+  detail: The assembly builds r0=0x40, r1=(1<<arg0) as a byte, r2=arg1 as a byte, r3=*dword_2010CC0+0x98 and puts
+    0x1A on the stack. It then calls the send routine and zero-extends the result to 16 bits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_NI_CHILD_setSendGameName' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callee fills a connection slot's send entry, and the only caller is the connection event
-    handler. The context does not show the contents of the block at +0x98, so 'game name' rests on the
-    symbol name.
+  detail: The callee fills a connection slot's send entry, and the only caller is the connection event handler.
+    The context does not show the contents of the block at +0x98, so 'game name' rests on the symbol name.
 open_questions:
 - The code does not show what the 0x1A bytes at +0x98 hold. Only the label says game name and child.
 sources:
@@ -51,6 +47,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Queues a fixed-size block from the link
-  state, at offset 0x98, to one connected child slot. The slot is picked by a bit mask built from the
-  first argument. Likely the game name sent during connection setup.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Queues a fixed-size block from the link state, at
+  offset 0x98, to one connected child slot. The slot is picked by a bit mask built from the first argument. Likely
+  the game name sent during connection setup.'

@@ -2,19 +2,18 @@ name: sub_812F390
 address: '0x0812F390'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_exchangeStateAndCompareStep_812F390. Publishes r5+0x26 and r5+0x2A (bit
-  15 cleared) over the link and, when both 0x10-byte records pass their checks, acts on e_compareLinkStates:
-  up to 2 runs chatbox script 0x40 and sets r5+2 to 0x24, other values except 0xFF call sub_812FFA0.'
+summary: 'Proposed name: link_exchangeStateAndCompareStep_812F390. Publishes r5+0x26 and r5+0x2A (bit 15 cleared)
+  over the link and, when both 0x10-byte records pass their checks, acts on e_compareLinkStates: up to 2 runs chatbox
+  script 0x40 and sets r5+2 to 0x24, other values except 0xFF call sub_812FFA0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F390 sits at 0x0812F390 in bn6f/data/dat35.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812F390 sits at 0x0812F390 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F390::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F2D0 /  / thumb_local_start / sub_812F390::
-    / push {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812F2D0 /  / thumb_local_start / sub_812F390:: / push
+    {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F2C0, locret_812F490.
@@ -22,14 +21,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r5+0x10 is set to 0x13 first. A mode handler return of 1 exits, 4 calls npc_startDialogScript,
-    and bits 0x10 and 8 gate the publish step and the rest. Each record must match r6+0x1C at +4 and r6+0xA
-    at +2. Its +8 must be 8, or 4 with +0xA at most 3. A +8 of 2 branches to loc_812F48E. For a compare
-    result up to 2, the old r5+2 is saved to r5+0x49, r5+0x16 is cleared and r5+0x10 is set to 4. Unless
-    the result is 2, r5+0x10 then becomes 3 (4 if r5+0x26 is 8) and r5+0x26 becomes 0x10.
+  detail: r5+0x10 is set to 0x13 first. A mode handler return of 1 exits, 4 calls npc_startDialogScript, and bits
+    0x10 and 8 gate the publish step and the rest. Each record must match r6+0x1C at +4 and r6+0xA at +2. Its +8
+    must be 8, or 4 with +0xA at most 3. A +8 of 2 branches to loc_812F48E. For a compare result up to 2, the old
+    r5+2 is saved to r5+0x49, r5+0x16 is cleared and r5+0x10 is set to 4. Unless the result is 2, r5+0x10 then becomes
+    3 (4 if r5+0x26 is 8) and r5+0x26 becomes 0x10.
 open_questions:
-- The assembly is cut off, so the code at loc_812F466 and loc_812F48E is not seen. What the compared values
-  stand for is not shown.
+- The assembly is cut off, so the code at loc_812F466 and loc_812F48E is not seen. What the compared values stand
+  for is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -41,3 +40,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

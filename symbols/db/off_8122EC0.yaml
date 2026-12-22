@@ -2,10 +2,10 @@ name: off_8122EC0
 address: '0x08122EC0'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffectTable_navi0B_8122EC0. Effect table of PET navi 0xB: 15 pointers to
-  effect lists, indexed by the navi''s current value minus its base (byte_81211B4).'
-details: 'Earlier reading by a model, not checked: Table of pointers to the small event parameter records,
-  one per entry'
+summary: 'Proposed name: naviEffectTable_navi0B_8122EC0. Effect table of PET navi 0xB: 15 pointers to effect lists,
+  indexed by the navi''s current value minus its base (byte_81211B4).'
+details: 'Earlier reading by a model, not checked: Table of pointers to the small event parameter records, one per
+  entry'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -14,21 +14,21 @@ evidence:
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(off_8122EC0|eventParamRecordPointers_8122EC0)::' bn6f/data/dat32.s
-  result: 'definition and first lines: off_8122EC0:: / .word byte_8122EFC / .word byte_8122F10 / .word
-    byte_8122F24 / .word byte_8122F40'
+  result: 'definition and first lines: off_8122EC0:: / .word byte_8122EFC / .word byte_8122F10 / .word byte_8122F24
+    / .word byte_8122F40'
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_8122EBC points to this table, so it is the second level of an indexed lookup.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8122EC0|eventParamRecordPointers_8122EC0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8122EC0|eventParamRecordPointers_8122EC0' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122EBC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table. The
-    walk of the navi_effects format gets here from the pointer at 0x08122EBC in off_8122EBC. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table. The walk of the
+    navi_effects format gets here from the pointer at 0x08122EBC in off_8122EBC. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What index selects an entry, and what each record describes.
 sources:

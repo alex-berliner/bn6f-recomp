@@ -2,9 +2,9 @@ name: sub_80E46B6
 address: '0x080E46B6'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnType4_0x37Object_80E46B6. Spawns type 4 object 0x37. If that succeeds,
-  sets its PanelX, PanelY and Element from r0, r1 and r2, stores the caller''s object as RelatedObject1,
-  copies its alliance and direction flip, and stores r6 as the damage word and r7 at ChipID.'
+summary: 'Proposed name: battle_spawnType4_0x37Object_80E46B6. Spawns type 4 object 0x37. If that succeeds, sets
+  its PanelX, PanelY and Element from r0, r1 and r2, stores the caller''s object as RelatedObject1, copies its alliance
+  and direction flip, and stores r6 as the damage word and r7 at ChipID.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -14,30 +14,28 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with type 0x37, then copies PanelX, PanelY and Element from the saved
-    arguments into the new object. It also stores the parent pointer in RelatedObject1Ptr, copies the
-    parent's AllianceAndDirectionFlip, and writes the DamageAndStaminaDamageCounterDisabler and ChipID
-    values.
+  detail: It calls object_spawnType4 with type 0x37, then copies PanelX, PanelY and Element from the saved arguments
+    into the new object. It also stores the parent pointer in RelatedObject1Ptr, copies the parent's AllianceAndDirectionFlip,
+    and writes the DamageAndStaminaDamageCounterDisabler and ChipID values.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0x37; bl object_spawnType4; mov r0, r5; pop {r1-r3,r5}; beq skips the stores when
-    the new object pointer is zero. strb r1, r2, r3 go to PanelX, PanelY, Element. str r5 goes to RelatedObject1Ptr,
-    the halfword AllianceAndDirectionFlip is copied, and r6 and r7 are stored as words. r0 is left holding
-    the new object pointer.'
+  detail: 'mov r0, #0x37; bl object_spawnType4; mov r0, r5; pop {r1-r3,r5}; beq skips the stores when the new object
+    pointer is zero. strb r1, r2, r3 go to PanelX, PanelY, Element. str r5 goes to RelatedObject1Ptr, the halfword
+    AllianceAndDirectionFlip is copied, and r6 and r7 are stored as words. r0 is left holding the new object pointer.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It saves r0 to r2 and r5, calls object_spawnType4 with 0x37, moves the new r5 into r0, and restores
-    the saved values into r1 to r3 and r5. A zero object skips all the writes.
+  detail: It saves r0 to r2 and r5, calls object_spawnType4 with 0x37, moves the new r5 into r0, and restores the
+    saved values into r1 to r3 and r5. A zero object skips all the writes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E46B6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The writes are r1, r2 and r3 to PanelX, PanelY and Element, r5 to RelatedObject1Ptr, the caller's
-    AllianceAndDirectionFlip halfword, r6 to the damage word and r7 to ChipID.
+  detail: The writes are r1, r2 and r3 to PanelX, PanelY and Element, r5 to RelatedObject1Ptr, the caller's AllianceAndDirectionFlip
+    halfword, r6 to the damage word and r7 to ChipID.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The listed referrer, battle_clearPhaseFlagByte4_802CCAE, is described as only clearing a flag.
-    It gives no support for this meaning, which rests on the assembly.
+  detail: The listed referrer, battle_clearPhaseFlagByte4_802CCAE, is described as only clearing a flag. It gives
+    no support for this meaning, which rests on the assembly.
 open_questions:
 - No direct call site is shown, so which attack spawns this object is unknown.
 sources:
@@ -55,5 +53,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 child object at the parent''s
-  panel position and copies element, alliance, direction and related pointers into it.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 child object at the parent''s panel
+  position and copies element, alliance, direction and related pointers into it.'

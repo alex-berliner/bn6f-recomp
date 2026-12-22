@@ -7,15 +7,15 @@ summary: 'Proposed name: palAnimFrameUndernet_860D5D8. Palette animation frame 1
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_860D5D8 sits at 0x0860D5D8 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D5F8; 4 x
-    .byte. Neighbours: dword_860D5B4 (Unidentified data: Second palette frame in the Undernet warp animation)
-    before, dword_860D5F8 (Unidentified data: Palette frame data (32 bytes, 16 colors) for a seco) after.'
+  detail: 'byte_860D5D8 sits at 0x0860D5D8 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D5F8; 4 x .byte. Neighbours:
+    dword_860D5B4 (Unidentified data: Second palette frame in the Undernet warp animation) before, dword_860D5F8
+    (Unidentified data: Palette frame data (32 bytes, 16 colors) for a seco) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_860D5D8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_860D5D8:: / .byte 0x80, 0x0, 0xBD, 0x7F, 0x3A, 0x7F, 0x77,
-    0x76, 0xF4 / .byte 0x6D, 0xAE, 0x55, 0x2B, 0x3D, 0xE0, 0x26, 0xE0, 0x26 / .byte 0xE0, 0x26, 0xE0,
-    0x26, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_860D5D8:: / .byte 0x80, 0x0, 0xBD, 0x7F, 0x3A, 0x7F, 0x77, 0x76, 0xF4
+    / .byte 0x6D, 0xAE, 0x55, 0x2B, 0x3D, 0xE0, 0x26, 0xE0, 0x26 / .byte 0xE0, 0x26, 0xE0, 0x26, 0x0, 0x0, 0x0,
+    0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -23,9 +23,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0807CD08 in byte_807CCFC. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0807CD08 in byte_807CCFC. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -40,6 +40,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

@@ -2,10 +2,10 @@ name: sub_80E43A8
 address: '0x080E43A8'
 kind: function
 status: probable
-summary: 'Proposed name: battle_tickRepeatingPanelHighlight_80E43A8. Per-tick update that sets the destroy
-  state when Timer counts down to 0, or at once if time is not stopped and battle_isBattleOver returns
-  nonzero. It highlights a panel shape while Param3 counts down, and when Param2 reaches 0 it reloads
-  Param3 and Param2 from the ExtraVars data (Param2 minus Param4, then Param4 doubles).'
+summary: 'Proposed name: battle_tickRepeatingPanelHighlight_80E43A8. Per-tick update that sets the destroy state
+  when Timer counts down to 0, or at once if time is not stopped and battle_isBattleOver returns nonzero. It highlights
+  a panel shape while Param3 counts down, and when Param2 reaches 0 it reloads Param3 and Param2 from the ExtraVars
+  data (Param2 minus Param4, then Param4 doubles).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,55 +16,55 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When battle_isTimeStop is false and battle_isBattleOver is false, it decrements Timer. When
-    the battle is over or the timer runs out, it sets the state to CUR_STATE_DESTROY.
+  detail: When battle_isTimeStop is false and battle_isBattleOver is false, it decrements Timer. When the battle
+    is over or the timer runs out, it sets the state to CUR_STATE_DESTROY.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: While Param3 is above zero it calls object_highlightPanelRegion using the panel X, panel Y,
-    the ExtraVars pointer and alliance. A second counter, Param2, reloads Param3 from the parent data
-    and updates Param4 when it reaches zero.
+  detail: While Param3 is above zero it calls object_highlightPanelRegion using the panel X, panel Y, the ExtraVars
+    pointer and alliance. A second counter, Param2, reloads Param3 from the parent data and updates Param4 when
+    it reaches zero.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`bne loc_80E43BA` after battle_isTimeStop skips the battle_isBattleOver check. A nonzero result
-    there branches to `loc_80E43C2`, which stores CUR_STATE_DESTROY without ticking Timer. While Param3
-    is nonzero it is decremented and object_highlightPanelRegion gets PanelX, PanelY, the word at ExtraVars+4
-    and Alliance. When Param2 hits 0, Param3 is loaded from byte 2 of the ExtraVars pointer, Param2 becomes
-    byte 1 minus Param4, and `add r1, r1, r1` doubles Param4.'
+  detail: '`bne loc_80E43BA` after battle_isTimeStop skips the battle_isBattleOver check. A nonzero result there
+    branches to `loc_80E43C2`, which stores CUR_STATE_DESTROY without ticking Timer. While Param3 is nonzero it
+    is decremented and object_highlightPanelRegion gets PanelX, PanelY, the word at ExtraVars+4 and Alliance. When
+    Param2 hits 0, Param3 is loaded from byte 2 of the ExtraVars pointer, Param2 becomes byte 1 minus Param4, and
+    `add r1, r1, r1` doubles Param4.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A nonzero battle_isTimeStop skips the battle_isBattleOver check and goes straight to the Timer
-    decrement. A nonzero battle_isBattleOver result goes to the CUR_STATE_DESTROY store. If Param3 minus
-    1 is not negative, it is stored and object_highlightPanelRegion is called with PanelX, PanelY, the
-    word at ExtraVars+4 and Alliance. When Param2 minus 1 is 0, r7 is the pointer at ExtraVars+0. Param3
-    = byte r7+2, Param2 = byte r7+1 minus Param4, and Param4 is doubled.
+  detail: A nonzero battle_isTimeStop skips the battle_isBattleOver check and goes straight to the Timer decrement.
+    A nonzero battle_isBattleOver result goes to the CUR_STATE_DESTROY store. If Param3 minus 1 is not negative,
+    it is stored and object_highlightPanelRegion is called with PanelX, PanelY, the word at ExtraVars+4 and Alliance.
+    When Param2 minus 1 is 0, r7 is the pointer at ExtraVars+0. Param3 = byte r7+2, Param2 = byte r7+1 minus Param4,
+    and Param4 is doubled.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A nonzero battle_isTimeStop skips only the battle over check, so Timer still counts down. Reaching
-    0 stores CUR_STATE_DESTROY, and the code then carries on to the highlight and counter steps.
+  detail: A nonzero battle_isTimeStop skips only the battle over check, so Timer still counts down. Reaching 0 stores
+    CUR_STATE_DESTROY, and the code then carries on to the highlight and counter steps.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E43A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: While Param3 minus 1 is not negative, it calls object_highlightPanelRegion with PanelX, PanelY,
-    the word at ExtraVars+4 and Alliance.
+  detail: While Param3 minus 1 is not negative, it calls object_highlightPanelRegion with PanelX, PanelY, the word
+    at ExtraVars+4 and Alliance.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When Param2 hits 0, Param3 is loaded from byte 2 of the ExtraVars pointer, Param2 from byte
-    1 minus Param4, and Param4 is doubled.
+  detail: When Param2 hits 0, Param3 is loaded from byte 2 of the ExtraVars pointer, Param2 from byte 1 minus Param4,
+    and Param4 is doubled.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code destroys on a nonzero result from battle_isBattleOver. That callee's description says
-    0 means the battle should end, which conflicts with this use.
+  detail: The code destroys on a nonzero result from battle_isBattleOver. That callee's description says 0 means
+    the battle should end, which conflicts with this use.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -88,11 +88,15 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-frame update that counts down the object
-  lifetime, ends it when the battle is over or time is stopped, and keeps highlighting its panel region
-  while a second counter runs.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame update that counts down the object lifetime,
+  ends it when the battle is over or time is stopped, and keeps highlighting its panel region while a second counter
+  runs.
 
-  Earlier reading by a model, judged not quite right: Sets the destroy state if time is not stopped and
-  battle_isBattleOver returns nonzero, or else when the decremented Timer reaches 0; highlights a panel
-  region while Param3 counts down, and each time Param2 reaches 0 reloads Param3 and Param2 from the data
-  at ExtraVars+0 (Param2 reduced by Param4, which then doubles).'
+  Earlier reading by a model, judged not quite right: Sets the destroy state if time is not stopped and battle_isBattleOver
+  returns nonzero, or else when the decremented Timer reaches 0; highlights a panel region while Param3 counts down,
+  and each time Param2 reaches 0 reloads Param3 and Param2 from the data at ExtraVars+0 (Param2 reduced by Param4,
+  which then doubles).'

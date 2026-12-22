@@ -2,48 +2,44 @@ name: sub_80CFB2C
 address: '0x080CFB2C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_objectRunDestroyStep_80CFB2C. Battle object destroy step: clears its collision
-  region, future panel reservation and battle list entry. If ObjectFlags2 bit 0x8000 is clear it spawns
-  two jittered effects and one type 0 effect and plays the sound at ExtraVars+4. If set, it calls battle_buildSpawnAttrsFromObject
-  (flags 0x300000) or else runs the destroy blink step, returning early while that gives 0 and spawning
-  an effect if it gives neither 0 nor 1. It then clears header flag 0x02 and sets the destroy state.'
+summary: 'Proposed name: battle_objectRunDestroyStep_80CFB2C. Battle object destroy step: clears its collision region,
+  future panel reservation and battle list entry. If ObjectFlags2 bit 0x8000 is clear it spawns two jittered effects
+  and one type 0 effect and plays the sound at ExtraVars+4. If set, it calls battle_buildSpawnAttrsFromObject (flags
+  0x300000) or else runs the destroy blink step, returning early while that gives 0 and spawning an effect if it
+  gives neither 0 nor 1. It then clears header flag 0x02 and sets the destroy state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It clears the collision region, releases the panel reserved at FuturePanelX and FuturePanelY,
-    dispatches destroy events, and removes the object from the battle state list. These are standard teardown
-    steps.
+  detail: It clears the collision region, releases the panel reserved at FuturePanelX and FuturePanelY, dispatches
+    destroy events, and removes the object from the battle state list. These are standard teardown steps.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Flag 0x8000 selects the effect path. Flag 0x300000 spawns a type 4 effect with spawn attributes.
-    Otherwise a blink step runs, or random-offset effect objects are spawned with a sound. Afterwards
-    it clears flag 2 and sets the state to CUR_STATE_DESTROY.
+  detail: Flag 0x8000 selects the effect path. Flag 0x300000 spawns a type 4 effect with spawn attributes. Otherwise
+    a blink step runs, or random-offset effect objects are spawned with a sound. Afterwards it clears flag 2 and
+    sets the state to CUR_STATE_DESTROY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80CFA18 calls it, and its callees name the destroy and effect-spawn steps that this function
-    uses.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFB2C|battleObject_destroyAndSpawnFx_80CFB2C'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80CFA18 calls it, and its callees name the destroy and effect-spawn steps that this function uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFB2C|battleObject_destroyAndSpawnFx_80CFB2C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The first calls are object_clearCollisionRegion, object_removePanelReserve on FuturePanelX/Y,
-    battle_dispatchDestroyEvents_802EF5C and clearEntryOfBattleStateBattleObjectList_800F656. With flag
-    0x8000 clear it spawns two type-4 0x38 objects at jittered coordinates and effect 2 with 0x100000
-    added to the third coordinate. It then plays the sound in ExtraVars+4. With 0x8000 set, any bit of
-    0x300000 leads to battle_buildSpawnAttrsFromObject with r0=4. Otherwise battle_objectDestroyBlinkStep
-    runs: 0 returns at once, 1 finishes, and any other value first spawns effect 0x14. loc_80CFBB6 clears
-    bit 0x02 of the header flags and stores CUR_STATE_DESTROY in the state word.'
+  detail: 'The first calls are object_clearCollisionRegion, object_removePanelReserve on FuturePanelX/Y, battle_dispatchDestroyEvents_802EF5C
+    and clearEntryOfBattleStateBattleObjectList_800F656. With flag 0x8000 clear it spawns two type-4 0x38 objects
+    at jittered coordinates and effect 2 with 0x100000 added to the third coordinate. It then plays the sound in
+    ExtraVars+4. With 0x8000 set, any bit of 0x300000 leads to battle_buildSpawnAttrsFromObject with r0=4. Otherwise
+    battle_objectDestroyBlinkStep runs: 0 returns at once, 1 finishes, and any other value first spawns effect 0x14.
+    loc_80CFBB6 clears bit 0x02 of the header flags and stores CUR_STATE_DESTROY in the state word.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The function starts with object_clearCollisionRegion, object_removePanelReserve on FuturePanelX/Y,
-    battle_dispatchDestroyEvents_802EF5C and clearEntryOfBattleStateBattleObjectList_800F656. `tst r0,
-    0x8000; beq loc_80CFB7A` leads to two battle_spawnType4Object38 calls, spawn_t1_0x0_EffectObject with
-    r4=2 and PlaySoundEffect with the halfword at ExtraVars+4. With the bit set, `tst r0, 0x300000` picks
-    battle_buildSpawnAttrsFromObject with r0=4 or battle_objectDestroyBlinkStep. Result 0 returns, 1 skips
-    to loc_80CFBB6, and any other value spawns an effect with r4=0x14.
+  detail: The function starts with object_clearCollisionRegion, object_removePanelReserve on FuturePanelX/Y, battle_dispatchDestroyEvents_802EF5C
+    and clearEntryOfBattleStateBattleObjectList_800F656. `tst r0, 0x8000; beq loc_80CFB7A` leads to two battle_spawnType4Object38
+    calls, spawn_t1_0x0_EffectObject with r4=2 and PlaySoundEffect with the halfword at ExtraVars+4. With the bit
+    set, `tst r0, 0x300000` picks battle_buildSpawnAttrsFromObject with r0=4 or battle_objectDestroyBlinkStep. Result
+    0 returns, 1 skips to loc_80CFBB6, and any other value spawns an effect with r4=0x14.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -63,11 +59,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Tears down a battle object when it is destroyed.
-  It frees its collision and panel reservation, unlinks it from the state list, and spawns destroy effects
-  chosen by its flags.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Tears down a battle object when it is destroyed. It
+  frees its collision and panel reservation, unlinks it from the state list, and spawns destroy effects chosen by
+  its flags.
 
-  Earlier reading by a model, judged not quite right: Destroy step for the battle object in r5: clears
-  its collision region, panel reservation and battle-list entry, then by ObjectFlags2 spawns destroy effects
-  (with a sound if bit 0x8000 is clear) or runs a blink step, and, unless that step returns 0, clears
-  header flag 0x02 and sets the destroy state.'
+  Earlier reading by a model, judged not quite right: Destroy step for the battle object in r5: clears its collision
+  region, panel reservation and battle-list entry, then by ObjectFlags2 spawns destroy effects (with a sound if
+  bit 0x8000 is clear) or runs a blink step, and, unless that step returns 0, clears header flag 0x02 and sets the
+  destroy state.'

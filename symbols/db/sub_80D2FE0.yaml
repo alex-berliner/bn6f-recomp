@@ -2,30 +2,28 @@ name: sub_80D2FE0
 address: '0x080D2FE0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setAnim1GotoPhase4_80D2FE0. Sets the object''s animation (byte +0x10)
-  to 1 and writes 4 to the halfword at +0xa, which moves it to phase 4 and clears the phase-initialized
-  byte.'
+summary: 'Proposed name: battleObject_setAnim1GotoPhase4_80D2FE0. Sets the object''s animation (byte +0x10) to 1
+  and writes 4 to the halfword at +0xa, which moves it to phase 4 and clears the phase-initialized byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is reached from object_dispatchStateStepHandler, which dispatches per-state behavior through
-    a jump table. This suggests a small state-entry step.
+  detail: It is reached from object_dispatchStateStepHandler, which dispatches per-state behavior through a jump
+    table. This suggests a small state-entry step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2FE0|battleObject_setStateFlagAndTimer_80D2FE0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It writes 1 to the byte at offset 0x10 and 4 to the halfword at offset 0xa of the object. Both
-    fields are stored without further logic.
+  detail: It writes 1 to the byte at offset 0x10 and 4 to the halfword at offset 0xa of the object. Both fields
+    are stored without further logic.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #1; strb r0, [r5,#0x10] stores 1 in the byte at +0x10. mov r0, #4; strh r0, [r5,#0xa]
-    stores 4 in the halfword at +0xa. sub_80D3678 writes 4 with strh to CurPhaseAndPhaseInitialized in
-    the same way.'
+  detail: 'mov r0, #1; strb r0, [r5,#0x10] stores 1 in the byte at +0x10. mov r0, #4; strh r0, [r5,#0xa] stores
+    4 in the halfword at +0xa. sub_80D3678 writes 4 with strh to CurPhaseAndPhaseInitialized in the same way.'
 open_questions:
 - The assembly uses raw offsets. Reading +0x10 as CurAnim and +0xa as the phase pair comes from the BattleObject
-  layout, which this context does not show. The only referrer is a state-step jump table, and the state
-  that selects this entry is not shown.
+  layout, which this context does not show. The only referrer is a state-step jump table, and the state that selects
+  this entry is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets a state flag byte to 1 and a halfword
-  counter to 4 on a battle object.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets a state flag byte to 1 and a halfword counter
+  to 4 on a battle object.'

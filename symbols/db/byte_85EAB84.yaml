@@ -7,14 +7,14 @@ summary: 'Proposed name: palAnimFrameGreenArea_85EAB84. Palette animation frame 
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85EAB84 sits at 0x085EAB84 in bn6f/data/dat38_60.s, 32 bytes up to byte_85EABA4; 4 x .byte.
-    Neighbours: byte_85EAB64 before, byte_85EABA4 after.'
+  detail: 'byte_85EAB84 sits at 0x085EAB84 in bn6f/data/dat38_60.s, 32 bytes up to byte_85EABA4; 4 x .byte. Neighbours:
+    byte_85EAB64 before, byte_85EABA4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85EAB84::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85EAB84:: / .byte 0x80, 0x0, 0xCA, 0x7F, 0x67, 0x7F, 0xC7,
-    0x7E, 0x67 / .byte 0x72, 0xC8, 0x75, 0x65, 0x69, 0x9F, 0x8, 0xBF, 0x8 / .byte 0xFF, 0x8, 0x3F, 0x9,
-    0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0xCD, 0x2'
+  result: 'definition and first lines: byte_85EAB84:: / .byte 0x80, 0x0, 0xCA, 0x7F, 0x67, 0x7F, 0xC7, 0x7E, 0x67
+    / .byte 0x72, 0xC8, 0x75, 0x65, 0x69, 0x9F, 0x8, 0xBF, 0x8 / .byte 0xFF, 0x8, 0x3F, 0x9, 0x0, 0x0, 0x0, 0x0,
+    0x0 / .byte 0x0, 0x0, 0x0, 0xCD, 0x2'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
@@ -23,28 +23,28 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Used only at top level in bn6f/maps/GreenArea/warps_gfx_anims.s (lines 110 and 116) as a gfx_anim_data_ptr
-    with delay 0x10, in the same animation list as byte_85EAB64, byte_85EABA4, byte_85EABC4 and byte_85EABE4.
-    The list runs forward and then backward, which looks like a looped effect.
+    with delay 0x10, in the same animation list as byte_85EAB64, byte_85EABA4, byte_85EABC4 and byte_85EABE4. The
+    list runs forward and then backward, which looks like a looped effect.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The gfx_anim_pal_copy in the same file has size 0x20 and writes to unk_3001A60, which matches
-    the 32-byte size of this frame. That suggests the frame is a palette set and not map graphics.
+  detail: The gfx_anim_pal_copy in the same file has size 0x20 and writes to unk_3001A60, which matches the 32-byte
+    size of this frame. That suggests the frame is a palette set and not map graphics.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first nine bytes (0x80 0x00 0xCA 0x7F 0x67 0x7F 0xC7 0x7E 0x67) are shared with the other
-    frames. The changing words sit around bytes 0x0E to 0x17, and the frame ends with a 0x02CD style tail
-    shared by the whole set.
+  detail: The first nine bytes (0x80 0x00 0xCA 0x7F 0x67 0x7F 0xC7 0x7E 0x67) are shared with the other frames.
+    The changing words sit around bytes 0x0E to 0x17, and the frame ends with a 0x02CD style tail shared by the
+    whole set.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08077A24 in byte_8077A10. 4 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08077A24 in byte_8077A10. 4 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -59,6 +59,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

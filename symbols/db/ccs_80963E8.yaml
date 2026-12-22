@@ -4,13 +4,13 @@ kind: data
 status: probable
 summary: 'Cutscene camera script, run by the cutscene cutscenescript_80964C0. Commands: write_camera_field_03_14,
   end.'
-details: 'Earlier reading by a model, not checked: A short camera script that writes camera field coordinates
-  from eOverworldNPCObject0_Coords, then ends.'
+details: 'Earlier reading by a model, not checked: A short camera script that writes camera field coordinates from
+  eOverworldNPCObject0_Coords, then ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_write_camera_field_03_14 followed by ccs_end, which are camera-script commands,
-    so it is a camera script.
+  detail: The body is ccs_write_camera_field_03_14 followed by ccs_end, which are camera-script commands, so it
+    is a camera script.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^ccs_80963E8::?' bn6f/data/dat27.s
@@ -18,17 +18,17 @@ evidence:
     / ccs_end /  / ccs_80963EE:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80964C0 runs it with cs_run_cutscene_camera_script ptr1=ccs_80963E8, so it is
-    used as a camera script.
+  detail: cutscenescript_80964C0 runs it with cs_run_cutscene_camera_script ptr1=ccs_80963E8, so it is used as a
+    camera script.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80963E8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_80964C0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x080964CD in cutscenescript_80964C0. It
-    is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x080964CD in cutscenescript_80964C0. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat27.s
   - tools/data_walk.py
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 sources:

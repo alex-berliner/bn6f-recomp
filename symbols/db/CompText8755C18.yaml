@@ -3,13 +3,13 @@ address: '0x08755C18'
 kind: data
 status: probable
 summary: LZ77 text archive 0 of map group 0x01, by map.
-details: 'Earlier reading by a model, not checked: A compressed text script archive (LZ77 data from a
-  .s.lz file) used as an entry in a text archive table.'
+details: 'Earlier reading by a model, not checked: A compressed text script archive (LZ77 data from a .s.lz file)
+  used as an entry in a text archive table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of data/textscript/compressed/CompText8755C18.s.lz, so the
-    body is compressed text script data.
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText8755C18.s.lz, so the body is compressed
+    text script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8755C18::?' bn6f/data/dat38_87.s
@@ -17,8 +17,7 @@ evidence:
     / CompText8756124:: / .incbin "data/textscript/compressed/CompText8756124.s.lz" / CompText87565E8::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The label is a .word entry in off_8044698, which inRealWorld_8044520 lists with the type *const
-    LZ77Compressed<TextScriptArchive>.
+  detail: The label is a .word entry in off_8044698, which inRealWorld_8044520 lists with the type *const LZ77Compressed<TextScriptArchive>.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8755C18' bn6f | grep -v '// symdb:'
@@ -43,9 +42,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
-- The decompressed content is not shown, so the text nature rests on the file name and the typed table.
-  The reported size of about 0 bytes is not usable.
+- The decompressed content is not shown, so the text nature rests on the file name and the typed table. The reported
+  size of about 0 bytes is not usable.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

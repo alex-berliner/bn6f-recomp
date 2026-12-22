@@ -3,14 +3,14 @@ address: '0x0876CA38'
 kind: data
 status: probable
 summary: LZ77 text archive 1 of map 0x02:0x02, by message slot.
-details: 'Earlier reading by a model, not checked: A compressed text script blob, stored as raw LZ data
-  and listed as a word entry in a pointer table.'
+details: 'Earlier reading by a model, not checked: A compressed text script blob, stored as raw LZ data and listed
+  as a word entry in a pointer table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is defined only as an .incbin of data/textscript/compressed/CompText876CA38.s.lz,
-    so its body is compressed text, not code or macros. The name's CompText prefix matches this, but the
-    name only encodes the address, not what the text says.
+  detail: The label is defined only as an .incbin of data/textscript/compressed/CompText876CA38.s.lz, so its body
+    is compressed text, not code or macros. The name's CompText prefix matches this, but the name only encodes the
+    address, not what the text says.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText876CA38::?' bn6f/data/dat38_87.s
@@ -18,9 +18,8 @@ evidence:
     / CompText876CBE8:: / .incbin "data/textscript/compressed/CompText876CBE8.s.lz" / CompText876CD18::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this label as a word in the table off_8044710, next to CompText876C880,
-    CompText876CBE8 and CompText876CD18. The table is a list of text script pointers used by the chatbox
-    handler.
+  detail: chatbox_8043A5C references this label as a word in the table off_8044710, next to CompText876C880, CompText876CBE8
+    and CompText876CD18. The table is a list of text script pointers used by the chatbox handler.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText876CA38' bn6f | grep -v '// symdb:'
@@ -45,9 +44,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The decompressed text is not shown, and the context does not show which sub-type or index selects this
-  entry. Whether the text is NaviCust-related is not confirmed by the data itself.
+- The decompressed text is not shown, and the context does not show which sub-type or index selects this entry.
+  Whether the text is NaviCust-related is not confirmed by the data itself.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -2,19 +2,18 @@ name: sub_810C4EE
 address: '0x0810C4EE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_attackSetAnim3OnFrameFlag_810C4EE. Attack routine that does nothing until
-  bit 0x80 of the sprite frame parameters is set, then sets the object''s animation to 3 and writes 0xC
-  to the r7 halfword at HitElement.'
+summary: 'Proposed name: battle_attackSetAnim3OnFrameFlag_810C4EE. Attack routine that does nothing until bit 0x80
+  of the sprite frame parameters is set, then sets the object''s animation to 3 and writes 0xC to the r7 halfword
+  at HitElement.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C4EE sits at 0x0810C4EE in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810C4EE sits at 0x0810C4EE in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C4EE::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C4B4 /  / thumb_local_start / sub_810C4EE::
-    / push {lr} / bl sprite_getFrameParameters'
+  result: 'definition and lines around it: thumb_func_end sub_810C4B4 /  / thumb_local_start / sub_810C4EE:: / push
+    {lr} / bl sprite_getFrameParameters'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C45C, locret_810C502.
@@ -37,3 +36,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

@@ -2,60 +2,58 @@ name: sub_80C0404
 address: '0x080C0404'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_moveFlickerUntilTimerEnds_80C0404. Per-frame action: sets header
-  flag 0x02, but clears it when the Param3 countdown hits 0 (reloaded to 3). Adds X and Y velocity to
-  X and Y, subtracts Z velocity from Z, and counts down Timer, setting the destroy state at 0.'
+summary: 'Proposed name: battleObject_moveFlickerUntilTimerEnds_80C0404. Per-frame action: sets header flag 0x02,
+  but clears it when the Param3 countdown hits 0 (reloaded to 3). Adds X and Y velocity to X and Y, subtracts Z
+  velocity from Z, and counts down Timer, setting the destroy state at 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Adds XVelocity to X and YVelocity to Y, subtracts ZVelocity from Z, then decrements a 16-bit
-    Timer field each call.
+  detail: Adds XVelocity to X and YVelocity to Y, subtracts ZVelocity from Z, then decrements a 16-bit Timer field
+    each call.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the Timer reaches zero, it writes CUR_STATE_DESTROY into the current state field, so the
-    object is removed at the end of its lifetime.
+  detail: When the Timer reaches zero, it writes CUR_STATE_DESTROY into the current state field, so the object is
+    removed at the end of its lifetime.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets bit 2 of the object flags, decrements Param3, and reloads Param3 with 3 and clears the
-    bit when Param3 hits zero. This looks like a periodic blink or cycle counter.
+  detail: It sets bit 2 of the object flags, decrements Param3, and reloads Param3 with 3 and clears the bit when
+    Param3 hits zero. This looks like a periodic blink or cycle counter.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80C03AE, which is unnamed, so the exact role of this step in the
-    object's behaviour is not confirmed.
+  detail: The only listed caller is sub_80C03AE, which is unnamed, so the exact role of this step in the object's
+    behaviour is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0404|battleObject_stepVelocityAndExpireTimer_80C0404'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Flags is ORed with 2. Param3 is decremented, and when it becomes 0 it is set to 3 and bit 2
-    is cleared with bic. X += XVelocity, Y += YVelocity, Z -= ZVelocity. Timer is decremented as a halfword,
-    and on zero CUR_STATE_DESTROY is stored to the state/action/phase word. It is the second entry of
-    the action table off_80C03CC used by sub_80C03AE.
+  detail: Flags is ORed with 2. Param3 is decremented, and when it becomes 0 it is set to 3 and bit 2 is cleared
+    with bic. X += XVelocity, Y += YVelocity, Z -= ZVelocity. Timer is decremented as a halfword, and on zero CUR_STATE_DESTROY
+    is stored to the state/action/phase word. It is the second entry of the action table off_80C03CC used by sub_80C03AE.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Flags is ORed with 2, then Param3 is decremented. At zero, Param3 becomes 3 and bit 2 is cleared
-    with bic.
+  detail: Flags is ORed with 2, then Param3 is decremented. At zero, Param3 becomes 3 and bit 2 is cleared with
+    bic.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0404' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: X and Y get their velocities added and Z gets ZVelocity subtracted. When the halfword Timer
-    reaches 0, CUR_STATE_DESTROY is stored to the state word.
+  detail: X and Y get their velocities added and Z gets ZVelocity subtracted. When the halfword Timer reaches 0,
+    CUR_STATE_DESTROY is stored to the state word.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_80C03AE holds it as the second entry of its action table. The C marks it as unreachable
-    dead code.
+  detail: sub_80C03AE holds it as the second entry of its action table. The C marks it as unreachable dead code.
   refs:
   - cport/src/game/asm31.c
 open_questions:
-- The visual effect of flag 0x02 is inferred from the sibling blink handler's description (render flag).
-  The initial Param3 and Timer values are not shown.
+- The visual effect of flag 0x02 is inferred from the sibling blink handler's description (render flag). The initial
+  Param3 and Timer values are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -71,6 +69,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Advances a battle object by its X, Y and
-  Z velocities each frame, cycles a flag and a counter, and sends the object to the destroy state when
-  its timer runs out.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Advances a battle object by its X, Y and Z velocities
+  each frame, cycles a flag and a counter, and sends the object to the destroy state when its timer runs out.'

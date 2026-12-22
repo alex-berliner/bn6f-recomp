@@ -32,12 +32,12 @@ details: 'The function prologue pushes only lr and immediately BLs FreeOverworld
 
   layout only.
 
-  Earlier reading by a model, judged not quite right: Thin trampoline that tail-calls FreeOverworldMapObject
-  via a `push {lr}` / `pop {pc}` shim, used as the cleanup hook stored in the overworld map-object vtable
-  slot it sits adjacent to.
+  Earlier reading by a model, judged not quite right: Thin trampoline that tail-calls FreeOverworldMapObject via
+  a `push {lr}` / `pop {pc}` shim, used as the cleanup hook stored in the overworld map-object vtable slot it sits
+  adjacent to.
 
-  Earlier reading by a model, judged not quite right: Calls FreeOverworldMapObject and returns, doing
-  nothing else itself.'
+  Earlier reading by a model, judged not quite right: Calls FreeOverworldMapObject and returns, doing nothing else
+  itself.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -45,16 +45,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm29.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 49' --file inbox_farm_49.c
-    sub_80A5350
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 49' --file inbox_farm_49.c sub_80A5350
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80A5350
 
     ./wf verify --function sub_80A5350 --snapshots build-snapshots'
-  result: 'captured calls: 21 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-002359-verify-5)'
+  result: 'captured calls: 21 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
+    of domain (verify run convert-20261011-002359-verify-5)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -71,48 +70,48 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-002359-verify-5)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battles1, battles2, fuzz, maps, menus3, story1, story2, story5, story6, story7,
-    story8, story9.'
+  detail: 'Executed by: battles1, battles2, fuzz, maps, menus3, story1, story2, story5, story6, story7, story8,
+    story9.'
   reproduce: grep -l '^080a5350 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body is only push {lr}, bl FreeOverworldMapObject, pop {pc}, so it is a pure tail-call shim
-    with no other work.
+  detail: The body is only push {lr}, bl FreeOverworldMapObject, pop {pc}, so it is a pure tail-call shim with no
+    other work.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: mapEntry_update_80A51F8 calls it in the map-entry hide path, and npc_stateDispatchStep_80A51C4
-    refers to it, so it is used for overworld object teardown.
+  detail: mapEntry_update_80A51F8 calls it in the map-entry hide path, and npc_stateDispatchStep_80A51C4 refers
+    to it, so it is used for overworld object teardown.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5350|ow_freeMapObjectShim_80A5350' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5350|ow_freeMapObjectShim_80A5350' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is push {lr}, bl FreeOverworldMapObject, pop {pc}. The bytes after it are data tables.
-    mapEntry_update_80A51F8 calls it and npc_stateDispatchStep_80A51C4 refers to it.
+  detail: The body is push {lr}, bl FreeOverworldMapObject, pop {pc}. The bytes after it are data tables. mapEntry_update_80A51F8
+    calls it and npc_stateDispatchStep_80A51C4 refers to it.
   refs:
   - cport/src/game/asm29.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is push {lr}; bl FreeOverworldMapObject; pop {pc}. No register is set before the call.
-    mapEntry_update_80A51F8 calls it, and npc_stateDispatchStep_80A51C4 refers to it.
+  detail: The body is push {lr}; bl FreeOverworldMapObject; pop {pc}. No register is set before the call. mapEntry_update_80A51F8
+    calls it, and npc_stateDispatchStep_80A51C4 refers to it.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The body is push {lr}, bl FreeOverworldMapObject, pop {pc}, with no other instructions. The
-    C version does the same single call and return.
+  detail: The body is push {lr}, bl FreeOverworldMapObject, pop {pc}, with no other instructions. The C version
+    does the same single call and return.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5350' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: mapEntry_update_80A51F8 calls it and npc_stateDispatchStep_80A51C4 refers to it. The bytes after
-    the return are data tables, not part of its behaviour.
+  detail: mapEntry_update_80A51F8 calls it and npc_stateDispatchStep_80A51C4 refers to it. The bytes after the return
+    are data tables, not part of its behaviour.
   refs:
   - cport/src/game/asm29.c
 changes:
@@ -140,6 +139,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm29.c
 coverage:
 - battles1
@@ -179,8 +182,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 21 calls, struct eOverworldMapObject2, eOverworldMapObject3, eOverworldMapObject4'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:2fc9d12a7ddb85db

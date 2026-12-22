@@ -2,20 +2,19 @@ name: dword_85FB7A4
 address: '0x085FB7A4'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameSkyACDCArea_85FB7A4. Palette animation frame 5 of 8 of the script
-  byte_807A460 in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and
-  shown for 16 frames.'
+summary: 'Proposed name: palAnimFrameSkyACDCArea_85FB7A4. Palette animation frame 5 of 8 of the script byte_807A460
+  in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_85FB7A4 sits at 0x085FB7A4 in bn6f/data/dat38_60.s, 36 bytes up to byte_85FB7C8; 3 x
-    .word. Neighbours: dword_85FB784 (Unidentified data: 32-byte block of packed BGR555 colour pairs (16-bit)
-    before, byte_85FB7C8 after.'
+  detail: 'dword_85FB7A4 sits at 0x085FB7A4 in bn6f/data/dat38_60.s, 36 bytes up to byte_85FB7C8; 3 x .word. Neighbours:
+    dword_85FB784 (Unidentified data: 32-byte block of packed BGR555 colour pairs (16-bit) before, byte_85FB7C8
+    after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_85FB7A4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_85FB7A4:: / .word 0x7FBD0080, 0x7F587F9A, 0x7E327EF6, 0x1BE0698E,
-    0x5FE0 / .word 0x6FE0, 0x0, 0x0 / .word 0x20 / byte_85FB7C8::'
+  result: 'definition and first lines: dword_85FB7A4:: / .word 0x7FBD0080, 0x7F587F9A, 0x7E327EF6, 0x1BE0698E, 0x5FE0
+    / .word 0x6FE0, 0x0, 0x0 / .word 0x20 / byte_85FB7C8::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -23,9 +22,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0807A48C in byte_807A460. It is the only pointer
-    to it in the ROM. The 4 bytes after it, up to the next symbol, are not covered.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0807A48C in byte_807A460. It is the only pointer to it in the
+    ROM. The 4 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -40,6 +39,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

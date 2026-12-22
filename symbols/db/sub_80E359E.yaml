@@ -6,8 +6,7 @@ summary: 'Proposed name: battle_returnZero_80E359E. Returns 0 in r0 and does not
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80E359E sits at 0x080E359E in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80E359E sits at 0x080E359E in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80E359E::?' bn6f/asm/asm31.s
@@ -21,8 +20,8 @@ evidence:
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The body is only mov r0, #0 and mov pc, lr. battle_dispatchByParam1 is listed as referring
-    to it. That function dispatches through the table at off_80E3574.'
+  detail: 'The body is only mov r0, #0 and mov pc, lr. battle_dispatchByParam1 is listed as referring to it. That
+    function dispatches through the table at off_80E3574.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
@@ -34,15 +33,15 @@ evidence:
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battle_dispatchByParam1 refers to it. The context does not show the table contents or how the
-    returned 0 is used.
+  detail: battle_dispatchByParam1 refers to it. The context does not show the table contents or how the returned
+    0 is used.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The context does not show which table slot points here or how the returned 0 is used.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -56,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

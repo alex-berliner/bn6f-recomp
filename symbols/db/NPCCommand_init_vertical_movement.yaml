@@ -2,30 +2,30 @@ name: NPCCommand_init_vertical_movement
 address: '0x0809F418'
 kind: function
 status: hypothesis
-summary: 'NPC script command: copies its 3 argument bytes into the NPC''s MovementSpeed, MovementDistance
-  and +0x06 fields, sets CurAction to MOVEMENT_FLAG_DEFAULT_MOVING and the halfword at +0x0a to 8, calls
-  npc_disableScript0x19_809f51e (suspends the primary script), and advances the script pointer by 4.'
+summary: 'NPC script command: copies its 3 argument bytes into the NPC''s MovementSpeed, MovementDistance and +0x06
+  fields, sets CurAction to MOVEMENT_FLAG_DEFAULT_MOVING and the halfword at +0x0a to 8, calls npc_disableScript0x19_809f51e
+  (suspends the primary script), and advances the script pointer by 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Copies three script bytes into the NPC's MovementSpeed, MovementDistance and Undetected_06 fields.
-    It then sets CurAction to MOVEMENT_FLAG_DEFAULT_MOVING, sets the movement counter to 8, calls npc_disableScript0x19_809f51e,
+  detail: Copies three script bytes into the NPC's MovementSpeed, MovementDistance and Undetected_06 fields. It
+    then sets CurAction to MOVEMENT_FLAG_DEFAULT_MOVING, sets the movement counter to 8, calls npc_disableScript0x19_809f51e,
     and advances the script by 4 bytes. The code never sets a z-specific value.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Called from npc_decrementSecondaryTimer_809ec1c, the secondary-script timer. Its neighbour NPCCommand_init_leap
     uses the same structure, so this is an NPC script opcode for a timed movement.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_init_vertical_movement' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_init_vertical_movement' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrb from [r6,#1], [r6,#2] and [r6,#3] are stored to MovementSpeed, MovementDistance and Undetected_06
-    of the object in r5. MOVEMENT_FLAG_DEFAULT_MOVING goes to CurAction and 8 is stored with strh at +0x0a.
-    Then bl npc_disableScript0x19_809f51e and add r6, #4.'
+    of the object in r5. MOVEMENT_FLAG_DEFAULT_MOVING goes to CurAction and 8 is stored with strh at +0x0a. Then
+    bl npc_disableScript0x19_809f51e and add r6, #4.'
 open_questions:
-- The source comment says this is a vertical (z) move with arguments frames, direction and velocity. The
-  code that reads these fields is not shown, so neither the vertical axis nor the argument roles are confirmed.
+- The source comment says this is a vertical (z) move with arguments frames, direction and velocity. The code that
+  reads these fields is not shown, so neither the vertical axis nor the argument roles are confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -37,5 +37,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Script command that starts a timed vertical
-  move for an overworld NPC by setting its movement state and suspending its primary script.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Script command that starts a timed vertical move for
+  an overworld NPC by setting its movement state and suspending its primary script.'

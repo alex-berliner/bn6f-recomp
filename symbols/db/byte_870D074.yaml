@@ -2,36 +2,34 @@ name: byte_870D074
 address: '0x0870D074'
 kind: data
 status: probable
-summary: 'Proposed name: chipPicture_091_870D074. Battle chip 0x091: picture tiles, ChipData field at
-  +0x24.'
-details: 'Earlier reading by a model, not checked: Chip image pixel data for one chip in the chip table,
-  read through its chip_image_ptr field. Stored as 4bpp tile bytes.'
+summary: 'Proposed name: chipPicture_091_870D074. Battle chip 0x091: picture tiles, ChipData field at +0x24.'
+details: 'Earlier reading by a model, not checked: Chip image pixel data for one chip in the chip table, read through
+  its chip_image_ptr field. Stored as 4bpp tile bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as the chip_image_ptr of a chip entry, next to a chip_icon_ptr
-    and a chip_palette_ptr, so it is the picture data for that chip.
+  detail: ChipDataArr_8021DA8 uses this label as the chip_image_ptr of a chip entry, next to a chip_icon_ptr and
+    a chip_palette_ptr, so it is the picture data for that chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_870D074|chipImageTileBlock_870D074' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_870D074|chipImageTileBlock_870D074' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 21 bytes are mixed palette-index nibbles (0xB9, 0xFA, 0xAF, 0xAA), which fits packed 4bpp
-    tile pixels. The length is shorter than a full tile, so the label may be cut off or the data may continue
-    into the next label.
+  detail: The 21 bytes are mixed palette-index nibbles (0xB9, 0xFA, 0xAF, 0xAA), which fits packed 4bpp tile pixels.
+    The length is shorter than a full tile, so the label may be cut off or the data may continue into the next label.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_870D074|chipImageTileBlock_870D074)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_870D074:: / .byte 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22,
-    0x22, 0x22 / .byte 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22 / .byte 0x22, 0x22, 0x22,
-    0x22, 0x22, 0x22, 0x22, 0x22, 0x22 / .byte 0x22, 0x22, 0x22, 0x22, 0x32, 0x22, 0x22, 0x22, 0x22'
+  result: 'definition and first lines: byte_870D074:: / .byte 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22
+    / .byte 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22 / .byte 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22,
+    0x22, 0x22 / .byte 0x22, 0x22, 0x22, 0x22, 0x32, 0x22, 0x22, 0x22, 0x22'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'getChip8021DA8 reads it. Role: chip picture. The walk of the chips format gets here from the
-    pointer at 0x080236B8 in ChipDataArr. It is the only pointer to it in the ROM.'
+  detail: 'getChip8021DA8 reads it. Role: chip picture. The walk of the chips format gets here from the pointer
+    at 0x080236B8 in ChipDataArr. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -46,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact tile size and whether the block is complete. The chip's image size is not shown in the context.
 sources:

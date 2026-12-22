@@ -2,35 +2,35 @@ name: byte_819FB99
 address: '0x0819FB98'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong17Track4Pattern_819FB99. A pattern that the track plays with PATT, ended
-  by PEND: track 4 of song 0x17, inside its m4a command stream.'
-details: 'Earlier reading by a model, not checked: Note and command byte run for a short musical phrase,
-  reached by a pointer from inside a larger music track stream.'
+summary: 'Proposed name: musicSong17Track4Pattern_819FB99. A pattern that the track plays with PATT, ended by PEND:
+  track 4 of song 0x17, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Note and command byte run for a short musical phrase, reached
+  by a pointer from inside a larger music track stream.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_819FBF8 holds a .word pointer to this block right after a 0xB3 sequence command, which
-    suggests a jump or call into a shared phrase from the track stream.
+  detail: byte_819FBF8 holds a .word pointer to this block right after a 0xB3 sequence command, which suggests a
+    jump or call into a shared phrase from the track stream.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819FB99|musicTrackSubPhrase_819FB99' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819FB99|musicTrackSubPhrase_819FB99' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819FBF8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are a repeating mix of note-like values (0xD2, 0xD5, 0xDB, 0x2A, 0x2E, 0x25) and 0x86
-    or 0x8C separators, which fits sequenced music rather than graphics or text.
+  detail: The bytes are a repeating mix of note-like values (0xD2, 0xD5, 0xDB, 0x2A, 0x2E, 0x25) and 0x86 or 0x8C
+    separators, which fits sequenced music rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819FB99|musicTrackSubPhrase_819FB99)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819FB99:: / .byte 0xD2, 0x2A, 0x3C, 0x86, 0x2A, 0x28, 0x86,
-    0xDB, 0x25 / .byte 0x3C, 0xD5, 0x2E, 0x48, 0x8C, 0xD2, 0x2A, 0x3C, 0x86 / .byte 0x2A, 0x28, 0x86,
-    0xD5, 0x2E, 0x48, 0x8C, 0xDB, 0x25 / .byte 0x3C, 0xD2, 0x2A, 0x86, 0x2A, 0x28, 0x86, 0xD5, 0x2E'
+  result: 'definition and first lines: byte_819FB99:: / .byte 0xD2, 0x2A, 0x3C, 0x86, 0x2A, 0x28, 0x86, 0xDB, 0x25
+    / .byte 0x3C, 0xD5, 0x2E, 0x48, 0x8C, 0xD2, 0x2A, 0x3C, 0x86 / .byte 0x2A, 0x28, 0x86, 0xD5, 0x2E, 0x48, 0x8C,
+    0xDB, 0x25 / .byte 0x3C, 0xD2, 0x2A, 0x86, 0x2A, 0x28, 0x86, 0xD5, 0x2E'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x0819FC28 in musicTrackSequenceData_819F787. It is the only pointer
-    to it in the ROM. The 95 bytes after it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x0819FC28 in musicTrackSequenceData_819F787. It is the only pointer to it in the ROM. The
+    95 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,8 +45,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Which song uses this phrase, and whether 0xB3 is really a call or loop command, is not shown in the
-  context.
+- Which song uses this phrase, and whether 0xB3 is really a call or loop command, is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

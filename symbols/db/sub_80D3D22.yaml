@@ -2,15 +2,15 @@ name: sub_80D3D22
 address: '0x080D3D22'
 kind: function
 status: probable
-summary: 'Proposed name: object_phaseBlinkOwnPanelTimed_80D3D22. Timed phase step: the first run loads
-  Timer by Param1 (24, 20, 18 or 16) and clears Timer2. Later runs highlight the object''s own panel in
-  alternating 4-frame stretches, count Timer down, and set phase 0x10 when it reaches zero or less.'
+summary: 'Proposed name: object_phaseBlinkOwnPanelTimed_80D3D22. Timed phase step: the first run loads Timer by
+  Param1 (24, 20, 18 or 16) and clears Timer2. Later runs highlight the object''s own panel in alternating 4-frame
+  stretches, count Timer down, and set phase 0x10 when it reaches zero or less.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the phase-initialized flag and loads a timer from a table indexed by
-    Param1. Each later call adds to Timer2, calls object_highlightOwnPanel when the low bits of the counter
-    wrap, decrements the timer, and sets the phase to 0x10 once the timer is no longer positive.
+  detail: On first entry it sets the phase-initialized flag and loads a timer from a table indexed by Param1. Each
+    later call adds to Timer2, calls object_highlightOwnPanel when the low bits of the counter wrap, decrements
+    the timer, and sets the phase to 0x10 once the timer is no longer positive.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80D3C44 dispatches to this function as one of the phase handlers, and the callee object_highlightOwnPanel
@@ -20,30 +20,29 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'With PhaseInitialized zero it stores 4 there, reads byte_80D3D60[Param1] (halfwords 0x18, 0x14,
-    0x12, 0x10) into Timer, zeroes Timer2 and returns. It increments Timer2, then `lsr r0, r0, #3` / `bcs`
-    skips object_highlightOwnPanel when bit 2 of Timer2 is set. It decrements Timer, and if the result
-    is not greater than zero it stores halfword 0x10 to CurPhaseAndPhaseInitialized.'
+  detail: 'With PhaseInitialized zero it stores 4 there, reads byte_80D3D60[Param1] (halfwords 0x18, 0x14, 0x12,
+    0x10) into Timer, zeroes Timer2 and returns. It increments Timer2, then `lsr r0, r0, #3` / `bcs` skips object_highlightOwnPanel
+    when bit 2 of Timer2 is set. It decrements Timer, and if the result is not greater than zero it stores halfword
+    0x10 to CurPhaseAndPhaseInitialized.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When PhaseInitialized is 0 it stores 4 there, loads Timer from byte_80D3D60 (halfwords 24, 20,
-    18, 16) at index Param1, and zeroes Timer2.
+  detail: When PhaseInitialized is 0 it stores 4 there, loads Timer from byte_80D3D60 (halfwords 24, 20, 18, 16)
+    at index Param1, and zeroes Timer2.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3D22' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Timer2 is incremented and shifted right by 3, so object_highlightOwnPanel is called only while
-    bit 2 is clear. Timer then drops by 1, and on zero or less the halfword 0x10 is stored to CurPhaseAndPhaseInitialized.
+  detail: Timer2 is incremented and shifted right by 3, so object_highlightOwnPanel is called only while bit 2 is
+    clear. Timer then drops by 1, and on zero or less the halfword 0x10 is stored to CurPhaseAndPhaseInitialized.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only referrer is the phase dispatcher. The C comment marks the function as unreachable dead
-    code.
+  detail: The only referrer is the phase dispatcher. The C comment marks the function as unreachable dead code.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -63,5 +62,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Timed phase that highlights the object''s
-  own panel every few frames, then moves the object to phase 0x10 when its timer runs out'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Timed phase that highlights the object''s own panel
+  every few frames, then moves the object to phase 0x10 when its timer runs out'

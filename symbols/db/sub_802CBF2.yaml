@@ -2,25 +2,25 @@ name: sub_802CBF2
 address: '0x0802CBF2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_dispatchByStateByte2_802CBF2. Calls a handler chosen by the byte at r5+2
-  (0, 4 or 8): sub_802CC10, sub_802CC1A or sub_802CC50.'
+summary: 'Proposed name: battle_dispatchByStateByte2_802CBF2. Calls a handler chosen by the byte at r5+2 (0, 4 or
+  8): sub_802CC10, sub_802CC1A or sub_802CC50.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the byte at [r5,#2], uses it as an index into a table of three handler pointers, and branches
-    to the selected handler with a return address set by mov lr, pc.
+  detail: Reads the byte at [r5,#2], uses it as an index into a table of three handler pointers, and branches to
+    the selected handler with a return address set by mov lr, pc.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_802CBAC, and it refers to the three handlers sub_802CC10, sub_802CC1A
-    and sub_802CC50 as its state targets.
+  detail: Its only listed caller is sub_802CBAC, and it refers to the three handlers sub_802CC10, sub_802CC1A and
+    sub_802CC50 as its state targets.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CBF2|battleObject_dispatchSubStateHandler_802CBF2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#2] then ldr r1, [r1,r0] uses the byte directly as a byte offset into the table
-    off_802CC04. sub_802CBAC refers to this function as the second entry of its table, so this is a nested
-    dispatch under the byte at r5+1.
+  detail: ldrb r0, [r5,#2] then ldr r1, [r1,r0] uses the byte directly as a byte offset into the table off_802CC04.
+    sub_802CBAC refers to this function as the second entry of its table, so this is a nested dispatch under the
+    byte at r5+1.
 open_questions:
 - The context does not show which struct r5 points to, or what the three handlers do together in game.
 sources:
@@ -34,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Calls one of three handler routines picked
-  by the state byte at offset 2 of the object record.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Calls one of three handler routines picked by the
+  state byte at offset 2 of the object record.'

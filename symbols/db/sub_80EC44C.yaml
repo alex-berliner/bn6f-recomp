@@ -2,9 +2,9 @@ name: sub_80EC44C
 address: '0x080EC44C'
 kind: function
 status: probable
-summary: 'Proposed name: battle_playSound8DAndSetNaviStatsField0EToFF_80EC44C. Plays sound effect 0x8D,
-  then asks battle_setPlayerNaviStatsField0E_8015BEC to write 0xFF to NaviStats offset 0x0E for the battle
-  object''s Alliance. The write happens only if that callee''s player checks pass.'
+summary: 'Proposed name: battle_playSound8DAndSetNaviStatsField0EToFF_80EC44C. Plays sound effect 0x8D, then asks
+  battle_setPlayerNaviStatsField0E_8015BEC to write 0xFF to NaviStats offset 0x0E for the battle object''s Alliance.
+  The write happens only if that callee''s player checks pass.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,29 +12,29 @@ evidence:
     with the value 0xFF.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller aiAttack_runTierHandlerStep_80EC39C is an attack step, which suggests this is a feedback
-    or reset action at the end of an attack.
+  detail: Its caller aiAttack_runTierHandlerStep_80EC39C is an attack step, which suggests this is a feedback or
+    reset action at the end of an attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC44C|aiAttack_playSoundAndClearNaviField0E_80EC44C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0x8d; bl PlaySoundEffect. ldrb r0, [r5,#oBattleObject_Alliance]; mov r1, #0xff; bl
-    battle_setPlayerNaviStatsField0E_8015BEC. The callee''s description says the write is conditional.'
+  detail: 'mov r0, #0x8d; bl PlaySoundEffect. ldrb r0, [r5,#oBattleObject_Alliance]; mov r1, #0xff; bl battle_setPlayerNaviStatsField0E_8015BEC.
+    The callee''s description says the write is conditional.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly sets r0 to 0x8D and calls PlaySoundEffect. It then loads oBattleObject_Alliance
-    into r0, sets r1 to 0xFF and calls the setter.
+  detail: The assembly sets r0 to 0x8D and calls PlaySoundEffect. It then loads oBattleObject_Alliance into r0,
+    sets r1 to 0xFF and calls the setter.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC44C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The confirmed setter writes one byte at offset 0x0E only when the player object exists and passes
-    two state checks.
+  detail: The confirmed setter writes one byte at offset 0x0E only when the player object exists and passes two
+    state checks.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -54,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Plays sound effect 0x8D, then writes 0xFF
-  into the attacking side''s player NaviStats field at offset 0x0E.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Plays sound effect 0x8D, then writes 0xFF into the
+  attacking side''s player NaviStats field at offset 0x0E.'

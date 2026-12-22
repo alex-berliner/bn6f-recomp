@@ -2,29 +2,27 @@ name: sub_811A68C
 address: '0x0811A68C'
 kind: function
 status: probable
-summary: 'Proposed name: submenu_renderTextByIndex_811A68C. Uses the index in r1 to read a byte from the
-  table at dword_811A69C (0x13, 0x14, 0x15, 0x00), then calls sub_811A718 with that byte in r0 and the
-  index still in r1 to render the matching text.'
-interface: void emailLookupByIndex_811A68C(u32 index_byte in r1); clobbers r0,r1,r2,r3,r4,r12,lr,NZCV;
-  preserves r5-r9; sets r10,r11 (return via pop {pc}).
-details: 'Function is a thin dispatch: it loads an unsigned byte from a 3-byte table at 0x0811a69c (dword
-  = 0x151413, i.e. bytes 0x13, 0x14, 0x15 laid out for indexed access) using r1 as an index (r1 << 0,
-  since ldrb uses [r4,r1]), then tail-calls sub_811A718 with that byte in r0. Tail call is implemented
-  literally via `pop {pc}`. Preserved r5-r9 and r10/r11-as-output match the typical "secret PET mail/e-mail"
-  accessor pattern in BN6 (sub_811A718 is likely a routine that resolves a mail entry from the ID, leaving
-  the resolved pointer/data in r10/r11). The 0x13/0x14/0x15 sequence looks like consecutive mail indices,
-  consistent with iterating the three in-game e-mails (Courage/Hope/Love) — hence the guess at name. No
-  flag semantics beyond what sub_811A718 itself consumes/produces.
+summary: 'Proposed name: submenu_renderTextByIndex_811A68C. Uses the index in r1 to read a byte from the table at
+  dword_811A69C (0x13, 0x14, 0x15, 0x00), then calls sub_811A718 with that byte in r0 and the index still in r1
+  to render the matching text.'
+interface: void emailLookupByIndex_811A68C(u32 index_byte in r1); clobbers r0,r1,r2,r3,r4,r12,lr,NZCV; preserves
+  r5-r9; sets r10,r11 (return via pop {pc}).
+details: 'Function is a thin dispatch: it loads an unsigned byte from a 3-byte table at 0x0811a69c (dword = 0x151413,
+  i.e. bytes 0x13, 0x14, 0x15 laid out for indexed access) using r1 as an index (r1 << 0, since ldrb uses [r4,r1]),
+  then tail-calls sub_811A718 with that byte in r0. Tail call is implemented literally via `pop {pc}`. Preserved
+  r5-r9 and r10/r11-as-output match the typical "secret PET mail/e-mail" accessor pattern in BN6 (sub_811A718 is
+  likely a routine that resolves a mail entry from the ID, leaving the resolved pointer/data in r10/r11). The 0x13/0x14/0x15
+  sequence looks like consecutive mail indices, consistent with iterating the three in-game e-mails (Courage/Hope/Love)
+  — hence the guess at name. No flag semantics beyond what sub_811A718 itself consumes/produces.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Looks up a 3-byte ID in a small table by caller-supplied
-  index and dispatches to sub_811A718 (likely an e-mail/message slot resolver).
+  Earlier reading by a model, judged not quite right: Looks up a 3-byte ID in a small table by caller-supplied index
+  and dispatches to sub_811A718 (likely an e-mail/message slot resolver).
 
-  Earlier reading by a model, judged not quite right: Uses r1 as an index into the byte table dword_811A69C
-  (0x13, 0x14, 0x15, 0x00), then calls sub_811A718 with that byte in r0 and the index still in r1.'
+  Earlier reading by a model, judged not quite right: Uses r1 as an index into the byte table dword_811A69C (0x13,
+  0x14, 0x15, 0x00), then calls sub_811A718 with that byte in r0 and the index still in r1.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -40,8 +38,8 @@ evidence:
   reproduce: './wf capture --function sub_811A68C
 
     ./wf verify --function sub_811A68C --snapshots build-snapshots'
-  result: 'captured calls: 27 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-205827-verify-3)'
+  result: 'captured calls: 27 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-205827-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -62,67 +60,64 @@ evidence:
   reproduce: grep -l '^0811a68c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads a byte from dword_811A69C at index r1 and tail-calls sub_811A718 with that byte in
-    r0 and the index preserved.
+  detail: It loads a byte from dword_811A69C at index r1 and tail-calls sub_811A718 with that byte in r0 and the
+    index preserved.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_811A640 dispatches to it as one of the submenu handlers, and sub_811A718 is documented as
-    rendering a chapter blurb, which conflicts with the email wording of the earlier name.
+  detail: sub_811A640 dispatches to it as one of the submenu handlers, and sub_811A718 is documented as rendering
+    a chapter blurb, which conflicts with the email wording of the earlier name.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A68C|emailLookupByIndex_811A68C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A68C|emailLookupByIndex_811A68C' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 8625; null deterministic): return:0:
-    vram_bg@8627 x118, vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52 x65; return:1:
-    vram_bg@8627 x118, vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52 x65; skip:
-    vram_bg@8627 x118, vram_obj@8627 x118, screen@52 x65. Screenshots: On the NETWORK menu (frames 52,
-    62, 82, 112), the patched run shows the NetBattle, Compare and Trade labels turned into scrambled
-    glyphs, while the baseline shows clean text; return:0, return:1 and skip are the same. Verdict hypothesis:
-    The changed text is the battle menu labels and a save prompt, which have no link to an e-mail or message
-    slot lookup, so the effect contradicts the proposed meaning.'
+  detail: 'interventions on menus3 (first executed at game frame 8625; null deterministic): return:0: vram_bg@8627
+    x118, vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52 x65; return:1: vram_bg@8627 x118,
+    vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52 x65; skip: vram_bg@8627 x118, vram_obj@8627
+    x118, screen@52 x65. Screenshots: On the NETWORK menu (frames 52, 62, 82, 112), the patched run shows the NetBattle,
+    Compare and Trade labels turned into scrambled glyphs, while the baseline shows clean text; return:0, return:1
+    and skip are the same. Verdict hypothesis: The changed text is the battle menu labels and a save prompt, which
+    have no link to an e-mail or message slot lookup, so the effect contradicts the proposed meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_811A68C --intervention return:0 --route menus3 --frames 120
-  result: 'return:0: vram_bg@8627 x118, vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214,
-    screen@52 x65'
+  result: 'return:0: vram_bg@8627 x118, vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52
+    x65'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldr r4, =dword_811A69C` then `ldrb r0, [r4,r1]` loads the byte; the word 0x151413 gives the
-    bytes 0x13, 0x14, 0x15, 0x00. `bl sub_811A718` follows with r1 unchanged, then `pop {pc}`. The caller
-    is submenu_dispatchInputAction_811A640, and the callee''s proposed description says it renders text.'
+  detail: '`ldr r4, =dword_811A69C` then `ldrb r0, [r4,r1]` loads the byte; the word 0x151413 gives the bytes 0x13,
+    0x14, 0x15, 0x00. `bl sub_811A718` follows with r1 unchanged, then `pop {pc}`. The caller is submenu_dispatchInputAction_811A640,
+    and the callee''s proposed description says it renders text.'
   refs:
   - cport/src/game/asm32_8119438.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r4, =dword_811A69C; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not changed before the call.
-    The word 0x151413 is stored little-endian, so the bytes are 0x13, 0x14, 0x15, 0x00. The entry for
-    sub_811A718 says it sets up a destination and layout and dispatches renderTextGfx_8045F8C.
+  detail: ldr r4, =dword_811A69C; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not changed before the call. The word
+    0x151413 is stored little-endian, so the bytes are 0x13, 0x14, 0x15, 0x00. The entry for sub_811A718 says it
+    sets up a destination and layout and dispatches renderTextGfx_8045F8C.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ldrb r0, [r4,r1] loads the table byte with r4 pointing at dword_811A69C. r1 is not changed before
-    bl sub_811A718.
+  detail: ldrb r0, [r4,r1] loads the table byte with r4 pointing at dword_811A69C. r1 is not changed before bl sub_811A718.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A68C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callee sub_811A718 (status probable) is described as rendering a chapter blurb 0..3. The
-    caller is the confirmed submenu input dispatcher, which supports the submenu prefix.
+  detail: The callee sub_811A718 (status probable) is described as rendering a chapter blurb 0..3. The caller is
+    the confirmed submenu input dispatcher, which supports the submenu prefix.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'Some older details do not match the code: the table is one 4-byte word, not 3 bytes, and the
-    call is a normal bl followed by a return, not a tail call. Nothing shown supports the mail or e-mail
-    reading.'
+  detail: 'Some older details do not match the code: the table is one 4-byte word, not 3 bytes, and the call is
+    a normal bl followed by a return, not a tail call. Nothing shown supports the mail or e-mail reading.'
   refs:
   - cport/src/game/asm32_8119438.c
 changes:
@@ -150,6 +145,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - menus3
@@ -176,8 +175,8 @@ signature:
   - 'contract (lifter, refined): may read r1; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r1'
   - 'r1: captures: 27 calls, int 0x0, 0x1, 0x2'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:916fea009b527df1

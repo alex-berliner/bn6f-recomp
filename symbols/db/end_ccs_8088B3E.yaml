@@ -2,10 +2,10 @@ name: end_ccs_8088B3E
 address: '0x08088B3E'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script ccs_8088B34, whose last command is ccs_end.
-  Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: A two-byte zero terminator closing a bytecode cutscene
-  script block, placed before cutscenescript_8088B40.'
+summary: End marker the disassembly puts right after the script ccs_8088B34, whose last command is ccs_end. Nothing
+  in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: A two-byte zero terminator closing a bytecode cutscene script
+  block, placed before cutscenescript_8088B40.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -13,13 +13,12 @@ evidence:
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^end_ccs_8088B3E::?' bn6f/data/dat22.s
-  result: 'definition and first lines: end_ccs_8088B3E: / .byte 0x00 / .byte 0x00 / cutscenescript_8088B40:
-    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+  result: 'definition and first lines: end_ccs_8088B3E: / .byte 0x00 / .byte 0x00 / cutscenescript_8088B40: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The following label cutscenescript_8088B40 is a script start, and the preceding ccs_8088B2C
-    and ccs_8088B34 labels are script-like. The terminator is consistent with ending the previous script,
-    but nothing in the context proves it.
+  detail: The following label cutscenescript_8088B40 is a script start, and the preceding ccs_8088B2C and ccs_8088B34
+    labels are script-like. The terminator is consistent with ending the previous script, but nothing in the context
+    proves it.
   refs:
   - bn6f/data/dat22.s
 - method: caller-analysis
@@ -31,8 +30,8 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script ccs_8088B34 ends with ccs_end in the line before this label, and no pointer in the
-    ROM leads here as a script of its own.
+  detail: The script ccs_8088B34 ends with ccs_end in the line before this label, and no pointer in the ROM leads
+    here as a script of its own.
   refs:
   - bn6f/data/dat22.s
   - tools/data_walk.py
@@ -47,9 +46,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Which script is closed by this terminator, and whether the byte_8088C22 label after the next script
-  is related, is not shown.
+- Which script is closed by this terminator, and whether the byte_8088C22 label after the next script is related,
+  is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

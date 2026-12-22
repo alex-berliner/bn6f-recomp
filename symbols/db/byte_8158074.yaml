@@ -2,35 +2,33 @@ name: byte_8158074
 address: '0x08158074'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8158074. m4a voice group of song 0x1C3: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: One entry in a list of effect frame records, probably
-  a small fixed-size block of animation or sprite settings for a battle effect.'
+summary: 'Proposed name: musicVoiceGroup_8158074. m4a voice group of song 0x1C3: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: One entry in a list of effect frame records, probably a small
+  fixed-size block of animation or sprite settings for a battle effect.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156659 is a pointer table whose first entry points here, followed by byte_815808C and
-    byte_81580A4 in order, so this is one element of a sequence of records.
+  detail: byte_8156659 is a pointer table whose first entry points here, followed by byte_815808C and byte_81580A4
+    in order, so this is one element of a sequence of records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158074|battleEffectFrameRecord_8158074'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156659, dword_81BCC60; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158074|battleEffectFrameRecord_8158074' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156659, dword_81BCC60; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 13 bytes are a fixed-size record of small values (0x0C, 0x3C, 0x0F), which suggests per-frame
-    settings rather than graphics or text.
+  detail: The 13 bytes are a fixed-size record of small values (0x0C, 0x3C, 0x0F), which suggests per-frame settings
+    rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8158074|battleEffectFrameRecord_8158074)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8158074:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8158081:: / .byte 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_815808C::'
+  result: 'definition and first lines: byte_8158074:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8158081:: / .byte 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_815808C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BCC64 in musicSongHeader_81BCC60. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BCC64 in musicSongHeader_81BCC60. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact field meanings and which battle effect uses this list are not shown in the context.
 sources:

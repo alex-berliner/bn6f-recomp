@@ -2,44 +2,43 @@ name: sub_8009DC8
 address: '0x08009DC8'
 kind: function
 status: probable
-summary: 'Proposed name: battle_stateDispatchKind0ThenWaitCrossNet_8009DC8. Two-step battle phase handler.
-  If SubPhaseInitFlag is 0, it calls battle_dispatchKindEffect_801E792 with kind 0 and r1 = State4EventCount,
-  then sets the flag to 4. On other runs, it writes halfword 8 to StatePhaseAndInitFlag once comm_checkCrossNetBattleReady_801E754
-  returns 0.'
+summary: 'Proposed name: battle_stateDispatchKind0ThenWaitCrossNet_8009DC8. Two-step battle phase handler. If SubPhaseInitFlag
+  is 0, it calls battle_dispatchKindEffect_801E792 with kind 0 and r1 = State4EventCount, then sets the flag to
+  4. On other runs, it writes halfword 8 to StatePhaseAndInitFlag once comm_checkCrossNetBattleReady_801E754 returns
+  0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_8009D78 is the battle state phase dispatcher, so this is one phase step of the
-    battle state machine.
+  detail: The caller sub_8009D78 is the battle state phase dispatcher, so this is one phase step of the battle state
+    machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009DC8|battle_linkWaitThenStartIntroEffect_8009DC8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it calls battle_dispatchKindEffect_801E792 with kind 0 and sets the sub-phase
-    flag to 4. On later entries it polls comm_checkCrossNetBattleReady_801E754 and sets the phase to 8
-    only when the link is ready.
+  detail: On first entry it calls battle_dispatchKindEffect_801E792 with kind 0 and sets the sub-phase flag to 4.
+    On later entries it polls comm_checkCrossNetBattleReady_801E754 and sets the phase to 8 only when the link is
+    ready.
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'When SubPhaseInitFlag is 0: mov r0,#0; ldrb r1,State4EventCount; bl battle_dispatchKindEffect_801E792;
-    then stores 4 to SubPhaseInitFlag. Otherwise it calls comm_checkCrossNetBattleReady_801E754. A nonzero
-    result returns with no write, and 0 stores 8 with strh to StatePhaseAndInitFlag.'
+    then stores 4 to SubPhaseInitFlag. Otherwise it calls comm_checkCrossNetBattleReady_801E754. A nonzero result
+    returns with no write, and 0 stores 8 with strh to StatePhaseAndInitFlag.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb of oBattleState_SubPhaseInitFlag then bne. The zero path does mov r0,#0, ldrb r1 from
-    State4EventCount, bl battle_dispatchKindEffect_801E792, then strb #4 to the flag. The other path does
-    bl comm_checkCrossNetBattleReady_801E754, and only when r0 is 0 does strh #8 to oBattleState_StatePhaseAndInitFlag.
-    battle_runStatePhaseHandler_8009D78 refers to it as a phase handler.'
+  detail: 'ldrb of oBattleState_SubPhaseInitFlag then bne. The zero path does mov r0,#0, ldrb r1 from State4EventCount,
+    bl battle_dispatchKindEffect_801E792, then strb #4 to the flag. The other path does bl comm_checkCrossNetBattleReady_801E754,
+    and only when r0 is 0 does strh #8 to oBattleState_StatePhaseAndInitFlag. battle_runStatePhaseHandler_8009D78
+    refers to it as a phase handler.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The branch on SubPhaseInitFlag selects the first step (mov r0, #0, load State4EventCount into
-    r1, call, store 4) or the wait step.'
+  detail: 'The branch on SubPhaseInitFlag selects the first step (mov r0, #0, load State4EventCount into r1, call,
+    store 4) or the wait step.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009DC8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: In the wait step, a nonzero result returns with no write. A zero result stores 8 with strh to
-    StatePhaseAndInitFlag.
+  detail: In the wait step, a nonzero result returns with no write. A zero result stores 8 with strh to StatePhaseAndInitFlag.
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only referrer is the state phase handler runner, which looks up and runs handlers by phase.
@@ -64,8 +63,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Waits for the cross-net link partner to
-  be ready, then starts the battle intro effect and moves on to the next phase.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Waits for the cross-net link partner to be ready,
+  then starts the battle intro effect and moves on to the next phase.
 
   Earlier reading by a model, judged not quite right: Battle phase step: on first run calls battle_dispatchKindEffect_801E792
   with kind 0 and State4EventCount in r1 and sets the sub-phase flag to 4; on later runs, once comm_checkCrossNetBattleReady_801E754

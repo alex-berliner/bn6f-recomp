@@ -2,34 +2,33 @@ name: byte_81BB104
 address: '0x081BB104'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong151Track1_81BB104. Track 1 of 1 of song 0x151: an m4a command stream
-  (waits, notes, voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Track command stream for a background music song: setup
-  bytes for tempo, voice, volume and pan, then note data ending with an end-of-track byte.'
+summary: 'Proposed name: musicSong151Track1_81BB104. Track 1 of 1 of song 0x151: an m4a command stream (waits, notes,
+  voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Track command stream for a background music song: setup bytes
+  for tempo, voice, volume and pan, then note data ending with an end-of-track byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BB114 uses byte_81BB104 as the track pointer in its song record, so this is the music
-    data that a song plays.
+  detail: dword_81BB114 uses byte_81BB104 as the track pointer in its song record, so this is the music data that
+    a song plays.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB104|bgmSongTrack_81BB104' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB104|bgmSongTrack_81BB104' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB114; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes 0xBC, 0xBB, 0xBD, 0xBF, 0xBE and 0xB1 look like sound-driver track commands (key shift,
-    tempo, voice, pan, volume, end of track), which fits a song track.
+  detail: The bytes 0xBC, 0xBB, 0xBD, 0xBF, 0xBE and 0xB1 look like sound-driver track commands (key shift, tempo,
+    voice, pan, volume, end of track), which fits a song track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BB104|bgmSongTrack_81BB104)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BB104:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xE9, 0x5F, 0x7F, 0x9A, 0xB1, 0x0 / dword_81BB114:: / .word 0x800001'
+  result: 'definition and first lines: byte_81BB104:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xE9, 0x5F, 0x7F, 0x9A, 0xB1, 0x0 / dword_81BB114:: / .word 0x800001'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x081BB11C in musicSongRecord_81BB114. It is the only pointer to it
-    in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x081BB11C in musicSongRecord_81BB114. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,8 +43,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Which sound driver command set is used is not confirmed by the context, so the command reading is inferred
-  from the byte values only.
+- Which sound driver command set is used is not confirmed by the context, so the command reading is inferred from
+  the byte values only.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

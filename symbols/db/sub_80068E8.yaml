@@ -2,13 +2,12 @@ name: sub_80068E8
 address: '0x080068E8'
 kind: function
 status: probable
-summary: 'Proposed name: sys_pushRegsBranchToLoc80068F2_80068E8. Entry stub that pushes r4-r7 and lr,
-  then branches to loc_80068F2. No caller or referrer was found.'
+summary: 'Proposed name: sys_pushRegsBranchToLoc80068F2_80068E8. Entry stub that pushes r4-r7 and lr, then branches
+  to loc_80068F2. No caller or referrer was found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80068E8 sits at 0x080068E8 in bn6f/asm/asm00_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80068E8 sits at 0x080068E8 in bn6f/asm/asm00_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_80068E8::?' bn6f/asm/asm00_1.s
@@ -21,29 +20,28 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The assembly is only `push {r4-r7,lr}` followed by `b loc_80068F2`. The context lists no callers
-    or referrers. The C header says symbols/coverage-exclude.tsv marks it unused.
+  detail: The assembly is only `push {r4-r7,lr}` followed by `b loc_80068F2`. The context lists no callers or referrers.
+    The C header says symbols/coverage-exclude.tsv marks it unused.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly is only push {r4-r7,lr} followed by b loc_80068F2, and the C does the same with
-    a tail jump.
+  detail: The assembly is only push {r4-r7,lr} followed by b loc_80068F2, and the C does the same with a tail jump.
   refs:
   - cport/src/game/asm00_1_8005C04.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80068E8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: No callers or referrers are listed, and the C comment says the project marks it unused. loc_80068F2
-    has no entry, so what happens after the branch is not known.
+  detail: No callers or referrers are listed, and the C comment says the project marks it unused. loc_80068F2 has
+    no entry, so what happens after the branch is not known.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 open_questions:
 - The context does not show what loc_80068F2 does.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -57,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

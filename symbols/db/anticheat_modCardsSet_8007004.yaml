@@ -2,27 +2,25 @@ name: anticheat_modCardsSet_8007004
 address: '0x08007004'
 kind: function
 status: hypothesis
-summary: 'Unused code: gets an index from encryption_800708c, reads byte_2000670 at that index, XORs it
-  with 0x8D and stores it at the same index in the buffer pointed to by toolkit +0x8C.'
+summary: 'Unused code: gets an index from encryption_800708c, reads byte_2000670 at that index, XORs it with 0x8D
+  and stores it at the same index in the buffer pointed to by toolkit +0x8C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls encryption_800708c and uses its result as an offset. It reads byte_2000670
-    at that offset, XORs it with 0x8D, and stores the result at the same offset in a buffer. That buffer
-    pointer is loaded from the register base r10 plus 0x8C.
+  detail: The function calls encryption_800708c and uses its result as an offset. It reads byte_2000670 at that
+    offset, XORs it with 0x8D, and stores the result at the same offset in a buffer. That buffer pointer is loaded
+    from the register base r10 plus 0x8C.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers are listed, so the purpose cannot be checked against a calling context. The name
-    suggests it writes card data, but the context does not confirm the buffer holds cards.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'anticheat_modCardsSet_8007004' bn6f | grep
-    -v '// symdb:'
+  detail: No callers are listed, so the purpose cannot be checked against a calling context. The name suggests it
+    writes card data, but the context does not confirm the buffer holds cards.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'anticheat_modCardsSet_8007004' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl encryption_800708c leaves the index in r0. Then ldrb r1, [r5,r0] with r5 = byte_2000670,
-    eor with 0x8D, and strb r1, [r7,r0] with r7 = word at r10+0x8C. The C comment says symbols/coverage-exclude.tsv
-    marks it unused, and no callers were found. pop {r1-r7,pc} does not restore r0, so r0 still holds
-    the index on return.
+  detail: bl encryption_800708c leaves the index in r0. Then ldrb r1, [r5,r0] with r5 = byte_2000670, eor with 0x8D,
+    and strb r1, [r7,r0] with r7 = word at r10+0x8C. The C comment says symbols/coverage-exclude.tsv marks it unused,
+    and no callers were found. pop {r1-r7,pc} does not restore r0, so r0 still holds the index on return.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 open_questions:
@@ -38,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Writes one decoded byte into a card-related
-  buffer. The byte is read from a scrambled table (XOR 0x8D) at an index supplied by encryption_800708c.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Writes one decoded byte into a card-related buffer.
+  The byte is read from a scrambled table (XOR 0x8D) at an index supplied by encryption_800708c.'

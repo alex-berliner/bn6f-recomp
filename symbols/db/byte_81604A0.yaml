@@ -2,20 +2,18 @@ name: byte_81604A0
 address: '0x081604A0'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xB48). What points at it
-  is the voice group pointer of unused song 175 left in the ROM (header at 0x081C4E48, nothing points
-  at it).'
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xB48). What points at it is the voice
+  group pointer of unused song 175 left in the ROM (header at 0x081C4E48, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81604A0 sits at 0x081604A0 in bn6f/data/dat37.s, 24 bytes up to byte_81604B8; 3 x .byte.
-    Neighbours: byte_8160488 before, byte_81604B8 after.'
+  detail: 'byte_81604A0 sits at 0x081604A0 in bn6f/data/dat37.s, 24 bytes up to byte_81604B8; 3 x .byte. Neighbours:
+    byte_8160488 before, byte_81604B8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81604A0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81604A0:: / .byte 0xD9, 0xE2, 0xC1, 0x16, 0xA, 0x5, 0xC, 0xFB,
-    0xF3, 0xA / .byte 0xB2, 0xE5, 0xFC, 0x39, 0xF0, 0x10, 0x8, 0x11, 0x11, 0 / .byte 0x4E, 0x17, 0x2C,
-    0xD2 / byte_81604B8::'
+  result: 'definition and first lines: byte_81604A0:: / .byte 0xD9, 0xE2, 0xC1, 0x16, 0xA, 0x5, 0xC, 0xFB, 0xF3,
+    0xA / .byte 0xB2, 0xE5, 0xFC, 0x39, 0xF0, 0x10, 0x8, 0x11, 0x11, 0 / .byte 0x4E, 0x17, 0x2C, 0xD2 / byte_81604B8::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4E19.
@@ -23,21 +21,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only referenced as a .word inside the record at byte_81C4E19, next to .word byte_81C4DEC and
-    .word byte_81C4E19, which looks like a table of pointer triplets. No using function is shown in the
-    context.
+  detail: Only referenced as a .word inside the record at byte_81C4E19, next to .word byte_81C4DEC and .word byte_81C4E19,
+    which looks like a table of pointer triplets. No using function is shown in the context.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes (0xD9, 0xE2, 0xC1, ...) are not text and show no obvious fixed structure, so the
-    content type is unclear.
+  detail: The 24 bytes (0xD9, 0xE2, 0xC1, ...) are not text and show no obvious fixed structure, so the content
+    type is unclear.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C4E4C in byte_81C4E19. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C4E4C
+    in byte_81C4E19. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -52,6 +49,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

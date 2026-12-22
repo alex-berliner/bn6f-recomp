@@ -3,8 +3,8 @@ address: '0x08100144'
 kind: function
 previous_names: []
 status: probable
-summary: 'Proposed name: aiAttack_pickRandomFrontPanel_8100144. JudgeMan picker (second): GetPositiveSignedRNG
-  % count (svc 6) over the candidates.'
+summary: 'Proposed name: aiAttack_pickRandomFrontPanel_8100144. JudgeMan picker (second): GetPositiveSignedRNG %
+  count (svc 6) over the candidates.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -13,18 +13,18 @@ evidence:
   result: bl GetPositiveSignedRNG / svc 6 at body lines 37-39
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ai_judgeManChargeAttack picks a random target panel once and then charges at it, which matches
-    this function's random choice among filtered front panels.
+  detail: ai_judgeManChargeAttack picks a random target panel once and then charges at it, which matches this function's
+    random choice among filtered front panels.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100144|aiAttack_pickRandomFrontPanel_8100144'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100144|aiAttack_pickRandomFrontPanel_8100144' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: The code scans panels in front of the object, checks each candidate with object_checkPanelParameters,
-    collects the passing panels into a stack buffer, and uses GetPositiveSignedRNG modulo the count (svc
-    6) to select one entry.
+    collects the passing panels into a stack buffer, and uses GetPositiveSignedRNG modulo the count (svc 6) to select
+    one entry.
   refs:
   - cport/src/game/asm31_80EBE00.c
 refs:
@@ -38,4 +38,8 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
   tool: tools/symdoc.py

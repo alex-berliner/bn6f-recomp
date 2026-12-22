@@ -2,24 +2,22 @@ name: sub_80E3428
 address: '0x080E3428'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setObjectExtraVar10_80E3428. Stores r1 as a word at ExtraVars+0x10 of
-  the battle object in r0; called by battle_spawnObjectIllusion.'
+summary: 'Proposed name: battle_setObjectExtraVar10_80E3428. Stores r1 as a word at ExtraVars+0x10 of the battle
+  object in r0; called by battle_spawnObjectIllusion.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller battle_spawnObjectIllusion spawns an illusion copy of a battle object, so this setter
-    likely records data for that copy.
+  detail: The caller battle_spawnObjectIllusion spawns an illusion copy of a battle object, so this setter likely
+    records data for that copy.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3428|battleObject_storeIllusionExtraParam_80E3428'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function is two instructions that store r1 at ExtraVars+0x10 of the object in r0, with no
-    other logic.
+  detail: The function is two instructions that store r1 at ExtraVars+0x10 of the object in r0, with no other logic.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: str r1, [r0,#oBattleObject_ExtraVars+0x10] followed by mov pc, lr. The only listed caller is
-    battle_spawnObjectIllusion.
+  detail: str r1, [r0,#oBattleObject_ExtraVars+0x10] followed by mov pc, lr. The only listed caller is battle_spawnObjectIllusion.
 open_questions:
 - The context does not show what the value at ExtraVars+0x10 means or who reads it.
 sources:
@@ -33,5 +31,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Stores a value into a fixed extra variable
-  slot of a battle object, used when setting up an illusion copy.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Stores a value into a fixed extra variable slot of
+  a battle object, used when setting up an illusion copy.'

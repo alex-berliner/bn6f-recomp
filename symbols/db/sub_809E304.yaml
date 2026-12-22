@@ -6,24 +6,22 @@ summary: 'Proposed name: ow_clearByte2000AA3_809E304. Writes 0 to the byte at eS
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ow_seatPlayerForBusRide seats the player for the bus ride, and this function clears a byte in
-    the same overworld struct. That fits a seated flag being cleared.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E304|ow_clearBusSeatedFlag_809E304'
-    bn6f | grep -v '// symdb:'
+  detail: ow_seatPlayerForBusRide seats the player for the bus ride, and this function clears a byte in the same
+    overworld struct. That fits a seated flag being cleared.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E304|ow_clearBusSeatedFlag_809E304' bn6f | grep
+    -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm25.s, bn6f/asm/ow_player.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initNewGameData_8004DF0 resets all save-dependent state for a new save, so clearing this byte
-    there fits a reset of the same flag.
+  detail: initNewGameData_8004DF0 resets all save-dependent state for a new save, so clearing this byte there fits
+    a reset of the same flag.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function writes zero to the byte at offset 0x3 of eStruct2000aa0 and returns. It has no
-    other logic.
+  detail: The function writes zero to the byte at offset 0x3 of eStruct2000aa0 and returns. It has no other logic.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0, then strb r0, [r3,#0x3] with r3 = eStruct2000aa0, then return. It is called by
-    initNewGameData_8004DF0 and ow_seatPlayerForBusRide. loc_809E306 is the fall-through label that does
-    the store with whatever is in r0.'
+  detail: 'mov r0, #0, then strb r0, [r3,#0x3] with r3 = eStruct2000aa0, then return. It is called by initNewGameData_8004DF0
+    and ow_seatPlayerForBusRide. loc_809E306 is the fall-through label that does the store with whatever is in r0.'
 open_questions:
 - The context shows no reader of this byte, so what it controls is not known.
 sources:
@@ -37,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Clears the seated or riding flag byte in
-  the overworld state struct, used when boarding a bus and when a new save resets game state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clears the seated or riding flag byte in the overworld
+  state struct, used when boarding a bus and when a new save resets game state.'

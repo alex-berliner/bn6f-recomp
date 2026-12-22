@@ -2,18 +2,18 @@ name: dword_86CDBE4
 address: '0x086CDBE4'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86CDBE4. Graphics data: 0x20 bytes copied to BG palette 4 of the palette
-  buffer, by entry 14 of the transfer list byte_8127188 of initTitleScreens_81270D0.'
+summary: 'Proposed name: gfxData_86CDBE4. Graphics data: 0x20 bytes copied to BG palette 4 of the palette buffer,
+  by entry 14 of the transfer list byte_8127188 of initTitleScreens_81270D0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86CDBE4 sits at 0x086CDBE4 in bn6f/data/dat38_70.s, 256 bytes up to comp_86CDCE4; 10
-    x .word, 1 x macro /*For. Neighbours: dword_86CDBC4 before, comp_86CDCE4 after.'
+  detail: 'dword_86CDBE4 sits at 0x086CDBE4 in bn6f/data/dat38_70.s, 256 bytes up to comp_86CDCE4; 10 x .word, 1
+    x macro /*For. Neighbours: dword_86CDBC4 before, comp_86CDCE4 after.'
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -n -A8 -E '^dword_86CDBE4::' bn6f/data/dat38_70.s
-  result: 'definition and first lines: dword_86CDBE4:: / .word 0x7BFE0000, 0xC633120, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0 / .word 0x39810000, 0xC635EEC, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0x39810000 / .word 0xC635ACB'
+  result: 'definition and first lines: dword_86CDBE4:: / .word 0x7BFE0000, 0xC633120, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
+    / .word 0x39810000, 0xC635EEC, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0x39810000 / .word 0xC635ACB'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from initTitleScreens_81270D0.
@@ -21,21 +21,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_70.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: initTitleScreens_81270D0 uses this block as a 0x20 byte source to unk_3001A00 and another 0x20
-    byte source to unk_30019E0, as part of setting up the title screen tables.
+  detail: initTitleScreens_81270D0 uses this block as a 0x20 byte source to unk_3001A00 and another 0x20 byte source
+    to unk_30019E0, as part of setting up the title screen tables.
   refs:
   - bn6f/data/dat38_70.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 256 bytes are arranged as 8 records of 32 bytes, with a colour-like halfword and a 0xC63xxxx
-    value in each first record pair, followed by zeros.
+  detail: The 256 bytes are arranged as 8 records of 32 bytes, with a colour-like halfword and a 0xC63xxxx value
+    in each first record pair, followed by zeros.
   refs:
   - bn6f/data/dat38_70.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
-    from the pointer at 0x08127230 in byte_8127188. It is the only pointer to it in the ROM. The 224 bytes
-    after it, up to the next symbol, are not covered.'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here from the
+    pointer at 0x08127230 in byte_8127188. It is the only pointer to it in the ROM. The 224 bytes after it, up to
+    the next symbol, are not covered.'
   refs:
   - bn6f/data/dat38_70.s
   - tools/data_walk.py
@@ -50,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

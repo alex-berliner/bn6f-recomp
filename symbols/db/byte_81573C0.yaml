@@ -2,36 +2,34 @@ name: byte_81573C0
 address: '0x081573C0'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_81573C0. m4a voice group of song 0xE1: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: First 12-byte indexed record in the long record run
-  of byte_8155E8D, referenced by dword_81B9708 as a pointer entry.'
+summary: 'Proposed name: musicVoiceGroup_81573C0. m4a voice group of song 0xE1: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: First 12-byte indexed record in the long record run of byte_8155E8D,
+  referenced by dword_81B9708 as a pointer entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label as one of its .word pointer entries in a run of identical indexed
-    records, and dword_81B9708 stores it as a pointer next to a 0x800001 header word.
+  detail: byte_8155E8D lists this label as one of its .word pointer entries in a run of identical indexed records,
+    and dword_81B9708 stores it as a pointer next to a 0x800001 header word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81573C0|libInfoIndexRecordA_81573C0' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9708; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81573C0|libInfoIndexRecordA_81573C0' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9708; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12-byte body is 0xC, 0x3C, zero padding and a trailing 0xF, the same shape as its neighbours,
-    so the record is a small fixed-size entry rather than text or graphics.
+  detail: The 12-byte body is 0xC, 0x3C, zero padding and a trailing 0xF, the same shape as its neighbours, so the
+    record is a small fixed-size entry rather than text or graphics.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81573C0|libInfoIndexRecordA_81573C0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81573C0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_81573CC:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte
-    0x0, 0x27, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0'
+  result: 'definition and first lines: byte_81573C0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_81573CC:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte 0x0, 0x27, 0x2,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B970C in dword_81B9708. 2 pointers lead to it; every one is followed and gives
-    it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B970C in dword_81B9708. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -46,8 +44,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- The game-level meaning of the 0x3C and 0xF fields is unknown, and the context does not show which subsystem
-  reads these records.
+- The game-level meaning of the 0x3C and 0xF fields is unknown, and the context does not show which subsystem reads
+  these records.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

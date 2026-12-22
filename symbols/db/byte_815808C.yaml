@@ -2,35 +2,34 @@ name: byte_815808C
 address: '0x0815808C'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_815808C. m4a voice group of song 0x1C4: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: The second record in the same effect frame list, slightly
-  longer than the first, with the same leading value pattern.'
+summary: 'Proposed name: musicVoiceGroup_815808C. m4a voice group of song 0x1C4: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: The second record in the same effect frame list, slightly longer
+  than the first, with the same leading value pattern.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156659 lists this label between byte_8158074 and byte_81580A4, so it is a consecutive
-    element of one list.
+  detail: byte_8156659 lists this label between byte_8158074 and byte_81580A4, so it is a consecutive element of
+    one list.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815808C|battleEffectFrameRecordTwo_815808C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156659, dword_81BCCA4; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815808C|battleEffectFrameRecordTwo_815808C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156659, dword_81BCCA4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It repeats the 0x0C, 0x3C, 0x0F pattern of its neighbour and adds a zero-filled tail, which
-    suggests the same record type with extra fields.
+  detail: It repeats the 0x0C, 0x3C, 0x0F pattern of its neighbour and adds a zero-filled tail, which suggests the
+    same record type with extra fields.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815808C|battleEffectFrameRecordTwo_815808C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815808C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_81580A1:: / .byte 0x0, 0xF, 0x0'
+  result: 'definition and first lines: byte_815808C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_81580A1:: / .byte 0x0, 0xF, 0x0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BCCA8 in musicSongHeaderRecord_81BCCA4. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BCCA8 in musicSongHeaderRecord_81BCCA4. 2 pointers lead to it; every one is followed and gives it this
+    role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Meaning of the extra trailing zero fields is unknown.
 sources:

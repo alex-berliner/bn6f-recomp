@@ -1,0 +1,63 @@
+name: cutsceneBranch_808615C
+address: '0x0808615C'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneBranch_808615C. Cutscene script, a branch target of cutscenescript_8086194.
+  Commands: disable_cutscene_skip_script, set_screen_fade, wait_screen_fade, pause, ow_player_sprite_special_with_arg,
+  write_ow_player_fixed_anim_select_8037dac, ow_player_coord_special, make_ow_player_visible, set_event_flag,
+  do_pet_effect, set_enter_map_screen_fade, war....'
+details: 'Earlier reading by a model, not checked: Cutscene tail that fades out, sets the EVENT_537 flag,
+  repositions the player, and warps to another map.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The block mirrors byte_8085FFF: screen fade, a 180 frame pause, player coordinate and sprite
+    setup, event flag EVENT_537, a pet effect, and a warp to unk_80861B8.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_808615C|cutsceneWarpEvent537Script_808615C)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_808615C:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x02 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0xB4'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8086194 and cutscenescript_808619C both jump here after a fade, the same pattern
+    as the EVENT_535 block, so it is a sibling ending for another scene.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808615C|cutsceneWarpEvent537Script_808615C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8086194, cutscenescript_808619C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x08086198 in cutscenescript_8086194. 2 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_808615C
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_808615C -> cutsceneBranch_808615C
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- What the scene is and what EVENT_537 represents in game terms.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_808615C

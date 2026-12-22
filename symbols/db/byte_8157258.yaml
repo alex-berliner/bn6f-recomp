@@ -2,21 +2,20 @@ name: byte_8157258
 address: '0x08157258'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157258. m4a voice group of song 0xC5: 12-byte instrument records
-  by voice number.'
+summary: 'Proposed name: musicVoiceGroup_8157258. m4a voice group of song 0xC5: 12-byte instrument records by voice
+  number.'
 details: 'Earlier reading by a model, not checked: 12-byte indexed record in the run of records in byte_8155E8D.
   It is one of two identical records of this shape.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D includes this record as one of its consecutive entries. dword_81B921C pairs it
-    with the 0x800001 header word, which marks it as a separately referenced block.
+  detail: byte_8155E8D includes this record as one of its consecutive entries. dword_81B921C pairs it with the 0x800001
+    header word, which marks it as a separately referenced block.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157258|libInfoGlyphRecordB_8157258' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B921C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157258|libInfoGlyphRecordB_8157258' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B921C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The 12 bytes are 0x0C, 0x3C, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x00. Byte_8157264
@@ -24,13 +23,12 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157258|libInfoGlyphRecordB_8157258)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157258:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157264:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157270::'
+  result: 'definition and first lines: byte_8157258:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157264:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157270::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B9220 in musicSongHeaderC6_81B921C. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B9220 in musicSongHeaderC6_81B921C. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The meaning of the 0x0C, 0x3C, 0x01 and 0x0F fields, and what the record describes in game terms.
 sources:

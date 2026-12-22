@@ -2,35 +2,35 @@ name: byte_818EEFB
 address: '0x0818EEFA'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong02Track4Pattern_818EEFB. A pattern that the track plays with PATT, ended
-  by PEND: track 4 of song 0x02 (SONG_WWW_THEME), inside its m4a command stream.'
-details: 'Earlier reading by a model, not checked: Second sound sequence block with the same note and
-  command layout as the other music patterns. It jumps to a pattern at byte_818EED4 through a pointer.'
+summary: 'Proposed name: musicSong02Track4Pattern_818EEFB. A pattern that the track plays with PATT, ended by PEND:
+  track 4 of song 0x02 (SONG_WWW_THEME), inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Second sound sequence block with the same note and command layout
+  as the other music patterns. It jumps to a pattern at byte_818EED4 through a pointer.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes follow the same mix of note values and 0xD2, 0xD5, 0xB3 and 0xB2 command bytes, with
-    .word pointers after the command bytes, which suggests a music sequence stream.
+  detail: The bytes follow the same mix of note values and 0xD2, 0xD5, 0xB3 and 0xB2 command bytes, with .word pointers
+    after the command bytes, which suggests a music sequence stream.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_818EEFB|bgmTrackPatternB_818EEFB)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_818EEFB:: / .byte 0xD5, 0x26, 0x64, 0xD5, 0x2E, 0x5C, 0x8C,
-    0x26, 0x64 / .byte 0xD2, 0x2A, 0x50, 0x8C, 0x2A, 0x3C, 0x8C, 0xD5, 0x26 / .byte 0x64, 0xD2, 0x2A,
-    0x50, 0x8C, 0xD5, 0x2E, 0x5C, 0x8C / .byte 0xD2, 0x2A, 0x50, 0x8C, 0x2A, 0x3C, 0xD5, 0x39, 0x64'
+  result: 'definition and first lines: byte_818EEFB:: / .byte 0xD5, 0x26, 0x64, 0xD5, 0x2E, 0x5C, 0x8C, 0x26, 0x64
+    / .byte 0xD2, 0x2A, 0x50, 0x8C, 0x2A, 0x3C, 0x8C, 0xD5, 0x26 / .byte 0x64, 0xD2, 0x2A, 0x50, 0x8C, 0xD5, 0x2E,
+    0x5C, 0x8C / .byte 0xD2, 0x2A, 0x50, 0x8C, 0x2A, 0x3C, 0xD5, 0x39, 0x64'
 - method: caller-analysis
   date: '2026-12-10'
   detail: Inside byte_818EEFB, a .word byte_818EED4 follows a 0xB2 byte, so the block jumps to the neighbouring
     label. It also has a .word byte_818EEFB that points back to itself.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818EEFB|bgmTrackPatternB_818EEFB' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818EEFB|bgmTrackPatternB_818EEFB' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_818EEFB; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x0818EF59 in songTrackStreamTiny_818EEC6. 3 pointers lead to it; every
-    one is followed and gives it this role. The 219 bytes after it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x0818EF59 in songTrackStreamTiny_818EEC6. 3 pointers lead to it; every one is followed
+    and gives it this role. The 219 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which track this block belongs to and what byte_818EED4 holds, since that label is not in the context.
 sources:

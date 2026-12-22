@@ -8,18 +8,18 @@ details: 'Earlier reading by a model, not checked: A compressed text script blob
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a single .incbin of data/textscript/compressed/EmptyCompText87A3168.s.lz, so the
-    data is compressed text, which matches the text part of the name.
+  detail: The label is a single .incbin of data/textscript/compressed/EmptyCompText87A3168.s.lz, so the data is
+    compressed text, which matches the text part of the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText87A3168::?' bn6f/data/dat38_87.s
   result: 'definition and first lines: EmptyCompText87A3168:: / .incbin "data/textscript/compressed/EmptyCompText87A3168.s.l
-    / EmptyCompText87A3174:: / .incbin "data/textscript/compressed/EmptyCompText87A3174.s.l / // symdb:
-    LZ-compressed NPC text archive of the Oxygen Tank '
+    / EmptyCompText87A3174:: / .incbin "data/textscript/compressed/EmptyCompText87A3174.s.l / // symdb: LZ-compressed
+    NPC text archive of the Oxygen Tank '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this address in several pointer tables (off_8044FDC to off_804502C),
-    so it is used as real script data, not as an unused slot.
+  detail: chatbox_8043A5C references this address in several pointer tables (off_8044FDC to off_804502C), so it
+    is used as real script data, not as an unused slot.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87A3168' bn6f | grep -v '// symdb:'
@@ -44,9 +44,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The name says Empty, but nothing shown proves the decompressed text is empty. The word Empty may be
-  wrong or may come from the file name.
+- The name says Empty, but nothing shown proves the decompressed text is empty. The word Empty may be wrong or may
+  come from the file name.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

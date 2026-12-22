@@ -1,0 +1,61 @@
+name: cameraScript_808239E
+address: '0x0808239E'
+kind: data
+status: probable
+summary: 'Proposed name: cameraScript_808239E. Cutscene camera script, run by the cutscene CutsceneScriptStory15AfterDefeatingVirus_80823B0.
+  Commands: set_camera_pos, end.'
+details: 'Earlier reading by a model, not checked: Camera script that puts the cutscene camera back at
+  a fixed position while the screen is faded out.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The block is run after a screen fade wait and a variable set, and is followed by a pause and
+    a fade back in, so the camera is repositioned during a hidden moment.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808239E|cutsceneCameraResetScript_808239E'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory15AfterDefeatingVirus_80823B0;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It is a single ccs_set_camera_pos with fixed coordinates and ccs_end, so it only places the
+    camera.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_808239E|cutsceneCameraResetScript_808239E)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_808239E:: / ccs_set_camera_pos hword1=0x00C0 hword3=0xF580
+    hword5=0x0000 / ccs_end /  / ccs_80823A6:'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x08082428 in CutsceneScriptStory15AfterDefeatingVirus_80823B0.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_808239E
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_808239E -> cameraScript_808239E
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- Whether the position is a reset to a default view or a setup for the next camera move.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_808239E

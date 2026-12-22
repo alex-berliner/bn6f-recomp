@@ -2,26 +2,24 @@ name: sub_811CFD0
 address: '0x0811CFD0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_behaviorWaitThenSetSelector4_811CFD0. Subtracts 1 from the timer byte
-  at r5+0xC. When the result is zero, stores the halfword 30 at +0xC and sets the behavior selector byte
-  at +9 to 4.'
+summary: 'Proposed name: object_behaviorWaitThenSetSelector4_811CFD0. Subtracts 1 from the timer byte at r5+0xC.
+  When the result is zero, stores the halfword 30 at +0xC and sets the behavior selector byte at +9 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On expiry the routine loads the constant 0x1E (30) into the halfword at [r5,#0xc] and writes
-    4 to [r5,#9], which is the behavior selector byte, so it looks like a timed switch to another behavior.
+  detail: On expiry the routine loads the constant 0x1E (30) into the halfword at [r5,#0xc] and writes 4 to [r5,#9],
+    which is the behavior selector byte, so it looks like a timed switch to another behavior.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_behaviorDispatch reads the selector at [r5,#9] and jumps to a behavior handler, so this
-    routine changes which handler runs next.
+  detail: object_behaviorDispatch reads the selector at [r5,#9] and jumps to a behavior handler, so this routine
+    changes which handler runs next.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CFD0|battleObject_tickWaitThenSetBehavior4_811CFD0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r5,#0xc]; sub r0,#1; strb; bne returns early. Otherwise strh writes 0x1e to [r5,#0xc]
-    and strb writes 4 to [r5,#9]. object_behaviorDispatch reads [r5,#9] to index its jump table and refers
-    to this function.
+  detail: ldrb r0,[r5,#0xc]; sub r0,#1; strb; bne returns early. Otherwise strh writes 0x1e to [r5,#0xc] and strb
+    writes 4 to [r5,#9]. object_behaviorDispatch reads [r5,#9] to index its jump table and refers to this function.
 open_questions:
 - The context does not show which object uses this handler or what behavior 4 does.
 sources:
@@ -35,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Counts down a timer at offset 0xC and, when
-  it expires, reloads the timer to 30 and sets the behavior selector byte to 4.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts down a timer at offset 0xC and, when it expires,
+  reloads the timer to 30 and sets the behavior selector byte to 4.'

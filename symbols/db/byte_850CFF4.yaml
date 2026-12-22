@@ -2,20 +2,19 @@ name: byte_850CFF4
 address: '0x0850CFF4'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameCentralTown_850CFF4. Palette animation frame 2 of 3 of the script
-  off_804E478 in CentralTown''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer
-  and shown for 10 frames.'
+summary: 'Proposed name: palAnimFrameCentralTown_850CFF4. Palette animation frame 2 of 3 of the script off_804E478
+  in CentralTown''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer and shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_850CFF4 sits at 0x0850CFF4 in bn6f/data/dat38_59.s, 32 bytes up to byte_850D014; 4 x .byte.
-    Neighbours: byte_850CFD4 before, byte_850D014 after.'
+  detail: 'byte_850CFF4 sits at 0x0850CFF4 in bn6f/data/dat38_59.s, 32 bytes up to byte_850D014; 4 x .byte. Neighbours:
+    byte_850CFD4 before, byte_850D014 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_850CFF4::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_850CFF4:: / .byte 0x9F, 0x2F, 0x9D, 0x2A, 0x93, 0x19, 0x8B,
-    0x35, 0x9D / .byte 0x2A, 0x9D, 0x2A, 0xB1, 0x7E, 0x9D, 0x2A, 0x93, 0x19 / .byte 0x9D, 0x2A, 0x63,
-    0x6A, 0x93, 0x19, 0xB1, 0x7E, 0x93 / .byte 0x19, 0x26, 0xA, 0xDB, 0x5F'
+  result: 'definition and first lines: byte_850CFF4:: / .byte 0x9F, 0x2F, 0x9D, 0x2A, 0x93, 0x19, 0x8B, 0x35, 0x9D
+    / .byte 0x2A, 0x9D, 0x2A, 0xB1, 0x7E, 0x9D, 0x2A, 0x93, 0x19 / .byte 0x9D, 0x2A, 0x63, 0x6A, 0x93, 0x19, 0xB1,
+    0x7E, 0x93 / .byte 0x19, 0x26, 0xA, 0xDB, 0x5F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralTown/warps_gfx_anims.s.
@@ -23,9 +22,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CentralTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0804E48C in off_804E478. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0804E48C in off_804E478. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -40,6 +39,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

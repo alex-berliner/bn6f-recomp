@@ -2,13 +2,12 @@ name: sub_8002FBE
 address: '0x08002FBE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_setBitAt2C_8002FBE. Sets bit (0x80000000 >> r0) in the word at +0x2C from
-  the base r5 + (byte at r5+2 AND 0xF0).'
+summary: 'Proposed name: sprite_setBitAt2C_8002FBE. Sets bit (0x80000000 >> r0) in the word at +0x2C from the base
+  r5 + (byte at r5+2 AND 0xF0).'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8002FBE sits at 0x08002FBE in bn6f/asm/sprite.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8002FBE sits at 0x08002FBE in bn6f/asm/sprite.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/sprite.s
   reproduce: grep -n -B3 -A6 -E '^sub_8002FBE::?' bn6f/asm/sprite.s
@@ -21,13 +20,13 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/sprite.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r3,[r5,#2]; lsr #4; lsl #4; add r3,r5 gives the base r5 + (byte & 0xF0). mov r1,#0x80;
-    lsl r1,#0x18; lsr r1,r0 builds the mask. Then ldr, orr and str act on [r3,#0x2c].'
+  detail: 'ldrb r3,[r5,#2]; lsr #4; lsl #4; add r3,r5 gives the base r5 + (byte & 0xF0). mov r1,#0x80; lsl r1,#0x18;
+    lsr r1,r0 builds the mask. Then ldr, orr and str act on [r3,#0x2c].'
 open_questions:
 - What the r5 structure and the bits at +0x2C stand for. No callers are known.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -37,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

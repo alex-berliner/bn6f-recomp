@@ -2,36 +2,36 @@ name: byte_81A171A
 address: '0x081A171A'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the track soundMusicTrackChannelData_81A162C (at +0xEE).
-  What points at it is bytes of the wave data byte_8160BF8.'
-details: 'Earlier reading by a model, not checked: Channel event bytes of a background music track, mostly
-  note and filler commands, that a record in byte_8160BF8 points to.'
+summary: 'Not a real label: an address inside the track soundMusicTrackChannelData_81A162C (at +0xEE). What points
+  at it is bytes of the wave data byte_8160BF8.'
+details: 'Earlier reading by a model, not checked: Channel event bytes of a background music track, mostly note
+  and filler commands, that a record in byte_8160BF8 points to.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are short command pairs (0x86 followed by a value) and long runs of 0xB0 and 0xA0
-    filler, which look like sound sequence data rather than pixel graphics. It sits between other music
-    channel blocks (byte_81A162C, byte_81A1780) in dat37.s.
+  detail: The bytes are short command pairs (0x86 followed by a value) and long runs of 0xB0 and 0xA0 filler, which
+    look like sound sequence data rather than pixel graphics. It sits between other music channel blocks (byte_81A162C,
+    byte_81A1780) in dat37.s.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A171A|soundMusicChannelData_81A171A)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A171A:: / .byte 0x64, 0x86, 0x4C, 0x28, 0x86, 0x58, 0x64,
-    0x86, 0x4C / .byte 0x86, 0x4C, 0x28, 0x86, 0xBF, 0x0, 0xD5, 0x64, 0x64 / .byte 0x86, 0x64, 0x3C, 0x86,
-    0x64, 0x28, 0x86, 0x58, 0x64 / .byte 0x86, 0x58, 0x28, 0x86, 0x4C, 0x64, 0x86, 0x4C, 0x28'
+  result: 'definition and first lines: byte_81A171A:: / .byte 0x64, 0x86, 0x4C, 0x28, 0x86, 0x58, 0x64, 0x86, 0x4C
+    / .byte 0x86, 0x4C, 0x28, 0x86, 0xBF, 0x0, 0xD5, 0x64, 0x64 / .byte 0x86, 0x64, 0x3C, 0x86, 0x64, 0x28, 0x86,
+    0x58, 0x64 / .byte 0x86, 0x58, 0x28, 0x86, 0x4C, 0x64, 0x86, 0x4C, 0x28'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8160BF8 holds this label as a .word pointer inside a three-word record. The existing proposed
-    name spriteGfxBlockA_8160BF8 for that record does not fit the sequence-like bytes here, so the record's
-    purpose is unclear.
+  detail: byte_8160BF8 holds this label as a .word pointer inside a three-word record. The existing proposed name
+    spriteGfxBlockA_8160BF8 for that record does not fit the sequence-like bytes here, so the record's purpose is
+    unclear.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A171A|soundMusicChannelData_81A171A'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A171A|soundMusicChannelData_81A171A' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8160BF8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x08160F44 in byte_8160BF8. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x08160F44
+    in byte_8160BF8. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -46,8 +46,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether byte_8160BF8 is really a graphics record that happens to point here, or the record is a sound
-  entry. The sequence format of the 0x86 and 0xB0 commands is not confirmed.
+- Whether byte_8160BF8 is really a graphics record that happens to point here, or the record is a sound entry. The
+  sequence format of the 0x86 and 0xB0 commands is not confirmed.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

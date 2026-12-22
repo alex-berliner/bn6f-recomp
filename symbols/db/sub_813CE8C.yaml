@@ -2,19 +2,19 @@ name: sub_813CE8C
 address: '0x0813CE8C'
 kind: function
 status: probable
-summary: 'Proposed name: pet_noOp_813CE8C. Does nothing and returns at once. The NaviCust bug dispatcher
-  refers to it.'
+summary: 'Proposed name: pet_noOp_813CE8C. Does nothing and returns at once. The NaviCust bug dispatcher refers
+  to it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The body is only push {lr} followed by pop {pc}, identical to the other stubs in this block,
-    so it does nothing.
+  detail: The body is only push {lr} followed by pop {pc}, identical to the other stubs in this block, so it does
+    nothing.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: pet_processPETNaviStatSlots_813CBCC dispatches bug categories through byte_813CC18, and this
-    stub is among the targets referenced from that dispatch.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE8C|pet_bugCategoryNoOpHandler_813CE8C'
-    bn6f | grep -v '// symdb:'
+  detail: pet_processPETNaviStatSlots_813CBCC dispatches bug categories through byte_813CC18, and this stub is among
+    the targets referenced from that dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE8C|pet_bugCategoryNoOpHandler_813CE8C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -23,16 +23,15 @@ evidence:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The whole body is push {lr} followed by pop {pc}, with no calls or memory writes apart from
-    the stack.
+  detail: The whole body is push {lr} followed by pop {pc}, with no calls or memory writes apart from the stack.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE8C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only referrer is the confirmed bug dispatcher, so a no-op table entry is a likely role.
-    The table contents are not shown here.
+  detail: The only referrer is the confirmed bug dispatcher, so a no-op table entry is a likely role. The table
+    contents are not shown here.
   refs:
   - cport/src/game/asm37_0.c
 open_questions:
@@ -52,5 +51,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Empty handler that returns at once, used
-  as a placeholder effect for a NaviCust bug category'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Empty handler that returns at once, used as a placeholder
+  effect for a NaviCust bug category'

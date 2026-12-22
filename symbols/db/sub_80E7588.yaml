@@ -7,29 +7,29 @@ summary: 'Calls the handler picked by CurAction (byte offset 0, 4, 8 or 0xC): ob
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'Its caller t4_0x5e_80E7568 is described as running a time-freeze sequence: start the freeze,
-    run a middle step, then end the freeze. The dispatch table here maps onto those steps.'
+  detail: 'Its caller t4_0x5e_80E7568 is described as running a time-freeze sequence: start the freeze, run a middle
+    step, then end the freeze. The dispatch table here maps onto those steps.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7588|battleObject_dispatchTimeFreezeStep_80E7588'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Indexes a four-entry jump table by oBattleObject_CurAction and calls each entry through a register
-    branch, returning after one step.
+  detail: Indexes a four-entry jump table by oBattleObject_CurAction and calls each entry through a register branch,
+    returning after one step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The first entry is object_dimScreen, which fades to dark, and the last is object_undimScreen,
-    which ends the fade, matching the start and end of a freeze.
+  detail: The first entry is object_dimScreen, which fades to dark, and the last is object_undimScreen, which ends
+    the fade, matching the start and end of a freeze.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0 from CurAction; ldr r1, [r1,r0] from off_80E759C; bx r1 with lr set to return here.
-    off_80E759C holds the four handler addresses in that order. There is no bounds check.
+  detail: ldrb r0 from CurAction; ldr r1, [r1,r0] from off_80E759C; bx r1 with lr set to return here. off_80E759C
+    holds the four handler addresses in that order. There is no bounds check.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0 reads CurAction, ldr r1, [r1,r0] loads from off_80E759C, and bx r1 calls it with lr
-    set to return. off_80E759C lists the four handlers in that order. The only referrer is t4_0x5e_80E7568.
+  detail: ldrb r0 reads CurAction, ldr r1, [r1,r0] loads from off_80E759C, and bx r1 calls it with lr set to return.
+    off_80E759C lists the four handlers in that order. The only referrer is t4_0x5e_80E7568.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -49,10 +49,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Runs the current step of a time-freeze sequence
-  by calling the matching screen dim, chip-name, panel attack or screen undim routine for the object''s
-  action state.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the current step of a time-freeze sequence by
+  calling the matching screen dim, chip-name, panel attack or screen undim routine for the object''s action state.
 
-  Earlier reading by a model, judged not quite right: Calls the handler selected by CurAction (byte offset
-  0, 4, 8, 0xC) from a table: object_dimScreen, object_drawChipName, battle_runPhasePanelAttackIfFoeAdjacent
-  or object_undimScreen.'
+  Earlier reading by a model, judged not quite right: Calls the handler selected by CurAction (byte offset 0, 4,
+  8, 0xC) from a table: object_dimScreen, object_drawChipName, battle_runPhasePanelAttackIfFoeAdjacent or object_undimScreen.'

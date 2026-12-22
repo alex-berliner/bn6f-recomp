@@ -2,21 +2,21 @@ name: sub_81097D6
 address: '0x081097D6'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_enterLoc81097E0Mode1_81097D6. Alternate entry that pushes r6 and lr,
-  sets r6 to 1 and branches into loc_81097E0, which returns to this function''s caller.'
+summary: 'Proposed name: aiAttack_enterLoc81097E0Mode1_81097D6. Alternate entry that pushes r6 and lr, sets r6 to
+  1 and branches into loc_81097E0, which returns to this function''s caller.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01f; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01f; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_81097D6(' -- cport/src/game
   result: f78f8d01f
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only referrer, aiAttack_pickRandomStepOffset_810EF40, is a Puffy AI step that picks a random
-    step offset, so this stub probably belongs to the same routine.
+  detail: The only referrer, aiAttack_pickRandomStepOffset_810EF40, is a Puffy AI step that picks a random step
+    offset, so this stub probably belongs to the same routine.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81097D6|aiAttack_pickRandomStepOffsetMode1_81097D6'
@@ -24,14 +24,14 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It pushes r6 and lr, sets r6 to 1, and branches to loc_81097E0 without any other work, so it
-    only selects a variant of the shared routine.
+  detail: It pushes r6 and lr, sets r6 to 1, and branches to loc_81097E0 without any other work, so it only selects
+    a variant of the shared routine.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The body is `push {r6,lr}`, `mov r6, #1`, `b loc_81097E0`. aiAttack_pickRandomStepOffset_810EF40
-    refers to this function.'
+  detail: 'The body is `push {r6,lr}`, `mov r6, #1`, `b loc_81097E0`. aiAttack_pickRandomStepOffset_810EF40 refers
+    to this function.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -43,14 +43,14 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The readable C notes that loc_81097E0 pops the new frame and returns to the caller. The body
-    of loc_81097E0 is not shown, so what r6 = 1 selects is unknown.
+  detail: The readable C notes that loc_81097E0 pops the new frame and returns to the caller. The body of loc_81097E0
+    is not shown, so what r6 = 1 selects is unknown.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: aiAttack_pickRandomStepOffset_810EF40 refers to this function, which is the only support shown
-    for the aiAttack prefix.
+  detail: aiAttack_pickRandomStepOffset_810EF40 refers to this function, which is the only support shown for the
+    aiAttack prefix.
   refs:
   - cport/src/game/asm31_80EBE00.c
 readable_c: cport/src/game/asm31_80EBE00.c
@@ -71,5 +71,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Entry point that sets a mode flag to 1 and
-  enters the shared random step offset routine.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Entry point that sets a mode flag to 1 and enters
+  the shared random step offset routine.'

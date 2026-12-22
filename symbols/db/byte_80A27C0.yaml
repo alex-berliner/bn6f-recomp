@@ -2,36 +2,35 @@ name: byte_80A27C0
 address: '0x080A27C0'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataPlacement_map94_01_1_80A27C0. Weighted placement list of entry 1 (type
-  1, flag 0x1489) of map 0x94:0x01''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Small 12-byte data block referenced from a tagged pointer
-  pair entry, one of several sets chosen through off_80A25F8.'
+summary: 'Proposed name: mysteryDataPlacement_map94_01_1_80A27C0. Weighted placement list of entry 1 (type 1, flag
+  0x1489) of map 0x94:0x01''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
+details: 'Earlier reading by a model, not checked: Small 12-byte data block referenced from a tagged pointer pair
+  entry, one of several sets chosen through off_80A25F8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced as the first data pointer of a tag word entry in dword_80A2774, the same table as
-    its neighbour byte_80A27B4, so it belongs to the same family of records.
+  detail: Referenced as the first data pointer of a tag word entry in dword_80A2774, the same table as its neighbour
+    byte_80A27B4, so it belongs to the same family of records.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A27C0|taggedEventDataBlock_80A27C0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A27C0|taggedEventDataBlock_80A27C0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2774; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes begin with 0x01 0x20 0x26 and contain a signed-looking 0xF8 0xFF, matching the
-    layout of the adjacent blocks in this region.
+  detail: The 12 bytes begin with 0x01 0x20 0x26 and contain a signed-looking 0xF8 0xFF, matching the layout of
+    the adjacent blocks in this region.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A27C0|taggedEventDataBlock_80A27C0)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A27C0:: / .byte 0x1, 0x20, 0x26, 0x0, 0xF8, 0xFF, 0x40,
-    0x0, 0x0, 0x0, / byte_80A27CC:: / .byte 0x1, 0x20, 0xC6, 0xFF, 0x3A, 0x0, 0x0, 0x0, 0x1, 0x20, / .byte
-    0xFF, 0x5A, 0x0, 0x20, 0x0, 0x0, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_80A27C0:: / .byte 0x1, 0x20, 0x26, 0x0, 0xF8, 0xFF, 0x40, 0x0, 0x0,
+    0x0, / byte_80A27CC:: / .byte 0x1, 0x20, 0xC6, 0xFF, 0x3A, 0x0, 0x0, 0x0, 0x1, 0x20, / .byte 0xFF, 0x5A, 0x0,
+    0x20, 0x0, 0x0, 0x0, 0x0, 0x0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A2784 in dword_80A2774. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A2784 in dword_80A2774. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -50,6 +49,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which game system the tag word 0x14890001 selects, and what the block values control.
 sources:

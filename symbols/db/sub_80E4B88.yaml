@@ -2,46 +2,45 @@ name: sub_80E4B88
 address: '0x080E4B88'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_setState4AndDispatchSubHandler_80E4B88. Stores 0xD3 in the halfword
-  at +0x28, 1 in the halfwords at +0x24 and +0x26, and the word 4 at +8 (state byte 4, next three bytes
-  0), then calls battle_dispatchObjectSubHandler.'
+summary: 'Proposed name: battleObject_setState4AndDispatchSubHandler_80E4B88. Stores 0xD3 in the halfword at +0x28,
+  1 in the halfwords at +0x24 and +0x26, and the word 4 at +8 (state byte 4, next three bytes 0), then calls battle_dispatchObjectSubHandler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Writes a fixed sub-type value to +0x28, sets two 16-bit timers at +0x24 and +0x26 to 1, sets
-    the state word at +0x8 to 4, then tail-calls battle_dispatchObjectSubHandler. This is a state setup
-    with no effect of its own.
+  detail: Writes a fixed sub-type value to +0x28, sets two 16-bit timers at +0x24 and +0x26 to 1, sets the state
+    word at +0x8 to 4, then tail-calls battle_dispatchObjectSubHandler. This is a state setup with no effect of
+    its own.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80E4B68, which also refers to it, so the surrounding state machine
-    is not described in the context.
+  detail: Its only listed caller is sub_80E4B68, which also refers to it, so the surrounding state machine is not
+    described in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4B88|battleObject_enterTimedSubStateB_80E4B88'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0xd3 / strh r0,[r5,#0x28]; mov r0,#1 / strh to +0x24 and +0x26; mov r0,#4 / str r0,[r5,#8].
-    The word store also clears +0xA, the sub-type byte that battle_dispatchObjectSubHandler reads. It
-    then does bl battle_dispatchObjectSubHandler and pops.
+  detail: mov r0,#0xd3 / strh r0,[r5,#0x28]; mov r0,#1 / strh to +0x24 and +0x26; mov r0,#4 / str r0,[r5,#8]. The
+    word store also clears +0xA, the sub-type byte that battle_dispatchObjectSubHandler reads. It then does bl battle_dispatchObjectSubHandler
+    and pops.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly does exactly these four stores and one call. The word store at +8 also clears the
-    sub-type byte at +0xA that the callee reads.
+  detail: The assembly does exactly these four stores and one call. The word store at +8 also clears the sub-type
+    byte at +0xA that the callee reads.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4B88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The older wording about preset timers is not supported. Nothing shown treats +0x24 or +0x26
-    as timers. The readable C marks this function as dead code.
+  detail: The older wording about preset timers is not supported. Nothing shown treats +0x24 or +0x26 as timers.
+    The readable C marks this function as dead code.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The roles of +0x28, +0x24 and +0x26 on this object are not shown. The readable C marks the function
-  as unreachable, and no caller of it appears in the context.
+- The roles of +0x28, +0x24 and +0x26 on this object are not shown. The readable C marks the function as unreachable,
+  and no caller of it appears in the context.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -57,5 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Puts an object into a timed sub state with
-  preset timers and then dispatches its sub handler.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Puts an object into a timed sub state with preset
+  timers and then dispatches its sub handler.'

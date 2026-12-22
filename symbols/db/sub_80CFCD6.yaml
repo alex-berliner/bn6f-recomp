@@ -2,51 +2,50 @@ name: sub_80CFCD6
 address: '0x080CFCD6'
 kind: function
 status: probable
-summary: 'Proposed name: object_spawnType3Index5A_80CFCD6. Spawns type 3 object 0x5A; if that succeeds,
-  stores r7 in its ExtraVars word, copies the r5 object''s AllianceAndDirectionFlip to it and sets bit
-  0x10 of its header flags. Leaves the new object or 0 in r0.'
+summary: 'Proposed name: object_spawnType3Index5A_80CFCD6. Spawns type 3 object 0x5A; if that succeeds, stores r7
+  in its ExtraVars word, copies the r5 object''s AllianceAndDirectionFlip to it and sets bit 0x10 of its header
+  flags. Leaves the new object or 0 in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3, then copies the parent's AllianceAndDirectionFlip halfword into
-    the new object and stores r7 into its ExtraVars. It also sets flag 0x10 on the child's header.
+  detail: It calls object_spawnType3, then copies the parent's AllianceAndDirectionFlip halfword into the new object
+    and stores r7 into its ExtraVars. It also sets flag 0x10 on the child's header.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80E47F8, whose description is empty, so the spawning context is
-    not confirmed.
+  detail: Its only listed caller is sub_80E47F8, whose description is empty, so the spawning context is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFCD6|battleObject_spawnChildCopyAlliance_80CFCD6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0x5a then bl object_spawnType3. mov r0, r5 then pop {r5} then beq skips the writes
-    when the new object is 0. str r7 to ExtraVars; ldrh and strh of AllianceAndDirectionFlip from r5 to
-    r0. ldrb of oObjectHeader_Flags, orr with 0x10, strb back.'
+  detail: 'mov r0, #0x5a then bl object_spawnType3. mov r0, r5 then pop {r5} then beq skips the writes when the
+    new object is 0. str r7 to ExtraVars; ldrh and strh of AllianceAndDirectionFlip from r5 to r0. ldrb of oObjectHeader_Flags,
+    orr with 0x10, strb back.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly sets r0 to 0x5A and calls object_spawnType3. It then moves the new r5 into r0,
-    restores the parent r5 and skips all writes if the result is 0.
+  detail: The assembly sets r0 to 0x5A and calls object_spawnType3. It then moves the new r5 into r0, restores the
+    parent r5 and skips all writes if the result is 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFCD6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On success it stores r7 to ExtraVars, copies the halfword AllianceAndDirectionFlip from the
-    parent and ORs 0x10 into the header flags.
+  detail: On success it stores r7 to ExtraVars, copies the halfword AllianceAndDirectionFlip from the parent and
+    ORs 0x10 into the header flags.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C comment says the function is marked unreachable dead code, although sub_80E47F8 (hypothesis)
-    is listed as a caller.
+  detail: The C comment says the function is marked unreachable dead code, although sub_80E47F8 (hypothesis) is
+    listed as a caller.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The context does not show what object index 0x5A is or what flag bit 0x10 does. The C comment marks
-  the function unreachable, although sub_80E47F8 is listed as calling it.
+- The context does not show what object index 0x5A is or what flag bit 0x10 does. The C comment marks the function
+  unreachable, although sub_80E47F8 is listed as calling it.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -62,5 +61,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 child object that inherits
-  the parent''s alliance and facing and takes an extra variable from the caller'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 child object that inherits the parent''s
+  alliance and facing and takes an extra variable from the caller'

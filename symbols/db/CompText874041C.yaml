@@ -3,8 +3,8 @@ address: '0x0874041C'
 kind: data
 status: probable
 summary: LZ77 text archive 2 of map group 0x01, by message slot.
-details: 'Earlier reading by a model, not checked: A compressed text script blob (.lz) that is one entry
-  of the shared chatbox text table used by the NaviCust side handler.'
+details: 'Earlier reading by a model, not checked: A compressed text script blob (.lz) that is one entry of the
+  shared chatbox text table used by the NaviCust side handler.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,8 +16,8 @@ evidence:
     / CompText8740974:: / .incbin "data/textscript/compressed/CompText8740974.s.lz" / CompText8740E90::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references it in the table off_80446AC and in the nearby table entries, which
-    suggests the same kind of indexed text data as its neighbours.
+  detail: chatbox_8043A5C references it in the table off_80446AC and in the nearby table entries, which suggests
+    the same kind of indexed text data as its neighbours.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText874041C' bn6f | grep -v '// symdb:'
@@ -42,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The decompressed content and whether the table index comes from the sub-type.

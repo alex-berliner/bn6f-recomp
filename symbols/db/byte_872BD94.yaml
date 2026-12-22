@@ -2,20 +2,20 @@ name: byte_872BD94
 address: '0x0872BD94'
 kind: data
 status: probable
-summary: 'Proposed name: chipIcon_0CA_872BD94. Battle chip 0x0CA: icon (16x16, 4 bits per pixel), ChipData
-  field at +0x20.'
+summary: 'Proposed name: chipIcon_0CA_872BD94. Battle chip 0x0CA: icon (16x16, 4 bits per pixel), ChipData field
+  at +0x20.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_872BD94 sits at 0x0872BD94 in bn6f/data/dat38_86.s, 128 bytes up to chipIconTiles_872BE14;
-    3 x .byte. Neighbours: byte_872BD14 before, chipIconTiles_872BE14 (Proposed name: chipIconTiles_872BE14.
-    The 16x16 icon graphics for one ) after.'
+  detail: 'byte_872BD94 sits at 0x0872BD94 in bn6f/data/dat38_86.s, 128 bytes up to chipIconTiles_872BE14; 3 x .byte.
+    Neighbours: byte_872BD14 before, chipIconTiles_872BE14 (Proposed name: chipIconTiles_872BE14. The 16x16 icon
+    graphics for one ) after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_872BD94::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872BD94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x18, 0x59,
-    0x81, 0x88, 0x18, 0x59, 0x13, 0x33 / .byte 0x13, 0x59, 0x22, 0x31, 0x62, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_872BD94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x18, 0x59, 0x81, 0x88, 0x18, 0x59,
+    0x13, 0x33 / .byte 0x13, 0x59, 0x22, 0x31, 0x62, 0x99, 0x99, 0x99, 0x99'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from ChipDataArr_8021DA8.
@@ -29,14 +29,14 @@ evidence:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Byte pattern matches byte_872BD14 except for two bytes (0x48 and 0x44 in place of 0x38 and 0x34
-    area), with the same 0x95 and 0x55/0x99 layout.
+  detail: Byte pattern matches byte_872BD14 except for two bytes (0x48 and 0x44 in place of 0x38 and 0x34 area),
+    with the same 0x95 and 0x55/0x99 layout.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer
-    at 0x08024080 in ChipDataArr. It is the only pointer to it in the ROM.'
+  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer at
+    0x08024080 in ChipDataArr. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -51,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

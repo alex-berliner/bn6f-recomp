@@ -3,35 +3,32 @@ address: '0x0808522C'
 kind: data
 status: probable
 summary: 'Cutscene script, started by the map script byte_805A0F5. Commands: lock_player_for_non_npc_dialogue_809e0b0,
-  nop_80377d0, pause, set_screen_fade, wait_screen_fade, decomp_text_archive, run_cutscene_camera_script,
-  spawn_ow_npc_objects_from_list, make_ow_player_invisible, disable_ow_player_wall_collision_809e254,
-  clear_event_fl.... Text: CompText87ABF88.'
-details: 'Earlier reading by a model, not checked: A top-level cutscene script of cs_ commands that sets
-  up the scene, runs camera scripts, spawns NPCs and changes event flags.'
+  nop_80377d0, pause, set_screen_fade, wait_screen_fade, decomp_text_archive, run_cutscene_camera_script, spawn_ow_npc_objects_from_list,
+  make_ow_player_invisible, disable_ow_player_wall_collision_809e254, clear_event_fl.... Text: CompText87ABF88.'
+details: 'Earlier reading by a model, not checked: A top-level cutscene script of cs_ commands that sets up the
+  scene, runs camera scripts, spawns NPCs and changes event flags.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long list of cs_ cutscene commands, such as cs_set_screen_fade, cs_wait_screen_fade,
-    cs_decomp_text_archive, cs_spawn_ow_npc_objects_from_list, and cs_clear_event_flag. This is cutscene-script
-    data.
+  detail: The body is a long list of cs_ cutscene commands, such as cs_set_screen_fade, cs_wait_screen_fade, cs_decomp_text_archive,
+    cs_spawn_ow_npc_objects_from_list, and cs_clear_event_flag. This is cutscene-script data.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_808522C::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_808522C: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+  result: 'definition and first lines: cutscenescript_808522C: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The top-level map script in SeasideTown/data.s starts it with ms_start_cutscene ptr1=cutscenescript_808522C,
     after an event flag check and set. The name matches a cutscene script started by the map.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808522C' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808522C' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/SeasideTown/data.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
-    gets here from the pointer at 0x0805A111 in byte_805A0F5. It is the only pointer to it in the ROM.'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format gets here
+    from the pointer at 0x0805A111 in byte_805A0F5. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -46,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 - The 79 hidden lines were not shown, so the full command set is not confirmed.

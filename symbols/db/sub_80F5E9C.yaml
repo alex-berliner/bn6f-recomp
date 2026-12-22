@@ -2,42 +2,41 @@ name: sub_80F5E9C
 address: '0x080F5E9C'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_endStepAndSetMovingAfterTimer_80F5E9C. Decrements the AI attack StepTimer.
-  Once it is no longer above 0, sets CurAnim to 0, clears ObjectFlags1 bit 0x40, sets the currently-moving
-  flag and writes halfword 0xC to HitElement, which the dispatcher uses as its handler offset.'
+summary: 'Proposed name: aiAttack_endStepAndSetMovingAfterTimer_80F5E9C. Decrements the AI attack StepTimer. Once
+  it is no longer above 0, sets CurAnim to 0, clears ObjectFlags1 bit 0x40, sets the currently-moving flag and writes
+  halfword 0xC to HitElement, which the dispatcher uses as its handler offset.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On timer expiry it clears bit 0x40, sets the OBJECT_FLAGS_CURRENTLY_MOVING_1 bit, and resets
-    the animation to 0.
+  detail: On timer expiry it clears bit 0x40, sets the OBJECT_FLAGS_CURRENTLY_MOVING_1 bit, and resets the animation
+    to 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It sits in the same attack state dispatcher as sub_80F5E70, which commits a panel move. This
-    function appears to follow that move by re-enabling movement.
+  detail: It sits in the same attack state dispatcher as sub_80F5E70, which commits a panel move. This function
+    appears to follow that move by re-enabling movement.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E9C|aiAttack_resumeMovingAfterTimer_80F5E9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrh, sub #1 and strh on oAIAttackVars_StepTimer, then bgt returns early while the result is
-    positive. On expiry: strb 0 to oBattleObject_CurAnim, object_clearFlag(0x40), then object_setFlag1(1
-    << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT). strh 0xC to oAIAttackVars_HitElement, which also clears the
-    next byte (AttackElement in the C). The caller loads its handler at the HitElement byte offset.'
+  detail: 'ldrh, sub #1 and strh on oAIAttackVars_StepTimer, then bgt returns early while the result is positive.
+    On expiry: strb 0 to oBattleObject_CurAnim, object_clearFlag(0x40), then object_setFlag1(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT).
+    strh 0xC to oAIAttackVars_HitElement, which also clears the next byte (AttackElement in the C). The caller loads
+    its handler at the HitElement byte offset.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads StepTimer, subtracts 1, stores it, and returns early on bgt. Otherwise it
-    stores 0 to CurAnim, calls object_clearFlag with 0x40 and object_setFlag1 with the currently-moving
-    bit.
+  detail: The assembly loads StepTimer, subtracts 1, stores it, and returns early on bgt. Otherwise it stores 0
+    to CurAnim, calls object_clearFlag with 0x40 and object_setFlag1 with the currently-moving bit.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E9C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then stores halfword 0xC to HitElement, and the C shows this also clears AttackElement. The
-    dispatcher refers to this function and picks its handler by the HitElement offset.
+  detail: It then stores halfword 0xC to HitElement, and the C shows this also clears AttackElement. The dispatcher
+    refers to this function and picks its handler by the HitElement offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -57,5 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Counts down a step timer, then clears a
-  flag bit, sets the currently-moving flag, and advances the attack element.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts down a step timer, then clears a flag bit,
+  sets the currently-moving flag, and advances the attack element.'

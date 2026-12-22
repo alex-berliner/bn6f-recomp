@@ -11,30 +11,29 @@ evidence:
     or battle_objectInitPhaseWithSfx, so it is a small action dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x44_80E5710 is a per-frame state handler that runs the handler for CurState, and sub_80E5734
-    also calls this function, so it is a per-frame dispatch step.
+  detail: t4_0x44_80E5710 is a per-frame state handler that runs the handler for CurState, and sub_80E5734 also
+    calls this function, so it is a per-frame dispatch step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E57A0|battleObject_dispatchTossedObjectAction_80E57A0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrb r0, [r5,#oBattleObject_CurAction]`, `ldr r1, [r1,r0]`, `bx r1` with table off_80E57B4.
-    The table words are battle_updateTossedBouncingObject+1 then battle_objectInitPhaseWithSfx+1. There
-    is no range check.'
+  detail: '`ldrb r0, [r5,#oBattleObject_CurAction]`, `ldr r1, [r1,r0]`, `bx r1` with table off_80E57B4. The table
+    words are battle_updateTossedBouncingObject+1 then battle_objectInitPhaseWithSfx+1. There is no range check.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It loads the CurAction byte, reads a word from off_80E57B4 at that byte offset and branches
-    to it with a return address set.
+  detail: It loads the CurAction byte, reads a word from off_80E57B4 at that byte offset and branches to it with
+    a return address set.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E57A0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds exactly battle_updateTossedBouncingObject and battle_objectInitPhaseWithSfx.
-    The code has no bounds check.
+  detail: The table holds exactly battle_updateTossedBouncingObject and battle_objectInitPhaseWithSfx. The code
+    has no bounds check.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -54,5 +53,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the current action of a battle object,
-  either the tossed-object bounce update or the phase init step with sound.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the current action of a battle object, either
+  the tossed-object bounce update or the phase init step with sound.'

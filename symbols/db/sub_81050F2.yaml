@@ -2,47 +2,46 @@ name: sub_81050F2
 address: '0x081050F2'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_spawnTwoType3A7TwoPanelsAhead_81050F2. Calls sub_80DA5D2 (spawns a type
-  3 object, index 0xA7) twice for the panel two columns ahead of the object in its row, passing the InitFlag
-  byte and Damage word, with r4 = 0x7800 the first time and 0x7801 the second.'
+summary: 'Proposed name: aiAttack_spawnTwoType3A7TwoPanelsAhead_81050F2. Calls sub_80DA5D2 (spawns a type 3 object,
+  index 0xA7) twice for the panel two columns ahead of the object in its row, passing the InitFlag byte and Damage
+  word, with r4 = 0x7800 the first time and 0x7801 the second.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets the facing direction from object_getFrontDirection, offsets the object's panel X by
-    twice that value, and passes the panel Y, the attack init flag and the damage value to sub_80DA5D2
-    twice with different flag words.
+  detail: It gets the facing direction from object_getFrontDirection, offsets the object's panel X by twice that
+    value, and passes the panel Y, the attack init flag and the damage value to sub_80DA5D2 twice with different
+    flag words.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_81046F6 calls it, which points to an attack routine that acts on the panel in front of the
-    object.
+  detail: sub_81046F6 calls it, which points to an attack routine that acts on the panel in front of the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81050F2|aiAttack_spawnFrontPanelEffects_81050F2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 = object_getFrontDirection() * 2 + PanelX and r1 = PanelY, so the target is two columns forward,
-    not the adjacent panel. r2 = oAIAttackVars_InitFlag and r6 = oAIAttackVars_Damage. r0 to r2 and r6
-    are saved and restored around the first bl sub_80DA5D2. sub_80DA5D2 is described as spawning a type
-    3 object of index 0xA7 at the panel given in r0 and r1, with element from r2.
+  detail: r0 = object_getFrontDirection() * 2 + PanelX and r1 = PanelY, so the target is two columns forward, not
+    the adjacent panel. r2 = oAIAttackVars_InitFlag and r6 = oAIAttackVars_Damage. r0 to r2 and r6 are saved and
+    restored around the first bl sub_80DA5D2. sub_80DA5D2 is described as spawning a type 3 object of index 0xA7
+    at the panel given in r0 and r1, with element from r2.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The front direction is multiplied by 2 and added to PanelX, and PanelY is used unchanged. r2
-    is the InitFlag byte and r6 is the Damage word.
+  detail: The front direction is multiplied by 2 and added to PanelX, and PanelY is used unchanged. r2 is the InitFlag
+    byte and r6 is the Damage word.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81050F2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 to r2 and r6 are saved across the first call to sub_80DA5D2, and only r4 and r3 are set again
-    before the second call (r4 = 0x7801).
+  detail: r0 to r2 and r6 are saved across the first call to sub_80DA5D2, and only r4 and r3 are set again before
+    the second call (r4 = 0x7801).
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- What the two objects are and what the low byte of r4 (0 or 1) changes are not shown. The C file marks
-  this function as Gregar-only dead code on Falzar.
+- What the two objects are and what the low byte of r4 (0 or 1) changes are not shown. The C file marks this function
+  as Gregar-only dead code on Falzar.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -58,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Computes the panel in front of the object
-  and spawns two effect objects there using the AI attack variables.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Computes the panel in front of the object and spawns
+  two effect objects there using the AI attack variables.'

@@ -2,10 +2,10 @@ name: byte_8122EFC
 address: '0x08122EFC'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi0B_00_8122EFC. Effect list 0 of PET navi 0xB: 2 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
-details: 'Earlier reading by a model, not checked: Short parameter record holding the value 100 and the
-  value 40, ending with a -1 terminator'
+summary: 'Proposed name: naviEffects_navi0B_00_8122EFC. Effect list 0 of PET navi 0xB: 2 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: Short parameter record holding the value 100 and the value 40,
+  ending with a -1 terminator'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -13,22 +13,22 @@ evidence:
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8122EFC|eventParamRecordA_8122EFC)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122EFC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x64, 0x0, 0x0, 0x0,
-    0x28, 0x0, 0x / .byte 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_8122F10:: / .byte 0x0, 0x0, 0x0, 0x0, 0x96,
-    0x0, 0x0, 0x0, 0x28, 0x0, 0x'
+  result: 'definition and first lines: byte_8122EFC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x64, 0x0, 0x0, 0x0, 0x28, 0x0,
+    0x / .byte 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_8122F10:: / .byte 0x0, 0x0, 0x0, 0x0, 0x96, 0x0, 0x0, 0x0, 0x28,
+    0x0, 0x'
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_8122EC0 points to this record as its first entry, so it is one of the per-entry records.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122EFC|eventParamRecordA_8122EFC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122EFC|eventParamRecordA_8122EFC' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122EC0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x08122EC0 in off_8122EC0. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x08122EC0 in off_8122EC0. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What 100 and 40 measure (maybe an amount and a duration) and what the terminator is for.
 sources:

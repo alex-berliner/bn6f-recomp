@@ -2,34 +2,33 @@ name: sprite_834B2D0
 address: '0x0834B2D0'
 kind: data
 status: probable
-summary: 'Proposed name: spriteCat0C_5F_834B2D0. Sprite 0x5F of category offset 0x0C in SpritePointersList
-  (off_8031E00): frames, tiles, palettes and object layouts that sprite_load reads.'
-details: 'Earlier reading by a model, not checked: A battle sprite data block with a small header of byte
-  and word fields, followed by tile or palette-like data.'
+summary: 'Proposed name: spriteCat0C_5F_834B2D0. Sprite 0x5F of category offset 0x0C in SpritePointersList (off_8031E00):
+  frames, tiles, palettes and object layouts that sprite_load reads.'
+details: 'Earlier reading by a model, not checked: A battle sprite data block with a small header of byte and word
+  fields, followed by tile or palette-like data.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block opens with a short header (0x0C, 0x00, 0x01, 0x02, 0x08 and word fields), then a run
-    of data bytes. This pattern is consistent with sprite graphics data.
+  detail: The block opens with a short header (0x0C, 0x00, 0x01, 0x02, 0x08 and word fields), then a run of data
+    bytes. This pattern is consistent with sprite graphics data.
   refs:
   - bn6f/data/dat38_31.s
   reproduce: grep -n -A8 -E '^sprite_834B2D0::?' bn6f/data/dat38_31.s
-  result: 'definition and first lines: sprite_834B2D0:: / .byte 0xC, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0,
-    0x1C, 0x0, 0x0 / .byte 0x0, 0x4C, 0x3, 0x0, 0x0, 0x70, 0x3, 0x0, 0x0, 0x94, 0 / .byte 0x80, 0x0, 0x44,
-    0x0, 0x0, 0x0, 0x4C, 0x3, 0x0, 0x0, 0 / .byte 0x3, 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0xC8, 0x1, 0x0, 0x0'
+  result: 'definition and first lines: sprite_834B2D0:: / .byte 0xC, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0, 0x1C, 0x0,
+    0x0 / .byte 0x0, 0x4C, 0x3, 0x0, 0x0, 0x70, 0x3, 0x0, 0x0, 0x94, 0 / .byte 0x80, 0x0, 0x44, 0x0, 0x0, 0x0, 0x4C,
+    0x3, 0x0, 0x0, 0 / .byte 0x3, 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0xC8, 0x1, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only use is an entry in the data table off_8031E00 at sprite id 0x5F. The table is indexed
-    by sprite id, so the block is a battle sprite. The sprite prefix fits, but the name carries no content
-    information.
+  detail: The only use is an entry in the data table off_8031E00 at sprite id 0x5F. The table is indexed by sprite
+    id, so the block is a battle sprite. The sprite prefix fits, but the name carries no content information.
   refs:
   - bn6f/data/dat38_31.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_834B2D0' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_31.s; referenced from off_8031E00'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
-    at 0x08031F7C in off_8031E00. It is the only pointer to it in the ROM.'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer at 0x08031F7C
+    in off_8031E00. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_31.s
   - tools/data_walk.py
@@ -44,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the block is compressed or raw, and what the header fields mean, is not shown by the context.

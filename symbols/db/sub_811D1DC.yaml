@@ -2,26 +2,25 @@ name: sub_811D1DC
 address: '0x0811D1DC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initStepTimer_811D1DC. Sets the halfword timer at +0xC from a table
-  indexed by byte +5 (5, 10, 15, 20, 25 or 10), then sets the step byte +9 to 4.'
+summary: 'Proposed name: battleObject_initStepTimer_811D1DC. Sets the halfword timer at +0xC from a table indexed
+  by byte +5 (5, 10, 15, 20, 25 or 10), then sets the step byte +9 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a byte at [r5,#5], scales it by 4 to index a word table at byte_811D1F4, and stores
-    the result as a halfword at [r5,#0xc]. It then writes 4 to the step byte at [r5,#9].
+  detail: It reads a byte at [r5,#5], scales it by 4 to index a word table at byte_811D1F4, and stores the result
+    as a halfword at [r5,#0xc]. It then writes 4 to the step byte at [r5,#9].
 - method: caller-analysis
   date: '2026-12-11'
-  detail: objectDispatch tail-calls this routine from a four-entry table selected by the step byte at
-    [r5,#9], so it is one of several step handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D1DC|object_loadTimerFromTableStep_811D1DC'
-    bn6f | grep -v '// symdb:'
+  detail: objectDispatch tail-calls this routine from a four-entry table selected by the step byte at [r5,#9], so
+    it is one of several step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D1DC|object_loadTimerFromTableStep_811D1DC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r1, [r5,#5]; lsl r1, #2; ldr r0, [r0,r1] reads a word from byte_811D1F4. The six words
-    there are 5, 10, 15, 20, 25 and 10. strh r0, [r5,#0xc] stores the value, and mov r0, #4; strb r0,
-    [r5,#9] sets the step. objectDispatch picks among sub_811D1DC, sub_811D20C and two others by the byte
-    at [r5,#9].'
+  detail: 'ldrb r1, [r5,#5]; lsl r1, #2; ldr r0, [r0,r1] reads a word from byte_811D1F4. The six words there are
+    5, 10, 15, 20, 25 and 10. strh r0, [r5,#0xc] stores the value, and mov r0, #4; strb r0, [r5,#9] sets the step.
+    objectDispatch picks among sub_811D1DC, sub_811D20C and two others by the byte at [r5,#9].'
 open_questions:
 - The context does not show what byte +5 stands for.
 sources:
@@ -35,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Loads a wait timer from a per-variant table,
-  then moves the object to the next dispatch step.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Loads a wait timer from a per-variant table, then
+  moves the object to the next dispatch step.'

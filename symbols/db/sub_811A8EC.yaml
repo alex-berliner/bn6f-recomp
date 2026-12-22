@@ -7,23 +7,23 @@ summary: 'Proposed name: sprite_makeUnscalableState_811A8EC. Thin wrapper that o
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine is a thin wrapper that tail-calls sprite_clearScaleCounterAndMakeUnscalable_804668A
-    and does nothing else.
+  detail: The routine is a thin wrapper that tail-calls sprite_clearScaleCounterAndMakeUnscalable_804668A and does
+    nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_811A858, the same routine that calls sub_811A8D0, so it is a reset
-    step in the same sprite setup sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A8EC|sprite_resetScaleAndUnscalable_811A8EC'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_811A858, the same routine that calls sub_811A8D0, so it is a reset step
+    in the same sprite setup sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A8EC|sprite_resetScaleAndUnscalable_811A8EC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is push {lr}, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop {pc}. sub_811A8EC+1
-    is the third word of off_811A86C.
+  detail: The body is push {lr}, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop {pc}. sub_811A8EC+1 is
+    the third word of off_811A86C.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly is push lr, one bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, then pop
-    pc. It does nothing else.
+  detail: The assembly is push lr, one bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, then pop pc. It
+    does nothing else.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A8EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -46,5 +46,8 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Resets a sprite''s scale counter and marks
-  it as unscalable'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Resets a sprite''s scale counter and marks it as unscalable'

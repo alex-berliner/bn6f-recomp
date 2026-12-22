@@ -6,8 +6,7 @@ summary: 'Does nothing: returns to the caller at once. sub_801469C refers to it.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_8014722 sits at 0x08014722 in bn6f/asm/asm00_2.s, at the start of a routine. It is a
-    routine entry.
+  detail: nullsub_8014722 sits at 0x08014722 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_8014722::?' bn6f/asm/asm00_2.s
@@ -20,31 +19,30 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is the single instruction `mov pc, lr`. It reads and writes no memory and calls
-    nothing. The only listed referrer is sub_801469C, described as dispatching through a 25-entry jump
-    table.
+  detail: The whole body is the single instruction `mov pc, lr`. It reads and writes no memory and calls nothing.
+    The only listed referrer is sub_801469C, described as dispatching through a 25-entry jump table.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The whole body is the single instruction mov pc, lr, and the C only returns to LR. It has no
-    callees and no other effects.
+  detail: The whole body is the single instruction mov pc, lr, and the C only returns to LR. It has no callees and
+    no other effects.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_8014722' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The context lists sub_801469C as a referrer. Its proposed meaning, still a hypothesis, mentions
-    a 25-entry jump table, but the table entries are not shown here.
+  detail: The context lists sub_801469C as a referrer. Its proposed meaning, still a hypothesis, mentions a 25-entry
+    jump table, but the table entries are not shown here.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- The context does not show which table entries or states of sub_801469C point here, or what the empty
-  slot stands for.
+- The context does not show which table entries or states of sub_801469C point here, or what the empty slot stands
+  for.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -58,5 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.'

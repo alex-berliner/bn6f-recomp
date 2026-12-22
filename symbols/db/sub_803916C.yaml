@@ -2,19 +2,19 @@ name: sub_803916C
 address: '0x0803916C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_initEmotionEntry6_803916C. Calls battle_initEmotionTableEntry with r0=0x3A,
-  r1=6 and r2=0xB.'
+summary: 'Proposed name: battle_initEmotionEntry6_803916C. Calls battle_initEmotionTableEntry with r0=0x3A, r1=6
+  and r2=0xB.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls battle_initEmotionTableEntry_8046670 with r0=0x3a, r1=6 and r2 loaded from
-    dword_803917C, which holds 0x0B, and then returns.
+  detail: The function calls battle_initEmotionTableEntry_8046670 with r0=0x3a, r1=6 and r2 loaded from dword_803917C,
+    which holds 0x0B, and then returns.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_8038DB0, which is unnamed, and it is one of several similar one-line
-    emotion setup routines.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803916C|battle_setupEmotionEntryType6_803916C'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller is sub_8038DB0, which is unnamed, and it is one of several similar one-line emotion setup
+    routines.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803916C|battle_setupEmotionEntryType6_803916C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -32,5 +32,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Writes one emotion table entry in slot 0x3a
-  with type 6 and a tag value of 0x0B.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Writes one emotion table entry in slot 0x3a with type
+  6 and a tag value of 0x0B.'

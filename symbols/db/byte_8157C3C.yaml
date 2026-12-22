@@ -2,20 +2,20 @@ name: byte_8157C3C
 address: '0x08157C3C'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157C3C. m4a voice group of song 0x17D: 12-byte instrument records
-  by voice number.'
+summary: 'Proposed name: musicVoiceGroup_8157C3C. m4a voice group of song 0x17D: 12-byte instrument records by voice
+  number.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8157C3C sits at 0x08157C3C in bn6f/data/dat37.s, 12 bytes up to dword_8157C48; 1 x .byte.
-    Neighbours: byte_8157C30 before, dword_8157C48 (Proposed name: spriteEntryDescriptor_8157C48. A 24-byte
-    descriptor hol) after.'
+  detail: 'byte_8157C3C sits at 0x08157C3C in bn6f/data/dat37.s, 12 bytes up to dword_8157C48; 1 x .byte. Neighbours:
+    byte_8157C30 before, dword_8157C48 (Proposed name: spriteEntryDescriptor_8157C48. A 24-byte descriptor hol)
+    after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8157C3C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157C3C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / // symdb: Proposed name: spriteEntryDescriptor_8157C48. A 24 / // symdb: hypothesis;
-    evidence and how to reproduce it: reco / dword_8157C48::'
+  result: 'definition and first lines: byte_8157C3C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / // symdb: Proposed name: spriteEntryDescriptor_8157C48. A 24 / // symdb: hypothesis; evidence and how
+    to reproduce it: reco / dword_8157C48::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from byte_815652D, dword_81BBB90.
@@ -23,22 +23,21 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_815652D lists this address as the fourth word pointer in the same table of small records
-    as byte_8157C30. dword_81BBB90 stores it as a word pointer after the 0x800001 header, matching the
-    pattern of the other record block.
+  detail: byte_815652D lists this address as the fourth word pointer in the same table of small records as byte_8157C30.
+    dword_81BBB90 stores it as a word pointer after the 0x800001 header, matching the pattern of the other record
+    block.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes match the layout of byte_8157C30 but with all-zero middle bytes. The shared header
-    and tail suggest the same record format with different field values.
+  detail: The bytes match the layout of byte_8157C30 but with all-zero middle bytes. The shared header and tail
+    suggest the same record format with different field values.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BBB94 in dword_81BBB90. 2 pointers lead to it; every one is followed and gives
-    it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BBB94 in dword_81BBB90. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -53,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

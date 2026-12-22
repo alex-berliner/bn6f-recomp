@@ -13,23 +13,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It has the same call_sub_3005EBA pattern as sub_801E35A but with tile offset 0x10 instead of
-    0, then clears bit 0x100000 via flags_clearBits_20352C4_801BEC2.
+  detail: It has the same call_sub_3005EBA pattern as sub_801E35A but with tile offset 0x10 instead of 0, then clears
+    bit 0x100000 via flags_clearBits_20352C4_801BEC2.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0..r5 loads 0xB, 0x10, 3, 0, 8, 2 before bl call_sub_3005EBA. Loads 0x100000 and calls
-    flags_clearBits_20352C4_801BEC2, which clears bits at eStruct2035280+0x44. Referred to by dispatch_801DACC,
-    which runs battle screen update handlers by flag bit.
+  detail: mov r0..r5 loads 0xB, 0x10, 3, 0, 8, 2 before bl call_sub_3005EBA. Loads 0x100000 and calls flags_clearBits_20352C4_801BEC2,
+    which clears bits at eStruct2035280+0x44. Referred to by dispatch_801DACC, which runs battle screen update handlers
+    by flag bit.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads these constants, calls call_sub_3005EBA, then passes 0x100000 to the clear-bits
-    function for the word at +0x44.
+  detail: The assembly loads these constants, calls call_sub_3005EBA, then passes 0x100000 to the clear-bits function
+    for the word at +0x44.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E3C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: dispatch_801DACC refers to it as a handler. The context does not show what the tile block is
-    on screen.
+  detail: dispatch_801DACC refers to it as a handler. The context does not show what the tile block is on screen.
 open_questions:
 - The meaning of the six arguments and what appears on screen are not shown.
 sources:
@@ -47,5 +46,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Redraws a HUD tile block at a different
-  offset through the BG tile routine, then clears flag bit 0x100000 in the flag word at +0x44.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Redraws a HUD tile block at a different offset through
+  the BG tile routine, then clears flag bit 0x100000 in the flag word at +0x44.'

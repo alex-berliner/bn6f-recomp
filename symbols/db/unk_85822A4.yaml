@@ -7,13 +7,13 @@ summary: 'Proposed name: palAnimFrameExpoSite_85822A4. Palette animation frame 4
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_85822A4 sits at 0x085822A4 in bn6f/data/dat38_60.s, 36 bytes up to unk_85822C8; 2 x .word.
-    Neighbours: unk_8582284 before, unk_85822C8 after.'
+  detail: 'unk_85822A4 sits at 0x085822A4 in bn6f/data/dat38_60.s, 36 bytes up to unk_85822C8; 2 x .word. Neighbours:
+    unk_8582284 before, unk_85822C8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_85822A4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_85822A4:: / .word 0x77787E8A, 0x7E8A7E8A, 0x6A0C739C, 0x7ED27EAE,
-    0x7E8A / .word 0x00000100 /  / unk_85822C8::'
+  result: 'definition and first lines: unk_85822A4:: / .word 0x77787E8A, 0x7E8A7E8A, 0x6A0C739C, 0x7ED27EAE, 0x7E8A
+    / .word 0x00000100 /  / unk_85822C8::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -21,23 +21,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used only at top level in bn6f/maps/ExpoSite/warps_gfx_anims.s as a gfx_anim_data_ptr with delay
-    0x0C, alongside unk_8582264 and unk_8582284 in the same sequence. No named function is shown reading
-    it.
+  detail: Used only at top level in bn6f/maps/ExpoSite/warps_gfx_anims.s as a gfx_anim_data_ptr with delay 0x0C,
+    alongside unk_8582264 and unk_8582284 in the same sequence. No named function is shown reading it.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Eight words hold packed 16-bit pairs that look like BGR555 palette colours, followed by 0x00000100.
-    The layout matches the neighbouring palette frames, but the trailing word is not explained by the
-    context.
+  detail: Eight words hold packed 16-bit pairs that look like BGR555 palette colours, followed by 0x00000100. The
+    layout matches the neighbouring palette frames, but the trailing word is not explained by the context.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0806292C in byte_8062908. It is the only pointer
-    to it in the ROM. The 4 bytes after it, up to the next symbol, are not covered.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0806292C in byte_8062908. It is the only pointer to it in the
+    ROM. The 4 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -52,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

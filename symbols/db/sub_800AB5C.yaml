@@ -2,18 +2,17 @@ name: sub_800AB5C
 address: '0x0800AB5C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: subtractClampZeroByte203EAE0_800AB5C. Subtracts r2 from the byte at byte_203EAE0
-  + r0*16 + r1, stores 0 instead if the result is negative, and returns the stored value in r0.'
+summary: 'Proposed name: subtractClampZeroByte203EAE0_800AB5C. Subtracts r2 from the byte at byte_203EAE0 + r0*16
+  + r1, stores 0 instead if the result is negative, and returns the stored value in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_800AB5C sits at 0x0800AB5C in bn6f/asm/asm00_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_800AB5C sits at 0x0800AB5C in bn6f/asm/asm00_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_800AB5C::?' bn6f/asm/asm00_1.s
-  result: 'definition and lines around it: thumb_func_end tableAddSaturatedByte_800AB46 /  / thumb_local_start
-    / sub_800AB5C: / mov r3, #0x10 / mul r0, r3'
+  result: 'definition and lines around it: thumb_func_end tableAddSaturatedByte_800AB46 /  / thumb_local_start /
+    sub_800AB5C: / mov r3, #0x10 / mul r0, r3'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -21,16 +20,16 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r3, #0x10; mul r0, r3; add r3, byte_203EAE0, r0; ldrb r0, [r3,r1]. sub r0, r0, r2; bge
-    skips mov r0, #0; strb r0, [r3,r1]. The C comment says symbols/coverage-exclude.tsv marks it unreachable,
-    and no callers are found.'
+  detail: 'mov r3, #0x10; mul r0, r3; add r3, byte_203EAE0, r0; ldrb r0, [r3,r1]. sub r0, r0, r2; bge skips mov
+    r0, #0; strb r0, [r3,r1]. The C comment says symbols/coverage-exclude.tsv marks it unreachable, and no callers
+    are found.'
   refs:
   - cport/src/game/asm00_1_800801C.c
 open_questions:
 - The context does not show what the 16-byte records at byte_203EAE0 hold or what r0 and r1 select.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -40,5 +39,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

@@ -2,35 +2,33 @@ name: dword_8156F40
 address: '0x08156F40'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8156F40. m4a voice group of song 0x8C: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Frame graphics entry: a 0x3C08 value, a pointer to
-  graphics data at byte_8161670, and the 0xFF00FF color key.'
+summary: 'Proposed name: musicVoiceGroup_8156F40. m4a voice group of song 0x8C: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Frame graphics entry: a 0x3C08 value, a pointer to graphics data
+  at byte_8161670, and the 0xFF00FF color key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists it among the frame records, and dword_81B889C refers to it after the 0x800001
-    marker, as with the other entries.
+  detail: byte_8155E8D lists it among the frame records, and dword_81B889C refers to it after the 0x800001 marker,
+    as with the other entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156F40|spriteFrameGfxEntry_8156F40'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B889C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156F40|spriteFrameGfxEntry_8156F40' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B889C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'It has the same three-word layout as the other entries: a flags word, a pointer to graphics
-    data, and 0xFF00FF, which looks like a magenta transparency key.'
+  detail: 'It has the same three-word layout as the other entries: a flags word, a pointer to graphics data, and
+    0xFF00FF, which looks like a magenta transparency key.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8156F40|spriteFrameGfxEntry_8156F40)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8156F40:: / .word 0x3C08 / .word byte_8161670 / .word 0xFF00FF
-    / dword_8156F4C::'
+  result: 'definition and first lines: dword_8156F40:: / .word 0x3C08 / .word byte_8161670 / .word 0xFF00FF / dword_8156F4C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B88A0 in soundMusicSongHeader_81B889C. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B88A0 in soundMusicSongHeader_81B889C. 2 pointers lead to it; every one is followed and gives it this
+    role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -49,6 +47,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Exact meaning of 0x3C08 and whether byte_8161670 is tile graphics or a map.
 sources:

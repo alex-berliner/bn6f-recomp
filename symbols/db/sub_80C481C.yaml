@@ -2,13 +2,12 @@ name: sub_80C481C
 address: '0x080C481C'
 kind: function
 status: probable
-summary: 'Proposed name: setWord08To8IfNonNull_80C481C. If the pointer in r0 is not zero, writes the 32-bit
-  value 8 to r0+8; otherwise does nothing.'
+summary: 'Proposed name: setWord08To8IfNonNull_80C481C. If the pointer in r0 is not zero, writes the 32-bit value
+  8 to r0+8; otherwise does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80C481C sits at 0x080C481C in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80C481C sits at 0x080C481C in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80C481C::?' bn6f/asm/asm31.s
@@ -21,30 +20,30 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'tst r0, r0 and beq locret_80C4824 skip the store when r0 is 0. mov r1, #8 then str r1, [r0,#8]
-    stores a 32-bit 8 at offset 8.'
+  detail: 'tst r0, r0 and beq locret_80C4824 skip the store when r0 is 0. mov r1, #8 then str r1, [r0,#8] stores
+    a 32-bit 8 at offset 8.'
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'After the zero check on r0, mov r1, #8 and str r1, [r0,#8] store the word 8 at offset 8. The
-    C does ST32(r0 + 8, 8).'
+  detail: 'After the zero check on r0, mov r1, #8 and str r1, [r0,#8] store the word 8 at offset 8. The C does ST32(r0
+    + 8, 8).'
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C481C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: No callers or callees are known and the C marks it as unused dead code. The code does not show
-    what the field is for.
+  detail: No callers or callees are known and the C marks it as unused dead code. The code does not show what the
+    field is for.
   refs:
   - cport/src/game/asm31.c
 open_questions:
-- No caller or referrer is found, and the readable C marks it unused. The context does not show what structure
-  r0 points to or what the value 8 at +8 means.
+- No caller or referrer is found, and the readable C marks it unused. The context does not show what structure r0
+  points to or what the value 8 at +8 means.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -58,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

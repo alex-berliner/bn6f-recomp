@@ -2,20 +2,20 @@ name: sub_802E82A
 address: '0x0802E82A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_enter802E834WithR7Zero_802E82A. Entry stub that saves r4-r7 and lr, sets
-  r7 to 0 and branches to the code at loc_802E834; called by battle_processSelectedChip.'
+summary: 'Proposed name: battle_enter802E834WithR7Zero_802E82A. Entry stub that saves r4-r7 and lr, sets r7 to 0
+  and branches to the code at loc_802E834; called by battle_processSelectedChip.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_processSelectedChip describes this routine as a per-entity updater that waits out the
-    selected chip's use delay, then fires it on the player side or queues it on the non-player side.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E82A|battle_tickChipUseDelay_802E82A'
-    bn6f | grep -v '// symdb:'
+  detail: battle_processSelectedChip describes this routine as a per-entity updater that waits out the selected
+    chip's use delay, then fires it on the player side or queues it on the non-player side.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E82A|battle_tickChipUseDelay_802E82A' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function only clears r7 and branches into loc_802E834, so the real loop body lives in the
-    callee. The tail-jump shape fits a per-frame tick entry point.
+  detail: The function only clears r7 and branches into loc_802E834, so the real loop body lives in the callee.
+    The tail-jump shape fits a per-frame tick entry point.
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The body is `push {r4-r7,lr}`, `mov r7, #0`, `b loc_802E834`. The only caller listed is battle_processSelectedChip.'
@@ -32,5 +32,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Counts down a chip''s use delay for a battle
-  entity and then fires or queues the chip.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts down a chip''s use delay for a battle entity
+  and then fires or queues the chip.'

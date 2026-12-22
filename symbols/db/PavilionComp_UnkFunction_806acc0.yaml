@@ -2,53 +2,51 @@ name: PavilionComp_UnkFunction_806acc0
 address: '0x0806ACC0'
 kind: function
 status: probable
-summary: Calls the entry of the five-entry table off_806ACD8 picked by the current map number (no bounds
-  check). All five routines are empty, so it changes no game state.
+summary: Calls the entry of the five-entry table off_806ACD8 picked by the current map number (no bounds check).
+  All five routines are empty, so it changes no game state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map number is scaled by 4 and used to index a five-entry table of Thumb function pointers.
-    The routine calls the selected entry with lr set by mov lr, pc and bx r7, then returns. This is a
-    plain per-map dispatch.
+  detail: The map number is scaled by 4 and used to index a five-entry table of Thumb function pointers. The routine
+    calls the selected entry with lr set by mov lr, pc and bx r7, then returns. This is a plain per-map dispatch.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80343B0 is described as a per-frame world map animation step. That suggests this dispatcher
-    runs each frame, but the context does not confirm it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'PavilionComp_UnkFunction_806acc0' bn6f | grep
-    -v '// symdb:'
+  detail: sub_80343B0 is described as a per-frame world map animation step. That suggests this dispatcher runs each
+    frame, but the context does not confirm it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'PavilionComp_UnkFunction_806acc0' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/PavilionComp/loader.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Loads GameState MapNumber with ldrb, shifts it left by 2, loads from off_806ACD8 and branches
-    there with lr set. The table holds sub_806ACEC, sub_806ACF0, sub_806ACF4 and the two pavilionComp_mapHookNoop
-    routines. The callee entries describe all five as doing nothing. push {r4-r7,lr} and pop {r4-r7,pc}
-    preserve r4 to r7 around the call.
+  detail: Loads GameState MapNumber with ldrb, shifts it left by 2, loads from off_806ACD8 and branches there with
+    lr set. The table holds sub_806ACEC, sub_806ACF0, sub_806ACF4 and the two pavilionComp_mapHookNoop routines.
+    The callee entries describe all five as doing nothing. push {r4-r7,lr} and pop {r4-r7,pc} preserve r4 to r7
+    around the call.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads MapNumber from GameState, scales it by 4, loads a word from off_806ACD8 and
-    calls it with bx. There is no compare or branch before the load.
+  detail: The assembly loads MapNumber from GameState, scales it by 4, loads a word from off_806ACD8 and calls it
+    with bx. There is no compare or branch before the load.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'PavilionComp_UnkFunction_806acc0' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'PavilionComp_UnkFunction_806acc0' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/PavilionComp/loader.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table has five entries, and all five callees are described as doing nothing but returning.
-    The function saves and restores r4 to r7 and writes no memory.
+  detail: The table has five entries, and all five callees are described as doing nothing but returning. The function
+    saves and restores r4 to r7 and writes no memory.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C skips the call for map numbers of 5 or more, but the assembly has no such check and would
-    load a word past the table.
+  detail: The C skips the call for map numbers of 5 or more, but the assembly has no such check and would load a
+    word past the table.
   refs:
   - cport/src/game/loader.c
 open_questions:
-- The only listed referrer is ow_worldMapAnimTableAdvance_80343B0, and how it uses this address is not
-  shown.
+- The only listed referrer is ow_worldMapAnimTableAdvance_80343B0, and how it uses this address is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -64,5 +62,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs one map-specific routine for the current
-  pavilion map. It picks a routine from a five-entry table using the map number and calls it.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs one map-specific routine for the current pavilion
+  map. It picks a routine from a five-entry table using the map number and calls it.'

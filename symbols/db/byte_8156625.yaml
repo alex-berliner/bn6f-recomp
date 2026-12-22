@@ -2,32 +2,30 @@ name: byte_8156625
 address: '0x08156624'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the voice group pt_8156514 (at +0x111). What points at it
-  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
-details: 'Earlier reading by a model, not checked: A short record in the library info text table, with
-  two pointers.'
+summary: 'Not a real label: an address inside the voice group pt_8156514 (at +0x111). What points at it is a pointer
+  table among the unused sound data left in the ROM (nothing points at it).'
+details: 'Earlier reading by a model, not checked: A short record in the library info text table, with two pointers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Listed in LibInfoText_aSramV113_1 between byte_81565F5 and byte_8156631.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156625|libInfoTextRecord_8156625' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156625|libInfoTextRecord_8156625' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: Uses the header 0x7F, 0x15, 0x8, two pointers, and a trailing byte, about 12 bytes in total.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156625|libInfoTextRecord_8156625)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156625:: / .byte 0x7F, 0x15, 0x8 / .word dword_8157FB4 /
-    .word dword_8157FCC / .byte 0xE4'
+  result: 'definition and first lines: byte_8156625:: / .byte 0x7F, 0x15, 0x8 / .word dword_8157FB4 / .word dword_8157FCC
+    / .byte 0xE4'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C8910 in LibInfoText_aSramV113_1. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C8910
+    in LibInfoText_aSramV113_1. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -42,6 +40,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the two pointed-to blocks hold.
 sources:

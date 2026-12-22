@@ -2,20 +2,18 @@ name: sub_812C5D0
 address: '0x0812C5D0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_checkRecordPairStep_812C5D0. Link step: sets r5+0x10 to 0x13 and polls the
-  link mode handler, then may check two 0x10-byte link records against the link state; if both pass and
-  e_compareLinkStates returns 2 or less, runs text script 0x40, sets r5+2 to 0x24, clears bit 0x10 of
-  r5+0x1B and sets r5+0x10 to 4.'
+summary: 'Proposed name: link_checkRecordPairStep_812C5D0. Link step: sets r5+0x10 to 0x13 and polls the link mode
+  handler, then may check two 0x10-byte link records against the link state; if both pass and e_compareLinkStates
+  returns 2 or less, runs text script 0x40, sets r5+2 to 0x24, clears bit 0x10 of r5+0x1B and sets r5+0x10 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812C5D0 sits at 0x0812C5D0 in bn6f/data/dat33.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812C5D0 sits at 0x0812C5D0 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812C5D0::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812C50C /  / thumb_local_start / sub_812C5D0::
-    / push {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812C50C /  / thumb_local_start / sub_812C5D0:: / push
+    {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812C4FC, locret_812C704.
@@ -23,23 +21,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'link_dispatchModeHandler_803EAE4 gives the status: 1 returns, 4 branches to loc_812C6C2, otherwise
-    bits 0x10 and 8 are tested. With bit 0x10 clear, camera_copyLinkStateToEnd returns a record whose
-    +8 and +0xA are written. The loop requires +4 == link state +0x1C, +2 == link state +0xA, and either
-    +8 == 8 or +8 == 4 with +0xA <= 0x3560. +8 == 2 leaves through loc_812C6FC, and +8 == 0 with +0xA
-    == 0xFEDB runs script 0x40 and rfu_finishCommScreenStep. After both records pass and the compare result
-    is <= 2: script 0x40, strb 0x24 to r5+2, bic 0x10 on r5+0x1B, strb 4 to r5+0x10.'
+  detail: 'link_dispatchModeHandler_803EAE4 gives the status: 1 returns, 4 branches to loc_812C6C2, otherwise bits
+    0x10 and 8 are tested. With bit 0x10 clear, camera_copyLinkStateToEnd returns a record whose +8 and +0xA are
+    written. The loop requires +4 == link state +0x1C, +2 == link state +0xA, and either +8 == 8 or +8 == 4 with
+    +0xA <= 0x3560. +8 == 2 leaves through loc_812C6FC, and +8 == 0 with +0xA == 0xFEDB runs script 0x40 and rfu_finishCommScreenStep.
+    After both records pass and the compare result is <= 2: script 0x40, strb 0x24 to r5+2, bic 0x10 on r5+0x1B,
+    strb 4 to r5+0x10.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A handler result of 1 returns at once and 4 branches to loc_812C6C2. If result bit 0x10 is clear,
-    r5+0x26 and r5+0x2A (bit 15 cleared) are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd.
-    If bit 8 is set, the record check is skipped. Each record's +4 word and +2 halfword must match link
-    state +0x1C and +0xA. Its +8 halfword must be 8, or be 4 with +0xA no greater than 0x3560. A +8 value
-    of 0 with +0xA equal to 0xFEDB runs script 0x40, calls rfu_finishCommScreenStep and returns. A +8
-    value of 2 branches to loc_812C6FC.
+  detail: A handler result of 1 returns at once and 4 branches to loc_812C6C2. If result bit 0x10 is clear, r5+0x26
+    and r5+0x2A (bit 15 cleared) are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd. If bit
+    8 is set, the record check is skipped. Each record's +4 word and +2 halfword must match link state +0x1C and
+    +0xA. Its +8 halfword must be 8, or be 4 with +0xA no greater than 0x3560. A +8 value of 0 with +0xA equal to
+    0xFEDB runs script 0x40, calls rfu_finishCommScreenStep and returns. A +8 value of 2 branches to loc_812C6FC.
 open_questions:
-- The assembly is cut after loc_812C6B0, so the paths at 812C6B8, 812C6C2, 812C6C8 and 812C6FC are not
-  shown. What the records and their values stand for is not shown.
+- The assembly is cut after loc_812C6B0, so the paths at 812C6B8, 812C6C2, 812C6C8 and 812C6FC are not shown. What
+  the records and their values stand for is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -55,7 +52,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Link step: sets r5+0x10 to 0x13, writes
-  r5+0x26 and r5+0x2A (bit 15 cleared) to a link record if status bit 0x10 is clear, then when bit 8 is
-  clear checks two 0x10-byte records; if both pass and e_compareLinkStates returns 2 or less, runs text
-  script 0x40, sets r5+2 to 0x24 and clears bit 0x10 of r5+0x1B.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Link step: sets r5+0x10 to 0x13, writes r5+0x26 and
+  r5+0x2A (bit 15 cleared) to a link record if status bit 0x10 is clear, then when bit 8 is clear checks two 0x10-byte
+  records; if both pass and e_compareLinkStates returns 2 or less, runs text script 0x40, sets r5+2 to 0x24 and
+  clears bit 0x10 of r5+0x1B.'

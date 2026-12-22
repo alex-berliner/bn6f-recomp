@@ -2,22 +2,19 @@ name: byte_81C4B2F
 address: '0x081C4B2E'
 kind: data
 status: probable
-summary: 'Proposed name: musicUnusedSongA4Track2_81C4B2F. Track 2 of 2 of unused song 164 left in the
-  ROM (header at 0x081C4B68, nothing points at it): an m4a command stream (waits, notes, voice, volume,
-  pan).'
+summary: 'Proposed name: musicUnusedSongA4Track2_81C4B2F. Track 2 of 2 of unused song 164 left in the ROM (header
+  at 0x081C4B68, nothing points at it): an m4a command stream (waits, notes, voice, volume, pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4B2F sits at 0x081C4B2E in bn6f/data/dat37.s, 74 bytes up to byte_81C4B78; 7 x .byte,
-    3 x .word; names byte_8160404, byte_81C4AF8, byte_81C4B2F. Neighbours: byte_81C4AF8 before, byte_81C4B78
-    after.'
+  detail: 'byte_81C4B2F sits at 0x081C4B2E in bn6f/data/dat37.s, 74 bytes up to byte_81C4B78; 7 x .byte, 3 x .word;
+    names byte_8160404, byte_81C4AF8, byte_81C4B2F. Neighbours: byte_81C4AF8 before, byte_81C4B78 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4B2F::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4B2F:: / .byte 0xBC, 0x0, 0x84, 0xBD, 0x0, 0xBF, 0x0, 0xBE,
-    0x60, 0xC / .byte 0x8, 0xC0, 0x38, 0xEC, 0x38, 0x7F, 0x85, 0xC0, 0x30, 0 / .byte 0x28, 0x85, 0x20,
-    0x85, 0x18, 0x85, 0x11, 0x85, 0x9, 0 / .byte 0x1, 0x85, 0x38, 0xF3, 0x35, 0x40, 0x85, 0xC0, 0x30,
-    0'
+  result: 'definition and first lines: byte_81C4B2F:: / .byte 0xBC, 0x0, 0x84, 0xBD, 0x0, 0xBF, 0x0, 0xBE, 0x60,
+    0xC / .byte 0x8, 0xC0, 0x38, 0xEC, 0x38, 0x7F, 0x85, 0xC0, 0x30, 0 / .byte 0x28, 0x85, 0x20, 0x85, 0x18, 0x85,
+    0x11, 0x85, 0x9, 0 / .byte 0x1, 0x85, 0x38, 0xF3, 0x35, 0x40, 0x85, 0xC0, 0x30, 0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4B2F.
@@ -25,22 +22,22 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes repeat the same 0xBC, 0xBB, 0xBD, 0xBE, 0xBF header pattern seen in the neighbouring
-    blocks, then a 0xB1 terminator. The tail is three .word pointers, one to byte_8160404 and two to neighbouring
-    labels in the same region.
+  detail: The bytes repeat the same 0xBC, 0xBB, 0xBD, 0xBE, 0xBF header pattern seen in the neighbouring blocks,
+    then a 0xB1 terminator. The tail is three .word pointers, one to byte_8160404 and two to neighbouring labels
+    in the same region.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The only reference line is the label's own data block, so no using function is shown and its
-    game-level role is not confirmed.
+  detail: The only reference line is the label's own data block, so no using function is shown and its game-level
+    role is not confirmed.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
-    at 0x081C4B74 in byte_81C4B2F. It is the only pointer to it in the ROM. The 19 bytes after it, up
-    to the next symbol, are not covered.'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer at 0x081C4B74
+    in byte_81C4B2F. It is the only pointer to it in the ROM. The 19 bytes after it, up to the next symbol, are
+    not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -55,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

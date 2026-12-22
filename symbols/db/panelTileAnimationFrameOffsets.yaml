@@ -2,31 +2,29 @@ name: panelTileAnimationFrameOffsets
 address: '0x086E0598'
 kind: data
 status: probable
-summary: 'Proposed name: panelTileAnimationFrameOffsets. Frame 3 of 4 of battle panel palette animation
-  2: 16 colours copied to BG palette 3 of the palette buffer, shown for 8 ticks.'
-details: The ROM bytes are eight little-endian pointer-sized values used as IWRAM copy destinations by
-  stepPanelTileAnimations_800C192. The surrounding dword_800C2B0 descriptor pairs a count of eight with
-  this destination table. The function copies each due animation frame from the corresponding source tile
-  animation into one of these IWRAM offsets. The table is therefore a destination-offset array, not tile
-  pixel data itself.
+summary: 'Proposed name: panelTileAnimationFrameOffsets. Frame 3 of 4 of battle panel palette animation 2: 16 colours
+  copied to BG palette 3 of the palette buffer, shown for 8 ticks.'
+details: The ROM bytes are eight little-endian pointer-sized values used as IWRAM copy destinations by stepPanelTileAnimations_800C192.
+  The surrounding dword_800C2B0 descriptor pairs a count of eight with this destination table. The function copies
+  each due animation frame from the corresponding source tile animation into one of these IWRAM offsets. The table
+  is therefore a destination-offset array, not tile pixel data itself.
 evidence:
 - method: caller-analysis
   date: '2026-10-20'
-  detail: bn6f/asm/object.s:1454 — dword_800C2B0 associates a count of 8 with this table, identifying
-    eight destinations.; bn6f/asm/object.s:1454 — stepPanelTileAnimations_800C192 uses the entries as
-    IWRAM destinations for animated panel tile frames.
+  detail: bn6f/asm/object.s:1454 — dword_800C2B0 associates a count of 8 with this table, identifying eight destinations.;
+    bn6f/asm/object.s:1454 — stepPanelTileAnimations_800C192 uses the entries as IWRAM destinations for animated
+    panel tile frames.
   refs:
   - bn6f/data/dat38_85.s:1318
   - bn6f/asm/object.s:1454
   reproduce: grep -n -w byte_86E0598 bn6f/data/dat38_85.s
-  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate-data investigate-data-20261020-223307'
+  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate-data
+    investigate-data-20261020-223307'
 - method: data-inspection
   date: '2026-12-22'
   detail: 'stepPanelTileAnimations_800C192 reads it. Role: panel palette frame. The walk of the panel_animations
-    format gets here from the pointer at 0x0800C2C8 in dword_800C2B0. It is the only pointer to it in
-    the ROM. The destination is in the 0x200-byte palette buffer at 0x03001960, so the 0x20 bytes are
-    16 colours, not a tile.'
+    format gets here from the pointer at 0x0800C2C8 in dword_800C2B0. It is the only pointer to it in the ROM. The
+    destination is in the 0x200-byte palette buffer at 0x03001960, so the 0x20 bytes are 16 colours, not a tile.'
   refs:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why panelTileAnimationFrameOffsets
@@ -49,5 +47,9 @@ changes:
     IWRAM destination offsets used when copying animated panel tile frames (t)'
   where: recomp (this commit)
   tool: tools/data_walk.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 previous_names:
 - byte_86E0598

@@ -2,20 +2,19 @@ name: byte_8158169
 address: '0x08158168'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the voice group dword_8158164 (at +0x5). What points at
-  it is a pointer table among the unused sound data left in the ROM (nothing points at it).'
+summary: 'Not a real label: an address inside the voice group dword_8158164 (at +0x5). What points at it is a pointer
+  table among the unused sound data left in the ROM (nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8158169 sits at 0x08158168 in bn6f/data/dat37.s, 8 bytes up to dword_8158170; 1 x .byte.
-    Neighbours: dword_8158164 (Proposed name: spriteFrameRecordC_8158164. Short record with a 0x3C00 )
-    before, dword_8158170 (Proposed name: spriteFramePaletteRefsA_8158170. Entry holding a pointe) after.'
+  detail: 'byte_8158169 sits at 0x08158168 in bn6f/data/dat37.s, 8 bytes up to dword_8158170; 1 x .byte. Neighbours:
+    dword_8158164 (Proposed name: spriteFrameRecordC_8158164. Short record with a 0x3C00 ) before, dword_8158170
+    (Proposed name: spriteFramePaletteRefsA_8158170. Entry holding a pointe) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8158169::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8158169:: / .byte 0x1, 0x18, 0x8, 0xFF, 0x0, 0xFF, 0x0 / //
-    symdb: Proposed name: spriteFramePaletteRefsA_8158170. En / // symdb: hypothesis; evidence and how
-    to reproduce it: reco / dword_8158170::'
+  result: 'definition and first lines: byte_8158169:: / .byte 0x1, 0x18, 0x8, 0xFF, 0x0, 0xFF, 0x0 / // symdb: Proposed
+    name: spriteFramePaletteRefsA_8158170. En / // symdb: hypothesis; evidence and how to reproduce it: reco / dword_8158170::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81CA450.
@@ -23,20 +22,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_81CA450 lists byte_8158169 among other byte_ records, so it is one entry of a table of small
-    per-entry records. The function that reads that table is not in the context.
+  detail: off_81CA450 lists byte_8158169 among other byte_ records, so it is one entry of a table of small per-entry
+    records. The function that reads that table is not in the context.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The seven bytes are 0x01, 0x18, 0x08, 0xFF, 0x00, 0xFF, 0x00. Two 0xFF values suggest markers
-    or unused fields, but nothing in the context confirms this.
+  detail: The seven bytes are 0x01, 0x18, 0x08, 0xFF, 0x00, 0xFF, 0x00. Two 0xFF values suggest markers or unused
+    fields, but nothing in the context confirms this.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081CA470 in off_81CA450. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081CA470
+    in off_81CA450. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -51,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

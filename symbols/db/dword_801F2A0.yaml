@@ -2,24 +2,24 @@ name: dword_801F2A0
 address: '0x0801F2A0'
 kind: data
 status: probable
-summary: 'Proposed name: battleBanner_09_801F2A0. Battle banner record of kind 0x09: halfword 0x180C for
-  the banner''s state, handler 2, then 12 pointers to 8x16 tile columns, ended by byte_801FDC0.'
-details: 'Earlier reading by a model, not checked: Likely a third pointer block for program advance art,
-  and the one that includes the face icon handler label.'
+summary: 'Proposed name: battleBanner_09_801F2A0. Battle banner record of kind 0x09: halfword 0x180C for the banner''s
+  state, handler 2, then 12 pointers to 8x16 tile columns, ended by byte_801FDC0.'
+details: 'Earlier reading by a model, not checked: Likely a third pointer block for program advance art, and the
+  one that includes the face icon handler label.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: pt_801EF84 lists this label after dword_801F260 in the same table, so it belongs to the same
-    family of sets selected by that function.
+  detail: pt_801EF84 lists this label after dword_801F260 in the same table, so it belongs to the same family of
+    sets selected by that function.
   refs:
   - bn6f/data/dat00.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F2A0|programAdvanceGfxSetC_801F2A0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F2A0|programAdvanceGfxSetC_801F2A0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat00.s; referenced from pt_801EF84; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block begins with a header word (0x2180C) and includes the ProgramAdvanceFaceIcons label
-    among its pointers, which suggests the set relates to program advance face icon graphics.
+  detail: The block begins with a header word (0x2180C) and includes the ProgramAdvanceFaceIcons label among its
+    pointers, which suggests the set relates to program advance face icon graphics.
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^(dword_801F2A0|programAdvanceGfxSetC_801F2A0)::' bn6f/data/dat00.s
@@ -27,9 +27,9 @@ evidence:
     / .word byte_86F1B40'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
-    record. The walk of the banners format gets here from the pointer at 0x0801EFA8 in pt_801EF84. It
-    is the only pointer to it in the ROM.'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner record. The
+    walk of the banners format gets here from the pointer at 0x0801EFA8 in pt_801EF84. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat00.s
   - tools/data_walk.py
@@ -44,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether the ProgramAdvanceFaceIcons entry is data or a code pointer, and what the header word means.
 sources:

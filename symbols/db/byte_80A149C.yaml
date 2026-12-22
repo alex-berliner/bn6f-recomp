@@ -2,35 +2,33 @@ name: byte_80A149C
 address: '0x080A149C'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map8C_0D_1_80A149C. Weighted contents list of entry 1 (type
-  1, flag 0x161B) of map 0x8C:0x0D''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Second 12-byte record in the same group as byte_80A1490,
-  with type byte 0x03 and a fixed 0x20 byte.'
+summary: 'Proposed name: mysteryDataContents_map8C_0D_1_80A149C. Weighted contents list of entry 1 (type 1, flag
+  0x161B) of map 0x8C:0x0D''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: Second 12-byte record in the same group as byte_80A1490, with
+  type byte 0x03 and a fixed 0x20 byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced from dword_80A145C directly after the 0x161B0001 ID word, in the same record list
-    as byte_80A1490.
+  detail: Referenced from dword_80A145C directly after the 0x161B0001 ID word, in the same record list as byte_80A1490.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A149C|objectStateRecord_80A149C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A149C|objectStateRecord_80A149C' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A145C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Same 12-byte layout with a 0x20 second byte and a trailing 0xFF or 0x3E8 value, matching the
-    neighbour records.
+  detail: Same 12-byte layout with a 0x20 second byte and a trailing 0xFF or 0x3E8 value, matching the neighbour
+    records.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A149C|objectStateRecord_80A149C)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A149C:: / .byte 0x3, 0x20, 0xFF, 0xFF, 0xE8, 0x3, 0x0, 0x0,
-    0x0, 0x0,  / dword_80A14A8:: / .word 0x161C0001 / .word byte_80A14C4'
+  result: 'definition and first lines: byte_80A149C:: / .byte 0x3, 0x20, 0xFF, 0xFF, 0xE8, 0x3, 0x0, 0x0, 0x0, 0x0,  /
+    dword_80A14A8:: / .word 0x161C0001 / .word byte_80A14C4'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A1470 in spritePartTagList_80A145C. It is
-    the only pointer to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A1470 in spritePartTagList_80A145C. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the 0xFF and 0x03E8 fields control is unknown.
 sources:

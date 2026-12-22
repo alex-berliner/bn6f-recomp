@@ -2,65 +2,64 @@ name: sub_80FCB64
 address: '0x080FCB64'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_movingAttackSubStep_80FCB64. Moving attack step: on first entry it sets
-  up the dash (anim 5, illusion, temp attack, sound 0xB0, velocity, linked hit object, counter time on
-  the first sub-step); each call moves the object by its velocity and updates collision, and when StepTimer
-  runs out it counts SubStepIndex and sets HitElement to 8 if below TimerOrCycles, else 0x10.'
+summary: 'Proposed name: aiAttack_movingAttackSubStep_80FCB64. Moving attack step: on first entry it sets up the
+  dash (anim 5, illusion, temp attack, sound 0xB0, velocity, linked hit object, counter time on the first sub-step);
+  each call moves the object by its velocity and updates collision, and when StepTimer runs out it counts SubStepIndex
+  and sets HitElement to 8 if below TimerOrCycles, else 0x10.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first call spawns a temp attack object through battle_spawnTempAttackB11, plays sound 0xb0
-    through PlaySoundEffect and sets a counter time, which points to an attack that fires a visible hit.
+  detail: The first call spawns a temp attack object through battle_spawnTempAttackB11, plays sound 0xb0 through
+    PlaySoundEffect and sets a counter time, which points to an attack that fires a visible hit.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Every call adds the X and Y velocities to the object position, then refreshes panels and collision.
-    The position change is the movement part of the attack.
+  detail: Every call adds the X and Y velocities to the object position, then refreshes panels and collision. The
+    position change is the movement part of the attack.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the step timer expires it increments SubStepIndex and compares it with TimerOrCycles. Below
-    the limit it sets HitElement to 8 to repeat, and at the limit it sets HitElement to 0x10 to finish,
-    so it is a repeated multi-hit sequence.
+  detail: When the step timer expires it increments SubStepIndex and compares it with TimerOrCycles. Below the limit
+    it sets HitElement to 8 to repeat, and at the limit it sets HitElement to 0x10 to finish, so it is a repeated
+    multi-hit sequence.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80FC9C8, which is unnamed, so the purpose is inferred from the
-    callees.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCB64|aiAttack_moveAndFireVolleyStep_80FCB64'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_80FC9C8, which is unnamed, so the purpose is inferred from the callees.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCB64|aiAttack_moveAndFireVolleyStep_80FCB64' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: When AttackElement is 0 it writes 4 there, sets CurAnim=5, calls the illusion, battle_spawnTempAttackB11,
-    PlaySoundEffect(0xB0), velocity and linked hit object functions, and calls object_setCounterTime(6)
-    if SubStepIndex is 0. Adds YVelocity to Y and XVelocity to X, updates panels and collision, and calls
-    object_clearCollisionRegion if FlagsFromCollision is nonzero. If PanelX changed it calls object_setCollisionRegion(1)
-    and spawns another illusion. When StepTimer is no longer above 0 it calls sub_80D4C34 if AiAttackParam
-    is nonzero, increments SubStepIndex and compares it with TimerOrCycles.
+    PlaySoundEffect(0xB0), velocity and linked hit object functions, and calls object_setCounterTime(6) if SubStepIndex
+    is 0. Adds YVelocity to Y and XVelocity to X, updates panels and collision, and calls object_clearCollisionRegion
+    if FlagsFromCollision is nonzero. If PanelX changed it calls object_setCollisionRegion(1) and spawns another
+    illusion. When StepTimer is no longer above 0 it calls sub_80D4C34 if AiAttackParam is nonzero, increments SubStepIndex
+    and compares it with TimerOrCycles.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When AttackElement is 0, it is set to 4 and the setup calls run once. The linked object is stored
-    in AiAttackParam, and object_setCounterTime(6) runs only if SubStepIndex is 0.
+  detail: When AttackElement is 0, it is set to 4 and the setup calls run once. The linked object is stored in AiAttackParam,
+    and object_setCounterTime(6) runs only if SubStepIndex is 0.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCB64' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Every call adds XVelocity and YVelocity to X and Y, then recomputes the panels and collision.
-    It clears the collision region if FlagsFromCollision is nonzero. If PanelX changed, it sets collision
-    region 1 and spawns another illusion.
+  detail: Every call adds XVelocity and YVelocity to X and Y, then recomputes the panels and collision. It clears
+    the collision region if FlagsFromCollision is nonzero. If PanelX changed, it sets collision region 1 and spawns
+    another illusion.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When StepTimer runs out, sub_80D4C34 is called if AiAttackParam is nonzero. SubStepIndex is
-    then incremented and compared with TimerOrCycles to choose HitElement 8 or 0x10.
+  detail: When StepTimer runs out, sub_80D4C34 is called if AiAttackParam is nonzero. SubStepIndex is then incremented
+    and compared with TimerOrCycles to choose HitElement 8 or 0x10.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The effect of sub_80D4C34 is not shown. It is also not shown whether the halfword write to HitElement
-  clears AttackElement so that the setup runs again on the next sub-step.
+- The effect of sub_80D4C34 is not shown. It is also not shown whether the halfword write to HitElement clears AttackElement
+  so that the setup runs again on the next sub-step.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -76,6 +75,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs one step of an attack that spawns a
-  temporary attack object and sound effect, then moves the battle object by its velocity and fires repeated
-  hits until the set count is reached.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs one step of an attack that spawns a temporary
+  attack object and sound effect, then moves the battle object by its velocity and fires repeated hits until the
+  set count is reached.'

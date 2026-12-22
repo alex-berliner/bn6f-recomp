@@ -2,20 +2,19 @@ name: byte_8159E21
 address: '0x08159E20'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_81597A0 (at +0x681). What points at it
-  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
+summary: 'Not a real label: an address inside the wave data byte_81597A0 (at +0x681). What points at it is a pointer
+  table among the unused sound data left in the ROM (nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8159E21 sits at 0x08159E20 in bn6f/data/dat37.s, 20 bytes up to byte_8159E35; 2 x .byte.
-    Neighbours: byte_8159E0D (Proposed name: soundTypeShortData_8159E0D. Very short data block of ab)
-    before, byte_8159E35 after.'
+  detail: 'byte_8159E21 sits at 0x08159E20 in bn6f/data/dat37.s, 20 bytes up to byte_8159E35; 2 x .byte. Neighbours:
+    byte_8159E0D (Proposed name: soundTypeShortData_8159E0D. Very short data block of ab) before, byte_8159E35 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8159E21::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8159E21:: / .byte 0xF0, 0x1F, 0xEB, 0x0, 0xF0, 0x0, 0x16,
-    0xEB, 0x0, 0x1 / .byte 0x2, 0xFA, 0xE, 0xEF, 0x12, 0x6, 0x4, 0xF1, 0x13, 0xF8 / byte_8159E35:: / .byte
-    0x1, 0x14, 0xE4, 0x20, 0xED, 0x20, 0xDF, 0x29, 0xEB'
+  result: 'definition and first lines: byte_8159E21:: / .byte 0xF0, 0x1F, 0xEB, 0x0, 0xF0, 0x0, 0x16, 0xEB, 0x0,
+    0x1 / .byte 0x2, 0xFA, 0xE, 0xEF, 0x12, 0x6, 0x4, 0xF1, 0x13, 0xF8 / byte_8159E35:: / .byte 0x1, 0x14, 0xE4,
+    0x20, 0xED, 0x20, 0xDF, 0x29, 0xEB'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81CA450.
@@ -29,14 +28,14 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_81CA450 lists this label alongside other data labels such as byte_8159DB1 and byte_8159E35,
-    all in the same music table, so it is probably one of several sound data blocks.
+  detail: off_81CA450 lists this label alongside other data labels such as byte_8159DB1 and byte_8159E35, all in
+    the same music table, so it is probably one of several sound data blocks.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081CA718 in off_81CA450. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081CA718
+    in off_81CA450. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -51,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -2,20 +2,19 @@ name: byte_85D06A8
 address: '0x085D06A8'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFramePavilionComp_85D06A8. Palette animation frame 2 of 6 of the script
-  off_806A900 in PavilionComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and
-  shown for 12 frames.'
+summary: 'Proposed name: palAnimFramePavilionComp_85D06A8. Palette animation frame 2 of 6 of the script off_806A900
+  in PavilionComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and shown for 12 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85D06A8 sits at 0x085D06A8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85D06C8; 4 x .byte.
-    Neighbours: byte_85D0688 before, byte_85D06C8 after.'
+  detail: 'byte_85D06A8 sits at 0x085D06A8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85D06C8; 4 x .byte. Neighbours:
+    byte_85D0688 before, byte_85D06C8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85D06A8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85D06A8:: / .byte 0x5F, 0x23, 0x2, 0x2C, 0x68, 0x34, 0xCE,
-    0x38, 0xD6 / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0xCE, 0x50 / .byte 0x6C, 0x51, 0xC, 0x5E,
-    0xEE, 0x48, 0xB0, 0x40, 0x2C / .byte 0x55, 0x4C, 0x6D, 0xC, 0x49'
+  result: 'definition and first lines: byte_85D06A8:: / .byte 0x5F, 0x23, 0x2, 0x2C, 0x68, 0x34, 0xCE, 0x38, 0xD6
+    / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0xCE, 0x50 / .byte 0x6C, 0x51, 0xC, 0x5E, 0xEE, 0x48, 0xB0,
+    0x40, 0x2C / .byte 0x55, 0x4C, 0x6D, 0xC, 0x49'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/PavilionComp/warps_gfx_anims.s.
@@ -23,22 +22,22 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in warps_gfx_anims.s in a gfx_anim_pal_copy sequence with dest unk_3001A60 and size 0x20,
-    with delays of 0x0C and 0x08. It appears in the forward cycle and in the reverse loop tail, which
-    points to a looping palette cycle.
+  detail: Used in warps_gfx_anims.s in a gfx_anim_pal_copy sequence with dest unk_3001A60 and size 0x20, with delays
+    of 0x0C and 0x08. It appears in the forward cycle and in the reverse loop tail, which points to a looping palette
+    cycle.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first 18 bytes match the other frames in this family, and the last 14 bytes differ from
-    byte_85D06C8. The bytes are 16 BGR555 colours, so this is palette frame data.
+  detail: The first 18 bytes match the other frames in this family, and the last 14 bytes differ from byte_85D06C8.
+    The bytes are 16 BGR555 colours, so this is palette frame data.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0806A914 in off_806A900. 2 pointers lead to
-    it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0806A914 in off_806A900. 2 pointers lead to it; every one is
+    followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -53,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

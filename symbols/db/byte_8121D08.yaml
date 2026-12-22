@@ -2,34 +2,34 @@ name: byte_8121D08
 address: '0x08121D08'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi04_06_8121D08. Effect list 6 of PET navi 0x4: 4 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
-details: 'Earlier reading by a model, not checked: One timed battle sequence entry, same layout as its
-  neighbours, with start time word 0x190.'
+summary: 'Proposed name: naviEffects_navi04_06_8121D08. Effect list 6 of PET navi 0x4: 4 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: One timed battle sequence entry, same layout as its neighbours,
+  with start time word 0x190.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_8121C44 references this block in the same table of timed battle sequence entries.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121D08|battleTimedSeqEntry_8121D08' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121D08|battleTimedSeqEntry_8121D08' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121C44; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes decode to words 0, 0x190, 0x10, 1, 0x14, 1, 8, 1, then 0xFFFFFFFF. The start value
-    is 0x32 higher than the previous entry, which suggests a timeline.
+  detail: The bytes decode to words 0, 0x190, 0x10, 1, 0x14, 1, 8, 1, then 0xFFFFFFFF. The start value is 0x32 higher
+    than the previous entry, which suggests a timeline.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8121D08|battleTimedSeqEntry_8121D08)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8121D08:: / .byte 0x0, 0x0, 0x0, 0x0, 0x90, 0x1, 0x0, 0x0,
-    0x10, 0x0, 0x / .byte 0x0, 0x14, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0 / .byte 0x0, 0x0, 0xFF,
-    0xFF, 0xFF, 0xFF / byte_8121D2C::'
+  result: 'definition and first lines: byte_8121D08:: / .byte 0x0, 0x0, 0x0, 0x0, 0x90, 0x1, 0x0, 0x0, 0x10, 0x0,
+    0x / .byte 0x0, 0x14, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0 / .byte 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF /
+    byte_8121D2C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x08121C5C in off_8121C44. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x08121C5C in off_8121C44. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -44,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the 0x190 time points to in the battle and what the value and count pairs control.
 sources:

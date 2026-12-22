@@ -3,13 +3,13 @@ address: '0x08782564'
 kind: data
 status: probable
 summary: LZ77 text archive 4 of map 0x06:0x04, by message slot.
-details: 'Earlier reading by a model, not checked: A compressed text script, about 0 bytes long, used
-  as a chatbox text pointer.'
+details: 'Earlier reading by a model, not checked: A compressed text script, about 0 bytes long, used as a chatbox
+  text pointer.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is an incbin of a compressed text file, and the reported size is about 0 bytes, so
-    it may be empty as well as text. The name CompText does not say that.
+  detail: The label is an incbin of a compressed text file, and the reported size is about 0 bytes, so it may be
+    empty as well as text. The name CompText does not say that.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8782564::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText87825B4:: / .incbin "data/textscript/compressed/CompText87825B4.s.lz" / EmptyCompText87825C0::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses it as a .word text pointer in the NaviCust branch of its table, next to
-    the Empty labels, so it is a text script reference.
+  detail: chatbox_8043A5C uses it as a .word text pointer in the NaviCust branch of its table, next to the Empty
+    labels, so it is a text script reference.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8782564' bn6f | grep -v '// symdb:'
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - It is not shown whether this script has any text, or whether the 0-byte size is a reporting artifact.

@@ -2,19 +2,18 @@ name: sub_8083DC4
 address: '0x08083DC4'
 kind: function
 status: probable
-summary: 'Proposed name: scenario_setFlagsAndCopyRecord_8083DC4. Sets event flag EVENT_4FB, copies a record
-  into the block at scenarioStateBlockPtr with struct_copy_8084120, sets another event flag through reqBBS_setFlag_e17b0f7_8140A00,
+summary: 'Proposed name: scenario_setFlagsAndCopyRecord_8083DC4. Sets event flag EVENT_4FB, copies a record into
+  the block at scenarioStateBlockPtr with struct_copy_8084120, sets another event flag through reqBBS_setFlag_e17b0f7_8140A00,
   starts the chatbox dispatch entry if EVENT_4FE is set, and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8083DC4 sits at 0x08083DC4 in bn6f/data/dat21.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8083DC4 sits at 0x08083DC4 in bn6f/data/dat21.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^sub_8083DC4::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: thumb_func_end clear_8083D7C /  / thumb_local_start / sub_8083DC4:
-    / push {r4-r7, lr} / movflag EVENT_4FB'
+  result: 'definition and lines around it: thumb_func_end clear_8083D7C /  / thumb_local_start / sub_8083DC4: /
+    push {r4-r7, lr} / movflag EVENT_4FB'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 7 reference lines name it, from loc_8083DE8, clear_8083D7C, apply_scenario_state_8083dc4.
@@ -23,14 +22,14 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The routine sets EVENT_4FB, loads the scenario state block pointer, and passes it to struct_copy_8084120
-    with r5 as the destination. It then calls reqBBS_setFlag_e17b0f7_8140A00 and tests EVENT_4FE, calling
-    chatbox_startDispatchEntry when that flag is set.
+    with r5 as the destination. It then calls reqBBS_setFlag_e17b0f7_8140A00 and tests EVENT_4FE, calling chatbox_startDispatchEntry
+    when that flag is set.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only referrer in the context is the local label loc_8083DE8, so no caller shows when this
-    routine runs. The name rests on the callees and the flag operations alone.
+  detail: The only referrer in the context is the local label loc_8083DE8, so no caller shows when this routine
+    runs. The name rests on the callees and the flag operations alone.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083DC4|scenario_applyStateBlockAndFlags_8083DC4'
@@ -38,35 +37,34 @@ evidence:
   result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: movflag EVENT_4FB then bl SetEventFlagFromImmediate. r5 is loaded from scenarioStateBlockPtr_8083C38
-    before bl struct_copy_8084120, which takes r5 as its destination buffer. bl reqBBS_setFlag_e17b0f7_8140A00
-    follows. movflag EVENT_4FE, bl TestEventFlagFromImmediate, beq skips bl chatbox_startDispatchEntry.
-    The routine ends with mov r0,#0.
+  detail: movflag EVENT_4FB then bl SetEventFlagFromImmediate. r5 is loaded from scenarioStateBlockPtr_8083C38 before
+    bl struct_copy_8084120, which takes r5 as its destination buffer. bl reqBBS_setFlag_e17b0f7_8140A00 follows.
+    movflag EVENT_4FE, bl TestEventFlagFromImmediate, beq skips bl chatbox_startDispatchEntry. The routine ends
+    with mov r0,#0.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads r5 from scenarioStateBlockPtr before calling struct_copy_8084120, which takes
-    r5 as its destination buffer.
+  detail: The assembly loads r5 from scenarioStateBlockPtr before calling struct_copy_8084120, which takes r5 as
+    its destination buffer.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083DC4' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After TestEventFlagFromImmediate on EVENT_4FE, beq skips chatbox_startDispatchEntry, so the
-    call happens only when the flag is set.
+  detail: After TestEventFlagFromImmediate on EVENT_4FE, beq skips chatbox_startDispatchEntry, so the call happens
+    only when the flag is set.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The assembly ends with mov r0, #0. The readable C adapter shows no explicit write of 0 to R0,
-    so the return value rests on the assembly.'
+  detail: 'The assembly ends with mov r0, #0. The readable C adapter shows no explicit write of 0 to R0, so the
+    return value rests on the assembly.'
   refs:
   - cport/src/game/dat21.c
 open_questions:
-- The context does not show what the copied record holds, what the event flags stand for, or who runs
-  this routine.
+- The context does not show what the copied record holds, what the event flags stand for, or who runs this routine.
 sources:
 - tools/name_data.py fill-rest 20261211-085226 (mechanical facts only; no model, no name proposed)
 changes:
@@ -82,3 +80,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

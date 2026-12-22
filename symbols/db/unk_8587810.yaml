@@ -7,13 +7,13 @@ summary: 'Proposed name: palAnimFrameExpoSite_8587810. Palette animation frame 5
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8587810 sits at 0x08587810 in bn6f/data/dat38_60.s, 32 bytes up to unk_8587830; 1 x .word.
-    Neighbours: unk_85877F0 before, unk_8587830 after.'
+  detail: 'unk_8587810 sits at 0x08587810 in bn6f/data/dat38_60.s, 32 bytes up to unk_8587830; 1 x .word. Neighbours:
+    unk_85877F0 before, unk_8587830 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8587810::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8587810:: / .word 0x63F45BF8, 0x33333B75, 0x26CF2AF1, 0x224B228D,
-    0x7FFF /  / unk_8587830:: / .word 0x67F663FA, 0x3F544F96, 0x2EF03332, 0x266C2AAE, 0x7FFF'
+  result: 'definition and first lines: unk_8587810:: / .word 0x63F45BF8, 0x33333B75, 0x26CF2AF1, 0x224B228D, 0x7FFF
+    /  / unk_8587830:: / .word 0x67F663FA, 0x3F544F96, 0x2EF03332, 0x266C2AAE, 0x7FFF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -21,9 +21,9 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08062984 in byte_8062958. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08062984 in byte_8062958. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -38,6 +38,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

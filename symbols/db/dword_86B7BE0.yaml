@@ -2,38 +2,38 @@ name: dword_86B7BE0
 address: '0x086B7BE0'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86B7BE0. 0x40 bytes that sprite_drawRightAligned3DigitNumber copies,
-  picked from the table off_801D8D8 by index with QueueEightWordAlignedGFXTransfer.'
-details: 'Earlier reading by a model, not checked: One of five consecutive 64-byte word tables that the
-  simple animation mode check reads. Each word packs a row of 0 to 2 digit cells, so it is likely a small
-  grid or mask pattern for battle object animation.'
+summary: 'Proposed name: gfxData_86B7BE0. 0x40 bytes that sprite_drawRightAligned3DigitNumber copies, picked from
+  the table off_801D8D8 by index with QueueEightWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: One of five consecutive 64-byte word tables that the simple animation
+  mode check reads. Each word packs a row of 0 to 2 digit cells, so it is likely a small grid or mask pattern for
+  battle object animation.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 references this table together with three neighbouring
-    tables and dword_86B7B60 as a block of five pointers. The function uses the battle mode and flags
-    to decide the simple animation path, so these tables are likely selected by that state.
+  detail: battle_shouldUseSimpleAnimMode_801D814 references this table together with three neighbouring tables and
+    dword_86B7B60 as a block of five pointers. The function uses the battle mode and flags to decide the simple
+    animation path, so these tables are likely selected by that state.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86B7BE0|battleSimpleAnimGridA_86B7BE0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86B7BE0|battleSimpleAnimGridA_86B7BE0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_60.s; referenced from battle_shouldUseSimpleAnimMode_801D814;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The table is 16 words; each holds a packed run of digits 0, 1 and 2 (for example 0x2111110,
-    0x21122220), with zero words at the start and end. This suggests a row-by-row cell pattern.
+  detail: The table is 16 words; each holds a packed run of digits 0, 1 and 2 (for example 0x2111110, 0x21122220),
+    with zero words at the start and end. This suggests a row-by-row cell pattern.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_86B7BE0|battleSimpleAnimGridA_86B7BE0)::' bn6f/data/dat38_60.s
   result: 'definition and first lines: dword_86B7BE0:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x2111110, 0x21111110,
-    0x21122220, 0x21100000, 0x22111 / .word 0x21111100, 0x21122200, 0x21100000, 0x21111110, 0x2211 / .word
-    0x2222220, 0x0'
+    0x21122220, 0x21100000, 0x22111 / .word 0x21111100, 0x21122200, 0x21100000, 0x21111110, 0x2211 / .word 0x2222220,
+    0x0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, sprite_drawRightAligned3DigitNumber read it. Role: graphics
-    source. The walk of the code_loads format gets here from the pointer at 0x0801D8E4 in off_801D8D8.
-    It is the only pointer to it in the ROM.'
+  detail: 'QueueEightWordAlignedGFXTransfer, sprite_drawRightAligned3DigitNumber read it. Role: graphics source.
+    The walk of the code_loads format gets here from the pointer at 0x0801D8E4 in off_801D8D8. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -48,8 +48,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Which of the five tables is chosen and what the digit values mean (cell type or animation class) is
-  not shown in the context.
+- Which of the five tables is chosen and what the digit values mean (cell type or animation class) is not shown
+  in the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

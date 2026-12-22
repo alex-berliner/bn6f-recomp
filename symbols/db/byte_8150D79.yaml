@@ -2,20 +2,20 @@ name: byte_8150D79
 address: '0x08150D78'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_8150B90 (at +0x1E9). What points at it
-  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
+summary: 'Not a real label: an address inside the wave data byte_8150B90 (at +0x1E9). What points at it is a pointer
+  table among the unused sound data left in the ROM (nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8150D79 sits at 0x08150D78 in bn6f/data/dat37.s, 200 bytes up to byte_8150E41; 23 x .byte.
-    Neighbours: byte_8150B90 (Proposed name: soundWaveformTable_8150B90. Table of signed sample-like)
-    before, byte_8150E41 (Proposed name: sineWaveOffsetTable_8150E41. Table of signed offsets th) after.'
+  detail: 'byte_8150D79 sits at 0x08150D78 in bn6f/data/dat37.s, 200 bytes up to byte_8150E41; 23 x .byte. Neighbours:
+    byte_8150B90 (Proposed name: soundWaveformTable_8150B90. Table of signed sample-like) before, byte_8150E41 (Proposed
+    name: sineWaveOffsetTable_8150E41. Table of signed offsets th) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8150D79::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8150D79:: / .byte 0xF9, 0x1, 0xF0, 0xD9, 0xC3, 0xAB, 0xA9,
-    0xAE, 0xC1 / .byte 0xE4, 0x6, 0x1E, 0x3D, 0x60, 0x7C, 0x7F, 0x71, 0x59 / .byte 0x33, 0x18, 0x8, 0xF6,
-    0xFB, 0x0, 0xF1, 0xEC, 0xDB / .byte 0xDE, 0xE3, 0xDA, 0xE9, 0xF4, 0xE7, 0xD0, 0xCA, 0xDA'
+  result: 'definition and first lines: byte_8150D79:: / .byte 0xF9, 0x1, 0xF0, 0xD9, 0xC3, 0xAB, 0xA9, 0xAE, 0xC1
+    / .byte 0xE4, 0x6, 0x1E, 0x3D, 0x60, 0x7C, 0x7F, 0x71, 0x59 / .byte 0x33, 0x18, 0x8, 0xF6, 0xFB, 0x0, 0xF1,
+    0xEC, 0xDB / .byte 0xDE, 0xE3, 0xDA, 0xE9, 0xF4, 0xE7, 0xD0, 0xCA, 0xDA'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from LibInfoText_aSramV113_0.
@@ -23,20 +23,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: LibInfoText_aSramV113_0 stores this label as a .word pointer between byte_815002D and byte_8150E41,
-    so it is a data entry in that table.
+  detail: LibInfoText_aSramV113_0 stores this label as a .word pointer between byte_815002D and byte_8150E41, so
+    it is a data entry in that table.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are small signed-looking values with a smooth rise and fall in places, which may be
-    sampled or encoded data, but this is not confirmed.
+  detail: The bytes are small signed-looking values with a smooth rise and fall in places, which may be sampled
+    or encoded data, but this is not confirmed.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C1FE8 in LibInfoText_aSramV113_0. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C1FE8
+    in LibInfoText_aSramV113_0. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -51,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

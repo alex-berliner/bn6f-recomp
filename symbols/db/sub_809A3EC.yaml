@@ -2,25 +2,24 @@ name: sub_809A3EC
 address: '0x0809A3EC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chipTrader_runScriptAtIndex8_809A3EC. Runs the script of TextScriptChipTrader86C580C
-  whose index is taken from r5+8, redraws the chip trader tiles and text using the word at r5+0x74, and
-  returns 0.'
+summary: 'Proposed name: chipTrader_runScriptAtIndex8_809A3EC. Runs the script of TextScriptChipTrader86C580C whose
+  index is taken from r5+8, redraws the chip trader tiles and text using the word at r5+0x74, and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the TextScriptChipTrader archive, reads the script index from [r5,#8], and
-    calls chatbox_runScript. It then calls sub_809A80C and returns 0.
+  detail: The function loads the TextScriptChipTrader archive, reads the script index from [r5,#8], and calls chatbox_runScript.
+    It then calls sub_809A80C and returns 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: mysteryData_gatherForNavi calls this as one step of a sequence, and chatbox_runScript is the
-    callee that displays the text.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A3EC|mysteryData_showTextScriptStep_809A3EC'
-    bn6f | grep -v '// symdb:'
+  detail: mysteryData_gatherForNavi calls this as one step of a sequence, and chatbox_runScript is the callee that
+    displays the text.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A3EC|mysteryData_showTextScriptStep_809A3EC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0,=TextScriptChipTrader86C580C; ldr r1,[r5,#8]; bl chatbox_runScript. ldr r0,[r5,#0x74];
-    bl menu_drawTraderTilesAndText_809A80C; mov r0,#0.
+  detail: ldr r0,=TextScriptChipTrader86C580C; ldr r1,[r5,#8]; bl chatbox_runScript. ldr r0,[r5,#0x74]; bl menu_drawTraderTilesAndText_809A80C;
+    mov r0,#0.
 open_questions:
 - Who sets the index at r5+8 and what the returned 0 means to the caller are not shown.
 sources:
@@ -34,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Opens a chatbox text script from the chip
-  trader archive, using the index stored in the work structure, then finishes the step.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Opens a chatbox text script from the chip trader archive,
+  using the index stored in the work structure, then finishes the step.'

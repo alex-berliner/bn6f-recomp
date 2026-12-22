@@ -2,44 +2,43 @@ name: sub_80E996E
 address: '0x080E996E'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnType4Obj87WithWord_80E996E. Spawns type 4 object 0x87. On success,
-  stores the incoming r0 word at the new object''s ExtraVars+8, copies alliance and direction flip from
-  the r5 object, and clears header flag bits 0x04 and 0x10. Returns the new object or 0.'
+summary: 'Proposed name: battle_spawnType4Obj87WithWord_80E996E. Spawns type 4 object 0x87. On success, stores the
+  incoming r0 word at the new object''s ExtraVars+8, copies alliance and direction flip from the r5 object, and
+  clears header flag bits 0x04 and 0x10. Returns the new object or 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with type 0x87. It stores the saved r1 argument at ExtraVars+8 of
-    the new object. It copies AllianceAndDirectionFlip from the parent, then clears bits 0x14 in oObjectHeader_Flags
-    of the child.
+  detail: It calls object_spawnType4 with type 0x87. It stores the saved r1 argument at ExtraVars+8 of the new object.
+    It copies AllianceAndDirectionFlip from the parent, then clears bits 0x14 in oObjectHeader_Flags of the child.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_buildSpawnAttrsFromObject builds spawn parameters from a source object, which fits a
-    routine that spawns a child from a parent object.
+  detail: battle_buildSpawnAttrsFromObject builds spawn parameters from a source object, which fits a routine that
+    spawns a child from a parent object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E996E|battleObject_spawnChildCopyingAlliance_80E996E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0,#0x87 then bl object_spawnType4. mov r0,r5 takes the new object and sets the flags tested
-    by beq, and pop {r1,r5} brings back the old r0 as r1 and the old r5. str r1,[r0,#ExtraVars+8]; ldrh
-    and strh copy AllianceAndDirectionFlip from r5 to r0; bic with #0x14 on oObjectHeader_Flags.'
+  detail: 'mov r0,#0x87 then bl object_spawnType4. mov r0,r5 takes the new object and sets the flags tested by beq,
+    and pop {r1,r5} brings back the old r0 as r1 and the old r5. str r1,[r0,#ExtraVars+8]; ldrh and strh copy AllianceAndDirectionFlip
+    from r5 to r0; bic with #0x14 on oObjectHeader_Flags.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is set to 0x87 before object_spawnType4. The saved r0 and r5 are popped into r1 and r5, and
-    beq skips the setup when the returned object is 0.
+  detail: r0 is set to 0x87 before object_spawnType4. The saved r0 and r5 are popped into r1 and r5, and beq skips
+    the setup when the returned object is 0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E996E' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On success r1 is stored at ExtraVars+8, the AllianceAndDirectionFlip halfword is copied from
-    r5, and bic with 0x14 clears two header flag bits.
+  detail: On success r1 is stored at ExtraVars+8, the AllianceAndDirectionFlip halfword is copied from r5, and bic
+    with 0x14 clears two header flag bits.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller battle_buildSpawnAttrsFromObject is described as packing a spawn parameter word and
-    forwarding data, which is consistent with the incoming word.
+  detail: The caller battle_buildSpawnAttrsFromObject is described as packing a spawn parameter word and forwarding
+    data, which is consistent with the incoming word.
 open_questions:
-- What object 0x87 is, what the stored word means to it, and what flag bits 0x04 and 0x10 control are
-  not shown here.
+- What object 0x87 is, what the stored word means to it, and what flag bits 0x04 and 0x10 control are not shown
+  here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -55,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x87 child object, passes
-  it one data word, and copies the parent''s alliance and direction flags'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x87 child object, passes it one data
+  word, and copies the parent''s alliance and direction flags'

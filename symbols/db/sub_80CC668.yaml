@@ -2,11 +2,10 @@ name: sub_80CC668
 address: '0x080CC668'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_updateDriftObject_80CC668. Per-frame update of a drifting battle
-  object: collision flag 0x800000 spawns an effect and sets the destroy state; any other collision flag
-  records PanelXY, clears the region and plays sound 0x12D; then it runs the CurAction handler, restores
-  region 1 once the panel changes, highlights the panel while a region is set, and updates the sprite
-  and collision data.'
+summary: 'Proposed name: battleObject_updateDriftObject_80CC668. Per-frame update of a drifting battle object: collision
+  flag 0x800000 spawns an effect and sets the destroy state; any other collision flag records PanelXY, clears the
+  region and plays sound 0x12D; then it runs the CurAction handler, restores region 1 once the panel changes, highlights
+  the panel while a region is set, and updates the sprite and collision data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,43 +16,41 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the collision flags include 0x800000, the code spawns an effect, clears the collision region,
-    and sets CurStateActionPhaseAndPhaseInitialized to the destroy state. Otherwise it dispatches the
-    CurAction handler through a table and then highlights the panel and updates the sprite.
+  detail: If the collision flags include 0x800000, the code spawns an effect, clears the collision region, and sets
+    CurStateActionPhaseAndPhaseInitialized to the destroy state. Otherwise it dispatches the CurAction handler through
+    a table and then highlights the panel and updates the sprite.
 - method: assembly-reading
   date: '2026-12-11'
   detail: It calls object_removeCollisionData and object_spawnCollisionEffect at the start, and object_presentCollisionData
     at the end, which matches a per-frame collision tick.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: It first calls object_removeCollisionData and object_spawnCollisionEffect. Then tst r0, r1 with
-    r1 = 0x800000 on FlagsFromCollision branches to loc_80CC6C2, which spawns an effect at Z + 0x100000,
-    clears the region, stores CUR_STATE_DESTROY and returns. For other nonzero flags it stores PanelXY
-    in ExtraVars, calls object_clearCollisionRegion and plays sound 0x2e + 0xff. The CurAction table shown
-    has one entry, battleObject_advanceWaveFlightFrame_80CC6E8. After it, a zero Region with PanelXY different
-    from ExtraVars calls object_setCollisionRegion(1) and highlights the panel.
+  detail: It first calls object_removeCollisionData and object_spawnCollisionEffect. Then tst r0, r1 with r1 = 0x800000
+    on FlagsFromCollision branches to loc_80CC6C2, which spawns an effect at Z + 0x100000, clears the region, stores
+    CUR_STATE_DESTROY and returns. For other nonzero flags it stores PanelXY in ExtraVars, calls object_clearCollisionRegion
+    and plays sound 0x2e + 0xff. The CurAction table shown has one entry, battleObject_advanceWaveFlightFrame_80CC6E8.
+    After it, a zero Region with PanelXY different from ExtraVars calls object_setCollisionRegion(1) and highlights
+    the panel.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: If FlagsFromCollision has 0x800000, it spawns effect 0x14 at the object's position with Z raised
-    by 0x100000, clears the region and writes CUR_STATE_DESTROY. It returns without running the action
-    handler.
+  detail: If FlagsFromCollision has 0x800000, it spawns effect 0x14 at the object's position with Z raised by 0x100000,
+    clears the region and writes CUR_STATE_DESTROY. It returns without running the action handler.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC668' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Any other nonzero flag stores PanelXY in ExtraVars, clears the region and plays sound 0x12D.
-    After the handler, a zero region is set back to 1 only when PanelXY differs from ExtraVars, and the
-    panel is then highlighted.
+  detail: Any other nonzero flag stores PanelXY in ExtraVars, clears the region and plays sound 0x12D. After the
+    handler, a zero region is set back to 1 only when PanelXY differs from ExtraVars, and the panel is then highlighted.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The handler table shown has one entry, battleObject_advanceWaveFlightFrame_80CC6E8. The drifting
-    context comes from the callers battleObject_initDriftSpawn and t3_0x42_80CC5A8.
+  detail: The handler table shown has one entry, battleObject_advanceWaveFlightFrame_80CC6E8. The drifting context
+    comes from the callers battleObject_initDriftSpawn and t3_0x42_80CC5A8.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -73,6 +70,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-frame collision handling for a drifting
-  object: on a hit it spawns an effect and destroys the object, otherwise it runs the current action,
-  refreshes the panel and sprite, and presents the collision'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame collision handling for a drifting object:
+  on a hit it spawns an effect and destroys the object, otherwise it runs the current action, refreshes the panel
+  and sprite, and presents the collision'

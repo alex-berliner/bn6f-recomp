@@ -2,19 +2,19 @@ name: sub_81231B0
 address: '0x081231B0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: addToHalfword4OfWord200DCF0_81231B0. Adds r0 to the halfword at word_200DCF0+4
-  and stores the low 16 bits of the sum back there.'
+summary: 'Proposed name: addToHalfword4OfWord200DCF0_81231B0. Adds r0 to the halfword at word_200DCF0+4 and stores
+  the low 16 bits of the sum back there.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the address of word_200DCF0, reads the halfword at offset 4, adds r0, and stores it back.
-    It is a plain add-to-field helper with no branching.
+  detail: Loads the address of word_200DCF0, reads the halfword at offset 4, adds r0, and stores it back. It is
+    a plain add-to-field helper with no branching.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8121198 refers to this function along with two sibling helpers that touch offsets 6 and
-    0xA of the same block, so they likely form one group of accumulators.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231B0|battle_addToRecordField4_81231B0'
-    bn6f | grep -v '// symdb:'
+  detail: sub_8121198 refers to this function along with two sibling helpers that touch offsets 6 and 0xA of the
+    same block, so they likely form one group of accumulators.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231B0|battle_addToRecordField4_81231B0' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -40,8 +40,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Adds the value in r0 to the 16-bit field
-  at offset 4 of a shared battle data block.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Adds the value in r0 to the 16-bit field at offset
+  4 of a shared battle data block.
 
-  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+4 and
-  stores the low 16 bits of the sum back.'
+  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+4 and stores the
+  low 16 bits of the sum back.'

@@ -2,20 +2,19 @@ name: sub_812C3BC
 address: '0x0812C3BC'
 kind: function
 status: probable
-summary: 'Proposed name: submenu_linkSelectionStep_812C3BC. Link step on the r5 struct: sets +0x10 to
-  0xC, stores the sub_812D854 result at +0x2A and polls the link handler. Unless that returns 1 or 4,
-  it may write +0x26 and +0x2A into a link record (when bit 0x10 is clear), then checks two 16-byte records
-  against the link state and uses e_compareLinkStates to update the struct''s state bytes.'
+summary: 'Proposed name: submenu_linkSelectionStep_812C3BC. Link step on the r5 struct: sets +0x10 to 0xC, stores
+  the sub_812D854 result at +0x2A and polls the link handler. Unless that returns 1 or 4, it may write +0x26 and
+  +0x2A into a link record (when bit 0x10 is clear), then checks two 16-byte records against the link state and
+  uses e_compareLinkStates to update the struct''s state bytes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812C3BC sits at 0x0812C3BC in bn6f/data/dat33.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812C3BC sits at 0x0812C3BC in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812C3BC::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812C320 /  / thumb_local_start / sub_812C3BC::
-    / push {r4-r7,lr} / mov r0, #0xc'
+  result: 'definition and lines around it: thumb_func_end sub_812C320 /  / thumb_local_start / sub_812C3BC:: / push
+    {r4-r7,lr} / mov r0, #0xc'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812C2EC, dword_812C4E4.
@@ -24,16 +23,15 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r0, #0xc; strb r0, [r5,#0x10]; bl sub_812D854; strh r0, [r5,#0x2a]; bl link_dispatchModeHandler_803EAE4,
-    then compares with 4 and 1. With bit 0x10 of the result clear, it calls camera_copyLinkStateToEnd
-    and stores +0x26 and +0x2A at +8 and +0xA of the returned address. With bit 8 set, it calls eStruct200BC30_getJumpOffset00
-    and leaves the main path. Loop at loc_812C418 compares record +4 with link state +0x1C and record
-    +2 with +0xA. When the compare result is 2 or less it calls rfu_finishCommScreenStep, sets bit 0x10
-    of +0x1B and writes +0x10; if that call did not return 2 it also runs chatbox script 0x40 and sets
-    +0x26 to 0x10.'
+    then compares with 4 and 1. With bit 0x10 of the result clear, it calls camera_copyLinkStateToEnd and stores
+    +0x26 and +0x2A at +8 and +0xA of the returned address. With bit 8 set, it calls eStruct200BC30_getJumpOffset00
+    and leaves the main path. Loop at loc_812C418 compares record +4 with link state +0x1C and record +2 with +0xA.
+    When the compare result is 2 or less it calls rfu_finishCommScreenStep, sets bit 0x10 of +0x1B and writes +0x10;
+    if that call did not return 2 it also runs chatbox script 0x40 and sets +0x26 to 0x10.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code writes 0xC to [r5,#0x10], stores the sub_812D854 result at [r5,#0x2a], and branches
-    away when the link handler returns 4 or 1.
+  detail: The code writes 0xC to [r5,#0x10], stores the sub_812D854 result at [r5,#0x2a], and branches away when
+    the link handler returns 4 or 1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C3BC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -48,8 +46,8 @@ evidence:
   date: '2026-12-22'
   detail: The assembly shown is cut, so the exit paths and the end of the last branch were not checked.
 open_questions:
-- The listing is cut after the write of 8 to +2 and 0 to +3, and the exit paths are not shown. The meaning
-  of the record fields and of the 0xB560 limit is not shown.
+- The listing is cut after the write of 8 to +2 and 0 to +3, and the exit paths are not shown. The meaning of the
+  record fields and of the 0xB560 limit is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -65,3 +63,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

@@ -2,27 +2,26 @@ name: sub_814FE60
 address: '0x0814FE60'
 kind: function
 status: hypothesis
-summary: 'Proposed name: mplayCmd_readByteToTrack27_814FE60. Music track command handler: copies the byte
-  at the script pointer (r1+0x40) into the byte at r1+0x27, then advances the pointer by 1.'
+summary: 'Proposed name: mplayCmd_readByteToTrack27_814FE60. Music track command handler: copies the byte at the
+  script pointer (r1+0x40) into the byte at r1+0x27, then advances the pointer by 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads a pointer from offset 0x40 of the state struct, reads one byte through it
-    into offset 0x27, then adds 1 to the pointer and stores it back. That is a fetch-and-advance of a
-    byte stream.
+  detail: The function loads a pointer from offset 0x40 of the state struct, reads one byte through it into offset
+    0x27, then adds 1 to the pointer and stores it back. That is a fetch-and-advance of a byte stream.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only listed referrer is mplayCommandHandlerTable_81C06C0, the jump table of track command
-    handlers indexed by a command byte from a tracks script. A helper that reads the operand bytes of
-    those commands fits this role.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE60|mplayTrack_readNextScriptByte_814FE60'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed referrer is mplayCommandHandlerTable_81C06C0, the jump table of track command handlers
+    indexed by a command byte from a tracks script. A helper that reads the operand bytes of those commands fits
+    this role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE60|mplayTrack_readNextScriptByte_814FE60' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0,[r1,#0x40]; ldrb r0,[r0]; strb to r1+0x27. Then the word at r1+0x40 is reloaded, incremented
-    by 1 and stored back. It is referred to by mplayCommandHandlerTable_81C06C0, the table of track script
-    command handlers.
+  detail: ldr r0,[r1,#0x40]; ldrb r0,[r0]; strb to r1+0x27. Then the word at r1+0x40 is reloaded, incremented by
+    1 and stored back. It is referred to by mplayCommandHandlerTable_81C06C0, the table of track script command
+    handlers.
 open_questions:
 - The context does not show what the byte at track+0x27 controls or which command byte selects this handler.
 sources:
@@ -36,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Reads the next byte from a music track script,
-  stores it in the track state, and advances the script pointer.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads the next byte from a music track script, stores
+  it in the track state, and advances the script pointer.'

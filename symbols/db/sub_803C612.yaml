@@ -2,34 +2,34 @@ name: sub_803C612
 address: '0x0803C612'
 kind: function
 status: probable
-summary: 'Proposed name: battle_stepFrameWithS200A290_803C612. Sets r5 to eS200A290, calls battle_stepFrame
-  once, and returns with the caller''s r4-r7 restored.'
+summary: 'Proposed name: battle_stepFrameWithS200A290_803C612. Sets r5 to eS200A290, calls battle_stepFrame once,
+  and returns with the caller''s r4-r7 restored.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers include link_stepCommState, a link-cable communication state machine step, and several
-    other sub_812xxx functions. This places the wrapper in the link comm path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C612|link_stepBattleFrame_803C612' bn6f
-    | grep -v '// symdb:'
+  detail: Its callers include link_stepCommState, a link-cable communication state machine step, and several other
+    sub_812xxx functions. This places the wrapper in the link comm path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C612|link_stepBattleFrame_803C612' bn6f | grep
+    -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the eS200A290 base and calls battle_stepFrame with no other work, so it is
-    a thin wrapper that runs one battle frame step.
+  detail: The function loads the eS200A290 base and calls battle_stepFrame with no other work, so it is a thin wrapper
+    that runs one battle frame step.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: push {r4-r7,lr}; ldr r5, =eS200A290; bl battle_stepFrame; pop {r4-r7,pc}. There are no other
-    instructions. Listed callers include link_stepCommState and commMenu_runStateHandlerAndDraw_812ADFC.
+  detail: push {r4-r7,lr}; ldr r5, =eS200A290; bl battle_stepFrame; pop {r4-r7,pc}. There are no other instructions.
+    Listed callers include link_stepCommState and commMenu_runStateHandlerAndDraw_812ADFC.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly pushes r4-r7, loads r5 with eS200A290, calls battle_stepFrame and pops r4-r7. There
-    is nothing else in the body.
+  detail: The assembly pushes r4-r7, loads r5 with eS200A290, calls battle_stepFrame and pops r4-r7. There is nothing
+    else in the body.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C612' bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callers include link, comm menu and battle scene init steps. The function itself is only
-    a wrapper that sets r5 for the frame step.
+  detail: The callers include link, comm menu and battle scene init steps. The function itself is only a wrapper
+    that sets r5 for the frame step.
 open_questions:
 - The context does not show what eS200A290 holds or why the link and comm callers run a battle frame.
 sources:
@@ -47,5 +47,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Advances the battle frame once from inside
-  the link communication loop.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Advances the battle frame once from inside the link
+  communication loop.'

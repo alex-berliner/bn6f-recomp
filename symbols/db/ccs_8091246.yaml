@@ -2,15 +2,14 @@ name: ccs_8091246
 address: '0x08091246'
 kind: data
 status: probable
-summary: 'Cutscene camera script, run by the cutscene cutscenescript_809125C. Commands: simple_scroll,
-  end.'
-details: 'Earlier reading by a model, not checked: A camera script with one simple scroll step (hword
-  values 0x0024, 0xFFC0, 0xFFC0), then end.'
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_809125C. Commands: simple_scroll, end.'
+details: 'Earlier reading by a model, not checked: A camera script with one simple scroll step (hword values 0x0024,
+  0xFFC0, 0xFFC0), then end.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only a ccs_simple_scroll command followed by ccs_end, so it is camera-script data
-    as the ccs_ prefix says.
+  detail: The body is only a ccs_simple_scroll command followed by ccs_end, so it is camera-script data as the ccs_
+    prefix says.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^ccs_8091246::?' bn6f/data/dat25.s
@@ -18,17 +17,17 @@ evidence:
     ccs_end /  / ccs_8091250:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_809125C passes it to cs_run_cutscene_camera_script, which is the command that
-    runs a camera script, and then waits with cs_wait_camera_script.
+  detail: cutscenescript_809125C passes it to cs_run_cutscene_camera_script, which is the command that runs a camera
+    script, and then waits with cs_wait_camera_script.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8091246' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_809125C'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x080912C3 in cutscenescript_809125C. It
-    is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x080912C3 in cutscenescript_809125C. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat25.s
   - tools/data_walk.py
@@ -43,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 - What the scroll values mean in game terms is not shown.

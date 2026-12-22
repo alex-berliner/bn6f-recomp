@@ -2,68 +2,66 @@ name: sub_80D3F96
 address: '0x080D3F96'
 kind: function
 status: probable
-summary: 'Proposed name: battle_testConditionByParam2_80D3F96. Returns 0 or 1 by a test chosen by the
-  object''s Param2. For 0, it returns 0 only if bytes +0x12 and +0x13 behind the ExtraVars pointer equal
-  the object''s words at ExtraVars+0xC and +0x10. For 1, it returns 0 if AI flag 0x40 is clear for actor
-  index Alliance XOR 1. For any other value, it returns 0 if at most 9 panels pass the filter (alliance
-  0 requires panel flag 0x20, alliance 1 excludes it). Otherwise it returns 1.'
+summary: 'Proposed name: battle_testConditionByParam2_80D3F96. Returns 0 or 1 by a test chosen by the object''s
+  Param2. For 0, it returns 0 only if bytes +0x12 and +0x13 behind the ExtraVars pointer equal the object''s words
+  at ExtraVars+0xC and +0x10. For 1, it returns 0 if AI flag 0x40 is clear for actor index Alliance XOR 1. For any
+  other value, it returns 0 if at most 9 panels pass the filter (alliance 0 requires panel flag 0x20, alliance 1
+  excludes it). Otherwise it returns 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is battle_countdownPhaseStep, which counts down a duration and then leaves the
-    phase, so this function is likely the exit or wait test it consults.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F96|battle_testCountdownCondition_80D3F96'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is battle_countdownPhaseStep, which counts down a duration and then leaves the phase,
+    so this function is likely the exit or wait test it consults.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F96|battle_testCountdownCondition_80D3F96' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function branches on oBattleObject_Param2 into three cases. One tests an AI flag mask 0x40
-    on the opposing alliance through battle_testActorAiFlags. Another counts panels matching per-alliance
-    masks through object_getPanelsFiltered and compares the count to 9. The third compares two extra-var
-    bytes to stored values.
+  detail: The function branches on oBattleObject_Param2 into three cases. One tests an AI flag mask 0x40 on the
+    opposing alliance through battle_testActorAiFlags. Another counts panels matching per-alliance masks through
+    object_getPanelsFiltered and compares the count to 9. The third compares two extra-var bytes to stored values.
 - method: assembly-reading
   date: '2026-12-11'
   detail: Every path returns a 0 or 1 boolean in r0, which fits a condition check rather than an action.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Param2 == 0 branches to loc_80D3FA6, which compares [r1+0x12] with ExtraVars+0xC and [r1+0x13]
-    with ExtraVars+0x10. Both equal reaches loc_80D3FE4 (r0 = 0), otherwise loc_80D3FE8 (r0 = 1). Param2
-    == 1 calls battle_testActorAiFlags with r0 = 0x40 and r1 = Alliance eor 1. A nonzero result returns
-    1 and zero returns 0. Otherwise r2 and r3 come from byte_80D3FF4 + Alliance*8, giving (0x20, 0) or
-    (0, 0x20). object_getPanelsFiltered is called with r7 = sp, and cmp r0, #9 / bgt returns 1 when the
-    count is above 9.'
+  detail: 'Param2 == 0 branches to loc_80D3FA6, which compares [r1+0x12] with ExtraVars+0xC and [r1+0x13] with ExtraVars+0x10.
+    Both equal reaches loc_80D3FE4 (r0 = 0), otherwise loc_80D3FE8 (r0 = 1). Param2 == 1 calls battle_testActorAiFlags
+    with r0 = 0x40 and r1 = Alliance eor 1. A nonzero result returns 1 and zero returns 0. Otherwise r2 and r3 come
+    from byte_80D3FF4 + Alliance*8, giving (0x20, 0) or (0, 0x20). object_getPanelsFiltered is called with r7 =
+    sp, and cmp r0, #9 / bgt returns 1 when the count is above 9.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Param2 selects three branches. The first compares two bytes with two words and reaches the 0
-    return only if both pairs match.
+  detail: Param2 selects three branches. The first compares two bytes with two words and reaches the 0 return only
+    if both pairs match.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F96' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The second branch passes mask 0x40 and Alliance XOR 1 to battle_testActorAiFlags, and returns
-    1 if the result is nonzero.
+  detail: The second branch passes mask 0x40 and Alliance XOR 1 to battle_testActorAiFlags, and returns 1 if the
+    result is nonzero.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table gives (r2, r3) as (0x20, 0) for alliance 0 and (0, 0x20) for alliance 1. A panel count
-    above 9 returns 1.
+  detail: The table gives (r2, r3) as (0x20, 0) for alliance 0 and (0, 0x20) for alliance 1. A panel count above
+    9 returns 1.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battle_countdownPhaseStep calls it, but the context does not show how the result is used. The
-    readable C marks it as dead code.
+  detail: battle_countdownPhaseStep calls it, but the context does not show how the result is used. The readable
+    C marks it as dead code.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The context does not show what the ExtraVars pointer points to (+0x12 and +0x13 are the PanelX and PanelY
-  offsets in a battle object), or what AI flag 0x40 and panel flag 0x20 mean. The C header says this code
-  is marked unreachable in Falzar.
+- The context does not show what the ExtraVars pointer points to (+0x12 and +0x13 are the PanelX and PanelY offsets
+  in a battle object), or what AI flag 0x40 and panel flag 0x20 mean. The C header says this code is marked unreachable
+  in Falzar.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -79,6 +77,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Tests a wait condition for the countdown
-  phase: picks a check from the object''s Param2, comparing stored extra vars, testing an AI flag on the
-  opposing alliance, or counting panels, and returns 0 or 1.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Tests a wait condition for the countdown phase: picks
+  a check from the object''s Param2, comparing stored extra vars, testing an AI flag on the opposing alliance, or
+  counting panels, and returns 0 or 1.'

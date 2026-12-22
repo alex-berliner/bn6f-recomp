@@ -2,28 +2,28 @@ name: sub_80C795C
 address: '0x080C795C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initType3Id1bTimer_80C795C. State 0 handler of battle object type
-  3, ID 0x1b: clears Param3, sets Timer2 from a halfword table indexed by Param1 (24, 18, 12, 12), and
-  sets the state word to CUR_STATE_UPDATE, which zeroes action and phase.'
+summary: 'Proposed name: battleObject_initType3Id1bTimer_80C795C. State 0 handler of battle object type 3, ID 0x1b:
+  clears Param3, sets Timer2 from a halfword table indexed by Param1 (24, 18, 12, 12), and sets the state word to
+  CUR_STATE_UPDATE, which zeroes action and phase.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t3_0x1b_80C793C is a state dispatcher for a battle object that calls one of several
-    state routines. This routine is one of the state entry points, and it ends by writing the UPDATE state,
-    which fits a state-entry setup step.
+  detail: The caller t3_0x1b_80C793C is a state dispatcher for a battle object that calls one of several state routines.
+    This routine is one of the state entry points, and it ends by writing the UPDATE state, which fits a state-entry
+    setup step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C795C|battleObject_enterUpdateWithTimer_80C795C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine clears Param3, reads Param1 as a halfword index into byte_80C7978, stores the loaded
-    halfword into Timer2, and writes CUR_STATE_UPDATE into the current state field. The work is a timer
-    setup followed by a state change.
+  detail: The routine clears Param3, reads Param1 as a halfword index into byte_80C7978, stores the loaded halfword
+    into Timer2, and writes CUR_STATE_UPDATE into the current state field. The work is a timer setup followed by
+    a state change.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`strh #0` to Param3. `ldrb Param1; lsl #1; ldrh [byte_80C7978]; strh Timer2`. The table halfwords
-    are 0x18, 0x12, 0xC, 0xC. `mov r0, #CUR_STATE_UPDATE; str r0, [r5,#CurStateActionPhaseAndPhaseInitialized]`.
-    t3_0x1b_80C793C runs this function for state 0 and sub_80C7980 for state 1.'
+  detail: '`strh #0` to Param3. `ldrb Param1; lsl #1; ldrh [byte_80C7978]; strh Timer2`. The table halfwords are
+    0x18, 0x12, 0xC, 0xC. `mov r0, #CUR_STATE_UPDATE; str r0, [r5,#CurStateActionPhaseAndPhaseInitialized]`. t3_0x1b_80C793C
+    runs this function for state 0 and sub_80C7980 for state 1.'
 open_questions:
 - The context does not show what Param1 selects or what the timer counts down to.
 sources:
@@ -37,5 +37,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Resets the object''s Param3, loads a Timer2
-  value from a small table indexed by Param1, and switches the object into its update state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Resets the object''s Param3, loads a Timer2 value
+  from a small table indexed by Param1, and switches the object into its update state.'

@@ -2,34 +2,32 @@ name: byte_81B86B0
 address: '0x081B86B0'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong80Track1_81B86B0. Track 1 of 1 of song 0x80: an m4a command stream (waits,
-  notes, voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Short sound-driver track bytes for the sound effect
-  whose header is dword_81B86C4.'
+summary: 'Proposed name: musicSong80Track1_81B86B0. Track 1 of 1 of song 0x80: an m4a command stream (waits, notes,
+  voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Short sound-driver track bytes for the sound effect whose header
+  is dword_81B86C4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_81B86C4 uses byte_81B86B0 as its track pointer, so these bytes are that effect's body.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B86B0|soundSfxTrackData_81B86B0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B86B0|soundSfxTrackData_81B86B0' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B86C4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The layout matches byte_81B8690 (same opcode start, ends with 0xB1 0x0 0x0), so this is a short
-    effect track with a different pitch or volume.
+  detail: The layout matches byte_81B8690 (same opcode start, ends with 0xB1 0x0 0x0), so this is a short effect
+    track with a different pitch or volume.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B86B0|soundSfxTrackData_81B86B0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B86B0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x48, 0xBF, 0x / .byte 0xD1, 0x4F, 0x7F, 0x83, 0x4F, 0x30, 0x82, 0xB1, 0x0, 0 / dword_81B86C4:: /
-    .word 0x700001'
+  result: 'definition and first lines: byte_81B86B0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x48, 0xBF,
+    0x / .byte 0xD1, 0x4F, 0x7F, 0x83, 0x4F, 0x30, 0x82, 0xB1, 0x0, 0 / dword_81B86C4:: / .word 0x700001'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x081B86CC in musicSongHeader_81B86C4. It is the only pointer to it
-    in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x081B86CC in musicSongHeader_81B86C4. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -48,6 +46,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which in-game sound effect uses this track and its exact purpose.
 sources:

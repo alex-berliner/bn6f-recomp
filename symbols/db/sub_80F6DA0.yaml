@@ -2,45 +2,44 @@ name: sub_80F6DA0
 address: '0x080F6DA0'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_windDownAndExitPhase_80F6DA0. Closing attack phase: the first call sets
-  animation 4 and a 3-frame timer. Later calls count it down, and at 0 delete the ScratchVar object if
-  not null, deactivate the battle object, clear flag 0x40, set the currently-moving flag, clear flag 0x400000
-  and exit the attack state.'
+summary: 'Proposed name: aiAttack_windDownAndExitPhase_80F6DA0. Closing attack phase: the first call sets animation
+  4 and a 3-frame timer. Later calls count it down, and at 0 delete the ScratchVar object if not null, deactivate
+  the battle object, clear flag 0x40, set the currently-moving flag, clear flag 0x400000 and exit the attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry with AttackElement zero, it sets the element to 4, the animation to 4 and StepTimer
-    to 3. Later calls decrement StepTimer and return until it reaches zero.
+  detail: On first entry with AttackElement zero, it sets the element to 4, the animation to 4 and StepTimer to
+    3. Later calls decrement StepTimer and return until it reaches zero.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer expires it frees the scratch object, calls battle_deactivateObject, changes the
-    object flags and calls object_exitAttackState. This is a teardown sequence.
+  detail: When the timer expires it frees the scratch object, calls battle_deactivateObject, changes the object
+    flags and calls object_exitAttackState. This is a teardown sequence.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80F6BEA, is in the same attack-state family, and the callees are the standard
-    hide and exit-attack helpers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6DA0|aiAttack_despawnAfterTimer_80F6DA0'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_80F6BEA, is in the same attack-state family, and the callees are the standard hide
+    and exit-attack helpers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6DA0|aiAttack_despawnAfterTimer_80F6DA0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When the AttackElement byte is 0 it is set to 4, CurAnim = 4 and StepTimer = 3, then the function
-    returns. Otherwise StepTimer is decremented and bgt returns while it is above 0. Then it calls object_deleteIfNotNull(ScratchVar),
+  detail: When the AttackElement byte is 0 it is set to 4, CurAnim = 4 and StepTimer = 3, then the function returns.
+    Otherwise StepTimer is decremented and bgt returns while it is above 0. Then it calls object_deleteIfNotNull(ScratchVar),
     battle_deactivateObject, object_clearFlag, object_setFlag1, object_clearFlag and object_exitAttackState.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'A zero AttackElement byte acts as the first-entry marker: it is set to 4, CurAnim to 4 and
-    StepTimer to 3.'
+  detail: 'A zero AttackElement byte acts as the first-entry marker: it is set to 4, CurAnim to 4 and StepTimer
+    to 3.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6DA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Otherwise StepTimer is decremented and the function returns while it is above 0. After that
-    it makes the delete, deactivate, flag and exit calls in the order given.
+  detail: Otherwise StepTimer is decremented and the function returns while it is above 0. After that it makes the
+    delete, deactivate, flag and exit calls in the order given.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -60,5 +59,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Counts down a short timer on an AI attack
-  object, then removes its scratch object, hides it and ends the attack.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts down a short timer on an AI attack object,
+  then removes its scratch object, hides it and ends the attack.'

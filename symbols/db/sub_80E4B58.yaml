@@ -2,18 +2,16 @@ name: sub_80E4B58
 address: '0x080E4B58'
 kind: function
 status: probable
-summary: 'Proposed name: setWord8To8_80E4B58. Writes the value 8 to the word at offset 8 from r0, leaving
-  8 in r1.'
+summary: 'Proposed name: setWord8To8_80E4B58. Writes the value 8 to the word at offset 8 from r0, leaving 8 in r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80E4B58 sits at 0x080E4B58 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80E4B58 sits at 0x080E4B58 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80E4B58::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end battle_spawnLinkedObj3C /  / thumb_local_start
-    / sub_80E4B58: / mov r1, #8 / str r1, [r0,#8]'
+  result: 'definition and lines around it: thumb_func_end battle_spawnLinkedObj3C /  / thumb_local_start / sub_80E4B58:
+    / mov r1, #8 / str r1, [r0,#8]'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -21,29 +19,29 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r1, #8; str r1, [r0,#8]; mov pc, lr. The C header marks it unused dead code, and no callers
-    or referrers are found.'
+  detail: 'mov r1, #8; str r1, [r0,#8]; mov pc, lr. The C header marks it unused dead code, and no callers or referrers
+    are found.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The body is only mov r1, #8, then str r1, [r0,#8], then a return. The two data words that follow
-    are not used by this code.'
+  detail: 'The body is only mov r1, #8, then str r1, [r0,#8], then a return. The two data words that follow are
+    not used by this code.'
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4B58' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: No callers or callees are found and the readable C marks it as unused, so nothing shows what
-    the written field is for.
+  detail: No callers or callees are found and the readable C marks it as unused, so nothing shows what the written
+    field is for.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
 - What structure r0 points to and what the value 8 means.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -57,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

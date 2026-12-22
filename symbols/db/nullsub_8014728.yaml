@@ -2,13 +2,12 @@ name: nullsub_8014728
 address: '0x08014728'
 kind: function
 status: hypothesis
-summary: Empty routine that returns at once; it is referred to by sub_801469C, which dispatches through
-  a 25-entry jump table.
+summary: Empty routine that returns at once; it is referred to by sub_801469C, which dispatches through a 25-entry
+  jump table.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_8014728 sits at 0x08014728 in bn6f/asm/asm00_2.s, at the start of a routine. It is a
-    routine entry.
+  detail: nullsub_8014728 sits at 0x08014728 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_8014728::?' bn6f/asm/asm00_2.s
@@ -21,13 +20,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The only instruction is mov pc, lr. sub_801469C refers to it. That caller's known meaning is
-    a lookup of the player navi's transformation state followed by a jump through a 25-entry table.
+  detail: The only instruction is mov pc, lr. sub_801469C refers to it. That caller's known meaning is a lookup
+    of the player navi's transformation state followed by a jump through a 25-entry table.
 open_questions:
 - The context does not show which table indexes point to this routine.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -37,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.'

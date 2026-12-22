@@ -2,49 +2,49 @@ name: sub_803F976
 address: '0x0803F976'
 kind: function
 status: probable
-summary: 'Proposed name: save_verifyInfoTextBlock_803F976. Calls sub_814D8F0 with 0x0E007E00, 0x2006710
-  and 0x28, then checks the 0x14-byte saved info text timestamp and the byte-sum checksum over 0x28 bytes
-  at 0x2006710. If both match it sets EVENT_172E and returns 0, else it clears the flag and returns 1.'
+summary: 'Proposed name: save_verifyInfoTextBlock_803F976. Calls sub_814D8F0 with 0x0E007E00, 0x2006710 and 0x28,
+  then checks the 0x14-byte saved info text timestamp and the byte-sum checksum over 0x28 bytes at 0x2006710. If
+  both match it sets EVENT_172E and returns 0, else it clears the flag and returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Compares 20 bytes of EXE6_InfoText_timestamp with eInfoTextSavedTimestamp, then sums the 0x28
-    bytes at byte_2006710 and compares the total with eInfoTextSaveChecksum.
+  detail: Compares 20 bytes of EXE6_InfoText_timestamp with eInfoTextSavedTimestamp, then sums the 0x28 bytes at
+    byte_2006710 and compares the total with eInfoTextSaveChecksum.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Sets EVENT_172E when both the timestamp and the checksum match, and clears it and returns 1
-    otherwise. It returns 0 on success.
+  detail: Sets EVENT_172E when both the timestamp and the checksum match, and clears it and returns 1 otherwise.
+    It returns 0 on success.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls sub_814D8F0 first, which the context names as a save dispatch routine that runs a copied
-    routine through the RFU callback. That fits a save-data access wrapper.
+  detail: Calls sub_814D8F0 first, which the context names as a save dispatch routine that runs a copied routine
+    through the RFU callback. That fits a save-data access wrapper.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_803F976 and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F976|save_verifyInfoTextChecksum_803F976'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F976|save_verifyInfoTextChecksum_803F976' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0=0xE007E00, r1=byte_2006710 and r2=0x28 are passed to sub_814D8F0. loc_803F98C compares 0x14
-    bytes of EXE6_InfoText_timestamp with eInfoTextSavedTimestamp and branches to the clear path on any
-    difference. The word at eInfoTextSaveChecksum is read and then zeroed, 0x28 bytes at byte_2006710
-    are summed, and the sum is compared with the old word. The match path calls SetEventFlagFromImmediate
-    and returns 0. The loc_803F9C0 path calls ClearEventFlagFromImmediate and returns 1.
+  detail: r0=0xE007E00, r1=byte_2006710 and r2=0x28 are passed to sub_814D8F0. loc_803F98C compares 0x14 bytes of
+    EXE6_InfoText_timestamp with eInfoTextSavedTimestamp and branches to the clear path on any difference. The word
+    at eInfoTextSaveChecksum is read and then zeroed, 0x28 bytes at byte_2006710 are summed, and the sum is compared
+    with the old word. The match path calls SetEventFlagFromImmediate and returns 0. The loc_803F9C0 path calls
+    ClearEventFlagFromImmediate and returns 1.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop at loc_803F98C compares 0x14 bytes of EXE6_InfoText_timestamp with eInfoTextSavedTimestamp
-    and fails on the first difference.
+  detail: The loop at loc_803F98C compares 0x14 bytes of EXE6_InfoText_timestamp with eInfoTextSavedTimestamp and
+    fails on the first difference.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F976' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The stored word at eInfoTextSaveChecksum is read and then zeroed. The 0x28 bytes at 0x2006710
-    are summed and compared with the stored word, which is not written back.
+  detail: The stored word at eInfoTextSaveChecksum is read and then zeroed. The 0x28 bytes at 0x2006710 are summed
+    and compared with the stored word, which is not written back.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A match sets EVENT_172E and returns 0. Either mismatch clears it and returns 1. That sub_814D8F0
-    loads the block from save memory is inferred from its arguments, since its body is not shown.
+  detail: A match sets EVENT_172E and returns 0. Either mismatch clears it and returns 1. That sub_814D8F0 loads
+    the block from save memory is inferred from its arguments, since its body is not shown.
 open_questions:
 - The context does not show what reads EVENT_172E. No caller of this function was found.
 sources:
@@ -62,5 +62,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Checks the saved info text against its stored
-  timestamp and checksum, then sets or clears the EVENT_172E flag to show whether the save is valid.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks the saved info text against its stored timestamp
+  and checksum, then sets or clears the EVENT_172E flag to show whether the save is valid.'

@@ -2,18 +2,18 @@ name: byte_8619BD0
 address: '0x08619BD0'
 kind: data
 status: probable
-summary: 'Proposed name: mapCoordEventData_00_00_8619BD0. Coordinate event data of map 0x00:0x00: four
-  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+summary: 'Proposed name: mapCoordEventData_00_00_8619BD0. Coordinate event data of map 0x00:0x00: four table offsets,
+  then LZ77 data unpacked to DecompBuf_2027A00.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8619BD0 sits at 0x08619BD0 in bn6f/data/dat38_60.s, 4532 bytes up to byte_861AD84; 325
-    x .byte. Neighbours: byte_8619B90 before, byte_861AD84 after.'
+  detail: 'byte_8619BD0 sits at 0x08619BD0 in bn6f/data/dat38_60.s, 4532 bytes up to byte_861AD84; 325 x .byte.
+    Neighbours: byte_8619B90 before, byte_861AD84 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8619BD0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8619BD0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x94, 0x8, 0x0, 0x0,
-    0x98, 0x8, 0x / .byte 0x90, 0x12, 0x0, 0x0 /  / // compressed data:'
+  result: 'definition and first lines: byte_8619BD0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x94, 0x8, 0x0, 0x0, 0x98, 0x8,
+    0x / .byte 0x90, 0x12, 0x0, 0x0 /  / // compressed data:'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_80335A8.
@@ -22,8 +22,7 @@ evidence:
 - method: data-inspection
   date: '2026-12-22'
   detail: 'decompressCoordEventData_8030aa4 reads it. Role: coordinate event data. The walk of the coord_events
-    format gets here from the pointer at 0x080335A8 in off_80335A8. It is the only pointer to it in the
-    ROM.'
+    format gets here from the pointer at 0x080335A8 in off_80335A8. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -38,6 +37,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

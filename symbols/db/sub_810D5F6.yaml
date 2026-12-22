@@ -7,13 +7,12 @@ summary: If PhaseInitialized is 0 and ExtraVars is nonzero, clears AI attack inv
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D5F6 sits at 0x0810D5F6 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810D5F6 sits at 0x0810D5F6 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D5F6::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end battle_objThinkCustom /  / thumb_local_start
-    / sub_810D5F6:: / push {lr} / ldrb r0, [r5,#oBattleObject_PhaseInitialized]'
+  result: 'definition and lines around it: thumb_func_end battle_objThinkCustom /  / thumb_local_start / sub_810D5F6::
+    / push {lr} / ldrb r0, [r5,#oBattleObject_PhaseInitialized]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810D554, locret_810D61C.
@@ -21,9 +20,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The first block branches to loc_810D608 if PhaseInitialized is nonzero or ExtraVars is 0. Otherwise
-    it calls object_clearAiAttackInvulnerables. After bl battle_hoverBobObjectUpdate, CurAction equal
-    to 7 or ExtraVars equal to 0 returns. Otherwise it calls sub_810D4BA.
+  detail: The first block branches to loc_810D608 if PhaseInitialized is nonzero or ExtraVars is 0. Otherwise it
+    calls object_clearAiAttackInvulnerables. After bl battle_hoverBobObjectUpdate, CurAction equal to 7 or ExtraVars
+    equal to 0 returns. Otherwise it calls sub_810D4BA.
 open_questions:
 - The context does not show what sub_810D4BA does, what action 7 is, or what ExtraVars holds.
 sources:
@@ -37,3 +36,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

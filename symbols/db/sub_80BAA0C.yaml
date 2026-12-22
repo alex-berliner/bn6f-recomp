@@ -2,35 +2,34 @@ name: sub_80BAA0C
 address: '0x080BAA0C'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_spawnOnListedPanels_80BAA0C. For each panel byte in the object''s
-  list at +0x68 (X in the low 3 bits, Y in the high nibble), calls battleObject_spawnChildOnPanel_80D7C7E
-  with the entry index (OR 0x100) and parameters taken from the object. The count is the word at +0x64,
-  and the loop runs at least once.'
+summary: 'Proposed name: battleObject_spawnOnListedPanels_80BAA0C. For each panel byte in the object''s list at
+  +0x68 (X in the low 3 bits, Y in the high nibble), calls battleObject_spawnChildOnPanel_80D7C7E with the entry
+  index (OR 0x100) and parameters taken from the object. The count is the word at +0x64, and the loop runs at least
+  once.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BAA0C(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads panel bytes from offset 0x68 of the object, splits each into X (low 3 bits) and Y (high
-    nibble), and calls sub_80D7C7E for each one, using a spawn work address at offset 0x74.
+  detail: It reads panel bytes from offset 0x68 of the object, splits each into X (low 3 bits) and Y (high nibble),
+    and calls sub_80D7C7E for each one, using a spawn work address at offset 0x74.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop repeats while the index is below the count stored at ExtraVars+4, so it visits every
-    listed panel.
+  detail: The loop repeats while the index is below the count stored at ExtraVars+4, so it visits every listed panel.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objTimedWaitHandler calls it as a one-shot helper at the halfway point of a timed wait,
-    which fits an effect spawned across the object's panels.
+  detail: battle_objTimedWaitHandler calls it as a one-shot helper at the halfway point of a timed wait, which fits
+    an effect spawned across the object's panels.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAA0C|battleObject_spawnOnListedPanels_80BAA0C'
@@ -39,23 +38,23 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrb from r5+0x68+r7; r1 = byte >> 4 and r0 = byte & 7. r4 = index | 0x100; r6 = Param1 | (StaminaDamageCounterDisabler
-    << 16) | (Damage & 0xF000); r3 = Damage & 0xF000; r2 = 0; r7 = r5+0x74. Do-while loop: add r7, #1,
-    compare with the word at ExtraVars+4, blt loc_80BAA10. battle_objTimedWaitHandler calls it.'
+    << 16) | (Damage & 0xF000); r3 = Damage & 0xF000; r2 = 0; r7 = r5+0x74. Do-while loop: add r7, #1, compare with
+    the word at ExtraVars+4, blt loc_80BAA10. battle_objTimedWaitHandler calls it.'
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop reads the byte at r5+0x68+i and splits it into r0 = byte AND 7 and r1 = byte shifted
-    right by 4. It passes r4 = i OR 0x100, r7 = r5+0x74, and r6 built from Param1, StaminaDamageCounterDisabler
-    and the top nibble of Damage.
+  detail: The loop reads the byte at r5+0x68+i and splits it into r0 = byte AND 7 and r1 = byte shifted right by
+    4. It passes r4 = i OR 0x100, r7 = r5+0x74, and r6 built from Param1, StaminaDamageCounterDisabler and the top
+    nibble of Damage.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAA0C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The index is compared with the word at ExtraVars+4 after each call, using a signed less-than
-    branch, so the body always runs once.
+  detail: The index is compared with the word at ExtraVars+4 after each call, using a signed less-than branch, so
+    the body always runs once.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -81,6 +80,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Loops over the panel list stored in the
-  object and calls a spawner once for each listed panel, passing the panel''s X and Y and the object''s
-  parameters.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Loops over the panel list stored in the object and
+  calls a spawner once for each listed panel, passing the panel''s X and Y and the object''s parameters.'

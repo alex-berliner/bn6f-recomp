@@ -2,13 +2,13 @@ name: sub_809E08A
 address: '0x0809E08A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_player_freeCurrentObject_809E08A. Loads the overworld player object pointer
-  from GameState into r5 and calls FreeOWPlayerObject to release that object.'
+summary: 'Proposed name: ow_player_freeCurrentObject_809E08A. Loads the overworld player object pointer from GameState
+  into r5 and calls FreeOWPlayerObject to release that object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the game state pointer, reads the overworld player object pointer from it, and calls
-    FreeOWPlayerObject with that pointer.
+  detail: It loads the game state pointer, reads the overworld player object pointer from it, and calls FreeOWPlayerObject
+    with that pointer.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function does nothing else, so its purpose is the release step alone.
@@ -21,8 +21,8 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: r5 = r10->GameStatePtr, then r5 = GameState->OverworldPlayerObjectPtr, followed by bl FreeOWPlayerObject.
-    FreeOWPlayerObject is described as clearing the object's slot in the active-player bitmask and resetting
-    its sprite.
+    FreeOWPlayerObject is described as clearing the object's slot in the active-player bitmask and resetting its
+    sprite.
 open_questions:
 - No caller is known, so when this runs is not shown.
 sources:
@@ -36,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Fetches the current overworld player object
-  from the game state and frees it.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Fetches the current overworld player object from the
+  game state and frees it.'

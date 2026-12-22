@@ -2,40 +2,38 @@ name: sub_8107F48
 address: '0x08107F48'
 kind: function
 status: probable
-summary: 'Proposed name: ai_getDifficultyTierByte_8107F48. Returns the byte for the AI''s difficulty tier,
-  as picked by sub_800FE28, from the four-byte table 0x14, 0x14, 0x10, 0x10 at dword_8107F58.'
+summary: 'Proposed name: ai_getDifficultyTierByte_8107F48. Returns the byte for the AI''s difficulty tier, as picked
+  by sub_800FE28, from the four-byte table 0x14, 0x14, 0x10, 0x10 at dword_8107F58.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_initAttackState calls it while setting up the enemy attack state, which records the difficulty
-    tier and computes attack timing values, so it likely supplies one tier based value.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107F48|ai_getTierAttackParamByte_8107F48'
-    bn6f | grep -v '// symdb:'
+  detail: ai_initAttackState calls it while setting up the enemy attack state, which records the difficulty tier
+    and computes attack timing values, so it likely supplies one tier based value.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107F48|ai_getTierAttackParamByte_8107F48' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the address of a fixed table (0x10101414) and passes it to sub_800FE28, which indexes
-    it by the tier value and returns one byte.
+  detail: It loads the address of a fixed table (0x10101414) and passes it to sub_800FE28, which indexes it by the
+    tier value and returns one byte.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_8107F58, then bl sub_800FE28, then pop {pc}, so r0 from the callee is returned
-    unchanged. The word 0x10101414 is stored little-endian, giving the bytes 20, 20, 16, 16. sub_800FE28
-    returns the table byte at the difficulty tier of the object in r5.
+  detail: ldr r0, =dword_8107F58, then bl sub_800FE28, then pop {pc}, so r0 from the callee is returned unchanged.
+    The word 0x10101414 is stored little-endian, giving the bytes 20, 20, 16, 16. sub_800FE28 returns the table
+    byte at the difficulty tier of the object in r5.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The function loads the address of dword_8107F58 into r0, calls sub_800FE28 and returns with
-    its r0 unchanged.
+  detail: The function loads the address of dword_8107F58 into r0, calls sub_800FE28 and returns with its r0 unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107F48' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The word 0x10101414 in little-endian order is the bytes 0x14, 0x14, 0x10, 0x10. The note for
-    sub_800FE28 says it returns the table byte at the difficulty tier, and ai_initAttackState calls this
-    function.
+  detail: The word 0x10101414 in little-endian order is the bytes 0x14, 0x14, 0x10, 0x10. The note for sub_800FE28
+    says it returns the table byte at the difficulty tier, and ai_initAttackState calls this function.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -55,5 +53,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Returns one attack parameter byte for the
-  enemy AI''s current difficulty tier from a fixed four entry table.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns one attack parameter byte for the enemy AI''s
+  current difficulty tier from a fixed four entry table.'

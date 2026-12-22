@@ -2,35 +2,33 @@ name: byte_80B7520
 address: '0x080B7520'
 kind: data
 status: probable
-summary: 'Proposed name: encounterList_map95_03_80B7520. Random encounter list of map 0x95:0x03: 12 battle
-  settings records of 0x10 bytes, ended by 0xFF.'
-details: 'Earlier reading by a model, not checked: Battle end record list for one battle end state, selected
-  through the four-entry pointer table off_80B71D4.'
+summary: 'Proposed name: encounterList_map95_03_80B7520. Random encounter list of map 0x95:0x03: 12 battle settings
+  records of 0x10 bytes, ended by 0xFF.'
+details: 'Earlier reading by a model, not checked: Battle end record list for one battle end state, selected through
+  the four-entry pointer table off_80B71D4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B71D4 lists this blob as its fourth pointer, and the symdb note says the table is probably
-    selected by battle end state.
+  detail: off_80B71D4 lists this blob as its fourth pointer, and the symdb note says the table is probably selected
+    by battle end state.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B7520|battleTerminateStateEntries_80B7520'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B7520|battleTerminateStateEntries_80B7520' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B71D4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The blob repeats the same record layout with word pointers to short sub-blobs, as the neighbouring
-    terminate state blobs do.
+  detail: The blob repeats the same record layout with word pointers to short sub-blobs, as the neighbouring terminate
+    state blobs do.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B7520|battleTerminateStateEntries_80B7520)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B7520:: / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B78E5 / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B7520:: / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B78E5 / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
-    format gets here from the pointer at 0x080B71E0 in off_80B71D4. It is the only pointer to it in the
-    ROM.'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters format gets
+    here from the pointer at 0x080B71E0 in off_80B71D4. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact end state this blob serves is not confirmed. The index-to-state mapping is only a guess.
 sources:

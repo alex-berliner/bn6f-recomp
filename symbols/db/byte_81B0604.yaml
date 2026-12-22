@@ -2,34 +2,34 @@ name: byte_81B0604
 address: '0x081B0604'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_81AFDD8 (at +0x82C). What points at it
-  is bytes of the wave data byte_8182704.'
-details: 'Earlier reading by a model, not checked: Small table of signed byte offsets, referenced from
-  a battle data block.'
+summary: 'Not a real label: an address inside the wave data byte_81AFDD8 (at +0x82C). What points at it is bytes
+  of the wave data byte_8182704.'
+details: 'Earlier reading by a model, not checked: Small table of signed byte offsets, referenced from a battle
+  data block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8182704 uses this label as a word pointer between small byte fields, so it is a sub-table
-    inside a larger data structure.
+  detail: byte_8182704 uses this label as a word pointer between small byte fields, so it is a sub-table inside
+    a larger data structure.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B0604|battleSignedOffsetTable_81B0604'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B0604|battleSignedOffsetTable_81B0604' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8182704; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 88 bytes of small signed values between -6 and +4, with a run of zeros at the end. This
-    looks like an offset or delta table.
+  detail: About 88 bytes of small signed values between -6 and +4, with a run of zeros at the end. This looks like
+    an offset or delta table.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B0604|battleSignedOffsetTable_81B0604)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B0604:: / .byte 0xF, 0x10, 0x14, 0x18, 0x12, 0xF, 0x12,
-    0x12, 0xE / .byte 0xD, 0x11, 0x10, 0xC, 0xA, 0xB, 0x6, 0x3, 0x6 / .byte 0x5, 0x0, 0xFE, 0x0, 0x0,
-    0xFD, 0xFF, 0xFF, 0xFA / .byte 0xF9, 0xFB, 0xFB, 0xFC, 0xFF, 0xFF, 0xFE, 0x0, 0x2'
+  result: 'definition and first lines: byte_81B0604:: / .byte 0xF, 0x10, 0x14, 0x18, 0x12, 0xF, 0x12, 0x12, 0xE
+    / .byte 0xD, 0x11, 0x10, 0xC, 0xA, 0xB, 0x6, 0x3, 0x6 / .byte 0x5, 0x0, 0xFE, 0x0, 0x0, 0xFD, 0xFF, 0xFF, 0xFA
+    / .byte 0xF9, 0xFB, 0xFB, 0xFC, 0xFF, 0xFF, 0xFE, 0x0, 0x2'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081838B8 in byte_8182704. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081838B8
+    in byte_8182704. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the offsets move, such as sprites, panels, or camera positions. The context does not show it.
 sources:

@@ -2,36 +2,35 @@ name: byte_81220BC
 address: '0x081220BC'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi05_14_81220BC. Effect list 14 of PET navi 0x5: 7 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
-details: 'Earlier reading by a model, not checked: A timed record of 15 little-endian words, ending in
-  the 0xFFFFFFFF terminator, that is one of the entries in the timed table at off_8121EA8.'
+summary: 'Proposed name: naviEffects_navi05_14_81220BC. Effect list 14 of PET navi 0x5: 7 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: A timed record of 15 little-endian words, ending in the 0xFFFFFFFF
+  terminator, that is one of the entries in the timed table at off_8121EA8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_8121EA8 lists byte_81220BC as a table entry next to byte_812205C and byte_8122088. Each
-    entry is a timed record, so this one is too.
+  detail: off_8121EA8 lists byte_81220BC as a table entry next to byte_812205C and byte_8122088. Each entry is a
+    timed record, so this one is too.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81220BC|battleTimedEntryRecordA_81220BC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81220BC|battleTimedEntryRecordA_81220BC' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121EA8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 60 bytes are 4-byte words (including a value of 1000 at offset 4 and a value of 36) and
-    end in 0xFFFFFFFF, the same terminator the other timed records use.
+  detail: The 60 bytes are 4-byte words (including a value of 1000 at offset 4 and a value of 36) and end in 0xFFFFFFFF,
+    the same terminator the other timed records use.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_81220BC|battleTimedEntryRecordA_81220BC)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_81220BC:: / .byte 0x0, 0x0, 0x0, 0x0, 0xE8, 0x3, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
-    0x0, 0x3, 0x0, 0x0, 0x0, 0x8, 0x0, 0x0, / .byte 0x24, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF,
-    0'
+  result: 'definition and first lines: byte_81220BC:: / .byte 0x0, 0x0, 0x0, 0x0, 0xE8, 0x3, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x3, 0x0, 0x0,
+    0x0, 0x8, 0x0, 0x0, / .byte 0x24, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x08121EE0 in off_8121EA8. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x08121EE0 in off_8121EA8. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -46,8 +45,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- What each word in the record means (its fields and units) is not established. The record is named only
-  by its place in the table.
+- What each word in the record means (its fields and units) is not established. The record is named only by its
+  place in the table.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

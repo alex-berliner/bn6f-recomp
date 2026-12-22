@@ -7,46 +7,45 @@ summary: 'Per-frame routine of t3 battle object 0xA1: CurState 0, 4 or 8 calls o
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry table with oBattleObject_CurState. It then calls the selected
-    handler and always calls object_updateSprite afterward, which is the same pattern as the 0xa2 dispatcher
-    but with sprite updates added.
+  detail: The function indexes a three-entry table with oBattleObject_CurState. It then calls the selected handler
+    and always calls object_updateSprite afterward, which is the same pattern as the 0xa2 dispatcher but with sprite
+    updates added.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The third entry is the generic destructor, which suggests state 2 is the removal state. The
-    first two handlers are unnamed, so their roles are not known. The sprite tick is consistent with an
-    animated object.
+  detail: The third entry is the generic destructor, which suggests state 2 is the removal state. The first two
+    handlers are unnamed, so their roles are not known. The sprite tick is consistent with an animated object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa1_80D96A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described
-    as palette bookkeeping. That gives no direct evidence about this object's purpose.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described as palette
+    bookkeeping. That gives no direct evidence about this object's purpose.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 uses CurState as a byte offset
-    into off_80D96BC. The three words of off_80D96BC are object_initFallingLaunch_80D96C8, battleObject_tickActionOrEndOnBattleOver_80D9746
-    and object_genericDestroy, in that order. bl object_updateSprite follows the indirect call with no
-    branch, so it also runs after the destroy state.
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 uses CurState as a byte offset into off_80D96BC.
+    The three words of off_80D96BC are object_initFallingLaunch_80D96C8, battleObject_tickActionOrEndOnBattleOver_80D9746
+    and object_genericDestroy, in that order. bl object_updateSprite follows the indirect call with no branch, so
+    it also runs after the destroy state.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly indexes off_80D96BC by CurState and branches to the entry. The table holds the
-    launch init, tick and destroy handlers, in that order.
+  detail: The assembly indexes off_80D96BC by CurState and branches to the entry. The table holds the launch init,
+    tick and destroy handlers, in that order.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa1_80D96A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After the handler returns, bl object_updateSprite runs with no condition. That callee does its
-    own pause and time stop checks.
+  detail: After the handler returns, bl object_updateSprite runs with no condition. That callee does its own pause
+    and time stop checks.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The type 3 and index 0xA1 come from the label. The one listed referrer does not show how the
-    object is dispatched.
+  detail: The type 3 and index 0xA1 come from the label. The one listed referrer does not show how the object is
+    dispatched.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -66,6 +65,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for one battle
-  object. It runs one of two unnamed state handlers or the generic destructor, then ticks the object''s
-  sprite animation.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for one battle object.
+  It runs one of two unnamed state handlers or the generic destructor, then ticks the object''s sprite animation.'

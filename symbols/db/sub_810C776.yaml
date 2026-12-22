@@ -3,19 +3,18 @@ address: '0x0810C776'
 kind: function
 status: probable
 summary: 'Proposed name: battle_useChipOrSetupAttack0A_810C776. Clears ExtraVars and calls battle_useSelectedChip.
-  If that returns 0, it sets sub_810C850 as the panel choose callback, stores the per-version byte from
-  byte_810C7B0 in ScratchVar (doubled if object flags & 0xA000 is nonzero), calls object_setAttack0 with
-  0xA and sets ScriptId to 8.'
+  If that returns 0, it sets sub_810C850 as the panel choose callback, stores the per-version byte from byte_810C7B0
+  in ScratchVar (doubled if object flags & 0xA000 is nonzero), calls object_setAttack0 with 0xA and sets ScriptId
+  to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C776 sits at 0x0810C776 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810C776 sits at 0x0810C776 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C776::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end object_initSniperAttack /  / thumb_local_start
-    / sub_810C776:: / push {lr} / mov r0, #0'
+  result: 'definition and lines around it: thumb_func_end object_initSniperAttack /  / thumb_local_start / sub_810C776::
+    / push {lr} / mov r0, #0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C748, byte_810C7B0.
@@ -23,31 +22,27 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'str 0 to ExtraVars, bl battle_useSelectedChip, and bne returns at once if r0 is not 0. Otherwise
-    sub_810C850+1 goes to PanelChooseCallback. object_getFlag & 0xA000 selects a left shift of 1 or 0.
-    It is applied to byte_810C7B0[AIData Version_16] (180, 60, 60, 60, 30, 30) and stored in ScratchVar.
-    mov r0, #0xa; bl object_setAttack0; then 8 is stored to oAIState_ScriptId through r6. The caller entry
-    off_810C748 refers to this routine.'
+  detail: 'str 0 to ExtraVars, bl battle_useSelectedChip, and bne returns at once if r0 is not 0. Otherwise sub_810C850+1
+    goes to PanelChooseCallback. object_getFlag & 0xA000 selects a left shift of 1 or 0. It is applied to byte_810C7B0[AIData
+    Version_16] (180, 60, 60, 60, 30, 30) and stored in ScratchVar. mov r0, #0xa; bl object_setAttack0; then 8 is
+    stored to oAIState_ScriptId through r6. The caller entry off_810C748 refers to this routine.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'str 0 to oBattleObject_ExtraVars, then bl battle_useSelectedChip, cmp r0, #0, bne to the return.
-    r2 = 0xA000 AND object_getFlag(). It stays 0 or is set to 1, then byte_810C7B0[oAIData_Version_16]
-    is shifted left by r2 and stored to ScratchVar. mov r0, #0xa; bl object_setAttack0; then strb 8 to
-    oAIState_ScriptId.'
+  detail: 'str 0 to oBattleObject_ExtraVars, then bl battle_useSelectedChip, cmp r0, #0, bne to the return. r2 =
+    0xA000 AND object_getFlag(). It stays 0 or is set to 1, then byte_810C7B0[oAIData_Version_16] is shifted left
+    by r2 and stored to ScratchVar. mov r0, #0xa; bl object_setAttack0; then strb 8 to oAIState_ScriptId.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ExtraVars is zeroed, then a nonzero return from battle_useSelectedChip branches straight to
-    the exit.
+  detail: ExtraVars is zeroed, then a nonzero return from battle_useSelectedChip branches straight to the exit.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C776' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r2 is 0 or 1 depending on flags & 0xA000 and is used as the left shift on the byte indexed by
-    AIData Version. The callback store, object_setAttack0(0xA) and ScriptId = 8 follow directly in the
-    assembly.
+  detail: r2 is 0 or 1 depending on flags & 0xA000 and is used as the left shift on the byte indexed by AIData Version.
+    The callback store, object_setAttack0(0xA) and ScriptId = 8 follow directly in the assembly.
 open_questions:
-- The context does not show which enemy or attack this is, or what the per-version value (180, 60, 60,
-  60, 30, 30) is used for.
+- The context does not show which enemy or attack this is, or what the per-version value (180, 60, 60, 60, 30, 30)
+  is used for.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -67,7 +62,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Attack init: clears ExtraVars and tries
-  battle_useSelectedChip; if that returns 0, sets sub_810C850 as panel choose callback, stores a per-version
-  value (doubled if object flags have a 0xA000 bit) in ScratchVar, calls object_setAttack0(0xA) and sets
-  the AI script id to 8.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Attack init: clears ExtraVars and tries battle_useSelectedChip;
+  if that returns 0, sets sub_810C850 as panel choose callback, stores a per-version value (doubled if object flags
+  have a 0xA000 bit) in ScratchVar, calls object_setAttack0(0xA) and sets the AI script id to 8.'

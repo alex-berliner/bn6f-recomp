@@ -1,0 +1,56 @@
+name: cutsceneScript_8097A48
+address: '0x08097A48'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneScript_8097A48. Cutscene script, started by the map script mapscript_806B155.
+  Commands: disable_cutscene_skip_script, lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, pause,
+  make_ow_player_invisible, call_native_with_return_value, decomp_text_archive, jump_if_var_equal. Text:
+  TextScript87DC12E.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8097A48 sits at 0x08097A48 in bn6f/data/dat27.s, 44 bytes up to cutscenescript_8097A74;
+    3 x macro cs_jump_if_var_equal, 1 x macro cs_disable_cutscene_skip_script, 1 x macro cs_lock_player_for_non_npc_dialogue_809e0b0.
+    Neighbours: ccs_8097A40 before, cutscenescript_8097A74 after.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^byte_8097A48::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_8097A48:: / cs_disable_cutscene_skip_script / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 reference lines name it, from bn6f/maps/PavilionComp/data.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8097A48' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/dat27.s, bn6f/maps/PavilionComp/data.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0806B16F in mapscript_806B155. 3 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8097A48
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_8097A48 -> cutsceneScript_8097A48
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+previous_names:
+- byte_8097A48

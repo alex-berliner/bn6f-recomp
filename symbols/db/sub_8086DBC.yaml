@@ -3,18 +3,17 @@ address: '0x08086DBC'
 kind: function
 status: hypothesis
 summary: 'Proposed name: cutscene_consumeState2AndQueueSfx_8086DBC. Takes the pointer stored at areaStatePointer_8086D18
-  and returns 1 if its byte +9 is not 2. If it is 2, clears that byte, queues sound 0x11 when byte +4
-  of the struct at [r10+0x3C] is 0x81, and returns 0.'
+  and returns 1 if its byte +9 is not 2. If it is 2, clears that byte, queues sound 0x11 when byte +4 of the struct
+  at [r10+0x3C] is 0x81, and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8086DBC sits at 0x08086DBC in bn6f/data/dat21.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8086DBC sits at 0x08086DBC in bn6f/data/dat21.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^sub_8086DBC::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: thumb_func_end sub_8086D9C /  / thumb_local_start / sub_8086DBC:
-    / push {r5, lr} / ldr r5, off_8086ED4 // =areaStatePointer_8086D18'
+  result: 'definition and lines around it: thumb_func_end sub_8086D9C /  / thumb_local_start / sub_8086DBC: / push
+    {r5, lr} / ldr r5, off_8086ED4 // =areaStatePointer_8086D18'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from loc_8086DE0.
@@ -22,13 +21,12 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat21.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r5, off_8086ED4; ldr r5, [r5]; ldrb r0, [r5, #9]; cmp r0, #2; bne loc_8086DE0, which returns
-    1. On the equal path, strb 0 to [r5, #9]. Then ldr r1, [r10, #0x3c]; ldrb r1, [r1, #4]; cmp r1, #0x81.
-    Only when the byte equals 0x81 does it call sound_queueSfxWithVolume with r0 = 0x11. It returns 0
-    at loc_8086DDC.'
+  detail: 'ldr r5, off_8086ED4; ldr r5, [r5]; ldrb r0, [r5, #9]; cmp r0, #2; bne loc_8086DE0, which returns 1. On
+    the equal path, strb 0 to [r5, #9]. Then ldr r1, [r10, #0x3c]; ldrb r1, [r1, #4]; cmp r1, #0x81. Only when the
+    byte equals 0x81 does it call sound_queueSfxWithVolume with r0 = 0x11. It returns 0 at loc_8086DDC.'
 open_questions:
-- The context does not show what byte +9 or the value 0x81 mean, or who calls this. The cutscene prefix
-  in the name is inferred from neighbouring code and is not shown by this routine.
+- The context does not show what byte +9 or the value 0x81 mean, or who calls this. The cutscene prefix in the name
+  is inferred from neighbouring code and is not shown by this routine.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -40,3 +38,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

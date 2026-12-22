@@ -2,33 +2,32 @@ name: sub_81466F4
 address: '0x081466F4'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_getMappedEntryDataPtr_81466F4. Takes a byte index, reads a slot number from
-  unk_2010330[index], and returns the address *dword_2010CC0 + 0x14 + slot*0x20 + 6.'
+summary: 'Proposed name: rfu_getMappedEntryDataPtr_81466F4. Takes a byte index, reads a slot number from unk_2010330[index],
+  and returns the address *dword_2010CC0 + 0x14 + slot*0x20 + 6.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a byte from table unk_2010330 at the given index, multiplies it by 32, adds
-    0x14 and the base pointer from dword_2010CC0, then adds 6. This is a record address calculation with
-    no callees.
+  detail: The function reads a byte from table unk_2010330 at the given index, multiplies it by 32, adds 0x14 and
+    the base pointer from dword_2010CC0, then adds 6. This is a record address calculation with no callees.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: populateLookupEntriesFromStaging copies 13-byte records into the pointer this function returns,
-    and rfu_refreshPeerBuffers and rfu_findMatchingPeerSlot use the same 13-byte peer records. All three
-    callers treat the result as the record for one peer entry.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81466F4|rfu_getLookupEntryRecordPtr_81466F4'
-    bn6f | grep -v '// symdb:'
+  detail: populateLookupEntriesFromStaging copies 13-byte records into the pointer this function returns, and rfu_refreshPeerBuffers
+    and rfu_findMatchingPeerSlot use the same 13-byte peer records. All three callers treat the result as the record
+    for one peer entry.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81466F4|rfu_getLookupEntryRecordPtr_81466F4' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'lsl/lsr #0x18 keeps the low byte of r0. ldrb r1, [unk_2010330 + r0] fetches the slot number.
-    lsl r1, #5; add r1, #0x14; ldr r0, [dword_2010CC0]; add r0, r0, r1; add r0, #6 builds the returned
-    address. The function only computes the pointer and does not access the entry. The populateLookupEntriesFromStaging
-    entry says it copies 13 bytes from unk_20098B0 to this pointer.'
+  detail: 'lsl/lsr #0x18 keeps the low byte of r0. ldrb r1, [unk_2010330 + r0] fetches the slot number. lsl r1,
+    #5; add r1, #0x14; ldr r0, [dword_2010CC0]; add r0, r0, r1; add r0, #6 builds the returned address. The function
+    only computes the pointer and does not access the entry. The populateLookupEntriesFromStaging entry says it
+    copies 13 bytes from unk_20098B0 to this pointer.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly truncates r0 to a byte, loads a byte from unk_2010330 + index, shifts it left by
-    5, adds 0x14, adds the word at dword_2010CC0 and then adds 6. It only returns the pointer and reads
-    nothing through it.
+  detail: The assembly truncates r0 to a byte, loads a byte from unk_2010330 + index, shifts it left by 5, adds
+    0x14, adds the word at dword_2010CC0 and then adds 6. It only returns the pointer and reads nothing through
+    it.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81466F4' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -52,6 +51,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Looks up a slot index in a table, then returns
-  the address of that slot''s 32-byte lookup entry record plus 6, which is where the 13-byte peer record
-  is written.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up a slot index in a table, then returns the
+  address of that slot''s 32-byte lookup entry record plus 6, which is where the 13-byte peer record is written.'

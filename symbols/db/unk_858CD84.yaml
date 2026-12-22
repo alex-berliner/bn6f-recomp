@@ -7,15 +7,14 @@ summary: 'Proposed name: palAnimFrameExpoSite_858CD84. Palette animation frame 4
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_858CD84 sits at 0x0858CD84 in bn6f/data/dat38_60.s, 32 bytes up to byte_858CDA4; 1 x .word.
-    Neighbours: unk_858CD64 (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/ExpoSite) before,
-    byte_858CDA4 after.'
+  detail: 'unk_858CD84 sits at 0x0858CD84 in bn6f/data/dat38_60.s, 32 bytes up to byte_858CDA4; 1 x .word. Neighbours:
+    unk_858CD64 (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/ExpoSite) before, byte_858CDA4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_858CD84::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_858CD84:: / .word 0x6EB276D4, 0x5E0D664F, 0x7FFF59CA, 0x5AF66F9C,
-    0x45CC / byte_858CDA4:: / .word 0x00001420, 0x00000018, 0x00000000, 0x00000350, 0x0000 / .word 0xF001F001,
-    0xF001F001, 0x24017001, 0x05308585, 0x0530'
+  result: 'definition and first lines: unk_858CD84:: / .word 0x6EB276D4, 0x5E0D664F, 0x7FFF59CA, 0x5AF66F9C, 0x45CC
+    / byte_858CDA4:: / .word 0x00001420, 0x00000018, 0x00000000, 0x00000350, 0x0000 / .word 0xF001F001, 0xF001F001,
+    0x24017001, 0x05308585, 0x0530'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -23,23 +22,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced at the top level of warps_gfx_anims.s line 119 as a gfx_anim_data_ptr entry
-    with delay 0x14, in the same sequence as unk_858CD44 and unk_858CD64. It is the third frame of that
-    group's cycle.
+  detail: It is referenced at the top level of warps_gfx_anims.s line 119 as a gfx_anim_data_ptr entry with delay
+    0x14, in the same sequence as unk_858CD44 and unk_858CD64. It is the third frame of that group's cycle.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are packed 15-bit colors (for example 0x7FFF, 0x5AF6, 0x6F9C), 16 palette entries
-    in total, with values close to those in unk_858CD24, which suggests a fade or shifted version of the
-    same palette.
+  detail: The words are packed 15-bit colors (for example 0x7FFF, 0x5AF6, 0x6F9C), 16 palette entries in total,
+    with values close to those in unk_858CD24, which suggests a fade or shifted version of the same palette.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08062A54 in byte_8062A30. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08062A54 in byte_8062A30. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -54,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

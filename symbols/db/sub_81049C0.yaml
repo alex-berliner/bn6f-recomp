@@ -2,49 +2,49 @@ name: sub_81049C0
 address: '0x081049C0'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_moveXZToColumnStep_81049C0. AI attack step: the first call takes the
-  X coordinate of column 1 (alliance 0) or 5 (alliance 1) and a target Z of 0x200000, and gets X and Z
-  velocities and a duration from sub_8105294; later calls add the velocities to X and Z, update the panel
-  and collision region, and write 0x1C to HitElement when the timer runs out.'
+summary: 'Proposed name: aiAttack_moveXZToColumnStep_81049C0. AI attack step: the first call takes the X coordinate
+  of column 1 (alliance 0) or 5 (alliance 1) and a target Z of 0x200000, and gets X and Z velocities and a duration
+  from sub_8105294; later calls add the velocities to X and Z, update the panel and collision region, and write
+  0x1C to HitElement when the timer runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_dispatchAttackStepByElement calls it as an element-selected attack step, so it is one stage
-    of an attack sequence.
+  detail: ai_dispatchAttackStepByElement calls it as an element-selected attack step, so it is one stage of an attack
+    sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81049C0|aiAttack_arcTowardTargetPanelTick_81049C0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: On the first call it converts the target panel to screen coordinates with object_getCoordinatesForPanels,
-    computes X and Z velocities with a helper, and sets StepTimer. Later calls add the velocities to the
-    object position, refresh panel and collision data, and set HitElement to 0x1C when the timer expires.
+    computes X and Z velocities with a helper, and sets StepTimer. Later calls add the velocities to the object
+    position, refresh panel and collision data, and set HitElement to 0x1C when the timer expires.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The bytes of 0x501, indexed by Alliance, give the column. TargetPanelY is the row passed to
-    object_getCoordinatesForPanels. r1 is overwritten with 0x200000 before sub_8105294. Its r0, r1 and
-    r2 go to XVelocity, ZVelocity and StepTimer. Each later tick adds XVelocity to X and ZVelocity to
-    Z. This function never changes ZVelocity after setting it. It clears the collision region if FlagsFromCollision
-    is nonzero, and calls object_setCollisionRegion(1) if PanelX changed.
+  detail: The bytes of 0x501, indexed by Alliance, give the column. TargetPanelY is the row passed to object_getCoordinatesForPanels.
+    r1 is overwritten with 0x200000 before sub_8105294. Its r0, r1 and r2 go to XVelocity, ZVelocity and StepTimer.
+    Each later tick adds XVelocity to X and ZVelocity to Z. This function never changes ZVelocity after setting
+    it. It clears the collision region if FlagsFromCollision is nonzero, and calls object_setCollisionRegion(1)
+    if PanelX changed.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table word 0x501 gives column 1 or 5 by alliance. r1 is overwritten with 0x20<<16 before
-    sub_8105294, and its results go to XVelocity, ZVelocity and StepTimer.
+  detail: The table word 0x501 gives column 1 or 5 by alliance. r1 is overwritten with 0x20<<16 before sub_8105294,
+    and its results go to XVelocity, ZVelocity and StepTimer.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81049C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Each later call adds the velocities to X and Z and refreshes the panels, setting collision region
-    1 if PanelX changed. HitElement gets 0x1C when StepTimer reaches 0.
+  detail: Each later call adds the velocities to X and Z and refreshes the panels, setting collision region 1 if
+    PanelX changed. HitElement gets 0x1C when StepTimer reaches 0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- How sub_8105294 uses the 0x200000 argument, and whether anything else changes ZVelocity during the move
-  to make an arc.
+- How sub_8105294 uses the 0x200000 argument, and whether anything else changes ZVelocity during the move to make
+  an arc.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -60,6 +60,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs a timed attack step that launches the
-  attacker in an arc toward the target panel, moves it each frame while updating its panel and collision
-  region, then sets the next hit element when the timer ends.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs a timed attack step that launches the attacker
+  in an arc toward the target panel, moves it each frame while updating its panel and collision region, then sets
+  the next hit element when the timer ends.'

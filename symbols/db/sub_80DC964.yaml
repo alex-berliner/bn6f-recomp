@@ -2,40 +2,39 @@ name: sub_80DC964
 address: '0x080DC964'
 kind: function
 status: probable
-summary: 'Proposed name: battle_enemyActionTimedDestroy_80DC964. On first entry sets animation 1, a timer
-  of 5 and PhaseInitialized to 4. Every call, including the first, decrements the timer, and once it is
-  0 or less the state word is set to CUR_STATE_DESTROY.'
+summary: 'Proposed name: battle_enemyActionTimedDestroy_80DC964. On first entry sets animation 1, a timer of 5 and
+  PhaseInitialized to 4. Every call, including the first, decrements the timer, and once it is 0 or less the state
+  word is set to CUR_STATE_DESTROY.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first call it sets CurAnim to 1, Timer to 5 and PhaseInitialized to 4. Each call then decrements
-    Timer, and when it is no longer positive it writes CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
+  detail: On first call it sets CurAnim to 1, Timer to 5 and PhaseInitialized to 4. Each call then decrements Timer,
+    and when it is no longer positive it writes CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_enemyStepCollisionTimers manages an 8-step timer and dispatches the current action handler,
-    which fits a short timed countdown before removal.
+  detail: battle_enemyStepCollisionTimers manages an 8-step timer and dispatches the current action handler, which
+    fits a short timed countdown before removal.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC964|battleObject_runTimedDestroyCountdown_80DC964'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When PhaseInitialized is 0 it stores 1 to CurAnim, 5 to Timer and 4 to PhaseInitialized. Timer
-    is loaded, decremented and stored. If the result is not greater than 0, CUR_STATE_DESTROY is stored
-    as a word to CurStateActionPhaseAndPhaseInitialized.
+  detail: When PhaseInitialized is 0 it stores 1 to CurAnim, 5 to Timer and 4 to PhaseInitialized. Timer is loaded,
+    decremented and stored. If the result is not greater than 0, CUR_STATE_DESTROY is stored as a word to CurStateActionPhaseAndPhaseInitialized.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When PhaseInitialized is zero the code stores CurAnim 1, Timer 5 and PhaseInitialized 4, then
-    falls through to the decrement.
+  detail: When PhaseInitialized is zero the code stores CurAnim 1, Timer 5 and PhaseInitialized 4, then falls through
+    to the decrement.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC964' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Timer is decremented on every call. When the result is not greater than zero, CUR_STATE_DESTROY
-    is written to the whole state, action and phase word. The readable C matches.
+  detail: Timer is decremented on every call. When the result is not greater than zero, CUR_STATE_DESTROY is written
+    to the whole state, action and phase word. The readable C matches.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -55,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: On first entry sets the animation and a
-  5-step timer, then counts the timer down and switches the object to its destroy state when it runs out.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: On first entry sets the animation and a 5-step timer,
+  then counts the timer down and switches the object to its destroy state when it runs out.'

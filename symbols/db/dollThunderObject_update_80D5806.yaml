@@ -2,51 +2,49 @@ name: dollThunderObject_update_80D5806
 address: '0x080D5806'
 kind: function
 status: probable
-summary: 'Doll Thunder update: calls markPanelRow and counts Timer down, then sets the destroy state when
-  it runs out, or earlier if Param1 is set and the shared word at *ExtraVars is 0 (setting up to five
-  linked objects'' timers to 1); on destroy with Param1 set it zeroes that word.'
+summary: 'Doll Thunder update: calls markPanelRow and counts Timer down, then sets the destroy state when it runs
+  out, or earlier if Param1 is set and the shared word at *ExtraVars is 0 (setting up to five linked objects'' timers
+  to 1); on destroy with Param1 set it zeroes that word.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sub_80D584E, decrements the halfword timer, and branches on a signed result of zero
-    or less to the expiry path. While the timer is positive and Param1 is set, it checks the ExtraVars
-    pointer and, if that is null, loops over five pointers at offset 0x64 and writes 1 to offset 0x20
-    of each non-null entry.
+  detail: It calls sub_80D584E, decrements the halfword timer, and branches on a signed result of zero or less to
+    the expiry path. While the timer is positive and Param1 is set, it checks the ExtraVars pointer and, if that
+    is null, loops over five pointers at offset 0x64 and writes 1 to offset 0x20 of each non-null entry.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On expiry it clears the ExtraVars pointer when Param1 is set, then writes CUR_STATE_DESTROY
-    to the state field. This matches the init function, which stored the pointer and set the state to
-    UPDATE.
+  detail: On expiry it clears the ExtraVars pointer when Param1 is set, then writes CUR_STATE_DESTROY to the state
+    field. This matches the init function, which stored the pointer and set the state to UPDATE.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is only called from dollThunderObject_80D5740 as the update state, so its role is limited
-    to the update loop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_update_80D5806' bn6f | grep
-    -v '// symdb:'
+  detail: It is only called from dollThunderObject_80D5740 as the update state, so its role is limited to the update
+    loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_update_80D5806' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl dollThunderObject_markPanelRow_80D584E, then Timer is decremented and ble goes to loc_80D583C.
-    While Timer is above 0, it returns if Param1 is 0 or the word at *ExtraVars is nonzero. Otherwise
-    the loop at loc_80D582A stores 1 at +0x20 of each non-null pointer in the five words from r5+0x64,
-    then branches to loc_80D583C. At loc_80D583C, a nonzero Param1 makes it store 0 to *ExtraVars. At
-    loc_80D5848 it stores CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
+  detail: bl dollThunderObject_markPanelRow_80D584E, then Timer is decremented and ble goes to loc_80D583C. While
+    Timer is above 0, it returns if Param1 is 0 or the word at *ExtraVars is nonzero. Otherwise the loop at loc_80D582A
+    stores 1 at +0x20 of each non-null pointer in the five words from r5+0x64, then branches to loc_80D583C. At
+    loc_80D583C, a nonzero Param1 makes it store 0 to *ExtraVars. At loc_80D5848 it stores CUR_STATE_DESTROY to
+    CurStateActionPhaseAndPhaseInitialized.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After the markPanelRow call, Timer is decremented and a result of zero or less branches to the
-    destroy path. Otherwise, with Param1 set and *ExtraVars equal to 0, a five entry loop from r5+0x64
-    writes 1 to +0x20 of each non-null object and then goes to the destroy path.
+  detail: After the markPanelRow call, Timer is decremented and a result of zero or less branches to the destroy
+    path. Otherwise, with Param1 set and *ExtraVars equal to 0, a five entry loop from r5+0x64 writes 1 to +0x20
+    of each non-null object and then goes to the destroy path.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_update_80D5806' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_update_80D5806' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The destroy path zeroes *ExtraVars if Param1 is set, then stores CUR_STATE_DESTROY in the state
-    word. The readable C does the same.
+  detail: The destroy path zeroes *ExtraVars if Param1 is set, then stores CUR_STATE_DESTROY in the state word.
+    The readable C does the same.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -66,6 +64,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-frame update for a Doll Thunder object.
-  It runs its helper, counts down its timer, and while the timer runs it can mark up to five linked objects.
-  When the timer ends it clears its link and moves the object to the destroy state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame update for a Doll Thunder object. It runs
+  its helper, counts down its timer, and while the timer runs it can mark up to five linked objects. When the timer
+  ends it clears its link and moves the object to the destroy state.'

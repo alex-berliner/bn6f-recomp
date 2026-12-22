@@ -2,20 +2,19 @@ name: byte_81C2350
 address: '0x081C2350'
 kind: data
 status: probable
-summary: 'Proposed name: musicUnusedSong04Track1_81C2350. Track 1 of 1 of unused song 4 left in the ROM
-  (header at 0x081C2390, nothing points at it): an m4a command stream (waits, notes, voice, volume, pan).'
+summary: 'Proposed name: musicUnusedSong04Track1_81C2350. Track 1 of 1 of unused song 4 left in the ROM (header
+  at 0x081C2390, nothing points at it): an m4a command stream (waits, notes, voice, volume, pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2350 sits at 0x081C2350 in bn6f/data/dat37.s, 76 bytes up to byte_81C239C; 7 x .byte,
-    2 x .word; names byte_815FA38, byte_81C2350. Neighbours: byte_81C232C before, byte_81C239C after.'
+  detail: 'byte_81C2350 sits at 0x081C2350 in bn6f/data/dat37.s, 76 bytes up to byte_81C239C; 7 x .byte, 2 x .word;
+    names byte_815FA38, byte_81C2350. Neighbours: byte_81C232C before, byte_81C239C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2350::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2350:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD1, 0x37, 0x60, 0x82, 0x3C, 0x64, 0x82, 0xBD, 0x1, 0 / .byte 0x40, 0x68,
-    0x82, 0x44, 0x70, 0x82, 0x46, 0x78, 0x82,  / .byte 0x7F, 0x82, 0x4A, 0x82, 0x48, 0x82, 0x44, 0x68,
-    0x82, '
+  result: 'definition and first lines: byte_81C2350:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD1, 0x37, 0x60, 0x82, 0x3C, 0x64, 0x82, 0xBD, 0x1, 0 / .byte 0x40, 0x68, 0x82, 0x44, 0x70, 0x82,
+    0x46, 0x78, 0x82,  / .byte 0x7F, 0x82, 0x4A, 0x82, 0x48, 0x82, 0x44, 0x68, 0x82, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2350.
@@ -23,22 +22,22 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are a run of 0xBx and 0xDx opcodes mixed with 0x82-separated pairs, ending in 0xB1
-    and two .word pointers, one of which points back to the label itself. The neighbouring labels follow
-    the same layout, so these are likely one record type.
+  detail: The bytes are a run of 0xBx and 0xDx opcodes mixed with 0x82-separated pairs, ending in 0xB1 and two .word
+    pointers, one of which points back to the label itself. The neighbouring labels follow the same layout, so these
+    are likely one record type.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference shown is the self-pointer inside the same block and the link to the next
-    record byte_81C239C. No function that reads this data is in the context.
+  detail: The only reference shown is the self-pointer inside the same block and the link to the next record byte_81C239C.
+    No function that reads this data is in the context.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
-    at 0x081C2398 in byte_81C2350. It is the only pointer to it in the ROM. The 15 bytes after it, up
-    to the next symbol, are not covered.'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer at 0x081C2398
+    in byte_81C2350. It is the only pointer to it in the ROM. The 15 bytes after it, up to the next symbol, are
+    not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -53,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

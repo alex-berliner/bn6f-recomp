@@ -2,18 +2,17 @@ name: sub_8042FC2
 address: '0x08042FC2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_setR5Words54And58_8042FC2. Writes the constant 0x67625E6F to the word
-  at r5+0x54 and 0x00687261 to the word at r5+0x58.'
+summary: 'Proposed name: chatbox_setR5Words54And58_8042FC2. Writes the constant 0x67625E6F to the word at r5+0x54
+  and 0x00687261 to the word at r5+0x58.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8042FC2 sits at 0x08042FC2 in bn6f/asm/chatbox.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8042FC2 sits at 0x08042FC2 in bn6f/asm/chatbox.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/chatbox.s
   reproduce: grep -n -B3 -A6 -E '^sub_8042FC2::?' bn6f/asm/chatbox.s
-  result: 'definition and lines around it: thumb_func_end sub_8042F88 /  / thumb_local_start / sub_8042FC2:
-    / push {lr} / ldr r0, dword_8042FD0 // =0x67625e6f'
+  result: 'definition and lines around it: thumb_func_end sub_8042F88 /  / thumb_local_start / sub_8042FC2: / push
+    {lr} / ldr r0, dword_8042FD0 // =0x67625e6f'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -21,13 +20,13 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =0x67625e6f; str r0, [r5,#0x54]; ldr r0, =0x687261; str r0, [r5,#0x58]. It calls nothing
-    else. The routine is in asm/chatbox.s, which is the only basis for the chatbox prefix.
+  detail: ldr r0, =0x67625e6f; str r0, [r5,#0x54]; ldr r0, =0x687261; str r0, [r5,#0x58]. It calls nothing else.
+    The routine is in asm/chatbox.s, which is the only basis for the chatbox prefix.
 open_questions:
 - The context does not show what r5 points to, what the two constants mean, or who calls this.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -37,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

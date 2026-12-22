@@ -2,40 +2,39 @@ name: sub_803C418
 address: '0x0803C418'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_call8049D7CUnlessMainIndex18_803C418. Loads the halfword at 0x2006770 into
-  r0 and calls sub_8049D7C, but skips the call when the main jumptable index byte is 0x18.'
+summary: 'Proposed name: rfu_call8049D7CUnlessMainIndex18_803C418. Loads the halfword at 0x2006770 into r0 and calls
+  sub_8049D7C, but skips the call when the main jumptable index byte is 0x18.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the main jumptable index byte through oToolkit_MainJumptableIndexPtr and
-    compares it with 0x18. If it differs, it calls sub_8049D7C. The loaded word_2006770 value is never
-    used.
+  detail: The function reads the main jumptable index byte through oToolkit_MainJumptableIndexPtr and compares it
+    with 0x18. If it differs, it calls sub_8049D7C. The loaded word_2006770 value is never used.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers are all wireless or RFU routines (rfu_tryStartLinkSession, start_wirelessLinkSession,
-    rfu_drawJoinCodeHeader), which suggests it is a guarded per-frame link step. The callers are only
-    listed by name, so the purpose of sub_8049D7C is not known.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C418|rfu_tickUnlessMainStateLocked_803C418'
-    bn6f | grep -v '// symdb:'
+  detail: Its callers are all wireless or RFU routines (rfu_tryStartLinkSession, start_wirelessLinkSession, rfu_drawJoinCodeHeader),
+    which suggests it is a guarded per-frame link step. The callers are only listed by name, so the purpose of sub_8049D7C
+    is not known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C418|rfu_tickUnlessMainStateLocked_803C418' bn6f
+    | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrh r0, [r1] with r1 = word_2006770. r0 is not changed again before bl sub_8049D7C. The byte
-    read through oToolkit_MainJumptableIndexPtr is compared with 0x18, and beq branches past the call.
-    Several callers are rfu_ or wireless link routines, which is the only support for the rfu prefix.
+  detail: ldrh r0, [r1] with r1 = word_2006770. r0 is not changed again before bl sub_8049D7C. The byte read through
+    oToolkit_MainJumptableIndexPtr is compared with 0x18, and beq branches past the call. Several callers are rfu_
+    or wireless link routines, which is the only support for the rfu prefix.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 gets the halfword at 0x2006770. The byte behind oToolkit_MainJumptableIndexPtr is compared
-    with 0x18, and on a match the code branches past the bl to sub_8049D7C.
+  detail: r0 gets the halfword at 0x2006770. The byte behind oToolkit_MainJumptableIndexPtr is compared with 0x18,
+    and on a match the code branches past the bl to sub_8049D7C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C418' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Several callers are wireless link functions, which supports the rfu_ prefix. sub_8049D7C has
-    no recorded meaning, so the effect of the call and its use of r0 are not shown.
+  detail: Several callers are wireless link functions, which supports the rfu_ prefix. sub_8049D7C has no recorded
+    meaning, so the effect of the call and its use of r0 are not shown.
 open_questions:
-- sub_8049D7C has no recorded meaning, so it is not shown whether it uses r0 or what the call does. It
-  is also not shown what main index 0x18 is.
+- sub_8049D7C has no recorded meaning, so it is not shown whether it uses r0 or what the call does. It is also not
+  shown what main index 0x18 is.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -51,5 +50,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs a link-session update step unless the
-  main game state is 0x18, and ignores the value it loads from word_2006770.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs a link-session update step unless the main game
+  state is 0x18, and ignores the value it loads from word_2006770.'

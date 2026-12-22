@@ -6,8 +6,7 @@ summary: 'Proposed name: rfu_returnZeroPair_803C9B6. Returns 0 in both r0 and r1
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_803C9B6 sits at 0x0803C9B6 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_803C9B6 sits at 0x0803C9B6 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_803C9B6::?' bn6f/asm/asm03_1_1.s
@@ -20,14 +19,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The body is only mov r0, #0 and mov r1, #0 between push {lr} and pop {pc}. It reads and writes
-    no memory and calls nothing. dispatch_803C620, the wireless link state dispatcher, refers to it.'
+  detail: 'The body is only mov r0, #0 and mov r1, #0 between push {lr} and pop {pc}. It reads and writes no memory
+    and calls nothing. dispatch_803C620, the wireless link state dispatcher, refers to it.'
 open_questions:
-- The context does not show which link step selects this routine, or what the caller takes the two zeros
-  to mean.
+- The context does not show which link step selects this routine, or what the caller takes the two zeros to mean.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -37,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

@@ -2,33 +2,33 @@ name: byte_81581FD
 address: '0x081581FC'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data dword_8157C0C (at +0x5F1). What points at
-  it is a pointer table among the unused sound data left in the ROM (nothing points at it).'
+summary: 'Not a real label: an address inside the wave data dword_8157C0C (at +0x5F1). What points at it is a pointer
+  table among the unused sound data left in the ROM (nothing points at it).'
 details: 'Earlier reading by a model, not checked: Zero-filled filler block inside the pointer table off_81CA450,
   probably kept so the table layout does not disturb nearby music data.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The label is 11 zero bytes and is only ever used as one entry in off_81CA450, so it holds no
-    content of its own.
+  detail: The label is 11 zero bytes and is only ever used as one entry in off_81CA450, so it holds no content of
+    its own.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81581FD|soundMusicPadding_81581FD)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81581FD:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0 / byte_8158208:: / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_8158211::'
+  result: 'definition and first lines: byte_81581FD:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0 / byte_8158208:: / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_8158211::'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_81CA450 lists this block between other zero-filled blocks, and a comment in that table refers
-    to sound_MusicTable, which hints at a sound-related padding role.
+  detail: off_81CA450 lists this block between other zero-filled blocks, and a comment in that table refers to sound_MusicTable,
+    which hints at a sound-related padding role.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81581FD|soundMusicPadding_81581FD' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81581FD|soundMusicPadding_81581FD' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from off_81CA450; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081CA494 in off_81CA450. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081CA494
+    in off_81CA450. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -43,8 +43,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- The comment sits on a neighbouring reference line, so it is unclear whether it applies to this entry.
-  The purpose of off_81CA450 itself is not shown in the context.
+- The comment sits on a neighbouring reference line, so it is unclear whether it applies to this entry. The purpose
+  of off_81CA450 itself is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

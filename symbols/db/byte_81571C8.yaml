@@ -2,10 +2,10 @@ name: byte_81571C8
 address: '0x081571C8'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_81571C8. m4a voice group of song 0xBD: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: A 12-byte sprite graphics record with no graphics pointer:
-  a 0x09 and 0x3C byte followed by zeros and a small value.'
+summary: 'Proposed name: musicVoiceGroup_81571C8. m4a voice group of song 0xBD: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: A 12-byte sprite graphics record with no graphics pointer: a
+  0x09 and 0x3C byte followed by zeros and a small value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -13,10 +13,9 @@ evidence:
     references it after a 0x800001 header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81571C8|spriteGfxEntryFlat_81571C8' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9084; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81571C8|spriteGfxEntryFlat_81571C8' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9084; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: Unlike its neighbours it has byte values rather than a pointer and colour key, so it is a differently
@@ -24,13 +23,12 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81571C8|spriteGfxEntryFlat_81571C8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81571C8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x1, 0x0 / dword_81571D4:: / .word 0x3C08 / .word byte_8166BB0'
+  result: 'definition and first lines: byte_81571C8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1,
+    0x0 / dword_81571D4:: / .word 0x3C08 / .word byte_8166BB0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B9088 in musicSongHeaderBE_81B9084. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B9088 in musicSongHeaderBE_81B9084. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,8 +43,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether this entry is a fixed-value record or a placeholder, and what the 0x09 and 0x3C bytes select,
-  is not shown.
+- Whether this entry is a fixed-value record or a placeholder, and what the 0x09 and 0x3C bytes select, is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

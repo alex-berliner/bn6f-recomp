@@ -2,19 +2,19 @@ name: byte_8694FB4
 address: '0x08694FB4'
 kind: data
 status: probable
-summary: 'Proposed name: mapCoordEventData_95_02_8694FB4. Coordinate event data of map 0x95:0x02: four
-  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+summary: 'Proposed name: mapCoordEventData_95_02_8694FB4. Coordinate event data of map 0x95:0x02: four table offsets,
+  then LZ77 data unpacked to DecompBuf_2027A00.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8694FB4 sits at 0x08694FB4 in bn6f/data/dat38_60.s, 20264 bytes up to byte_8699EDC; 1559
-    x .byte. Neighbours: byte_8691154 before, byte_8699EDC after.'
+  detail: 'byte_8694FB4 sits at 0x08694FB4 in bn6f/data/dat38_60.s, 20264 bytes up to byte_8699EDC; 1559 x .byte.
+    Neighbours: byte_8691154 before, byte_8699EDC after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8694FB4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8694FB4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x90, 0x24, 0x0, 0x0,
-    0x14, 0x52,  / .byte 0x52, 0x0, 0x0, 0x10, 0x64, 0x5C, 0x0, 0x0, 0xF1, 0x8, / .byte 0x50, 0xC8, 0x23,
-    0x5, 0x6, 0x50, 0xCC, 0x23, 0x7, 0x0 / .byte 0x3, 0x5, 0x9, 0x50, 0xD0, 0x23, 0xD, 0x0, 0x13, 0xE, '
+  result: 'definition and first lines: byte_8694FB4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x90, 0x24, 0x0, 0x0, 0x14, 0x52,  /
+    .byte 0x52, 0x0, 0x0, 0x10, 0x64, 0x5C, 0x0, 0x0, 0xF1, 0x8, / .byte 0x50, 0xC8, 0x23, 0x5, 0x6, 0x50, 0xCC,
+    0x23, 0x7, 0x0 / .byte 0x3, 0x5, 0x9, 0x50, 0xD0, 0x23, 0xD, 0x0, 0x13, 0xE, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from undernetAreaMapPointers_8033754.
@@ -22,21 +22,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The label is the third of four .word entries in undernetAreaMapPointers_8033754, which the context
-    describes as per-map data pointers for the Undernet area.
+  detail: The label is the third of four .word entries in undernetAreaMapPointers_8033754, which the context describes
+    as per-map data pointers for the Undernet area.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 20 KB of byte records with no obvious fixed-size structure, so it is likely
-    map layout or object data, but the format is not confirmed.
+  detail: The block is about 20 KB of byte records with no obvious fixed-size structure, so it is likely map layout
+    or object data, but the format is not confirmed.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
   detail: 'decompressCoordEventData_8030aa4 reads it. Role: coordinate event data. The walk of the coord_events
-    format gets here from the pointer at 0x0803375C in undernetAreaMapPointers_8033754. It is the only
-    pointer to it in the ROM.'
+    format gets here from the pointer at 0x0803375C in undernetAreaMapPointers_8033754. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -51,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

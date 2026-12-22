@@ -2,20 +2,19 @@ name: byte_8157840
 address: '0x08157840'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157840. m4a voice group of song 0x138: 12-byte instrument records
-  by voice number.'
+summary: 'Proposed name: musicVoiceGroup_8157840. m4a voice group of song 0x138: 12-byte instrument records by voice
+  number.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8157840 sits at 0x08157840 in bn6f/data/dat37.s, 12 bytes up to byte_815784C; 1 x .byte.
-    Neighbours: byte_8157834 before, byte_815784C (Proposed name: libInfoGlyphRecord_815784C. One 12-byte
-    indexed record ) after.'
+  detail: 'byte_8157840 sits at 0x08157840 in bn6f/data/dat37.s, 12 bytes up to byte_815784C; 1 x .byte. Neighbours:
+    byte_8157834 before, byte_815784C (Proposed name: libInfoGlyphRecord_815784C. One 12-byte indexed record ) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8157840::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157840:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / // symdb: Proposed name: libInfoGlyphRecord_815784C. One 12- / // symdb: hypothesis;
-    evidence and how to reproduce it: reco / byte_815784C::'
+  result: 'definition and first lines: byte_8157840:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / // symdb: Proposed name: libInfoGlyphRecord_815784C. One 12- / // symdb: hypothesis; evidence and how
+    to reproduce it: reco / byte_815784C::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from byte_8155E8D, dword_81BAA5C.
@@ -23,21 +22,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8155E8D lists this record as one of its consecutive .word entries, and dword_81BAA5C stores
-    a pointer to it after a 0x800001 header word, which suggests a pointer table of records.
+  detail: byte_8155E8D lists this record as one of its consecutive .word entries, and dword_81BAA5C stores a pointer
+    to it after a 0x800001 header word, which suggests a pointer table of records.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The record is 12 bytes: first byte 0x9, then 0x3C, then mostly zeros with 0x1 and 0xF in some
-    positions. The shape matches the neighbouring records, so it is one entry of a fixed-size record table.'
+  detail: 'The record is 12 bytes: first byte 0x9, then 0x3C, then mostly zeros with 0x1 and 0xF in some positions.
+    The shape matches the neighbouring records, so it is one entry of a fixed-size record table.'
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BAA60 in musicSongHeader_81BAA5C. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BAA60 in musicSongHeader_81BAA5C. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -56,6 +54,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

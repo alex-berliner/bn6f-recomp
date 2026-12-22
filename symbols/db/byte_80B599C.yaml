@@ -2,36 +2,35 @@ name: byte_80B599C
 address: '0x080B599C'
 kind: data
 status: probable
-summary: 'Proposed name: enemySetup_encounterShared_80B599C. Battle object setup list of record 5 of the
-  random encounter list of 2 map slots (first 0x90:0x08, 0x90:0x02): 3 entries of 4 bytes (spawnMegaMan
-  x1, spawnEnemy x2), ended by a 0xF0 kind.'
-details: 'Earlier reading by a model, not checked: Small 13-byte command record for the Central Area entry
-  block, referenced by a word pointer from that block.'
+summary: 'Proposed name: enemySetup_encounterShared_80B599C. Battle object setup list of record 5 of the random
+  encounter list of 2 map slots (first 0x90:0x08, 0x90:0x02): 3 entries of 4 bytes (spawnMegaMan x1, spawnEnemy
+  x2), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Small 13-byte command record for the Central Area entry block,
+  referenced by a word pointer from that block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B5238 stores this record's address as a .word in its third Central Area entry block,
-    so it is one of the entries that block points to.
+  detail: byte_80B5238 stores this record's address as a .word in its third Central Area entry block, so it is one
+    of the entries that block points to.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B599C|battleCentralAreaEntryScript_80B599C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B599C|battleCentralAreaEntryScript_80B599C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B5238; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record opens with 0x00, 0x22, 0x00, 0x00 and ends with 0xF0, with several 0x11 bytes in
-    between, which suggests a short list of commands rather than plain graphics or text.
+  detail: The record opens with 0x00, 0x22, 0x00, 0x00 and ends with 0xF0, with several 0x11 bytes in between, which
+    suggests a short list of commands rather than plain graphics or text.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B599C|battleCentralAreaEntryScript_80B599C)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B599C:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x13, 0x0,
-    0x11, 0x26 / .byte 0x0, 0xF0 / byte_80B59A9:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x1F, 0x0,
-    0x11, 0x35'
+  result: 'definition and first lines: byte_80B599C:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x13, 0x0, 0x11,
+    0x26 / .byte 0x0, 0xF0 / byte_80B59A9:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x1F, 0x0, 0x11, 0x35'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
-    encounters format gets here from the pointer at 0x080B5294 in battleCentralAreaBlockC_80B5238. It
-    is the only pointer to it in the ROM.'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the encounters
+    format gets here from the pointer at 0x080B5294 in battleCentralAreaBlockC_80B5238. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -46,8 +45,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- What the 0x11 commands and their operands control in game, and whether this is script, object spawn
-  or event data.
+- What the 0x11 commands and their operands control in game, and whether this is script, object spawn or event data.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

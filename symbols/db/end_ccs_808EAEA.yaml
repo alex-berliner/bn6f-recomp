@@ -2,15 +2,15 @@ name: end_ccs_808EAEA
 address: '0x0808EAEA'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script ccs_808EAE0, whose last command is ccs_end.
-  Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: Two zero bytes after the ccs block at 808EAD8 and 808EAE0,
-  which may be a terminator or alignment padding.'
+summary: End marker the disassembly puts right after the script ccs_808EAE0, whose last command is ccs_end. Nothing
+  in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: Two zero bytes after the ccs block at 808EAD8 and 808EAE0, which
+  may be a terminator or alignment padding.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two .byte 0x00 entries. Two zero bytes are as likely to be alignment padding
-    before owCutsceneBattleScriptA31_808EB31 as a script end.
+  detail: The definition is two .byte 0x00 entries. Two zero bytes are as likely to be alignment padding before
+    owCutsceneBattleScriptA31_808EB31 as a script end.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^end_ccs_808EAEA::?' bn6f/data/dat24.s
@@ -24,8 +24,8 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script ccs_808EAE0 ends with ccs_end in the line before this label, and no pointer in the
-    ROM leads here as a script of its own.
+  detail: The script ccs_808EAE0 ends with ccs_end in the line before this label, and no pointer in the ROM leads
+    here as a script of its own.
   refs:
   - bn6f/data/dat24.s
   - tools/data_walk.py
@@ -40,6 +40,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether these two bytes are a script terminator or only padding before the next label.

@@ -2,35 +2,35 @@ name: byte_81A70CF
 address: '0x081A70CE'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong20Track3_81A70CF. Track 3 of 5 of song 0x20: an m4a command stream (waits,
-  notes, voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Music sequencer track data, another track entry in
-  the pointer table dword_81A7CEC.'
+summary: 'Proposed name: musicSong20Track3_81A70CF. Track 3 of 5 of song 0x20: an m4a command stream (waits, notes,
+  voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Music sequencer track data, another track entry in the pointer
+  table dword_81A7CEC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It appears in dword_81A7CEC next to byte_81A6E91 and byte_81A7436, so it is one of a group of
-    sibling sequence arrays read through the same table.
+  detail: It appears in dword_81A7CEC next to byte_81A6E91 and byte_81A7436, so it is one of a group of sibling
+    sequence arrays read through the same table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A70CF|bgmTrackSequence_81A70CF' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A70CF|bgmTrackSequence_81A70CF' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A7CEC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes alternate note-like values with control bytes such as 0xBC, 0xBD, 0xBE, 0xC0 and 0xEB,
-    the same style as the neighbouring arrays. This points to sequencer data.
+  detail: The bytes alternate note-like values with control bytes such as 0xBC, 0xBD, 0xBE, 0xC0 and 0xEB, the same
+    style as the neighbouring arrays. This points to sequencer data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A70CF|bgmTrackSequence_81A70CF)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A70CF:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x10, 0x81, 0xBE,
-    0x5A, 0x81 / .byte 0xBF, 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81 / .byte 0xC3, 0xE, 0x81, 0xC5,
-    0x0, 0x81, 0xC4, 0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81, 0xC1, 0xC, 0xC0'
+  result: 'definition and first lines: byte_81A70CF:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x10, 0x81, 0xBE, 0x5A, 0x81
+    / .byte 0xBF, 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81 / .byte 0xC3, 0xE, 0x81, 0xC5, 0x0, 0x81, 0xC4,
+    0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81, 0xC1, 0xC, 0xC0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x081A7CFC in dword_81A7CEC. It is the only pointer to it in the ROM.
-    The 54 bytes after it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x081A7CFC in dword_81A7CEC. It is the only pointer to it in the ROM. The 54 bytes after
+    it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The song or effect it plays, and the meaning of the control bytes, are not known from the context.
 sources:

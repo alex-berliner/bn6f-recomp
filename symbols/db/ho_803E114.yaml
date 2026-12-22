@@ -2,49 +2,47 @@ name: ho_803E114
 address: '0x0803E114'
 kind: function
 status: probable
-summary: Calls the link state handler picked from the five-entry table jt_803E138, using the first byte
-  of eLinkState as a byte offset, with r5 = byte_200DD10 and r7 = eLinkState, and preserves r4 to r9 for
-  its caller.
+summary: Calls the link state handler picked from the five-entry table jt_803E138, using the first byte of eLinkState
+  as a byte offset, with r5 = byte_200DD10 and r7 = eLinkState, and preserves r4 to r9 for its caller.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the byte at eLinkState, uses it as an index into a five-entry jump table
-    (jt_803E138), and calls the selected handler with bx r0. Only one handler runs per call.
+  detail: The function loads the byte at eLinkState, uses it as an index into a five-entry jump table (jt_803E138),
+    and calls the selected handler with bx r0. Only one handler runs per call.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It also loads byte_200DD10 into r5, but r5 is not used in the shown code, so the dispatcher
-    passes no clear data to the handlers.
+  detail: It also loads byte_200DD10 into r5, but r5 is not used in the shown code, so the dispatcher passes no
+    clear data to the handlers.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is sub_803E018, which has no description, so the calling context that explains
-    why link state drives this dispatch is not known.
+  detail: The only caller is sub_803E018, which has no description, so the calling context that explains why link
+    state drives this dispatch is not known.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ho_803E114' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r7]; ldr r0, [r1,r0]; mov lr, pc; bx r0, where r1 = jt_803E138 and r7 = eLinkState.
-    The table holds sub_803E154, sub_803E16C, sub_803E1C0, sub_803E1E0 and sub_803E1D0. push {r4-r7,lr}
-    and a push of r8 and r9 (through r0 and r3) before the call, with matching pops after it. ldr r5,
-    =byte_200DD10 sets the second pointer that the handlers receive.
+  detail: ldrb r0, [r7]; ldr r0, [r1,r0]; mov lr, pc; bx r0, where r1 = jt_803E138 and r7 = eLinkState. The table
+    holds sub_803E154, sub_803E16C, sub_803E1C0, sub_803E1E0 and sub_803E1D0. push {r4-r7,lr} and a push of r8 and
+    r9 (through r0 and r3) before the call, with matching pops after it. ldr r5, =byte_200DD10 sets the second pointer
+    that the handlers receive.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads r5 and r7, reads a byte from eLinkState, loads the word at jt_803E138 plus
-    that byte and branches to it. The table holds the five listed callees.
+  detail: The assembly loads r5 and r7, reads a byte from eLinkState, loads the word at jt_803E138 plus that byte
+    and branches to it. The table holds the five listed callees.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ho_803E114' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r4 to r7 are pushed and popped. r8 and r9 are saved through r0 and r3 and restored after the
-    call.
+  detail: r4 to r7 are pushed and popped. r8 and r9 are saved through r0 and r3 and restored after the call.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
-- The context does not show what each state value stands for, or whether the caller sub_803E018 uses the
-  r3 value (the old r9) left on return.
+- The context does not show what each state value stands for, or whether the caller sub_803E018 uses the r3 value
+  (the old r9) left on return.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -60,5 +58,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Dispatches to one of five handler routines
-  chosen by the current link state byte (eLinkState), then restores the saved r8 and r9 values.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Dispatches to one of five handler routines chosen
+  by the current link state byte (eLinkState), then restores the saved r8 and r9 values.'

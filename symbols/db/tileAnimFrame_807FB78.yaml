@@ -1,0 +1,60 @@
+name: tileAnimFrame_807FB78
+address: '0x0807FB78'
+kind: data
+status: probable
+summary: 'Proposed name: tileAnimFrame_807FB78. Tile animation frame 5 of 5 of the script battleBgGfxAnimScript_807FAC0:
+  16 halfword tile numbers into dword_8616904, copied to unk_6000040 and shown for 8 frames.'
+details: 'Earlier reading by a model, not checked: Frame tile map for the fifth frame of the battle background
+  animation, listing 16-bit tile indices.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_807FAC0 uses this label as the frame pointer for the fifth gfx_anim_data_ptr entry, with
+    a delay of 0x08, just before gfx_anim_loop.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FB78|battleBgAnimFrameMapE_807FB78'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat20.s; referenced from off_807FAC0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 16-bit values run from 0x0 to 0x2D with repeats, a tile index list for the last frame before
+    the loop restarts.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_807FB78|battleBgAnimFrameMapE_807FB78)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_807FB78:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0,
+    0x4, 0x0, 0x2B / .byte 0x0, 0x8, 0x0, 0x2C, 0x0, 0x2D, 0x0, 0xA, 0x0, 0xB, 0x / .byte 0xE, 0x0 / off_807FB98::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'gfx_renderAnimTileSheet_8001C94, ProcessGFXAnims read it. Role: tile number frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807FAEC in battleBgGfxAnimScript_807FAC0.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat20.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_807FB78
+  result: explained by the gfx_anims walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_807FB78 -> tileAnimFrame_807FB78
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- Exact frame meaning and which graphic tiles the indices select are not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_807FB78

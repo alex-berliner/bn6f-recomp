@@ -2,25 +2,24 @@ name: sub_803C83A
 address: '0x0803C83A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_linkHandlerReturnOne_803C83A. Returns r0 = 1 and r1 = 0 and does nothing
-  else; dispatch_803C620 refers to it as a handler.'
+summary: 'Proposed name: rfu_linkHandlerReturnOne_803C83A. Returns r0 = 1 and r1 = 0 and does nothing else; dispatch_803C620
+  refers to it as a handler.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: dispatch_803C620 is the wireless link state dispatcher. It picks a handler by the link step
-    index and returns that handler's result, so this function is one of the selectable step handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C83A|wireless_linkStepStubReturnOne_803C83A'
-    bn6f | grep -v '// symdb:'
+  detail: dispatch_803C620 is the wireless link state dispatcher. It picks a handler by the link step index and
+    returns that handler's result, so this function is one of the selectable step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C83A|wireless_linkStepStubReturnOne_803C83A' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The body only sets r0 to 1 and r1 to 0 and returns. It does no work, so it acts as a stub that
-    gives a fixed answer.
+  detail: The body only sets r0 to 1 and r1 to 0 and returns. It does no work, so it acts as a stub that gives a
+    fixed answer.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The body is only push {lr}; mov r0, #1; mov r1, #0; pop {pc}. It reads and writes no memory
-    and calls nothing. The only listed referrer is dispatch_803C620, which calls handlers picked by the
-    link step index.'
+  detail: 'The body is only push {lr}; mov r0, #1; mov r1, #0; pop {pc}. It reads and writes no memory and calls
+    nothing. The only listed referrer is dispatch_803C620, which calls handlers picked by the link step index.'
 open_questions:
 - The context does not show which step index selects it or how the caller reads the values 1 and 0.
 sources:
@@ -34,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Empty link step handler that reports one
-  result with the flag clear, used as a no-op entry in the wireless step dispatch.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Empty link step handler that reports one result with
+  the flag clear, used as a no-op entry in the wireless step dispatch.'

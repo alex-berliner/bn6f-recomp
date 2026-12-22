@@ -17,3 +17,8 @@ open_questions:
 - what the elements mean (name the label and its elements)
 sources:
 - tools/data_types.py (2026-12-18, goal item 7a)
+changes:
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

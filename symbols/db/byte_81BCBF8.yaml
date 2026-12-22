@@ -2,37 +2,33 @@ name: byte_81BCBF8
 address: '0x081BCBF8'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong1C2Track1_81BCBF8. Track 1 of 1 of song 0x1C2: an m4a command stream
-  (waits, notes, voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Byte stream of music track commands: a run of paired
-  command and argument bytes such as tempo (0xBB 0x4B), voice (0xBD), volume (0xBE) and pan (0xBF) settings,
-  plus note-like bytes, used by one song''s track.'
+summary: 'Proposed name: musicSong1C2Track1_81BCBF8. Track 1 of 1 of song 0x1C2: an m4a command stream (waits, notes,
+  voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Byte stream of music track commands: a run of paired command
+  and argument bytes such as tempo (0xBB 0x4B), voice (0xBD), volume (0xBE) and pan (0xBF) settings, plus note-like
+  bytes, used by one song''s track.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BCC10 points to byte_81BCBF8 as one of its tracks, so the bytes are the track data of
-    that song.
+  detail: dword_81BCC10 points to byte_81BCBF8 as one of its tracks, so the bytes are the track data of that song.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BCBF8|musicTrackCommandStream_81BCBF8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BCBF8|musicTrackCommandStream_81BCBF8' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BCC10; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes come in repeating command and argument pairs (0xBB 0x4B, 0xBD 0x00, 0xBE 0x50, 0xBF
-    0x40), which looks like a sound driver command script. The exact command meanings are not confirmed
-    by the context.
+  detail: The bytes come in repeating command and argument pairs (0xBB 0x4B, 0xBD 0x00, 0xBE 0x50, 0xBF 0x40), which
+    looks like a sound driver command script. The exact command meanings are not confirmed by the context.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BCBF8|musicTrackCommandStream_81BCBF8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BCBF8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xDF, 0x4D, 0x7F, 0x88, 0xBE, 0x3C, 0x82, 0x28, 0x82,  / .byte 0x82, 0xA, 0x82,
-    0xB1 / dword_81BCC10::'
+  result: 'definition and first lines: byte_81BCBF8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xDF, 0x4D, 0x7F, 0x88, 0xBE, 0x3C, 0x82, 0x28, 0x82,  / .byte 0x82, 0xA, 0x82, 0xB1 / dword_81BCC10::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x081BCC18 in musicSongHeader_81BCC10. It is the only pointer to it
-    in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x081BCC18 in musicSongHeader_81BCC10. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -47,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact command set and the meaning of the 0xDF and 0x82 bytes are not confirmed by the context.
 sources:

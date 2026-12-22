@@ -2,20 +2,19 @@ name: byte_81B9228
 address: '0x081B9228'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongC6Track1_81B9228. Track 1 of 1 of song 0xC6: an m4a command stream (waits,
-  notes, voice, volume, pan).'
+summary: 'Proposed name: musicSongC6Track1_81B9228. Track 1 of 1 of song 0xC6: an m4a command stream (waits, notes,
+  voice, volume, pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81B9228 sits at 0x081B9228 in bn6f/data/dat37.s, 40 bytes up to dword_81B9250; 4 x .byte.
-    Neighbours: dword_81B921C before, dword_81B9250 after.'
+  detail: 'byte_81B9228 sits at 0x081B9228 in bn6f/data/dat37.s, 40 bytes up to dword_81B9250; 4 x .byte. Neighbours:
+    dword_81B921C before, dword_81B9250 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81B9228::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B9228:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xC2, 0x7F, 0xC4, 0x40, 0xD0, 0x44, 0x7F, 0x81, 0x4B,  / .byte 0xD3, 0x3E,
-    0x84, 0x3F, 0x84, 0x40, 0x84, 0x41, 0x60,  / .byte 0x42, 0x40, 0x84, 0x43, 0x20, 0x84, 0x44, 0x10,
-    0x84, '
+  result: 'definition and first lines: byte_81B9228:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xC2, 0x7F, 0xC4, 0x40, 0xD0, 0x44, 0x7F, 0x81, 0x4B,  / .byte 0xD3, 0x3E, 0x84, 0x3F, 0x84, 0x40,
+    0x84, 0x41, 0x60,  / .byte 0x42, 0x40, 0x84, 0x43, 0x20, 0x84, 0x44, 0x10, 0x84, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81B9250.
@@ -23,9 +22,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x081B9258 in musicSongHeader_81B9250. It is the only pointer to it
-    in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x081B9258 in musicSongHeader_81B9250. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

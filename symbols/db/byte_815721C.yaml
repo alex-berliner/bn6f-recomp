@@ -2,10 +2,10 @@ name: byte_815721C
 address: '0x0815721C'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_815721C. m4a voice group of song 0xC2: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: A 24-byte block holding two indexed records from the
-  same glyph info run, paired with ID 0x800002.'
+summary: 'Proposed name: musicVoiceGroup_815721C. m4a voice group of song 0xC2: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: A 24-byte block holding two indexed records from the same glyph
+  info run, paired with ID 0x800002.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -13,25 +13,23 @@ evidence:
     dword_81B9180 pairs it with the ID word 0x800002, following the sequence of the 0x800001 entry.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815721C|libInfoGlyphRecordPair_815721C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9180; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815721C|libInfoGlyphRecordPair_815721C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9180; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 24 bytes contain two records, each starting with 0x09 or 0x0A and 0x3C, with a 0x02 value
-    in the field at offset 9 of the first record and the last byte of the second.
+  detail: The 24 bytes contain two records, each starting with 0x09 or 0x0A and 0x3C, with a 0x02 value in the field
+    at offset 9 of the first record and the last byte of the second.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815721C|libInfoGlyphRecordPair_815721C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815721C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x2, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0 / byte_8157234:: / .byte 0xC, 0x3C,
-    0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
+  result: 'definition and first lines: byte_815721C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2,
+    0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0 / byte_8157234:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0xF'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B9184 in musicSongHeaderC3_81B9180. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B9184 in musicSongHeaderC3_81B9180. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -46,8 +44,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether the two embedded records are separate entries or one entry with two parts, and what the 0x02
-  field means.
+- Whether the two embedded records are separate entries or one entry with two parts, and what the 0x02 field means.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

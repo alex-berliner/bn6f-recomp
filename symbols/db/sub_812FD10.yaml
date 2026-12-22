@@ -2,19 +2,18 @@ name: sub_812FD10
 address: '0x0812FD10'
 kind: function
 status: probable
-summary: 'Proposed name: eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10. If eFlags2009F38 mask 8
-  is set, clears eStruct200BC30 while keeping byte 0 and the wireless restart flag (written back to byte
-  1), sets byte r5+0xC to 0xC and calls SetScreenFade(0xC, 0x10). Otherwise it does nothing.'
+summary: 'Proposed name: eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10. If eFlags2009F38 mask 8 is set, clears
+  eStruct200BC30 while keeping byte 0 and the wireless restart flag (written back to byte 1), sets byte r5+0xC to
+  0xC and calls SetScreenFade(0xC, 0x10). Otherwise it does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812FD10 sits at 0x0812FD10 in bn6f/data/dat35.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812FD10 sits at 0x0812FD10 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812FD10::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812FC50 /  / thumb_local_start / sub_812FD10::
-    / push {r4-r7,lr} / mov r0, #8'
+  result: 'definition and lines around it: thumb_func_end sub_812FC50 /  / thumb_local_start / sub_812FD10:: / push
+    {r4-r7,lr} / mov r0, #8'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812FC40, locret_812FD42.
@@ -22,13 +21,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #8; bl chatbox_mask_eFlags2009F38; beq locret_812FD42 returns when the masked result
-    is zero. r4 and r6 hold the results of getJumpOffset00 and rfu_shouldRestartWirelessLink across clearStruct200BC30_803EBAC,
+  detail: 'mov r0, #8; bl chatbox_mask_eFlags2009F38; beq locret_812FD42 returns when the masked result is zero.
+    r4 and r6 hold the results of getJumpOffset00 and rfu_shouldRestartWirelessLink across clearStruct200BC30_803EBAC,
     then go to setJumpOffset00 and setByte01. Then strb 0xC to [r5,#0xc] and SetScreenFade(0xC, 0x10).'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'mov r0, #8, then the flag test, then beq to the pop. Everything else is skipped when the bit
-    is clear.'
+  detail: 'mov r0, #8, then the flag test, then beq to the pop. Everything else is skipped when the bit is clear.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812FD10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -36,8 +34,7 @@ evidence:
   detail: Byte 0 is saved in r4 and the restart flag in r6 before the clear. They are restored with setJumpOffset00
     and setByte01, then r5+0xC gets 0xC and SetScreenFade(0xC, 0x10) is called.
 open_questions:
-- The context does not show what structure r5 points to, what flag mask 8 stands for, or what fade 0xC
-  looks like.
+- The context does not show what structure r5 points to, what flag mask 8 stands for, or what fade 0xC looks like.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -53,3 +50,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

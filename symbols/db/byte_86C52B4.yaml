@@ -2,19 +2,18 @@ name: byte_86C52B4
 address: '0x086C52B4'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86C52B4. Graphics data: 0x220 bytes copied to BG VRAM 0x0600D000, by
-  entry 1 of the transfer list byte_809A2EC of screen_loadInitGraphics_809A2DC.'
+summary: 'Proposed name: gfxData_86C52B4. Graphics data: 0x220 bytes copied to BG VRAM 0x0600D000, by entry 1 of
+  the transfer list byte_809A2EC of screen_loadInitGraphics_809A2DC.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86C52B4 sits at 0x086C52B4 in bn6f/data/dat38_65.s, 544 bytes up to byte_86C54D4; 21 x
-    .word, 19 x .byte. Neighbours: comp_86C526C before, byte_86C54D4 after.'
+  detail: 'byte_86C52B4 sits at 0x086C52B4 in bn6f/data/dat38_65.s, 544 bytes up to byte_86C54D4; 21 x .word, 19
+    x .byte. Neighbours: comp_86C526C before, byte_86C54D4 after.'
   refs:
   - bn6f/data/dat38_65.s
   reproduce: grep -n -A8 -E '^byte_86C52B4::' bn6f/data/dat38_65.s
-  result: 'definition and first lines: byte_86C52B4:: / .word 0x0, 0x0 / .word 0x33333330, 0x33333330,
-    0x11113330, 0x11113330, 0x1111 / .word 0x11113330, 0x0, 0x0 / .word 0x33333333, 0x33333333, 0x11111111,
-    0x11111111, 0x1111'
+  result: 'definition and first lines: byte_86C52B4:: / .word 0x0, 0x0 / .word 0x33333330, 0x33333330, 0x11113330,
+    0x11113330, 0x1111 / .word 0x11113330, 0x0, 0x0 / .word 0x33333333, 0x33333333, 0x11111111, 0x11111111, 0x1111'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from sub_809A2DC.
@@ -22,20 +21,20 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/data/dat38_65.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_809A2DC passes this label with a 0x220 byte size and VRAM destination 0x600D000, which is
-    a graphics upload to video memory.
+  detail: sub_809A2DC passes this label with a 0x220 byte size and VRAM destination 0x600D000, which is a graphics
+    upload to video memory.
   refs:
   - bn6f/data/dat38_65.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is nibble-packed pixel rows using palette indices 0 to 3, which matches 4bpp tile graphics;
-    0x220 bytes divides into 17 tiles of 32 bytes.
+  detail: The data is nibble-packed pixel rows using palette indices 0 to 3, which matches 4bpp tile graphics; 0x220
+    bytes divides into 17 tiles of 32 bytes.
   refs:
   - bn6f/data/dat38_65.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
-    from the pointer at 0x0809A2F8 in byte_809A2EC. It is the only pointer to it in the ROM.'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here from the
+    pointer at 0x0809A2F8 in byte_809A2EC. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_65.s
   - tools/data_walk.py
@@ -54,6 +53,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -2,19 +2,18 @@ name: sub_80BB048
 address: '0x080BB048'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_startCursorPhase_80BB048. Starts the cursor phase: sets ExtraVars
-  by alliance (+0x0C and +0x14 = 5 or 2, +0x10 = 1 or 6, +0x18 = 1), spawns the panel rectangle corner
-  effects, plays sound 0x10E, sets Timer2 = 300, Timer = 6 and phase 4 (not initialized), then calls battle_mirrorTimerStateUpdate.'
+summary: 'Proposed name: battleObject_startCursorPhase_80BB048. Starts the cursor phase: sets ExtraVars by alliance
+  (+0x0C and +0x14 = 5 or 2, +0x10 = 1 or 6, +0x18 = 1), spawns the panel rectangle corner effects, plays sound
+  0x10E, sets Timer2 = 300, Timer = 6 and phase 4 (not initialized), then calls battle_mirrorTimerStateUpdate.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80BB048 sits at 0x080BB048 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80BB048 sits at 0x080BB048 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80BB048::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end battle_objectPhaseUpdate /  / thumb_local_start
-    / sub_80BB048: / push {r4,r6,lr} / bl object_getFrontDirection // () -> int'
+  result: 'definition and lines around it: thumb_func_end battle_objectPhaseUpdate /  / thumb_local_start / sub_80BB048:
+    / push {r4,r6,lr} / bl object_getFrontDirection // () -> int'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from battle_objectPhaseUpdate, start_attack_phase.
@@ -22,46 +21,46 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: dword_80BB094 is 0x06010205, so bytes [Alliance] are 5 or 2 and bytes [Alliance+2] are 1 or
-    6. They are stored to ExtraVars+0xc, +0x14 and +0x10, and 1 is stored to +0x18. It calls battleObject_spawnPanelRectCornerEffects_80BB23E,
+  detail: dword_80BB094 is 0x06010205, so bytes [Alliance] are 5 or 2 and bytes [Alliance+2] are 1 or 6. They are
+    stored to ExtraVars+0xc, +0x14 and +0x10, and 1 is stored to +0x18. It calls battleObject_spawnPanelRectCornerEffects_80BB23E,
     then PlaySoundEffect with 0xf+0xff. It stores 0x12c to Timer2, 6 to Timer and the halfword 4 to CurPhaseAndPhaseInitialized.
-    The last call is battle_mirrorTimerStateUpdate, described as the BurnSqr target cursor phase. The
-    word 'cursor' in the name comes from that neighbour. object_getFrontDirection is called first and
-    its result is copied to r4, which this function restores on return.
+    The last call is battle_mirrorTimerStateUpdate, described as the BurnSqr target cursor phase. The word 'cursor'
+    in the name comes from that neighbour. object_getFrontDirection is called first and its result is copied to
+    r4, which this function restores on return.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: dword_80BB094 holds the bytes 5, 2, 1, 6 and is indexed by Alliance and Alliance + 2. The stores
-    go to ExtraVars +0x0C, +0x14, +0x10 and +0x18.
+  detail: dword_80BB094 holds the bytes 5, 2, 1, 6 and is indexed by Alliance and Alliance + 2. The stores go to
+    ExtraVars +0x0C, +0x14, +0x10 and +0x18.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB048' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code stores 0x12c to Timer2, 6 to Timer and the halfword 4 to CurPhaseAndPhaseInitialized.
-    The sound ID is 0xF + 0xFF = 0x10E.
+  detail: The code stores 0x12c to Timer2, 6 to Timer and the halfword 4 to CurPhaseAndPhaseInitialized. The sound
+    ID is 0xF + 0xFF = 0x10E.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The last call is battle_mirrorTimerStateUpdate, described (probable) as a cursor phase that
-    moves every 6 frames and ends after 300 frames. This matches the two timer values.
+  detail: The last call is battle_mirrorTimerStateUpdate, described (probable) as a cursor phase that moves every
+    6 frames and ends after 300 frames. This matches the two timer values.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The front direction is left in r4 across the later calls. The context does not show whether
-    a callee reads it.
+  detail: The front direction is left in r4 across the later calls. The context does not show whether a callee reads
+    it.
   refs:
   - cport/src/game/asm31.c
 open_questions:
-- The context does not show what the alliance values in ExtraVars+0x0C to +0x14 stand for, or whether
-  a callee reads the direction left in r4.
+- The context does not show what the alliance values in ExtraVars+0x0C to +0x14 stand for, or whether a callee reads
+  the direction left in r4.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -75,5 +74,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

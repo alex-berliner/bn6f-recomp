@@ -2,20 +2,19 @@ name: byte_85FEEA8
 address: '0x085FEEA8'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameSkyACDCArea_85FEEA8. Palette animation frame 3 of 8 of the script
-  byte_807A800 in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer
-  and shown for 16 frames.'
+summary: 'Proposed name: palAnimFrameSkyACDCArea_85FEEA8. Palette animation frame 3 of 8 of the script byte_807A800
+  in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85FEEA8 sits at 0x085FEEA8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85FEEC8; 4 x .byte.
-    Neighbours: byte_85FEE88 before, byte_85FEEC8 after.'
+  detail: 'byte_85FEEA8 sits at 0x085FEEA8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85FEEC8; 4 x .byte. Neighbours:
+    byte_85FEE88 before, byte_85FEEC8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85FEEA8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85FEEA8:: / .byte 0x80, 0x0, 0xA0, 0x7F, 0x0, 0x7F, 0xA0,
-    0x7E, 0x20, 0x / .byte 0xC0, 0x69, 0x80, 0x51, 0xFF, 0x9, 0x1F, 0xA, 0x5F, 0x / .byte 0xDF, 0xA, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x31, 0x46'
+  result: 'definition and first lines: byte_85FEEA8:: / .byte 0x80, 0x0, 0xA0, 0x7F, 0x0, 0x7F, 0xA0, 0x7E, 0x20,
+    0x / .byte 0xC0, 0x69, 0x80, 0x51, 0xFF, 0x9, 0x1F, 0xA, 0x5F, 0x / .byte 0xDF, 0xA, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0 / .byte 0x31, 0x46'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -23,21 +22,21 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In warps_gfx_anims.s it is a gfx_anim_data_ptr frame with delay 0x10 in both the forward and
-    reverse sequences, next to byte_85FEE88 and byte_85FEEC8, so it is one frame of a looping colour cycle.
+  detail: In warps_gfx_anims.s it is a gfx_anim_data_ptr frame with delay 0x10 in both the forward and reverse sequences,
+    next to byte_85FEE88 and byte_85FEEC8, so it is one frame of a looping colour cycle.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32-byte layout matches the neighbouring palette frames. The tail colours (0x9, 0xA, 0x1F
-    and similar) are brighter variants, which suggests the frames step the palette between states.
+  detail: The 32-byte layout matches the neighbouring palette frames. The tail colours (0x9, 0xA, 0x1F and similar)
+    are brighter variants, which suggests the frames step the palette between states.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0807A81C in byte_807A800. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0807A81C in byte_807A800. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -52,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

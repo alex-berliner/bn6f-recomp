@@ -7,33 +7,32 @@ summary: 'Proposed name: ai_getTierByteAllSixes_80FEAA8. Returns in r0 the diffi
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_circusmanInitAttackState fills attack parameters from helpers and then launches
-    an attack, and this function is one of those helpers that supplies a parameter.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEAA8|ai_readAttackParamByTier_80FEAA8'
-    bn6f | grep -v '// symdb:'
+  detail: The caller ai_circusmanInitAttackState fills attack parameters from helpers and then launches an attack,
+    and this function is one of those helpers that supplies a parameter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEAA8|ai_readAttackParamByTier_80FEAA8' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the address of dword_80FEAB8 (bytes 06 06 06 06) and passes it to sub_800FE28,
-    the difficulty tier table lookup, then returns. It is a thin wrapper over that lookup.
+  detail: The function loads the address of dword_80FEAB8 (bytes 06 06 06 06) and passes it to sub_800FE28, the
+    difficulty tier table lookup, then returns. It is a thin wrapper over that lookup.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0,=dword_80FEAB8; bl sub_800FE28; pop {pc}. r0 is returned unchanged. dword_80FEAB8 is
-    .word 0x06060606. The only listed caller is ai_circusmanInitAttackState.
+  detail: ldr r0,=dword_80FEAB8; bl sub_800FE28; pop {pc}. r0 is returned unchanged. dword_80FEAB8 is .word 0x06060606.
+    The only listed caller is ai_circusmanInitAttackState.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The function only loads the address of dword_80FEAB8 (0x06060606), calls sub_800FE28 and returns
-    with r0 unchanged.
+  detail: The function only loads the address of dword_80FEAB8 (0x06060606), calls sub_800FE28 and returns with
+    r0 unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEAA8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only listed caller is CircusMan's attack init state, which fills attack parameters from
-    helpers.
+  detail: The only listed caller is CircusMan's attack init state, which fills attack parameters from helpers.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -53,5 +52,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Returns one attack parameter byte picked
-  from the difficulty tier table, for use when an AI attack is set up.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns one attack parameter byte picked from the
+  difficulty tier table, for use when an AI attack is set up.'

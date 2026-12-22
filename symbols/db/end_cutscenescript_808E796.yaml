@@ -2,32 +2,30 @@ name: end_cutscenescript_808E796
 address: '0x0808E796'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script cutsceneQuakeLoopProcess_808E786, whose
-  last command is cs_end_for_map_reload_maybe_8037c64. Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: A zero-byte boundary marker that only sets alignment
-  and a Thumb start point, so it holds no cutscene data.'
+summary: End marker the disassembly puts right after the script cutsceneQuakeLoopProcess_808E786, whose last command
+  is cs_end_for_map_reload_maybe_8037c64. Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: A zero-byte boundary marker that only sets alignment and a Thumb
+  start point, so it holds no cutscene data.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only a 4-byte alignment and thumb_local_start, with no script bytes or cutscene
-    macros. The next label, sub_808E798, is a function, so the marker sits at a code boundary.
+  detail: The definition is only a 4-byte alignment and thumb_local_start, with no script bytes or cutscene macros.
+    The next label, sub_808E798, is a function, so the marker sits at a code boundary.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_808E796::?' bn6f/data/dat24.s
-  result: 'definition and first lines: end_cutscenescript_808E796: / .balign 4, 0 /  / thumb_local_start
-    / sub_808E798:'
+  result: 'definition and first lines: end_cutscenescript_808E796: / .balign 4, 0 /  / thumb_local_start / sub_808E798:'
 - method: caller-analysis
   date: '2026-12-11'
   detail: No references are listed, so no using function shows what this boundary is used for.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808E796' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808E796' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script cutsceneQuakeLoopProcess_808E786 ends with cs_end_for_map_reload_maybe_8037c64 in
-    the line before this label, and no pointer in the ROM leads here as a script of its own.
+  detail: The script cutsceneQuakeLoopProcess_808E786 ends with cs_end_for_map_reload_maybe_8037c64 in the line
+    before this label, and no pointer in the ROM leads here as a script of its own.
   refs:
   - bn6f/data/dat24.s
   - tools/data_walk.py
@@ -42,9 +40,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether this boundary really closes the cutscene script before it, or only separates code from the preceding
-  process.
+- Whether this boundary really closes the cutscene script before it, or only separates code from the preceding process.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

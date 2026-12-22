@@ -2,20 +2,19 @@ name: sub_812F0F8
 address: '0x0812F0F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_waitBothSendDcThenSceneInit_812F0F8. Link-wait step: clears r5+0x1b, sets
-  r5+0x10 to 0xC and, depending on the link handler result, sends 0xDC in the link entry; when both received
-  entries match the link state and carry 0xDC, and the screen fade check passes, sets r5+2 to 4, r5+0x14
-  to 0 and r5+0x2a to 0xDC and calls t4_sceneInit.'
+summary: 'Proposed name: link_waitBothSendDcThenSceneInit_812F0F8. Link-wait step: clears r5+0x1b, sets r5+0x10
+  to 0xC and, depending on the link handler result, sends 0xDC in the link entry; when both received entries match
+  the link state and carry 0xDC, and the screen fade check passes, sets r5+2 to 4, r5+0x14 to 0 and r5+0x2a to 0xDC
+  and calls t4_sceneInit.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F0F8 sits at 0x0812F0F8 in bn6f/data/dat35.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812F0F8 sits at 0x0812F0F8 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F0F8::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F094 /  / thumb_local_start / sub_812F0F8::
-    / push {r4-r7,lr} / mov r0, #0'
+  result: 'definition and lines around it: thumb_func_end sub_812F094 /  / thumb_local_start / sub_812F0F8:: / push
+    {r4-r7,lr} / mov r0, #0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F0C0, locret_812F18C.
@@ -23,12 +22,11 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'After link_dispatchModeHandler_803EAE4, result 4 calls npc_startDialogScript and result 1 returns.
-    If bit 0x10 is clear, the entry from camera_copyLinkStateToEnd gets 0 at +8 and 0xDC at +0xA, and
-    r5+0x26 is cleared. Bit 8 set returns. loc_812F148 checks two 0x10-byte entries from sub_81323B0:
-    +4 against linkState+0x1c, +2 against linkState+0xA, +0xA against 0xDC. A result of -1 or any mismatch
-    returns. When IsScreenFadeActive does not leave the zero flag set, it writes 4 to r5+2, 0 to r5+0x14
-    and 0xDC to r5+0x2a, then calls t4_sceneInit.'
+  detail: 'After link_dispatchModeHandler_803EAE4, result 4 calls npc_startDialogScript and result 1 returns. If
+    bit 0x10 is clear, the entry from camera_copyLinkStateToEnd gets 0 at +8 and 0xDC at +0xA, and r5+0x26 is cleared.
+    Bit 8 set returns. loc_812F148 checks two 0x10-byte entries from sub_81323B0: +4 against linkState+0x1c, +2
+    against linkState+0xA, +0xA against 0xDC. A result of -1 or any mismatch returns. When IsScreenFadeActive does
+    not leave the zero flag set, it writes 4 to r5+2, 0 to r5+0x14 and 0xDC to r5+0x2a, then calls t4_sceneInit.'
 open_questions:
 - What the value 0xDC stands for, and what the zero flag from IsScreenFadeActive means.
 sources:
@@ -42,3 +40,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

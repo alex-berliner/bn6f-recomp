@@ -2,45 +2,44 @@ name: sub_803EB14
 address: '0x0803EB14'
 kind: function
 status: probable
-summary: 'Proposed name: link_tickRfuAndRunStepVariantA_803EB14. Calls dispatch_803C620, then sub_8146E78
-  if byte r5+1 is 0, else rfu_linkStateMachineTick_8148884. On the nonzero path only, it returns 4 at
-  once if the dispatch gave r1 = 0 and r0 nonzero. Otherwise it runs eStruct200BC30_runStep and returns
-  its result, unless checkAnyCounterReached360 is true, when it writes 8 to eStruct200BC30+0xE and returns
-  4. A dispatch result of r1 = 0 with r0 not 0 or 2 also writes 2 to r5+0xE.'
+summary: 'Proposed name: link_tickRfuAndRunStepVariantA_803EB14. Calls dispatch_803C620, then sub_8146E78 if byte
+  r5+1 is 0, else rfu_linkStateMachineTick_8148884. On the nonzero path only, it returns 4 at once if the dispatch
+  gave r1 = 0 and r0 nonzero. Otherwise it runs eStruct200BC30_runStep and returns its result, unless checkAnyCounterReached360
+  is true, when it writes 8 to eStruct200BC30+0xE and returns 4. A dispatch result of r1 = 0 with r0 not 0 or 2
+  also writes 2 to r5+0xE.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: link_dispatchModeHandler_803EAE4 selects this function as one of its mode handlers, based on
-    the mode byte of eStruct200BC30.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB14|link_runModeStepAndAdvance_803EB14'
-    bn6f | grep -v '// symdb:'
+  detail: link_dispatchModeHandler_803EAE4 selects this function as one of its mode handlers, based on the mode
+    byte of eStruct200BC30.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB14|link_runModeStepAndAdvance_803EB14' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls dispatch_803C620 for link state, then either sub_8146E78 or sub_8148884 depending
-    on byte 1, then eStruct200BC30_runStep. When checkAnyCounterReached360 returns true, it writes 8 to
-    byte 0xE through eStruct200BC30_getRef and returns 4.
+  detail: The function calls dispatch_803C620 for link state, then either sub_8146E78 or sub_8148884 depending on
+    byte 1, then eStruct200BC30_runStep. When checkAnyCounterReached360 returns true, it writes 8 to byte 0xE through
+    eStruct200BC30_getRef and returns 4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The return value 4 is the same value that the code sets when the link step finishes, so the
-    function reports a completed state to the dispatcher.
+  detail: The return value 4 is the same value that the code sets when the link step finishes, so the function reports
+    a completed state to the dispatcher.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'tst r1,r1 and tst r0,r0 gate r4 = 4. cmp r0,#2 skips only the strb of 2 to [r5,#0xe], not the
-    mov r4,#4. ldrb r0,[r5,#1] selects sub_8146E78 (zero) or rfu_linkStateMachineTick_8148884 (nonzero).
-    The cmp r4,#4 early return is only on the nonzero path. After eStruct200BC30_runStep, r0 is saved
-    around checkAnyCounterReached360. On true, strb #8 to eStruct200BC30+0xE and r0 = 4.'
+  detail: 'tst r1,r1 and tst r0,r0 gate r4 = 4. cmp r0,#2 skips only the strb of 2 to [r5,#0xe], not the mov r4,#4.
+    ldrb r0,[r5,#1] selects sub_8146E78 (zero) or rfu_linkStateMachineTick_8148884 (nonzero). The cmp r4,#4 early
+    return is only on the nonzero path. After eStruct200BC30_runStep, r0 is saved around checkAnyCounterReached360.
+    On true, strb #8 to eStruct200BC30+0xE and r0 = 4.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When r1 = 0 and r0 is nonzero, r4 is set to 4, and r0 other than 2 first stores 2 at r5+0xE.
-    r4 is compared with 4 only after rfu_linkStateMachineTick_8148884, so the sub_8146E78 path ignores
-    it.
+  detail: When r1 = 0 and r0 is nonzero, r4 is set to 4, and r0 other than 2 first stores 2 at r5+0xE. r4 is compared
+    with 4 only after rfu_linkStateMachineTick_8148884, so the sub_8146E78 path ignores it.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB14' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The step result is saved around checkAnyCounterReached360. If the check is true, 8 is stored
-    at offset 0xE of the struct from eStruct200BC30_getRef and 4 is returned.
+  detail: The step result is saved around checkAnyCounterReached360. If the check is true, 8 is stored at offset
+    0xE of the struct from eStruct200BC30_getRef and 4 is returned.
 open_questions:
 - What r5 points to, what bytes r5+1 and r5+0xE mean, and what return value 4 means to the caller.
 sources:
@@ -58,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Polls the link step, runs the current engine
-  struct step, and moves the mode to 4 once a timer counter reaches 360.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Polls the link step, runs the current engine struct
+  step, and moves the mode to 4 once a timer counter reaches 360.'

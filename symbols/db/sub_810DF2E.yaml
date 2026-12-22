@@ -2,49 +2,46 @@ name: sub_810DF2E
 address: '0x0810DF2E'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_spawnFourPanelObjects_810DF2E. Spawns four type 3 0x97 objects on a
-  2x2 panel pattern. The pattern is picked by object bytes +0x78 and +0x79 and offset from the panel packed
-  in AttackBoost2 (X in the high nibble, Y in the low 3 bits). Each gets the object''s element, the AI
-  damage plus extra damage, and the slot pointer +0x68+4*i.'
+summary: 'Proposed name: aiAttack_spawnFourPanelObjects_810DF2E. Spawns four type 3 0x97 objects on a 2x2 panel
+  pattern. The pattern is picked by object bytes +0x78 and +0x79 and offset from the panel packed in AttackBoost2
+  (X in the high nibble, Y in the low 3 bits). Each gets the object''s element, the AI damage plus extra damage,
+  and the slot pointer +0x68+4*i.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackUpdate calls this per frame during an enemy attack, so it is part of the attack's active
-    phase.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DF2E|aiAttack_spawnFourHitboxes_810DF2E'
-    bn6f | grep -v '// symdb:'
+  detail: ai_attackUpdate calls this per frame during an enemy attack, so it is part of the attack's active phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DF2E|aiAttack_spawnFourHitboxes_810DF2E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop runs over r3 from 0 to 3. Each pass reads an (x, y) offset pair from a table selected
-    by the object's stored bytes, combines it with the attack damage and the object's element, and calls
-    sub_80D8400.
+  detail: The loop runs over r3 from 0 to 3. Each pass reads an (x, y) offset pair from a table selected by the
+    object's stored bytes, combines it with the attack damage and the object's element, and calls sub_80D8400.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb at r5+0x78 and r5+0x79 index off_810DF98 twice to get an 8-byte list of offset pairs. The
-    loop runs while r3 < 4. r0 = (AttackBoost2 >> 4) + pattern[2i] and r1 = (AttackBoost2 & 7) + pattern[2i+1].
-    r2 = Element, r3 = r5+0x68+4i, r4 = 0x7800, r6 = Damage | ExtraDamage<<16, then bl sub_80D8400.
+  detail: ldrb at r5+0x78 and r5+0x79 index off_810DF98 twice to get an 8-byte list of offset pairs. The loop runs
+    while r3 < 4. r0 = (AttackBoost2 >> 4) + pattern[2i] and r1 = (AttackBoost2 & 7) + pattern[2i+1]. r2 = Element,
+    r3 = r5+0x68+4i, r4 = 0x7800, r6 = Damage | ExtraDamage<<16, then bl sub_80D8400.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop runs while r3 < 4 and calls sub_80D8400 each time with r0 = (AttackBoost2 >> 4) + dx,
-    r1 = (AttackBoost2 & 7) + dy, r2 = Element, r3 = r5+0x68+4*i, r4 = 0x7800 and r6 = Damage | ExtraDamage
-    << 16.
+  detail: The loop runs while r3 < 4 and calls sub_80D8400 each time with r0 = (AttackBoost2 >> 4) + dx, r1 = (AttackBoost2
+    & 7) + dy, r2 = Element, r3 = r5+0x68+4*i, r4 = 0x7800 and r6 = Damage | ExtraDamage << 16.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DF2E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The pattern comes from off_810DF98[byte 0x78][byte 0x79]. Each of the four patterns holds four
-    offset pairs that form a 2x2 block, with 0xFF acting as -1.
+  detail: The pattern comes from off_810DF98[byte 0x78][byte 0x79]. Each of the four patterns holds four offset
+    pairs that form a 2x2 block, with 0xFF acting as -1.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The known meaning of sub_80D8400 says it spawns type 3 object 0x97 and sets panel, element and
-    damage from these registers.
+  detail: The known meaning of sub_80D8400 says it spawns type 3 object 0x97 and sets panel, element and damage
+    from these registers.
   refs:
   - cport/src/game/asm32.c
 open_questions:
@@ -64,5 +61,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Loops four times and spawns a hit effect
-  at each offset in a table chosen by the object''s stored index bytes'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Loops four times and spawns a hit effect at each offset
+  in a table chosen by the object''s stored index bytes'

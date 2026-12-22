@@ -2,52 +2,49 @@ name: sub_810DFD0
 address: '0x0810DFD0'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_choosePatternIndices_810DFD0. Takes a packed panel (X in the high nibble,
-  Y in the low 3 bits) and picks two pattern indices. +0x78 is a random entry of the table for that Y
-  (Y=1 gives 1, Y=2 gives 0 or 1, Y=3 gives 0). +0x79 is alliance^1 if X is 6 (alliance 0) or 1 (alliance
-  1). Otherwise it checks panel (X minus front direction, Y) and stores the alliance if the check passes,
-  or a random 0 or 1 if it fails.'
+summary: 'Proposed name: aiAttack_choosePatternIndices_810DFD0. Takes a packed panel (X in the high nibble, Y in
+  the low 3 bits) and picks two pattern indices. +0x78 is a random entry of the table for that Y (Y=1 gives 1, Y=2
+  gives 0 or 1, Y=3 gives 0). +0x79 is alliance^1 if X is 6 (alliance 0) or 1 (alliance 1). Otherwise it checks
+  panel (X minus front direction, Y) and stores the alliance if the check passes, or a random 0 or 1 if it fails.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackCharge is a per-frame charged attack update, and this routine runs during that attack
-    to set up its target.
+  detail: ai_attackCharge is a per-frame charged attack update, and this routine runs during that attack to set
+    up its target.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DFD0|aiAttack_chooseRandomPanelOffset_810DFD0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It computes a panel position from the facing direction and alliance, checks panel parameters,
-    and then draws a random index with GetRNG to pick two byte values. It stores them at object offsets
-    0x78 and 0x79.
+  detail: It computes a panel position from the facing direction and alliance, checks panel parameters, and then
+    draws a random index with GetRNG to pick two byte values. It stores them at object offsets 0x78 and 0x79.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r1 = r0>>4 is compared with (1^Alliance)*5+1. On the other path, object_getFrontDirection is
-    subtracted from it and object_checkPanelParameters is called with masks from byte_810E090. off_810E0A4[Y-1][GetRNG()&7]
-    is stored at r5+0x78. The tables give always 1 for Y=1, 0 or 1 for Y=2 and always 0 for Y=3. r5+0x79
-    gets 1^Alliance, or -((1^Alliance)-1), or byte_810E0CC[GetRNG()&7]. sub_810DF2E reads +0x78 and +0x79
-    as its two table indices.
+  detail: r1 = r0>>4 is compared with (1^Alliance)*5+1. On the other path, object_getFrontDirection is subtracted
+    from it and object_checkPanelParameters is called with masks from byte_810E090. off_810E0A4[Y-1][GetRNG()&7]
+    is stored at r5+0x78. The tables give always 1 for Y=1, 0 or 1 for Y=2 and always 0 for Y=3. r5+0x79 gets 1^Alliance,
+    or -((1^Alliance)-1), or byte_810E0CC[GetRNG()&7]. sub_810DF2E reads +0x78 and +0x79 as its two table indices.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code compares X with (1^Alliance)*5+1. On a match it stores a random table entry at +0x78
-    and 1^Alliance at +0x79.
+  detail: The code compares X with (1^Alliance)*5+1. On a match it stores a random table entry at +0x78 and 1^Alliance
+    at +0x79.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DFD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Otherwise it calls object_checkPanelParameters on X minus the front direction. A nonzero result
-    gives 1-(1^Alliance), which equals the alliance. A zero result gives a random entry of byte_810E0CC,
-    which is 0 or 1.
+  detail: Otherwise it calls object_checkPanelParameters on X minus the front direction. A nonzero result gives
+    1-(1^Alliance), which equals the alliance. A zero result gives a random entry of byte_810E0CC, which is 0 or
+    1.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The bytes +0x78 and +0x79 are stored at loc_810E086. These are the same offsets that sub_810DF2E
-    reads to pick its pattern.
+  detail: The bytes +0x78 and +0x79 are stored at loc_810E086. These are the same offsets that sub_810DF2E reads
+    to pick its pattern.
   refs:
   - cport/src/game/asm32.c
 open_questions:
@@ -67,5 +64,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Picks a random target offset for a charged
-  attack, checking the panel first and storing the result in the object'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Picks a random target offset for a charged attack,
+  checking the panel first and storing the result in the object'

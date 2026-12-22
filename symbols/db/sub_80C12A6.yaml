@@ -2,10 +2,10 @@ name: sub_80C12A6
 address: '0x080C12A6'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_moveYUntilTargetRow_80C12A6. If three checks all return nonzero,
-  adds YVelocity to Y and updates panels; when PanelY equals 3*(byte +0x64 XOR 1), it sets CurPhase 0
-  and either CurAction 8 (byte +0x63 nonzero and PanelX not 5*(Alliance XOR 1)+1, also clearing byte +0x67
-  and saving Y to ExtraVars+8) or CurAction 0xC (otherwise, after calling battle_getScaledAbsYVelocity).'
+summary: 'Proposed name: battleObject_moveYUntilTargetRow_80C12A6. If three checks all return nonzero, adds YVelocity
+  to Y and updates panels; when PanelY equals 3*(byte +0x64 XOR 1), it sets CurPhase 0 and either CurAction 8 (byte
+  +0x63 nonzero and PanelX not 5*(Alliance XOR 1)+1, also clearing byte +0x67 and saving Y to ExtraVars+8) or CurAction
+  0xC (otherwise, after calling battle_getScaledAbsYVelocity).'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -13,35 +13,33 @@ evidence:
     so it is a per-frame movement step that tracks the panel the object is over.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It compares the object's panel Y with a value derived from alliance and branches to set CurAction
-    to 8 or to 0xC, which reads as a landing or impact outcome, and calls battle_getScaledAbsYVelocity
-    on the 0xC path.
+  detail: It compares the object's panel Y with a value derived from alliance and branches to set CurAction to 8
+    or to 0xC, which reads as a landing or impact outcome, and calls battle_getScaledAbsYVelocity on the 0xC path.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only listed caller is sub_80C1204, which is unnamed, so the exact role of the caller is
-    not confirmed. The gating calls to battle_spawnOnLinkedObjectDefeat, battle_canObjectAct and battle_updateSpriteIfRelatedActive_80C1466
+  detail: Its only listed caller is sub_80C1204, which is unnamed, so the exact role of the caller is not confirmed.
+    The gating calls to battle_spawnOnLinkedObjectDefeat, battle_canObjectAct and battle_updateSpriteIfRelatedActive_80C1466
     suggest a per-frame AI handler.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C12A6|battleObject_fallAndLandOnPanelTick_80C12A6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: battle_spawnOnLinkedObjectDefeat, battle_updateSpriteIfRelatedActive_80C1466 and battle_canObjectAct
-    each exit the routine when they return 0. `ldr r0, [YVelocity]; add r1, r1, r0; str r1, [Y]` is followed
-    by object_setPanelsFromCoordinates and object_updateCollisionPanels. PanelY is then compared with
-    (byte+0x64 eor 1) * 3. At loc_80C12E4, a nonzero byte+0x63 with PanelX different from (Alliance eor
-    1)*5+1 leads to CurAction 8. Both other cases branch to loc_80C1312, which gives CurAction 0xC.
+  detail: battle_spawnOnLinkedObjectDefeat, battle_updateSpriteIfRelatedActive_80C1466 and battle_canObjectAct each
+    exit the routine when they return 0. `ldr r0, [YVelocity]; add r1, r1, r0; str r1, [Y]` is followed by object_setPanelsFromCoordinates
+    and object_updateCollisionPanels. PanelY is then compared with (byte+0x64 eor 1) * 3. At loc_80C12E4, a nonzero
+    byte+0x63 with PanelX different from (Alliance eor 1)*5+1 leads to CurAction 8. Both other cases branch to loc_80C1312,
+    which gives CurAction 0xC.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A zero from battle_spawnOnLinkedObjectDefeat, battle_updateSpriteIfRelatedActive_80C1466 or
-    battle_canObjectAct branches straight to the return. Y = Y + YVelocity, then object_setPanelsFromCoordinates
-    and object_updateCollisionPanels. The code returns unless PanelY equals 3*(byte +0x64 XOR 1). loc_80C12E4
-    takes the CurAction 8 path only when byte +0x63 is nonzero and PanelX differs from 5*(Alliance XOR
-    1)+1. Otherwise loc_80C1312 sets CurAction 0xC.
+  detail: A zero from battle_spawnOnLinkedObjectDefeat, battle_updateSpriteIfRelatedActive_80C1466 or battle_canObjectAct
+    branches straight to the return. Y = Y + YVelocity, then object_setPanelsFromCoordinates and object_updateCollisionPanels.
+    The code returns unless PanelY equals 3*(byte +0x64 XOR 1). loc_80C12E4 takes the CurAction 8 path only when
+    byte +0x63 is nonzero and PanelX differs from 5*(Alliance XOR 1)+1. Otherwise loc_80C1312 sets CurAction 0xC.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Each of the three first calls is followed by tst r0 and an exit on zero. Then YVelocity is added
-    to Y and the two panel update functions are called.
+  detail: Each of the three first calls is followed by tst r0 and an exit on zero. Then YVelocity is added to Y
+    and the two panel update functions are called.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C12A6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,8 +47,8 @@ evidence:
   detail: PanelY is compared with (byte +0x64 XOR 1) times 3, and the function exits if they differ.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The two end paths write CurAction 8 or 0xC and CurPhase 0, chosen by byte +0x63 and by PanelX
-    against (Alliance XOR 1) times 5 plus 1.
+  detail: The two end paths write CurAction 8 or 0xC and CurPhase 0, chosen by byte +0x63 and by PanelX against
+    (Alliance XOR 1) times 5 plus 1.
 open_questions:
 - What bytes +0x63, +0x64 and +0x67 mean, and what actions 8 and 0xC do, are not shown.
 sources:
@@ -72,11 +70,15 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Each frame, moves a battle object by its
-  vertical velocity, refreshes its panel position, and when it reaches the matching panel row either starts
-  a landing action or resets it to a new action.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Each frame, moves a battle object by its vertical
+  velocity, refreshes its panel position, and when it reaches the matching panel row either starts a landing action
+  or resets it to a new action.
 
-  Earlier reading by a model, judged not quite right: If three checks pass, adds YVelocity to Y and refreshes
-  panels; on reaching PanelY 3*(byte+0x64 XOR 1), sets CurAction 8 (byte+0x63 nonzero and PanelX not 5*(Alliance
-  XOR 1)+1; also clears byte+0x67 and saves Y to ExtraVars+8) or else calls battle_getScaledAbsYVelocity
-  and sets CurAction 0xC, with CurPhase 0 in both cases.'
+  Earlier reading by a model, judged not quite right: If three checks pass, adds YVelocity to Y and refreshes panels;
+  on reaching PanelY 3*(byte+0x64 XOR 1), sets CurAction 8 (byte+0x63 nonzero and PanelX not 5*(Alliance XOR 1)+1;
+  also clears byte+0x67 and saves Y to ExtraVars+8) or else calls battle_getScaledAbsYVelocity and sets CurAction
+  0xC, with CurPhase 0 in both cases.'

@@ -2,45 +2,44 @@ name: sub_803E740
 address: '0x0803E740'
 kind: function
 status: probable
-summary: 'Proposed name: link_waitSlotsMarker62At20ThenCountdown_803E740. While the byte at r6+8 is 0,
-  returns early unless every enabled slot among r7 slots has 0x62 in its halfword at r5+0x20+2*i, then
-  sets that byte to 1. Once the byte is set (including on the same call), decrements the nonzero halfword
-  at r6+0xC. Always returns 0.'
+summary: 'Proposed name: link_waitSlotsMarker62At20ThenCountdown_803E740. While the byte at r6+8 is 0, returns early
+  unless every enabled slot among r7 slots has 0x62 in its halfword at r5+0x20+2*i, then sets that byte to 1. Once
+  the byte is set (including on the same call), decrements the nonzero halfword at r6+0xC. Always returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loops over a count in r7, calls sub_803E78C on each slot index, and compares the halfword at
-    the slot entry against 0x62, matching the marker that e_checkLinkStateTable uses for found players.
+  detail: Loops over a count in r7, calls sub_803E78C on each slot index, and compares the halfword at the slot
+    entry against 0x62, matching the marker that e_checkLinkStateTable uses for found players.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first pass it sets a done byte at [r6,#8], and on later passes it decrements a halfword
-    counter at [r6,#0xc] toward zero, which reads as a countdown.
+  detail: On the first pass it sets a done byte at [r6,#8], and on later passes it decrements a halfword counter
+    at [r6,#0xc] toward zero, which reads as a countdown.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_803E200, and it calls sub_803E78C, which the link functions link_syncInputs
     and e_checkLinkStateTable also use, so the link subsystem is the likely context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E740|link_scanSlotsAndCountdown_803E740'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E740|link_scanSlotsAndCountdown_803E740' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r1,#8 / mov r0,#4 / mul r1,r0 gives 0x20, then ldrh r0,[r2,r1] / cmp r0,#0x62 / bne loc_803E786.
-    r5 advances by 2 and r7 counts down per slot. After the loop, strb 1 to [r6,#8]. ldrh r0,[r6,#0xc]
-    is decremented only if nonzero, and mov r0,#0 comes before the return.
+  detail: mov r1,#8 / mov r0,#4 / mul r1,r0 gives 0x20, then ldrh r0,[r2,r1] / cmp r0,#0x62 / bne loc_803E786. r5
+    advances by 2 and r7 counts down per slot. After the loop, strb 1 to [r6,#8]. ldrh r0,[r6,#0xc] is decremented
+    only if nonzero, and mov r0,#0 comes before the return.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r1 is built as 8*4 = 0x20 and ldrh [r2,r1] is compared with 0x62. A mismatch on an enabled slot
-    exits through loc_803E786.
+  detail: r1 is built as 8*4 = 0x20 and ldrh [r2,r1] is compared with 0x62. A mismatch on an enabled slot exits
+    through loc_803E786.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E740' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop, the done byte at r6+8, the countdown at r6+0xC and the zero return match the shape
-    of sub_803E6F8, with only the 0x20 offset added.
+  detail: The loop, the done byte at r6+8, the countdown at r6+0xC and the zero return match the shape of sub_803E6F8,
+    with only the 0x20 offset added.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_803E200 refers to it as part of a link state dispatch. link_isSlotTimerEnabled_803E78C decides
-    which slots are checked.
+  detail: sub_803E200 refers to it as part of a link state dispatch. link_isSlotTimerEnabled_803E78C decides which
+    slots are checked.
 open_questions:
 - The context does not show what 0x62 means or what the array at r5+0x20 and the r6 structure are.
 sources:
@@ -58,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Scans link player slots for the 0x62 ready
-  marker and counts down a wait timer when the slot timer is enabled.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Scans link player slots for the 0x62 ready marker
+  and counts down a wait timer when the slot timer is enabled.'

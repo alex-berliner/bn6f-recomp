@@ -2,25 +2,24 @@ name: dword_801F8D4
 address: '0x0801F8D4'
 kind: data
 status: probable
-summary: 'Proposed name: battleBanner_20_801F8D4. Battle banner record of kind 0x20: halfword 0x4030 for
-  the banner''s state, handler 0, then 18 pointers to 8x16 tile columns, ended by byte_801FDC0.'
-details: 'Earlier reading by a model, not checked: One of five consecutive pointer blocks, each opened
-  by a header word and followed by pointers into the dword_86F1xxx data area, selected through the pointer
-  table pt_801EFD4.'
+summary: 'Proposed name: battleBanner_20_801F8D4. Battle banner record of kind 0x20: halfword 0x4030 for the banner''s
+  state, handler 0, then 18 pointers to 8x16 tile columns, ended by byte_801FDC0.'
+details: 'Earlier reading by a model, not checked: One of five consecutive pointer blocks, each opened by a header
+  word and followed by pointers into the dword_86F1xxx data area, selected through the pointer table pt_801EFD4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: pt_801EFD4 lists this label as the fifth of five consecutive words, between dword_801F87C and
-    dword_801F924 (the tail of the sequence is dword_801F978 and dword_801F9CC in the neighbouring entries).
+  detail: pt_801EFD4 lists this label as the fifth of five consecutive words, between dword_801F87C and dword_801F924
+    (the tail of the sequence is dword_801F978 and dword_801F9CC in the neighbouring entries).
   refs:
   - bn6f/data/dat00.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F8D4|dataSetBlock_801F8D4' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F8D4|dataSetBlock_801F8D4' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat00.s; referenced from pt_801EFD4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block starts with a 0x4030 header word and is then a run of pointers into the dword_86F1xxx
-    and byte_86F1xxx area.
+  detail: The block starts with a 0x4030 header word and is then a run of pointers into the dword_86F1xxx and byte_86F1xxx
+    area.
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^(dword_801F8D4|dataSetBlock_801F8D4)::' bn6f/data/dat00.s
@@ -28,9 +27,9 @@ evidence:
     / .word dword_86F1440'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
-    record. The walk of the banners format gets here from the pointer at 0x0801F004 in pt_801EFD4. It
-    is the only pointer to it in the ROM.'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner record. The
+    walk of the banners format gets here from the pointer at 0x0801F004 in pt_801EFD4. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat00.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What game data the pointed-to blocks hold, and whether the set is indexed by position in pt_801EFD4.
 sources:

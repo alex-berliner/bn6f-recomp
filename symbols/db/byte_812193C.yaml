@@ -2,37 +2,35 @@ name: byte_812193C
 address: '0x0812193C'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi02_11_812193C. Effect list 11 of PET navi 0x2: 7 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
-details: 'Earlier reading by a model, not checked: One of five similar 60-byte records that the table
-  off_812174C points to, probably layout or setup data for one scene.'
+summary: 'Proposed name: naviEffects_navi02_11_812193C. Effect list 11 of PET navi 0x2: 7 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: One of five similar 60-byte records that the table off_812174C
+  points to, probably layout or setup data for one scene.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed in off_812174C alongside byte_81218D4, byte_8121908, byte_8121978 and byte_81219B4, so
-    it is one entry of a parallel record set. The table's own purpose is not shown in the context.
+  detail: Listed in off_812174C alongside byte_81218D4, byte_8121908, byte_8121978 and byte_81219B4, so it is one
+    entry of a parallel record set. The table's own purpose is not shown in the context.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812193C|subsceneLayoutBlock_812193C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812193C|subsceneLayoutBlock_812193C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_812174C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Each record starts with a zero word, then one varying word, then a run of small word pairs and
-    ends with 0xFFFFFFFF. That looks like a header followed by count/offset entries, but the field meanings
-    are not confirmed.
+  detail: Each record starts with a zero word, then one varying word, then a run of small word pairs and ends with
+    0xFFFFFFFF. That looks like a header followed by count/offset entries, but the field meanings are not confirmed.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_812193C|subsceneLayoutBlock_812193C)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_812193C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xBC, 0x2, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0 / .byte 0x8, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xFF, 0xFF,
-    0x'
+  result: 'definition and first lines: byte_812193C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xBC, 0x2, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
+    0x0, 0x20, 0x0, 0x0 / .byte 0x8, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x08121778 in off_812174C. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x08121778 in off_812174C. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -47,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the varying header word and the count pairs represent, and which system reads these records.
 sources:

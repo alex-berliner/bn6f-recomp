@@ -2,28 +2,28 @@ name: sub_3005EBA
 address: '0x03005EBA'
 kind: function
 status: probable
-summary: 'Proposed name: bg_fillTilemapRect_3005EBA. Writes tile value r3 into an r4 wide by r5 high rectangle
-  at x=r0, y=r1 of BG tilemap block r2 (toolkit +0x28 pointer plus r2*0x800). Cells with x or y outside
-  0..31 are skipped, and at least one position is always tested.'
+summary: 'Proposed name: bg_fillTilemapRect_3005EBA. Writes tile value r3 into an r4 wide by r5 high rectangle at
+  x=r0, y=r1 of BG tilemap block r2 (toolkit +0x28 pointer plus r2*0x800). Cells with x or y outside 0..31 are skipped,
+  and at least one position is always tested.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A nested loop runs over x from r0 to r4 and y from r1 to r5. It writes the halfword r3 at a
-    base plus x*2 plus y*64, which is a 64-byte row stride for a 32-tile-wide map. The tst against a mask
-    of ~0x1f skips any cell where x or y is 32 or more, so the fill is clipped.
+  detail: A nested loop runs over x from r0 to r4 and y from r1 to r5. It writes the halfword r3 at a base plus
+    x*2 plus y*64, which is a 64-byte row stride for a 32-tile-wide map. The tst against a mask of ~0x1f skips any
+    cell where x or y is 32 or more, so the fill is clipped.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: call_sub_3005EBA is a pass-through hop used by many BG tile drawing routines, so this is the
-    shared fill step for those routines.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005EBA|bgTilemap_fillRectClipped_3005EBA'
-    bn6f | grep -v '// symdb:'
+  detail: call_sub_3005EBA is a pass-through hop used by many BG tile drawing routines, so this is the shared fill
+    step for those routines.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005EBA|bgTilemap_fillRectClipped_3005EBA' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r6,[r10+0x28] then lsl r2,#0xb and add r6,r6,r2 give the block base. add r4,r4,r0 and add
-    r5,r5,r1 give the exclusive x and y ends. mvn of 0x1F then tst (r0|r1) skips the strh when x or y
-    has bits above bit 4. Otherwise strh r3 goes to offset (y<<6)+(x<<1). Both loops compare at the bottom
-    with blt, so the body runs once even for a zero width or height.
+  detail: ldr r6,[r10+0x28] then lsl r2,#0xb and add r6,r6,r2 give the block base. add r4,r4,r0 and add r5,r5,r1
+    give the exclusive x and y ends. mvn of 0x1F then tst (r0|r1) skips the strh when x or y has bits above bit
+    4. Otherwise strh r3 goes to offset (y<<6)+(x<<1). Both loops compare at the bottom with blt, so the body runs
+    once even for a zero width or height.
   refs:
   - cport/src/game/asm38.c
 - method: caller-analysis
@@ -36,9 +36,9 @@ evidence:
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both loops test after the body with signed compares against r0+r4 and r1+r5, so one position
-    is tested even for a zero size. The C names the +0x28 field iBGTileIdBlocks_Ptr, and the caller's
-    description mentions BG tile drawing routines.
+  detail: Both loops test after the body with signed compares against r0+r4 and r1+r5, so one position is tested
+    even for a zero size. The C names the +0x28 field iBGTileIdBlocks_Ptr, and the caller's description mentions
+    BG tile drawing routines.
   refs:
   - cport/src/game/asm38.c
 open_questions:
@@ -58,5 +58,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Fills a rectangle of tilemap entries with
-  one tile value, clipped to a 32 by 32 screen block.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Fills a rectangle of tilemap entries with one tile
+  value, clipped to a 32 by 32 screen block.'

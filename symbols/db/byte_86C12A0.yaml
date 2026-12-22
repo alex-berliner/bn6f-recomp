@@ -2,37 +2,36 @@ name: byte_86C12A0
 address: '0x086C12A0'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86C12A0. 0x100 bytes that updateChipSlotGfx_8033C68 copies to OBJ VRAM
-  0x06017400, picked from the table off_8033D2C by index with QueueWordAlignedGFXTransfer.'
-details: 'Earlier reading by a model, not checked: Tile graphics block with dense pixels in the lower
-  rows, used by sub_8033CF0 in its pointer tables.'
+summary: 'Proposed name: gfxData_86C12A0. 0x100 bytes that updateChipSlotGfx_8033C68 copies to OBJ VRAM 0x06017400,
+  picked from the table off_8033D2C by index with QueueWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: Tile graphics block with dense pixels in the lower rows, used
+  by sub_8033CF0 in its pointer tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8033CF0 references this block at asm03_1_0.s lines 761 and 762, between byte_86C11A0 and
-    byte_86C13A0 in the pointer rows.
+  detail: sub_8033CF0 references this block at asm03_1_0.s lines 761 and 762, between byte_86C11A0 and byte_86C13A0
+    in the pointer rows.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C12A0|transitionMaskTilesE_86C12A0'
-    bn6f | grep -v '// symdb:'
-  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C12A0|transitionMaskTilesE_86C12A0' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 256 bytes with a dense band of pixel-like values in the lower rows and a similar
-    pattern to byte_86C11A0 shifted in position, consistent with a related tile set.
+  detail: The block is 256 bytes with a dense band of pixel-like values in the lower rows and a similar pattern
+    to byte_86C11A0 shifted in position, consistent with a related tile set.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C12A0|transitionMaskTilesE_86C12A0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C12A0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x70, 0x0,
-    0x0'
+  result: 'definition and first lines: byte_86C12A0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x70, 0x0, 0x0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueWordAlignedGFXTransfer, updateChipSlotGfx_8033C68 read it. Role: graphics source. The
-    walk of the code_loads format gets here from the pointer at 0x08033D5C in off_8033D2C. 3 pointers
-    lead to it; every one is followed and gives it this role.'
+  detail: 'QueueWordAlignedGFXTransfer, updateChipSlotGfx_8033C68 read it. Role: graphics source. The walk of the
+    code_loads format gets here from the pointer at 0x08033D5C in off_8033D2C. 3 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -51,8 +50,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether this block is a shifted variant of byte_86C11A0 and how the selection index chooses between
-  them.
+- Whether this block is a shifted variant of byte_86C11A0 and how the selection index chooses between them.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

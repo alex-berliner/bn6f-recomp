@@ -3,13 +3,13 @@ address: '0x087CA1C0'
 kind: data
 status: probable
 summary: Compressed text archive, the LZ77 text archive decompressed by cutscenescript_80922F4.
-details: 'Earlier reading by a model, not checked: A compressed (LZ) text archive blob used as dialogue
-  text in cutscenescript_80922F4.'
+details: 'Earlier reading by a model, not checked: A compressed (LZ) text archive blob used as dialogue text in
+  cutscenescript_80922F4.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of a compressed .s.lz file, so the data is compressed text.
-    The name matches this form.
+  detail: The definition is only an .incbin of a compressed .s.lz file, so the data is compressed text. The name
+    matches this form.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87CA1C0::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText87CA6E4:: / .incbin "data/textscript/compressed/CompText87CA6E4.s.lz" / CompText87CABC8::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80922F4 passes this label with COMPRESSED_PTR_FLAG to cs_decomp_text_archive
-    after locking the player for non-NPC dialogue, so it is decompressed and shown as text.
+  detail: cutscenescript_80922F4 passes this label with COMPRESSED_PTR_FLAG to cs_decomp_text_archive after locking
+    the player for non-NPC dialogue, so it is decompressed and shown as text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CA1C0' bn6f | grep -v '// symdb:'
@@ -26,9 +26,8 @@ evidence:
     referenced from CompText87CA1C0, cutscenescript_80922F4'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_decomp_text_archive reads it. Role: compressed text archive. The walk of the scripts
-    format gets here from the pointer at 0x080922F8 in cutscenescript_80922F4. It is the only pointer
-    to it in the ROM.'
+  detail: 'CutsceneCmd_decomp_text_archive reads it. Role: compressed text archive. The walk of the scripts format
+    gets here from the pointer at 0x080922F8 in cutscenescript_80922F4. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/data_walk.py
@@ -43,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The decompressed contents are not shown, so it is unknown whether this is one dialogue page or several.

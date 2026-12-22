@@ -2,35 +2,33 @@ name: off_8121A2C
 address: '0x08121A2C'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffectTablePtr_navi03_8121A2C. Holder of the effect table pointer of PET
-  navi 0x3.'
-details: 'Earlier reading by a model, not checked: A single pointer word that leads to the pointer table
-  off_8121A30, part of a list of table pointers.'
+summary: 'Proposed name: naviEffectTablePtr_navi03_8121A2C. Holder of the effect table pointer of PET navi 0x3.'
+details: 'Earlier reading by a model, not checked: A single pointer word that leads to the pointer table off_8121A30,
+  part of a list of table pointers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8121198 references off_8121A2C in a run of five table pointers (off_812148C, off_8121748,
-    off_8121A2C, off_8121C40, off_8121EA4), so it is one of several sibling tables used by that function.
+  detail: sub_8121198 references off_8121A2C in a run of five table pointers (off_812148C, off_8121748, off_8121A2C,
+    off_8121C40, off_8121EA4), so it is one of several sibling tables used by that function.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8121A2C|subsceneBlockListPtr_8121A2C' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s; referenced from sub_8121198; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8121A2C|subsceneBlockListPtr_8121A2C' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s; referenced from sub_8121198; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The entry is one word that points to off_8121A30, so it acts as an indirection rather than holding
-    data itself.
+  detail: The entry is one word that points to off_8121A30, so it acts as an indirection rather than holding data
+    itself.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(off_8121A2C|subsceneBlockListPtr_8121A2C)::' bn6f/data/dat32.s
-  result: 'definition and first lines: off_8121A2C:: / .word off_8121A30 / off_8121A30:: / .word byte_8121A6C
-    / .word byte_8121A78'
+  result: 'definition and first lines: off_8121A2C:: / .word off_8121A30 / off_8121A30:: / .word byte_8121A6C /
+    .word byte_8121A78'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table pointer.
-    The walk of the navi_effects format gets here from the pointer at 0x0812120C in pt_8121200. It is
-    the only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table pointer. The walk
+    of the navi_effects format gets here from the pointer at 0x0812120C in pt_8121200. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What sub_8121198 does with this table and whether the pointer chain has more levels than shown.
 sources:

@@ -2,34 +2,34 @@ name: byte_815B024
 address: '0x0815B024'
 kind: data
 status: probable
-summary: 'Proposed name: musicWave_815B024. m4a wave data (DirectSound sample) of voice 0 of dword_8156DCC:
-  5105 samples, 10512 Hz, not looped.'
-details: 'Earlier reading by a model, not checked: Large data block of effect sprite data, pointed to
-  by the second effect record in the run.'
+summary: 'Proposed name: musicWave_815B024. m4a wave data (DirectSound sample) of voice 0 of dword_8156DCC: 5105
+  samples, 10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Large data block of effect sprite data, pointed to by the second
+  effect record in the run.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8156DCC is a 12-byte record with the same 0x3C08 header and 0xFF00FF word as its neighbours,
-    and its pointer targets this block.
+  detail: dword_8156DCC is a 12-byte record with the same 0x3C08 header and 0xFF00FF word as its neighbours, and
+    its pointer targets this block.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815B024|effectSpriteDataB_815B024' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815B024|effectSpriteDataB_815B024' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156DCC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 5.1 KB with the same 0x40 0xA4 start as the other effect blocks. The middle of the block
-    holds long smooth runs of values, which may be a curve or animation table.
+  detail: About 5.1 KB with the same 0x40 0xA4 start as the other effect blocks. The middle of the block holds long
+    smooth runs of values, which may be a curve or animation table.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815B024|effectSpriteDataB_815B024)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815B024:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x1, 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, / .byte 0x4D, 0x68, 0x5C,
-    0x5E, 0x5D, 0x58, 0x58, 0x52, 0x51,  / .byte 0x2C, 0x24, 0x1D, 0x13, 0xB, 0x2, 0xFA, 0xF2, 0xEA, 0x'
+  result: 'definition and first lines: byte_815B024:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x1, 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, / .byte 0x4D, 0x68, 0x5C, 0x5E, 0x5D, 0x58,
+    0x58, 0x52, 0x51,  / .byte 0x2C, 0x24, 0x1D, 0x13, 0xB, 0x2, 0xFA, 0xF2, 0xEA, 0x'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x08156DD0 in dword_8156DCC. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x08156DD0 in dword_8156DCC. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Exact content type (graphics, curve or animation) and the effect it belongs to.
 sources:

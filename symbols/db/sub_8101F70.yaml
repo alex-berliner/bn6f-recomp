@@ -2,46 +2,45 @@ name: sub_8101F70
 address: '0x08101F70'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_loadVarsAndSetAttack0B_8101F70. Fills the AI attack vars at r7 with
-  four bytes (AttackBoost2, TimerOrCycles, SubStepIndex, AttackStepIndex) by difficulty tier and with
-  Damage and ExtraDamage by AI version, then clears InitFlag and calls object_setAttack0(0x0B).'
+summary: 'Proposed name: aiAttack_loadVarsAndSetAttack0B_8101F70. Fills the AI attack vars at r7 with four bytes
+  (AttackBoost2, TimerOrCycles, SubStepIndex, AttackStepIndex) by difficulty tier and with Damage and ExtraDamage
+  by AI version, then clears InitFlag and calls object_setAttack0(0x0B).'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Four bytes are read through sub_800FE28 and stored into the AI attack vars fields for boost,
-    timer or cycles, sub-step index, and attack step index. Two halfwords are read through battle_aiGetVersionedTableEntry_800FE12
+  detail: Four bytes are read through sub_800FE28 and stored into the AI attack vars fields for boost, timer or
+    cycles, sub-step index, and attack step index. Two halfwords are read through battle_aiGetVersionedTableEntry_800FE12
     and stored as Damage and ExtraDamage.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function clears the InitFlag byte and then calls object_setAttack0 with value 0xB, which
-    sets the attack slot for this routine.
+  detail: The function clears the InitFlag byte and then calls object_setAttack0 with value 0xB, which sets the
+    attack slot for this routine.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attack9Step calls this function on its first invocation to queue the attack setup, so it
-    works as the one-time init step for this attack.
+  detail: ai_attack9Step calls this function on its first invocation to queue the attack setup, so it works as the
+    one-time init step for this attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101F70|aiAttack_loadDifficultyParamsAndInit_8101F70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Four calls to sub_800FE28 with dword_81019A4 through dword_81019B0 are each stored with strb
-    into the named fields. AttackDuration is not written here. Two calls to battle_aiGetVersionedTableEntry_800FE12
-    with byte_81019B4 and byte_81019BC are stored into Damage and ExtraDamage. It writes 0 to InitFlag,
-    then calls object_setAttack0 with 0x0B. It is called from ai_attack9Step.
+  detail: Four calls to sub_800FE28 with dword_81019A4 through dword_81019B0 are each stored with strb into the
+    named fields. AttackDuration is not written here. Two calls to battle_aiGetVersionedTableEntry_800FE12 with
+    byte_81019B4 and byte_81019BC are stored into Damage and ExtraDamage. It writes 0 to InitFlag, then calls object_setAttack0
+    with 0x0B. It is called from ai_attack9Step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly and C show four sub_800FE28 byte lookups and two versioned halfword lookups stored
-    into the named fields. AttackDuration is not written here.
+  detail: The assembly and C show four sub_800FE28 byte lookups and two versioned halfword lookups stored into the
+    named fields. AttackDuration is not written here.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101F70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then stores 0 to InitFlag and calls object_setAttack0 with 0x0B. ai_attack9Step is the known
-    caller.
+  detail: It then stores 0 to InitFlag and calls object_setAttack0 with 0x0B. ai_attack9Step is the known caller.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -61,5 +60,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Loads the difficulty-tier attack parameters
-  into the AI attack vars, clears the init flag, and sets the object''s attack to 0xB.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Loads the difficulty-tier attack parameters into the
+  AI attack vars, clears the init flag, and sets the object''s attack to 0xB.'

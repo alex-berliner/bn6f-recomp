@@ -2,13 +2,12 @@ name: sub_80D2BB2
 address: '0x080D2BB2'
 kind: function
 status: probable
-summary: 'Proposed name: ptr_clearIndirectWordIfEqualsR5_80D2BB2. Loads a pointer from [r0] and, if the
-  word it points to equals r5, sets that word to 0. No callers were found.'
+summary: 'Proposed name: ptr_clearIndirectWordIfEqualsR5_80D2BB2. Loads a pointer from [r0] and, if the word it
+  points to equals r5, sets that word to 0. No callers were found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80D2BB2 sits at 0x080D2BB2 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80D2BB2 sits at 0x080D2BB2 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80D2BB2::?' bn6f/asm/asm31.s
@@ -21,30 +20,28 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldr r1, [r0]`, `ldr r2, [r1]`, `cmp r2, r5`, `bne locret_80D2BBE`, then `mov r2, #0` and `str
-    r2, [r1]`. The context lists no callers or referrers, and the readable C marks it as dead code from
-    coverage-exclude.tsv.'
+  detail: '`ldr r1, [r0]`, `ldr r2, [r1]`, `cmp r2, r5`, `bne locret_80D2BBE`, then `mov r2, #0` and `str r2, [r1]`.
+    The context lists no callers or referrers, and the readable C marks it as dead code from coverage-exclude.tsv.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ldr r1, [r0] then ldr r2, [r1], cmp r2, r5, and str of 0 to [r1] only when they are equal. It
-    returns with mov pc, lr.
+  detail: ldr r1, [r0] then ldr r2, [r1], cmp r2, r5, and str of 0 to [r1] only when they are equal. It returns
+    with mov pc, lr.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2BB2' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The context lists no callers or referrers. The C comment says the coverage exclude list marks
-    it unused.
+  detail: The context lists no callers or referrers. The C comment says the coverage exclude list marks it unused.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What r0 points to and what r5 is here, since no caller is shown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -58,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

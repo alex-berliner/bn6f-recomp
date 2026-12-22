@@ -2,35 +2,34 @@ name: sub_80FA968
 address: '0x080FA968'
 kind: function
 status: probable
-summary: 'Proposed name: battle_aiAttackMoveToFuturePanelStep_80FA968. AI attack step: the first tick
-  sets animation 3, moves the object to its future panel, releases that panel''s reservation, resets flags,
-  collision and self damage, and requests despawn of the AiAttackParam object if set. After a 9 tick count
-  it writes 0x1C to the step halfword of the attack vars.'
+summary: 'Proposed name: battle_aiAttackMoveToFuturePanelStep_80FA968. AI attack step: the first tick sets animation
+  3, moves the object to its future panel, releases that panel''s reservation, resets flags, collision and self
+  damage, and requests despawn of the AiAttackParam object if set. After a 9 tick count it writes 0x1C to the step
+  halfword of the attack vars.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackCallElementHandler dispatches an attack routine per element, so this is one of the
-    element-specific handlers.
+  detail: ai_attackCallElementHandler dispatches an attack routine per element, so this is one of the element-specific
+    handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA968|aiAttack_emergeAndDespawnParentTick_80FA968'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It copies the future panel into the current panel, releases the reservation, updates position
-    and collision, then sets a 9-frame timer. When the timer ends it sets the next step to 0x1c.
+  detail: It copies the future panel into the current panel, releases the reservation, updates position and collision,
+    then sets a 9-frame timer. When the timer ends it sets the next step to 0x1c.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: If the AiAttackParam pointer is non-null, it calls battleObject_requestDespawnIfValid_80E78AE
-    on it, so it removes a linked object when the object arrives.
+  detail: If the AiAttackParam pointer is non-null, it calls battleObject_requestDespawnIfValid_80E78AE on it, so
+    it removes a linked object when the object arrives.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The first tick stores 4 in the AttackElement byte, copies FuturePanelX/Y to PanelX/Y, then calls
-    object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels. It clears
-    flag 0x40 and bit 22, sets the CURRENTLY_MOVING_1 bit, calls object_updateCollisionData with 1, 2,
-    3 and object_setCollisionRegion(1). The low half of the damage word goes to SelfDamage. The stamina-disabler
-    byte is written from r0 (the low byte), not from the shifted high half in r1. StepTimer is set to
-    9. If AiAttackParam is nonzero it is passed to battleObject_requestDespawnIfValid_80E78AE. Later ticks
-    count down and write 0x1C at zero or below.
+  detail: The first tick stores 4 in the AttackElement byte, copies FuturePanelX/Y to PanelX/Y, then calls object_removePanelReserve,
+    object_setCoordinatesFromPanels and object_updateCollisionPanels. It clears flag 0x40 and bit 22, sets the CURRENTLY_MOVING_1
+    bit, calls object_updateCollisionData with 1, 2, 3 and object_setCollisionRegion(1). The low half of the damage
+    word goes to SelfDamage. The stamina-disabler byte is written from r0 (the low byte), not from the shifted high
+    half in r1. StepTimer is set to 9. If AiAttackParam is nonzero it is passed to battleObject_requestDespawnIfValid_80E78AE.
+    Later ticks count down and write 0x1C at zero or below.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -43,8 +42,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A nonzero AiAttackParam is passed to battleObject_requestDespawnIfValid_80E78AE. Later ticks
-    only count down and then store 0x1C at oAIAttackVars_HitElement.
+  detail: A nonzero AiAttackParam is passed to battleObject_requestDespawnIfValid_80E78AE. Later ticks only count
+    down and then store 0x1C at oAIAttackVars_HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -64,5 +63,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Moves the object onto its future panel,
-  rebuilds its collision, and requests removal of a linked object if one is set, after a short wait.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Moves the object onto its future panel, rebuilds its
+  collision, and requests removal of a linked object if one is set, after a short wait.'

@@ -7,34 +7,33 @@ summary: 'Proposed name: battleObject_spawnBaseInitializedAndSetFlag10_80DD930. 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls sub_80DD91A, reads the flags byte at offset 0 of the returned pointer, ORs in 0x10,
-    and writes it back.
+  detail: It calls sub_80DD91A, reads the flags byte at offset 0 of the returned pointer, ORs in 0x10, and writes
+    it back.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only callee is sub_80DD91A and it has no recorded callers, so the purpose of the flag is
-    not confirmed by context.
+  detail: The only callee is sub_80DD91A and it has no recorded callers, so the purpose of the flag is not confirmed
+    by context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD930|battleObject_spawnAndSetFlagBit10_80DD930'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl battleObject_spawnBaseInitialized_80DD91A, then ldrb r1,[r0], orr with 0x10, strb r1,[r0].
-    There is no test of r0 in between. No callers or referrers were found. The C comment says coverage-exclude
-    marks it unreachable.
+  detail: bl battleObject_spawnBaseInitialized_80DD91A, then ldrb r1,[r0], orr with 0x10, strb r1,[r0]. There is
+    no test of r0 in between. No callers or referrers were found. The C comment says coverage-exclude marks it unreachable.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly calls the spawn helper, then does ldrb r1,[r0], orr with 0x10 and strb back to
-    [r0]. There is no test of r0 in between.
+  detail: The assembly calls the spawn helper, then does ldrb r1,[r0], orr with 0x10 and strb back to [r0]. There
+    is no test of r0 in between.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD930' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callee is described as initializing the new object only if the spawn succeeded. This function
-    does not repeat that check.
+  detail: The callee is described as initializing the new object only if the spawn succeeded. This function does
+    not repeat that check.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -59,5 +58,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a base-initialized battle object
-  and sets bit 0x10 in its header flags.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a base-initialized battle object and sets bit
+  0x10 in its header flags.'

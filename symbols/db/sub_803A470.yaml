@@ -2,46 +2,44 @@ name: sub_803A470
 address: '0x0803A470'
 kind: function
 status: probable
-summary: 'Proposed name: battle_stepScrollAndCopyTwoTileRects_803A470. Adds 0xC to the byte at r5+0x1B
-  (capped at 0x78, call it v), stores 8-(v&7) and 8-((0x100-v)&7) to render info +0x14 and +0x18, and
-  copies two 14 by 4 tile rectangles: j=(v-0x70)>>3, i=4 to tile block 2, and j=(0x100-v)>>3, i=12 to
-  tile block 3.'
+summary: 'Proposed name: battle_stepScrollAndCopyTwoTileRects_803A470. Adds 0xC to the byte at r5+0x1B (capped at
+  0x78, call it v), stores 8-(v&7) and 8-((0x100-v)&7) to render info +0x14 and +0x18, and copies two 14 by 4 tile
+  rectangles: j=(v-0x70)>>3, i=4 to tile block 2, and j=(0x100-v)>>3, i=12 to tile block 3.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds 12 to a byte in the work struct, clamps it at 0x78, and writes scroll values derived
-    from it to two halfword fields of the render info struct.
+  detail: It adds 12 to a byte in the work struct, clamps it at 0x78, and writes scroll values derived from it to
+    two halfword fields of the render info struct.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls CopyBackgroundTiles twice, once with the reqBBS_requestInfo_textOffsets table and once
-    with unk_2029E04, each time copying a 14 by 4 block into a different 32 by 32 tile block. This matches
-    the column copy named in its description.
+  detail: It calls CopyBackgroundTiles twice, once with the reqBBS_requestInfo_textOffsets table and once with unk_2029E04,
+    each time copying a 14 by 4 block into a different 32 by 32 tile block. This matches the column copy named in
+    its description.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_803A410, which is the per frame draw routine, so this runs as part of
-    the animated split screen update.
+  detail: Its only caller is sub_803A410, which is the per frame draw routine, so this runs as part of the animated
+    split screen update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A470|battle_splitScrollCopyTileColumns_803A470'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'add r0, #0xc; cmp r0, #0x78; ble; strb r0, [r5,#0x1b]. Then and #7, neg, add #8 and strh to
-    [r7,#0x14], where r7 is oToolkit_RenderInfoPtr. First CopyBackgroundTiles has j=(v-0x70) asr 3, i=4,
-    block 2, table reqBBS_requestInfo_textOffsets, sizes 0xE and 4. Second has r0 = 0x70-v+0x90, strh
-    to [r7,#0x18], i=0xC, block 3, table unk_2029E04, same sizes.'
+  detail: 'add r0, #0xc; cmp r0, #0x78; ble; strb r0, [r5,#0x1b]. Then and #7, neg, add #8 and strh to [r7,#0x14],
+    where r7 is oToolkit_RenderInfoPtr. First CopyBackgroundTiles has j=(v-0x70) asr 3, i=4, block 2, table reqBBS_requestInfo_textOffsets,
+    sizes 0xE and 4. Second has r0 = 0x70-v+0x90, strh to [r7,#0x18], i=0xC, block 3, table unk_2029E04, same sizes.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly adds 0xC, clamps to 0x78, stores the byte back and writes the two derived halfwords
-    to render info +0x14 and +0x18.
+  detail: The assembly adds 0xC, clamps to 0x78, stores the byte back and writes the two derived halfwords to render
+    info +0x14 and +0x18.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A470' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: CopyBackgroundTiles is called twice with sizes 0xE by 4, at i=4 in block 2 and i=0xC in block
-    3, using two different tile id tables.
+  detail: CopyBackgroundTiles is called twice with sizes 0xE by 4, at i=4 in block 2 and i=0xC in block 3, using
+    two different tile id tables.
 open_questions:
-- The code does not show what the two tile tables draw, or which hardware scroll registers render info
-  +0x14 and +0x18 feed. The battle prefix rests only on the caller's existing name.
+- The code does not show what the two tile tables draw, or which hardware scroll registers render info +0x14 and
+  +0x18 feed. The battle prefix rests only on the caller's existing name.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -57,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Advances the horizontal scroll offset for
-  the split screen and copies two background tile columns from the scroll tables at the new positions.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Advances the horizontal scroll offset for the split
+  screen and copies two background tile columns from the scroll tables at the new positions.'

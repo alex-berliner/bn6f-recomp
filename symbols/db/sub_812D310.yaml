@@ -2,19 +2,18 @@ name: sub_812D310
 address: '0x0812D310'
 kind: function
 status: probable
-summary: 'Proposed name: submenu_loadChipPackScreenAssets_812D310. Loads the chip pack screen''s assets:
-  runs three loader routines, then decompresses or copies a table of data to OBJ VRAM at 0x6014980, a
-  0x20-byte palette buffer, two RAM buffers and two GUI sprite buffers.'
+summary: 'Proposed name: submenu_loadChipPackScreenAssets_812D310. Loads the chip pack screen''s assets: runs three
+  loader routines, then decompresses or copies a table of data to OBJ VRAM at 0x6014980, a 0x20-byte palette buffer,
+  two RAM buffers and two GUI sprite buffers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812D310 sits at 0x0812D310 in bn6f/data/dat33.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812D310 sits at 0x0812D310 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812D310::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812D298 /  / thumb_local_start / sub_812D310::
-    / push {lr} / bl decomp_buildInitRefTable_812AF3C'
+  result: 'definition and lines around it: thumb_func_end sub_812D298 /  / thumb_local_start / sub_812D310:: / push
+    {lr} / bl decomp_buildInitRefTable_812AF3C'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from sub_812D298, decompInitRefTable_812D32C.
@@ -23,9 +22,9 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: Calls decomp_buildInitRefTable_812AF3C, loadDecompressedAsset_812AF78 and textScript_loadAndRunEmbeddedArchive_812AF84
-    in order. Passes decompInitRefTable_812D32C to decompAndCopyData. Its destinations are 0x6014980,
-    byte_30016D0 (size 0x20), byte_202E17C, byte_202F57C, eGuiSprite2022FA0 and eGuiSprite2022AA0. Its
-    only calling routine shown is sub_812D298, which also calls battle_renderChipPackScreenTilemap.
+    in order. Passes decompInitRefTable_812D32C to decompAndCopyData. Its destinations are 0x6014980, byte_30016D0
+    (size 0x20), byte_202E17C, byte_202F57C, eGuiSprite2022FA0 and eGuiSprite2022AA0. Its only calling routine shown
+    is sub_812D298, which also calls battle_renderChipPackScreenTilemap.
 - method: caller-analysis
   date: '2026-12-22'
   detail: The function makes three loader calls, then passes decompInitRefTable_812D32C to decompAndCopyData.
@@ -33,8 +32,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table has one entry to 0x6014980, a 0x20-byte copy of sharedMenuPalette_86C9D6C to byte_30016D0,
-    entries to byte_202E17C and byte_202F57C, and two to eGuiSprite buffers. A null word ends it.
+  detail: The table has one entry to 0x6014980, a 0x20-byte copy of sharedMenuPalette_86C9D6C to byte_30016D0, entries
+    to byte_202E17C and byte_202F57C, and two to eGuiSprite buffers. A null word ends it.
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only calling code shown is sub_812D298, which also calls the chip pack tilemap renderer.
@@ -55,3 +54,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

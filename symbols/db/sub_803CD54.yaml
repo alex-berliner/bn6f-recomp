@@ -2,18 +2,17 @@ name: sub_803CD54
 address: '0x0803CD54'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sub_803CD54_emptyHandler_803CD54. Does nothing: pushes r4-r7 and lr, then pops
-  them straight back and returns; cb_803CCD6 refers to it as its third handler.'
+summary: 'Proposed name: sub_803CD54_emptyHandler_803CD54. Does nothing: pushes r4-r7 and lr, then pops them straight
+  back and returns; cb_803CCD6 refers to it as its third handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_803CD54 sits at 0x0803CD54 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_803CD54 sits at 0x0803CD54 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_803CD54::?' bn6f/asm/asm03_1_1.s
-  result: 'definition and lines around it: thumb_func_end tryShowCommErrorAndSetState /  / thumb_local_start
-    / sub_803CD54: / push {r4-r7,lr} / pop {r4-r7,pc}'
+  result: 'definition and lines around it: thumb_func_end tryShowCommErrorAndSetState /  / thumb_local_start / sub_803CD54:
+    / push {r4-r7,lr} / pop {r4-r7,pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from cb_803CCD6.
@@ -21,14 +20,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. There are no reads, writes or
-    calls. cb_803CCD6 reads a state byte, jumps to one of three handlers, and names sub_803CD54 as the
-    third.
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. There are no reads, writes or calls. cb_803CCD6
+    reads a state byte, jumps to one of three handlers, and names sub_803CD54 as the third.
 open_questions:
 - The context does not show which state byte value selects this handler, or why it is empty.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -38,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

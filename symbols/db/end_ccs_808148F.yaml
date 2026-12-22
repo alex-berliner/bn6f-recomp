@@ -2,10 +2,10 @@ name: end_ccs_808148F
 address: '0x0808148E'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script cutsceneStory0CameraScroll_8081479, whose
-  last command is ccs_end. Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: A single zero byte that closes the cutscene script
-  block that starts at ccs_8081466.'
+summary: End marker the disassembly puts right after the script cutsceneStory0CameraScroll_8081479, whose last command
+  is ccs_end. Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: A single zero byte that closes the cutscene script block that
+  starts at ccs_8081466.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -14,8 +14,7 @@ evidence:
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_808148F::?' bn6f/data/dat21.s
-  result: 'definition and first lines: end_ccs_808148F: / .byte 0x00 /  / CutsceneScriptStory0NewGame:
-    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+  result: 'definition and first lines: end_ccs_808148F: / .byte 0x00 /  / CutsceneScriptStory0NewGame: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_ccs_808148F: only its definition and pointer tables name it.'
@@ -25,8 +24,8 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script cutsceneStory0CameraScroll_8081479 ends with ccs_end in the line before this label,
-    and no pointer in the ROM leads here as a script of its own.
+  detail: The script cutsceneStory0CameraScroll_8081479 ends with ccs_end in the line before this label, and no
+    pointer in the ROM leads here as a script of its own.
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -41,6 +40,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 - The context does not show that 0x00 is the cutscene script end opcode, and no code uses this label.

@@ -2,26 +2,25 @@ name: sub_8132764
 address: '0x08132764'
 kind: function
 status: hypothesis
-summary: 'Proposed name: elink_dispatchByStateByte48_8132764. Dispatcher: uses the byte at r5+0x48 as
-  a byte offset into jt_8132778 (0, 4, 8, 12, 16) and calls sub_813278C, sub_81327A0, sub_81327B0, sub_81327E8
-  or sub_8132810.'
+summary: 'Proposed name: elink_dispatchByStateByte48_8132764. Dispatcher: uses the byte at r5+0x48 as a byte offset
+  into jt_8132778 (0, 4, 8, 12, 16) and calls sub_813278C, sub_81327A0, sub_81327B0, sub_81327E8 or sub_8132810.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a byte from r5 plus 0x48, uses it as an index into a five-entry jump table,
-    and calls the selected handler with a blx-style return.
+  detail: The function loads a byte from r5 plus 0x48, uses it as an index into a five-entry jump table, and calls
+    the selected handler with a blx-style return.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_812A1C4, and the five callees are all unnamed, so the handlers'
-    purposes are not known from the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132764|battle_dispatchSubStateByIndex_8132764'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_812A1C4, and the five callees are all unnamed, so the handlers' purposes
+    are not known from the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132764|battle_dispatchSubStateByIndex_8132764' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1,[r5,#0x48], then ldr r0,[jt_8132778,r1] and bx r0 with lr set from pc. The table holds
-    the five handlers and there is no bounds check. The only listed referrer is sub_812A1C4, described
-    as running one step of a link communication state machine.
+  detail: ldrb r1,[r5,#0x48], then ldr r0,[jt_8132778,r1] and bx r0 with lr set from pc. The table holds the five
+    handlers and there is no bounds check. The only listed referrer is sub_812A1C4, described as running one step
+    of a link communication state machine.
 open_questions:
 - The context does not show what structure r5 points to or what the sequence of states is for.
 sources:
@@ -35,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Calls one of five handler routines chosen
-  by a state byte stored at offset 0x48 of the object.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Calls one of five handler routines chosen by a state
+  byte stored at offset 0x48 of the object.'

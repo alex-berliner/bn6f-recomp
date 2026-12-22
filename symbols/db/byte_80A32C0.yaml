@@ -2,36 +2,33 @@ name: byte_80A32C0
 address: '0x080A32C0'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map96_02_1_80A32C0. Weighted contents list of entry 1 (type
-  1, flag 0x14D1) of map 0x96:0x02''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Small 12-byte record that one of the mystery data group
-  entries in the dword_80A3228 table points to.'
+summary: 'Proposed name: mysteryDataContents_map96_02_1_80A32C0. Weighted contents list of entry 1 (type 1, flag
+  0x14D1) of map 0x96:0x02''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: Small 12-byte record that one of the mystery data group entries
+  in the dword_80A3228 table points to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A3228 lists this label as a pointer in a run of records alongside other byte blocks,
-    all in the same data file as the mystery data map group entries. Its neighbours in the table follow
-    the same pattern.
+  detail: dword_80A3228 lists this label as a pointer in a run of records alongside other byte blocks, all in the
+    same data file as the mystery data map group entries. Its neighbours in the table follow the same pattern.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A32C0|mysteryDataSubEntryA_80A32C0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A32C0|mysteryDataSubEntryA_80A32C0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A3228; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes are a short sequence of 0x20/0xFF-tagged command words, similar in layout to the
-    larger blocks that sit next to it.
+  detail: The 12 bytes are a short sequence of 0x20/0xFF-tagged command words, similar in layout to the larger blocks
+    that sit next to it.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A32C0|mysteryDataSubEntryA_80A32C0)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A32C0:: / .byte 0x1, 0x20, 0xFF, 0x13, 0x80, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A32CC:: / .byte 0x1, 0x20, 0xFF, 0x19, 0xA9, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A32D8::'
+  result: 'definition and first lines: byte_80A32C0:: / .byte 0x1, 0x20, 0xFF, 0x13, 0x80, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A32CC:: / .byte 0x1, 0x20, 0xFF, 0x19, 0xA9, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A32D8::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A323C in dword_80A3228. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A323C in dword_80A3228. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -46,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact command meaning of the 0x20 0xFF tagged words is not shown in the context.
 sources:

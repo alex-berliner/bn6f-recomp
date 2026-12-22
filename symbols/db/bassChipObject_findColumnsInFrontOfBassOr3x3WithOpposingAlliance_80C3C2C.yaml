@@ -2,45 +2,45 @@ name: bassChipObject_findColumnsInFrontOfBassOr3x3WithOpposingAlliance_80C3C2C
 address: '0x080C3C2C'
 kind: function
 status: probable
-summary: From Bass's PanelX (at least 3 if Alliance^DirectionFlip is 0, else at most 4), scans each later
-  column in the front direction up to column 6 or 1, stores those with an opposing-alliance panel as a
-  0-terminated list in ExtraVars, and returns the first (0 if none).
+summary: From Bass's PanelX (at least 3 if Alliance^DirectionFlip is 0, else at most 4), scans each later column
+  in the front direction up to column 6 or 1, stores those with an opposing-alliance panel as a 0-terminated list
+  in ExtraVars, and returns the first (0 if none).
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The start column is clamped to panel X 3 or more when facing forward, and to panel X 4 or less
-    when facing back. The loop then steps one column at a time in the facing direction, using object_getFrontDirection
-    to move forward.
+  detail: The start column is clamped to panel X 3 or more when facing forward, and to panel X 4 or less when facing
+    back. The loop then steps one column at a time in the facing direction, using object_getFrontDirection to move
+    forward.
 - method: assembly-reading
   date: '2026-12-09'
   detail: For each column it builds an alliance table (enemy/ally flags 0x20) with GetAllianceDependentPanelParamArgs2
-    and calls object_getPanelsInColumnFiltered. If any matching panel is found, the column X is written
-    into the Bass extra-vars list at BASS_CHIP_DESIRED_COLUMNS. The list is ended with a zero byte, and
-    the first entry is returned.
+    and calls object_getPanelsInColumnFiltered. If any matching panel is found, the column X is written into the
+    Bass extra-vars list at BASS_CHIP_DESIRED_COLUMNS. The list is ended with a zero byte, and the first entry is
+    returned.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only known caller is bassChipObject_80C3B54, which is a Bass chip object routine. That fits
-    this function preparing a target column list for the chip.
+  detail: The only known caller is bassChipObject_80C3B54, which is a Bass chip object routine. That fits this function
+    preparing a target column list for the chip.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_findColumnsInFrontOfBassOr3x3WithOpposingAlliance_80C3C2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When Alliance XOR DirectionFlip is 0, PanelX is raised to at least 3. Otherwise it is lowered
-    to at most 4. The loop first adds object_getFrontDirection to the column, then tests it. It stops
-    after column 6 when Alliance XOR DirectionFlip is 0, and after column 1 otherwise. The filter comes
-    from alliancePanelParams_enemyPanel_allyPanel_80C3C90 through GetAllianceDependentPanelParamArgs2.
-    A nonzero count from object_getPanelsInColumnFiltered stores the column at ExtraVars+BASS_CHIP_DESIRED_COLUMNS.
-    After the loop it writes a 0 terminator and returns the first byte of the list. r1 still holds DirectionFlip.
+  detail: When Alliance XOR DirectionFlip is 0, PanelX is raised to at least 3. Otherwise it is lowered to at most
+    4. The loop first adds object_getFrontDirection to the column, then tests it. It stops after column 6 when Alliance
+    XOR DirectionFlip is 0, and after column 1 otherwise. The filter comes from alliancePanelParams_enemyPanel_allyPanel_80C3C90
+    through GetAllianceDependentPanelParamArgs2. A nonzero count from object_getPanelsInColumnFiltered stores the
+    column at ExtraVars+BASS_CHIP_DESIRED_COLUMNS. After the loop it writes a 0 terminator and returns the first
+    byte of the list. r1 still holds DirectionFlip.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The clamp branches go to the end test at .gotPanelX, and .loop adds object_getFrontDirection
-    to r4 before testing, so the starting column itself is never checked. The end value is ((Alliance^DirectionFlip^1)*5)+1,
+  detail: The clamp branches go to the end test at .gotPanelX, and .loop adds object_getFrontDirection to r4 before
+    testing, so the starting column itself is never checked. The end value is ((Alliance^DirectionFlip^1)*5)+1,
     which is 6 or 1. The loop stops when r4 equals it. Each column is tested with object_getPanelsInColumnFiltered
-    using the alliance-dependent pair (0x20,0) or (0,0x20). A nonzero count stores r4 through r6, then
-    a 0 byte ends the list and the first byte is loaded into r0.
+    using the alliance-dependent pair (0x20,0) or (0,0x20). A nonzero count stores r4 through r6, then a 0 byte
+    ends the list and the first byte is loaded into r0.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -54,15 +54,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A column is stored when object_getPanelsInColumnFiltered returns nonzero. Its filter words come
-    from a table chosen by alliance that requires or excludes flag 0x20, and the table is labelled as
-    enemy panel filtering.
+  detail: A column is stored when object_getPanelsInColumnFiltered returns nonzero. Its filter words come from a
+    table chosen by alliance that requires or excludes flag 0x20, and the table is labelled as enemy panel filtering.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A zero byte ends the list at ExtraVars+BASS_CHIP_DESIRED_COLUMNS, and the first byte is returned.
-    The caller bassChipObject_80C3B54 picks a Bass attack target weighted toward enemy columns.
+  detail: A zero byte ends the list at ExtraVars+BASS_CHIP_DESIRED_COLUMNS, and the first byte is returned. The
+    caller bassChipObject_80C3B54 picks a Bass attack target weighted toward enemy columns.
   refs:
   - cport/src/game/asm31.c
 open_questions:
@@ -86,10 +85,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Scans the columns in front of Bass''s chip
-  area and records each column that holds a panel of the opposing alliance, returning the first one found
-  (or 0 if none).
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Scans the columns in front of Bass''s chip area and
+  records each column that holds a panel of the opposing alliance, returning the first one found (or 0 if none).
 
-  Earlier reading by a model, judged not quite right: Bass chip object: lists in ExtraVars (0-terminated)
-  the columns with a panel passing the enemy-panel filter, scanning forward to the field edge from its
-  column (clamped to at least 3 facing right, at most 4 facing left), and returns the first one or 0.'
+  Earlier reading by a model, judged not quite right: Bass chip object: lists in ExtraVars (0-terminated) the columns
+  with a panel passing the enemy-panel filter, scanning forward to the field edge from its column (clamped to at
+  least 3 facing right, at most 4 facing left), and returns the first one or 0.'

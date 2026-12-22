@@ -2,20 +2,19 @@ name: byte_8160248
 address: '0x08160248'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x8F0). What points at it
-  is the voice group pointer of unused song 134 left in the ROM (header at 0x081C444C, nothing points
-  at it).'
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x8F0). What points at it is the voice
+  group pointer of unused song 134 left in the ROM (header at 0x081C444C, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160248 sits at 0x08160248 in bn6f/data/dat37.s, 36 bytes up to byte_816026C; 4 x .byte.
-    Neighbours: byte_816023C before, byte_816026C after.'
+  detail: 'byte_8160248 sits at 0x08160248 in bn6f/data/dat37.s, 36 bytes up to byte_816026C; 4 x .byte. Neighbours:
+    byte_816023C before, byte_816026C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160248::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160248:: / .byte 0xB5, 0xCE, 0x2A, 0xE, 0xCA, 0xE5, 0xDC,
-    0xC, 0xC9 / .byte 0xD, 0x39, 0x0, 0xC9, 0xE0, 0xC, 0x7, 0x1, 0xE8 / .byte 0xD0, 0xB1, 0xC2, 0x36,
-    0x49, 0xBA, 0x8F, 0xD4, 0x17 / .byte 0x44, 0x27, 0xCB, 0xB9, 0x12, 0x5C, 0x3E, 0x7, 0xBB'
+  result: 'definition and first lines: byte_8160248:: / .byte 0xB5, 0xCE, 0x2A, 0xE, 0xCA, 0xE5, 0xDC, 0xC, 0xC9
+    / .byte 0xD, 0x39, 0x0, 0xC9, 0xE0, 0xC, 0x7, 0x1, 0xE8 / .byte 0xD0, 0xB1, 0xC2, 0x36, 0x49, 0xBA, 0x8F, 0xD4,
+    0x17 / .byte 0x44, 0x27, 0xCB, 0xB9, 0x12, 0x5C, 0x3E, 0x7, 0xBB'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4424.
@@ -23,21 +22,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word pointer inside the data label byte_81C4424, placed next to a pointer
-    to byte_81C4424 and a pointer to byte_81C4458. The referencing block is data, so no reader function
-    is shown.
+  detail: Its only reference is a .word pointer inside the data label byte_81C4424, placed next to a pointer to
+    byte_81C4424 and a pointer to byte_81C4458. The referencing block is data, so no reader function is shown.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 36 bytes contain no readable text or recognisable header. They could be encoded or compressed
-    data, but nothing here confirms it.
+  detail: The 36 bytes contain no readable text or recognisable header. They could be encoded or compressed data,
+    but nothing here confirms it.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C4450 in byte_81C4424. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C4450
+    in byte_81C4424. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -52,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

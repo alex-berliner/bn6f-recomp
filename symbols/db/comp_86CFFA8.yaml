@@ -4,8 +4,8 @@ kind: data
 status: probable
 summary: 'Proposed name: gfxData_86CFFA8. Graphics data: LZ77 data that unpacks to 0x4B4 bytes in eDecompBuffer2013A00,
   then is copied to unk_201C200, by entry 2 of the transfer list byte_8127DF0 of battle_setupSceneTiles_8127CB8.'
-details: 'Earlier reading by a model, not checked: Compressed scene data that battle_setupSceneTiles_8127CB8
-  decompresses into a work buffer before building the background.'
+details: 'Earlier reading by a model, not checked: Compressed scene data that battle_setupSceneTiles_8127CB8 decompresses
+  into a work buffer before building the background.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,18 +17,18 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_73.s; referenced from battle_setupSceneTiles_8127CB8'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The words are not a plain table of pointers or readable graphics, so the compression format
-    and the decompressed content cannot be confirmed from the definition alone.
+  detail: The words are not a plain table of pointers or readable graphics, so the compression format and the decompressed
+    content cannot be confirmed from the definition alone.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^comp_86CFFA8::?' bn6f/data/dat38_73.s
-  result: 'definition and first lines: comp_86CFFA8:: / .word 0x0004B410, 0x04B40000, 0x02000100, 0x00510000,
-    0x0053 / .word 0x01F0C50B, 0x000C0100, 0x1105000D, 0x56010300, 0x1300 / .word 0x59000058, 0x5B005A00,
-    0x00005C00, 0x005E005D, 0x0060 / .word 0x64006301, 0x00006500, 0x00670066, 0x00690068, 0x6B00'
+  result: 'definition and first lines: comp_86CFFA8:: / .word 0x0004B410, 0x04B40000, 0x02000100, 0x00510000, 0x0053
+    / .word 0x01F0C50B, 0x000C0100, 0x1105000D, 0x56010300, 0x1300 / .word 0x59000058, 0x5B005A00, 0x00005C00, 0x005E005D,
+    0x0060 / .word 0x64006301, 0x00006500, 0x00670066, 0x00690068, 0x6B00'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
-    from the pointer at 0x08127E08 in byte_8127DF0. It is the only pointer to it in the ROM.'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here from the
+    pointer at 0x08127E08 in byte_8127DF0. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_73.s
   - tools/data_walk.py
@@ -43,9 +43,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the decompressed result is tile graphics, a tile map, or tile IDs, and which compression format
-  is used.
+- Whether the decompressed result is tile graphics, a tile map, or tile IDs, and which compression format is used.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

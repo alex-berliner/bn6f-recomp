@@ -2,21 +2,19 @@ name: sub_812DDE8
 address: '0x0812DDE8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_state13CheckRecordsAndCompare_812DDE8. Writes 0x13 to r5+0x10, runs the
-  link mode handler and, unless it returns 4 or 1, may copy r5+0x26 and r5+0x2A (bit 15 cleared) into
-  a link state record, then checks two 0x10-byte records against the link state and, if both pass, acts
-  on e_compareLinkStates (0 or 1: chatbox script 0x40 and new values in r5; 2: script and reset of r5+0x10;
-  above 2 except 0xFF: calls sub_812E910).'
+summary: 'Proposed name: link_state13CheckRecordsAndCompare_812DDE8. Writes 0x13 to r5+0x10, runs the link mode
+  handler and, unless it returns 4 or 1, may copy r5+0x26 and r5+0x2A (bit 15 cleared) into a link state record,
+  then checks two 0x10-byte records against the link state and, if both pass, acts on e_compareLinkStates (0 or
+  1: chatbox script 0x40 and new values in r5; 2: script and reset of r5+0x10; above 2 except 0xFF: calls sub_812E910).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812DDE8 sits at 0x0812DDE8 in bn6f/data/dat34.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812DDE8 sits at 0x0812DDE8 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812DDE8::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812DD2C /  / thumb_local_start / sub_812DDE8::
-    / push {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812DD2C /  / thumb_local_start / sub_812DDE8:: / push
+    {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812DD1C, locret_812DEFE.
@@ -24,17 +22,17 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0x13 / strb r0,[r5,#0x10], then bl link_dispatchModeHandler_803EAE4. A result of 4 branches
-    to loc_812DEBC and 1 branches to locret_812DEFE. If result bit 0x10 is clear, camera_copyLinkStateToEnd
-    is called, r5+0x26 is stored at +8 and r5+0x2A without bit 15 at +0xA. If bit 8 is set and eStruct200BC30_getJumpOffset00
-    returns 0, it branches to loc_812DEF8. The loop runs over r4 and r4+0x10 from sub_81323B0. Word +4
-    must equal link state +0x1C, halfword +2 must equal link state +0xA, and halfword +8 must be 8, or
-    4 with +0xA not above 0x14C. A value of 2 at +8 branches to loc_812DEF6. After e_compareLinkStates,
-    results up to 2 run chatbox script 0x40 and write r5+2=0x24, r5+0x16=0, r5+0x10=4. Results below 2
-    then set r5+0x10 to 3, or 4 if r5+0x26 is 8, and set r5+0x26=0x10.
+  detail: mov r0,#0x13 / strb r0,[r5,#0x10], then bl link_dispatchModeHandler_803EAE4. A result of 4 branches to
+    loc_812DEBC and 1 branches to locret_812DEFE. If result bit 0x10 is clear, camera_copyLinkStateToEnd is called,
+    r5+0x26 is stored at +8 and r5+0x2A without bit 15 at +0xA. If bit 8 is set and eStruct200BC30_getJumpOffset00
+    returns 0, it branches to loc_812DEF8. The loop runs over r4 and r4+0x10 from sub_81323B0. Word +4 must equal
+    link state +0x1C, halfword +2 must equal link state +0xA, and halfword +8 must be 8, or 4 with +0xA not above
+    0x14C. A value of 2 at +8 branches to loc_812DEF6. After e_compareLinkStates, results up to 2 run chatbox script
+    0x40 and write r5+2=0x24, r5+0x16=0, r5+0x10=4. Results below 2 then set r5+0x10 to 3, or 4 if r5+0x26 is 8,
+    and set r5+0x26=0x10.
 open_questions:
-- The code at loc_812DEBC, loc_812DEC2 and loc_812DEF6/DEF8 is cut from the context. What the record values
-  2, 4 and 8 stand for is not shown.
+- The code at loc_812DEBC, loc_812DEC2 and loc_812DEF6/DEF8 is cut from the context. What the record values 2, 4
+  and 8 stand for is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -46,3 +44,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

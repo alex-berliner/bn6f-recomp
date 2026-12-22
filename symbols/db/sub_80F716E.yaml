@@ -2,19 +2,18 @@ name: sub_80F716E
 address: '0x080F716E'
 kind: function
 status: probable
-summary: 'Proposed name: battle_checkPanelUnderObject_80F716E. Converts the object''s X and Y to a panel.
-  Returns the panel column if that panel has all of flags 0x10010 and none of 0x800000. Otherwise returns
-  0 if the panel is inside the battle grid and 1 if it is outside.'
+summary: 'Proposed name: battle_checkPanelUnderObject_80F716E. Converts the object''s X and Y to a panel. Returns
+  the panel column if that panel has all of flags 0x10010 and none of 0x800000. Otherwise returns 0 if the panel
+  is inside the battle grid and 1 if it is outside.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function calls convertXYToPanelXY_800E258 on the object's X and Y, then object_checkPanelParameters
-    with a flag pair, and finally object_isValidPanel. It returns 1 when the panel is not valid and 0
-    when it is.
+    with a flag pair, and finally object_isValidPanel. It returns 1 when the panel is not valid and 0 when it is.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackObjectSlideAndExpire and battle_aiRandomElementCycler are attack object ticks that
-    move objects across panels, which fits a check on whether the current panel is usable.
+  detail: ai_attackObjectSlideAndExpire and battle_aiRandomElementCycler are attack object ticks that move objects
+    across panels, which fits a check on whether the current panel is usable.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F716E|battle_aiAttackCheckPanelInvalid_80F716E'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,18 +21,17 @@ evidence:
   date: '2026-12-22'
   detail: 'r0 and r1 are loaded from oBattleObject_X and oBattleObject_Y and passed to convertXYToPanelXY_800E258;
     r2 and r3 come from dword_80F71A0 (0x10010) and dword_80F71A4 (0x800000). After object_checkPanelParameters:
-    tst r0, r0; pop {r0,r1}; bne locret_80F7198. A match therefore returns the restored r0, which is the
-    panel column. Otherwise object_isValidPanel is called: a nonzero result gives mov r0, #0, and a zero
-    result gives mov r0, #1.'
+    tst r0, r0; pop {r0,r1}; bne locret_80F7198. A match therefore returns the restored r0, which is the panel column.
+    Otherwise object_isValidPanel is called: a nonzero result gives mov r0, #0, and a zero result gives mov r0,
+    #1.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: It loads oBattleObject_X and oBattleObject_Y into r0 and r1 and calls convertXYToPanelXY_800E258.
-    It then loads r2=0x10010 and r3=0x800000 from dword_80F71A0 and calls object_checkPanelParameters.
-    push {r0,r1} and pop {r0,r1} surround the check, and bne returns at once, so r0 is the panel column
-    on a match. On no match it calls object_isValidPanel. A nonzero result gives r0=0 and a zero result
-    gives r0=1.
+  detail: It loads oBattleObject_X and oBattleObject_Y into r0 and r1 and calls convertXYToPanelXY_800E258. It then
+    loads r2=0x10010 and r3=0x800000 from dword_80F71A0 and calls object_checkPanelParameters. push {r0,r1} and
+    pop {r0,r1} surround the check, and bne returns at once, so r0 is the panel column on a match. On no match it
+    calls object_isValidPanel. A nonzero result gives r0=0 and a zero result gives r0=1.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -46,13 +44,13 @@ evidence:
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On a failed flag test it calls object_isValidPanel. It returns 0 for a valid panel and 1 for
-    an invalid one, and the readable C does the same.
+  detail: On a failed flag test it calls object_isValidPanel. It returns 0 for a valid panel and 1 for an invalid
+    one, and the readable C does the same.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The context does not show what the flag bits in 0x10010 and 0x800000 stand for, or how the callers read
-  the return value.
+- The context does not show what the flag bits in 0x10010 and 0x800000 stand for, or how the callers read the return
+  value.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -72,10 +70,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Converts the object''s position to a panel
-  and returns 1 when that panel is off the battle grid or fails the required panel flag test, otherwise
-  0.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Converts the object''s position to a panel and returns
+  1 when that panel is off the battle grid or fails the required panel flag test, otherwise 0.
 
-  Earlier reading by a model, judged not quite right: Converts the object''s X and Y to a panel and returns
-  the panel column if the panel passes the flag test (required 0x10010, forbidden 0x800000); otherwise
-  returns 0 if the panel is inside the battle grid and 1 if it is not.'
+  Earlier reading by a model, judged not quite right: Converts the object''s X and Y to a panel and returns the
+  panel column if the panel passes the flag test (required 0x10010, forbidden 0x800000); otherwise returns 0 if
+  the panel is inside the battle grid and 1 if it is not.'

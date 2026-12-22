@@ -2,48 +2,46 @@ name: sub_8106A22
 address: '0x08106A22'
 kind: function
 status: hypothesis
-summary: 'For the battle object in r5: clears object flag 0x40, claims a status list slot with (0,0),
-  updates collision data with (1,2,3), sets collision region 1, copies the low halfword and low byte of
-  DamageAndStaminaDamageCounterDisabler into collision SelfDamage and StaminaDamageCounterDisabler, then
-  removes the panel reservation at the AI attack vars'' target panel.'
+summary: 'For the battle object in r5: clears object flag 0x40, claims a status list slot with (0,0), updates collision
+  data with (1,2,3), sets collision region 1, copies the low halfword and low byte of DamageAndStaminaDamageCounterDisabler
+  into collision SelfDamage and StaminaDamageCounterDisabler, then removes the panel reservation at the AI attack
+  vars'' target panel.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_runTableDrivenAiTick_80F2354 is the main AI tick for battle objects, so this routine
-    is a step within that AI flow.
+  detail: battleObject_runTableDrivenAiTick_80F2354 is the main AI tick for battle objects, so this routine is a
+    step within that AI flow.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106A22|aiAttack_clearCollisionAndReleasePanel_8106A22'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads TargetPanelX and TargetPanelY from the AI attack vars at AIDataPtr+0xA0 and passes
-    them to object_removePanelReserve, which releases a reserved panel.
+  detail: It reads TargetPanelX and TargetPanelY from the AI attack vars at AIDataPtr+0xA0 and passes them to object_removePanelReserve,
+    which releases a reserved panel.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It clears object flag 0x40, updates collision data, sets collision region 1, and copies the
-    damage and stamina values into the collision record, which points to cleanup after an attack.
+  detail: It clears object flag 0x40, updates collision data, sets collision region 1, and copies the damage and
+    stamina values into the collision record, which points to cleanup after an attack.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0x40 before object_clearFlag; r0=0 and r1=0 before battle_statusListClaimSlot_801DC7C;
-    r1=1, r2=2, r3=3 before object_updateCollisionData; r0=1 before object_setCollisionRegion. strh r0
-    to oCollisionData_SelfDamage and strb r0 to StaminaDamageCounterDisabler, with r0 holding the low
-    16 bits. The high half shifted into r1 is not stored. AIDataPtr+0xa0 gives TargetPanelX and TargetPanelY,
-    which are passed to object_removePanelReserve.
+  detail: mov r0,#0x40 before object_clearFlag; r0=0 and r1=0 before battle_statusListClaimSlot_801DC7C; r1=1, r2=2,
+    r3=3 before object_updateCollisionData; r0=1 before object_setCollisionRegion. strh r0 to oCollisionData_SelfDamage
+    and strb r0 to StaminaDamageCounterDisabler, with r0 holding the low 16 bits. The high half shifted into r1
+    is not stored. AIDataPtr+0xa0 gives TargetPanelX and TargetPanelY, which are passed to object_removePanelReserve.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'In order: `object_clearFlag(0x40)`, `battle_statusListClaimSlot_801DC7C(0,0)`, `object_updateCollisionData`
-    with r1=1, r2=2, r3=3, then `object_setCollisionRegion(1)`. `strh r0` writes the low 16 bits to SelfDamage
-    and `strb r0` writes the low byte to StaminaDamageCounterDisabler. The high half shifted into r1 is
-    overwritten before any use. r0 and r1 are loaded from TargetPanelX and TargetPanelY at AIData+0xA0,
-    then `object_removePanelReserve` is called. battleObject_runTableDrivenAiTick_80F2354 refers to this
-    function.'
+    with r1=1, r2=2, r3=3, then `object_setCollisionRegion(1)`. `strh r0` writes the low 16 bits to SelfDamage and
+    `strb r0` writes the low byte to StaminaDamageCounterDisabler. The high half shifted into r1 is overwritten
+    before any use. r0 and r1 are loaded from TargetPanelX and TargetPanelY at AIData+0xA0, then `object_removePanelReserve`
+    is called. battleObject_runTableDrivenAiTick_80F2354 refers to this function.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The context does not show which attack or navi reaches this step, or what the values 1, 2, 3 and region
-  1 stand for.
+- The context does not show which attack or navi reaches this step, or what the values 1, 2, 3 and region 1 stand
+  for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -59,10 +57,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Clears the object''s collision state and
-  attack-related flags, then releases the target panel reserved by the enemy''s current attack.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clears the object''s collision state and attack-related
+  flags, then releases the target panel reserved by the enemy''s current attack.
 
-  Earlier reading by a model, judged not quite right: Clears object flag 0x40, claims a battle status
-  list slot with (0,0), updates collision data with (1,2,3) and sets collision region 1. It then copies
-  the low halfword of DamageAndStaminaDamageCounterDisabler to SelfDamage and its low byte to StaminaDamageCounterDisabler,
-  and releases the panel reservation at the AI attack vars'' TargetPanelX/Y.'
+  Earlier reading by a model, judged not quite right: Clears object flag 0x40, claims a battle status list slot
+  with (0,0), updates collision data with (1,2,3) and sets collision region 1. It then copies the low halfword of
+  DamageAndStaminaDamageCounterDisabler to SelfDamage and its low byte to StaminaDamageCounterDisabler, and releases
+  the panel reservation at the AI attack vars'' TargetPanelX/Y.'

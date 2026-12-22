@@ -2,19 +2,18 @@ name: object_getFirstPanelInDirectionWithinDistanceFiltered
 address: '0x0800D0DC'
 kind: function
 status: probable
-summary: Starting at column r0 in row r1, steps the column by r4 and returns the first column that passes
-  object_checkPanelParameters (r2, r3 passed through). The start column is tested too. Returns 0 once
-  the count in r6 runs out or the next panel is off the grid.
+summary: Starting at column r0 in row r1, steps the column by r4 and returns the first column that passes object_checkPanelParameters
+  (r2, r3 passed through). The start column is tested too. Returns 0 once the count in r6 runs out or the next panel
+  is off the grid.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop matches object_getFirstPanelInDirectionFiltered, but after each miss it decrements
-    r6 and jumps to the 0 return when r6 drops to zero or below. This makes r6 a distance limit on how
-    many panels are checked.
+  detail: The loop matches object_getFirstPanelInDirectionFiltered, but after each miss it decrements r6 and jumps
+    to the 0 return when r6 drops to zero or below. This makes r6 a distance limit on how many panels are checked.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It returns the matching column in r0 on a hit and 0 when nothing matches within range. It does
-    not reset r1 to r3 on exit, unlike the unlimited version's C wrapper.
+  detail: It returns the matching column in r0 on a hit and 0 when nothing matches within range. It does not reset
+    r1 to r3 on exit, unlike the unlimited version's C wrapper.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of object_getFirstPanelInDirectionWithinDistanceFiltered in bn6f.
@@ -23,21 +22,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The loop calls object_checkPanelParameters with r0-r3 saved and restored. ''bne locret_800D0FE''
-    returns the restored r0 when the check is non-zero. On a failed check: ''add r0, r0, r4'', then ''sub
-    r6, #1'' and ''ble'' to ''mov r0, #0''. It loops only while object_isValidPanel returns non-zero.
-    The starting panel is checked before any step, decrement or validity test.'
+  detail: 'The loop calls object_checkPanelParameters with r0-r3 saved and restored. ''bne locret_800D0FE'' returns
+    the restored r0 when the check is non-zero. On a failed check: ''add r0, r0, r4'', then ''sub r6, #1'' and ''ble''
+    to ''mov r0, #0''. It loops only while object_isValidPanel returns non-zero. The starting panel is checked before
+    any step, decrement or validity test.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop calls object_checkPanelParameters and returns with the saved r0 (the current column)
-    when the result is nonzero.
+  detail: The loop calls object_checkPanelParameters and returns with the saved r0 (the current column) when the
+    result is nonzero.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getFirstPanelInDirectionWithinDistanceFiltered'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Otherwise it adds r4 to r0 and subtracts 1 from r6. It returns 0 if r6 drops to 0 or below,
-    or if object_isValidPanel rejects the new panel.
+  detail: Otherwise it adds r4 to r0 and subtracts 1 from r6. It returns 0 if r6 drops to 0 or below, or if object_isValidPanel
+    rejects the new panel.
 open_questions:
 - No caller is shown, so the usual values of r4 and r6 are unknown.
 sources:
@@ -55,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Works like the unlimited panel search but
-  gives up after a limited number of panels, which seems to be set by r6.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Works like the unlimited panel search but gives up
+  after a limited number of panels, which seems to be set by r6.'

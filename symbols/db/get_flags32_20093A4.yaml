@@ -6,9 +6,8 @@ summary: Returns in r0 the 32-bit word stored at flags32_20093A4.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads an address from a literal pool entry, reads one word from that address into r0, and
-    returns. It takes no arguments and makes no calls, which matches the name that says it returns the
-    flags32 value at 20093A4.
+  detail: It loads an address from a literal pool entry, reads one word from that address into r0, and returns.
+    It takes no arguments and makes no calls, which matches the name that says it returns the flags32 value at 20093A4.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of get_flags32_20093A4 in bn6f.
@@ -21,16 +20,16 @@ evidence:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the address flags32_20093A4, reads the word there into r0 and returns with
-    mov pc, lr.
+  detail: The assembly loads the address flags32_20093A4, reads the word there into r0 and returns with mov pc,
+    lr.
   refs:
   - cport/src/game/asm00_1_8005C04.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'get_flags32_20093A4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C header says 'outputs -' and the typed wrapper returns void, but the assembly and the lifted
-    body put the word in r0. No callers were found.
+  detail: The C header says 'outputs -' and the typed wrapper returns void, but the assembly and the lifted body
+    put the word in r0. No callers were found.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 open_questions:
@@ -50,5 +49,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Returns the 32-bit word stored at the flags32_20093A4
   location in RAM. It is a plain getter with no arguments.'

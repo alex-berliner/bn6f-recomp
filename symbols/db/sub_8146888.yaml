@@ -2,27 +2,25 @@ name: sub_8146888
 address: '0x08146888'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_trySetByte20103E4_8146888. If the byte at 0x200FE04 is 9, 10 or 11, writes
-  halfword 7 to 0x200BC58, stores the low byte of r0 at 0x20103E4 and returns 0; otherwise writes nothing
-  and returns 1.'
+summary: 'Proposed name: rfu_trySetByte20103E4_8146888. If the byte at 0x200FE04 is 9, 10 or 11, writes halfword
+  7 to 0x200BC58, stores the low byte of r0 at 0x20103E4 and returns 0; otherwise writes nothing and returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads byte_200FE04, subtracts 9, and tests whether the result is at most 2. On
-    success it writes 7 to a halfword at eS200BC50+8 and stores its argument into byte_20103E4. On failure
-    it returns 1.
+  detail: The function reads byte_200FE04, subtracts 9, and tests whether the result is at most 2. On success it
+    writes 7 to a halfword at eS200BC50+8 and stores its argument into byte_20103E4. On failure it returns 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_maintainLink is the RFU wireless-link tick and calls this function. That places the function
-    in the link-state logic, which supports a name about setting link status.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146888|rfu_trySetLinkStatus_8146888' bn6f
-    | grep -v '// symdb:'
+  detail: rfu_maintainLink is the RFU wireless-link tick and calls this function. That places the function in the
+    link-state logic, which supports a name about setting link status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146888|rfu_trySetLinkStatus_8146888' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb from eStruct200FE00+4, then sub #9, truncate to a byte, cmp #2, bls. Only values 9 to
-    11 take the write path; the other path returns 1. On the write path, strh of 7 goes to eS200BC50+8,
-    strb of r2 (the low byte of the argument) goes to byte_20103E4, and r0 is set to 0.'
+  detail: 'ldrb from eStruct200FE00+4, then sub #9, truncate to a byte, cmp #2, bls. Only values 9 to 11 take the
+    write path; the other path returns 1. On the write path, strh of 7 goes to eS200BC50+8, strb of r2 (the low
+    byte of the argument) goes to byte_20103E4, and r0 is set to 0.'
 open_questions:
 - The context does not show what the values 9 to 11, the 7 at 0x200BC58 or the byte at 0x20103E4 mean.
 sources:
@@ -36,6 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Checks the RFU link state byte and, if it
-  is in the expected range, sets a link timer to 7 and stores the new status code, returning 0 on success
-  and 1 otherwise.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks the RFU link state byte and, if it is in the
+  expected range, sets a link timer to 7 and stores the new status code, returning 0 on success and 1 otherwise.'

@@ -2,13 +2,12 @@ name: sub_810EAA2
 address: '0x0810EAA2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_sweepNoOp_810EAA2. Does nothing: saves r4-r7 and lr, then restores them and
-  returns at once.'
+summary: 'Proposed name: ai_sweepNoOp_810EAA2. Does nothing: saves r4-r7 and lr, then restores them and returns
+  at once.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_810EAA2 sits at 0x0810EAA2 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810EAA2 sits at 0x0810EAA2 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_810EAA2::?' bn6f/asm/asm32.s
@@ -21,13 +20,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. ai_dispatchSweepState, described
-    as dispatching through a 4-entry state jump table, refers to it.
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. ai_dispatchSweepState, described as dispatching
+    through a 4-entry state jump table, refers to it.
 open_questions:
 - The context does not show the jump table, so it is not shown which state index leads here.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -37,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

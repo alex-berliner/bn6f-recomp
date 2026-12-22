@@ -7,19 +7,19 @@ summary: 'Proposed name: reqBBS_addMissingMessagesForFlags17A0_8001002. Calls re
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the fixed start flag 0x17A0 into r0 and the count 10 into r1, then tail-calls
-    reqBBS_addMissingMessagesForFlagRange. It is a thin wrapper that fixes the flag range.
+  detail: The function loads the fixed start flag 0x17A0 into r0 and the count 10 into r1, then tail-calls reqBBS_addMissingMessagesForFlagRange.
+    It is a thin wrapper that fixes the flag range.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee is described as posting a BBS message for each flag in a consecutive range that is
-    not yet set. The wrapper therefore posts the missing messages for that one fixed block.
+  detail: The callee is described as posting a BBS message for each flag in a consecutive range that is not yet
+    set. The wrapper therefore posts the missing messages for that one fixed block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001002|reqBBS_postMissingMessagesBlock_8001002'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r0, =0x17a0; mov r1, #0xa; bl reqBBS_addMissingMessagesForFlagRange. The callee''s known
-    meaning is that it posts a BBS message for each flag in the range that is not yet set.'
+  detail: 'ldr r0, =0x17a0; mov r1, #0xa; bl reqBBS_addMissingMessagesForFlagRange. The callee''s known meaning
+    is that it posts a BBS message for each flag in the range that is not yet set.'
 open_questions:
 - No caller is listed, and the context does not show which BBS posts these 10 flags stand for.
 sources:
@@ -33,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Posts BBS messages for the block of 10 event
-  flags starting at 0x17A0 that the player has not received yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Posts BBS messages for the block of 10 event flags
+  starting at 0x17A0 that the player has not received yet.'

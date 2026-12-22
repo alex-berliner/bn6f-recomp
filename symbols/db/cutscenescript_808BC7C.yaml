@@ -2,34 +2,33 @@ name: cutscenescript_808BC7C
 address: '0x0808BC7C'
 kind: data
 status: probable
-summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_808BB8C.
-  Commands: set_chatbox_flags, jump.'
-details: 'Earlier reading by a model, not checked: A cutscene skip script: it sets the chatbox flags and
-  jumps to byte_808BC54.'
+summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_808BB8C. Commands:
+  set_chatbox_flags, jump.'
+details: 'Earlier reading by a model, not checked: A cutscene skip script: it sets the chatbox flags and jumps to
+  byte_808BC54.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only cs_set_chatbox_flags followed by cs_jump, so it is a cutscene script made of
-    cutscene macros.
+  detail: The body is only cs_set_chatbox_flags followed by cs_jump, so it is a cutscene script made of cutscene
+    macros.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_808BC7C::?' bn6f/data/dat23.s
-  result: 'definition and first lines: cutscenescript_808BC7C: / cs_set_chatbox_flags byte2=0x40 / cs_jump
-    destination1=byte_808BC54 /  / // symdb: Proposed name: cutsceneCameraShakeLoop_808BC84. Lo'
+  result: 'definition and first lines: cutscenescript_808BC7C: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=byte_808BC54
+    /  / // symdb: Proposed name: cutsceneCameraShakeLoop_808BC84. Lo'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808BB8C passes it to cs_set_cutscene_skip_script at two places, so it runs as
-    the skip script. The name does not mention skip.
+  detail: cutscenescript_808BB8C passes it to cs_set_cutscene_skip_script at two places, so it runs as the skip
+    script. The name does not mention skip.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808BC7C' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808BC7C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808BB8C'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts
-    format gets here from the pointer at 0x0808BBBD in cutscenescript_808BB8C. 2 pointers lead to it;
-    every one is followed and gives it this role.'
+  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0808BBBD in cutscenescript_808BB8C. 2 pointers lead to it; every one is followed
+    and gives it this role.'
   refs:
   - bn6f/data/dat23.s
   - tools/data_walk.py
@@ -44,9 +43,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- What byte_808BC54 contains and whether it is the same kind of skip target as the other skip scripts
-  here.
+- What byte_808BC54 contains and whether it is the same kind of skip target as the other skip scripts here.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

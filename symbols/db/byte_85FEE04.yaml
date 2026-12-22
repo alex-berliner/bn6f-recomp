@@ -2,20 +2,19 @@ name: byte_85FEE04
 address: '0x085FEE04'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameSkyACDCArea_85FEE04. Palette animation frame 2 of 4 of the script
-  byte_807A7D0 in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and
-  shown for 8 frames.'
+summary: 'Proposed name: palAnimFrameSkyACDCArea_85FEE04. Palette animation frame 2 of 4 of the script byte_807A7D0
+  in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85FEE04 sits at 0x085FEE04 in bn6f/data/dat38_60.s, 32 bytes up to byte_85FEE24; 4 x .byte.
-    Neighbours: byte_85FEDE4 before, byte_85FEE24 after.'
+  detail: 'byte_85FEE04 sits at 0x085FEE04 in bn6f/data/dat38_60.s, 32 bytes up to byte_85FEE24; 4 x .byte. Neighbours:
+    byte_85FEDE4 before, byte_85FEE24 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85FEE04::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85FEE04:: / .byte 0x0, 0x0, 0xE3, 0x7F, 0xC0, 0x7B, 0x60,
-    0x6F, 0xC0, 0x / .byte 0x40, 0x62, 0xC0, 0x59, 0xBC, 0x7B, 0x7A, 0x6F, 0xF5,  / .byte 0x50, 0x4E,
-    0xAC, 0x35, 0x9F, 0x1B, 0xBF, 0x1A, 0xBD,  / .byte 0xFF, 0x27'
+  result: 'definition and first lines: byte_85FEE04:: / .byte 0x0, 0x0, 0xE3, 0x7F, 0xC0, 0x7B, 0x60, 0x6F, 0xC0,
+    0x / .byte 0x40, 0x62, 0xC0, 0x59, 0xBC, 0x7B, 0x7A, 0x6F, 0xF5,  / .byte 0x50, 0x4E, 0xAC, 0x35, 0x9F, 0x1B,
+    0xBF, 0x1A, 0xBD,  / .byte 0xFF, 0x27'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -23,23 +22,23 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced at warps_gfx_anims.s:248 as a gfx_anim_data_ptr entry in a sequence of four pointers
-    (byte_85FEDE4, byte_85FEE04, byte_85FEE24, byte_85FEE44), each with delay 0x08, after a gfx_anim_pal_copy
-    of 0x20 bytes into unk_3001A20. The entries form a looping palette animation.
+  detail: Referenced at warps_gfx_anims.s:248 as a gfx_anim_data_ptr entry in a sequence of four pointers (byte_85FEDE4,
+    byte_85FEE04, byte_85FEE24, byte_85FEE44), each with delay 0x08, after a gfx_anim_pal_copy of 0x20 bytes into
+    unk_3001A20. The entries form a looping palette animation.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is 15-bit BGR colour values in the GBA palette format (for example 0x7FE3, 0x7BC0,
-    0x6F60). The first 30 bytes are nearly identical to byte_85FEE24 and byte_85FEE44, so the frames differ
-    only in their last few colours.
+  detail: The data is 15-bit BGR colour values in the GBA palette format (for example 0x7FE3, 0x7BC0, 0x6F60). The
+    first 30 bytes are nearly identical to byte_85FEE24 and byte_85FEE44, so the frames differ only in their last
+    few colours.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0807A7E4 in byte_807A7D0. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0807A7E4 in byte_807A7D0. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -54,6 +53,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

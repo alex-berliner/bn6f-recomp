@@ -2,20 +2,20 @@ name: dword_87257F4
 address: '0x087257F4'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_87257F4. 0x20 bytes that beastout_QueuePaletteGFXAndSheets_80286D4 copies
-  to BG palette 10 of the palette buffer, picked from the table off_8028714 by index with QueueEightWordAlignedGFXTransfer.'
+summary: 'Proposed name: gfxData_87257F4. 0x20 bytes that beastout_QueuePaletteGFXAndSheets_80286D4 copies to BG
+  palette 10 of the palette buffer, picked from the table off_8028714 by index with QueueEightWordAlignedGFXTransfer.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_87257F4 sits at 0x087257F4 in bn6f/data/dat38_86.s, 32 bytes up to dword_8725814; no
-    directives. Neighbours: dword_87257D4 before, dword_8725814 (Proposed name: beastoutChipIconSheet_8725814.
-    Sheet of 0x20-byte chip ) after.'
+  detail: 'dword_87257F4 sits at 0x087257F4 in bn6f/data/dat38_86.s, 32 bytes up to dword_8725814; no directives.
+    Neighbours: dword_87257D4 before, dword_8725814 (Proposed name: beastoutChipIconSheet_8725814. Sheet of 0x20-byte
+    chip ) after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^dword_87257F4::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_87257F4:: / .word 0x45290000, 0x67BE56B6, 0x452917DF, 0x452967BE,
-    0x4D6B / .word 0x67BE67BE, 0x56B64529, 0x17DF4D6B / // symdb: Proposed name: beastoutChipIconSheet_8725814.
-    Shee / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: dword_87257F4:: / .word 0x45290000, 0x67BE56B6, 0x452917DF, 0x452967BE, 0x4D6B
+    / .word 0x67BE67BE, 0x56B64529, 0x17DF4D6B / // symdb: Proposed name: beastoutChipIconSheet_8725814. Shee /
+    // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from beastout_QueuePaletteGFXAndSheets_80286D4.
@@ -24,21 +24,21 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: beastout_QueuePaletteGFXAndSheets_80286D4 reaches this address through the pointer table off_8028714,
-    which lists dword_8725874 and then dword_87257F4. The helper picks one of the map or tileset GFX sources
-    by the alliance byte, so this entry is one of those choices.
+    which lists dword_8725874 and then dword_87257F4. The helper picks one of the map or tileset GFX sources by
+    the alliance byte, so this entry is one of those choices.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The definition has no directives, so the label is zero bytes long and shares its address with
-    whatever data comes next.
+  detail: The definition has no directives, so the label is zero bytes long and shares its address with whatever
+    data comes next.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, beastout_QueuePaletteGFXAndSheets_80286D4 read it. Role:
-    graphics source. The walk of the code_loads format gets here from the pointer at 0x08028718 in off_8028714.
-    It is the only pointer to it in the ROM.'
+  detail: 'QueueEightWordAlignedGFXTransfer, beastout_QueuePaletteGFXAndSheets_80286D4 read it. Role: graphics source.
+    The walk of the code_loads format gets here from the pointer at 0x08028718 in off_8028714. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -53,6 +53,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

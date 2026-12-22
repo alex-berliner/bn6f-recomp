@@ -2,20 +2,18 @@ name: byte_815FEA0
 address: '0x0815FEA0'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x548). What points at it
-  is the voice group pointer of unused song 80 left in the ROM (header at 0x081C35E8, nothing points at
-  it).'
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x548). What points at it is the voice
+  group pointer of unused song 80 left in the ROM (header at 0x081C35E8, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FEA0 sits at 0x0815FEA0 in bn6f/data/dat37.s, 12 bytes up to byte_815FEAC; 2 x .byte.
-    Neighbours: byte_815FE94 before, byte_815FEAC after.'
+  detail: 'byte_815FEA0 sits at 0x0815FEA0 in bn6f/data/dat37.s, 12 bytes up to byte_815FEAC; 2 x .byte. Neighbours:
+    byte_815FE94 before, byte_815FEAC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FEA0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FEA0:: / .byte 0x22, 0xE3, 0xCA, 0x24, 0xAC, 0xEC, 0x61,
-    0xCC, 0x40 / .byte 0x5B, 0x37, 0x3E / byte_815FEAC:: / .byte 0x49, 0x5B, 0x43, 0x30, 0x11, 0x7E, 0x4,
-    0x6, 0x53, 0x'
+  result: 'definition and first lines: byte_815FEA0:: / .byte 0x22, 0xE3, 0xCA, 0x24, 0xAC, 0xEC, 0x61, 0xCC, 0x40
+    / .byte 0x5B, 0x37, 0x3E / byte_815FEAC:: / .byte 0x49, 0x5B, 0x43, 0x30, 0x11, 0x7E, 0x4, 0x6, 0x53, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C35D8.
@@ -23,9 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word pointer inside the record at byte_81C35D8, which follows a 10-byte
-    block and a 6-byte header. The same record layout as its neighbours points to a table entry carrying
-    this block.
+  detail: Its only reference is a .word pointer inside the record at byte_81C35D8, which follows a 10-byte block
+    and a 6-byte header. The same record layout as its neighbours points to a table entry carrying this block.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -35,8 +32,8 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C35EC in byte_81C35D8. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C35EC
+    in byte_81C35D8. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -51,6 +48,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

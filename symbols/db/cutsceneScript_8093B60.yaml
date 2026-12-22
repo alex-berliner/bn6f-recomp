@@ -1,0 +1,69 @@
+name: cutsceneScript_8093B60
+address: '0x08093B60'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneScript_8093B60. Cutscene script, started by the map script dword_804F3B0.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, decomp_text_archive, pause, run_cutscene_camera_script,
+  spawn_ow_npc_objects_from_list, make_ow_player_invisible, disable_ow_player_wall_collision_809e254,
+  set_var, set_screen_fade, wait_screen_fade, set_c.... Text: CompText87CF140.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8093B60 sits at 0x08093B60 in bn6f/data/dat26.s, 96 bytes up to cutscenescript_8093BC1;
+    8 x macro cs_pause, 4 x macro cs_set_var, 4 x macro cs_wait_var_equal. Neighbours: end_ccs_8093B5E
+    before, cutscenescript_8093BC1 after.'
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^byte_8093B60::' bn6f/data/dat26.s
+  result: 'definition and first lines: byte_8093B60:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87CF140 + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CentralTown/data.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8093B60' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat26.s, bn6f/maps/CentralTown/data.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Only referenced from the top-level map script in bn6f/maps/CentralTown/data.s. The script sets
+    EVENT_E0C and the enter-map fade, calls ms_start_cutscene on this label, then jumps on. No named function
+    uses it.
+  refs:
+  - bn6f/data/dat26.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The body uses cs_ commands for player lock, text decompression, camera script, NPC spawn, a
+    variable write and wait, fades, and a skip script. This matches a one-time scripted event.
+  refs:
+  - bn6f/data/dat26.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0804F3C8 in dword_804F3B0. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat26.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8093B60
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_8093B60 -> cutsceneScript_8093B60
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_8093B60

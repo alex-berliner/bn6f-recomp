@@ -2,44 +2,43 @@ name: sub_80D1A00
 address: '0x080D1A00'
 kind: function
 status: probable
-summary: 'Proposed name: battle_objectSetStateWord8_80D1A00. Writes 8 as a whole word at +0x8 of the structure
-  in r0, so the byte at +0x8 becomes 8 and the bytes at +0x9 to +0xB become 0.'
+summary: 'Proposed name: battle_objectSetStateWord8_80D1A00. Writes 8 as a whole word at +0x8 of the structure in
+  r0, so the byte at +0x8 becomes 8 and the bytes at +0x9 to +0xB become 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: aiAttack_landOnFuturePanelTick_80F0DEC runs on the first tick and moves the attacker onto its
-    reserved future panel, so this small setter is most likely the landing step it uses.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1A00|aiAttack_setLandedStateOnPanel_80D1A00'
-    bn6f | grep -v '// symdb:'
+  detail: aiAttack_landOnFuturePanelTick_80F0DEC runs on the first tick and moves the attacker onto its reserved
+    future panel, so this small setter is most likely the landing step it uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1A00|aiAttack_setLandedStateOnPanel_80D1A00' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function stores 8 at [r0,#8] with no null check and returns immediately, which fits a one-field
-    state change.
+  detail: The function stores 8 at [r0,#8] with no null check and returns immediately, which fits a one-field state
+    change.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r1, #8` then `str r1, [r0,#8]` then `mov pc, lr`. It is a 32-bit store, little-endian.
-    The only listed caller is aiAttack_landOnFuturePanelTick_80F0DEC.'
+  detail: '`mov r1, #8` then `str r1, [r0,#8]` then `mov pc, lr`. It is a 32-bit store, little-endian. The only
+    listed caller is aiAttack_landOnFuturePanelTick_80F0DEC.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The assembly is mov r1, #8, then str r1, [r0,#8], then return. A word store of 8 sets the low
-    byte to 8 and zeroes the three bytes above it.'
+  detail: 'The assembly is mov r1, #8, then str r1, [r0,#8], then return. A word store of 8 sets the low byte to
+    8 and zeroes the three bytes above it.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1A00' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: aiAttack_landOnFuturePanelTick_80F0DEC is listed as calling it, but the context does not show
-    which object it passes. The C header's wording about landing on a panel describes the caller, not
-    this code.
+  detail: aiAttack_landOnFuturePanelTick_80F0DEC is listed as calling it, but the context does not show which object
+    it passes. The C header's wording about landing on a panel describes the caller, not this code.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The context does not show which object the caller passes in r0 or what the value 8 selects. The C file
-  marks this function as not run by Falzar.
+- The context does not show which object the caller passes in r0 or what the value 8 selects. The C file marks this
+  function as not run by Falzar.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -55,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Writes state value 8 into the attacker object
-  at offset 8 when it lands on its future panel.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Writes state value 8 into the attacker object at offset
+  8 when it lands on its future panel.'

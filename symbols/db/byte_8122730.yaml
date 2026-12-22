@@ -2,35 +2,35 @@ name: byte_8122730
 address: '0x08122730'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi08_06_8122730. Effect list 6 of PET navi 0x8: 5 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
-details: 'Earlier reading by a model, not checked: One record in a list of layout entries, terminated
-  by a 0xFFFFFFFF word. Its game purpose is not shown by the context.'
+summary: 'Proposed name: naviEffects_navi08_06_8122730. Effect list 6 of PET navi 0x8: 5 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: One record in a list of layout entries, terminated by a 0xFFFFFFFF
+  word. Its game purpose is not shown by the context.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is the fourth pointer in off_812261C, between byte_8122704 and byte_812275C, so it sits in
-    the same consecutive list.
+  detail: It is the fourth pointer in off_812261C, between byte_8122704 and byte_812275C, so it sits in the same
+    consecutive list.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122730|uiLayoutEntry_8122730' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122730|uiLayoutEntry_8122730' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_812261C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record repeats the layout of byte_8122704 with the leading value at 0x118, which is 0x28
-    above the previous record, and the same (field, count) tail ending in 0xFFFFFFFF.
+  detail: The record repeats the layout of byte_8122704 with the leading value at 0x118, which is 0x28 above the
+    previous record, and the same (field, count) tail ending in 0xFFFFFFFF.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8122730|uiLayoutEntry_8122730)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122730:: / .byte 0x0, 0x0, 0x0, 0x0, 0x18, 0x1, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x1C, 0x0, 0x / .byte 0x20, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0 / byte_812275C::'
+  result: 'definition and first lines: byte_8122730:: / .byte 0x0, 0x0, 0x0, 0x0, 0x18, 0x1, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x1C, 0x0, 0x / .byte 0x20, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
+    0x0, 0xFF, 0xFF, 0 / byte_812275C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x08122634 in off_812261C. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x08122634 in off_812261C. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -45,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the leading value and the field/count pairs describe, and which code reads this list.
 sources:

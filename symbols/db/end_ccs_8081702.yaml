@@ -2,16 +2,16 @@ name: end_ccs_8081702
 address: '0x08081702'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script centralTownArriveCameraScript_80816FC,
-  whose last command is ccs_end. Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: Two zero bytes that close the cutscene script that
-  comes before it, ending the block before CutsceneScriptStory2NewGameArriveCentralTown.'
+summary: End marker the disassembly puts right after the script centralTownArriveCameraScript_80816FC, whose last
+  command is ccs_end. Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: Two zero bytes that close the cutscene script that comes before
+  it, ending the block before CutsceneScriptStory2NewGameArriveCentralTown.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The definition is two .byte 0x00 entries, placed after byte_80816EC and centralTownArriveCameraScript_80816FC
-    and before the CutsceneScriptStory2NewGameArriveCentralTown label. The next label is a cutscene script
-    start, which fits an end marker.
+    and before the CutsceneScriptStory2NewGameArriveCentralTown label. The next label is a cutscene script start,
+    which fits an end marker.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8081702::?' bn6f/data/dat21.s
@@ -25,8 +25,8 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script centralTownArriveCameraScript_80816FC ends with ccs_end in the line before this label,
-    and no pointer in the ROM leads here as a script of its own.
+  detail: The script centralTownArriveCameraScript_80816FC ends with ccs_end in the line before this label, and
+    no pointer in the ROM leads here as a script of its own.
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -41,6 +41,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 - The context does not show what the zero bytes mean to the script reader, and no code uses this label.

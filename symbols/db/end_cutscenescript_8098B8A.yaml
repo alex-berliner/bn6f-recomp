@@ -2,34 +2,32 @@ name: end_cutscenescript_8098B8A
 address: '0x08098B8A'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script cutsceneShakeSoundLoop_8098B7A, whose
-  last command is cs_end_for_map_reload_maybe_8037c64. Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: Two zero bytes placed after cutscene script labels
-  and before ow_setPlayerPosAndFacing. They may be a terminator of a cutscene block, but the bytes alone
-  do not prove it.'
+summary: End marker the disassembly puts right after the script cutsceneShakeSoundLoop_8098B7A, whose last command
+  is cs_end_for_map_reload_maybe_8037c64. Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: Two zero bytes placed after cutscene script labels and before
+  ow_setPlayerPosAndFacing. They may be a terminator of a cutscene block, but the bytes alone do not prove it.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The body is two 0x00 bytes. The neighbours before it (cutscenescript_8098B6B, cutsceneShakeSoundLoop_8098B7A)
-    are cutscene-named, so the bytes sit at the end of a cutscene region. No script reader or opcode table
-    is shown that would give the zeros a meaning.
+    are cutscene-named, so the bytes sit at the end of a cutscene region. No script reader or opcode table is shown
+    that would give the zeros a meaning.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8098B8A::?' bn6f/data/dat27.s
-  result: 'definition and first lines: end_cutscenescript_8098B8A: / .byte 0x00 / .byte 0x00 /  / // symdb:
-    Overworld helper that places the player at given c'
+  result: 'definition and first lines: end_cutscenescript_8098B8A: / .byte 0x00 / .byte 0x00 /  / // symdb: Overworld
+    helper that places the player at given c'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_cutscenescript_8098B8A: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8098B8A' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8098B8A' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script cutsceneShakeSoundLoop_8098B7A ends with cs_end_for_map_reload_maybe_8037c64 in the
-    line before this label, and no pointer in the ROM leads here as a script of its own.
+  detail: The script cutsceneShakeSoundLoop_8098B7A ends with cs_end_for_map_reload_maybe_8037c64 in the line before
+    this label, and no pointer in the ROM leads here as a script of its own.
   refs:
   - bn6f/data/dat27.s
   - tools/data_walk.py
@@ -44,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the zero pair is read as an end opcode by the cutscene script interpreter, or is just padding.

@@ -8,21 +8,20 @@ summary: 'Proposed name: ow_bugfragTraderLoadGfx_809A334. Loads BugFrag trader g
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a pointer to an init table and passes it to decompAndCopyData. The table
-    references bugFragTraderTileGfx_86C5550, a copy destination of 0x600D000 (VRAM) and a size of 0x220.
+  detail: The function loads a pointer to an init table and passes it to decompAndCopyData. The table references
+    bugFragTraderTileGfx_86C5550, a copy destination of 0x600D000 (VRAM) and a size of 0x220.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: decompAndCopyData is described as a table-driven loader that decompresses or copies asset data
-    into RAM. Its caller sub_809A3BC is called from mysteryData_gatherForNavi, which points to the mystery
-    data subsystem.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A334|mysteryData_loadTraderTileGfx_809A334'
-    bn6f | grep -v '// symdb:'
+  detail: decompAndCopyData is described as a table-driven loader that decompresses or copies asset data into RAM.
+    Its caller sub_809A3BC is called from mysteryData_gatherForNavi, which points to the mystery data subsystem.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A334|mysteryData_loadTraderTileGfx_809A334' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Passes initRefs_809A344 to decompAndCopyData. The list holds two source, destination, size triples
-    and ends with NULL. The second source is named bugFragTraderTileGfx_86C5550 and its destination 0x600D000
-    is in VRAM.
+  detail: Passes initRefs_809A344 to decompAndCopyData. The list holds two source, destination, size triples and
+    ends with NULL. The second source is named bugFragTraderTileGfx_86C5550 and its destination 0x600D000 is in
+    VRAM.
 open_questions:
 - The context does not show what the 0x20 bytes at 0x3001B20 are used for.
 sources:
@@ -36,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Loads the bug frag trader tile graphics
-  into VRAM using the ROM data copy table.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Loads the bug frag trader tile graphics into VRAM
+  using the ROM data copy table.'

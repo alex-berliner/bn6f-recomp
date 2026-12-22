@@ -2,47 +2,47 @@ name: sub_8049360
 address: '0x08049360'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_confirmLinkPlayerChoice_8049360. Link player choice step: if event flag mask
-  8 is set, a chatbox state of 0 with index r5+0xE plus r5+0xB below the ow_checkJackInFlag value saves
-  the index, sets RFU flags 4 and 0x100, shows script 0xD and sets state 0x2C, while any other case shows
-  script 0xB and sets state 0x30; it always redraws the player entries and queues slot icons.'
+summary: 'Proposed name: rfu_confirmLinkPlayerChoice_8049360. Link player choice step: if event flag mask 8 is set,
+  a chatbox state of 0 with index r5+0xE plus r5+0xB below the ow_checkJackInFlag value saves the index, sets RFU
+  flags 4 and 0x100, shows script 0xD and sets state 0x2C, while any other case shows script 0xB and sets state
+  0x30; it always redraws the player entries and queues slot icons.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from sub_8049080 next to the link tick sub_8049290. It ends with the same redraw calls,
-    so it is part of the connect menu flow.
+  detail: Called from sub_8049080 next to the link tick sub_8049290. It ends with the same redraw calls, so it is
+    part of the connect menu flow.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049360|rfu_evaluateConnectionCountStep_8049360'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It checks a chatbox flag bit and the chatbox state. It then adds the byte at [r5,#0xe] to [r5,#0xb]
-    and compares the sum with the jack-in flag value. When the sum is below that value, it sets flags
-    4 and 0x100 and calls sub_813D5C8. Otherwise it dispatches a script and sets the state byte.
+  detail: It checks a chatbox flag bit and the chatbox state. It then adds the byte at [r5,#0xe] to [r5,#0xb] and
+    compares the sum with the jack-in flag value. When the sum is below that value, it sets flags 4 and 0x100 and
+    calls sub_813D5C8. Otherwise it dispatches a script and sets the state byte.
 - method: assembly-reading
   date: '2026-12-22'
   detail: chatbox_mask_eFlags2009F38(8); beq loc_80493B2 goes straight to the draw calls. cmp of chatbox_GetState
-    with 0, then r2 = ow_checkJackInFlag result and r0 = [r5,#0xe] + [r5,#0xb]; bge loc_80493A6 takes
-    the script 0xB, state 0x30 path. On the other path the sum goes to sub_813D5C8 and to [r5,#0x16],
-    then rfu_orFlags(4) and rfu_orFlags(0x100), script 0xD and state 0x2C. sub_803A5F4 moves the row at
-    r5+0xE, and rfu_drawConnectedPlayerEntries indexes its lines by [r5,#0xb]+i.
+    with 0, then r2 = ow_checkJackInFlag result and r0 = [r5,#0xe] + [r5,#0xb]; bge loc_80493A6 takes the script
+    0xB, state 0x30 path. On the other path the sum goes to sub_813D5C8 and to [r5,#0x16], then rfu_orFlags(4) and
+    rfu_orFlags(0x100), script 0xD and state 0x2C. sub_803A5F4 moves the row at r5+0xE, and rfu_drawConnectedPlayerEntries
+    indexes its lines by [r5,#0xb]+i.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A zero result for mask 8 branches straight to the redraw. A nonzero chatbox state, or an index
-    not below the returned value (signed bge), goes to loc_80493A6 with script 0xB and state 0x30.
+  detail: A zero result for mask 8 branches straight to the redraw. A nonzero chatbox state, or an index not below
+    the returned value (signed bge), goes to loc_80493A6 with script 0xB and state 0x30.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049360' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On success the index is passed to sub_813D5C8 and stored at r5+0x16. Flags 4 and 0x100 (0x10
-    shifted left 4) are ORed in, script 0xD is shown and state 0x2C is written.
+  detail: On success the index is passed to sub_813D5C8 and stored at r5+0x16. Flags 4 and 0x100 (0x10 shifted left
+    4) are ORed in, script 0xD is shown and state 0x2C is written.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The ow_checkJackInFlag result is compared as a count here, although that callee's entry calls
-    it a boolean. Its name or description may need a second look.
+  detail: The ow_checkJackInFlag result is compared as a count here, although that callee's entry calls it a boolean.
+    Its name or description may need a second look.
 open_questions:
-- The value from ow_checkJackInFlag is used here as an upper bound on the index, so it may be an entry
-  count rather than a boolean. The meaning of event flag 8 is not shown.
+- The value from ow_checkJackInFlag is used here as an upper bound on the index, so it may be an entry count rather
+  than a boolean. The meaning of event flag 8 is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -58,6 +58,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Link-menu step that compares the connected
-  player count with the jack-in limit, then either sets the link flags and advances to the next state
-  or shows the alternate network script.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Link-menu step that compares the connected player
+  count with the jack-in limit, then either sets the link flags and advances to the next state or shows the alternate
+  network script.'

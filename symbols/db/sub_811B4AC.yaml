@@ -2,38 +2,37 @@ name: sub_811B4AC
 address: '0x0811B4AC'
 kind: function
 status: probable
-summary: 'Proposed name: object_runCurStateHandler_811B4AC. Calls the handler in jt_811B4C0 selected by
-  the byte at r5+8, used directly as a byte offset into the table, then returns.'
+summary: 'Proposed name: object_runCurStateHandler_811B4AC. Calls the handler in jt_811B4C0 selected by the byte
+  at r5+8, used directly as a byte offset into the table, then returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code loads a table pointer, indexes it with the byte at [r5+8], and calls the chosen entry
-    with mov lr, pc and bx r0. This is a generic state dispatch.
+  detail: The code loads a table pointer, indexes it with the byte at [r5+8], and calls the chosen entry with mov
+    lr, pc and bx r0. This is a generic state dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: entity_runStateHandler_8046450 dispatches entities the same way through a table indexed by a
-    state byte, so this is probably the same pattern for this object type.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B4AC|object_runStateJumpTable_811B4AC'
-    bn6f | grep -v '// symdb:'
+  detail: entity_runStateHandler_8046450 dispatches entities the same way through a table indexed by a state byte,
+    so this is probably the same pattern for this object type.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B4AC|object_runStateJumpTable_811B4AC' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1, [r5,#8]; ldr r0, [r0,r1] with r0 = jt_811B4C0; mov lr, pc; bx r0; pop {pc}. The listed
-    callees are object_initVariantRowSprite, sprite_updateStateDispatch and sub_811B6D8.
+  detail: ldrb r1, [r5,#8]; ldr r0, [r0,r1] with r0 = jt_811B4C0; mov lr, pc; bx r0; pop {pc}. The listed callees
+    are object_initVariantRowSprite, sprite_updateStateDispatch and sub_811B6D8.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads r1 from [r5,#8], reads the word at jt_811B4C0+r1 with no shift, calls it
-    through mov lr, pc and bx r0, then returns.
+  detail: The assembly loads r1 from [r5,#8], reads the word at jt_811B4C0+r1 with no shift, calls it through mov
+    lr, pc and bx r0, then returns.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B4AC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The readable C names the byte at +8 CurState, which supports the current state wording in the
-    name.
+  detail: The readable C names the byte at +8 CurState, which supports the current state wording in the name.
   refs:
   - cport/src/game/asm32_8119438.c
 open_questions:
@@ -53,5 +52,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the handler for the object''s current
-  state byte from a jump table, then returns.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the handler for the object''s current state byte
+  from a jump table, then returns.'

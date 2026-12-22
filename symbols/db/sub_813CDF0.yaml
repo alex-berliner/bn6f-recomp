@@ -2,18 +2,17 @@ name: sub_813CDF0
 address: '0x0813CDF0'
 kind: function
 status: probable
-summary: 'Proposed name: pet_emptyStub_813CDF0. Empty routine: it only pushes lr and pops it into pc.
-  It reads and writes no game state and calls nothing.'
+summary: 'Proposed name: pet_emptyStub_813CDF0. Empty routine: it only pushes lr and pops it into pc. It reads and
+  writes no game state and calls nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_813CDF0 sits at 0x0813CDF0 in bn6f/asm/asm37_0.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_813CDF0 sits at 0x0813CDF0 in bn6f/asm/asm37_0.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm37_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_813CDF0::?' bn6f/asm/asm37_0.s
-  result: 'definition and lines around it: thumb_func_end pet_writeNaviStatPair_813CDD8 /  / thumb_local_start
-    / sub_813CDF0: / push {lr} / pop {pc}'
+  result: 'definition and lines around it: thumb_func_end pet_writeNaviStatPair_813CDD8 /  / thumb_local_start /
+    sub_813CDF0: / push {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from pet_processPETNaviStatSlots_813CBCC.
@@ -27,23 +26,22 @@ evidence:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly is only push {lr} and pop {pc}, and the lifted C does the same stack store and
-    return.
+  detail: The assembly is only push {lr} and pop {pc}, and the lifted C does the same stack store and return.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDF0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only referrer is the NaviCust bug dispatcher. This supports the pet_ prefix as a grouping,
-    but the body itself does nothing.
+  detail: The only referrer is the NaviCust bug dispatcher. This supports the pet_ prefix as a grouping, but the
+    body itself does nothing.
   refs:
   - cport/src/game/asm37_0.c
 open_questions:
 - The context does not show which table slot holds this address. The C comment says it is marked unreachable.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -57,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

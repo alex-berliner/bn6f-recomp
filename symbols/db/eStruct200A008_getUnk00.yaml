@@ -6,30 +6,27 @@ summary: Returns in r0 the byte at 0x0200A008 (eOWPlayerObjectEnd, offset 0). No
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads an address from a literal pool entry, reads one byte from it into r0, and
-    returns. It takes no arguments and does no other work.
+  detail: The function loads an address from a literal pool entry, reads one byte from it into r0, and returns.
+    It takes no arguments and does no other work.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of eStruct200A008_getUnk00 in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200A008_getUnk00' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200A008_getUnk00' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r1, =eOWPlayerObjectEnd; ldrb r0, [r1]; mov pc, lr. It reads one byte and writes no memory.
-    The sibling getters use eOWPlayerObjectEnd as base and give offsets as (byte_200A00A - 0x200a008),
-    so the base is 0x0200A008. The context lists no callers or referrers, and the C comment says coverage-exclude.tsv
-    marks it unused.
+  detail: ldr r1, =eOWPlayerObjectEnd; ldrb r0, [r1]; mov pc, lr. It reads one byte and writes no memory. The sibling
+    getters use eOWPlayerObjectEnd as base and give offsets as (byte_200A00A - 0x200a008), so the base is 0x0200A008.
+    The context lists no callers or referrers, and the C comment says coverage-exclude.tsv marks it unused.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the address of eOWPlayerObjectEnd into r1, does ldrb r0, [r1] and returns.
-    The sibling getters' offset comments place that symbol at 0x0200A008.
+  detail: The assembly loads the address of eOWPlayerObjectEnd into r1, does ldrb r0, [r1] and returns. The sibling
+    getters' offset comments place that symbol at 0x0200A008.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200A008_getUnk00' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200A008_getUnk00' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-22'
@@ -53,5 +50,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Returns one byte read from the memory location
-  named eOWPlayerObjectEnd.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns one byte read from the memory location named
+  eOWPlayerObjectEnd.'

@@ -2,18 +2,17 @@ name: nullsub_23
 address: '0x0814FE74'
 kind: function
 status: hypothesis
-summary: 'Empty routine: returns at once without reading or writing anything. soundInit is listed as referring
-  to it.'
+summary: 'Empty routine: returns at once without reading or writing anything. soundInit is listed as referring to
+  it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_23 sits at 0x0814FE74 in bn6f/asm/libs.s, at the start of a routine. It is a routine
-    entry.
+  detail: nullsub_23 sits at 0x0814FE74 in bn6f/asm/libs.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/libs.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_23::?' bn6f/asm/libs.s
-  result: 'definition and lines around it: thumb_func_end sub_814FE60 /  / thumb_local_start / nullsub_23:
-    / // <endpool> / bx lr'
+  result: 'definition and lines around it: thumb_func_end sub_814FE60 /  / thumb_local_start / nullsub_23: / //
+    <endpool> / bx lr'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from soundInit.
@@ -23,11 +22,10 @@ evidence:
   date: '2026-12-22'
   detail: The whole body is `bx lr`. The only listed referrer is soundInit, marked 'refers to'.
 open_questions:
-- The context does not show how soundInit uses the reference, for example whether it stores the address
-  as a callback.
+- The context does not show how soundInit uses the reference, for example whether it stores the address as a callback.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -37,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.'

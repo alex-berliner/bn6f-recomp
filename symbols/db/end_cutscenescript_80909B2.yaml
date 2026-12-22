@@ -2,15 +2,15 @@ name: end_cutscenescript_80909B2
 address: '0x080909B2'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script cutscenescript_8090998, whose last command
-  is cs_jump. Nothing in the ROM points at it as a script.
+summary: End marker the disassembly puts right after the script cutscenescript_8090998, whose last command is cs_jump.
+  Nothing in the ROM points at it as a script.
 details: 'Earlier reading by a model, not checked: Zero-length alignment padding (.align 2, 0) after cutsceneSkipScript_8090990
   and cutscenescript_8090998, not a terminator byte.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition only pads the address to a 2-byte boundary and adds no script bytes. It marks
-    where the preceding cutscene script block ends, but the name suggests a terminator that is not there.
+  detail: The definition only pads the address to a 2-byte boundary and adds no script bytes. It marks where the
+    preceding cutscene script block ends, but the name suggests a terminator that is not there.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_80909B2::?' bn6f/data/dat25.s
@@ -21,13 +21,12 @@ evidence:
   detail: 'Uses of end_cutscenescript_80909B2: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80909B2' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80909B2' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script cutscenescript_8090998 ends with cs_jump in the line before this label, and no pointer
-    in the ROM leads here as a script of its own.
+  detail: The script cutscenescript_8090998 ends with cs_jump in the line before this label, and no pointer in the
+    ROM leads here as a script of its own.
   refs:
   - bn6f/data/dat25.s
   - tools/data_walk.py
@@ -42,6 +41,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - It is unclear whether the preceding script itself ends with its own terminator before this padding.

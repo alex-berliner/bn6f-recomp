@@ -2,46 +2,46 @@ name: t3_0x9a_80D879C
 address: '0x080D879C'
 kind: function
 status: probable
-summary: 'Per-frame routine of t3 battle object 0x9A: CurState 0, 4 or 8 calls object_initFrontFacingSprite,
-  battle_updateTimedObject or object_genericDestroy, then it always calls object_updateSpriteTimestop.'
+summary: 'Per-frame routine of t3 battle object 0x9A: CurState 0, 4 or 8 calls object_initFrontFacingSprite, battle_updateTimedObject
+  or object_genericDestroy, then it always calls object_updateSpriteTimestop.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code is the same shape as t3_0x99_80D8620. It indexes a three-entry table by CurState and
-    then calls object_updateSpriteTimestop. The table entries are object_initFrontFacingSprite (init),
-    battle_updateTimedObject (update), and object_genericDestroy (destroy).
+  detail: The code is the same shape as t3_0x99_80D8620. It indexes a three-entry table by CurState and then calls
+    object_updateSpriteTimestop. The table entries are object_initFrontFacingSprite (init), battle_updateTimedObject
+    (update), and object_genericDestroy (destroy).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described as a
-    palette-count recorder. That does not match a dispatcher, so the call path is still unclear.
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described as a palette-count
+    recorder. That does not match a dispatcher, so the call path is still unclear.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9a_80D879C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 uses CurState as a byte offset
-    into off_80D87B4. The three words of off_80D87B4 are object_initFrontFacingSprite, battle_updateTimedObject
-    and object_genericDestroy, in that order. bl object_updateSpriteTimestop follows the indirect call
-    with no branch, so it also runs after the destroy state.
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 uses CurState as a byte offset into off_80D87B4.
+    The three words of off_80D87B4 are object_initFrontFacingSprite, battle_updateTimedObject and object_genericDestroy,
+    in that order. bl object_updateSpriteTimestop follows the indirect call with no branch, so it also runs after
+    the destroy state.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads CurState from r5 and uses it as a byte offset into off_80D87B4. The three
-    words there are the init, timed update and destroy handlers, in that order.
+  detail: The assembly loads CurState from r5 and uses it as a byte offset into off_80D87B4. The three words there
+    are the init, timed update and destroy handlers, in that order.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9a_80D879C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After the handler returns, bl object_updateSpriteTimestop runs with no condition, and then the
-    function returns.
+  detail: After the handler returns, bl object_updateSpriteTimestop runs with no condition, and then the function
+    returns.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The type 3 and index 0x9A come from the label. The one listed referrer does not show how the
-    object is dispatched.
+  detail: The type 3 and index 0x9A come from the label. The one listed referrer does not show how the object is
+    dispatched.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -61,6 +61,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for another battle
-  object type. It runs a front-facing sprite setup, a timed update, or a generic destroy depending on
-  CurState, then advances the sprite animation unless time is stopped.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for another battle object
+  type. It runs a front-facing sprite setup, a timed update, or a generic destroy depending on CurState, then advances
+  the sprite animation unless time is stopped.'

@@ -2,51 +2,50 @@ name: sub_809A02C
 address: '0x0809A02C'
 kind: function
 status: probable
-summary: 'Proposed name: screen_loadInitGraphicsSetField74_809A02C. Calls screen_loadInitGraphics_809A2DC,
-  writes the word 0x20 at offset 0x74 from the r5 that is current after that call, and returns 0.'
+summary: 'Proposed name: screen_loadInitGraphicsSetField74_809A02C. Calls screen_loadInitGraphics_809A2DC, writes
+  the word 0x20 at offset 0x74 from the r5 that is current after that call, and returns 0.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm28_0.c
   reproduce: git log -1 --format=%h -S'Next sub_809A02C(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is mysteryData_gatherForNavi, which runs a prerequisite step and then fills
-    a per-navi work structure, so this routine is likely part of preparing navi data.
+  detail: Its only caller is mysteryData_gatherForNavi, which runs a prerequisite step and then fills a per-navi
+    work structure, so this routine is likely part of preparing navi data.
   refs:
   - cport/src/game/asm28_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A02C|petNavi_initObjectField74_809A02C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A02C|petNavi_initObjectField74_809A02C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls sub_809A2DC, which leaves the object in r5, then stores 0x20 at offset 0x74 of that
-    object and returns 0.
+  detail: It calls sub_809A2DC, which leaves the object in r5, then stores 0x20 at offset 0x74 of that object and
+    returns 0.
   refs:
   - cport/src/game/asm28_0.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'bl screen_loadInitGraphics_809A2DC, then mov r0, #0x20 and str r0, [r5,#0x74]. mov r0, #0 sets
-    the return value, and pop {r4-r7,pc} restores the caller''s r4 to r7. mysteryData_gatherForNavi refers
-    to this routine.'
+  detail: 'bl screen_loadInitGraphics_809A2DC, then mov r0, #0x20 and str r0, [r5,#0x74]. mov r0, #0 sets the return
+    value, and pop {r4-r7,pc} restores the caller''s r4 to r7. mysteryData_gatherForNavi refers to this routine.'
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly calls screen_loadInitGraphics_809A2DC, then stores 0x20 with str r0, [r5,#0x74]
-    and sets r0 to 0.
+  detail: The assembly calls screen_loadInitGraphics_809A2DC, then stores 0x20 with str r0, [r5,#0x74] and sets
+    r0 to 0.
   refs:
   - cport/src/game/asm28_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A02C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The readable C takes r5 from the callee's result, and the caller's own r5 is restored on return.
-    The purpose of the field at 0x74 is not shown.
+  detail: The readable C takes r5 from the callee's result, and the caller's own r5 is restored on return. The purpose
+    of the field at 0x74 is not shown.
   refs:
   - cport/src/game/asm28_0.c
 readable_c: cport/src/game/asm28_0.c
@@ -67,5 +66,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the setup step, then writes 0x20 into
-  the object''s field at offset 0x74, returning zero'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the setup step, then writes 0x20 into the object''s
+  field at offset 0x74, returning zero'

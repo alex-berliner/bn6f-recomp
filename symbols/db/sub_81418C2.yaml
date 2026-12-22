@@ -2,13 +2,12 @@ name: sub_81418C2
 address: '0x081418C2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: struct2001010_clearByte0E_81418C2. Writes 0 to the byte at +0x0E of eStruct2001010
-  (address 0x200101E) and returns 0.'
+summary: 'Proposed name: struct2001010_clearByte0E_81418C2. Writes 0 to the byte at +0x0E of eStruct2001010 (address
+  0x200101E) and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_81418C2 sits at 0x081418C2 in bn6f/asm/asm37_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_81418C2 sits at 0x081418C2 in bn6f/asm/asm37_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm37_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_81418C2::?' bn6f/asm/asm37_1.s
@@ -21,14 +20,13 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r5, =eStruct2001010; mov r0, #0; strb r0, [r5,#0xe] stores 0 at +0x0E. A second mov r0,
-    #0 comes before pop {r4-r7,pc}, so r0 is 0 on return. The pop also restores the caller''s r5.'
+  detail: 'ldr r5, =eStruct2001010; mov r0, #0; strb r0, [r5,#0xe] stores 0 at +0x0E. A second mov r0, #0 comes
+    before pop {r4-r7,pc}, so r0 is 0 on return. The pop also restores the caller''s r5.'
 open_questions:
-- The context does not show what the byte at +0x0E means or who calls this. No callers or referrers were
-  found.
+- The context does not show what the byte at +0x0E means or who calls this. No callers or referrers were found.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -38,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

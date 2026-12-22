@@ -2,35 +2,34 @@ name: byte_80A1754
 address: '0x080A1754'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataPlacement_map8D_07_1_80A1754. Weighted placement list of entry 1 (type
-  1, flag 0x162F) of map 0x8D:0x07''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: 12-byte sprite part record, same layout family as the
-  other parts of the battle sprite frame group.'
+summary: 'Proposed name: mysteryDataPlacement_map8D_07_1_80A1754. Weighted placement list of entry 1 (type 1, flag
+  0x162F) of map 0x8D:0x07''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
+details: 'Earlier reading by a model, not checked: 12-byte sprite part record, same layout family as the other parts
+  of the battle sprite frame group.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A172C references this record in its second tagged entry and as a pointer in its third
-    entry, so it is a shared part within that group.
+  detail: dword_80A172C references this record in its second tagged entry and as a pointer in its third entry, so
+    it is a shared part within that group.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1754|battleSpritePartDataB_80A1754'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1754|battleSpritePartDataB_80A1754' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A172C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes 0x1, 0x20, 0x8, 0x0, 0x18, 0x1 and zeros have the same 12-byte shape as byte_80A1748
-    and the other part records.
+  detail: The bytes 0x1, 0x20, 0x8, 0x0, 0x18, 0x1 and zeros have the same 12-byte shape as byte_80A1748 and the
+    other part records.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1754|battleSpritePartDataB_80A1754)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1754:: / .byte 0x1, 0x20, 0x8, 0x0, 0x18, 0x1, 0x0, 0x0,
-    0x0, 0x0, 0x / byte_80A1760:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x72, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A176C::'
+  result: 'definition and first lines: byte_80A1754:: / .byte 0x1, 0x20, 0x8, 0x0, 0x18, 0x1, 0x0, 0x0, 0x0, 0x0,
+    0x / byte_80A1760:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x72, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A176C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A173C in dword_80A172C. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A173C in dword_80A172C. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which drawn part this represents and what the 0x20 byte selects.
 sources:

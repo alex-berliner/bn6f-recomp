@@ -2,34 +2,33 @@ name: rfu_CB_sendData
 address: '0x0814B1F8'
 kind: function
 status: probable
-summary: 'Send data callback: on result 0, clears byte +2 of the four off_2010CA0 entries and, for each
-  connection slot in state 0x8020, releases its frame, updates two slot bit masks in the link work area
-  and sets its state to 0x26. It always zeroes link work byte +0xE and calls rfu_STC_REQ_callback with
-  command 0x24.'
+summary: 'Send data callback: on result 0, clears byte +2 of the four off_2010CA0 entries and, for each connection
+  slot in state 0x8020, releases its frame, updates two slot bit masks in the link work area and sets its state
+  to 0x26. It always zeroes link work byte +0xE and calls rfu_STC_REQ_callback with command 0x24.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the 16-bit argument in r1 is zero, the function loops over four slots from rfuConnectionSlots.
-    Any slot whose first halfword equals 0x8020 is passed to rfu_STC_releaseFrame, has its bits cleared
-    in the shared flag block at dword_2010CC0, and gets its halfword set to 0x26.
+  detail: If the 16-bit argument in r1 is zero, the function loops over four slots from rfuConnectionSlots. Any
+    slot whose first halfword equals 0x8020 is passed to rfu_STC_releaseFrame, has its bits cleared in the shared
+    flag block at dword_2010CC0, and gets its halfword set to 0x26.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the loop, or directly when the argument is nonzero, it clears a byte at offset 0xe of
-    dword_2010CC0 and calls rfu_STC_REQ_callback with command 0x24 and the argument value.
+  detail: After the loop, or directly when the argument is nonzero, it clears a byte at offset 0xe of dword_2010CC0
+    and calls rfu_STC_REQ_callback with command 0x24 and the argument value.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is rfu_REQ_sendData, and the sibling functions rfu_CB_sendData2 and rfu_CB_sendData3
-    use the same 0x24 command, so this is one branch of a shared send-data request path. The exact game
-    meaning of the slot cleanup is not shown in the context.
+    use the same 0x24 command, so this is one branch of a shared send-data request path. The exact game meaning
+    of the slot cleanup is not shown in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_sendData' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When r1 is 0, it loops over indexes 0 to 3. A nonzero byte +2 of off_2010CA0[i] is cleared,
-    whatever the slot state. If halfword 0 of rfuConnectionSlots[i] is 0x8020, it calls rfu_STC_releaseFrame(i,
-    0, slot), clears the slot[0x1a] bits from byte +4 of *dword_2010CC0, sets bit i of byte +7 if slot[0x2d]
-    is 1, and writes 0x26 to the slot. At loc_814B262, on both paths, byte +0xE is set to 0 and rfu_STC_REQ_callback(0x24,
-    result) is called.
+  detail: When r1 is 0, it loops over indexes 0 to 3. A nonzero byte +2 of off_2010CA0[i] is cleared, whatever the
+    slot state. If halfword 0 of rfuConnectionSlots[i] is 0x8020, it calls rfu_STC_releaseFrame(i, 0, slot), clears
+    the slot[0x1a] bits from byte +4 of *dword_2010CC0, sets bit i of byte +7 if slot[0x2d] is 1, and writes 0x26
+    to the slot. At loc_814B262, on both paths, byte +0xE is set to 0 and rfu_STC_REQ_callback(0x24, result) is
+    called.
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop runs over slots 0 to 3. A slot whose first halfword is 0x8020 gets rfu_STC_releaseFrame(slot,
@@ -38,12 +37,12 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: For a released slot, the bits in its byte +0x1a are cleared from work byte +4. If its byte +0x2d
-    is 1, bit (1 << slot) is set in work byte +7.
+  detail: For a released slot, the bits in its byte +0x1a are cleared from work byte +4. If its byte +0x2d is 1,
+    bit (1 << slot) is set in work byte +7.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After the loop, or directly on a nonzero result, work byte +0xE is zeroed and the REQ callback
-    gets 0x24 and the result.
+  detail: After the loop, or directly on a nonzero result, work byte +0xE is zeroed and the REQ callback gets 0x24
+    and the result.
 open_questions:
 - The meaning of states 0x8020 and 0x26 and of the off_2010CA0 byte is not shown.
 sources:
@@ -61,6 +60,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Handles the send-data callback for the wireless
-  link: when called with a zero value it first clears the state of connection slots still in the 0x8020
-  state (releasing their frames and marking them as 0x26), then reports command 0x24 to the request callback.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Handles the send-data callback for the wireless link:
+  when called with a zero value it first clears the state of connection slots still in the 0x8020 state (releasing
+  their frames and marking them as 0x26), then reports command 0x24 to the request callback.'

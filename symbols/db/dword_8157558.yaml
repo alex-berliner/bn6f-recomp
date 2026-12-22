@@ -2,35 +2,32 @@ name: dword_8157558
 address: '0x08157558'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157558. m4a voice group of song 0x100: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: A three-word record holding a value, a pointer to graphics
-  data, and a 0xFF00FF value, likely a tile reference with a color key.'
+summary: 'Proposed name: musicVoiceGroup_8157558. m4a voice group of song 0x100: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: A three-word record holding a value, a pointer to graphics data,
+  and a 0xFF00FF value, likely a tile reference with a color key.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The definition is 0x3C00, then the pointer byte_8175DBC, then 0xFF00FF, so the middle word points
-    to graphics and the last word looks like a color or transparency value.
+  detail: The definition is 0x3C00, then the pointer byte_8175DBC, then 0xFF00FF, so the middle word points to graphics
+    and the last word looks like a color or transparency value.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157558|spriteTileRefDescriptorA_8157558)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157558:: / .word 0x3C00 / .word byte_8175DBC / .word 0xFF00FF
-    / byte_8157564::'
+  result: 'definition and first lines: dword_8157558:: / .word 0x3C00 / .word byte_8175DBC / .word 0xFF00FF / byte_8157564::'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D includes it in its table, and dword_81B9E70 uses it right after a 0x800001 header,
-    so it is one entry of a repeated record table.
+  detail: byte_8155E8D includes it in its table, and dword_81B9E70 uses it right after a 0x800001 header, so it
+    is one entry of a repeated record table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157558|spriteTileRefDescriptorA_8157558'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9E70; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157558|spriteTileRefDescriptorA_8157558' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9E70; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B9E74 in musicSongHeader_81B9E70. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B9E74 in musicSongHeader_81B9E70. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether 0xFF00FF is a palette key or a mask, and what byte_8175DBC holds, is not shown in the context.
 sources:

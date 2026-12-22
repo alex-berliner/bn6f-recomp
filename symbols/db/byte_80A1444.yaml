@@ -2,36 +2,33 @@ name: byte_80A1444
 address: '0x080A1444'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map8C_0C_0_80A1444. Weighted contents list of entry 0 (type
-  1, flag 0x1618) of map 0x8C:0x0C''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: One 12-byte sprite part record, used as an entry in
-  a tagged sprite part list of an Internet mystery map.'
+summary: 'Proposed name: mysteryDataContents_map8C_0C_0_80A1444. Weighted contents list of entry 0 (type 1, flag
+  0x1618) of map 0x8C:0x0C''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: One 12-byte sprite part record, used as an entry in a tagged
+  sprite part list of an Internet mystery map.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A1410 lists byte_80A1444 as a pointer right after the 0x16180001 tag word, so it is
-    one of the part records that list points to. The list itself is a map record of the Internet mystery
-    group via off_80A10A8.
+  detail: dword_80A1410 lists byte_80A1444 as a pointer right after the 0x16180001 tag word, so it is one of the
+    part records that list points to. The list itself is a map record of the Internet mystery group via off_80A10A8.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1444|internetMysterySpritePartA_80A1444'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1444|internetMysterySpritePartA_80A1444' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1410; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes start with 0x0A, 0x20, 0xFF, 0xFF, then a 0x72 value and zero padding, which fits
-    a small fixed-size record of sprite part fields.
+  detail: The 12 bytes start with 0x0A, 0x20, 0xFF, 0xFF, then a 0x72 value and zero padding, which fits a small
+    fixed-size record of sprite part fields.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1444|internetMysterySpritePartA_80A1444)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1444:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x72, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A1450:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0xC2, 0x0, 0x0, 0x0, 0x0, 0x0,  / dword_80A145C::'
+  result: 'definition and first lines: byte_80A1444:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x72, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A1450:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0xC2, 0x0, 0x0, 0x0, 0x0, 0x0,  / dword_80A145C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A1418 in dword_80A1410. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A1418 in dword_80A1410. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -46,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Exact meaning of each field (position, sprite index, flags) is not shown in the context.
 sources:

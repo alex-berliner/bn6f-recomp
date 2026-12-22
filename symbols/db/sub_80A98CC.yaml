@@ -10,25 +10,25 @@ evidence:
   detail: The body only calls FreeOverworldMapObject and returns, so it is a release wrapper for one object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the third entry in the story-explosion state table dispatched by sub_80A9824, which is
-    the expected role of an end-of-life state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A98CC|owMapObject_storyExplosionFree_80A98CC'
-    bn6f | grep -v '// symdb:'
+  detail: It is the third entry in the story-explosion state table dispatched by sub_80A9824, which is the expected
+    role of an end-of-life state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A98CC|owMapObject_storyExplosionFree_80A98CC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is push {lr}; bl FreeOverworldMapObject; pop {pc}. sub_80A9824 refers to it. That caller
-    is described as dispatching through off_80A9838 using the byte at [r5+8].
+  detail: The body is push {lr}; bl FreeOverworldMapObject; pop {pc}. sub_80A9824 refers to it. That caller is described
+    as dispatching through off_80A9838 using the byte at [r5+8].
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly is only push {lr}, bl FreeOverworldMapObject, pop {pc}. There are no tests and
-    no writes apart from the saved return address.
+  detail: The assembly is only push {lr}, bl FreeOverworldMapObject, pop {pc}. There are no tests and no writes
+    apart from the saved return address.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A98CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only listed referrer is sub_80A9824, a probable story explosion dispatcher. The context
-    does not show which state selects this entry.
+  detail: The only listed referrer is sub_80A9824, a probable story explosion dispatcher. The context does not show
+    which state selects this entry.
 open_questions:
 - The contents of off_80A9838 are not shown, so the state value that selects this function is unknown.
 sources:
@@ -46,5 +46,8 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Frees the story explosion overworld map
-  object.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Frees the story explosion overworld map object.'

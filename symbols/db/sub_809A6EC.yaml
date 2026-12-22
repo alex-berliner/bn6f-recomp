@@ -2,24 +2,23 @@ name: sub_809A6EC
 address: '0x0809A6EC'
 kind: function
 status: probable
-summary: 'Proposed name: chipTrader_slideSpritesAndRunScript33_809A6EC. Chip trader step: lowers byte
-  +4 by 0x10 (not below 0), places three sprites at x = that value minus 0x30 and y = 0x58, updates entities
-  and sprites, and draws with +0x74. Returns 1 while chatbox flag 8 is clear. Once it is set, if chatbox
-  state is 0 it runs script 0x33, clears EVENT_1725, sets +0x84 to 8 and byte +9 to 1; else it clears
-  byte +9. Then it returns 0.'
+summary: 'Proposed name: chipTrader_slideSpritesAndRunScript33_809A6EC. Chip trader step: lowers byte +4 by 0x10
+  (not below 0), places three sprites at x = that value minus 0x30 and y = 0x58, updates entities and sprites, and
+  draws with +0x74. Returns 1 while chatbox flag 8 is clear. Once it is set, if chatbox state is 0 it runs script
+  0x33, clears EVENT_1725, sets +0x84 to 8 and byte +9 to 1; else it clears byte +9. Then it returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Decrements a position byte at [r5,#4] by 0x10 with a floor at 0, then moves three sprites to
-    that offset, so it animates a position over time.
+  detail: Decrements a position byte at [r5,#4] by 0x10 with a floor at 0, then moves three sprites to that offset,
+    so it animates a position over time.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the chatbox is idle it runs TextScriptChipTrader script 0x33, sets event flag 1725, and
-    stores 8 into the state word at offset 0x84. This is a one-time dialog start.
+  detail: When the chatbox is idle it runs TextScriptChipTrader script 0x33, sets event flag 1725, and stores 8
+    into the state word at offset 0x84. This is a one-time dialog start.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each frame it also calls the entity update and eStruct sprite routines, which matches a per-frame
-    actor step.
+  detail: Each frame it also calls the entity update and eStruct sprite routines, which matches a per-frame actor
+    step.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_809A6EC and its callers and callees in bn6f.
@@ -28,15 +27,15 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r5+4 is reduced by 0x10 and clamped at 0. sprite_setPositionForIdRange3_8119854 gets r0 = value
-    + 0xFFFFFFD0, r1 = 0x58, r2 = 0. entity_runAllUpdateHandlers_80465BC and battle_updateEStructSprites_80465F8
-    are called every time. A zero chatbox flag 8 draws and returns 1. With chatbox state 0 it runs TextScriptChipTrader86C580C
-    script 0x33, calls ClearEventFlagFromImmediate for EVENT_1725, and writes 8 to r5+0x84 and 1 to r5+9.
-    A nonzero state writes 0 to r5+9. All paths draw with menu_drawTraderTilesAndText_809A80C using r5+0x74.
+  detail: r5+4 is reduced by 0x10 and clamped at 0. sprite_setPositionForIdRange3_8119854 gets r0 = value + 0xFFFFFFD0,
+    r1 = 0x58, r2 = 0. entity_runAllUpdateHandlers_80465BC and battle_updateEStructSprites_80465F8 are called every
+    time. A zero chatbox flag 8 draws and returns 1. With chatbox state 0 it runs TextScriptChipTrader86C580C script
+    0x33, calls ClearEventFlagFromImmediate for EVENT_1725, and writes 8 to r5+0x84 and 1 to r5+9. A nonzero state
+    writes 0 to r5+9. All paths draw with menu_drawTraderTilesAndText_809A80C using r5+0x74.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Byte +4 is reduced by 0x10 and clamped at 0. It is then offset by 0xFFFFFFD0 and passed with
-    0x58 to the three-sprite position function.
+  detail: Byte +4 is reduced by 0x10 and clamped at 0. It is then offset by 0xFFFFFFD0 and passed with 0x58 to the
+    three-sprite position function.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A6EC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -47,8 +46,8 @@ evidence:
   date: '2026-12-22'
   detail: The return value depends only on chatbox flag 8, not on whether byte +4 has reached 0.
 open_questions:
-- The context does not show what chatbox flag 8, byte +9 or EVENT_1725 stand for, or which sprites the
-  three entries are.
+- The context does not show what chatbox flag 8, byte +9 or EVENT_1725 stand for, or which sprites the three entries
+  are.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -64,5 +63,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Slides the trader sprites toward their resting
-  spot each frame and, on the first pass, starts the chip trader dialog script and sets its event flag.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Slides the trader sprites toward their resting spot
+  each frame and, on the first pass, starts the chip trader dialog script and sets its event flag.'

@@ -2,24 +2,24 @@ name: start_dead_800025C
 address: '0x0800025C'
 kind: function
 status: hypothesis
-summary: Passes the incoming r0 to irq_enableBits, which ORs those bits into IE, then returns with r0
-  overwritten by the return address. No caller or referrer is listed.
+summary: Passes the incoming r0 to irq_enableBits, which ORs those bits into IE, then returns with r0 overwritten
+  by the return address. No caller or referrer is listed.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function saves lr, loads the Thumb address of irq_enableBits, calls it with mov lr, pc and
-    bx r1, then pops the saved return address into r0 and branches to it. It passes r0 through unchanged.
+  detail: The function saves lr, loads the Thumb address of irq_enableBits, calls it with mov lr, pc and bx r1,
+    then pops the saved return address into r0 and branches to it. It passes r0 through unchanged.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers or referrers are listed, so nothing shows where this wrapper is used. The name suggests
-    it is unreferenced startup code.
+  detail: No callers or referrers are listed, so nothing shows where this wrapper is used. The name suggests it
+    is unreferenced startup code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'start_dead_800025C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/start.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r1 is loaded with irq_enableBits+1, lr is set from pc and bx r1 makes the call with r0 untouched.
-    The function ends with pop {r0} and bx r0, so r0 holds the saved return address on exit. The context
-    lists no callers or referrers.
+  detail: r1 is loaded with irq_enableBits+1, lr is set from pc and bx r1 makes the call with r0 untouched. The
+    function ends with pop {r0} and bx r0, so r0 holds the saved return address on exit. The context lists no callers
+    or referrers.
 open_questions:
 - Whether anything reaches this routine.
 sources:
@@ -33,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Small return trampoline that calls irq_enableBits
   with the incoming r0 value and then returns to its caller.'

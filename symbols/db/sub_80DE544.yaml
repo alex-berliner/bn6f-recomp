@@ -2,54 +2,51 @@ name: sub_80DE544
 address: '0x080DE544'
 kind: function
 status: probable
-summary: 'Proposed name: battle_objectMoveYUntilEndRow_80DE544. Adds Y velocity to Y and updates the panels.
-  When PanelY reaches row 0 (byte +0x64 is 1), it calls battle_calcConstDivSpeedTimer and sets action
-  8, phase 0. When PanelY reaches row 3 (byte +0x64 is 0), it clears byte +0x67, saves Y at ExtraVars+8
-  and sets action 4.'
+summary: 'Proposed name: battle_objectMoveYUntilEndRow_80DE544. Adds Y velocity to Y and updates the panels. When
+  PanelY reaches row 0 (byte +0x64 is 1), it calls battle_calcConstDivSpeedTimer and sets action 8, phase 0. When
+  PanelY reaches row 3 (byte +0x64 is 0), it clears byte +0x67, saves Y at ExtraVars+8 and sets action 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateCollisions calls this routine as part of per-frame collision and action processing
-    for the battle object.
+  detail: object_updateCollisions calls this routine as part of per-frame collision and action processing for the
+    battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE544|battleObject_stepVerticalMoveAndLand_80DE544'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds YVelocity to Y, then calls the three panel and collision refresh routines. It compares
-    a row value derived from byte 0x64 with PanelY. On a match it either calls battle_calcConstDivSpeedTimer
-    and sets CurAction to 8, or stores Y in ExtraVars+8 and sets CurAction to 4.
+  detail: It adds YVelocity to Y, then calls the three panel and collision refresh routines. It compares a row value
+    derived from byte 0x64 with PanelY. On a match it either calls battle_calcConstDivSpeedTimer and sets CurAction
+    to 8, or stores Y in ExtraVars+8 and sets CurAction to 4.
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'Y += YVelocity, then object_setPanelsFromCoordinates, object_updateCollisionPanels and object_updateOccupiedPanel.
-    The target row is (byte +0x64 eor 1) * 3, compared with PanelY, and the function returns if they differ.
-    If byte +0x64 is 1: bl battle_calcConstDivSpeedTimer, CurAction = 8, CurPhase = 0. Otherwise byte
-    +0x67 = 0, ExtraVars+8 = Y, CurAction = 4.'
+    The target row is (byte +0x64 eor 1) * 3, compared with PanelY, and the function returns if they differ. If
+    byte +0x64 is 1: bl battle_calcConstDivSpeedTimer, CurAction = 8, CurPhase = 0. Otherwise byte +0x67 = 0, ExtraVars+8
+    = Y, CurAction = 4.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly adds YVelocity to Y, stores it, then calls the three panel update functions in
-    turn.
+  detail: The assembly adds YVelocity to Y, stores it, then calls the three panel update functions in turn.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE544' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The end row is (byte +0x64 eor 1) times 3 and is compared with PanelY. If they differ, the function
-    returns.
+  detail: The end row is (byte +0x64 eor 1) times 3 and is compared with PanelY. If they differ, the function returns.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: At the end row, byte value 1 leads to the timer call, action 8 and phase 0. Otherwise byte +0x67
-    is cleared, Y is stored at ExtraVars+8 and action is set to 4.
+  detail: At the end row, byte value 1 leads to the timer call, action 8 and phase 0. Otherwise byte +0x67 is cleared,
+    Y is stored at ExtraVars+8 and action is set to 4.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- Which attack object this belongs to, and what bytes +0x64 and +0x67 and the word at ExtraVars+8 mean
-  to the later actions.
+- Which attack object this belongs to, and what bytes +0x64 and +0x67 and the word at ExtraVars+8 mean to the later
+  actions.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -65,6 +62,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-frame step that moves a battle object
-  vertically by its Y velocity, refreshes its panel, and when it reaches the target row either starts
-  a timer or switches to the next action.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame step that moves a battle object vertically
+  by its Y velocity, refreshes its panel, and when it reaches the target row either starts a timer or switches to
+  the next action.'

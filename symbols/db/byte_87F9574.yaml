@@ -2,36 +2,36 @@ name: byte_87F9574
 address: '0x087F9574'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrame_87F9574. Palette animation frame 5 of 8 of the script off_802F3F0:
-  0x20 bytes of 15-bit colours copied to iGfxTransferBuffer and shown for 36 frames.'
-details: 'Earlier reading by a model, not checked: A 32-byte palette frame of 16 colours that is held
-  for a long time (delay 0x24) between two shorter frames in a back and forth palette animation.'
+summary: 'Proposed name: palAnimFrame_87F9574. Palette animation frame 5 of 8 of the script off_802F3F0: 0x20 bytes
+  of 15-bit colours copied to iGfxTransferBuffer and shown for 36 frames.'
+details: 'Earlier reading by a model, not checked: A 32-byte palette frame of 16 colours that is held for a long
+  time (delay 0x24) between two shorter frames in a back and forth palette animation.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: resetPaletteScratch_802F2C8 lists this frame with delay 0x24 in the middle of the sequence D,
-    E, this, E, D, the same pattern as byte_87F94D4 with delay 0x07 on the neighbours.
+  detail: resetPaletteScratch_802F2C8 lists this frame with delay 0x24 in the middle of the sequence D, E, this,
+    E, D, the same pattern as byte_87F94D4 with delay 0x07 on the neighbours.
   refs:
   - bn6f/data/dat38_99.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F9574|paletteAnimHoldFrame_87F9574'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F9574|paletteAnimHoldFrame_87F9574' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s; referenced from resetPaletteScratch_802F2C8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes are 16 little-endian 16-bit colour values, ending in a repeated colour pair, consistent
-    with the other palette frames.
+  detail: The 32 bytes are 16 little-endian 16-bit colour values, ending in a repeated colour pair, consistent with
+    the other palette frames.
   refs:
   - bn6f/data/dat38_99.s
   reproduce: grep -n -A8 -E '^(byte_87F9574|paletteAnimHoldFrame_87F9574)::' bn6f/data/dat38_99.s
-  result: 'definition and first lines: byte_87F9574:: / .byte 0xFF, 0x63, 0x9F, 0x43, 0x5F, 0x1F, 0xDF,
-    0x22, 0x7E / .byte 0x1E, 0x3A, 0x22, 0xF9, 0x21, 0x98, 0x21, 0x36, 0x21 / .byte 0x36, 0x21, 0x76,
-    0x21, 0x75, 0x21, 0x84, 0x10, 0x84 / .byte 0x10, 0x84, 0x10, 0x84, 0x10'
+  result: 'definition and first lines: byte_87F9574:: / .byte 0xFF, 0x63, 0x9F, 0x43, 0x5F, 0x1F, 0xDF, 0x22, 0x7E
+    / .byte 0x1E, 0x3A, 0x22, 0xF9, 0x21, 0x98, 0x21, 0x36, 0x21 / .byte 0x36, 0x21, 0x76, 0x21, 0x75, 0x21, 0x84,
+    0x10, 0x84 / .byte 0x10, 0x84, 0x10, 0x84, 0x10'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0802F41C in off_802F3F0. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0802F41C in off_802F3F0. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_99.s
   - tools/data_walk.py
@@ -46,6 +46,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which palette animation this belongs to, and whether it shares its colours with byte_87F94D4.
 sources:

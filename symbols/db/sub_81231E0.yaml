@@ -2,19 +2,18 @@ name: sub_81231E0
 address: '0x081231E0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setWord200DCF0Halfword0C_81231E0. Stores the halfword 1 at word_200DCF0 + 0xC,
-  then returns.'
+summary: 'Proposed name: setWord200DCF0Halfword0C_81231E0. Stores the halfword 1 at word_200DCF0 + 0xC, then returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function stores the value 1 into the halfword at offset 0xC of word_200DCF0 and returns,
-    which is the behavior of a simple set-flag routine.
+  detail: The function stores the value 1 into the halfword at offset 0xC of word_200DCF0 and returns, which is
+    the behavior of a simple set-flag routine.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_getCurNaviStatDelta_8121198 reads a navi stat value from the toolkit block, which suggests
-    the flag belongs to the same navi stat state, but the caller does not show the flag being used.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231E0|battle_setNaviStatRefreshFlag_81231E0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_getCurNaviStatDelta_8121198 reads a navi stat value from the toolkit block, which suggests the
+    flag belongs to the same navi stat state, but the caller does not show the flag being used.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231E0|battle_setNaviStatRefreshFlag_81231E0' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -40,8 +39,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets a flag halfword in a global battle
-  state block to 1 so that navi stat values get refreshed.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets a flag halfword in a global battle state block
+  to 1 so that navi stat values get refreshed.
 
-  Earlier reading by a model, judged not quite right: Stores the halfword 1 at word_200DCF0 + 0xC and
-  returns.'
+  Earlier reading by a model, judged not quite right: Stores the halfword 1 at word_200DCF0 + 0xC and returns.'

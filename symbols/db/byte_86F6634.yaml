@@ -2,21 +2,19 @@ name: byte_86F6634
 address: '0x086F6634'
 kind: data
 status: probable
-summary: 'Proposed name: chipPicture_004_86F6634. Battle chip 0x004: picture tiles, ChipData field at
-  +0x24.'
+summary: 'Proposed name: chipPicture_004_86F6634. Battle chip 0x004: picture tiles, ChipData field at +0x24.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86F6634 sits at 0x086F6634 in bn6f/data/dat38_86.s, 1344 bytes up to chipImageGfx_86F6B74;
-    1 x .byte. Neighbours: chipImageGfxShared_86F60F4 (Proposed name: chipImageGfxShared_86F60F4. Full
-    4bpp chip artwork imag) before, chipImageGfx_86F6B74 (Proposed name: chipImageGfx_86F6B74. Picture
-    pixel data for one battle) after.'
+  detail: 'byte_86F6634 sits at 0x086F6634 in bn6f/data/dat38_86.s, 1344 bytes up to chipImageGfx_86F6B74; 1 x .byte.
+    Neighbours: chipImageGfxShared_86F60F4 (Proposed name: chipImageGfxShared_86F60F4. Full 4bpp chip artwork imag)
+    before, chipImageGfx_86F6B74 (Proposed name: chipImageGfx_86F6B74. Picture pixel data for one battle) after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_86F6634::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_86F6634:: / .byte 0xCC, 0xDC, 0xFF, 0xCD, 0xCC, 0x6E, 0xCE,
-    0xCC, 0xFD / .byte 0xDF, 0xCC, 0xCC, 0xEF, 0xCD, 0xCC, 0xFC, 0xCD, 0xCC / .byte 0xCC, 0x6E, 0xCC,
-    0xCC, 0x6E, 0x66, 0xFD, 0x66, 0x66 / .byte 0x66, 0x66, 0x6F, 0x66, 0xFF, 0xCD, 0x6D, 0xEF, 0xDC'
+  result: 'definition and first lines: byte_86F6634:: / .byte 0xCC, 0xDC, 0xFF, 0xCD, 0xCC, 0x6E, 0xCE, 0xCC, 0xFD
+    / .byte 0xDF, 0xCC, 0xCC, 0xEF, 0xCD, 0xCC, 0xFC, 0xCD, 0xCC / .byte 0xCC, 0x6E, 0xCC, 0xCC, 0x6E, 0x66, 0xFD,
+    0x66, 0x66 / .byte 0x66, 0x66, 0x6F, 0x66, 0xFF, 0xCD, 0x6D, 0xEF, 0xDC'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from ChipDataArr_8021DA8.
@@ -24,21 +22,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only one reference, a chip_image_ptr field in the ChipDataArr_8021DA8 entry for dark_chip_id
-    0xFF. The chip icon and palette pointers in the same entry point to other data, so this is the image
-    part of that chip record.
+  detail: Only one reference, a chip_image_ptr field in the ChipDataArr_8021DA8 entry for dark_chip_id 0xFF. The
+    chip icon and palette pointers in the same entry point to other data, so this is the image part of that chip
+    record.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The content is 0xCC, 0xAC, 0x77, which is far smaller than one 4bpp tile (32 bytes). It is not
-    a complete image by itself.
+  detail: The content is 0xCC, 0xAC, 0x77, which is far smaller than one 4bpp tile (32 bytes). It is not a complete
+    image by itself.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'getChip8021DA8 reads it. Role: chip picture. The walk of the chips format gets here from the
-    pointer at 0x08021E7C in ChipDataArr. It is the only pointer to it in the ROM.'
+  detail: 'getChip8021DA8 reads it. Role: chip picture. The walk of the chips format gets here from the pointer
+    at 0x08021E7C in ChipDataArr. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -53,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

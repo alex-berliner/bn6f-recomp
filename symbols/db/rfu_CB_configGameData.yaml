@@ -2,33 +2,32 @@ name: rfu_CB_configGameData
 address: '0x08149880'
 kind: function
 status: probable
-summary: 'Config game data callback: on result 0, copies the game config from the STWI packet buffer (pointer
-  at pSTWIWork+0x24) into the link work area (16-bit value with bit 15 split off as a flag, 13 bytes,
-  then 8 bytes), and always calls rfu_STC_REQ_callback.'
+summary: 'Config game data callback: on result 0, copies the game config from the STWI packet buffer (pointer at
+  pSTWIWork+0x24) into the link work area (16-bit value with bit 15 split off as a flag, 13 bytes, then 8 bytes),
+  and always calls rfu_STC_REQ_callback.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is rfu_REQ_configGameData, which fits a config request handler. The name
-    matches the role of the function as a callback for that request.
+  detail: The only listed caller is rfu_REQ_configGameData, which fits a config request handler. The name matches
+    the role of the function as a callback for that request.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_configGameData' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the status argument is zero, the function reads a buffer from pSTWIWork+0x24. It stores
-    bytes 4 and 5 as a halfword at dword_2010CC0+0x98. Bit 0x8000 becomes a flag byte at +0x97. It then
-    copies 13 bytes to +0x9a and 8 bytes to +0xa9. It finishes by calling rfu_STC_REQ_callback with the
-    command and status.
+  detail: When the status argument is zero, the function reads a buffer from pSTWIWork+0x24. It stores bytes 4 and
+    5 as a halfword at dword_2010CC0+0x98. Bit 0x8000 becomes a flag byte at +0x97. It then copies 13 bytes to +0x9a
+    and 8 bytes to +0xa9. It finishes by calling rfu_STC_REQ_callback with the command and status.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Only when r1 is 0, it builds a u16 from bytes 4 and 5 of the buffer at *(pSTWIWork+0x24) and
-    stores it at +0x98 of *dword_2010CC0. If bit 0x8000 is set, it is cleared and byte +0x97 is set to
-    1, else 0. Loops copy 13 bytes from buffer offset 6 to +0x9a, skip one byte, then copy 8 bytes to
-    +0xa9. rfu_STC_REQ_callback(r0, r1) runs on both paths. The only referrer, rfu_REQ_configGameData,
-    builds a game configuration block and sends it to the adapter.
+  detail: Only when r1 is 0, it builds a u16 from bytes 4 and 5 of the buffer at *(pSTWIWork+0x24) and stores it
+    at +0x98 of *dword_2010CC0. If bit 0x8000 is set, it is cleared and byte +0x97 is set to 1, else 0. Loops copy
+    13 bytes from buffer offset 6 to +0x9a, skip one byte, then copy 8 bytes to +0xa9. rfu_STC_REQ_callback(r0,
+    r1) runs on both paths. The only referrer, rfu_REQ_configGameData, builds a game configuration block and sends
+    it to the adapter.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When r1 is 0, the halfword from buffer bytes 4 and 5 is stored at work+0x98. Bit 15 is cleared
-    from it and recorded as 1 or 0 at work+0x97.
+  detail: When r1 is 0, the halfword from buffer bytes 4 and 5 is stored at work+0x98. Bit 15 is cleared from it
+    and recorded as 1 or 0 at work+0x97.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_configGameData' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -36,11 +35,11 @@ evidence:
   detail: 13 bytes from buffer+6 go to work+0x9a. One byte is skipped, then 8 bytes go to work+0xa9.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both paths reach loc_814990A, which calls rfu_STC_REQ_callback with the original arguments.
-    The caller rfu_REQ_configGameData sends the config request.
+  detail: Both paths reach loc_814990A, which calls rfu_STC_REQ_callback with the original arguments. The caller
+    rfu_REQ_configGameData sends the config request.
 open_questions:
-- The code does not itself show what fills the buffer at pSTWIWork+0x24. It is presumably the outgoing
-  request and not data from a link partner.
+- The code does not itself show what fills the buffer at pSTWIWork+0x24. It is presumably the outgoing request and
+  not data from a link partner.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -56,6 +55,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Handles a config packet from the link partner:
-  stores a 16-bit settings word and two fixed data blocks (13 and 8 bytes) into the link work area, then
-  passes the command on to the REQ callback.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Handles a config packet from the link partner: stores
+  a 16-bit settings word and two fixed data blocks (13 and 8 bytes) into the link work area, then passes the command
+  on to the REQ callback.'

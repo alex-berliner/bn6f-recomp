@@ -7,31 +7,30 @@ summary: 'Per-frame routine of t3 battle object 0x9C: CurState 0, 4 or 8 calls b
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads CurState from the object, uses it as a byte offset into a three-entry table,
-    and calls the selected handler. The table holds sub_80D8C7C, object_updateFrame and object_genericDestroy,
-    which is a common pattern for a battle object with init, update and destroy states.
+  detail: The routine loads CurState from the object, uses it as a byte offset into a three-entry table, and calls
+    the selected handler. The table holds sub_80D8C7C, object_updateFrame and object_genericDestroy, which is a
+    common pattern for a battle object with init, update and destroy states.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The handler set matches object_updateFrame and object_genericDestroy as generic helpers. The
-    first state handler, sub_80D8C7C, is not described in the context, so its role is unknown.
+  detail: The handler set matches object_updateFrame and object_genericDestroy as generic helpers. The first state
+    handler, sub_80D8C7C, is not described in the context, so its role is unknown.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its description says it records
-    a palette count, which does not match a call to a battle object tick, so this caller link is doubtful.
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its description says it records a palette
+    count, which does not match a call to a battle object tick, so this caller link is doubtful.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9c_80D8C5C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 uses CurState as a byte offset
-    into off_80D8C70. The three words of off_80D8C70 are battleObject_initSpriteAndCollision_80D8C7C,
-    object_updateFrame and object_genericDestroy, in that order. pop {pc} comes straight after the indirect
-    call, so there is no sprite update in this function.
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 uses CurState as a byte offset into off_80D8C70.
+    The three words of off_80D8C70 are battleObject_initSpriteAndCollision_80D8C7C, object_updateFrame and object_genericDestroy,
+    in that order. pop {pc} comes straight after the indirect call, so there is no sprite update in this function.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly indexes off_80D8C70 by CurState and branches to the entry. The table holds the
-    init, frame update and destroy handlers, in that order.
+  detail: The assembly indexes off_80D8C70 by CurState and branches to the entry. The table holds the init, frame
+    update and destroy handlers, in that order.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9c_80D8C5C' bn6f | grep -v '// symdb:'
@@ -43,8 +42,8 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The type 3 and index 0x9C come from the label. The one listed referrer does not show how the
-    object is dispatched.
+  detail: The type 3 and index 0x9C come from the label. The one listed referrer does not show how the object is
+    dispatched.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -64,6 +63,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a type-3
-  battle object. It runs one of three handlers chosen by the object''s current state: a custom handler,
-  a generic frame update, or a generic destroy.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a type-3 battle object.
+  It runs one of three handlers chosen by the object''s current state: a custom handler, a generic frame update,
+  or a generic destroy.'

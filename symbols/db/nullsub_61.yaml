@@ -2,13 +2,12 @@ name: nullsub_61
 address: '0x080309FC'
 kind: function
 status: hypothesis
-summary: Empty routine that returns at once and changes nothing. copyTilemapLayerRowsToWindow_8030892
-  refers to it.
+summary: Empty routine that returns at once and changes nothing. copyTilemapLayerRowsToWindow_8030892 refers to
+  it.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_61 sits at 0x080309FC in bn6f/asm/asm03_0.s, at the start of a routine. It is a routine
-    entry.
+  detail: nullsub_61 sits at 0x080309FC in bn6f/asm/asm03_0.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm03_0.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_61::?' bn6f/asm/asm03_0.s
@@ -25,8 +24,8 @@ evidence:
 open_questions:
 - The context does not show how or why the tilemap copy routine refers to it.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -36,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.'

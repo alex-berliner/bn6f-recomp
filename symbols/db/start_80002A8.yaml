@@ -6,13 +6,12 @@ summary: Calls disableInterrupts through a pointer in a literal word, then retur
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The stub saves lr, loads the address of disableInterrupts, calls it through mov lr, pc and bx
-    r1, then pops the saved lr into r0 and branches back to it. It only performs the disable call and
-    a return.
+  detail: The stub saves lr, loads the address of disableInterrupts, calls it through mov lr, pc and bx r1, then
+    pops the saved lr into r0 and branches back to it. It only performs the disable call and a return.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The word at off_80002B4 points to start_enableInterrupts, but no instruction in this block loads
-    or calls it. The enable call listed in the callees is not made here.
+  detail: The word at off_80002B4 points to start_enableInterrupts, but no instruction in this block loads or calls
+    it. The enable call listed in the callees is not made here.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of start_80002A8 in bn6f.
@@ -20,19 +19,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/start.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r1, off_80002B8 loads disableInterrupts+1, then mov lr, pc and bx r1 call it. pop {r0} and
-    bx r0 return. start_enableInterrupts appears here only as the literal word off_80002B4, which start_800029C
-    loads. This function does not call it.
+  detail: ldr r1, off_80002B8 loads disableInterrupts+1, then mov lr, pc and bx r1 call it. pop {r0} and bx r0 return.
+    start_enableInterrupts appears here only as the literal word off_80002B4, which start_800029C loads. This function
+    does not call it.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ldr r1 loads disableInterrupts+1 from off_80002B8, then mov lr, pc and bx r1 make the call.
-    pop {r0} and bx r0 return.
+  detail: ldr r1 loads disableInterrupts+1 from off_80002B8, then mov lr, pc and bx r1 make the call. pop {r0} and
+    bx r0 return.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'start_80002A8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/start.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: start_enableInterrupts appears as a callee only because the literal word off_80002B4 sits inside
-    this function's block. This code does not call it.
+  detail: start_enableInterrupts appears as a callee only because the literal word off_80002B4 sits inside this
+    function's block. This code does not call it.
 open_questions:
 - No callers or referrers are found, so when it runs is not shown.
 sources:
@@ -50,5 +49,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Early startup stub that disables interrupts
-  and then returns to its caller.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Early startup stub that disables interrupts and then
+  returns to its caller.'

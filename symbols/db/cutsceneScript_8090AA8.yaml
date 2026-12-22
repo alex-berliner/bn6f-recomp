@@ -1,0 +1,57 @@
+name: cutsceneScript_8090AA8
+address: '0x08090AA8'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneScript_8090AA8. Cutscene script, started by the map script byte_804F34D.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, decomp_text_archive, pause, do_pet_effect,
+  run_cutscene_camera_script, spawn_ow_npc_objects_from_list, make_ow_player_invisible, disable_ow_player_wall_collision_809e254,
+  set_event_flag, load_gfx_anim, set.... Text: CompText87C393C.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8090AA8 sits at 0x08090AA8 in bn6f/data/dat25.s, 188 bytes up to cutsceneSkipEndStateNpc_8090B64;
+    13 x macro cs_pause, 6 x macro cs_run_text_script_not_from_mem, 6 x macro cs_wait_chatbox. Neighbours:
+    end_ccs_8090AA6 before, cutsceneSkipEndStateNpc_8090B64 (Proposed name: cutsceneSkipEndStateNpc_8090B64.
+    End state for a skippe) after.'
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^byte_8090AA8::' bn6f/data/dat25.s
+  result: 'definition and first lines: byte_8090AA8:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87C393C + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CentralTown/data.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090AA8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat25.s, bn6f/maps/CentralTown/data.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0804F368 in byte_804F34D. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat25.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8090AA8
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_8090AA8 -> cutsceneScript_8090AA8
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+previous_names:
+- byte_8090AA8

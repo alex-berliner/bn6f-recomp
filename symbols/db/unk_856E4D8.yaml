@@ -7,14 +7,14 @@ summary: 'Proposed name: palAnimFrameSkyTown_856E4D8. Palette animation frame 4 
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_856E4D8 sits at 0x0856E4D8 in bn6f/data/dat38_59.s, 32 bytes up to byte_856E4F8; 1 x .word.
-    Neighbours: unk_856E4B8 before, byte_856E4F8 after.'
+  detail: 'unk_856E4D8 sits at 0x0856E4D8 in bn6f/data/dat38_59.s, 32 bytes up to byte_856E4F8; 1 x .word. Neighbours:
+    unk_856E4B8 before, byte_856E4F8 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_856E4D8::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_856E4D8:: / .word 0x031E023E, 0x031F2F9F, 0x0012023E, 0x16B87F40,
-    0x6884 / byte_856E4F8:: / .byte 0x30, 0x18, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0xC,
-    0x0, 0x0, 0xE0, 0x17, 0x0, 0x0, 0xC0, 0x60, 0x0, '
+  result: 'definition and first lines: unk_856E4D8:: / .word 0x031E023E, 0x031F2F9F, 0x0012023E, 0x16B87F40, 0x6884
+    / byte_856E4F8:: / .byte 0x30, 0x18, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0xC, 0x0, 0x0, 0xE0,
+    0x17, 0x0, 0x0, 0xC0, 0x60, 0x0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyTown/warps_gfx_anims.s.
@@ -23,21 +23,21 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: The only reference is a gfx_anim_data_ptr entry at the top level of bn6f/maps/SkyTown/warps_gfx_anims.s,
-    sitting between two sibling pointers with the same delay and followed by gfx_anim_loop. The use is
-    a gfx animation script, not a named function.
+    sitting between two sibling pointers with the same delay and followed by gfx_anim_loop. The use is a gfx animation
+    script, not a named function.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The eight words hold packed values that could be animation frame or tile index data, but the
-    layout is not clear from this alone.
+  detail: The eight words hold packed values that could be animation frame or tile index data, but the layout is
+    not clear from this alone.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08060320 in byte_80602FC. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08060320 in byte_80602FC. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -52,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

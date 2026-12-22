@@ -2,38 +2,37 @@ name: sub_8012628
 address: '0x08012628'
 kind: function
 status: probable
-summary: 'Proposed name: battle_bpwrAtkCall80126EAWith17_8012628. Entry referred to by the B+power attack
-  dispatcher that sets r0 to 0x17, calls loc_80126EA and returns. It is marked as unreachable dead code.'
+summary: 'Proposed name: battle_bpwrAtkCall80126EAWith17_8012628. Entry referred to by the B+power attack dispatcher
+  that sets r0 to 0x17, calls loc_80126EA and returns. It is marked as unreachable dead code.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler selects this function from its per-step jump table for the B+power
-    attack, so it is one step of that attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012628|battle_bpwrStepRunSubAttack_8012628'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler selects this function from its per-step jump table for the B+power attack,
+    so it is one step of that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012628|battle_bpwrStepRunSubAttack_8012628' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the constant 0x17 into r0 and tail-calls the shared routine loc_80126EA with
-    it. The meaning of the constant and of loc_80126EA is not shown.
+  detail: The function loads the constant 0x17 into r0 and tail-calls the shared routine loc_80126EA with it. The
+    meaning of the constant and of loc_80126EA is not shown.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The assembly is push {lr}, mov r0, #0x17, bl loc_80126EA, pop {pc}. battle_dispatchBPwrAtkHandler
-    refers to it. The C comment says symbols/coverage-exclude.tsv marks it unreachable.'
+  detail: 'The assembly is push {lr}, mov r0, #0x17, bl loc_80126EA, pop {pc}. battle_dispatchBPwrAtkHandler refers
+    to it. The C comment says symbols/coverage-exclude.tsv marks it unreachable.'
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The assembly is only push lr, mov r0 #0x17, bl loc_80126EA, pop pc, and the readable C does
-    the same.'
+  detail: 'The assembly is only push lr, mov r0 #0x17, bl loc_80126EA, pop pc, and the readable C does the same.'
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012628' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The confirmed dispatcher refers to it. The C header says it is unreachable. loc_80126EA has
-    no description, so what 0x17 selects is not shown.
+  detail: The confirmed dispatcher refers to it. The C header says it is unreachable. loc_80126EA has no description,
+    so what 0x17 selects is not shown.
   refs:
   - cport/src/game/asm00_2.c
 open_questions:
@@ -53,5 +52,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs one step of the B+power attack by passing
-  a fixed code to a shared helper.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs one step of the B+power attack by passing a fixed
+  code to a shared helper.'

@@ -2,24 +2,24 @@ name: sub_8142BF4
 address: '0x08142BF4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_enterLoc8142BFEWithR7Of20_8142BF4. Pushes r4-r7 and lr, sets r7 to 20,
-  and branches into the code at loc_8142BFE.'
+summary: 'Proposed name: battle_enterLoc8142BFEWithR7Of20_8142BF4. Pushes r4-r7 and lr, sets r7 to 20, and branches
+  into the code at loc_8142BFE.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function saves registers, loads 0x14 into r7 and branches to loc_8142BFE. The fixed count
-    of 20 suggests a frame based wait that then falls into a shared loop.
+  detail: The function saves registers, loads 0x14 into r7 and branches to loc_8142BFE. The fixed count of 20 suggests
+    a frame based wait that then falls into a shared loop.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sub_80899D8 has a proposed name that describes waiting for the screen fade to finish
-    and the chip lockout to expire, then moving to the next state. This matches a wait step.
+  detail: The caller sub_80899D8 has a proposed name that describes waiting for the screen fade to finish and the
+    chip lockout to expire, then moving to the next state. This matches a wait step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142BF4|battleObject_waitLockoutAfterFadeStep_8142BF4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: push {r4-r7,lr}; mov r7,#0x14; b loc_8142BFE is the whole body. The caller sub_80899D8 calls
-    it once its screen fade and chip lockout checks pass.
+  detail: push {r4-r7,lr}; mov r7,#0x14; b loc_8142BFE is the whole body. The caller sub_80899D8 calls it once its
+    screen fade and chip lockout checks pass.
 open_questions:
 - The body of loc_8142BFE is not shown, so what the value 20 in r7 controls is unknown.
 sources:
@@ -33,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Entry point that sets a 20 frame wait counter
-  and jumps into the wait loop, used while the screen fade and chip lockout run out.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Entry point that sets a 20 frame wait counter and
+  jumps into the wait loop, used while the screen fade and chip lockout run out.'

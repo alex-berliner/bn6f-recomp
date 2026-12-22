@@ -2,26 +2,26 @@ name: sub_8103EE4
 address: '0x08103EE4'
 kind: function
 status: probable
-summary: 'Proposed name: ai_getTierByte_8103EE4. Returns in r0 a byte picked by the enemy AI difficulty
-  tier of r5 from the four bytes at off_8103EF4: 16, 12, 10, 8 for tiers 0 to 3.'
+summary: 'Proposed name: ai_getTierByte_8103EE4. Returns in r0 a byte picked by the enemy AI difficulty tier of
+  r5 from the four bytes at off_8103EF4: 16, 12, 10, 8 for tiers 0 to 3.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_gregarInitAttackVars is the only caller. It starts the Gregar attack setup by reading the
-    difficulty tier, so this function likely supplies that tier value.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103EE4|ai_gregarReadTierByte_8103EE4'
-    bn6f | grep -v '// symdb:'
+  detail: ai_gregarInitAttackVars is the only caller. It starts the Gregar attack setup by reading the difficulty
+    tier, so this function likely supplies that tier value.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103EE4|ai_gregarReadTierByte_8103EE4' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function passes a pointer to byte_80A0C10 through off_8103EF4 to sub_800FE28 and returns
-    the result. The body is a single table lookup with no other logic.
+  detail: The function passes a pointer to byte_80A0C10 through off_8103EF4 to sub_800FE28 and returns the result.
+    The body is a single table lookup with no other logic.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =off_8103EF4 passes the address of that word itself to sub_800FE28, which returns the
-    byte at table + tier. The pointer byte_80A0C10 is not followed. The word is written as .word byte_80A0C10,
-    so its little-endian bytes are 0x10, 0x0C, 0x0A, 0x08. It reads as a byte table that was disassembled
-    as a pointer. The only listed caller is ai_gregarInitAttackVars.
+  detail: ldr r0, =off_8103EF4 passes the address of that word itself to sub_800FE28, which returns the byte at
+    table + tier. The pointer byte_80A0C10 is not followed. The word is written as .word byte_80A0C10, so its little-endian
+    bytes are 0x10, 0x0C, 0x0A, 0x08. It reads as a byte table that was disassembled as a pointer. The only listed
+    caller is ai_gregarInitAttackVars.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -33,8 +33,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The word shown as byte_80A0C10 is stored little endian as 10 0C 0A 08, so the four bytes are
-    16, 12, 10 and 8. The disassembly shows this data as a pointer.
+  detail: The word shown as byte_80A0C10 is stored little endian as 10 0C 0A 08, so the four bytes are 16, 12, 10
+    and 8. The disassembly shows this data as a pointer.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -54,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Looks up one byte from the Gregar difficulty
-  tier table and returns it.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up one byte from the Gregar difficulty tier
+  table and returns it.'

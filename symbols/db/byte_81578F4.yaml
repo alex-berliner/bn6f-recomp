@@ -2,35 +2,33 @@ name: byte_81578F4
 address: '0x081578F4'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_81578F4. m4a voice group of song 0x141: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Fixed-size 12-byte library info record, mostly zero
-  filled, one entry in the same indexed run as its neighbours.'
+summary: 'Proposed name: musicVoiceGroup_81578F4. m4a voice group of song 0x141: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Fixed-size 12-byte library info record, mostly zero filled, one
+  entry in the same indexed run as its neighbours.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label within the same indexed pointer run, and dword_81BADBC stores
-    its address after a 0x800001 header word, the same pattern as the other records.
+  detail: byte_8155E8D lists this label within the same indexed pointer run, and dword_81BADBC stores its address
+    after a 0x800001 header word, the same pattern as the other records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81578F4|libInfoRecordC_81578F4' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BADBC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81578F4|libInfoRecordC_81578F4' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BADBC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Most of the 12 bytes are zero with only the 0x3C and 0x0F markers set, which suggests a default
-    or placeholder entry in the same record family.
+  detail: Most of the 12 bytes are zero with only the 0x3C and 0x0F markers set, which suggests a default or placeholder
+    entry in the same record family.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81578F4|libInfoRecordC_81578F4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81578F4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157900:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0 / byte_8157909::'
+  result: 'definition and first lines: byte_81578F4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157900:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0 / byte_8157909::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BADC0 in musicSongHeader_81BADBC. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BADC0 in musicSongHeader_81BADBC. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,8 +43,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether the mostly zero layout means a default entry, and what the paired address in dword_81BADBC points
-  to.
+- Whether the mostly zero layout means a default entry, and what the paired address in dword_81BADBC points to.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

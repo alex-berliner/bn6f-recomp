@@ -2,33 +2,33 @@ name: sub_801C3EE
 address: '0x0801C3EE'
 kind: function
 status: probable
-summary: 'Proposed name: battle_queueGfxByThreshold_801C3EE. Picks a source pointer from table off_801D92C
-  (row r2 of 12 bytes; entry 0 if r0 is above 60, 1 if 26 to 60, 2 if 25 or below, signed) and queues
-  a word-aligned GFX transfer of it to r1, with size 0x14 for row 0 and 0xC for row 1 or higher.'
+summary: 'Proposed name: battle_queueGfxByThreshold_801C3EE. Picks a source pointer from table off_801D92C (row
+  r2 of 12 bytes; entry 0 if r0 is above 60, 1 if 26 to 60, 2 if 25 or below, signed) and queues a word-aligned
+  GFX transfer of it to r1, with size 0x14 for row 0 and 0xC for row 1 or higher.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_drawSideCounters renders right-aligned 3-digit counters into VRAM tile buffers, and this
-    function is one of its callees.
+  detail: battle_drawSideCounters renders right-aligned 3-digit counters into VRAM tile buffers, and this function
+    is one of its callees.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801C3EE|battle_queueCounterDigitGfxTransfer_801C3EE'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function compares the input value against 0x3c and 0x19 to choose a column offset, scales
-    the second argument by 12 to pick a table entry, loads a source pointer from the table, and calls
-    QueueWordAlignedGFXTransfer with a size of 0x14 or 0x0c.
+  detail: The function compares the input value against 0x3c and 0x19 to choose a column offset, scales the second
+    argument by 12 to pick a table entry, loads a source pointer from the table, and calls QueueWordAlignedGFXTransfer
+    with a size of 0x14 or 0x0c.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r3 starts at 0, gains 4 if r0 <= 0x3C and 4 more if r0 <= 0x19 (signed compares), then adds
-    r2*12. It indexes the word loaded from off_801D92C. r2 is set to 0x14 and reduced by 8 when r3 >=
-    0xC. r1 is left untouched as the destination for QueueWordAlignedGFXTransfer.
+  detail: r3 starts at 0, gains 4 if r0 <= 0x3C and 4 more if r0 <= 0x19 (signed compares), then adds r2*12. It
+    indexes the word loaded from off_801D92C. r2 is set to 0x14 and reduced by 8 when r3 >= 0xC. r1 is left untouched
+    as the destination for QueueWordAlignedGFXTransfer.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r3 starts at 0, gains 4 if r0 is 60 or less and 4 more if 25 or less, then adds 12 times r2.
-    The word at off_801D92C plus r3 is loaded into r0.
+  detail: r3 starts at 0, gains 4 if r0 is 60 or less and 4 more if 25 or less, then adds 12 times r2. The word
+    at off_801D92C plus r3 is loaded into r0.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801C3EE' bn6f | grep -v '// symdb:'
@@ -41,13 +41,13 @@ evidence:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battle_drawSideCounters calls it. The C header calls it unreachable dead code, and nothing here
-    shows what the graphics depict.
+  detail: battle_drawSideCounters calls it. The C header calls it unreachable dead code, and nothing here shows
+    what the graphics depict.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- The context does not show what the table graphics are or what r0 counts. The C header says the function
-  is marked unreachable.
+- The context does not show what the table graphics are or what r0 counts. The C header says the function is marked
+  unreachable.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -63,5 +63,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Picks a counter digit tile graphic from
-  a table by value and queues its word-aligned VRAM transfer.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Picks a counter digit tile graphic from a table by
+  value and queues its word-aligned VRAM transfer.'

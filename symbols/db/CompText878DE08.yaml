@@ -3,13 +3,13 @@ address: '0x0878DE08'
 kind: data
 status: probable
 summary: LZ77 text archive 4 of map 0x91:0x02, by message slot.
-details: 'Earlier reading by a model, not checked: A compressed chatbox text script blob (LZ-compressed
-  .incbin), placed in a run of similar text script blobs.'
+details: 'Earlier reading by a model, not checked: A compressed chatbox text script blob (LZ-compressed .incbin),
+  placed in a run of similar text script blobs.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of a compressed file named CompText878DE08.s.lz, so the body
-    is opaque compressed data, not readable script macros.
+  detail: The definition is only an .incbin of a compressed file named CompText878DE08.s.lz, so the body is opaque
+    compressed data, not readable script macros.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText878DE08::?' bn6f/data/dat38_87.s
@@ -17,9 +17,9 @@ evidence:
     / CompText878E728:: / .incbin "data/textscript/compressed/CompText878E728.s.lz" / CompText878EA40::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references it in a pointer table next to other CompText labels, and its handler
-    is described as dealing with NaviCust programs, which is a sub-type action rather than a text-only
-    use. The table shows it is one entry among text script pointers.
+  detail: chatbox_8043A5C references it in a pointer table next to other CompText labels, and its handler is described
+    as dealing with NaviCust programs, which is a sub-type action rather than a text-only use. The table shows it
+    is one entry among text script pointers.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878DE08' bn6f | grep -v '// symdb:'
@@ -44,9 +44,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The name says compressed text script, which the file name supports, but the decompressed contents are
-  not shown, so it is unclear whether this blob is really the NaviCust-related text the handler uses.
+- The name says compressed text script, which the file name supports, but the decompressed contents are not shown,
+  so it is unclear whether this blob is really the NaviCust-related text the handler uses.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

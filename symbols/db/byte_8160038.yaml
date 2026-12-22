@@ -2,20 +2,19 @@ name: byte_8160038
 address: '0x08160038'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x6E0). What points at it
-  is the voice group pointer of unused song 105 left in the ROM (header at 0x081C3D98, nothing points
-  at it).'
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x6E0). What points at it is the voice
+  group pointer of unused song 105 left in the ROM (header at 0x081C3D98, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160038 sits at 0x08160038 in bn6f/data/dat37.s, 36 bytes up to byte_816005C; 4 x .byte.
-    Neighbours: byte_816002C before, byte_816005C after.'
+  detail: 'byte_8160038 sits at 0x08160038 in bn6f/data/dat37.s, 36 bytes up to byte_816005C; 4 x .byte. Neighbours:
+    byte_816002C before, byte_816005C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160038::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160038:: / .byte 0x38, 0xEF, 0xE6, 0x39, 0x78, 0xF9, 0xE9,
-    0x4A, 0x4C / .byte 0xD9, 0xBB, 0x6C, 0x19, 0x9F, 0xE3, 0x43, 0x0, 0xD5 / .byte 0xC, 0x5A, 0xC8, 0xCA,
-    0x13, 0x3, 0xF5, 0xDA, 0x18 / .byte 0xD0, 0x15, 0xF2, 0x7, 0x5A, 0xF9, 0xE2, 0x17, 0x32'
+  result: 'definition and first lines: byte_8160038:: / .byte 0x38, 0xEF, 0xE6, 0x39, 0x78, 0xF9, 0xE9, 0x4A, 0x4C
+    / .byte 0xD9, 0xBB, 0x6C, 0x19, 0x9F, 0xE3, 0x43, 0x0, 0xD5 / .byte 0xC, 0x5A, 0xC8, 0xCA, 0x13, 0x3, 0xF5,
+    0xDA, 0x18 / .byte 0xD0, 0x15, 0xF2, 0x7, 0x5A, 0xF9, 0xE2, 0x17, 0x32'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3CCC.
@@ -23,20 +22,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C3CCC holds .word byte_8160038 followed by .word byte_81C3CCC (its own address), matching
-    the record pattern seen for byte_8160008 and byte_816002C.
+  detail: byte_81C3CCC holds .word byte_8160038 followed by .word byte_81C3CCC (its own address), matching the record
+    pattern seen for byte_8160008 and byte_816002C.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 36 bytes show no readable text or fixed-width fields in the dump, so the data type is still
-    unclear.
+  detail: The 36 bytes show no readable text or fixed-width fields in the dump, so the data type is still unclear.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C3D9C in byte_81C3CCC. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C3D9C
+    in byte_81C3CCC. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -51,6 +49,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

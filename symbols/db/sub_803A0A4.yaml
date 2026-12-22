@@ -3,38 +3,38 @@ address: '0x0803A0A4'
 kind: function
 status: probable
 summary: 'Proposed name: battle_dispatchStepFadeSet64_803A0A4. Battle sub-state step: calls t4_dispatchWaitStep
-  and, if it returns with Z clear, starts screen fade 0x0C (r1 = 0x10) and sets the sub-state byte at
-  r5+1 to 0x64. It always runs battle_stepFrame.'
+  and, if it returns with Z clear, starts screen fade 0x0C (r1 = 0x10) and sets the sub-state byte at r5+1 to 0x64.
+  It always runs battle_stepFrame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls t4_dispatchWaitStep, which is a polling step that returns 1 while busy. When it finishes,
-    it calls SetScreenFade with id 0x0C and stores 0x64 into [r5,#1]. It always ends with battle_stepFrame.
+  detail: Calls t4_dispatchWaitStep, which is a polling step that returns 1 while busy. When it finishes, it calls
+    SetScreenFade with id 0x0C and stores 0x64 into [r5,#1]. It always ends with battle_stepFrame.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Shares the caller sub_80399CE with the other wrappers in this group, which fits a sequenced
-    battle state handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A0A4|battle_waitTaskThenStartFade_803A0A4'
-    bn6f | grep -v '// symdb:'
+  detail: Shares the caller sub_80399CE with the other wrappers in this group, which fits a sequenced battle state
+    handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A0A4|battle_waitTaskThenStartFade_803A0A4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl t4_dispatchWaitStep; beq loc_803A0B8 skips SetScreenFade(0xC, 0x10) and the strb of 0x64
-    to [r5,#1]. Both paths reach loc_803A0B8, which calls battle_stepFrame. sub_80399CE refers to this
-    function as a link battle phase handler.
+  detail: bl t4_dispatchWaitStep; beq loc_803A0B8 skips SetScreenFade(0xC, 0x10) and the strb of 0x64 to [r5,#1].
+    Both paths reach loc_803A0B8, which calls battle_stepFrame. sub_80399CE refers to this function as a link battle
+    phase handler.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code has the same shape as sub_803A06C. When Z is clear it calls SetScreenFade with r0 =
-    0x0C and r1 = 0x10, then stores 0x64 at r5+1.
+  detail: The code has the same shape as sub_803A06C. When Z is clear it calls SetScreenFade with r0 = 0x0C and
+    r1 = 0x10, then stores 0x64 at r5+1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A0A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_80399CE selects handlers by the byte at r5+1, so 0x64 is a next sub-state and not a timer
-    value. battle_stepFrame runs on both paths.
+  detail: sub_80399CE selects handlers by the byte at r5+1, so 0x64 is a next sub-state and not a timer value. battle_stepFrame
+    runs on both paths.
 open_questions:
-- The context does not show how t4_dispatchWaitStep sets the Z flag. What the value 0x64 at r5+1 selects
-  is not shown, and nothing shows it is a timer.
+- The context does not show how t4_dispatchWaitStep sets the Z flag. What the value 0x64 at r5+1 selects is not
+  shown, and nothing shows it is a timer.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -50,5 +50,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Waits for a background task to finish, then
-  starts screen fade 0x0C, sets a timer byte to 0x64, and ticks the battle frame.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Waits for a background task to finish, then starts
+  screen fade 0x0C, sets a timer byte to 0x64, and ticks the battle frame.'

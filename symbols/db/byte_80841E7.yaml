@@ -2,59 +2,57 @@ name: byte_80841E7
 address: '0x080841E6'
 kind: data
 status: probable
-summary: 'Proposed name: ow_objectByteTableOtherMaps_80841E7. 9-byte table (values 1 to 3) that sub_80841B0
-  reads from when the current map number is neither 0 nor 1. The random choice picker steps its result
-  away from the returned byte.'
+summary: 'Proposed name: ow_objectByteTableOtherMaps_80841E7. 9-byte table (values 1 to 3) that sub_80841B0 reads
+  from when the current map number is neither 0 nor 1. The random choice picker steps its result away from the returned
+  byte.'
 evidence:
 - method: data-inspection
   date: '2026-12-21'
-  detail: 'Typed as a u8 array (const, 2 8-bit accesses in 2 places of the typed C: dat21.c:1201 LD8(table
-    + LD8(object + OBJECT_TABLE_INDEX)); sub_80841B0 (attempt):20 LD8(table + table_index)). Declared
-    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  detail: 'Typed as a u8 array (const, 2 8-bit accesses in 2 places of the typed C: dat21.c:1201 LD8(table + LD8(object
+    + OBJECT_TABLE_INDEX)); sub_80841B0 (attempt):20 LD8(table + table_index)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
   reproduce: python3 tools/data_types.py show byte_80841E7
   result: array, 9 entries
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'sub_8084180 and lookup_object_table_byte pick one of three 9-byte tables by the object state
-    byte: byte_80841D8 for 0, byte_80841DE for 1, and this one otherwise. This label is the catch-all
-    case.'
+  detail: 'sub_8084180 and lookup_object_table_byte pick one of three 9-byte tables by the object state byte: byte_80841D8
+    for 0, byte_80841DE for 1, and this one otherwise. This label is the catch-all case.'
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841E7|objStateFallbackTable_80841E7'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from byte_80841D4, lookup_object_table_byte,
-    sub_8084180; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841E7|objStateFallbackTable_80841E7' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from byte_80841D4, lookup_object_table_byte, sub_8084180;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The nine bytes hold small values from 0 to 3, consistent with per-entry index or flag values
-    rather than coordinates or graphics.
+  detail: The nine bytes hold small values from 0 to 3, consistent with per-entry index or flag values rather than
+    coordinates or graphics.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_80841E7|objStateFallbackTable_80841E7)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_80841E7:: / .byte 0x3, 0x1, 0x2, 0x2, 0x1, 0x2, 0x1, 0x1,
-    0x3 /  / thumb_local_start / sub_80841F0:'
+  result: 'definition and first lines: byte_80841E7:: / .byte 0x3, 0x1, 0x2, 0x2, 0x1, 0x2, 0x1, 0x1, 0x3 /  / thumb_local_start
+    / sub_80841F0:'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The C comment on lookup_object_table_byte says the table is byte_80841D8 for map number 0,
-    byte_80841DE for 1, and byte_80841E7 otherwise. The code does table = byte_80841E7. The data is .byte
-    3,1,2,2,1,2,1,1,3. byte_80841D4 holds a pointer to it, loaded in the assembly after the cmp r0, #1
-    branch. ow_pickNonRepeatingRandomChoice_8084180 is described as avoiding the previous choice that
-    comes from sub_80841B0.'
+  detail: 'The C comment on lookup_object_table_byte says the table is byte_80841D8 for map number 0, byte_80841DE
+    for 1, and byte_80841E7 otherwise. The code does table = byte_80841E7. The data is .byte 3,1,2,2,1,2,1,1,3.
+    byte_80841D4 holds a pointer to it, loaded in the assembly after the cmp r0, #1 branch. ow_pickNonRepeatingRandomChoice_8084180
+    is described as avoiding the previous choice that comes from sub_80841B0.'
   refs:
   - bn6f/data/dat21.s
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'lookup_object_table_byte sets table = byte_80841E7 in the branch for map numbers other than
-    0 and 1. The assembly of sub_80841B0 matches: after cmp r0, #1 and its branch, it loads the pointer
-    at byte_80841D4, which holds byte_80841E7.'
+  detail: 'lookup_object_table_byte sets table = byte_80841E7 in the branch for map numbers other than 0 and 1.
+    The assembly of sub_80841B0 matches: after cmp r0, #1 and its branch, it loads the pointer at byte_80841D4,
+    which holds byte_80841E7.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841E7' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ow_pickNonRepeatingRandomChoice_8084180 takes the byte returned by sub_80841B0 as the choice
-    to avoid. This is one lookup path and its consumer, not two separate readers.
+  detail: ow_pickNonRepeatingRandomChoice_8084180 takes the byte returned by sub_80841B0 as the choice to avoid.
+    This is one lookup path and its consumer, not two separate readers.
   refs:
   - bn6f/data/dat21.s
 open_questions:
@@ -71,9 +69,13 @@ changes:
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
 - date: '2026-12-22'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261222-025422)
   tool: tools/name_data.py promote-data
-details: 'Earlier reading by a model, judged not quite right: Lookup table of object values used when
-  the object state byte is neither 0 nor 1.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Lookup table of object values used when the object
+  state byte is neither 0 nor 1.'

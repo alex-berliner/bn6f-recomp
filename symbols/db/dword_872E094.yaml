@@ -2,10 +2,10 @@ name: dword_872E094
 address: '0x0872E094'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_872E094. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ
-  VRAM 0x06017680, picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
-details: 'Earlier reading by a model, not checked: Tile graphics frame in 4bpp pixel data, one of a series
-  of blocks that the power attack press AI sequence references.'
+summary: 'Proposed name: gfxData_872E094. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ VRAM 0x06017680,
+  picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: Tile graphics frame in 4bpp pixel data, one of a series of blocks
+  that the power attack press AI sequence references.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -13,8 +13,8 @@ evidence:
     tile blocks such as dword_872E194 and dword_872E294.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872E094|battlePwrAtkEffectTiles_872E094'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872E094|battlePwrAtkEffectTiles_872E094' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_ai_tickPwrAtkPresses_801CC94;
     line 1 is the definition'
 - method: data-inspection
@@ -23,14 +23,14 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_872E094|battlePwrAtkEffectTiles_872E094)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872E094:: / .word 0x11111100, 0xAA888100, 0xAAA88100, 0xAAA87100,
-    0xAAA7 / .word 0xAAA8E100, 0x6AA87100, 0x56A72100, 0x11111111, 0xDDBB / .word 0x43DDBAAA, 0x433DDAAA,
-    0x33DDDDAA, 0x3DD77766, 0xDD77 / .word 0x577D3335, 0x11111111, 0x44444443, 0xFFFF4444, 0x448F'
+  result: 'definition and first lines: dword_872E094:: / .word 0x11111100, 0xAA888100, 0xAAA88100, 0xAAA87100, 0xAAA7
+    / .word 0xAAA8E100, 0x6AA87100, 0x56A72100, 0x11111111, 0xDDBB / .word 0x43DDBAAA, 0x433DDAAA, 0x33DDDDAA, 0x3DD77766,
+    0xDD77 / .word 0x577D3335, 0x11111111, 0x44444443, 0xFFFF4444, 0x448F'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source.
-    The walk of the code_loads format gets here from the pointer at 0x0801CD20 in off_801CD08. 2 pointers
-    lead to it; every one is followed and gives it this role.'
+  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source. The
+    walk of the code_loads format gets here from the pointer at 0x0801CD20 in off_801CD08. 2 pointers lead to it;
+    every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -45,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The visual effect and the exact frame order are not established by the context.
 sources:

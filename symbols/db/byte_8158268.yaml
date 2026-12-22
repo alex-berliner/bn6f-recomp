@@ -2,19 +2,19 @@ name: byte_8158268
 address: '0x08158268'
 kind: data
 status: probable
-summary: 'Proposed name: musicProgWave_8158268. 16-byte programmable wave (32 4-bit samples) of voice
-  70 of dword_81568BC, for Game Boy channel 3.'
+summary: 'Proposed name: musicProgWave_8158268. 16-byte programmable wave (32 4-bit samples) of voice 70 of dword_81568BC,
+  for Game Boy channel 3.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8158268 sits at 0x08158268 in bn6f/data/dat37.s, 8 bytes up to byte_8158271; 1 x .byte.
-    Neighbours: byte_8158258 before, byte_8158271 after.'
+  detail: 'byte_8158268 sits at 0x08158268 in bn6f/data/dat37.s, 8 bytes up to byte_8158271; 1 x .byte. Neighbours:
+    byte_8158258 before, byte_8158271 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8158268::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8158268:: / .byte 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD,
-    0xDD, 0x0 / byte_8158271:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // gMPlayTable: struct {MusicPlayerInfo
-    *info; MusicPlayerTr'
+  result: 'definition and first lines: byte_8158268:: / .byte 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0x0
+    / byte_8158271:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // gMPlayTable: struct {MusicPlayerInfo *info;
+    MusicPlayerTr'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 3 reference lines name it, from byte_81569A5, byte_8156C21.
@@ -22,21 +22,19 @@ evidence:
   result: '4 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is nine 0xDD bytes followed by a 0x00 terminator, which looks like filler rather than
-    real content.
+  detail: The block is nine 0xDD bytes followed by a 0x00 terminator, which looks like filler rather than real content.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81569A5 and byte_8156C21 both store word pointers to this address inside their record blocks,
-    so it is shared as a target.
+  detail: byte_81569A5 and byte_8156C21 both store word pointers to this address inside their record blocks, so
+    it is shared as a target.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CgbSound reads it. Role: programmable wave. The walk of the music format gets here from the
-    pointer at 0x08156C08 in byte_81569A5. 3 pointers lead to it; every one is followed and gives it this
-    role.'
+  detail: 'CgbSound reads it. Role: programmable wave. The walk of the music format gets here from the pointer at
+    0x08156C08 in byte_81569A5. 3 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -51,6 +49,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

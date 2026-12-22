@@ -2,43 +2,42 @@ name: sub_80DE1F4
 address: '0x080DE1F4'
 kind: function
 status: probable
-summary: 'Proposed name: battle_tickTimer60ThenSpawnEffectSetAction4_80DE1F4. Takes 1 from the object''s
-  byte timer at +0x60. When it reaches 0, sets flag bit 0x02 at +0, calls sub_80DE38C with r0=1 (spawns
-  an effect at the object''s X and Y with Z=0), and sets CurAction to 4 and CurPhase to 0.'
+summary: 'Proposed name: battle_tickTimer60ThenSpawnEffectSetAction4_80DE1F4. Takes 1 from the object''s byte timer
+  at +0x60. When it reaches 0, sets flag bit 0x02 at +0, calls sub_80DE38C with r0=1 (spawns an effect at the object''s
+  X and Y with Z=0), and sets CurAction to 4 and CurPhase to 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: Decrements a byte counter at offset 0x60 every call and returns early while it is not zero.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the counter hits zero, it sets bit 2 in the header byte, calls sub_80DE38C with argument
-    1, and sets the phase fields at offsets 9 and 0xA to 4 and 0. This is a timed transition to a new
-    state.
+  detail: When the counter hits zero, it sets bit 2 in the header byte, calls sub_80DE38C with argument 1, and sets
+    the phase fields at offsets 9 and 0xA to 4 and 0. This is a timed transition to a new state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from battle_objectRunAction, the per-frame action dispatcher, so it runs as one
-    action handler that waits and then changes the object's action.
+  detail: It is called from battle_objectRunAction, the per-frame action dispatcher, so it runs as one action handler
+    that waits and then changes the object's action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE1F4|battleObject_tickCountdownThenAdvance_80DE1F4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb, sub #1 and strb on [r5,#0x60], then bne returns while the result is not 0. At 0, orr
-    #2 into [r5], bl sub_80DE38C with r0=1, strb 4 to [r5,#9] and strb 0 to [r5,#0xa]. sub_80DE38C calls
-    spawn_t1_0x0_EffectObject with the object''s X and Y and Z=0 when r0 is not 0.'
+  detail: 'ldrb, sub #1 and strb on [r5,#0x60], then bne returns while the result is not 0. At 0, orr #2 into [r5],
+    bl sub_80DE38C with r0=1, strb 4 to [r5,#9] and strb 0 to [r5,#0xa]. sub_80DE38C calls spawn_t1_0x0_EffectObject
+    with the object''s X and Y and Z=0 when r0 is not 0.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r1,[r5,#0x60]; sub r1,#1; strb; cmp r1,#0; bne returns while the timer is not 0. At 0:
-    orr byte [r5] with 2, bl sub_80DE38C with r0=1, strb 4 to [r5,#9], strb 0 to [r5,#0xa]. The sub_80DE38C
-    entry says a nonzero r0 spawns an effect object at r5''s X and Y with Z=0.'
+  detail: 'ldrb r1,[r5,#0x60]; sub r1,#1; strb; cmp r1,#0; bne returns while the timer is not 0. At 0: orr byte
+    [r5] with 2, bl sub_80DE38C with r0=1, strb 4 to [r5,#9], strb 0 to [r5,#0xa]. The sub_80DE38C entry says a
+    nonzero r0 spawns an effect object at r5''s X and Y with Z=0.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly decrements byte [r5+0x60] and returns while it is not 0. Otherwise it ORs 2 into
-    byte +0, calls sub_80DE38C with r0=1, then writes 4 to +9 and 0 to +0xA.
+  detail: The assembly decrements byte [r5+0x60] and returns while it is not 0. Otherwise it ORs 2 into byte +0,
+    calls sub_80DE38C with r0=1, then writes 4 to +9 and 0 to +0xA.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE1F4' bn6f | grep -v '// symdb:'
@@ -74,9 +73,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Counts down a timer on a battle object and,
-  when it reaches zero, sets a state bit and advances to the next phase.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts down a timer on a battle object and, when it
+  reaches zero, sets a state bit and advances to the next phase.
 
-  Earlier reading by a model, judged not quite right: Battle object action step: decrements the byte timer
-  at +0x60 and, when it reaches 0, sets flag bit 0x02, calls sub_80DE38C with r0=1 to spawn an effect
-  at the object''s X and Y, and sets CurAction to 4 and CurPhase to 0.'
+  Earlier reading by a model, judged not quite right: Battle object action step: decrements the byte timer at +0x60
+  and, when it reaches 0, sets flag bit 0x02, calls sub_80DE38C with r0=1 to spawn an effect at the object''s X
+  and Y, and sets CurAction to 4 and CurPhase to 0.'

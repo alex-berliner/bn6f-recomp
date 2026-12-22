@@ -2,43 +2,41 @@ name: sub_8015AA6
 address: '0x08015AA6'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnType3OnMatchingPanelsAhead_8015AA6. Starting at panel (r0, r1) and
-  stepping the column in the object''s front direction until off the field, spawns a type 3 object (via
-  battleObject_spawnType3AndInit_80CC0B2) on each panel whose flags match the alliance''s mask (0x04000000
-  or 0x08000000).'
+summary: 'Proposed name: battle_spawnType3OnMatchingPanelsAhead_8015AA6. Starting at panel (r0, r1) and stepping
+  the column in the object''s front direction until off the field, spawns a type 3 object (via battleObject_spawnType3AndInit_80CC0B2)
+  on each panel whose flags match the alliance''s mask (0x04000000 or 0x08000000).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets the front direction, then steps the panel coordinate by that direction in a loop while
-    object_isValidPanel holds.
+  detail: It gets the front direction, then steps the panel coordinate by that direction in a loop while object_isValidPanel
+    holds.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: For each valid panel it reads the panel flags and tests them against an alliance-specific mask
-    chosen from a table. When the test matches, it calls sub_80CC0B2 on that panel.
+  detail: For each valid panel it reads the panel flags and tests them against an alliance-specific mask chosen
+    from a table. When the test matches, it calls sub_80CC0B2 on that panel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiAttack_runTierHandlerStep_80EC39C is the only listed caller. It is an attack step that runs
-    once per frame, so this function is part of the attack's panel effect.
+  detail: aiAttack_runTierHandlerStep_80EC39C is the only listed caller. It is an attack step that runs once per
+    frame, so this function is part of the attack's panel effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015AA6|battle_sweepPanelsForAllianceFlag_8015AA6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: object_getFrontDirection is stored at [sp,#8] and added to the column at [sp] each pass. The
-    row at [sp,#4] does not change. The mask is off_8015AF8[Alliance]. The two words are written as LCDControl
-    (the symbol for address 0x04000000) and 0x08000000. The loop exits when object_isValidPanel fails.
-    When object_getPanelParameters AND mask is nonzero, it calls the spawn with r0 = column, r1 = row
-    and r2, r3, r6 = 0.
+  detail: object_getFrontDirection is stored at [sp,#8] and added to the column at [sp] each pass. The row at [sp,#4]
+    does not change. The mask is off_8015AF8[Alliance]. The two words are written as LCDControl (the symbol for
+    address 0x04000000) and 0x08000000. The loop exits when object_isValidPanel fails. When object_getPanelParameters
+    AND mask is nonzero, it calls the spawn with r0 = column, r1 = row and r2, r3, r6 = 0.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop runs while object_isValidPanel succeeds and adds the front direction to the column
-    each pass. It includes the start panel and does not stop at a panel that fails the mask.
+  detail: The loop runs while object_isValidPanel succeeds and adds the front direction to the column each pass.
+    It includes the start panel and does not stop at a panel that fails the mask.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015AA6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The mask is read from off_8015AF8 by alliance. The entry shown as LCDControl is just the constant
-    0x04000000, mislabelled as a hardware register, and the other is 0x08000000.
+  detail: The mask is read from off_8015AF8 by alliance. The entry shown as LCDControl is just the constant 0x04000000,
+    mislabelled as a hardware register, and the other is 0x08000000.
 - method: caller-analysis
   date: '2026-12-22'
   detail: On a match it calls the spawn routine with the panel coordinates and r2, r3 and r6 set to 0.
@@ -59,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Walks panels from a start cell in the object''s
-  facing direction and applies an effect to each panel whose flags match the alliance mask.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Walks panels from a start cell in the object''s facing
+  direction and applies an effect to each panel whose flags match the alliance mask.'

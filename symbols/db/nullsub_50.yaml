@@ -2,18 +2,17 @@ name: nullsub_50
 address: '0x080145B8'
 kind: function
 status: probable
-summary: 'Empty routine: it returns at once through lr and does nothing else. The transformation AI dispatcher
-  at 0x08014536 refers to it, and the project marks it as Gregar code that Falzar does not run.'
+summary: 'Empty routine: it returns at once through lr and does nothing else. The transformation AI dispatcher at
+  0x08014536 refers to it, and the project marks it as Gregar code that Falzar does not run.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_50 sits at 0x080145B8 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine
-    entry.
+  detail: nullsub_50 sits at 0x080145B8 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_50::?' bn6f/asm/asm00_2.s
-  result: 'definition and lines around it: thumb_func_end nullsub_52 /  / thumb_local_start / nullsub_50:
-    / mov pc, lr / thumb_func_end nullsub_50'
+  result: 'definition and lines around it: thumb_func_end nullsub_52 /  / thumb_local_start / nullsub_50: / mov
+    pc, lr / thumb_func_end nullsub_50'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from sub_8014536.
@@ -21,9 +20,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is `mov pc, lr`, and the lifted C is only RETURN(lr). The only listed referrer
-    is battle_dispatchTransformationAiHandler_8014536, described as jumping on navi stat byte 0x2C. The
-    C comment says symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it.
+  detail: The whole body is `mov pc, lr`, and the lifted C is only RETURN(lr). The only listed referrer is battle_dispatchTransformationAiHandler_8014536,
+    described as jumping on navi stat byte 0x2C. The C comment says symbols/coverage-exclude.tsv marks it gregar,
+    so no Falzar player runs it.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: caller-analysis
@@ -46,8 +45,8 @@ evidence:
 open_questions:
 - The context does not show which values of navi stat 0x2C select this routine.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -61,5 +60,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.'

@@ -2,62 +2,59 @@ name: sub_80DAABC
 address: '0x080DAABC'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_stepPanelXUntilHit_80DAABC. Step function that adds XVelocity to
-  PanelX and counts down ExtraVars, destroying the object on an invalid panel. On a nonzero collision
-  flag or a count of 1 or less it spawns a type-3 child, shakes the camera, clears its collision region
-  and sets CurAction to 4.'
+summary: 'Proposed name: battleObject_stepPanelXUntilHit_80DAABC. Step function that adds XVelocity to PanelX and
+  counts down ExtraVars, destroying the object on an invalid panel. On a nonzero collision flag or a count of 1
+  or less it spawns a type-3 child, shakes the camera, clears its collision region and sets CurAction to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the collision flags are zero, the function adds XVelocity to PanelX, refreshes coordinates
-    and collision panels, then checks whether the current panel is valid. An invalid panel leads to clearing
-    the region and switching to the destroy state.
+  detail: When the collision flags are zero, the function adds XVelocity to PanelX, refreshes coordinates and collision
+    panels, then checks whether the current panel is valid. An invalid panel leads to clearing the region and switching
+    to the destroy state.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When collision flags are set, it calls sub_80C67D8 at the object's panel, sets a flag bit on
-    the spawned object, shakes the camera with magnitude 1 and duration 0x14, clears the collision region
-    and sets CurAction to 4.
+  detail: When collision flags are set, it calls sub_80C67D8 at the object's panel, sets a flag bit on the spawned
+    object, shakes the camera with magnitude 1 and duration 0x14, clears the collision region and sets CurAction
+    to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateCollisionByAction calls this as part of its per-frame collision handling, which
-    fits a movement step that also resolves collisions.
+  detail: object_updateCollisionByAction calls this as part of its per-frame collision handling, which fits a movement
+    step that also resolves collisions.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAABC|battleObject_slideAcrossPanelTick_80DAABC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A nonzero CollisionData FlagsFromCollision branches straight to loc_80DAAF4 without moving.
-    Otherwise PanelX += XVelocity, then coordinates and collision panels are updated. If object_isCurrentPanelValid
-    returns 0, it clears the collision region and stores CUR_STATE_DESTROY in the state word. On a valid
-    panel ExtraVars is decremented, and a result <= 1 goes to loc_80DAAF4. That path calls battleObject_spawnType3Child_80C67D8,
-    ORs 0x10 into the child's flags, calls camera_initShakeEffect_80302a8(1, 0x14), clears the collision
-    region, sets CurAction = 4 and zeroes the phase halfword.
+  detail: A nonzero CollisionData FlagsFromCollision branches straight to loc_80DAAF4 without moving. Otherwise
+    PanelX += XVelocity, then coordinates and collision panels are updated. If object_isCurrentPanelValid returns
+    0, it clears the collision region and stores CUR_STATE_DESTROY in the state word. On a valid panel ExtraVars
+    is decremented, and a result <= 1 goes to loc_80DAAF4. That path calls battleObject_spawnType3Child_80C67D8,
+    ORs 0x10 into the child's flags, calls camera_initShakeEffect_80302a8(1, 0x14), clears the collision region,
+    sets CurAction = 4 and zeroes the phase halfword.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: If FlagsFromCollision is zero, it adds XVelocity to PanelX, updates coordinates and collision
-    panels, then checks that the panel is valid.
+  detail: If FlagsFromCollision is zero, it adds XVelocity to PanelX, updates coordinates and collision panels,
+    then checks that the panel is valid.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAABC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: An invalid panel clears the collision region and sets the state to CUR_STATE_DESTROY. A valid
-    panel decrements ExtraVars and returns while the result is above 1.
+  detail: An invalid panel clears the collision region and sets the state to CUR_STATE_DESTROY. A valid panel decrements
+    ExtraVars and returns while the result is above 1.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A nonzero collision flag skips the move and goes straight to the hit path. That path spawns
-    the child at the current panel, sets bit 0x10 in its flags, shakes the camera and sets CurAction to
-    4 with the phase zeroed.
+  detail: A nonzero collision flag skips the move and goes straight to the hit path. That path spawns the child
+    at the current panel, sets bit 0x10 in its flags, shakes the camera and sets CurAction to 4 with the phase zeroed.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The context does not show what the spawned child is, what CurAction 4 does, or which object uses this
-  step.
+- The context does not show what the spawned child is, what CurAction 4 does, or which object uses this step.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -73,5 +70,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Per-frame step that slides a battle object
-  one panel along X, and when it is blocked spawns an impact effect with a camera shake and ends the action.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame step that slides a battle object one panel
+  along X, and when it is blocked spawns an impact effect with a camera shake and ends the action.'

@@ -2,19 +2,18 @@ name: sub_812EA44
 address: '0x0812EA44'
 kind: function
 status: probable
-summary: 'Proposed name: submenu_loadScreenAssets_812EA44. Loads a submenu screen''s assets: runs three
-  loader routines, then decompAndCopyData on the list at off_812EA60, which copies a 0x20-byte shared
-  menu palette and decompresses five assets into RAM buffers.'
+summary: 'Proposed name: submenu_loadScreenAssets_812EA44. Loads a submenu screen''s assets: runs three loader routines,
+  then decompAndCopyData on the list at off_812EA60, which copies a 0x20-byte shared menu palette and decompresses
+  five assets into RAM buffers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812EA44 sits at 0x0812EA44 in bn6f/data/dat34.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812EA44 sits at 0x0812EA44 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812EA44::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E9AC /  / thumb_local_start / sub_812EA44::
-    / push {lr} / bl decomp_buildInitRefTable_812AF3C'
+  result: 'definition and lines around it: thumb_func_end sub_812E9AC /  / thumb_local_start / sub_812EA44:: / push
+    {lr} / bl decomp_buildInitRefTable_812AF3C'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from sub_812E9AC, off_812EA60.
@@ -23,9 +22,9 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: It calls decomp_buildInitRefTable_812AF3C, loadDecompressedAsset_812AF78, sprite_decompInitRefs_812AF98,
-    then decompAndCopyData with off_812EA60. The list holds sharedMenuPalette_86C9D6C to byte_30016D0
-    with size 0x20, then five COMPRESSED_PTR_FLAG entries and a NULL. Its only shown caller, sub_812E9AC,
-    is a submenu screen setup.
+    then decompAndCopyData with off_812EA60. The list holds sharedMenuPalette_86C9D6C to byte_30016D0 with size
+    0x20, then five COMPRESSED_PTR_FLAG entries and a NULL. Its only shown caller, sub_812E9AC, is a submenu screen
+    setup.
 - method: caller-analysis
   date: '2026-12-22'
   detail: The body is three loader calls followed by decompAndCopyData with the pointer to off_812EA60.
@@ -33,9 +32,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The list has one plain 0x20-byte entry from sharedMenuPalette_86C9D6C and five entries with
-    COMPRESSED_PTR_FLAG, then a null terminator. The only calling function shown is the screen setup routine
-    sub_812E9AC.
+  detail: The list has one plain 0x20-byte entry from sharedMenuPalette_86C9D6C and five entries with COMPRESSED_PTR_FLAG,
+    then a null terminator. The only calling function shown is the screen setup routine sub_812E9AC.
 open_questions:
 - What the five compressed assets depict is not shown.
 sources:
@@ -53,3 +51,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

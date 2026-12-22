@@ -1,0 +1,63 @@
+name: cutsceneBranch_8090EB3
+address: '0x08090EB2'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneBranch_8090EB3. Cutscene script, a branch target of cutsceneSkipChatboxScript_8090EF4.
+  Commands: disable_cutscene_skip_script, set_screen_fade, wait_screen_fade, terminate_gfx_anim, write_gamestate_byte,
+  spawn_ow_npc_objects_from_map, stop_cutscene_camera_script, chatbox_cmd_8037a70, ow_player_sprite_special_with_arg,
+  write_ow_player_fixed_anim_select_803....'
+details: 'Earlier reading by a model, not checked: Shared ending of a cutscene that clears effects, writes
+  a game state byte, restores NPCs and the player, and sets event flag EVENT_C15.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutsceneSkipChatboxScript_8090EF4 and cutscenescript_8090EFC both jump here after their own
+    setup, so this is a common tail for the cutscene.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090EB3|cutsceneFinishScript_8090EB3'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutsceneSkipChatboxScript_8090EF4, cutscenescript_8090EFC;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body disables the skip script, fades, stops graphics animations, writes a gamestate byte,
+    spawns overworld NPC objects, stops the camera script, makes the player visible and sets EVENT_C15.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^(byte_8090EB3|cutsceneFinishScript_8090EB3)::' bn6f/data/dat25.s
+  result: 'definition and first lines: byte_8090EB3:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x08090EF8 in cutsceneSkipChatboxScript_8090EF4. 2 pointers lead to it; every
+    one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat25.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8090EB3
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_8090EB3 -> cutsceneBranch_8090EB3
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- The exact cutscene it ends and the meaning of the written gamestate byte.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8090EB3

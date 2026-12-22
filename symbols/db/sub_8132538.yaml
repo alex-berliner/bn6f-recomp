@@ -2,43 +2,43 @@ name: sub_8132538
 address: '0x08132538'
 kind: function
 status: probable
-summary: 'Proposed name: link_classifyRecordPairStates_8132538. Looks at the halfwords at +8 of the two
-  0x10-byte records at r0 and returns 0xFF if neither is above 2. Otherwise sub_803DD60 picks record A
-  (nonzero: the first, zero: the second) and B is the other. It returns 1 if A is 8, else 2 if B is 8,
-  else, if B is 4 or 0x84, 4 when A is also 4 or 0x84 and 3 when not, else 0xFF.'
+summary: 'Proposed name: link_classifyRecordPairStates_8132538. Looks at the halfwords at +8 of the two 0x10-byte
+  records at r0 and returns 0xFF if neither is above 2. Otherwise sub_803DD60 picks record A (nonzero: the first,
+  zero: the second) and B is the other. It returns 1 if A is 8, else 2 if B is 8, else, if B is 4 or 0x84, 4 when
+  A is also 4 or 0x84 and 3 when not, else 0xFF.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function scans records at a 0x10 stride, counts those whose halfword at offset 8 is above
-    2, and then branches on that count and on ids 0x08, 0x04 and 0x84 to set a result from 0 to 4. It
-    calls sub_803DD60 to pick between two branches that mirror each other.
+  detail: The function scans records at a 0x10 stride, counts those whose halfword at offset 8 is above 2, and then
+    branches on that count and on ids 0x08, 0x04 and 0x84 to set a result from 0 to 4. It calls sub_803DD60 to pick
+    between two branches that mirror each other.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_812A8EC, which gives no clear game-level purpose, so the meaning
-    of the result codes is unknown.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132538|battle_classifyPairedEntryKind_8132538'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_812A8EC, which gives no clear game-level purpose, so the meaning of the
+    result codes is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132538|battle_classifyPairedEntryKind_8132538' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The loop reads ldrh [r0,#8] at r0 and r0+0x10 and counts values above 2 in r3. tst r3,r3 / beq
-    skips the call and returns r7, preset to 0xFF. After bl sub_803DD60, the nonzero path tests the record
-    at r4 first and the zero path tests the record at r4+0x10 first. Both set r7 to 1, 2, 3 or 4 from
-    compares with 8, 4 and 0x84, and end with mov r0, r7.
+  detail: The loop reads ldrh [r0,#8] at r0 and r0+0x10 and counts values above 2 in r3. tst r3,r3 / beq skips the
+    call and returns r7, preset to 0xFF. After bl sub_803DD60, the nonzero path tests the record at r4 first and
+    the zero path tests the record at r4+0x10 first. Both set r7 to 1, 2, 3 or 4 from compares with 8, 4 and 0x84,
+    and end with mov r0, r7.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop runs twice (r0 and r0+0x10) and counts halfwords at +8 above 2 in r3. A count of zero
-    skips the call and returns r7, which was set to 0xFF.
+  detail: The loop runs twice (r0 and r0+0x10) and counts halfwords at +8 above 2 in r3. A count of zero skips the
+    call and returns r7, which was set to 0xFF.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132538' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The two branches after sub_803DD60 run the same tests with the record order swapped. They give
-    1, 2, 3, 4 or leave 0xFF, as the entry says.
+  detail: The two branches after sub_803DD60 run the same tests with the record order swapped. They give 1, 2, 3,
+    4 or leave 0xFF, as the entry says.
   refs:
   - cport/src/game/asm36.c
 open_questions:
@@ -58,5 +58,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Compares the ids of two paired 16-byte records
-  and returns a small kind code from 0 to 4.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Compares the ids of two paired 16-byte records and
+  returns a small kind code from 0 to 4.'

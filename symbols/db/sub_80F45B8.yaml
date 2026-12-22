@@ -2,47 +2,44 @@ name: sub_80F45B8
 address: '0x080F45B8'
 kind: function
 status: probable
-summary: 'Proposed name: battle_pickRandomAdjacentPanel_80F45B8. Tests the four panels next to the r5
-  object (left, up, right, down) with the r2/r3 masks and returns a random passing one (r0 = X, r1 = Y),
-  choosing among those whose Y differs from byte +0x13 of the struct passed in r0 if there are any; r0
-  = 0 if none pass.'
+summary: 'Proposed name: battle_pickRandomAdjacentPanel_80F45B8. Tests the four panels next to the r5 object (left,
+  up, right, down) with the r2/r3 masks and returns a random passing one (r0 = X, r1 = Y), choosing among those
+  whose Y differs from byte +0x13 of the struct passed in r0 if there are any; r0 = 0 if none pass.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A four-entry offset table is added to the object's PanelX and PanelY to visit the four orthogonal
-    neighbours. Each neighbour is tested with object_checkPanelParameters, and passing panels are sorted
-    into two lists by whether their row matches the object's field at +0x13. One list is then chosen with
-    GetPositiveSignedRNG and a random entry is returned.
+  detail: A four-entry offset table is added to the object's PanelX and PanelY to visit the four orthogonal neighbours.
+    Each neighbour is tested with object_checkPanelParameters, and passing panels are sorted into two lists by whether
+    their row matches the object's field at +0x13. One list is then chosen with GetPositiveSignedRNG and a random
+    entry is returned.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller ai_selectAttackBranch is the enemy AI per-turn routine that picks among attack setups,
-    so this function supplies a random panel for the chosen move.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F45B8|battle_pickRandomAdjacentPanel_80F45B8'
-    bn6f | grep -v '// symdb:'
+  detail: Its caller ai_selectAttackBranch is the enemy AI per-turn routine that picks among attack setups, so this
+    function supplies a random panel for the chosen move.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F45B8|battle_pickRandomAdjacentPanel_80F45B8' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: byte_80F4650 holds the offset pairs (-1,0), (0,-1), (1,0), (0,1). They are added to oBattleObject_PanelX
-    and oBattleObject_PanelY of r5 before the call to object_checkPanelParameters. The input r0 is saved
-    at [sp]. 'ldrb r2, [r2,#0x13]; cmp r1, r2' sends a panel with a matching Y to the list at sp+0x10
-    and any other to the list at sp+0xc. The sp+0xc list is used if it is not empty, else the sp+0x10
-    list. GetPositiveSignedRNG modulo the count picks the entry, which is unpacked as r0 = low 3 bits
-    and r1 = byte >> 4.
+    and oBattleObject_PanelY of r5 before the call to object_checkPanelParameters. The input r0 is saved at [sp].
+    'ldrb r2, [r2,#0x13]; cmp r1, r2' sends a panel with a matching Y to the list at sp+0x10 and any other to the
+    list at sp+0xc. The sp+0xc list is used if it is not empty, else the sp+0x10 list. GetPositiveSignedRNG modulo
+    the count picks the entry, which is unpacked as r0 = low 3 bits and r1 = byte >> 4.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table at byte_80F4650 holds the pairs (-1,0), (0,-1), (1,0), (0,1). Each is added to PanelX
-    and PanelY of r5 and tested by object_checkPanelParameters with the saved r2 and r3.
+  detail: The table at byte_80F4650 holds the pairs (-1,0), (0,-1), (1,0), (0,1). Each is added to PanelX and PanelY
+    of r5 and tested by object_checkPanelParameters with the saved r2 and r3.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F45B8' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Passing panels are packed as (Y<<4)|X into one of two lists, split by whether Y equals byte
-    +0x13 of the r0 struct. The differing list is used first, and the RNG value modulo the count picks
-    the entry.
+  detail: Passing panels are packed as (Y<<4)|X into one of two lists, split by whether Y equals byte +0x13 of the
+    r0 struct. The differing list is used first, and the RNG value modulo the count picks the entry.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -62,6 +59,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Picks a random neighbouring panel of the
-  acting object that passes a panel test, preferring panels whose row differs from the object''s own row
-  field.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Picks a random neighbouring panel of the acting object
+  that passes a panel test, preferring panels whose row differs from the object''s own row field.'

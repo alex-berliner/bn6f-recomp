@@ -2,35 +2,32 @@ name: byte_815775C
 address: '0x0815775C'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_815775C. m4a voice group of song 0x128: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Short 12-byte record with a 0xC prefix, a 0x3C value
-  and a 0xF end marker, another entry of the timed sequence list.'
+summary: 'Proposed name: musicVoiceGroup_815775C. m4a voice group of song 0x128: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Short 12-byte record with a 0xC prefix, a 0x3C value and a 0xF
+  end marker, another entry of the timed sequence list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81BA698 uses this label as its data pointer with the 0x800001 header, following the same
-    node pattern. byte_8155E8D lists it between the neighbouring records.
+  detail: dword_81BA698 uses this label as its data pointer with the 0x800001 header, following the same node pattern.
+    byte_8155E8D lists it between the neighbouring records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815775C|frameTimedEntryData_815775C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA698; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815775C|frameTimedEntryData_815775C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA698; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Its bytes match the 12-byte pattern of byte_8157738, with the 0xC, 0x3C prefix and 0xF, 0x0
-    terminator.
+  detail: Its bytes match the 12-byte pattern of byte_8157738, with the 0xC, 0x3C prefix and 0xF, 0x0 terminator.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815775C|frameTimedEntryData_815775C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815775C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / dword_8157768:: / .word 0x3C00 / .word byte_8166BB0'
+  result: 'definition and first lines: byte_815775C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / dword_8157768:: / .word 0x3C00 / .word byte_8166BB0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BA69C in musicSongHeader_81BA698. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BA69C in musicSongHeader_81BA698. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Same as the other short entries: the meaning of the fields is inferred only from layout.'
 sources:

@@ -2,34 +2,32 @@ name: byte_81581E8
 address: '0x081581E8'
 kind: data
 status: probable
-summary: 'Proposed name: musicProgWave_81581E8. 16-byte programmable wave (32 4-bit samples) of voice
-  12 of dword_81568BC, for Game Boy channel 3.'
-details: 'Earlier reading by a model, not checked: A 16-entry curve that falls quickly and then levels
-  off, used as a timing or easing table for a song title record.'
+summary: 'Proposed name: musicProgWave_81581E8. 16-byte programmable wave (32 4-bit samples) of voice 12 of dword_81568BC,
+  for Game Boy channel 3.'
+details: 'Earlier reading by a model, not checked: A 16-entry curve that falls quickly and then levels off, used
+  as a timing or easing table for a song title record.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81568BC references this block by pointer in a fixed-size record of the song title layout
-    table.
+  detail: dword_81568BC references this block by pointer in a fixed-size record of the song title layout table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81581E8|songTitleEaseTable_81581E8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81581E8|songTitleEaseTable_81581E8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81568BC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The values run FE, DC, BA, 99, 88 (repeated four times), 77 (repeated four times), 66, 54, 32,
-    10, so the step size shrinks over time. That pattern suits an easing curve.
+  detail: The values run FE, DC, BA, 99, 88 (repeated four times), 77 (repeated four times), 66, 54, 32, 10, so
+    the step size shrinks over time. That pattern suits an easing curve.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81581E8|songTitleEaseTable_81581E8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81581E8:: / .byte 0xFE, 0xDC, 0xBA, 0x99, 0x88, 0x88, 0x88,
-    0x88, 0x77 / .byte 0x77, 0x77, 0x77, 0x66, 0x54, 0x32, 0x10 / byte_81581F8:: / .byte 0xFF, 0xFF, 0x0,
-    0x0, 0x0'
+  result: 'definition and first lines: byte_81581E8:: / .byte 0xFE, 0xDC, 0xBA, 0x99, 0x88, 0x88, 0x88, 0x88, 0x77
+    / .byte 0x77, 0x77, 0x77, 0x66, 0x54, 0x32, 0x10 / byte_81581F8:: / .byte 0xFF, 0xFF, 0x0, 0x0, 0x0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CgbSound reads it. Role: programmable wave. The walk of the music format gets here from the
-    pointer at 0x08156950 in dword_81568BC. It is the only pointer to it in the ROM.'
+  detail: 'CgbSound reads it. Role: programmable wave. The walk of the music format gets here from the pointer at
+    0x08156950 in dword_81568BC. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact role of the curve, such as position, fade, or timing, is not shown in the context.
 sources:

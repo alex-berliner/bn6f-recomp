@@ -2,20 +2,19 @@ name: byte_8614140
 address: '0x08614140'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameMrWeatherComp_8614140. Palette animation frame 1 of 48 of the script
-  byte_8069AF0 in MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960
-  and shown for 8 frames.'
+summary: 'Proposed name: palAnimFrameMrWeatherComp_8614140. Palette animation frame 1 of 48 of the script byte_8069AF0
+  in MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8614140 sits at 0x08614140 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614160; 4 x .byte.
-    Neighbours: dword_8613DDC before, byte_8614160 after.'
+  detail: 'byte_8614140 sits at 0x08614140 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614160; 4 x .byte. Neighbours:
+    dword_8613DDC before, byte_8614160 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8614140::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8614140:: / .byte 0x0, 0x20, 0xDC, 0x23, 0xD7, 0x3B, 0xCC,
-    0x6F, 0xFF / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDF, 0x6F / .byte 0x1F, 0x7C, 0x9F,
-    0x35, 0x7F, 0x1A, 0xFF, 0x1A, 0x5F / .byte 0x23, 0x9F, 0x2F, 0xBF, 0x17'
+  result: 'definition and first lines: byte_8614140:: / .byte 0x0, 0x20, 0xDC, 0x23, 0xD7, 0x3B, 0xCC, 0x6F, 0xFF
+    / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDF, 0x6F / .byte 0x1F, 0x7C, 0x9F, 0x35, 0x7F, 0x1A, 0xFF,
+    0x1A, 0x5F / .byte 0x23, 0x9F, 0x2F, 0xBF, 0x17'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -23,22 +22,22 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced in bn6f/maps/MrWeatherComp/warps_gfx_anims.s next to a gfx_anim_pal_copy of size
-    0x20 into palette_3001960, with delay 0x08 between the byte_8614160 and byte_8614180 frames, so it
-    is one palette frame of a color cycle.
+  detail: Referenced in bn6f/maps/MrWeatherComp/warps_gfx_anims.s next to a gfx_anim_pal_copy of size 0x20 into
+    palette_3001960, with delay 0x08 between the byte_8614160 and byte_8614180 frames, so it is one palette frame
+    of a color cycle.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes read as 16 little-endian 16-bit color values (for example 0x2000, 0x23DC, 0x3BD7),
-    which fits a GBA palette block.
+  detail: The 32 bytes read as 16 little-endian 16-bit color values (for example 0x2000, 0x23DC, 0x3BD7), which
+    fits a GBA palette block.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08069AFC in byte_8069AF0. 4 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08069AFC in byte_8069AF0. 4 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -53,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

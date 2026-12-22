@@ -2,27 +2,27 @@ name: sub_80E3EB4
 address: '0x080E3EB4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_timedAnimThenDestroy_80E3EB4. Battle object handler: on first run
-  it sets action 4 and a 60 call timer, sets anim 1 once the timer is below 55, counts the timer down
-  and destroys the object when it reaches 0.'
+summary: 'Proposed name: battleObject_timedAnimThenDestroy_80E3EB4. Battle object handler: on first run it sets
+  action 4 and a 60 call timer, sets anim 1 once the timer is below 55, counts the timer down and destroys the object
+  when it reaches 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Only caller is battle_objectRunState, the state dispatcher, which chooses this handler by the
-    Param1 state index.
+  detail: Only caller is battle_objectRunState, the state dispatcher, which chooses this handler by the Param1 state
+    index.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3EB4|battleObject_waitTimerThenDestroy_80E3EB4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets CurAction to 4 and Timer to 0x3C (60). While Timer is below 0x37 it sets
-    CurAnim to 1. Each call it decrements Timer and, once Timer is zero or less, writes the destroy state
-    into the state field.
+  detail: On first entry it sets CurAction to 4 and Timer to 0x3C (60). While Timer is below 0x37 it sets CurAnim
+    to 1. Each call it decrements Timer and, once Timer is zero or less, writes the destroy state into the state
+    field.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When CurAction is 0 it stores CurAction = 4 and Timer = 0x3C. cmp r0, #0x37 with bge skips
-    the store of CurAnim = 1 while Timer is 55 or more. Timer is decremented and stored. If the result
-    is not greater than 0, CUR_STATE_DESTROY is written to CurStateActionPhaseAndPhaseInitialized.'
+  detail: 'When CurAction is 0 it stores CurAction = 4 and Timer = 0x3C. cmp r0, #0x37 with bge skips the store
+    of CurAnim = 1 while Timer is 55 or more. Timer is decremented and stored. If the result is not greater than
+    0, CUR_STATE_DESTROY is written to CurStateActionPhaseAndPhaseInitialized.'
 open_questions:
 - The context does not show what the object or anim 1 looks like.
 sources:
@@ -36,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Holds a battle object on screen for a 60
-  frame countdown, switches to a different animation for the last part, then removes the object'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Holds a battle object on screen for a 60 frame countdown,
+  switches to a different animation for the last part, then removes the object'

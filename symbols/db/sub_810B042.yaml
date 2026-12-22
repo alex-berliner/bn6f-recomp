@@ -2,46 +2,46 @@ name: sub_810B042
 address: '0x0810B042'
 kind: function
 status: probable
-summary: 'Proposed name: ai_attackDispatchExitStep_810B042. Calls the handler in off_810B054 at byte offset
-  HitElement (from the AI attack vars in r7), keeping r6 across the call. The table''s one entry is ai_attackStepExitOnScratch.'
+summary: 'Proposed name: ai_attackDispatchExitStep_810B042. Calls the handler in off_810B054 at byte offset HitElement
+  (from the AI attack vars in r7), keeping r6 across the call. The table''s one entry is ai_attackStepExitOnScratch.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads a byte from oAIAttackVars_HitElement and uses it as an index into a function
-    pointer table, then calls the selected handler. The only table entry is ai_attackStepExitOnScratch,
-    so it is a per-element dispatcher for the exit step.
+  detail: The routine loads a byte from oAIAttackVars_HitElement and uses it as an index into a function pointer
+    table, then calls the selected handler. The only table entry is ai_attackStepExitOnScratch, so it is a per-element
+    dispatcher for the exit step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: genericAI_exitAttackStateOnStepTimer calls it as part of the attack state handler. The callee
-    description says ai_attackStepExitOnScratch runs the attack update and leaves the attack state when
-    the scratch flag is set, which matches the exit role.
+  detail: genericAI_exitAttackStateOnStepTimer calls it as part of the attack state handler. The callee description
+    says ai_attackStepExitOnScratch runs the attack update and leaves the attack state when the scratch flag is
+    set, which matches the exit role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B042|aiAttack_dispatchHitElementExitStep_810B042'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; bx r1, with r1 first loaded with off_810B054.
-    The byte is not scaled. off_810B054 holds a single word, ai_attackStepExitOnScratch+1. push {r6,lr}
-    and pop {r6,pc} wrap the call.
+    The byte is not scaled. off_810B054 holds a single word, ai_attackStepExitOnScratch+1. push {r6,lr} and pop
+    {r6,pc} wrap the call.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code loads the byte at oAIAttackVars_HitElement, uses it unscaled to load from off_810B054,
-    and calls that address with push and pop of r6 around it.
+  detail: The code loads the byte at oAIAttackVars_HitElement, uses it unscaled to load from off_810B054, and calls
+    that address with push and pop of r6 around it.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B042' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: off_810B054 holds one word, ai_attackStepExitOnScratch+1. genericAI_exitAttackStateOnStepTimer
-    refers to this dispatcher.
+  detail: off_810B054 holds one word, ai_attackStepExitOnScratch+1. genericAI_exitAttackStateOnStepTimer refers
+    to this dispatcher.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The context does not show what values HitElement holds here. With a one-entry table, only offset 0 lands
-  on a listed handler.
+- The context does not show what values HitElement holds here. With a one-entry table, only offset 0 lands on a
+  listed handler.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -57,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the attack step for the current hit
-  element and leaves the attack state when the scratch flag is set'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the attack step for the current hit element and
+  leaves the attack state when the scratch flag is set'

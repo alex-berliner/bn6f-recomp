@@ -2,10 +2,10 @@ name: end_ccs_8095A6D
 address: '0x08095A6C'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script ccs_8095A5A, whose last command is ccs_end.
-  Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: A 3-byte zero-filled block that may terminate the script
-  before it, or may be padding.'
+summary: End marker the disassembly puts right after the script ccs_8095A5A, whose last command is ccs_end. Nothing
+  in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: A 3-byte zero-filled block that may terminate the script before
+  it, or may be padding.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,8 +16,8 @@ evidence:
   result: 'definition and first lines: end_ccs_8095A6D: / .byte 0x00 / .byte 0x00 / .byte 0x00 / '
 - method: data-inspection
   date: '2026-12-11'
-  detail: It sits between two ccs labels and before a cutscenescript label, which suggests it closes the
-    block before it.
+  detail: It sits between two ccs labels and before a cutscenescript label, which suggests it closes the block before
+    it.
   refs:
   - bn6f/data/dat27.s
 - method: caller-analysis
@@ -29,8 +29,8 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script ccs_8095A5A ends with ccs_end in the line before this label, and no pointer in the
-    ROM leads here as a script of its own.
+  detail: The script ccs_8095A5A ends with ccs_end in the line before this label, and no pointer in the ROM leads
+    here as a script of its own.
   refs:
   - bn6f/data/dat27.s
   - tools/data_walk.py
@@ -45,9 +45,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the zeros are a real end marker read by a script engine or just alignment padding. No references
-  confirm it.
+- Whether the zeros are a real end marker read by a script engine or just alignment padding. No references confirm
+  it.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

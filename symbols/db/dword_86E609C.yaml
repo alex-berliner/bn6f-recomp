@@ -2,20 +2,20 @@ name: dword_86E609C
 address: '0x086E609C'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86E609C. Graphics data: 0x80 bytes copied to BG VRAM 0x0600BAC0, by entry
-  13 of the transfer list battleSceneGfxTransferList of battle_sceneFrameSetup_801DA24.'
+summary: 'Proposed name: gfxData_86E609C. Graphics data: 0x80 bytes copied to BG VRAM 0x0600BAC0, by entry 13 of
+  the transfer list battleSceneGfxTransferList of battle_sceneFrameSetup_801DA24.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E609C sits at 0x086E609C in bn6f/data/dat38_85.s, 128 bytes up to dword_86E611C; 3
-    x .byte. Neighbours: battleNoChipElementData_86E601C (Proposed name: battleNoChipElementData_86E601C.
-    Default element and at) before, dword_86E611C after.'
+  detail: 'dword_86E609C sits at 0x086E609C in bn6f/data/dat38_85.s, 128 bytes up to dword_86E611C; 3 x .byte. Neighbours:
+    battleNoChipElementData_86E601C (Proposed name: battleNoChipElementData_86E601C. Default element and at) before,
+    dword_86E611C after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E609C::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E609C:: / .word 0x0, 0x0, 0x0 / .word 0x22200000, 0x22200000,
-    0x22220000, 0x22220000, 0x2222 / .word 0x22222000, 0x22222200, 0x22222200, 0x22222220, 0x2222 / .word
-    0x22222222, 0x0, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E609C:: / .word 0x0, 0x0, 0x0 / .word 0x22200000, 0x22200000, 0x22220000,
+    0x22220000, 0x2222 / .word 0x22222000, 0x22222200, 0x22222200, 0x22222220, 0x2222 / .word 0x22222222, 0x0, 0x0,
+    0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battleSceneGfxTransferList.
@@ -23,21 +23,20 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleSceneGfxTransferList uses dword_86E609C as a source with size 0x80, going to the VRAM
-    address 0x600BAC0. That fits tile graphics being loaded for the battle scene.
+  detail: battleSceneGfxTransferList uses dword_86E609C as a source with size 0x80, going to the VRAM address 0x600BAC0.
+    That fits tile graphics being loaded for the battle scene.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words and bytes are almost all 0x22 nibble pairs, which means each tile is one solid color,
-    followed by a short run of zero words.
+  detail: The words and bytes are almost all 0x22 nibble pairs, which means each tile is one solid color, followed
+    by a short run of zero words.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueGFXTransfersInList reads it. Role: graphics source. The walk of the code_loads format
-    gets here from the pointer at 0x0801ED50 in battleSceneGfxTransferList. It is the only pointer to
-    it in the ROM.'
+  detail: 'QueueGFXTransfersInList reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x0801ED50 in battleSceneGfxTransferList. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/data_walk.py
@@ -52,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

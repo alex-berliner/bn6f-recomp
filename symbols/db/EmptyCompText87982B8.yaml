@@ -8,8 +8,8 @@ details: 'Earlier reading by a model, not checked: A compressed text script arch
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is an incbin of EmptyCompText87982B8.s.lz, so it holds a compressed text archive file,
-    the same form as the CompText labels around it.
+  detail: The label is an incbin of EmptyCompText87982B8.s.lz, so it holds a compressed text archive file, the same
+    form as the CompText labels around it.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText87982B8::?' bn6f/data/dat38_87.s
@@ -17,9 +17,9 @@ evidence:
     / CompText87982C4:: / .incbin "data/textscript/compressed/CompText87982C4.s.lz" / CompText87982D0::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: off_8044AD8 is typed as an array of LZ77Compressed<TextScriptArchive> and lists this label as
-    one of its entries, next to the CompText entries. The handler chatbox_8043A5C reads that table, but
-    the context does not show which index selects this entry.
+  detail: off_8044AD8 is typed as an array of LZ77Compressed<TextScriptArchive> and lists this label as one of its
+    entries, next to the CompText entries. The handler chatbox_8043A5C reads that table, but the context does not
+    show which index selects this entry.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87982B8' bn6f | grep -v '// symdb:'
@@ -44,10 +44,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The name says the archive is empty, but the context does not show the decompressed content or the file
-  size. The reported size of 0 bytes is not reliable enough to confirm emptiness. Check the decompressed
-  archive.
+- The name says the archive is empty, but the context does not show the decompressed content or the file size. The
+  reported size of 0 bytes is not reliable enough to confirm emptiness. Check the decompressed archive.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

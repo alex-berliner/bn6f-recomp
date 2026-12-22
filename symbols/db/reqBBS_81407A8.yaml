@@ -6,8 +6,8 @@ summary: Stores the low byte of r0 into the byte at eReqBBSGui+0x0E.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the address of eReqBBSGui from off_81409A8, then does a byte store of r0
-    at offset 0xE. It is a plain one-byte setter with no branches or calls.
+  detail: The function loads the address of eReqBBSGui from off_81409A8, then does a byte store of r0 at offset
+    0xE. It is a plain one-byte setter with no branches or calls.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of reqBBS_81407A8 in bn6f.
@@ -29,5 +29,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Stores the byte passed in r0 into a field
-  at offset 0x0E of the BBS request GUI state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Stores the byte passed in r0 into a field at offset
+  0x0E of the BBS request GUI state.'

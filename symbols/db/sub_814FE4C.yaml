@@ -2,27 +2,26 @@ name: sub_814FE4C
 address: '0x0814FE4C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: mplayCmd_readByteToTrack26_814FE4C. Music track command handler: copies the byte
-  at the script pointer (r1+0x40) into the byte at r1+0x26, then advances the pointer by 1.'
+summary: 'Proposed name: mplayCmd_readByteToTrack26_814FE4C. Music track command handler: copies the byte at the
+  script pointer (r1+0x40) into the byte at r1+0x26, then advances the pointer by 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The function is referenced from mplayCommandHandlerTable_81C06C0, a jump table of music player
-    track command handlers indexed by the command byte from a tracks script. This function is one of those
-    command handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE4C|mplayCmd_readArgByteToField26_814FE4C'
-    bn6f | grep -v '// symdb:'
+  detail: The function is referenced from mplayCommandHandlerTable_81C06C0, a jump table of music player track command
+    handlers indexed by the command byte from a tracks script. This function is one of those command handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE4C|mplayCmd_readArgByteToField26_814FE4C' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the script read pointer from the track struct at offset 0x40, reads one byte through
-    it, stores that byte at offset 0x26 of the track struct, then adds 1 to the read pointer and saves
-    it back. That is the pattern of a one-byte command argument read.
+  detail: It loads the script read pointer from the track struct at offset 0x40, reads one byte through it, stores
+    that byte at offset 0x26 of the track struct, then adds 1 to the read pointer and saves it back. That is the
+    pattern of a one-byte command argument read.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0,[r1,#0x40]; ldrb r0,[r0]; strb to r1+0x26. Then the word at r1+0x40 is reloaded, incremented
-    by 1 and stored back. It is referred to by mplayCommandHandlerTable_81C06C0, the table of track script
-    command handlers.
+  detail: ldr r0,[r1,#0x40]; ldrb r0,[r0]; strb to r1+0x26. Then the word at r1+0x40 is reloaded, incremented by
+    1 and stored back. It is referred to by mplayCommandHandlerTable_81C06C0, the table of track script command
+    handlers.
 open_questions:
 - The context does not show what the byte at track+0x26 controls or which command byte selects this handler.
 sources:
@@ -36,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Reads one byte from the track script and
-  stores it in the track''s field at offset 0x26, then moves the script pointer past it.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads one byte from the track script and stores it
+  in the track''s field at offset 0x26, then moves the script pointer past it.'

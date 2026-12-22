@@ -2,9 +2,9 @@ name: sub_80F71A8
 address: '0x080F71A8'
 kind: function
 status: probable
-summary: 'Proposed name: object_checkCurPanelFlags0x10010OrOffGrid_80F71A8. Converts the object''s X and
-  Y to a panel and tests it for flags 0x10010. On a match it returns r0 = column and r1 = row. Otherwise
-  r0 is 1 if the panel is off the grid and 0 if it is on the grid.'
+summary: 'Proposed name: object_checkCurPanelFlags0x10010OrOffGrid_80F71A8. Converts the object''s X and Y to a
+  panel and tests it for flags 0x10010. On a match it returns r0 = column and r1 = row. Otherwise r0 is 1 if the
+  panel is off the grid and 0 if it is on the grid.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,41 +12,40 @@ evidence:
     with mask 0x10010. A nonzero result returns 1 at once.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the flag test passes, the function calls object_isValidPanel. When the panel is not valid
-    the function returns 1, and otherwise returns 0.
+  detail: If the flag test passes, the function calls object_isValidPanel. When the panel is not valid the function
+    returns 1, and otherwise returns 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both ai_slideAttackUpdate and ai_dashAttackUpdate are melee or movement attacks that move an
-    object across panels, so a go or no-go panel check fits their use.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71A8|ai_checkPanelBlockedOrOffGrid_80F71A8'
-    bn6f | grep -v '// symdb:'
+  detail: Both ai_slideAttackUpdate and ai_dashAttackUpdate are melee or movement attacks that move an object across
+    panels, so a go or no-go panel check fits their use.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71A8|ai_checkPanelBlockedOrOffGrid_80F71A8' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r0 and r1 from oBattleObject_X and oBattleObject_Y, then bl convertXYToPanelXY_800E258.
-    r2 and r3 are loaded from dword_80F71D8 (0x10010) and dword_80F71DC (0). After object_checkPanelParameters,
-    tst r0, r0, then pop {r0,r1}, then bne to the return. A match therefore returns the saved column and
-    row, not 1. With no match, bl object_isValidPanel. A zero result gives mov r0, #1 and a nonzero result
-    gives mov r0, #0.'
+  detail: 'ldr r0 and r1 from oBattleObject_X and oBattleObject_Y, then bl convertXYToPanelXY_800E258. r2 and r3
+    are loaded from dword_80F71D8 (0x10010) and dword_80F71DC (0). After object_checkPanelParameters, tst r0, r0,
+    then pop {r0,r1}, then bne to the return. A match therefore returns the saved column and row, not 1. With no
+    match, bl object_isValidPanel. A zero result gives mov r0, #1 and a nonzero result gives mov r0, #0.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r2 is loaded with 0x10010 and r3 with 0 before object_checkPanelParameters. A nonzero result
-    branches straight to the return after popping r0 and r1, which hold the column and row.
+  detail: r2 is loaded with 0x10010 and r3 with 0 before object_checkPanelParameters. A nonzero result branches
+    straight to the return after popping r0 and r1, which hold the column and row.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On no match, object_isValidPanel returning 0 gives r0 = 1 and nonzero gives r0 = 0. The C expression
-    agrees, but its comment ("panel_x = 1 when the panel is valid") says the opposite and is wrong.
+  detail: On no match, object_isValidPanel returning 0 gives r0 = 1 and nonzero gives r0 = 0. The C expression agrees,
+    but its comment ("panel_x = 1 when the panel is valid") says the opposite and is wrong.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the flag bits in 0x10010 is not shown. It is also not shown whether the callers use r0
-  only as zero or nonzero.
+- The meaning of the flag bits in 0x10010 is not shown. It is also not shown whether the callers use r0 only as
+  zero or nonzero.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -62,5 +61,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Checks whether the object''s current panel
-  is blocked by flags or lies off the battle grid, returning 1 if so and 0 if the panel is usable.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks whether the object''s current panel is blocked
+  by flags or lies off the battle grid, returning 1 if so and 0 if the panel is usable.'

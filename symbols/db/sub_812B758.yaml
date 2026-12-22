@@ -2,25 +2,24 @@ name: sub_812B758
 address: '0x0812B758'
 kind: function
 status: hypothesis
-summary: 'Proposed name: beastLinkGate_splitWord44_812B758. Reads the word at r5+0x44 and returns its
-  low byte in r0 and the word shifted right by 8 (the upper 24 bits) in r1, writing no struct or global
-  memory.'
+summary: 'Proposed name: beastLinkGate_splitWord44_812B758. Reads the word at r5+0x44 and returns its low byte in
+  r0 and the word shifted right by 8 (the upper 24 bits) in r1, writing no struct or global memory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads the word at [r5+0x44], returns its low byte in r0, and returns the next byte shifted
-    down in r1. It has no side effects and no callees.
+  detail: It loads the word at [r5+0x44], returns its low byte in r0, and returns the next byte shifted down in
+    r1. It has no side effects and no callees.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only caller is e_beastLinkGateFrameHandler, the per-frame driver of the Beast Link gate
-    sequence, so the packed fields are probably gate step or parameter data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B758|beastLink_readPackedGateFields_812B758'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller is e_beastLinkGateFrameHandler, the per-frame driver of the Beast Link gate sequence,
+    so the packed fields are probably gate step or parameter data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B758|beastLink_readPackedGateFields_812B758' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r4,[r5,#0x44], then lsl r0,#0x18 and lsr r0,#0x18 keep the low byte. lsr r1,r4,#8 keeps
-    all of bits 8 to 31, not just one byte. The only referrer is e_beastLinkGateFrameHandler.
+  detail: ldr r4,[r5,#0x44], then lsl r0,#0x18 and lsr r0,#0x18 keep the low byte. lsr r1,r4,#8 keeps all of bits
+    8 to 31, not just one byte. The only referrer is e_beastLinkGateFrameHandler.
 open_questions:
 - The context does not show what the word at +0x44 holds or who uses the two returned values.
 sources:
@@ -34,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Reads two byte fields packed into the word
-  at offset 0x44 of the owner struct and returns them in r0 and r1 without changing state'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads two byte fields packed into the word at offset
+  0x44 of the owner struct and returns them in r0 and r1 without changing state'

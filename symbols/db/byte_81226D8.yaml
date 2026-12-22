@@ -2,37 +2,35 @@ name: byte_81226D8
 address: '0x081226D8'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi08_04_81226D8. Effect list 4 of PET navi 0x8: 5 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
-details: 'Earlier reading by a model, not checked: Small list of part layout records, each a few words
-  long, ended by an 0xFFFFFFFF terminator. Used as one entry in a table of part placement layouts.'
+summary: 'Proposed name: naviEffects_navi08_04_81226D8. Effect list 4 of PET navi 0x8: 5 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: Small list of part layout records, each a few words long, ended
+  by an 0xFFFFFFFF terminator. Used as one entry in a table of part placement layouts.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_812261C lists this label as one of its pointer words, so it is one of several layout records
-    that describe how parts are placed.
+  detail: off_812261C lists this label as one of its pointer words, so it is one of several layout records that
+    describe how parts are placed.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81226D8|partLayoutRecords_81226D8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81226D8|partLayoutRecords_81226D8' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_812261C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The 44 bytes read as word groups: a leading zero word, then 0xC8 and 4, then pairs (0x10, 1),
-    (0x1C, 1) and (0x20, 1), then 0xFFFFFFFF as an end marker. This matches the layout of the record before
-    it.'
+  detail: 'The 44 bytes read as word groups: a leading zero word, then 0xC8 and 4, then pairs (0x10, 1), (0x1C,
+    1) and (0x20, 1), then 0xFFFFFFFF as an end marker. This matches the layout of the record before it.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_81226D8|partLayoutRecords_81226D8)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_81226D8:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8, 0x0, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x1C, 0x0, 0x / .byte 0x20, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0 / // symdb: Proposed name: uiLayoutEntry_8122704. One record
-    i'
+  result: 'definition and first lines: byte_81226D8:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8, 0x0, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x1C, 0x0, 0x / .byte 0x20, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
+    0x0, 0xFF, 0xFF, 0 / // symdb: Proposed name: uiLayoutEntry_8122704. One record i'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x0812262C in off_812261C. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x0812262C in off_812261C. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -47,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the individual values mean and which parts they place is not yet known.
 sources:

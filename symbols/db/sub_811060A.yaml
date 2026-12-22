@@ -7,14 +7,14 @@ summary: 'Proposed name: battle_setFirstExtraVarWordTo1_811060A. Stores the word
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads 1 into r0 and stores it to the object's ExtraVars field through r5, then
-    returns. It does nothing else, so the stored value is the whole effect.
+  detail: The function loads 1 into r0 and stores it to the object's ExtraVars field through r5, then returns. It
+    does nothing else, so the stored value is the whole effect.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_8108F74 is the virus or enemy per-frame update that indexes the AI tables, so this small
-    flag setter is likely one of the per-object actions it triggers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811060A|battle_enemyMarkExtraVarOn_811060A'
-    bn6f | grep -v '// symdb:'
+  detail: battle_8108F74 is the virus or enemy per-frame update that indexes the AI tables, so this small flag setter
+    is likely one of the per-object actions it triggers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811060A|battle_enemyMarkExtraVarOn_811060A' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -32,5 +32,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets the enemy object''s extra variable
-  to 1 as a flag, called from the per-frame enemy update.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets the enemy object''s extra variable to 1 as a
+  flag, called from the per-frame enemy update.'

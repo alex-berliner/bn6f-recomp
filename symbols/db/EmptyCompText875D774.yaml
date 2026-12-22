@@ -3,13 +3,13 @@ address: '0x0875D774'
 kind: data
 status: probable
 summary: LZ77 text archive 5 of map group 0x06, by map.
-details: 'Earlier reading by a model, not checked: A compressed text script entry that the name marks
-  as empty. The chatbox handler still reads it through the pointer table.'
+details: 'Earlier reading by a model, not checked: A compressed text script entry that the name marks as empty.
+  The chatbox handler still reads it through the pointer table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a single .incbin of a compressed file named EmptyCompText875D774.s.lz. The name
-    says empty, but the blob is not inspected here, so an empty result is not confirmed.
+  detail: The label is a single .incbin of a compressed file named EmptyCompText875D774.s.lz. The name says empty,
+    but the blob is not inspected here, so an empty result is not confirmed.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText875D774::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText875D780:: / .incbin "data/textscript/compressed/CompText875D780.s.lz" / CompText875D800::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references the label in the pointer table next to other CompText entries. The
-    label is used as a normal table entry, so it is probably a placeholder text script.
+  detail: chatbox_8043A5C references the label in the pointer table next to other CompText entries. The label is
+    used as a normal table entry, so it is probably a placeholder text script.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText875D774' bn6f | grep -v '// symdb:'
@@ -43,9 +43,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The name says empty, but the decompressed content was not checked. If the blob holds any text, the name
-  is wrong. The Empty prefix should be confirmed against the data.
+- The name says empty, but the decompressed content was not checked. If the blob holds any text, the name is wrong.
+  The Empty prefix should be confirmed against the data.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

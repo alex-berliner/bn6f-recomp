@@ -2,34 +2,34 @@ name: off_8121EA8
 address: '0x08121EA8'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffectTable_navi05_8121EA8. Effect table of PET navi 0x5: 15 pointers to
-  effect lists, indexed by the navi''s current value minus its base (byte_81211B4).'
-details: 'Earlier reading by a model, not checked: Table of pointers to short timed records, each ending
-  in a 0xFFFFFFFF terminator.'
+summary: 'Proposed name: naviEffectTable_navi05_8121EA8. Effect table of PET navi 0x5: 15 pointers to effect lists,
+  indexed by the navi''s current value minus its base (byte_81211B4).'
+details: 'Earlier reading by a model, not checked: Table of pointers to short timed records, each ending in a 0xFFFFFFFF
+  terminator.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table holds at least 14 word pointers to 12-byte records. Each record is two zero words,
-    a duration value, and a 0xFFFFFFFF end marker.
+  detail: The table holds at least 14 word pointers to 12-byte records. Each record is two zero words, a duration
+    value, and a 0xFFFFFFFF end marker.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(off_8121EA8|battleTimedEntryTable_8121EA8)::' bn6f/data/dat32.s
-  result: 'definition and first lines: off_8121EA8:: / .word byte_8121EE4 / .word byte_8121EF0 / .word
-    byte_8121EFC / .word byte_8121F10'
+  result: 'definition and first lines: off_8121EA8:: / .word byte_8121EE4 / .word byte_8121EF0 / .word byte_8121EFC
+    / .word byte_8121F10'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The table is reached only through off_8121EA4, which sits in a pointer list read by sub_8121198,
-    so it is treated as one entry set in that list.
+  detail: The table is reached only through off_8121EA4, which sits in a pointer list read by sub_8121198, so it
+    is treated as one entry set in that list.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8121EA8|battleTimedEntryTable_8121EA8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8121EA8|battleTimedEntryTable_8121EA8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121EA4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table. The
-    walk of the navi_effects format gets here from the pointer at 0x08121EA4 in off_8121EA4. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table. The walk of the
+    navi_effects format gets here from the pointer at 0x08121EA4 in off_8121EA4. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -44,8 +44,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- What the duration values (0x3C, 0x78, which are 60 and 120) count, and what the records are used for,
-  is not confirmed by the context.
+- What the duration values (0x3C, 0x78, which are 60 and 120) count, and what the records are used for, is not confirmed
+  by the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

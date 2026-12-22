@@ -2,34 +2,34 @@ name: byte_81BDB00
 address: '0x081BDB00'
 kind: data
 status: probable
-summary: 'Proposed name: musicWave_81BDB00. m4a wave data (DirectSound sample) of key 50 of pt_8156514:
-  2329 samples, 10512 Hz, not looped.'
-details: 'Earlier reading by a model, not checked: Block of spawn entry data that the spawn list table
-  points into, with values mostly in the 0x7F to 0x80 range.'
+summary: 'Proposed name: musicWave_81BDB00. m4a wave data (DirectSound sample) of key 50 of pt_8156514: 2329 samples,
+  10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Block of spawn entry data that the spawn list table points into,
+  with values mostly in the 0x7F to 0x80 range.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The table at byte_8156711 is made of fixed-size records, each ending in a pointer to this block,
-    which is why the table is read as a spawn list.
+  detail: The table at byte_8156711 is made of fixed-size records, each ending in a pointer to this block, which
+    is why the table is read as a spawn list.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BDB00|libInfoSpawnEntries_81BDB00' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BDB00|libInfoSpawnEntries_81BDB00' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 2348 bytes and holds repeated small values with no fixed record size visible
-    in the dump.
+  detail: The block is about 2348 bytes and holds repeated small values with no fixed record size visible in the
+    dump.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BDB00|libInfoSpawnEntries_81BDB00)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BDB00:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xFF, 0xE6, 0x80, 0x80, 0x80, 0x81, 0x7F, 0x / .byte 0x7F, 0x7F, 0xD3,
-    0x80, 0x80, 0x80, 0xB9, 0xBC, 0x80,  / .byte 0x80, 0x9A, 0x78, 0xC9, 0x80, 0x82, 0x8D, 0xB4, 0xB9, '
+  result: 'definition and first lines: byte_81BDB00:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0xFF, 0xE6, 0x80, 0x80, 0x80, 0x81, 0x7F, 0x / .byte 0x7F, 0x7F, 0xD3, 0x80, 0x80, 0x80,
+    0xB9, 0xBC, 0x80,  / .byte 0x80, 0x9A, 0x78, 0xC9, 0x80, 0x82, 0x8D, 0xB4, 0xB9, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x08156770 in byte_8156711. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x08156770 in byte_8156711. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The record size and field meanings inside the block, and whether it really holds spawn data.
 sources:

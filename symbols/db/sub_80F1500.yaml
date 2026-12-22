@@ -2,55 +2,53 @@ name: sub_80F1500
 address: '0x080F1500'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_callSub80DB03EOnStoredObjects_80F1500. Calls sub_80DB03E on each non-zero
-  object pointer at attack vars +0x30 and +0x34, checking min(AttackBoost2, 2) slots. It does not clear
-  the pointers itself.'
+summary: 'Proposed name: aiAttack_callSub80DB03EOnStoredObjects_80F1500. Calls sub_80DB03E on each non-zero object
+  pointer at attack vars +0x30 and +0x34, checking min(AttackBoost2, 2) slots. It does not clear the pointers itself.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop runs over the slots at offset 0x30 for a count derived from the boost counter times
-    4. For each non-zero pointer it calls sub_80DB03E, and it skips empty slots.
+  detail: The loop runs over the slots at offset 0x30 for a count derived from the boost counter times 4. For each
+    non-zero pointer it calls sub_80DB03E, and it skips empty slots.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sub_80F1284. The slot array is the one filled by sub_80F14BC, so this function
-    is the matching teardown or update pass over those children.
+  detail: The only caller is sub_80F1284. The slot array is the one filled by sub_80F14BC, so this function is the
+    matching teardown or update pass over those children.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1500|aiAttack_releaseTrackedChildObjects_80F1500'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r4 starts at 0, steps by 4 and loops while r4 <= 4. It exits early when r4 >= AttackBoost2 <<
-    2. It loads the word at r7+0x30+r4, skips it if zero, and otherwise does bl sub_80DB03E with it in
-    r0. The known meaning of sub_80DB03E is that it spawns battle effect 0 at the object's position and
-    writes 8 to the byte at +8.
+  detail: r4 starts at 0, steps by 4 and loops while r4 <= 4. It exits early when r4 >= AttackBoost2 << 2. It loads
+    the word at r7+0x30+r4, skips it if zero, and otherwise does bl sub_80DB03E with it in r0. The known meaning
+    of sub_80DB03E is that it spawns battle effect 0 at the object's position and writes 8 to the byte at +8.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r4 starts at 0 and steps by 4 while cmp r4,#4 / ble holds. It also exits when r4 >= AttackBoost2
-    << 2, so at most the words at r7+0x30 and r7+0x34 are read. ldr r0,[r7,r0]; tst r0,r0; beq skips the
-    call for a zero word, otherwise bl sub_80DB03E. There is no store back to r7. The callee's entry says
-    it spawns battle effect 0 at the object in r0 and writes 8 to its byte at +8.
+  detail: r4 starts at 0 and steps by 4 while cmp r4,#4 / ble holds. It also exits when r4 >= AttackBoost2 << 2,
+    so at most the words at r7+0x30 and r7+0x34 are read. ldr r0,[r7,r0]; tst r0,r0; beq skips the call for a zero
+    word, otherwise bl sub_80DB03E. There is no store back to r7. The callee's entry says it spawns battle effect
+    0 at the object in r0 and writes 8 to its byte at +8.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop steps r4 by 4 from 0 while r4 is below AttackBoost2 times 4 and at most 4, so it checks
-    no more than two slots.
+  detail: The loop steps r4 by 4 from 0 while r4 is below AttackBoost2 times 4 and at most 4, so it checks no more
+    than two slots.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1500' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Each word at r7+0x30+r4 is loaded into r0 and passed to sub_80DB03E only if it is non-zero.
-    The function has no store to those slots.
+  detail: Each word at r7+0x30+r4 is loaded into r0 and passed to sub_80DB03E only if it is non-zero. The function
+    has no store to those slots.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The description of sub_80DB03E says it spawns effect 0 at the object's position and writes 8
-    to the object's byte at +8.
+  detail: The description of sub_80DB03E says it spawns effect 0 at the object's position and writes 8 to the object's
+    byte at +8.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -74,9 +72,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Walks the attack''s tracked child object
-  slots and processes each non-empty one, most likely to release or clean them up.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Walks the attack''s tracked child object slots and
+  processes each non-empty one, most likely to release or clean them up.
 
-  Earlier reading by a model, judged not quite right: Checks up to two object pointers at r7+0x30 and
-  r7+0x34 (the number is limited by the AttackBoost2 byte) and calls sub_80DB03E on each non-zero one,
-  which spawns effect 0 at that object and writes 8 to its state byte at +8.'
+  Earlier reading by a model, judged not quite right: Checks up to two object pointers at r7+0x30 and r7+0x34 (the
+  number is limited by the AttackBoost2 byte) and calls sub_80DB03E on each non-zero one, which spawns effect 0
+  at that object and writes 8 to its state byte at +8.'

@@ -2,34 +2,33 @@ name: byte_8157CFC
 address: '0x08157CFC'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157CFC. m4a voice group of song 0x188: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Small command script chunk of about 12 bytes in the
-  same script table. Exact meaning unknown.'
+summary: 'Proposed name: musicVoiceGroup_8157CFC. m4a voice group of song 0x188: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Small command script chunk of about 12 bytes in the same script
+  table. Exact meaning unknown.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_815652D lists this chunk between byte_8157CCC and byte_8157D08, and dword_81BBD74 pairs
-    it with a 0x800001 header.
+  detail: byte_815652D lists this chunk between byte_8157CCC and byte_8157D08, and dword_81BBD74 pairs it with a
+    0x800001 header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157CFC|battleCommandScript_8157CFC' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBD74; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157CFC|battleCommandScript_8157CFC' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBD74; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The record repeats the 0x3C marker and 0xF terminator seen in the neighbouring chunks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157CFC|battleCommandScript_8157CFC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157CFC:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157D08:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x4, 0x0 / byte_8157D14::'
+  result: 'definition and first lines: byte_8157CFC:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157D08:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x4, 0x0 / byte_8157D14::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BBD78 in musicSongHeaderRecord_81BBD74. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BBD78 in musicSongHeaderRecord_81BBD74. 2 pointers lead to it; every one is followed and gives it this
+    role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the 0x1 value at offset 4 controls.
 sources:

@@ -2,25 +2,23 @@ name: off_8121748
 address: '0x08121748'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffectTablePtr_navi02_8121748. Holder of the effect table pointer of PET
-  navi 0x2.'
-details: 'Earlier reading by a model, not checked: One-word pointer to a list of parameter records, one
-  of five such pointers in the table read by sub_8121198.'
+summary: 'Proposed name: naviEffectTablePtr_navi02_8121748. Holder of the effect table pointer of PET navi 0x2.'
+details: 'Earlier reading by a model, not checked: One-word pointer to a list of parameter records, one of five
+  such pointers in the table read by sub_8121198.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_8121198 reads a run of five pointers, and off_8121748 is the third of them. Each pointer
-    leads to a separate record set.
+  detail: sub_8121198 reads a run of five pointers, and off_8121748 is the third of them. Each pointer leads to
+    a separate record set.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8121748|paramSetListHead_8121748' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s; referenced from sub_8121198; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8121748|paramSetListHead_8121748' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s; referenced from sub_8121198; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The entry is a single .word that points onward to off_812174C, so it acts as a list head rather
-    than a record itself.
+  detail: The entry is a single .word that points onward to off_812174C, so it acts as a list head rather than a
+    record itself.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(off_8121748|paramSetListHead_8121748)::' bn6f/data/dat32.s
@@ -28,9 +26,9 @@ evidence:
     Table  / // symdb: hypothesis; evidence and how to reproduce it: reco / off_812174C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table pointer.
-    The walk of the navi_effects format gets here from the pointer at 0x08121208 in pt_8121200. It is
-    the only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table pointer. The walk
+    of the navi_effects format gets here from the pointer at 0x08121208 in pt_8121200. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -49,8 +47,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- The exact content of the records behind the pointer, and which subsystem sub_8121198 belongs to, are
-  not visible in this context.
+- The exact content of the records behind the pointer, and which subsystem sub_8121198 belongs to, are not visible
+  in this context.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

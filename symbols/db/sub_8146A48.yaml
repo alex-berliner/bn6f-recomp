@@ -2,25 +2,24 @@ name: sub_8146A48
 address: '0x08146A48'
 kind: function
 status: hypothesis
-summary: 'Proposed name: mem_copyBytesU8Count_8146A48. Copies r2 bytes (only the low 8 bits of r2 are
-  used) one at a time from the buffer at r0 to the buffer at r1.'
+summary: 'Proposed name: mem_copyBytesU8Count_8146A48. Copies r2 bytes (only the low 8 bits of r2 are used) one
+  at a time from the buffer at r0 to the buffer at r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop loads a byte from r0, stores it to r1, and advances both pointers while a counter in
-    r3 runs up to the length in r2. That is a plain byte-wise memory copy.
+  detail: The loop loads a byte from r0, stores it to r1, and advances both pointers while a counter in r3 runs
+    up to the length in r2. That is a plain byte-wise memory copy.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its two callers, sub_81469A8 and sub_81469BC, are unnamed, so the context does not show what
-    data is copied.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146A48|mem_copyByteRangeLoop_8146A48'
-    bn6f | grep -v '// symdb:'
+  detail: Its two callers, sub_81469A8 and sub_81469BC, are unnamed, so the context does not show what data is copied.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146A48|mem_copyByteRangeLoop_8146A48' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'lsl r2, #0x18 then lsr r2, #0x18 cuts the count to 8 bits. The loop does ldrb from r4 (the
-    copy of r0), strb to r1, advances both, and runs while the u8 counter r3 is below r2. The cmp r3,
-    r2 / bcs before the loop means a count of 0 copies nothing.'
+  detail: 'lsl r2, #0x18 then lsr r2, #0x18 cuts the count to 8 bits. The loop does ldrb from r4 (the copy of r0),
+    strb to r1, advances both, and runs while the u8 counter r3 is below r2. The cmp r3, r2 / bcs before the loop
+    means a count of 0 copies nothing.'
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -33,5 +32,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Copies a byte count from a source buffer
-  to a destination buffer, one byte at a time.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Copies a byte count from a source buffer to a destination
+  buffer, one byte at a time.'

@@ -2,9 +2,9 @@ name: sub_80E8E10
 address: '0x080E8E10'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_setCurStateUpdate_80E8E10. Stores the word CUR_STATE_UPDATE into
-  the r5 battle object''s combined field, which sets the current state to update and zeroes action, phase
-  and phase-initialized. Marked unreachable in the project''s coverage list.'
+summary: 'Proposed name: battleObject_setCurStateUpdate_80E8E10. Stores the word CUR_STATE_UPDATE into the r5 battle
+  object''s combined field, which sets the current state to update and zeroes action, phase and phase-initialized.
+  Marked unreachable in the project''s coverage list.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,16 +12,15 @@ evidence:
     field at r5. Nothing else happens.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x77_80E8DF0 is the state dispatcher for this object variant, and it reaches this function
-    as one of its state handlers.
+  detail: t4_0x77_80E8DF0 is the state dispatcher for this object variant, and it reaches this function as one of
+    its state handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8E10|battleObject_setCurStateToUpdate_80E8E10'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #CUR_STATE_UPDATE; str r0, [r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized].
-    The readable C notes that symbols/coverage-exclude.tsv marks it unreachable. t4_0x77_80E8DF0 refers
-    to it.'
+  detail: 'mov r0, #CUR_STATE_UPDATE; str r0, [r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]. The readable
+    C notes that symbols/coverage-exclude.tsv marks it unreachable. t4_0x77_80E8DF0 refers to it.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
@@ -34,8 +33,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C comment says symbols/coverage-exclude.tsv marks it unreachable. The only referrer shown
-    is the state dispatcher t4_0x77_80E8DF0.
+  detail: The C comment says symbols/coverage-exclude.tsv marks it unreachable. The only referrer shown is the state
+    dispatcher t4_0x77_80E8DF0.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -55,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Sets the battle object''s current state
-  phase to the update state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets the battle object''s current state phase to the
+  update state.'

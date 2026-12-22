@@ -2,35 +2,34 @@ name: dword_86EA92C
 address: '0x086EA92C'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86EA92C. 0x20 bytes that sub_801EB9C copies to BG palette 11 of the palette
-  buffer with QueueEightWordAlignedGFXTransfer.'
-details: 'Earlier reading by a model, not checked: A 32-byte block of 16 GBA BGR555 colors, copied into
-  a RAM buffer as a palette. The name is a guess from the copy size and color format.'
+summary: 'Proposed name: gfxData_86EA92C. 0x20 bytes that sub_801EB9C copies to BG palette 11 of the palette buffer
+  with QueueEightWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: A 32-byte block of 16 GBA BGR555 colors, copied into a RAM buffer
+  as a palette. The name is a guess from the copy size and color format.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_801EB9C loads dword_86EA92C as a source pointer and copies 0x20 bytes into unk_3001AC0,
-    which is the usual size of one 16-color palette.
+  detail: sub_801EB9C loads dword_86EA92C as a source pointer and copies 0x20 bytes into unk_3001AC0, which is the
+    usual size of one 16-color palette.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86EA92C|battlePaletteBgrData_86EA92C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from sub_801EB9C;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86EA92C|battlePaletteBgrData_86EA92C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from sub_801EB9C; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Each 16-bit half of the words (for example 0x7AA5, 0x75E6, 0x5504) is below 0x8000 and fits
-    the 5-5-5 color layout, so the data is a palette of colors.
+  detail: Each 16-bit half of the words (for example 0x7AA5, 0x75E6, 0x5504) is below 0x8000 and fits the 5-5-5
+    color layout, so the data is a palette of colors.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86EA92C|battlePaletteBgrData_86EA92C)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86EA92C:: / .word 0x7AA50000, 0x550475E6, 0xDBE3482, 0xCD8113C,
-    0x79E0C8 / .word 0x2212071C, 0x2929194A, 0x14841CC6 /  / '
+  result: 'definition and first lines: dword_86EA92C:: / .word 0x7AA50000, 0x550475E6, 0xDBE3482, 0xCD8113C, 0x79E0C8
+    / .word 0x2212071C, 0x2929194A, 0x14841CC6 /  / '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, sub_801EB9C read it. Role: graphics source. The walk of the
-    code_loads format gets here from the pointer at 0x0801EBC0 in off_801EBC0. It is the only pointer
-    to it in the ROM.'
+  detail: 'QueueEightWordAlignedGFXTransfer, sub_801EB9C read it. Role: graphics source. The walk of the code_loads
+    format gets here from the pointer at 0x0801EBC0 in off_801EBC0. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which screen or subsystem uses this palette is not shown in the context, so the battle prefix is a guess.
 sources:

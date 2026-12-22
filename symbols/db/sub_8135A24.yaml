@@ -2,32 +2,30 @@ name: sub_8135A24
 address: '0x08135A24'
 kind: function
 status: probable
-summary: 'Proposed name: object_setState8AndClearFields_8135A24. If byte +0xD of the r5 object is 0, sets
-  byte +2 to 8, clears bytes +0xE, +0x14 and +0x10, and writes 0 to the work byte at 0x20096D8. It always
-  clears byte +0x13.'
+summary: 'Proposed name: object_setState8AndClearFields_8135A24. If byte +0xD of the r5 object is 0, sets byte +2
+  to 8, clears bytes +0xE, +0x14 and +0x10, and writes 0 to the work byte at 0x20096D8. It always clears byte +0x13.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: beastsp_dispatchHandler_81357C4 dispatches this routine as one of the beast-sp handlers, so
-    it is a state of the sequence.
+  detail: beastsp_dispatchHandler_81357C4 dispatches this routine as one of the beast-sp handlers, so it is a state
+    of the sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135A24|beastsp_enterStateResetWorkAndClear_8135A24'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the byte at offset 0xd is zero, it sets state 8 at offset 2, clears the bytes at offsets
-    0xe and 0x14, calls storeWorkByte_813B920 with zero, and clears the byte at offset 0x10.
+  detail: When the byte at offset 0xd is zero, it sets state 8 at offset 2, clears the bytes at offsets 0xe and
+    0x14, calls storeWorkByte_813B920 with zero, and clears the byte at offset 0x10.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r5,#0xd]; tst; bne loc_8135A3E skips everything except the final store to +0x13.
-    On the zero path: strb 8 to +2, strb 0 to +0xE and +0x14, bl storeWorkByte_813B920 with r0=0, then
-    strb 0 to +0x10.'
+  detail: 'ldrb r0, [r5,#0xd]; tst; bne loc_8135A3E skips everything except the final store to +0x13. On the zero
+    path: strb 8 to +2, strb 0 to +0xE and +0x14, bl storeWorkByte_813B920 with r0=0, then strb 0 to +0x10.'
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly tests [r5,#0xD] and branches past the writes to +2, +0xE, +0x14, the work byte
-    and +0x10 when it is nonzero. The store to +0x13 is at the branch target, so it always runs.
+  detail: The assembly tests [r5,#0xD] and branches past the writes to +2, +0xE, +0x14, the work byte and +0x10
+    when it is nonzero. The store to +0x13 is at the branch target, so it always runs.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135A24' bn6f | grep -v '// symdb:'
@@ -55,5 +53,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Enters a beast-sp reset state that clears
-  working bytes, writes zero to the shared work byte, and clears a flag when the mode byte is zero.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Enters a beast-sp reset state that clears working
+  bytes, writes zero to the shared work byte, and clears a flag when the mode byte is zero.'

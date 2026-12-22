@@ -2,13 +2,12 @@ name: sub_811D2C0
 address: '0x0811D2C0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_emptyHandler_811D2C0. Empty handler that does nothing and returns; it
-  is one of the four handlers objectDispatch selects by the byte at [r5,#9].'
+summary: 'Proposed name: object_emptyHandler_811D2C0. Empty handler that does nothing and returns; it is one of
+  the four handlers objectDispatch selects by the byte at [r5,#9].'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_811D2C0 sits at 0x0811D2C0 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_811D2C0 sits at 0x0811D2C0 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_811D2C0::?' bn6f/asm/asm32.s
@@ -21,13 +20,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is only push {lr} and pop {pc}. The objectDispatch entry lists sub_811D2C0 among four
-    Thumb handlers selected by the byte at [r5,#9].
+  detail: The body is only push {lr} and pop {pc}. The objectDispatch entry lists sub_811D2C0 among four Thumb handlers
+    selected by the byte at [r5,#9].
 open_questions:
 - The context does not show which value of [r5,#9] selects it or what kind of object this is.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -37,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

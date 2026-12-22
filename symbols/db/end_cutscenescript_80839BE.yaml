@@ -2,32 +2,31 @@ name: end_cutscenescript_80839BE
 address: '0x080839BE'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script cutscenescript_80839B5, whose last command
-  is cs_end_for_map_reload_maybe_8037c64. Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: Zero-length position marker with only 4-byte alignment
-  padding, sitting between cutscenescript_80B9B5 and ccs_80839C0.'
+summary: End marker the disassembly puts right after the script cutscenescript_80839B5, whose last command is cs_end_for_map_reload_maybe_8037c64.
+  Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: Zero-length position marker with only 4-byte alignment padding,
+  sitting between cutscenescript_80B9B5 and ccs_80839C0.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only a .balign 4, 0 directive, so the label holds no bytes. It sits between
-    two neighbouring labels, which fits a block-end marker.
+  detail: The definition is only a .balign 4, 0 directive, so the label holds no bytes. It sits between two neighbouring
+    labels, which fits a block-end marker.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_80839BE::?' bn6f/data/dat21.s
-  result: 'definition and first lines: end_cutscenescript_80839BE: / .balign 4, 0 /  / ccs_80839C0: /
-    ccs_set_camera_pos hword1=0x01C0 hword3=0x10A0 hword5=0x0000'
+  result: 'definition and first lines: end_cutscenescript_80839BE: / .balign 4, 0 /  / ccs_80839C0: / ccs_set_camera_pos
+    hword1=0x01C0 hword3=0x10A0 hword5=0x0000'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_cutscenescript_80839BE: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80839BE' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80839BE' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script cutscenescript_80839B5 ends with cs_end_for_map_reload_maybe_8037c64 in the line
-    before this label, and no pointer in the ROM leads here as a script of its own.
+  detail: The script cutscenescript_80839B5 ends with cs_end_for_map_reload_maybe_8037c64 in the line before this
+    label, and no pointer in the ROM leads here as a script of its own.
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -42,9 +41,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No references or cutscene macros show that the preceding block is a cutscene script. The name rests
-  on position alone.
+- No references or cutscene macros show that the preceding block is a cutscene script. The name rests on position
+  alone.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

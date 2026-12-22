@@ -7,26 +7,23 @@ summary: End marker the disassembly puts right after the script byte_8098019, wh
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition contains only a 4-byte alignment directive and a thumb_local_start marker, with
-    no script content. The name calls it an end of a cutscene script, which the padding alone does not
-    show.
+  detail: The definition contains only a 4-byte alignment directive and a thumb_local_start marker, with no script
+    content. The name calls it an end of a cutscene script, which the padding alone does not show.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8098022::?' bn6f/data/dat27.s
-  result: 'definition and first lines: end_cutscenescript_8098022: / .balign 4, 0 /  / thumb_local_start
-    / sub_8098024:'
+  result: 'definition and first lines: end_cutscenescript_8098022: / .balign 4, 0 /  / thumb_local_start / sub_8098024:'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_cutscenescript_8098022: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8098022' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8098022' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script byte_8098019 ends with cs_end_for_map_reload_maybe_8037c64 in the line before this
-    label, and no pointer in the ROM leads here as a script of its own.
+  detail: The script byte_8098019 ends with cs_end_for_map_reload_maybe_8037c64 in the line before this label, and
+    no pointer in the ROM leads here as a script of its own.
   refs:
   - bn6f/data/dat27.s
   - tools/data_walk.py
@@ -41,6 +38,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

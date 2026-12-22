@@ -2,36 +2,33 @@ name: byte_80A2D44
 address: '0x080A2D44'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map95_02_3_80A2D44. Weighted contents list of entry 3 (type
-  5, flag 0x14B3) of map 0x95:0x02''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: 68-byte command script almost identical to byte_80A2D00,
-  probably a second variant of the same sequence.'
+summary: 'Proposed name: mysteryDataContents_map95_02_3_80A2D44. Weighted contents list of entry 3 (type 5, flag
+  0x14B3) of map 0x95:0x02''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: 68-byte command script almost identical to byte_80A2D00, probably
+  a second variant of the same sequence.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Third word of the record with ID 0x14B30005 in dword_80A2C74, paired with byte_80A2CD4 as the
-    next entry.
+  detail: Third word of the record with ID 0x14B30005 in dword_80A2C74, paired with byte_80A2CD4 as the next entry.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2D44|objectScriptChunkLargeAlt_80A2D44'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2D44|objectScriptChunkLargeAlt_80A2D44' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2C74; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Its bytes match byte_80A2D00 almost exactly, differing only in the first byte (0x01 instead
-    of 0x06) and a few values, so it is a near-duplicate variant.
+  detail: Its bytes match byte_80A2D00 almost exactly, differing only in the first byte (0x01 instead of 0x06) and
+    a few values, so it is a near-duplicate variant.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A2D44|objectScriptChunkLargeAlt_80A2D44)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2D44:: / .byte 0x1, 0x20, 0xFF, 0x16, 0x4A, 0x0, 0x0, 0x0,
-    0x1, 0x20, / .byte 0x15, 0x5B, 0x0, 0x0, 0x0, 0x6, 0x20, 0xFF, 0x7, 0x6E, / .byte 0x0, 0x0, 0x6, 0x20,
-    0xFF, 0x0, 0x7F, 0x0, 0x0, 0x0, 0 / .byte 0x20, 0xFF, 0xFF, 0x60, 0x4, 0x0, 0x0, 0x3, 0x20, 0xFF'
+  result: 'definition and first lines: byte_80A2D44:: / .byte 0x1, 0x20, 0xFF, 0x16, 0x4A, 0x0, 0x0, 0x0, 0x1, 0x20,
+    / .byte 0x15, 0x5B, 0x0, 0x0, 0x0, 0x6, 0x20, 0xFF, 0x7, 0x6E, / .byte 0x0, 0x0, 0x6, 0x20, 0xFF, 0x0, 0x7F,
+    0x0, 0x0, 0x0, 0 / .byte 0x20, 0xFF, 0xFF, 0x60, 0x4, 0x0, 0x0, 0x3, 0x20, 0xFF'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A2CA0 in dword_80A2C74. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A2CA0 in dword_80A2C74. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -46,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether the variant differs in timing or target, and which record selects it.
 sources:

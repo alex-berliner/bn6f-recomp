@@ -1,0 +1,54 @@
+name: cutsceneWarp_8087398
+address: '0x08087398'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneWarp_8087398. Warp record, the warp destination record of a warp in cutscenescript_8087339.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'unk_8087398 sits at 0x08087398 in bn6f/data/dat22.s, 16 bytes up to cutsceneCameraPosScript_80873A8;
+    1 x .word. Neighbours: cutscenescript_808737D before, cutsceneCameraPosScript_80873A8 (Proposed name:
+    cutsceneCameraPosScript_80873A8. Camera script that mov) after.'
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^unk_8087398::?' bn6f/data/dat22.s
+  result: 'definition and first lines: unk_8087398: / .word 0x04000002, 0x00000000, 0x00000000, 0x00000000
+    / // symdb: Proposed name: cutsceneCameraPosScript_80873A8. Ca / // symdb: probable; evidence and
+    how to reproduce it: recomp / cutsceneCameraPosScript_80873A8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from cutscenescript_8087339.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8087398' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat22.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets
+    here from the pointer at 0x0808736B in cutscenescript_8087339. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat22.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_8087398
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename unk_8087398 -> cutsceneWarp_8087398
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+previous_names:
+- unk_8087398

@@ -3,35 +3,33 @@ address: '0x08011308'
 kind: function
 status: probable
 summary: 'Proposed name: battle_spawnObj56Param111_8011308. Sets r0 to 0x111 and calls battle_spawnObj56StoreRelatedObject2,
-  which spawns a type 0x56 battle object and stores it in the owner''s RelatedObject2Ptr. The other registers
-  pass through unchanged.'
+  which spawns a type 0x56 battle object and stores it in the owner''s RelatedObject2Ptr. The other registers pass
+  through unchanged.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a copy of sub_80112FE with the constant 0x111 in place of 0x10c, and it tail-calls
-    battle_spawnObj56StoreRelatedObject2.
+  detail: The function is a copy of sub_80112FE with the constant 0x111 in place of 0x10c, and it tail-calls battle_spawnObj56StoreRelatedObject2.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both sub_8010DF6 and dispatchMode_8011268 call it next to sub_80112FE, so it is one of a family
-    of spawn wrappers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011308|battle_spawnRelatedObject111_8011308'
-    bn6f | grep -v '// symdb:'
+  detail: Both sub_8010DF6 and dispatchMode_8011268 call it next to sub_80112FE, so it is one of a family of spawn
+    wrappers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011308|battle_spawnRelatedObject111_8011308' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, off_80114E8 (=0x111), then bl battle_spawnObj56StoreRelatedObject2. No other register
-    is changed before the call. The callee's known meaning gives the object type 0x56 and the store to
-    RelatedObject2Ptr.
+  detail: ldr r0, off_80114E8 (=0x111), then bl battle_spawnObj56StoreRelatedObject2. No other register is changed
+    before the call. The callee's known meaning gives the object type 0x56 and the store to RelatedObject2Ptr.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly only loads 0x111 into r0, calls the spawner and returns. 0x111 is a parameter to
-    the spawner, not the object type.
+  detail: The assembly only loads 0x111 into r0, calls the spawner and returns. 0x111 is a parameter to the spawner,
+    not the object type.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011308' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The type 0x56 and RelatedObject2Ptr behaviour comes from the callee, which is only probable.
-    Both dispatchers refer to this function as a table entry.
+  detail: The type 0x56 and RelatedObject2Ptr behaviour comes from the callee, which is only probable. Both dispatchers
+    refer to this function as a table entry.
 open_questions:
 - What the value 0x111 in r0 selects is not shown.
 sources:
@@ -49,5 +47,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns battle object 0x111 linked to the
-  owner and stores it in the owner''s related object slot.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns battle object 0x111 linked to the owner and
+  stores it in the owner''s related object slot.'

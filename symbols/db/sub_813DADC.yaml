@@ -2,52 +2,49 @@ name: sub_813DADC
 address: '0x0813DADC'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_setLinkStatusFromIdCheck_813DADC. Calls rfu_checkIdMatch, stores 8 at r5+2,
-  then sets the link status byte to 1 if the check returned with Z set, or to 2 if Z was clear.'
+summary: 'Proposed name: rfu_setLinkStatusFromIdCheck_813DADC. Calls rfu_checkIdMatch, stores 8 at r5+2, then sets
+  the link status byte to 1 if the check returned with Z set, or to 2 if Z was clear.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls rfu_checkIdMatch and picks status value 1 when the IDs match or 2 when they
-    do not. It then writes 8 to [r5,#2] and passes the chosen value to sub_813D62C, which stores an 8-bit
-    status byte.
+  detail: The function calls rfu_checkIdMatch and picks status value 1 when the IDs match or 2 when they do not.
+    It then writes 8 to [r5,#2] and passes the chosen value to sub_813D62C, which stores an 8-bit status byte.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from startScreen_runJumpTable_813DA94, the title-screen state machine dispatcher,
-    which suggests it runs as one step of the link check at startup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DADC|rfu_checkIdAndSetLinkStatus_813DADC'
-    bn6f | grep -v '// symdb:'
+  detail: It is reached from startScreen_runJumpTable_813DA94, the title-screen state machine dispatcher, which
+    suggests it runs as one step of the link check at startup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DADC|rfu_checkIdAndSetLinkStatus_813DADC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on title_mash_a (first executed at game frame 181; null deterministic): return:0:
-    display_io@182 x792, sound_io@182 x132, screen@56 x48; return:1: display_io@182 x792, sound_io@182
-    x132, screen@56 x48; skip: display_io@182 x888, sound_io@182 x148, screen@56 x48. Screenshots: On
-    the title intro (frames 56, 66, 86, 116), the patched run dims or fades the CAPCOM and MEGA MAN 6
-    logos at different frames; return:0, return:1 and skip match. Verdict hypothesis: The only visible
-    change is intro fade timing, which has nothing to do with checking a link game ID, and the register-only
-    effects for return:0 and return:1 do not single out the meaning.'
+  detail: 'interventions on title_mash_a (first executed at game frame 181; null deterministic): return:0: display_io@182
+    x792, sound_io@182 x132, screen@56 x48; return:1: display_io@182 x792, sound_io@182 x132, screen@56 x48; skip:
+    display_io@182 x888, sound_io@182 x148, screen@56 x48. Screenshots: On the title intro (frames 56, 66, 86, 116),
+    the patched run dims or fades the CAPCOM and MEGA MAN 6 logos at different frames; return:0, return:1 and skip
+    match. Verdict hypothesis: The only visible change is intro fade timing, which has nothing to do with checking
+    a link game ID, and the register-only effects for return:0 and return:1 do not single out the meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_813DADC --intervention skip --route title_mash_a --frames 120
   result: 'skip: display_io@182 x888, sound_io@182 x148, screen@56 x48'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r4,#1; bl rfu_checkIdMatch; beq skips mov r4,#2; mov r0,r4; bl rfu_setLinkStatusByte_813D62C.
-    mov r6,#8 is set before the call, and strb r6,[r5,#2] writes it on both paths. r5 is not set inside
-    this function.
+  detail: mov r4,#1; bl rfu_checkIdMatch; beq skips mov r4,#2; mov r0,r4; bl rfu_setLinkStatusByte_813D62C. mov
+    r6,#8 is set before the call, and strb r6,[r5,#2] writes it on both paths. r5 is not set inside this function.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r4 starts at 1 and becomes 2 only when the beq after rfu_checkIdMatch is not taken. r6 (8) is
-    stored at [r5,#2], and r4 is passed to rfu_setLinkStatusByte_813D62C.
+  detail: r4 starts at 1 and becomes 2 only when the beq after rfu_checkIdMatch is not taken. r6 (8) is stored at
+    [r5,#2], and r4 is passed to rfu_setLinkStatusByte_813D62C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DADC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The context does not show how the Z flag relates to the check's TRUE result, or what the 8 at
-    r5+2 means. The caller only refers to this function.
+  detail: The context does not show how the Z flag relates to the check's TRUE result, or what the 8 at r5+2 means.
+    The caller only refers to this function.
 open_questions:
-- The context does not show how rfu_checkIdMatch leaves the Z flag, so which of 1 or 2 means a match is
-  not settled. It also does not show what r5 points to.
+- The context does not show how rfu_checkIdMatch leaves the Z flag, so which of 1 or 2 means a match is not settled.
+  It also does not show what r5 points to.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 - tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
@@ -64,5 +61,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Checks whether the link game ID matches
-  and stores a link status code based on the result.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks whether the link game ID matches and stores
+  a link status code based on the result.'

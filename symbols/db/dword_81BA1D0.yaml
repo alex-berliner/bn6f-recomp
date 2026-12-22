@@ -2,13 +2,13 @@ name: dword_81BA1D0
 address: '0x081BA1D0'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong10FHeader_81BA1D0. m4a song header of song 0x10F: 1 tracks, priority
-  144, reverb 0, then the voice group and the track pointers.'
+summary: 'Proposed name: musicSong10FHeader_81BA1D0. m4a song header of song 0x10F: 1 tracks, priority 144, reverb
+  0, then the voice group and the track pointers.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_81BA1D0 sits at 0x081BA1D0 in bn6f/data/dat37.s, 12 bytes up to byte_81BA1DC; 3 x .word;
-    names byte_8157618, byte_81BA1B8. Neighbours: byte_81BA1B8 before, byte_81BA1DC after.'
+  detail: 'dword_81BA1D0 sits at 0x081BA1D0 in bn6f/data/dat37.s, 12 bytes up to byte_81BA1DC; 3 x .word; names
+    byte_8157618, byte_81BA1B8. Neighbours: byte_81BA1B8 before, byte_81BA1DC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^dword_81BA1D0::' bn6f/data/dat37.s
@@ -21,8 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets
-    here from the pointer at 0x08158C70 in sound_MusicTable. It is the only pointer to it in the ROM.'
+  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets here from
+    the pointer at 0x08158C70 in sound_MusicTable. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -37,6 +37,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

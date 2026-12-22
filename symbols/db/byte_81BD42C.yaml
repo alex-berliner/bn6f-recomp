@@ -2,19 +2,19 @@ name: byte_81BD42C
 address: '0x081BD42C'
 kind: data
 status: probable
-summary: 'Proposed name: musicWave_81BD42C. m4a wave data (DirectSound sample) of key 45 of pt_8156514
-  and 1 more voices: 1728 samples, 10512 Hz, not looped.'
+summary: 'Proposed name: musicWave_81BD42C. m4a wave data (DirectSound sample) of key 45 of pt_8156514 and 1 more
+  voices: 1728 samples, 10512 Hz, not looped.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BD42C sits at 0x081BD42C in bn6f/data/dat37.s, 1748 bytes up to byte_81BDB00; 125 x
-    .byte. Neighbours: byte_81BD0B8 before, byte_81BDB00 after.'
+  detail: 'byte_81BD42C sits at 0x081BD42C in bn6f/data/dat37.s, 1748 bytes up to byte_81BDB00; 125 x .byte. Neighbours:
+    byte_81BD0B8 before, byte_81BDB00 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BD42C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BD42C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x2, 0x4, 0x9, 0x54, 0x3E, 0x58, 0x2A, 0xFB, / .byte 0xC8, 0x24, 0x80,
-    0x95, 0x9C, 0x9F, 0xB8, 0xD8, 0xED,  / .byte 0x7F, 0x7A, 0x74, 0x74, 0x72, 0x6E, 0x69, 0x6B, 0x37, '
+  result: 'definition and first lines: byte_81BD42C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x2, 0x4, 0x9, 0x54, 0x3E, 0x58, 0x2A, 0xFB, / .byte 0xC8, 0x24, 0x80, 0x95, 0x9C, 0x9F,
+    0xB8, 0xD8, 0xED,  / .byte 0x7F, 0x7A, 0x74, 0x74, 0x72, 0x6E, 0x69, 0x6B, 0x37, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from byte_8156711.
@@ -22,21 +22,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8156711 stores this label as a pointer inside records that also carry small byte fields,
-    so the table points at this block as a per record payload.
+  detail: byte_8156711 stores this label as a pointer inside records that also carry small byte fields, so the table
+    points at this block as a per record payload.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes contain a mix of values with many 0x7F and 0x80 runs and no readable text, which suggests
-    packed binary data rather than a plain table.
+  detail: The bytes contain a mix of values with many 0x7F and 0x80 runs and no readable text, which suggests packed
+    binary data rather than a plain table.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x08156734 in byte_8156711. 2 pointers lead to it; every one is followed and gives it this
-    role.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x08156734 in byte_8156711. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -51,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

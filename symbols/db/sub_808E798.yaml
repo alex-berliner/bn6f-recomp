@@ -2,19 +2,17 @@ name: sub_808E798
 address: '0x0808E798'
 kind: function
 status: hypothesis
-summary: 'Proposed name: cutscene_stepAcceleratingCounter_808E798. In eStruct200a6a0, adds 1 to the byte
-  at +0xE up to a maximum of 2, then adds that byte to the byte at +0xD only if the sum is below 0xF0,
-  and returns 0.'
+summary: 'Proposed name: cutscene_stepAcceleratingCounter_808E798. In eStruct200a6a0, adds 1 to the byte at +0xE
+  up to a maximum of 2, then adds that byte to the byte at +0xD only if the sum is below 0xF0, and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_808E798 sits at 0x0808E798 in bn6f/data/dat24.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_808E798 sits at 0x0808E798 in bn6f/data/dat24.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -B3 -A6 -E '^sub_808E798::?' bn6f/data/dat24.s
-  result: 'definition and lines around it: .balign 4, 0 /  / thumb_local_start / sub_808E798: / push {r5,
-    lr} / ldr r5, =eStruct200a6a0'
+  result: 'definition and lines around it: .balign 4, 0 /  / thumb_local_start / sub_808E798: / push {r5, lr} /
+    ldr r5, =eStruct200a6a0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from cutscenescript_808E76A, loc_808E7B2.
@@ -22,10 +20,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat24.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb +0xE, add #1, cmp #2, bgt skips the strb, so the stored value never goes above 2 through
-    this path. At loc_808E7A6, +0xD and +0xE are added. cmp #0xf0 with bge skips the store to +0xD. r0
-    is then set to 0 before return. cutscenescript_808E76A, a looping cutscene script, refers to this
-    routine.'
+  detail: 'ldrb +0xE, add #1, cmp #2, bgt skips the strb, so the stored value never goes above 2 through this path.
+    At loc_808E7A6, +0xD and +0xE are added. cmp #0xf0 with bge skips the store to +0xD. r0 is then set to 0 before
+    return. cutscenescript_808E76A, a looping cutscene script, refers to this routine.'
 open_questions:
 - The context does not show what the bytes at +0xD and +0xE control.
 sources:
@@ -39,3 +36,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

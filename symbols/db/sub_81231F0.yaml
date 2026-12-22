@@ -2,19 +2,18 @@ name: sub_81231F0
 address: '0x081231F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setWord200DCF0Halfword10_81231F0. Stores the halfword 1 at word_200DCF0 + 0x10,
-  then returns.'
+summary: 'Proposed name: setWord200DCF0Halfword10_81231F0. Stores the halfword 1 at word_200DCF0 + 0x10, then returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads the address of word_200DCF0, stores 1 as a halfword at offset 0x10, and returns. It
-    has no other effects.
+  detail: It loads the address of word_200DCF0, stores 1 as a halfword at offset 0x10, and returns. It has no other
+    effects.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_getCurNaviStatDelta_8121198 is the only referrer. Its note says it reads a toolkit value
-    at offset 0x30, which suggests word_200DCF0 is the same battle stat block, though that link is inferred.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F0|battle_setNaviStatFlag10_81231F0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_getCurNaviStatDelta_8121198 is the only referrer. Its note says it reads a toolkit value at offset
+    0x30, which suggests word_200DCF0 is the same battle stat block, though that link is inferred.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F0|battle_setNaviStatFlag10_81231F0' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -40,7 +39,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x10 of the
-  battle stat block to 1.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x10 of the battle
+  stat block to 1.
 
   Earlier reading by a model, judged not quite right: Writes 1 to the halfword at word_200DCF0+0x10.'

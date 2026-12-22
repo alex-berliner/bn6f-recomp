@@ -2,21 +2,19 @@ name: sub_809A404
 address: '0x0809A404'
 kind: function
 status: probable
-summary: 'Proposed name: chipTrader_waitFlag8ThenRunScript33_809A404. Redraws the chip trader and returns
-  1 while chatbox flag 0x8 is clear. Once it is set, returns 0 and either zeroes byte r5+9 if the chatbox
-  state is nonzero, or runs chip trader script 0x33, clears EVENT_1725, stores 8 at r5+0x84 and sets byte
-  r5+9 to 1.'
+summary: 'Proposed name: chipTrader_waitFlag8ThenRunScript33_809A404. Redraws the chip trader and returns 1 while
+  chatbox flag 0x8 is clear. Once it is set, returns 0 and either zeroes byte r5+9 if the chatbox state is nonzero,
+  or runs chip trader script 0x33, clears EVENT_1725, stores 8 at r5+0x84 and sets byte r5+9 to 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function tests a chatbox flag with chatbox_mask_eFlags2009F38 and returns 1 when it is clear,
-    so the step waits. When the flag is set and chatbox_GetState_8045F4C returns 0, it runs script 0x33
-    with chatbox_runScript, clears event flag 1725, stores 8 at [r5,#0x84], sets [r5,#9] to 1, and returns
-    0.
+  detail: The function tests a chatbox flag with chatbox_mask_eFlags2009F38 and returns 1 when it is clear, so the
+    step waits. When the flag is set and chatbox_GetState_8045F4C returns 0, it runs script 0x33 with chatbox_runScript,
+    clears event flag 1725, stores 8 at [r5,#0x84], sets [r5,#9] to 1, and returns 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: mysteryData_gatherForNavi calls this as a later step in its sequence, after the delay and script
-    steps, and the flag wait matches a step that must not overlap with text already on screen.
+  detail: mysteryData_gatherForNavi calls this as a later step in its sequence, after the delay and script steps,
+    and the flag wait matches a step that must not overlap with text already on screen.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A404|mysteryData_awaitChatboxThenRunScript_809A404'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
@@ -27,8 +25,7 @@ evidence:
     str 8 to [r5+0x84], strb 1 to [r5,#9], return 0.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After the redraw, chatbox_mask_eFlags2009F38 is called with 8, and beq goes to the path that
-    returns 1.
+  detail: After the redraw, chatbox_mask_eFlags2009F38 is called with 8, and beq goes to the path that returns 1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A404' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -52,5 +49,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Waits until the chatbox is free and the
-  flag is set, then runs a chatbox script once, clears an event flag, and sets the step state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Waits until the chatbox is free and the flag is set,
+  then runs a chatbox script once, clears an event flag, and sets the step state.'

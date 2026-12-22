@@ -1,0 +1,70 @@
+name: cutsceneScript_8094BD0
+address: '0x08094BD0'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneScript_8094BD0. Cutscene script, started by the map script mapscript_8053B20.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, pause, set_screen_fade, wait_screen_fade,
+  decomp_text_archive, run_cutscene_camera_script, spawn_ow_npc_objects_from_list, make_ow_player_invisible,
+  disable_ow_player_wall_collision_809e254, pause, set_scr.... Text: CompText87D16D0.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8094BD0 sits at 0x08094BD0 in bn6f/data/dat27.s, 164 bytes up to cutscenescript_8094C75;
+    15 x macro cs_pause, 6 x macro cs_run_cutscene_camera_script, 5 x macro cs_run_text_script_not_from_mem.
+    Neighbours: ccs_8094BC8 before, cutscenescript_8094C75 after.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^byte_8094BD0::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_8094BD0:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/data.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8094BD0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat27.s, bn6f/maps/CyberAcademy/data.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only use is in the top-level CyberAcademy map script (bn6f/maps/CyberAcademy/data.s:1344).
+    It checks flag E22, sets it, then calls ms_start_cutscene on this label, so the label is a one-time
+    scene for that map.
+  refs:
+  - bn6f/data/dat27.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The body is a sequence of cs_ commands: player lock, pause, fade, decompress text CompText87D16D0,
+    camera script ccs_8094B8C, spawn NPC list npcscript_list_8057D98, hide player, then a second fade
+    and a skip script cutscenescript_8094CA7.'
+  refs:
+  - bn6f/data/dat27.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x08053B3C in mapscript_8053B20. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8094BD0
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_8094BD0 -> cutsceneScript_8094BD0
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_8094BD0

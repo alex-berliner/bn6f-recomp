@@ -2,27 +2,27 @@ name: memory_80009CC
 address: '0x080009CC'
 kind: function
 status: hypothesis
-summary: Waits until the enable bit (bit 31) of DMA channel r3's control word is clear, then writes r0
-  as the source, r1 as the destination and r4 OR r2 as the control word.
+summary: Waits until the enable bit (bit 31) of DMA channel r3's control word is clear, then writes r0 as the source,
+  r1 as the destination and r4 OR r2 as the control word.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The index in r3 is shifted and used to pick one of four DMA register blocks (DMA0 to DMA3 SourceAddress).
-    The loop at loc_80009D8 reads the control word at offset 8 and repeats while bit 31 (the enable bit)
-    is set, so it waits for the channel to go idle. Then r0 is written as the source, r1 as the destination,
-    and r4 OR r2 as the control word.
+    The loop at loc_80009D8 reads the control word at offset 8 and repeats while bit 31 (the enable bit) is set,
+    so it waits for the channel to go idle. Then r0 is written as the source, r1 as the destination, and r4 OR r2
+    as the control word.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ProcessGFXTransferQueue is the only listed caller, and it is a graphics transfer queue. That
-    supports reading this as a helper that submits one queued transfer.
+  detail: ProcessGFXTransferQueue is the only listed caller, and it is a graphics transfer queue. That supports
+    reading this as a helper that submits one queued transfer.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'memory_80009CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r3 is shifted left by 2 and indexes off_80009EC, which lists the DMA0 to DMA3 source address
-    registers. The result goes in r5. loc_80009D8 loads [r5,#8], ANDs it with 0x80000000 and branches
-    back while the result is nonzero. Then str r0,[r5]; str r1,[r5,#4]; orr r4,r2; str r4,[r5,#8]. ProcessGFXTransferQueue
-    is the listed caller.
+  detail: r3 is shifted left by 2 and indexes off_80009EC, which lists the DMA0 to DMA3 source address registers.
+    The result goes in r5. loc_80009D8 loads [r5,#8], ANDs it with 0x80000000 and branches back while the result
+    is nonzero. Then str r0,[r5]; str r1,[r5,#4]; orr r4,r2; str r4,[r5,#8]. ProcessGFXTransferQueue is the listed
+    caller.
 open_questions:
 - The context does not show how the caller splits the control value between r2 and r4.
 sources:
@@ -36,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Starts a DMA transfer on one of the four
-  DMA channels. It waits until that channel is idle, then sets its source, destination and control values.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Starts a DMA transfer on one of the four DMA channels.
+  It waits until that channel is idle, then sets its source, destination and control values.'

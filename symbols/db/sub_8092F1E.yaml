@@ -2,20 +2,18 @@ name: sub_8092F1E
 address: '0x08092F1E'
 kind: function
 status: hypothesis
-summary: 'GroundMan minigame step: shifts the overworld player by the offsets at r7 each call. When the
-  countdown expires, it snaps the player to the current grid cell, faces the player toward the cell in
-  the word at [r7], sets the fixed animation for that facing and sets the state byte at r5 to 8. Returns
-  1.'
+summary: 'GroundMan minigame step: shifts the overworld player by the offsets at r7 each call. When the countdown
+  expires, it snaps the player to the current grid cell, faces the player toward the cell in the word at [r7], sets
+  the fixed animation for that facing and sets the state byte at r5 to 8. Returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8092F1E sits at 0x08092F1E in bn6f/data/dat26.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8092F1E sits at 0x08092F1E in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_8092F1E::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end sub_8092EC4 /  / thumb_local_start / sub_8092F1E::
-    / push {r4-r7,lr} / bl sub_8093258'
+  result: 'definition and lines around it: thumb_func_end sub_8092EC4 /  / thumb_local_start / sub_8092F1E:: / push
+    {r4-r7,lr} / bl sub_8093258'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_8092E90, byte_8092F5C.
@@ -23,18 +21,17 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`bl sub_8093258; bl e_countdownExpired; beq loc_8092F54` skips the rest while the countdown
-    has not expired. The current grid index is converted to map coordinates and written to the player.
-    groundmanMinigameGridDirBetween takes that index and `ldr r1, [r7]`, and its result goes to SetOWPlayerFacingDirection.
-    `ldrb r0, [r1,r0]` reads byte_8092F5C (FF 29 FF 2A FF 2B FF 2C) by facing direction and passes it
-    to the fixed animation select. Then 8 is stored at [r5].'
+  detail: '`bl sub_8093258; bl e_countdownExpired; beq loc_8092F54` skips the rest while the countdown has not expired.
+    The current grid index is converted to map coordinates and written to the player. groundmanMinigameGridDirBetween
+    takes that index and `ldr r1, [r7]`, and its result goes to SetOWPlayerFacingDirection. `ldrb r0, [r1,r0]` reads
+    byte_8092F5C (FF 29 FF 2A FF 2B FF 2C) by facing direction and passes it to the fixed animation select. Then
+    8 is stored at [r5].'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl sub_8093258 runs before bl e_countdownExpired, and beq loc_8092F54 skips the rest while the
-    countdown has not expired. groundmanMinigameGetPlayerGridIndex feeds ConvertGroundmanMinigameGridCoordsToMapCoords
-    and the coordinate setter. groundmanMinigameGridDirBetween with r1 = [r7] feeds SetOWPlayerFacingDirection.
-    byte_8092F5C[GetOWPlayerFacingDirection()] is passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c,
-    then 8 is stored at [r5] and r0 = 1 is returned.
+  detail: bl sub_8093258 runs before bl e_countdownExpired, and beq loc_8092F54 skips the rest while the countdown
+    has not expired. groundmanMinigameGetPlayerGridIndex feeds ConvertGroundmanMinigameGridCoordsToMapCoords and
+    the coordinate setter. groundmanMinigameGridDirBetween with r1 = [r7] feeds SetOWPlayerFacingDirection. byte_8092F5C[GetOWPlayerFacingDirection()]
+    is passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c, then 8 is stored at [r5] and r0 = 1 is returned.
 open_questions:
 - The context does not show what writes the target cell at [r7] or what state 8 does.
 sources:
@@ -52,7 +49,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step: shifts the overworld
-  player by the offsets at r7; once the countdown expires, snaps the player to its grid cell, faces it
-  toward the cell saved at [r7], picks an animation by facing direction and sets [r5] to 8. Always returns
-  1.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step: shifts the overworld player
+  by the offsets at r7; once the countdown expires, snaps the player to its grid cell, faces it toward the cell
+  saved at [r7], picks an animation by facing direction and sets [r5] to 8. Always returns 1.'

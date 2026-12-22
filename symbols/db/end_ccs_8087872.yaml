@@ -2,22 +2,21 @@ name: end_ccs_8087872
 address: '0x08087872'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script ccs_808786C, whose last command is ccs_end.
-  Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: Two zero bytes after cutscenescript_8087861, followed
-  by a block of cutscene macros at byte_8087874.'
+summary: End marker the disassembly puts right after the script ccs_808786C, whose last command is ccs_end. Nothing
+  in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: Two zero bytes after cutscenescript_8087861, followed by a block
+  of cutscene macros at byte_8087874.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two 0x00 bytes. The symdb note on this label describes a following 84-byte
-    block of cs_pause and cs_run_text_script_not_from_mem macros, which shows that this zero run separates
-    cutscene script data. The note is attached to the next block, though, so it does not prove what these
-    two bytes end.
+  detail: The definition is two 0x00 bytes. The symdb note on this label describes a following 84-byte block of
+    cs_pause and cs_run_text_script_not_from_mem macros, which shows that this zero run separates cutscene script
+    data. The note is attached to the next block, though, so it does not prove what these two bytes end.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^end_ccs_8087872::?' bn6f/data/dat22.s
-  result: 'definition and first lines: end_ccs_8087872: / .byte 0x00 / .byte 0x00 / // symdb: Unidentified
-    84-byte data block (8 x macro cs_paus / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: end_ccs_8087872: / .byte 0x00 / .byte 0x00 / // symdb: Unidentified 84-byte
+    data block (8 x macro cs_paus / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_ccs_8087872: only its definition and pointer tables name it.'
@@ -27,8 +26,8 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script ccs_808786C ends with ccs_end in the line before this label, and no pointer in the
-    ROM leads here as a script of its own.
+  detail: The script ccs_808786C ends with ccs_end in the line before this label, and no pointer in the ROM leads
+    here as a script of its own.
   refs:
   - bn6f/data/dat22.s
   - tools/data_walk.py
@@ -43,9 +42,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the two zero bytes terminate the script at cutscenescript_8087861 or only separate it from the
-  macro block.
+- Whether the two zero bytes terminate the script at cutscenescript_8087861 or only separate it from the macro block.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

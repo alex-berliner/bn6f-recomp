@@ -2,35 +2,34 @@ name: dword_81568BC
 address: '0x081568BC'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_81568BC. m4a voice group of song 0x01 (SONG_TITLE_SCREEN) and
-  36 more songs: 12-byte instrument records by voice number.'
-details: 'Earlier reading by a model, not checked: A record table with a header, a text pointer and fixed-size
-  entries, used to lay out the song title screen.'
+summary: 'Proposed name: musicVoiceGroup_81568BC. m4a voice group of song 0x01 (SONG_TITLE_SCREEN) and 36 more songs:
+  12-byte instrument records by voice number.'
+details: 'Earlier reading by a model, not checked: A record table with a header, a text pointer and fixed-size entries,
+  used to lay out the song title screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SongTitleScreen_818EB20 passes a pointer to this table alongside two other data pointers, so
-    the table feeds the song title display.
+  detail: SongTitleScreen_818EB20 passes a pointer to this table alongside two other data pointers, so the table
+    feeds the song title display.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81568BC|songTitleTextRecords_81568BC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81568BC|songTitleTextRecords_81568BC' bn6f | grep
+    -v '// symdb:'
   result: '39 lines in 1 files: bn6f/data/dat37.s; referenced from SongNetwork_819B558, SongTitleScreen_818EB20,
     byte_8155E8D, dword_818F0E8, dword_819034C, dword_81909A8, ...; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table opens with a 0x80 word and a pointer to pt_8156514, then repeats 8-byte records that
-    include 0x3C and 0xD values. This looks like a set of display or text placement entries.
+  detail: The table opens with a 0x80 word and a pointer to pt_8156514, then repeats 8-byte records that include
+    0x3C and 0xD values. This looks like a set of display or text placement entries.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81568BC|songTitleTextRecords_81568BC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81568BC:: / .word 0x80 / .word pt_8156514 / .word 0x0 / .byte
-    0x1, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xD'
+  result: 'definition and first lines: dword_81568BC:: / .word 0x80 / .word pt_8156514 / .word 0x0 / .byte 0x1,
+    0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xD'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x0818EB24 in SongTitleScreen_818EB20. 38 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x0818EB24 in SongTitleScreen_818EB20. 38 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,8 +44,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- The meaning of the 0x3C and 0xD fields and of the 0xA8140006 headers in the other tables is not shown
-  in the context.
+- The meaning of the 0x3C and 0xD fields and of the 0xA8140006 headers in the other tables is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)

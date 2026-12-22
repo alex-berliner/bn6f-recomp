@@ -2,28 +2,26 @@ name: sub_8038E48
 address: '0x08038E48'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_exitTransitionCountdownToState2C_8038E48. Exit transition step: subtracts
-  1 from the halfword timer at r5+4, and when it reaches 0, sets the timer to 4 and the state byte at
-  r5+2 to 0x2C.'
+summary: 'Proposed name: battle_exitTransitionCountdownToState2C_8038E48. Exit transition step: subtracts 1 from
+  the halfword timer at r5+4, and when it reaches 0, sets the timer to 4 and the state byte at r5+2 to 0x2C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller battle_dispatchExitTransitionState_8038B9C runs the per-frame handler for the current
-    exit step and reads the state byte at offset 2. This function writes that same byte at offset 2 and
-    therefore advances the exit step.
+  detail: The caller battle_dispatchExitTransitionState_8038B9C runs the per-frame handler for the current exit
+    step and reads the state byte at offset 2. This function writes that same byte at offset 2 and therefore advances
+    the exit step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038E48|battle_exitTransitionCountdownTick_8038E48'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function subtracts 1 from the halfword at offset 4 of r5 and returns while it is nonzero.
-    At zero it reloads the halfword with 4 and sets the step byte to 0x2C, which is a timer driven step
-    change.
+  detail: The function subtracts 1 from the halfword at offset 4 of r5 and returns while it is nonzero. At zero
+    it reloads the halfword with 4 and sets the step byte to 0x2C, which is a timer driven step change.
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrh r0,[r5,#4]; sub r0,#1; strh r0,[r5,#4]; bne locret_8038E5A. On zero: mov r0,#4; strh r0,[r5,#4];
-    mov r0,#0x2c; strb r0,[r5,#2]. battle_dispatchExitTransitionState_8038B9C refers to it and picks handlers
-    by the state byte at offset 2.'
+    mov r0,#0x2c; strb r0,[r5,#2]. battle_dispatchExitTransitionState_8038B9C refers to it and picks handlers by
+    the state byte at offset 2.'
 open_questions:
 - The context does not show what is on screen during this wait.
 sources:
@@ -37,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Counts down a frame timer for the exit transition.
   When it reaches zero it reloads the timer to 4 and sets the step byte to 0x2C.'

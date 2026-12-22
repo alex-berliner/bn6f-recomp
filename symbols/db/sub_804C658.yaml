@@ -2,29 +2,28 @@ name: sub_804C658
 address: '0x0804C658'
 kind: function
 status: hypothesis
-summary: 'Proposed name: bg_stepHalfwords18And1ABy12_804C658. Subtracts 12 from the halfword at r4+0x1A
-  and adds 12 to the halfword at r4+0x18.'
+summary: 'Proposed name: bg_stepHalfwords18And1ABy12_804C658. Subtracts 12 from the halfword at r4+0x1A and adds
+  12 to the halfword at r4+0x18.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function subtracts 0xC from the halfword at [r4+0x1a] and adds 0xC to the halfword at [r4+0x18],
-    a paired offset step on one object's position fields.
+  detail: The function subtracts 0xC from the halfword at [r4+0x1a] and adds 0xC to the halfword at [r4+0x18], a
+    paired offset step on one object's position fields.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is drawFullscreenBackgroundTiles, which draws a fullscreen background,
-    so the offsets most likely belong to background scrolling.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C658|bg_stepScrollOffsetsBy12_804C658'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is drawFullscreenBackgroundTiles, which draws a fullscreen background, so the offsets
+    most likely belong to background scrolling.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C658|bg_stepScrollOffsetsBy12_804C658' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrh r0,[r4,#0x1a]; sub r0,#0xc; strh stores it back. The same load and store at [r4,#0x18]
-    uses add r0,#0xc. drawFullscreenBackgroundTiles refers to this function. That caller calls hooks from
-    tables indexed by state bytes.
+  detail: ldrh r0,[r4,#0x1a]; sub r0,#0xc; strh stores it back. The same load and store at [r4,#0x18] uses add r0,#0xc.
+    drawFullscreenBackgroundTiles refers to this function. That caller calls hooks from tables indexed by state
+    bytes.
 open_questions:
-- The code does not show what r4 points to or what the halfwords at +0x18 and +0x1A are. They may be scroll
-  offsets, but that is not shown. The context also does not show which of the caller's tables holds this
-  function.
+- The code does not show what r4 points to or what the halfwords at +0x18 and +0x1A are. They may be scroll offsets,
+  but that is not shown. The context also does not show which of the caller's tables holds this function.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -36,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Moves a background scroll position by 12
-  units, decreasing one offset and increasing the other.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Moves a background scroll position by 12 units, decreasing
+  one offset and increasing the other.'

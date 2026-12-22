@@ -2,33 +2,31 @@ name: rfu_UNI_changeAndReadySendData
 address: '0x0814AFD4'
 kind: function
 status: hypothesis
-summary: For slot r0 (0-3), checks that the slot's halfword at +0 is 0x8024 and that size r2 fits in its
-  +4 byte plus a free-count byte. Then, with interrupts off, stores pointer r1 at +8, size at +4, 1 at
-  +2 and the leftover in the free count. Returns 0, or 0x400 (bad slot), 0x403 (not 0x8024) or 0x500 (does
-  not fit).
+summary: For slot r0 (0-3), checks that the slot's halfword at +0 is 0x8024 and that size r2 fits in its +4 byte
+  plus a free-count byte. Then, with interrupts off, stores pointer r1 at +8, size at +4, 1 at +2 and the leftover
+  in the free count. Returns 0, or 0x400 (bad slot), 0x403 (not 0x8024) or 0x500 (does not fit).
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Only sub_8148884 calls it, and that function has no name or description, so the calling context
-    does not confirm the purpose.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_UNI_changeAndReadySendData' bn6f | grep
-    -v '// symdb:'
+  detail: Only sub_8148884 calls it, and that function has no name or description, so the calling context does not
+    confirm the purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_UNI_changeAndReadySendData' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The slot must be in state 0x8024, or the function returns 0x403. It then adds the slot's value
-    at +4 to a buffer counter byte, and if the total is at least the requested length, it stores the data
-    pointer at slot +8, the length at +4, and the flag 1 at +2. Otherwise it returns 0x500.
+  detail: The slot must be in state 0x8024, or the function returns 0x403. It then adds the slot's value at +4 to
+    a buffer counter byte, and if the total is at least the requested length, it stores the data pointer at slot
+    +8, the length at +4, and the flag 1 at +2. Otherwise it returns 0x500.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r0 above 3 returns 0x400. The slot struct comes from off_2010CA0[slot], and a halfword at +0
-    other than 0x8024 returns 0x403. The free-count byte is at +0xF of *dword_2010CC0 if that struct''s
-    first byte is 1, else at +0x10+slot. The byte sum of it and slot byte +4 must be at least r2, else
-    0x500. Between clearing and restoring InterruptMasterEnableRegister: str r7,[r4,#8], strb (sum - size)
-    to the free count, strh size to [r4,#4], strb 1 to [r4,#2].'
+  detail: 'r0 above 3 returns 0x400. The slot struct comes from off_2010CA0[slot], and a halfword at +0 other than
+    0x8024 returns 0x403. The free-count byte is at +0xF of *dword_2010CC0 if that struct''s first byte is 1, else
+    at +0x10+slot. The byte sum of it and slot byte +4 must be at least r2, else 0x500. Between clearing and restoring
+    InterruptMasterEnableRegister: str r7,[r4,#8], strb (sum - size) to the free count, strh size to [r4,#4], strb
+    1 to [r4,#2].'
 open_questions:
-- The context does not show what the 0x8024 value or the first byte of *dword_2010CC0 mean, or who consumes
-  the flag at +2.
+- The context does not show what the 0x8024 value or the first byte of *dword_2010CC0 mean, or who consumes the
+  flag at +2.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -40,5 +38,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Queues outgoing data for one wireless link
-  slot if the slot''s buffer has enough space, and returns an error otherwise.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Queues outgoing data for one wireless link slot if
+  the slot''s buffer has enough space, and returns an error otherwise.'

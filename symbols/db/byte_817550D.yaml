@@ -2,35 +2,34 @@ name: byte_817550D
 address: '0x0817550C'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_81746AC (at +0xE61). What points at it
-  is bytes of the wave data byte_815F958.'
-details: 'Earlier reading by a model, not checked: Small signed records that are stored inside a larger
-  table and referenced by pointer from that table.'
+summary: 'Not a real label: an address inside the wave data byte_81746AC (at +0xE61). What points at it is bytes
+  of the wave data byte_815F958.'
+details: 'Earlier reading by a model, not checked: Small signed records that are stored inside a larger table and
+  referenced by pointer from that table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81600E0 is a mixed table of bytes and words. It stores a pointer to byte_817550D between
-    runs of single bytes, so this block is an indirect data record used by the table.
+  detail: byte_81600E0 is a mixed table of bytes and words. It stores a pointer to byte_817550D between runs of
+    single bytes, so this block is an indirect data record used by the table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817550D|spriteRecordDataC_817550D' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817550D|spriteRecordDataC_817550D' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81600E0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The values are small signed numbers, similar to the neighbouring blocks, which points to the
-    same kind of sprite or animation data.
+  detail: The values are small signed numbers, similar to the neighbouring blocks, which points to the same kind
+    of sprite or animation data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_817550D|spriteRecordDataC_817550D)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_817550D:: / .byte 0x5, 0xF0, 0xE3, 0x17, 0xE5, 0x7, 0x1C,
-    0xE8, 0xC, 0x1 / .byte 0xF8, 0x19, 0x7, 0x9, 0x5, 0x6, 0xFC, 0x20, 0xE, 0xA / .byte 0x1C, 0xD, 0xB,
-    0x10, 0xF7, 0x12, 0x3, 0xD8, 0xF9, 0xE / .byte 0xFD, 0xF0, 0xEA, 0x9, 0xE6, 0xE3, 0xF7, 0xF2, 0xFE,
-    0'
+  result: 'definition and first lines: byte_817550D:: / .byte 0x5, 0xF0, 0xE3, 0x17, 0xE5, 0x7, 0x1C, 0xE8, 0xC,
+    0x1 / .byte 0xF8, 0x19, 0x7, 0x9, 0x5, 0x6, 0xFC, 0x20, 0xE, 0xA / .byte 0x1C, 0xD, 0xB, 0x10, 0xF7, 0x12, 0x3,
+    0xD8, 0xF9, 0xE / .byte 0xFD, 0xF0, 0xEA, 0x9, 0xE6, 0xE3, 0xF7, 0xF2, 0xFE, 0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081600E8 in byte_81600E0. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081600E8
+    in byte_81600E0. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,8 +44,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- The context does not show what the parent table byte_81600E0 is for, so the exact meaning of this record
-  is unknown.
+- The context does not show what the parent table byte_81600E0 is for, so the exact meaning of this record is unknown.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

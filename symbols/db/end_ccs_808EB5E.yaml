@@ -2,32 +2,30 @@ name: end_ccs_808EB5E
 address: '0x0808EB5E'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script ccs_808EB58, whose last command is ccs_end.
-  Nothing in the ROM points at it as a script.
+summary: End marker the disassembly puts right after the script ccs_808EB58, whose last command is ccs_end. Nothing
+  in the ROM points at it as a script.
 details: 'Earlier reading by a model, not checked: Two zero bytes placed between a ccs block and a cutscenescript
   block, most likely a terminator or padding.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The body is only two 0x00 bytes, which fits a script end marker or alignment padding. The neighbouring
-    labels are ccs_808EB50 before and cutscenescript_808EB60 after, which places it at a boundary between
-    scripts.
+    labels are ccs_808EB50 before and cutscenescript_808EB60 after, which places it at a boundary between scripts.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^end_ccs_808EB5E::?' bn6f/data/dat24.s
   result: 'definition and first lines: end_ccs_808EB5E: / .byte 0x00 / .byte 0x00 /  / cutscenescript_808EB60:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: No function references this label, so nothing shows how the data is read or that it ends a cutscene
-    script.
+  detail: No function references this label, so nothing shows how the data is read or that it ends a cutscene script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808EB5E' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script ccs_808EB58 ends with ccs_end in the line before this label, and no pointer in the
-    ROM leads here as a script of its own.
+  detail: The script ccs_808EB58 ends with ccs_end in the line before this label, and no pointer in the ROM leads
+    here as a script of its own.
   refs:
   - bn6f/data/dat24.s
   - tools/data_walk.py
@@ -42,9 +40,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether these zeros terminate the preceding ccs block or are just padding, since no reader of the label
-  is known.
+- Whether these zeros terminate the preceding ccs block or are just padding, since no reader of the label is known.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

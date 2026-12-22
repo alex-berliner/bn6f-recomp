@@ -2,35 +2,34 @@ name: dword_861E06C
 address: '0x0861E06C'
 kind: data
 status: probable
-summary: 'Proposed name: mapCoordEventData_02_04_861E06C. Coordinate event data of map 0x02:0x04: four
-  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
-details: 'Earlier reading by a model, not checked: Offset-based sprite data block that one entry of the
-  sprite pointer list refers to.'
+summary: 'Proposed name: mapCoordEventData_02_04_861E06C. Coordinate event data of map 0x02:0x04: four table offsets,
+  then LZ77 data unpacked to DecompBuf_2027A00.'
+details: 'Earlier reading by a model, not checked: Offset-based sprite data block that one entry of the sprite pointer
+  list refers to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80335C8 lists this label among its sprite pointers, next to byte_861D4D8 and dword_861E6D4,
-    so it is one of a set of sprite data blocks.
+  detail: off_80335C8 lists this label among its sprite pointers, next to byte_861D4D8 and dword_861E6D4, so it
+    is one of a set of sprite data blocks.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_861E06C|spriteSetOffsetTable_861E06C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_861E06C|spriteSetOffsetTable_861E06C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_80335C8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The first words (0x0, 0x3D0, 0x534, 0x598) are increasing offsets, which suggests an index table
-    into a larger sprite blob.
+  detail: The first words (0x0, 0x3D0, 0x534, 0x598) are increasing offsets, which suggests an index table into
+    a larger sprite blob.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_861E06C|spriteSetOffsetTable_861E06C)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_861E06C:: / .word 0x0 / .word 0x3D0 / .word 0x534 / .word
-    0x598'
+  result: 'definition and first lines: dword_861E06C:: / .word 0x0 / .word 0x3D0 / .word 0x534 / .word 0x598'
 - method: data-inspection
   date: '2026-12-22'
   detail: 'decompressCoordEventData_8030aa4 reads it. Role: coordinate event data. The walk of the coord_events
-    format gets here from the pointer at 0x080335D8 in off_80335C8. 2 pointers lead to it; every one is
-    followed and gives it this role.'
+    format gets here from the pointer at 0x080335D8 in off_80335C8. 2 pointers lead to it; every one is followed
+    and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which map or area uses this sprite set, and what the record format is.
 sources:

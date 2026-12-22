@@ -2,19 +2,19 @@ name: sub_81179E0
 address: '0x081179E0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_stateNoOp_81179E0. Does nothing: pushes r4-r7 and lr, then pops them and
-  returns. dispatchStateHandler_81179AE refers to it as one of its four state handlers.'
+summary: 'Proposed name: sprite_stateNoOp_81179E0. Does nothing: pushes r4-r7 and lr, then pops them and returns.
+  dispatchStateHandler_81179AE refers to it as one of its four state handlers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The whole body is a push of r4-r7 and lr followed by the matching pop into pc, with no other
-    work. It is an empty return stub.
+  detail: The whole body is a push of r4-r7 and lr followed by the matching pop into pc, with no other work. It
+    is an empty return stub.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: dispatchStateHandler_81179AE tail-calls one of four state handlers chosen by a state byte, so
-    this stub is probably the no-op choice for one state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81179E0|stateHandler_idleNoOpTick_81179E0'
-    bn6f | grep -v '// symdb:'
+  detail: dispatchStateHandler_81179AE tail-calls one of four state handlers chosen by a state byte, so this stub
+    is probably the no-op choice for one state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81179E0|stateHandler_idleNoOpTick_81179E0' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -33,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: A state handler that does nothing: it saves
-  and restores registers and returns, so the dispatched state has no effect.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: A state handler that does nothing: it saves and restores
+  registers and returns, so the dispatched state has no effect.'

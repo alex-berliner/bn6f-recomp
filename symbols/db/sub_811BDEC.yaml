@@ -4,8 +4,8 @@ kind: function
 status: probable
 summary: 'Proposed name: sprite_callAdjustByOffset_811BDEC. Wrapper that only calls adjustSpriteByOffset_811BE9C
   with the incoming registers unchanged, then returns.'
-interface: void sub_811BDEC(r5 arg); /* tail-calls sub_811BE9C(r5), propagating r0-r3 and NZCV to the
-  original caller */
+interface: void sub_811BDEC(r5 arg); /* tail-calls sub_811BE9C(r5), propagating r0-r3 and NZCV to the original caller
+  */
 details: 'The entire body is `bl sub_811BE9C` followed by `pop {pc}`, i.e. a
 
   straightforward tail call: the wrapper''s own frame (just lr) is popped and
@@ -26,11 +26,11 @@ details: 'The entire body is `bl sub_811BE9C` followed by `pop {pc}`, i.e. a
 
   symbols (e.g. a public alias or a hook point).
 
-  Earlier reading by a model, judged not quite right: Thin tail-call trampoline that immediately branches
-  to sub_811BE9C and returns its results; no work of its own.
+  Earlier reading by a model, judged not quite right: Thin tail-call trampoline that immediately branches to sub_811BE9C
+  and returns its results; no work of its own.
 
-  Earlier reading by a model, judged not quite right: Wrapper that calls adjustSpriteByOffset_811BE9C
-  with r5 passed through unchanged, then returns. It adds no logic of its own.'
+  Earlier reading by a model, judged not quite right: Wrapper that calls adjustSpriteByOffset_811BE9C with r5 passed
+  through unchanged, then returns. It adds no logic of its own.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -38,16 +38,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
-    sub_811BDEC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_811BDEC
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_811BDEC
 
     ./wf verify --function sub_811BDEC --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    174 out of domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 174 out
+    of domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -68,36 +67,35 @@ evidence:
   reproduce: grep -l '^0811bdec ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body is a bare bl to adjustSpriteByOffset_811BE9C followed by pop {pc}, so it is a tail-call
-    wrapper with no logic of its own.
+  detail: The body is a bare bl to adjustSpriteByOffset_811BE9C followed by pop {pc}, so it is a tail-call wrapper
+    with no logic of its own.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sprite_dispatchObjectUpdate_811BDCC calls this wrapper, and the callee's description says it
-    repositions a sprite by its per-type (x,y) offset.
+  detail: sprite_dispatchObjectUpdate_811BDCC calls this wrapper, and the callee's description says it repositions
+    a sprite by its per-type (x,y) offset.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BDEC|sprite_repositionByTypeOffset_811BDEC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BDEC|sprite_repositionByTypeOffset_811BDEC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is push {lr}, bl adjustSpriteByOffset_811BE9C, pop {pc}. The readable C passes
-    R5 to the callee and hands the callee's R3 back in R3. sprite_dispatchObjectUpdate_811BDCC refers
-    to it.
+  detail: The whole body is push {lr}, bl adjustSpriteByOffset_811BE9C, pop {pc}. The readable C passes R5 to the
+    callee and hands the callee's R3 back in R3. sprite_dispatchObjectUpdate_811BDCC refers to it.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is push {lr}, bl adjustSpriteByOffset_811BE9C, pop {pc}. The only referrer is
-    sprite_dispatchObjectUpdate_811BDCC, which dispatches on an object's kind byte.
+  detail: The whole body is push {lr}, bl adjustSpriteByOffset_811BE9C, pop {pc}. The only referrer is sprite_dispatchObjectUpdate_811BDCC,
+    which dispatches on an object's kind byte.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The whole body is push {lr}, bl adjustSpriteByOffset_811BE9C, pop {pc}. No register or memory
-    is changed by the wrapper itself.
+  detail: The whole body is push {lr}, bl adjustSpriteByOffset_811BE9C, pop {pc}. No register or memory is changed
+    by the wrapper itself.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BDEC' bn6f | grep -v '// symdb:'
@@ -118,8 +116,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_8119438.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_8119438.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-13'
@@ -142,6 +140,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - story2
@@ -166,8 +168,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x1b8'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:888f9a15ff9347e9

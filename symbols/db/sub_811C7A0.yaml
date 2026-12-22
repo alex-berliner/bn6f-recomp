@@ -7,20 +7,20 @@ summary: 'Proposed name: sprite_setCoordinatesFromObjectPosition_811C7A0. Sets t
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads two halfwords from the object struct at offsets 0x1a and 0x1e, then calls
-    sprite_setCoordinates with them. It does nothing else.
+  detail: The function loads two halfwords from the object struct at offsets 0x1a and 0x1e, then calls sprite_setCoordinates
+    with them. It does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_811C654, which is unnamed, so the calling context is thin. The
-    callee's description supports a position-sync role.
+  detail: The only listed caller is sub_811C654, which is unnamed, so the calling context is thin. The callee's
+    description supports a position-sync role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C7A0|battleObject_syncSpritePosition_811C7A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrh r0, [r5,#0x1a] and ldrh r1, [r5,#0x1e], then bl sprite_setCoordinates, then return. Its
-    caller sub_811C654 fills +0x1a and +0x1e from a table record and advances the words at +0x18 and +0x1c
-    by velocity before this call.
+  detail: ldrh r0, [r5,#0x1a] and ldrh r1, [r5,#0x1e], then bl sprite_setCoordinates, then return. Its caller sub_811C654
+    fills +0x1a and +0x1e from a table record and advances the words at +0x18 and +0x1c by velocity before this
+    call.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
@@ -33,8 +33,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller sub_811C654 fills these two fields from its table record as a position and calls
-    this after moving.
+  detail: The caller sub_811C654 fills these two fields from its table record as a position and calls this after
+    moving.
   refs:
   - cport/src/game/asm32_8119438.c
 open_questions:
@@ -54,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Copies the object''s stored X and Y position
-  fields into its sprite''s coordinates.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Copies the object''s stored X and Y position fields
+  into its sprite''s coordinates.'

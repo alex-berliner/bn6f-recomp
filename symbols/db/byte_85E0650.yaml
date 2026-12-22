@@ -2,22 +2,20 @@ name: byte_85E0650
 address: '0x085E0650'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameCentralArea_85E0650. Palette animation frame 5 of 8 of the script
-  byte_8071B00 in CentralArea''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer
-  and shown for 11 frames.'
+summary: 'Proposed name: palAnimFrameCentralArea_85E0650. Palette animation frame 5 of 8 of the script byte_8071B00
+  in CentralArea''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer and shown for 11 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85E0650 sits at 0x085E0650 in bn6f/data/dat38_60.s, 32 bytes up to mapBgPaletteDataA_85E0670;
-    4 x .byte. Neighbours: byte_85E0630 (Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/CentralA)
-    before, mapBgPaletteDataA_85E0670 (Proposed name: mapBgPaletteDataA_85E0670. Background palette for
-    one m) after.'
+  detail: 'byte_85E0650 sits at 0x085E0650 in bn6f/data/dat38_60.s, 32 bytes up to mapBgPaletteDataA_85E0670; 4
+    x .byte. Neighbours: byte_85E0630 (Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/CentralA) before,
+    mapBgPaletteDataA_85E0670 (Proposed name: mapBgPaletteDataA_85E0670. Background palette for one m) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85E0650::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85E0650:: / .byte 0x0, 0x0, 0x9A, 0x7D, 0x58, 0x7C, 0x19,
-    0x7C, 0x18, 0x / .byte 0x16, 0x74, 0x16, 0x68, 0x17, 0x60, 0x16, 0x58, 0xE0,  / .byte 0xE0, 0x3, 0xE0,
-    0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3 / .byte 0xE0, 0x3'
+  result: 'definition and first lines: byte_85E0650:: / .byte 0x0, 0x0, 0x9A, 0x7D, 0x58, 0x7C, 0x19, 0x7C, 0x18,
+    0x / .byte 0x16, 0x74, 0x16, 0x68, 0x17, 0x60, 0x16, 0x58, 0xE0,  / .byte 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0,
+    0x3, 0xE0, 0x3 / .byte 0xE0, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralArea/warps_gfx_anims.s.
@@ -25,21 +23,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/CentralArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes decode as sixteen BGR555 color words in the same layout as the neighbouring palette
-    frames, ending in a run of 0x03E0 green.
+  detail: The 32 bytes decode as sixteen BGR555 color words in the same layout as the neighbouring palette frames,
+    ending in a run of 0x03E0 green.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In bn6f/maps/CentralArea/warps_gfx_anims.s it appears with delay 0x0B in a list alternating
-    byte_85E0610, byte_85E0630 and byte_85E0650, which shows it is one step of a looping palette animation.
+  detail: In bn6f/maps/CentralArea/warps_gfx_anims.s it appears with delay 0x0B in a list alternating byte_85E0610,
+    byte_85E0630 and byte_85E0650, which shows it is one step of a looping palette animation.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08071B2C in byte_8071B00. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08071B2C in byte_8071B00. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -54,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -7,20 +7,19 @@ summary: 'Proposed name: battleObject_spawnEffect2AtGroundIfEnabled_80DE38C. If 
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_stepSlideMovement runs when a slide finishes and triggers an arrival action, and sub_80DE1F4
-    also calls this function, so it likely spawns a finish or arrival effect.
+  detail: battle_stepSlideMovement runs when a slide finishes and triggers an arrival action, and sub_80DE1F4 also
+    calls this function, so it likely spawns a finish or arrival effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE38C|battleObject_spawnEffectIfFlagged_80DE38C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function returns at once when r0 is zero. Otherwise it builds a tag from the XOR of bytes
-    0x16 and 0x17, shifts it left by 8, ORs in 2, and calls spawn_t1_0x0_EffectObject.
+  detail: The function returns at once when r0 is zero. Otherwise it builds a tag from the XOR of bytes 0x16 and
+    0x17, shifts it left by 8, ORs in 2, and calls spawn_t1_0x0_EffectObject.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: tst r0,r0 and beq skip everything when r0 is 0. Bytes +0x16 and +0x17 are XORed, shifted left
-    8 and ORed with 2 into r4. r1 and r2 load +0x34 and +0x38, and r3 is set to 0. Callers are sub_80DE1F4
-    and battle_stepSlideMovement.
+  detail: tst r0,r0 and beq skip everything when r0 is 0. Bytes +0x16 and +0x17 are XORed, shifted left 8 and ORed
+    with 2 into r4. r1 and r2 load +0x34 and +0x38, and r3 is set to 0. Callers are sub_80DE1F4 and battle_stepSlideMovement.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -32,8 +31,8 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r1 and r2 are loaded from offsets 0x34 and 0x38, r3 is forced to 0, and r4 is 2 ORed with the
-    XOR of bytes 0x16 and 0x17 shifted left by 8.
+  detail: r1 and r2 are loaded from offsets 0x34 and 0x38, r3 is forced to 0, and r4 is 2 ORed with the XOR of bytes
+    0x16 and 0x17 shifted left by 8.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -53,5 +52,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a type-0 effect object tagged with
-  a value taken from two bytes of the object, but only when the flag passed in r0 is set.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type-0 effect object tagged with a value
+  taken from two bytes of the object, but only when the flag passed in r0 is set.'

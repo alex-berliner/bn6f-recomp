@@ -2,28 +2,27 @@ name: sub_803EFFC
 address: '0x0803EFFC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_setByte200AC27_803EFFC. Sets the byte at 0x200AC27 (+7 of the struct at
-  byte_200AC20) to 1.'
+summary: 'Proposed name: link_setByte200AC27_803EFFC. Sets the byte at 0x200AC27 (+7 of the struct at byte_200AC20)
+  to 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads byte_200AC20, writes the value 1 to the byte at offset 7, and returns. It
-    is a one-step flag set with no other work.
+  detail: The function loads byte_200AC20, writes the value 1 to the byte at offset 7, and returns. It is a one-step
+    flag set with no other work.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_803EC54 is listed as the caller, and it is the function that builds and queues the next
-    outgoing link packet. A flag set just before that step fits a send request, but the caller's code
-    is not shown here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EFFC|link_setPendingSendFlag_803EFFC'
-    bn6f | grep -v '// symdb:'
+  detail: sub_803EC54 is listed as the caller, and it is the function that builds and queues the next outgoing link
+    packet. A flag set just before that step fits a send request, but the caller's code is not shown here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EFFC|link_setPendingSendFlag_803EFFC' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r0, =byte_200AC20; mov r1, #1; strb r1, [r0,#0x7]; then it returns. The only listed caller
-    is sub_803EC54, whose current entry describes it as building and queueing a link send packet.'
+  detail: 'ldr r0, =byte_200AC20; mov r1, #1; strb r1, [r0,#0x7]; then it returns. The only listed caller is sub_803EC54,
+    whose current entry describes it as building and queueing a link send packet.'
 open_questions:
-- The code shown does not say what the flag at +7 stands for, such as a pending send. The link_ prefix
-  rests on the caller's proposed meaning.
+- The code shown does not say what the flag at +7 stands for, such as a pending send. The link_ prefix rests on
+  the caller's proposed meaning.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -35,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets a flag byte in a shared link state
-  struct to 1, which marks a pending send.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets a flag byte in a shared link state struct to
+  1, which marks a pending send.'

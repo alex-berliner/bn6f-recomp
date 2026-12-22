@@ -2,19 +2,18 @@ name: byte_81B0D44
 address: '0x081B0D44'
 kind: data
 status: probable
-summary: 'Proposed name: musicWave_81B0D44. m4a wave data (DirectSound sample) of voice 30 of dword_81568BC:
-  2443 samples, 10512 Hz, looped.'
-details: 'Earlier reading by a model, not checked: Third battle asset blob in the load table, of unknown
-  content.'
+summary: 'Proposed name: musicWave_81B0D44. m4a wave data (DirectSound sample) of voice 30 of dword_81568BC: 2443
+  samples, 10512 Hz, looped.'
+details: 'Earlier reading by a model, not checked: Third battle asset blob in the load table, of unknown content.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81569A5 uses this label as a word pointer in an eight-byte record with flags 0xFF, 0x0,
-    0xFF, 0xBC, 0x0, 0x3C, the same shape as the other blob entries in that table.
+  detail: byte_81569A5 uses this label as a word pointer in an eight-byte record with flags 0xFF, 0x0, 0xFF, 0xBC,
+    0x0, 0x3C, the same shape as the other blob entries in that table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B0D44|battleGfxBlobThree_81B0D44' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B0D44|battleGfxBlobThree_81B0D44' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -22,13 +21,13 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B0D44|battleGfxBlobThree_81B0D44)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B0D44:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0 / .byte 0x9, 0x0, 0x0, 0xFD, 0x3D, 0x6D, 0x7F, 0x7B, 0x5A, 0x2 / .byte 0x80, 0x80, 0x8D,
-    0xB9, 0xEC, 0x1D, 0x45, 0x5A, 0x59,  / .byte 0xB0, 0xA1, 0xA3, 0xB7, 0xD7, 0xFD, 0x20, 0x39, 0x45, '
+  result: 'definition and first lines: byte_81B0D44:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0 / .byte 0x9, 0x0, 0x0, 0xFD, 0x3D, 0x6D, 0x7F, 0x7B, 0x5A, 0x2 / .byte 0x80, 0x80, 0x8D, 0xB9, 0xEC, 0x1D,
+    0x45, 0x5A, 0x59,  / .byte 0xB0, 0xA1, 0xA3, 0xB7, 0xD7, 0xFD, 0x20, 0x39, 0x45, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x08156A28 in byte_81569A5. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x08156A28 in byte_81569A5. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -43,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact asset type and whether it is graphics, animation, or sound data.
 sources:

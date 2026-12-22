@@ -7,17 +7,16 @@ summary: 'Cutscene command (0x01 per the source comment): if event flag EVENT_17
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine sets the EVENT_1741 flag operand and tests it with TestEventFlagFromImmediate. If
-    the flag is clear, it calls reloadCurNaviStatBoosts_813c3ac. It then always calls cutscene_end_8036ED4
-    and returns 0. The comment marks it as opcode 0x01.
+  detail: The routine sets the EVENT_1741 flag operand and tests it with TestEventFlagFromImmediate. If the flag
+    is clear, it calls reloadCurNaviStatBoosts_813c3ac. It then always calls cutscene_end_8036ED4 and returns 0.
+    The comment marks it as opcode 0x01.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscene_end_8036ED4 is described as ending the cutscene and parking the interpreter on the
-    dummy script. reloadCurNaviStatBoosts_813c3ac is described as healing and clamping navi HP to max.
-    ReadCutsceneCameraScriptWord refers to this routine, which suggests it is reached through the cutscene
-    command table.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_end_for_map_reload_maybe_80376dc'
-    bn6f | grep -v '// symdb:'
+  detail: cutscene_end_8036ED4 is described as ending the cutscene and parking the interpreter on the dummy script.
+    reloadCurNaviStatBoosts_813c3ac is described as healing and clamping navi HP to max. ReadCutsceneCameraScriptWord
+    refers to this routine, which suggests it is reached through the cutscene command table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_end_for_map_reload_maybe_80376dc' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -36,6 +35,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Cutscene script command 0x01 that ends the
-  running cutscene. Unless event flag EVENT_1741 is set, it first reloads the current PET navi stat boosts,
-  then returns 0.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Cutscene script command 0x01 that ends the running
+  cutscene. Unless event flag EVENT_1741 is set, it first reloads the current PET navi stat boosts, then returns
+  0.'

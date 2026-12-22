@@ -2,34 +2,31 @@ name: object_getEnemyPlayerPanelY
 address: '0x0800D048'
 kind: function
 status: hypothesis
-summary: Finds the player of the other alliance (own +0x16 xor 1) and returns its byte +0x13 (panel Y)
-  if that is 1 to 3, else its byte +0x15. If no player is found, returns this object's own byte +0x13.
+summary: Finds the player of the other alliance (own +0x16 xor 1) and returns its byte +0x13 (panel Y) if that is
+  1 to 3, else its byte +0x15. If no player is found, returns this object's own byte +0x13.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the alliance byte at [r5 + 0x16], flips it with eor 1 to get the opposing side, and
-    calls battle_findPlayer. If the result is null, it returns [r5 + 0x13], which is this object's own
-    value.
+  detail: It reads the alliance byte at [r5 + 0x16], flips it with eor 1 to get the opposing side, and calls battle_findPlayer.
+    If the result is null, it returns [r5 + 0x13], which is this object's own value.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If a player is found, it reads [player + 0x13]. A value from 1 to 3 is returned directly. Any
-    other value makes it return [player + 0x15] instead. The two fields are probably row-related, but
-    their exact meaning is not shown.
+  detail: If a player is found, it reads [player + 0x13]. A value from 1 to 3 is returned directly. Any other value
+    makes it return [player + 0x15] instead. The two fields are probably row-related, but their exact meaning is
+    not shown.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers are listed, so the way the result is used cannot be checked. The only known link
-    is the call to battle_findPlayer.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyPlayerPanelY' bn6f | grep -v
-    '// symdb:'
+  detail: No callers are listed, so the way the result is used cannot be checked. The only known link is the call
+    to battle_findPlayer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyPlayerPanelY' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#0x16], then eor with 1, then bl battle_findPlayer. A zero result branches to loc_800D066,
-    which returns [r5,#0x13]. For a found player, [r1,#0x13] is returned when it is not below 1 and not
-    above 3. Otherwise loc_800D062 returns [r1,#0x15].
+    which returns [r5,#0x13]. For a found player, [r1,#0x13] is returned when it is not below 1 and not above 3.
+    Otherwise loc_800D062 returns [r1,#0x15].
 open_questions:
-- The context does not show what byte +0x15 holds. It is only used when the player's +0x13 is outside
-  1 to 3.
+- The context does not show what byte +0x15 holds. It is only used when the player's +0x13 is outside 1 to 3.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -41,5 +38,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Returns the panel row of the opposing alliance''s
   player. If no such player exists, it returns this object''s own row.'

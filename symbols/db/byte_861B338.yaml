@@ -2,19 +2,19 @@ name: byte_861B338
 address: '0x0861B338'
 kind: data
 status: probable
-summary: 'Proposed name: mapCoordEventData_01_00_861B338. Coordinate event data of map 0x01:0x00: four
-  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+summary: 'Proposed name: mapCoordEventData_01_00_861B338. Coordinate event data of map 0x01:0x00: four table offsets,
+  then LZ77 data unpacked to DecompBuf_2027A00.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_861B338 sits at 0x0861B338 in bn6f/data/dat38_60.s, 5176 bytes up to byte_861C770; 370
-    x .byte. Neighbours: byte_861B31C before, byte_861C770 after.'
+  detail: 'byte_861B338 sits at 0x0861B338 in bn6f/data/dat38_60.s, 5176 bytes up to byte_861C770; 370 x .byte.
+    Neighbours: byte_861B31C before, byte_861C770 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_861B338::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_861B338:: / .byte 0x0, 0x0, 0x0, 0x0, 0xD8, 0x6, 0x0, 0x0,
-    0xDC, 0x6, 0x / .byte 0x0, 0x0, 0x10, 0x10, 0x17, 0x0, 0x0, 0xA2, 0x1, 0x0,  / .byte 0x6, 0x5, 0x9F,
-    0x65, 0x90, 0x6, 0xA0, 0x0, 0x3, 0xA1, / .byte 0x0, 0x3, 0xA3, 0x0, 0x3, 0xA4, 0x65, 0x94, 0x6, 0x0, '
+  result: 'definition and first lines: byte_861B338:: / .byte 0x0, 0x0, 0x0, 0x0, 0xD8, 0x6, 0x0, 0x0, 0xDC, 0x6,
+    0x / .byte 0x0, 0x0, 0x10, 0x10, 0x17, 0x0, 0x0, 0xA2, 0x1, 0x0,  / .byte 0x6, 0x5, 0x9F, 0x65, 0x90, 0x6, 0xA0,
+    0x0, 0x3, 0xA1, / .byte 0x0, 0x3, 0xA3, 0x0, 0x3, 0xA4, 0x65, 0x94, 0x6, 0x0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_80335B4.
@@ -23,8 +23,7 @@ evidence:
 - method: data-inspection
   date: '2026-12-22'
   detail: 'decompressCoordEventData_8030aa4 reads it. Role: coordinate event data. The walk of the coord_events
-    format gets here from the pointer at 0x080335B4 in off_80335B4. It is the only pointer to it in the
-    ROM.'
+    format gets here from the pointer at 0x080335B4 in off_80335B4. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -39,6 +38,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

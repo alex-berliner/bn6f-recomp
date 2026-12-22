@@ -2,29 +2,28 @@ name: sub_80D2FA0
 address: '0x080D2FA0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_wait20ThenSetState8_80D2FA0. State step: on first entry loads 20
-  into the halfword timer at +0x20. Each call, including the first, counts it down by 1. When it reaches
-  0, it sets byte +9 to 8 and clears the halfword at +0xA.'
+summary: 'Proposed name: battleObject_wait20ThenSetState8_80D2FA0. State step: on first entry loads 20 into the
+  halfword timer at +0x20. Each call, including the first, counts it down by 1. When it reaches 0, it sets byte
+  +9 to 8 and clears the halfword at +0xA.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry (phase byte at 0xa is zero) it stores 0x14 (20) into the halfword at 0x20 and
-    sets the phase to 4. Each frame it decrements that halfword.
+  detail: On first entry (phase byte at 0xa is zero) it stores 0x14 (20) into the halfword at 0x20 and sets the
+    phase to 4. Each frame it decrements that halfword.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the counter reaches zero it writes state 8 to offset 9 and clears the phase halfword, so
-    it is a timed state exit.
+  detail: When the counter reaches zero it writes state 8 to offset 9 and clears the phase halfword, so it is a
+    timed state exit.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D2F3C dispatches to this routine through the state jump table in the same per-frame state
-    machine.
+  detail: sub_80D2F3C dispatches to this routine through the state jump table in the same per-frame state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2FA0|battleObject_waitTimerThenAdvanceState_80D2FA0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When byte +0xA is 0: strh 0x14 to +0x20, then byte +0xA = 4. loc_80D2FB0 subtracts 1 from halfword
-    +0x20 and returns while the result is not zero. At zero: strb 8 to +9 and strh 0 to +0xA.'
+  detail: 'When byte +0xA is 0: strh 0x14 to +0x20, then byte +0xA = 4. loc_80D2FB0 subtracts 1 from halfword +0x20
+    and returns while the result is not zero. At zero: strb 8 to +9 and strh 0 to +0xA.'
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -37,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: State step that, on first entry, loads a
-  20-frame countdown, counts it down each frame, and advances the object state when it hits zero.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: State step that, on first entry, loads a 20-frame
+  countdown, counts it down each frame, and advances the object state when it hits zero.'

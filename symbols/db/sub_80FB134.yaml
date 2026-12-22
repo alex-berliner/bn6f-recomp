@@ -2,56 +2,55 @@ name: sub_80FB134
 address: '0x080FB134'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_stepChooseAndReservePanel_80FB134. AI attack step: on the first tick,
-  if the object can move it gets a panel from PanelChooseCallback, stores it as the future panel, reserves
-  it, sets CANNOT_SLIDE, anim 4 and a 4-tick timer, and later goes to step 4 when the timer ends; if it
-  cannot move, it sets AttackDuration to 0x50 and goes to step 8.'
+summary: 'Proposed name: aiAttack_stepChooseAndReservePanel_80FB134. AI attack step: on the first tick, if the object
+  can move it gets a panel from PanelChooseCallback, stores it as the future panel, reserves it, sets CANNOT_SLIDE,
+  anim 4 and a 4-tick timer, and later goes to step 4 when the timer ends; if it cannot move, it sets AttackDuration
+  to 0x50 and goes to step 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the attack element byte is zero, it sets it to 4, calls the panel-choose callback from
-    the attack vars to get a future panel X and Y, and stores them on the object. It then calls object_reservePanel
-    and object_setFlag1 with the cannot-slide flag.
+  detail: When the attack element byte is zero, it sets it to 4, calls the panel-choose callback from the attack
+    vars to get a future panel X and Y, and stores them on the object. It then calls object_reservePanel and object_setFlag1
+    with the cannot-slide flag.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the element byte is non-zero, it decrements a step timer and advances the hit element to
-    4 once the timer runs out. If the object cannot move, it sets the attack duration to 0x50 and jumps
-    the hit element to 8 instead.
+  detail: When the element byte is non-zero, it decrements a step timer and advances the hit element to 4 once the
+    timer runs out. If the object cannot move, it sets the attack duration to 0x50 and jumps the hit element to
+    8 instead.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Called from aiAttack_dispatchStepByHitElement_80FB114, which runs it as one step of the AI attack
-    sequence selected by the hit element byte.
+  detail: Called from aiAttack_dispatchStepByHitElement_80FB114, which runs it as one step of the AI attack sequence
+    selected by the hit element byte.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB134|aiAttack_chooseFuturePanelAndReserve_80FB134'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The AttackElement byte is tested for zero and set to 4, so it marks that the step has started.
-    If object_canMove gives nonzero, r2 and r3 come from byte_80FB18C indexed by Alliance*8. The callback's
-    r0 and r1 go to FuturePanelX and FuturePanelY, followed by object_reservePanel, object_setFlag1(CANNOT_SLIDE),
-    CurAnim=4 and StepTimer=4. Later ticks decrement StepTimer and store halfword 4 to HitElement when
-    it is no longer above 0. The cannot-move path stores AttackDuration=0x50 and HitElement=8. The dispatcher
-    uses HitElement as the step offset.
+  detail: The AttackElement byte is tested for zero and set to 4, so it marks that the step has started. If object_canMove
+    gives nonzero, r2 and r3 come from byte_80FB18C indexed by Alliance*8. The callback's r0 and r1 go to FuturePanelX
+    and FuturePanelY, followed by object_reservePanel, object_setFlag1(CANNOT_SLIDE), CurAnim=4 and StepTimer=4.
+    Later ticks decrement StepTimer and store halfword 4 to HitElement when it is no longer above 0. The cannot-move
+    path stores AttackDuration=0x50 and HitElement=8. The dispatcher uses HitElement as the step offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A zero AttackElement marks the first tick and is set to 4. A zero result from object_canMove
-    branches to the path that writes AttackDuration 0x50 and step 8.
+  detail: A zero AttackElement marks the first tick and is set to 4. A zero result from object_canMove branches
+    to the path that writes AttackDuration 0x50 and step 8.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB134' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Otherwise the callback gets the table entry chosen by alliance, and its r0 and r1 are stored
-    as FuturePanelX and FuturePanelY before object_reservePanel, CANNOT_SLIDE, anim 4 and StepTimer 4.
+  detail: Otherwise the callback gets the table entry chosen by alliance, and its r0 and r1 are stored as FuturePanelX
+    and FuturePanelY before object_reservePanel, CANNOT_SLIDE, anim 4 and StepTimer 4.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Later ticks decrement StepTimer and write 4 to the HitElement step field when it reaches zero
-    or below. The caller dispatches on that field.
+  detail: Later ticks decrement StepTimer and write 4 to the HitElement step field when it reaches zero or below.
+    The caller dispatches on that field.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -71,6 +70,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: On its first tick, picks the target future
-  panel for the AI attack, reserves it and locks the object in place; later ticks count down and advance
-  the attack step'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: On its first tick, picks the target future panel for
+  the AI attack, reserves it and locks the object in place; later ticks count down and advance the attack step'

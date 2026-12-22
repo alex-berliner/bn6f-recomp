@@ -2,19 +2,18 @@ name: sub_8093026
 address: '0x08093026'
 kind: function
 status: probable
-summary: 'Proposed name: owPlayer_setFacingAnimOnTimerThenSetState20_8093026. When the countdown at [r5,#0x18]
-  expires, sets the player''s fixed animation by facing (0x32 to 0x35 for facing 1, 3, 5, 7), restarts
-  the countdown at 0x3C and stores 0x20 in the byte at [r5]. It always returns 1.'
+summary: 'Proposed name: owPlayer_setFacingAnimOnTimerThenSetState20_8093026. When the countdown at [r5,#0x18] expires,
+  sets the player''s fixed animation by facing (0x32 to 0x35 for facing 1, 3, 5, 7), restarts the countdown at 0x3C
+  and stores 0x20 in the byte at [r5]. It always returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8093026 sits at 0x08093026 in bn6f/data/dat26.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8093026 sits at 0x08093026 in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_8093026::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end sub_8093012 /  / thumb_local_start / sub_8093026::
-    / push {r4-r7,lr} / bl e_countdownExpired'
+  result: 'definition and lines around it: thumb_func_end sub_8093012 /  / thumb_local_start / sub_8093026:: / push
+    {r4-r7,lr} / bl e_countdownExpired'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_8092E90, byte_809304C.
@@ -22,22 +21,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: beq loc_8093044 skips the whole body while e_countdownExpired returns 0. GetOWPlayerFacingDirection
-    indexes byte_809304C (FF 32 FF 33 FF 34 FF 35), and the byte is passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
+  detail: beq loc_8093044 skips the whole body while e_countdownExpired returns 0. GetOWPlayerFacingDirection indexes
+    byte_809304C (FF 32 FF 33 FF 34 FF 35), and the byte is passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
     mov r0,#0x3c; bl sub_80931FA; then mov r0,#0x20; strb r0,[r5].
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The facing value indexes byte_809304C, whose bytes are FF 32 FF 33 FF 34 FF 35. The loaded byte
-    is passed to the fixed animation setter.
+  detail: The facing value indexes byte_809304C, whose bytes are FF 32 FF 33 FF 34 FF 35. The loaded byte is passed
+    to the fixed animation setter.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093026' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then passes 0x3C to sub_80931FA, described as storing r0 to the countdown at r5+0x18, and
-    writes 0x20 to [r5]. The expiry branch skips all of this, and both paths return 1.
+  detail: It then passes 0x3C to sub_80931FA, described as storing r0 to the countdown at r5+0x18, and writes 0x20
+    to [r5]. The expiry branch skips all of this, and both paths return 1.
 open_questions:
-- The meaning of sub_80931FA and its argument 0x3C is not shown, nor what the animations depict. Even
-  facing values would read 0xFF, and the context does not show whether they can occur.
+- The meaning of sub_80931FA and its argument 0x3C is not shown, nor what the animations depict. Even facing values
+  would read 0xFF, and the context does not show whether they can occur.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -53,3 +52,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

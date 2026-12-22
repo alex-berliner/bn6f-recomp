@@ -3,31 +3,31 @@ address: '0x08105770'
 kind: function
 status: probable
 summary: 'Proposed name: ai_falzar_startAttack9WithPanelPicker_8105770. Falzar AI: sets ai_pickRandomFalzarTargetPanel_8106418
-  as the panel choose callback, sets AttackDuration from sub_8105648 (all-ones tier table), and starts
-  attack action 9.'
+  as the panel choose callback, sets AttackDuration from sub_8105648 (all-ones tier table), and starts attack action
+  9.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Stores the address of sub_8106418 into the panel choose callback field, writes a duration from
-    sub_8105648 into the attack duration field, then calls object_setAttack4 with action 9.
+  detail: Stores the address of sub_8106418 into the panel choose callback field, writes a duration from sub_8105648
+    into the attack duration field, then calls object_setAttack4 with action 9.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Called from the Falzar AI step sub_81054D8, which gates attack selection with a random roll,
-    so this is the launcher for one Falzar attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105770|ai_launchFalzarPanelAttack_8105770'
-    bn6f | grep -v '// symdb:'
+  detail: Called from the Falzar AI step sub_81054D8, which gates attack selection with a random roll, so this is
+    the launcher for one Falzar attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105770|ai_launchFalzarPanelAttack_8105770' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`str r0, [r7,#oAIAttackVars_PanelChooseCallback]` stores ai_pickRandomFalzarTargetPanel_8106418+1.
-    `bl sub_8105648` then `strh r0, [r7,#oAIAttackVars_AttackDuration]`. The table sub_8105648 reads holds
-    only 1s. `mov r0, #9` then `bl object_setAttack4`. The only caller listed is ai_falzar_advanceTurnAndStartAttack_81054D8.'
+  detail: '`str r0, [r7,#oAIAttackVars_PanelChooseCallback]` stores ai_pickRandomFalzarTargetPanel_8106418+1. `bl
+    sub_8105648` then `strh r0, [r7,#oAIAttackVars_AttackDuration]`. The table sub_8105648 reads holds only 1s.
+    `mov r0, #9` then `bl object_setAttack4`. The only caller listed is ai_falzar_advanceTurnAndStartAttack_81054D8.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It stores ai_pickRandomFalzarTargetPanel_8106418+1 into PanelChooseCallback. It then stores
-    the low halfword of sub_8105648's result into AttackDuration.
+  detail: It stores ai_pickRandomFalzarTargetPanel_8106418+1 into PanelChooseCallback. It then stores the low halfword
+    of sub_8105648's result into AttackDuration.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105770' bn6f | grep -v '// symdb:'
@@ -59,5 +59,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Starts a Falzar attack that picks random
-  target panels, with a duration set from the difficulty tier.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Starts a Falzar attack that picks random target panels,
+  with a duration set from the difficulty tier.'

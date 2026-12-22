@@ -5,23 +5,21 @@ status: probable
 summary: 'Cutscene script, a branch target of byte_808E181. Commands: spawn_ow_npc_objects_from_map, stop_cutscene_camera_script,
   chatbox_cmd_8037a70, ow_player_sprite_special_with_arg, write_ow_player_fixed_anim_select_8037dac, ow_player_coord_special,
   make_ow_player_visible, navi_cmd_80340f6, pause, play_music, set_screen_fade....'
-details: 'Earlier reading by a model, not checked: A tail part of a cutscene body, reached as a jump target
-  when some event flags are not set, that runs the later cutscene commands.'
+details: 'Earlier reading by a model, not checked: A tail part of a cutscene body, reached as a jump target when
+  some event flags are not set, that runs the later cutscene commands.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: byte_808E181 uses this label as destination4 in several cs_jump_if_flag_clear commands. Those
-    jumps skip the event writes, so this label is a shared continuation point inside the cutscene, not
-    a separate script entry.
+  detail: byte_808E181 uses this label as destination4 in several cs_jump_if_flag_clear commands. Those jumps skip
+    the event writes, so this label is a shared continuation point inside the cutscene, not a separate script entry.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E1B2' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E1B2' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/data/dat24.s; referenced from byte_808E181'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long run of cutscene macros, including spawning NPCs, camera stop, player visibility
-    and music commands. It is cutscene bytecode.
+  detail: The body is a long run of cutscene macros, including spawning NPCs, camera stop, player visibility and
+    music commands. It is cutscene bytecode.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808E1B2::?' bn6f/data/dat24.s
@@ -29,9 +27,8 @@ evidence:
     / cs_chatbox_cmd_8037a70 / cs_ow_player_sprite_special_with_arg byte1=0x04 byte2=0xFF b'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
-    here from the pointer at 0x0808E18F in byte_808E181. 4 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets here from
+    the pointer at 0x0808E18F in byte_808E181. 4 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat24.s
   - tools/data_walk.py
@@ -46,9 +43,13 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The context does not show where this continuation ends or whether it is only reached from byte_808E181.
-  The name is right for the bytecode but describes a part of a larger cutscene rather than a whole script.
+- The context does not show where this continuation ends or whether it is only reached from byte_808E181. The name
+  is right for the bytecode but describes a part of a larger cutscene rather than a whole script.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

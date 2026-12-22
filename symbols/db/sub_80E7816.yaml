@@ -2,56 +2,55 @@ name: sub_80E7816
 address: '0x080E7816'
 kind: function
 status: probable
-summary: 'Proposed name: battle_mirrorRelatedObjectSprite_80E7816. If battle_isBattleOver returns nonzero,
-  sets this object to destroy. Otherwise copies RelatedObject1''s position, header flag bit 0x02, palettes,
-  color shader, sprite render settings, flip and alpha onto this object, then sets it to destroy if Param1
-  is 0 and the related object''s CurAction differs from Param2.'
+summary: 'Proposed name: battle_mirrorRelatedObjectSprite_80E7816. If battle_isBattleOver returns nonzero, sets
+  this object to destroy. Otherwise copies RelatedObject1''s position, header flag bit 0x02, palettes, color shader,
+  sprite render settings, flip and alpha onto this object, then sets it to destroy if Param1 is 0 and the related
+  object''s CurAction differs from Param2.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller t4_0x61_80E7788 is a per-frame state handler for an object that takes its sprite
-    from a related object, which matches the copying work here.
+  detail: Its caller t4_0x61_80E7788 is a per-frame state handler for an object that takes its sprite from a related
+    object, which matches the copying work here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7816|battleObject_copySpriteFromRelated_80E7816'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the related object pointer from oBattleObject_RelatedObject1Ptr and copies palette,
-    color shader, final palette, flip, and mosaic/alpha values through the sprite_get and sprite_set pairs.
-    It also copies a block of 12 bytes from the related object's offset 0x34 and the direction flip byte.
+  detail: It reads the related object pointer from oBattleObject_RelatedObject1Ptr and copies palette, color shader,
+    final palette, flip, and mosaic/alpha values through the sprite_get and sprite_set pairs. It also copies a block
+    of 12 bytes from the related object's offset 0x34 and the direction flip byte.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If battle_isBattleOver returns zero, or if Param1 is zero and the related object's current action
-    differs from Param2, it writes CUR_STATE_DESTROY into the state field, so the object ends when its
-    link breaks.
+  detail: If battle_isBattleOver returns zero, or if Param1 is zero and the related object's current action differs
+    from Param2, it writes CUR_STATE_DESTROY into the state field, so the object ends when its link breaks.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldmia/stmia copies three words from RelatedObject1 +0x34 to this object +0x34. The mask with
-    2 copies one header flag bit. Palette, color shader, final palette, flag 0x10 and render info, DirectionFlip
-    and mosaic or alpha values are read from the related object and set on this one. loc_80E7890 stores
-    CUR_STATE_DESTROY. It is reached from the battle_isBattleOver branch, or by falling through when Param1
-    is 0 and CurAction is not equal to Param2.
+  detail: ldmia/stmia copies three words from RelatedObject1 +0x34 to this object +0x34. The mask with 2 copies
+    one header flag bit. Palette, color shader, final palette, flag 0x10 and render info, DirectionFlip and mosaic
+    or alpha values are read from the related object and set on this one. loc_80E7890 stores CUR_STATE_DESTROY.
+    It is reached from the battle_isBattleOver branch, or by falling through when Param1 is 0 and CurAction is not
+    equal to Param2.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A nonzero result from battle_isBattleOver branches straight to the CUR_STATE_DESTROY store and
-    skips the copy. Three words are copied from RelatedObject1 + 0x34 to this object + 0x34, followed
-    by flag bit 0x02 and the sprite get and set pairs.
+  detail: A nonzero result from battle_isBattleOver branches straight to the CUR_STATE_DESTROY store and skips the
+    copy. Three words are copied from RelatedObject1 + 0x34 to this object + 0x34, followed by flag bit 0x02 and
+    the sprite get and set pairs.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7816' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After the copy, Param1 equal to 0 and a related CurAction different from Param2 reach the same
-    destroy store.
+  detail: After the copy, Param1 equal to 0 and a related CurAction different from Param2 reach the same destroy
+    store.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The context text for battle_isBattleOver says 0 means the battle should end. That reads as the
-    opposite polarity to its name and to this destroy branch, so that callee entry is worth checking.
+  detail: The context text for battle_isBattleOver says 0 means the battle should end. That reads as the opposite
+    polarity to its name and to this destroy branch, so that callee entry is worth checking.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -71,6 +70,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Copies the position, palette, shader, flip,
-  alpha and render state from a related object''s sprite onto this object, and sets it to destroy when
-  the battle is over or its related action has changed.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Copies the position, palette, shader, flip, alpha
+  and render state from a related object''s sprite onto this object, and sets it to destroy when the battle is over
+  or its related action has changed.'

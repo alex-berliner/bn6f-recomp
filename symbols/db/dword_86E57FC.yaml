@@ -2,21 +2,20 @@ name: dword_86E57FC
 address: '0x086E57FC'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86E57FC. Graphics data: 0x80 bytes copied to OBJ VRAM 0x06017240, by
-  entry 3 of the transfer list off_802A744 of gfx_flushDataListAndContinue_802811C.'
+summary: 'Proposed name: gfxData_86E57FC. Graphics data: 0x80 bytes copied to OBJ VRAM 0x06017240, by entry 3 of
+  the transfer list off_802A744 of gfx_flushDataListAndContinue_802811C.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E57FC sits at 0x086E57FC in bn6f/data/dat38_85.s, 128 bytes up to byte_86E587C; 3 x
-    .byte. Neighbours: byte_86E56FC (Proposed name: battlePaletteRecordTable_86E56FC. Table of 32-byte
-    pale) before, byte_86E587C (Proposed name: chipPanelGfxRows_86E587C. Chip panel graphics data in R)
-    after.'
+  detail: 'dword_86E57FC sits at 0x086E57FC in bn6f/data/dat38_85.s, 128 bytes up to byte_86E587C; 3 x .byte. Neighbours:
+    byte_86E56FC (Proposed name: battlePaletteRecordTable_86E56FC. Table of 32-byte pale) before, byte_86E587C (Proposed
+    name: chipPanelGfxRows_86E587C. Chip panel graphics data in R) after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E57FC::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E57FC:: / .word 0xCCCCCC00, 0xDDDDDDC0, 0xCCCCCDDC, 0xCCDC,
-    0xCDC / .word 0xCDC, 0xCCC, 0x0 / .word 0xCCCCCCCC, 0xDDDDDDDD, 0xCCCCCCCC, 0x0, 0x0, 0x0, 0x0 / .word
-    0xDDDDDD00, 0xEEEEEED0, 0xDDDDDEED, 0xDDED, 0xDED'
+  result: 'definition and first lines: dword_86E57FC:: / .word 0xCCCCCC00, 0xDDDDDDC0, 0xCCCCCDDC, 0xCCDC, 0xCDC
+    / .word 0xCDC, 0xCCC, 0x0 / .word 0xCCCCCCCC, 0xDDDDDDDD, 0xCCCCCCCC, 0x0, 0x0, 0x0, 0x0 / .word 0xDDDDDD00,
+    0xEEEEEED0, 0xDDDDDEED, 0xDDED, 0xDED'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from expireBattleFlag_802A646.
@@ -24,21 +23,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: expireBattleFlag_802A646 passes dword_86E57FC with a size of 0x20 and a VRAM-range address 0x6017240
-    in a transfer-style word group. That function is about battle flags, so the transfer fit is weak and
-    the caller may be misattributed.
+  detail: expireBattleFlag_802A646 passes dword_86E57FC with a size of 0x20 and a VRAM-range address 0x6017240 in
+    a transfer-style word group. That function is about battle flags, so the transfer fit is weak and the caller
+    may be misattributed.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words hold repeated nibbles of 0xC, 0xD and 0xE in a diagonal edge pattern, with zero padding
-    words. This looks like 4bpp tile art with a shaded border.
+  detail: The words hold repeated nibbles of 0xC, 0xD and 0xE in a diagonal edge pattern, with zero padding words.
+    This looks like 4bpp tile art with a shaded border.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueGFXTransfersInList reads it. Role: graphics source. The walk of the code_loads format
-    gets here from the pointer at 0x0802A768 in off_802A744. It is the only pointer to it in the ROM.'
+  detail: 'QueueGFXTransfersInList reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x0802A768 in off_802A744. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/data_walk.py
@@ -53,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -2,32 +2,29 @@ name: sub_814E09C
 address: '0x0814E09C'
 kind: function
 status: probable
-summary: 'Proposed name: sound_copyJumpTable_814E09C. Copies 36 words from the table at 0x081C0418 to
-  the buffer at r0, passing each word and its source address through the check at 0x0814E0B6, which can
-  zero the word. Returns through r12.'
-interface: void copyConvertedWordTable_814E09C(u32 *dest /* r0 */); returns via r12 (return address is
-  stashed in r12 instead of using lr normally)
-details: 'Takes a destination pointer in r0, then loops exactly 0x24 (36) times over the source table
-  whose address is embedded as the literal off_81C0418 (value off_81C0418). Each iteration loads one word,
-  sets up r0 = current destination pointer, r1 = remaining loop count, r2 = current source address, r3
-  = the raw word, and calls sub_814E0B6, which returns the (possibly transformed) word in r3; the result
-  is stored with a writeback store (stmia r0!, {r3}) so the destination pointer advances automatically.
-  The loop counter counts down from 0x24 using the flags set by the decrement. Notably the function never
-  touches lr after entry: it saves lr into r12 at the top and ends with bx r12, so r12 carries the return
-  address both through the calls (it is reloaded after each sub_814E0B6 call in the verified C) and back
-  to the caller; r12 is effectively both clobbered-with-return-address and an output. All of r4-r11 are
-  listed as inputs/outputs in the contract but the routine itself neither reads nor writes them, so the
-  contract likely just reflects caller-side noise around the sub_814E0B6 calls. The 36-word size and the
-  per-word transform hook suggest a decoded/converted data table (e.g. byte-swapped or lightly obfuscated
-  constants) rather than raw copy data; the actual in-game use depends on what sub_814E0B6 does and who
-  calls this.
+summary: 'Proposed name: sound_copyJumpTable_814E09C. Copies 36 words from the table at 0x081C0418 to the buffer
+  at r0, passing each word and its source address through the check at 0x0814E0B6, which can zero the word. Returns
+  through r12.'
+interface: void copyConvertedWordTable_814E09C(u32 *dest /* r0 */); returns via r12 (return address is stashed in
+  r12 instead of using lr normally)
+details: 'Takes a destination pointer in r0, then loops exactly 0x24 (36) times over the source table whose address
+  is embedded as the literal off_81C0418 (value off_81C0418). Each iteration loads one word, sets up r0 = current
+  destination pointer, r1 = remaining loop count, r2 = current source address, r3 = the raw word, and calls sub_814E0B6,
+  which returns the (possibly transformed) word in r3; the result is stored with a writeback store (stmia r0!, {r3})
+  so the destination pointer advances automatically. The loop counter counts down from 0x24 using the flags set
+  by the decrement. Notably the function never touches lr after entry: it saves lr into r12 at the top and ends
+  with bx r12, so r12 carries the return address both through the calls (it is reloaded after each sub_814E0B6 call
+  in the verified C) and back to the caller; r12 is effectively both clobbered-with-return-address and an output.
+  All of r4-r11 are listed as inputs/outputs in the contract but the routine itself neither reads nor writes them,
+  so the contract likely just reflects caller-side noise around the sub_814E0B6 calls. The 36-word size and the
+  per-word transform hook suggest a decoded/converted data table (e.g. byte-swapped or lightly obfuscated constants)
+  rather than raw copy data; the actual in-game use depends on what sub_814E0B6 does and who calls this.
 
-  Earlier reading by a model, judged not quite right: Copies a fixed 36-word table (at off_81C0418) into
-  a caller-supplied buffer, passing each word through a converter routine before storing it.
+  Earlier reading by a model, judged not quite right: Copies a fixed 36-word table (at off_81C0418) into a caller-supplied
+  buffer, passing each word through a converter routine before storing it.
 
-  Earlier reading by a model, judged not quite right: Copies the 36-word table at 0x081C0418 to the buffer
-  at r0, passing each word (r3) and its source address (r2) through the check at 0x0814E0B6 before storing
-  it.'
+  Earlier reading by a model, judged not quite right: Copies the 36-word table at 0x081C0418 to the buffer at r0,
+  passing each word (r3) and its source address (r2) through the check at 0x0814E0B6 before storing it.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -35,16 +32,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/libs.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 8' --file leaves_farm_8.c
-    sub_814E09C
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 8' --file leaves_farm_8.c sub_814E09C
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_814E09C
 
     ./wf verify --function sub_814E09C --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    181 out of domain (verify run convert-20261009-005437-verify-2)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 181 out of
+    domain (verify run convert-20261009-005437-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -65,53 +61,51 @@ evidence:
   reproduce: grep -l '^0814e09c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs 0x24 times over the table at battleObjectScriptOpcodeTable_81C0418. Each word
-    is passed through battleObject_validateScriptPointer_814E0B6 and stored with a post-increment store
-    to the destination.
+  detail: The loop runs 0x24 times over the table at battleObjectScriptOpcodeTable_81C0418. Each word is passed
+    through battleObject_validateScriptPointer_814E0B6 and stored with a post-increment store to the destination.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The existing description already names it copyConvertedWordTable, and the callee is a script
-    pointer validator, which matches the conversion step in the name.
+  detail: The existing description already names it copyConvertedWordTable, and the callee is a script pointer validator,
+    which matches the conversion step in the name.
   refs:
   - cport/src/game/libs.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E09C|copyConvertedWordTable_814E09C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E09C|copyConvertedWordTable_814E09C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r1 = 0x24 and r2 = 0x081C0418. The loop does ldr r3,[r2], bl 814E0B6, stmia r0!,{r3}, add r2,#4,
-    sub r1,#1, bgt. The return address is kept in r12 and the function ends with bx r12. The only listed
-    caller is soundInit. The callee's description says it can zero r3 depending on the address in r2.
+  detail: r1 = 0x24 and r2 = 0x081C0418. The loop does ldr r3,[r2], bl 814E0B6, stmia r0!,{r3}, add r2,#4, sub r1,#1,
+    bgt. The return address is kept in r12 and the function ends with bx r12. The only listed caller is soundInit.
+    The callee's description says it can zero r3 depending on the address in r2.
   refs:
   - cport/src/game/libs.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r1, #0x24 counts the loop; each pass does ldr r3, [r2], bl 814E0B6, stmia r0!, {r3} and
-    add r2, #4. mov r12, lr at entry and bx r12 at exit keep the return address across the bl. The only
-    listed caller is soundInit, and the callee is described as zeroing r3 when the address in r2 fails
-    its range test.'
+  detail: 'mov r1, #0x24 counts the loop; each pass does ldr r3, [r2], bl 814E0B6, stmia r0!, {r3} and add r2, #4.
+    mov r12, lr at entry and bx r12 at exit keep the return address across the bl. The only listed caller is soundInit,
+    and the callee is described as zeroing r3 when the address in r2 fails its range test.'
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r1 starts at 0x24 and r2 at 0x081C0418. Each pass loads a word into r3, calls the check, stores
-    r3 with stmia r0!, and advances r2.
+  detail: r1 starts at 0x24 and r2 at 0x081C0418. Each pass loads a word into r3, calls the check, stores r3 with
+    stmia r0!, and advances r2.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E09C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: soundInit calls it, which supports the sound prefix. The check's description says it can zero
-    r3 based on the address in r2.
+  detail: soundInit calls it, which supports the sound prefix. The check's description says it can zero r3 based
+    on the address in r2.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The neighbour labels speak of battle object scripts, which sits oddly with a sound init caller.
-    The context does not settle what the table entries are.
+  detail: The neighbour labels speak of battle object scripts, which sits oddly with a sound init caller. The context
+    does not settle what the table entries are.
   refs:
   - cport/src/game/libs.c
 changes:
@@ -124,8 +118,8 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_8.c to cport/src/game/libs.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_8.c to cport/src/game/libs.c by tools/layout.py (the regroup of the
+    model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -144,6 +138,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/libs.c
 coverage:
 - battle
@@ -155,8 +153,8 @@ coverage:
 - story3
 - wander
 open_questions:
-- The table's symbol name says battle object script opcodes, but the only caller shown is sound setup.
-  The exact address range the check accepts is not shown in this context.
+- The table's symbol name says battle object script opcodes, but the only caller shown is sound setup. The exact
+  address range the check accepts is not shown in this context.
 sources:
 - tools/wf run convert-20261009-005437
 signature:
@@ -214,14 +212,13 @@ signature:
   - 'r9: captures: 1 calls, int 0x0'
   - 'r11: captures: 1 calls, int 0x0'
   - 'returns somewhere other than its caller (lifter): no C signature'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:ce7b420cd780f36d
   range: 0x0814E09C-0x0814E0B4
-  contract: r0 r4 r5 r6 r7 r8 r9 r10 r11 lr -> r4 r5 r7 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3
-    r6 lr
+  contract: r0 r4 r5 r6 r7 r8 r9 r10 r11 lr -> r4 r5 r7 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3 r6 lr
   callees:
     sub_814E0B6: nz c v r0 r3
   headers: de63b2394847

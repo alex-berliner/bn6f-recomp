@@ -2,19 +2,18 @@ name: sub_812CC44
 address: '0x0812CC44'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_updateState19SlideSprites_812CC44. Sets r5+0x10 to 0x19, polls the link
-  mode handler, and on one path counts down r5+0x28, below 0x32 moving two sprite groups horizontally
-  in opposite directions in steps of 8, and at the end writes 0x20 and 0xFEDC into the outgoing link fields.'
+summary: 'Proposed name: link_updateState19SlideSprites_812CC44. Sets r5+0x10 to 0x19, polls the link mode handler,
+  and on one path counts down r5+0x28, below 0x32 moving two sprite groups horizontally in opposite directions in
+  steps of 8, and at the end writes 0x20 and 0xFEDC into the outgoing link fields.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812CC44 sits at 0x0812CC44 in bn6f/data/dat33.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812CC44 sits at 0x0812CC44 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812CC44::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812CB74 /  / thumb_local_start / sub_812CC44::
-    / push {r4-r7,lr} / mov r0, #0x19'
+  result: 'definition and lines around it: thumb_func_end sub_812CB74 /  / thumb_local_start / sub_812CC44:: / push
+    {r4-r7,lr} / mov r0, #0x19'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812C2EC, dword_812CD84.
@@ -23,11 +22,11 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: A handler result of 1 returns and 4 branches to loc_812CD72. With bit 8 set, a zero from eStruct200BC30_getJumpOffset00
-    also returns. At count 0x32 it calls sprite_makeUnscalableByIndex(6) and clears r5+0x2E. Below that,
-    r5+0x2E grows by 8 and sprite_setPositionForIdRange3_8119854 gets x=0x30+offset (capped at 0xC0) and
-    x=0xC0-offset (floored at 0x30), both with r1=0x58. At the limits it passes the low 9 bits of r5+0x2C
-    or r5+0x2A to sub_812D934, stores the result at r5+0x30 and calls sub_812D954. When the count reaches
-    zero, loc_812CCFE writes 0x20 to r5+0x26 and out+8, and 0xFEDC to out+0xA.
+    also returns. At count 0x32 it calls sprite_makeUnscalableByIndex(6) and clears r5+0x2E. Below that, r5+0x2E
+    grows by 8 and sprite_setPositionForIdRange3_8119854 gets x=0x30+offset (capped at 0xC0) and x=0xC0-offset (floored
+    at 0x30), both with r1=0x58. At the limits it passes the low 9 bits of r5+0x2C or r5+0x2A to sub_812D934, stores
+    the result at r5+0x30 and calls sub_812D954. When the count reaches zero, loc_812CCFE writes 0x20 to r5+0x26
+    and out+8, and 0xFEDC to out+0xA.
 open_questions:
 - The listing is cut after loc_812CCFE, so the code at loc_812CD08 and loc_812CD72 is not shown.
 sources:
@@ -41,3 +40,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

@@ -1,0 +1,56 @@
+name: cutsceneScript_80858C4
+address: '0x080858C4'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneScript_80858C4. Cutscene script, started by the map script mapscript_805AACF.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, pause, set_screen_fade, wait_screen_fade,
+  decomp_text_archive, run_cutscene_camera_script, spawn_ow_npc_objects_from_list, make_ow_player_invisible,
+  disable_ow_player_wall_collision_809e254, pause, set_scr.... Text: CompText87ACBB0.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80858C4 sits at 0x080858C4 in bn6f/data/dat21.s, 126 bytes up to cutscenescript_8085942;
+    11 x macro cs_pause, 4 x macro cs_run_text_script_not_from_mem, 4 x macro cs_wait_chatbox. Neighbours:
+    end_ccs_80858C2 before, cutscenescript_8085942 after.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^byte_80858C4::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_80858C4:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/SeasideTown/data.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80858C4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/SeasideTown/data.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0805AAEC in mapscript_805AACF. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80858C4
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80858C4 -> cutsceneScript_80858C4
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+previous_names:
+- byte_80858C4

@@ -2,39 +2,39 @@ name: sub_8106AD0
 address: '0x08106AD0'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_getTierByte_8106AD0. Passes the 4-byte table {0x14,0x14,0x10,0x10} to
-  sub_800FE28, which returns in r0 the byte for the enemy AI difficulty tier of the object in r5.'
+summary: 'Proposed name: aiAttack_getTierByte_8106AD0. Passes the 4-byte table {0x14,0x14,0x10,0x10} to sub_800FE28,
+  which returns in r0 the byte for the enemy AI difficulty tier of the object in r5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the address of a single 32-bit word (0x10101414) and calls sub_800FE28 with
-    it, the same shape as sub_8106ABC but with a different table.
+  detail: The function loads the address of a single 32-bit word (0x10101414) and calls sub_800FE28 with it, the
+    same shape as sub_8106ABC but with a different table.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller, sub_8106C0E, uses this wrapper, and the callee is the shared table index lookup
-    for the AI difficulty tier table.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106AD0|ai_lookupDifficultyTierWordB_8106AD0'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller, sub_8106C0E, uses this wrapper, and the callee is the shared table index lookup for the
+    AI difficulty tier table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106AD0|ai_lookupDifficultyTierWordB_8106AD0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, off_8106ADC loads the address of dword_8106AE0, then bl sub_800FE28 and pop {pc}. dword_8106AE0
-    is .word 0x10101414, which is the bytes 0x14, 0x14, 0x10, 0x10 in little-endian order. sub_800FE28
-    reads a byte table, so the word is read as four byte entries and not as one word value.
+    is .word 0x10101414, which is the bytes 0x14, 0x14, 0x10, 0x10 in little-endian order. sub_800FE28 reads a byte
+    table, so the word is read as four byte entries and not as one word value.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: dword_8106AE0 is 0x10101414, which is the bytes 0x14, 0x14, 0x10, 0x10 in little-endian order.
-    Its address goes in r0 to sub_800FE28.
+  detail: dword_8106AE0 is 0x10101414, which is the bytes 0x14, 0x14, 0x10, 0x10 in little-endian order. Its address
+    goes in r0 to sub_800FE28.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106AD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The readable C returns the tier byte from sub_800FE28 (probable) for the object in r5. The listed
-    caller is the routine that sets up the attack vars and starts the attack.
+  detail: The readable C returns the tier byte from sub_800FE28 (probable) for the object in r5. The listed caller
+    is the routine that sets up the attack vars and starts the attack.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -54,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Looks up one tier value from a fixed word
-  table of difficulty settings and returns it to the AI caller'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up one tier value from a fixed word table of
+  difficulty settings and returns it to the AI caller'

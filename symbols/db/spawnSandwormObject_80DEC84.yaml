@@ -2,46 +2,44 @@ name: spawnSandwormObject_80DEC84
 address: '0x080DEC84'
 kind: function
 status: probable
-summary: Spawns type 3 object 0xCB and, on success, sets its panel X, panel Y and element from r0-r2,
-  damage word from r6, parent from r5 and the parent's alliance/flip, copies Param1 to +0x62 and the panel
-  to +0x6E/+0x6F, and zeroes the words at +0x70 and +0x74; returns the object or 0.
+summary: Spawns type 3 object 0xCB and, on success, sets its panel X, panel Y and element from r0-r2, damage word
+  from r6, parent from r5 and the parent's alliance/flip, copies Param1 to +0x62 and the panel to +0x6E/+0x6F, and
+  zeroes the words at +0x70 and +0x74; returns the object or 0.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is sandwormAttack_80DEDE0, so this is a helper for the sandworm attack that
-    creates the worm object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSandwormObject_80DEC84' bn6f | grep -v
-    '// symdb:'
+  detail: The only caller is sandwormAttack_80DEDE0, so this is a helper for the sandworm attack that creates the
+    worm object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSandwormObject_80DEC84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls object_spawnType3 with 0xcb, then if the spawn succeeded it stores the caller pointer
-    as the related object, copies the panel X, panel Y and element arguments, copies the alliance and
-    direction flags from the caller, copies Param1 and the panel coordinates into fixed offsets 0x62,
-    0x6e and 0x6f, and clears two extra-variable slots.
+  detail: It calls object_spawnType3 with 0xcb, then if the spawn succeeded it stores the caller pointer as the
+    related object, copies the panel X, panel Y and element arguments, copies the alliance and direction flags from
+    the caller, copies Param1 and the panel coordinates into fixed offsets 0x62, 0x6e and 0x6f, and clears two extra-variable
+    slots.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0, #0xcb; bl object_spawnType3; mov r0, r5`, then `pop {r1-r5}` puts the incoming r0,
-    r1, r2 into r1, r2, r3 for the PanelX, PanelY and Element stores. `beq` skips all stores when no object
-    came back. `str r5, [r0,#RelatedObject1Ptr]`, `str r6, [r0,#Damage...]`, `ldrh/strh` of AllianceAndDirectionFlip
-    from r5, byte stores to +0x62, +0x6E, +0x6F, and zero to ExtraVars+0x10 and +0x14. The only caller
-    is sandwormAttack_80DEDE0, which is where the sandworm term comes from.'
+  detail: '`mov r0, #0xcb; bl object_spawnType3; mov r0, r5`, then `pop {r1-r5}` puts the incoming r0, r1, r2 into
+    r1, r2, r3 for the PanelX, PanelY and Element stores. `beq` skips all stores when no object came back. `str
+    r5, [r0,#RelatedObject1Ptr]`, `str r6, [r0,#Damage...]`, `ldrh/strh` of AllianceAndDirectionFlip from r5, byte
+    stores to +0x62, +0x6E, +0x6F, and zero to ExtraVars+0x10 and +0x14. The only caller is sandwormAttack_80DEDE0,
+    which is where the sandworm term comes from.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly moves 0xCB into r0, calls object_spawnType3, and pops the saved r0-r2 into r1-r3
-    to write PanelX, PanelY and Element. It then stores the parent, r6, the alliance/flip halfword, the
-    copies at 0x62, 0x6E and 0x6F, and two zero words.
+  detail: The assembly moves 0xCB into r0, calls object_spawnType3, and pops the saved r0-r2 into r1-r3 to write
+    PanelX, PanelY and Element. It then stores the parent, r6, the alliance/flip halfword, the copies at 0x62, 0x6E
+    and 0x6F, and two zero words.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSandwormObject_80DEC84' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSandwormObject_80DEC84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only caller, sandwormAttack_80DEDE0 (probable), is described as spawning a sandworm for
-    each target, which supports the name.
+  detail: The only caller, sandwormAttack_80DEDE0 (probable), is described as spawning a sandworm for each target,
+    which supports the name.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -61,5 +59,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a new type 3 battle object (ID 0xcb,
-  likely the sandworm) and copies panel, element and alliance data from the caller into it.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a new type 3 battle object (ID 0xcb, likely
+  the sandworm) and copies panel, element and alliance data from the caller into it.'

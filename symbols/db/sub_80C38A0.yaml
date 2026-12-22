@@ -7,20 +7,19 @@ summary: 'Proposed name: battleObject_countdownThenSetAnim3Phase14_80C38A0. Whil
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is dispatched from battle_objectRunCurPhaseHandler, which runs the current phase handler
-    for a battle object, so it is one of the per-phase handlers.
+  detail: It is dispatched from battle_objectRunCurPhaseHandler, which runs the current phase handler for a battle
+    object, so it is one of the per-phase handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C38A0|battleObject_countdownThenAdvancePhase_80C38A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns early unless DirectionAngle is zero, decrements the Timer halfword, and only when
-    the timer reaches zero does it write CurAnim = 3 and set CurPhaseAndPhaseInitialized to 0x14.
+  detail: It returns early unless DirectionAngle is zero, decrements the Timer halfword, and only when the timer
+    reaches zero does it write CurAnim = 3 and set CurPhaseAndPhaseInitialized to 0x14.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb oBattleObject_DirectionAngle; bne returns without touching the timer. oBattleObject_Timer
-    is decremented and stored; bne returns while it is not zero. Stores 3 to oBattleObject_CurAnim and
-    halfword 0x14 to CurPhaseAndPhaseInitialized.
+  detail: ldrb oBattleObject_DirectionAngle; bne returns without touching the timer. oBattleObject_Timer is decremented
+    and stored; bne returns while it is not zero. Stores 3 to oBattleObject_CurAnim and halfword 0x14 to CurPhaseAndPhaseInitialized.
 open_questions:
 - What the DirectionAngle byte means for this object is not shown.
 sources:
@@ -34,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Counts down the object timer while its direction
-  angle is zero, then switches the object to a new animation and phase once the timer runs out.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts down the object timer while its direction angle
+  is zero, then switches the object to a new animation and phase once the timer runs out.'

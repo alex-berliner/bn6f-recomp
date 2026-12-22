@@ -3,36 +3,31 @@ address: '0x0808DB30'
 kind: data
 status: probable
 summary: 'Cutscene script, started by the map script mapscript_804ECAE. Commands: lock_player_for_non_npc_dialogue_809e0b0,
-  nop_80377d0, decomp_text_archive, pause, run_cutscene_camera_script, spawn_ow_npc_objects_from_list,
-  make_ow_player_invisible, disable_ow_player_wall_collision_809e254, load_gfx_anim, set_screen_fade,
-  wait_screen_fade,.... Text: CompText87BEA78.'
-details: 'Earlier reading by a model, not checked: A top-level cutscene script of cs_ macros that sets
-  up the player, NPCs, graphics and text, and then runs a camera script.'
+  nop_80377d0, decomp_text_archive, pause, run_cutscene_camera_script, spawn_ow_npc_objects_from_list, make_ow_player_invisible,
+  disable_ow_player_wall_collision_809e254, load_gfx_anim, set_screen_fade, wait_screen_fade,.... Text: CompText87BEA78.'
+details: 'Earlier reading by a model, not checked: A top-level cutscene script of cs_ macros that sets up the player,
+  NPCs, graphics and text, and then runs a camera script.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The visible lines are cs_ cutscene macros (dialogue, camera script, NPC spawn, player invisibility,
-    graphics loads, fades, skip script setup), which matches the name.
+  detail: The visible lines are cs_ cutscene macros (dialogue, camera script, NPC spawn, player invisibility, graphics
+    loads, fades, skip script setup), which matches the name.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808DB30::?' bn6f/data/dat24.s
-  result: 'definition and first lines: cutscenescript_808DB30: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87BEA78 + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+  result: 'definition and first lines: cutscenescript_808DB30: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=CompText87BEA78 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The CentralTown map data starts it with ms_start_cutscene, so it is a map-level cutscene and
-    not a sub-script.
+  detail: The CentralTown map data starts it with ms_start_cutscene, so it is a map-level cutscene and not a sub-script.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808DB30' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808DB30' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat24.s, bn6f/maps/CentralTown/data.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
-    gets here from the pointer at 0x0804ECC9 in mapscript_804ECAE. It is the only pointer to it in the
-    ROM.'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format gets here
+    from the pointer at 0x0804ECC9 in mapscript_804ECAE. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat24.s
   - tools/data_walk.py
@@ -47,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 - The definition is truncated after 47 more lines, so the full macro list was not checked.

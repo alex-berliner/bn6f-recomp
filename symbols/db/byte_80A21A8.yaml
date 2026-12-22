@@ -2,35 +2,33 @@ name: byte_80A21A8
 address: '0x080A21A8'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map92_00_0_80A21A8. Weighted contents list of entry 0 (type
-  1, flag 0x1440) of map 0x92:0x00''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Short 12-byte script block of 4-byte commands, one
-  of the entries in a table of cutscene-style data.'
+summary: 'Proposed name: mysteryDataContents_map92_00_0_80A21A8. Weighted contents list of entry 0 (type 1, flag
+  0x1440) of map 0x92:0x00''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: Short 12-byte script block of 4-byte commands, one of the entries
+  in a table of cutscene-style data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A211C lists this block as the third word of a record whose leading word (0x14400001)
-    looks like an ID, so it is one entry in a keyed table of script data.
+  detail: dword_80A211C lists this block as the third word of a record whose leading word (0x14400001) looks like
+    an ID, so it is one entry in a keyed table of script data.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A21A8|cutsceneShortScript_80A21A8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A21A8|cutsceneShortScript_80A21A8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A211C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 12 bytes of 4-byte commands starting with 0x01 0x20 0xFF, a repeated command header
-    pattern typical of scripted sequences.
+  detail: The block is 12 bytes of 4-byte commands starting with 0x01 0x20 0xFF, a repeated command header pattern
+    typical of scripted sequences.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A21A8|cutsceneShortScript_80A21A8)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A21A8:: / .byte 0x1, 0x20, 0xFF, 0x2, 0xA, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x / byte_80A21B4:: / .byte 0x1, 0x20, 0xFF, 0x16, 0x77, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A21C0::'
+  result: 'definition and first lines: byte_80A21A8:: / .byte 0x1, 0x20, 0xFF, 0x2, 0xA, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x / byte_80A21B4:: / .byte 0x1, 0x20, 0xFF, 0x16, 0x77, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A21C0::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A2124 in dword_80A211C. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A2124 in dword_80A211C. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact opcode meanings and what triggers this script are not visible in the context.
 sources:

@@ -2,28 +2,27 @@ name: sub_803F50C
 address: '0x0803F50C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: set200AD06To120_803F50C. Stores 120 (0x78) in the halfword at 0x200AD06. A second
-  entry point at 0x803F512 stores 240 (0xF0) in the same halfword instead.'
+summary: 'Proposed name: set200AD06To120_803F50C. Stores 120 (0x78) in the halfword at 0x200AD06. A second entry
+  point at 0x803F512 stores 240 (0xF0) in the same halfword instead.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: startScreen_AnimatePressStart_803E978 advances the Press Start animation control, so this helper
-    is part of that animation's state setup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F50C|startScreen_setPressStartParam_803F50C'
-    bn6f | grep -v '// symdb:'
+  detail: startScreen_AnimatePressStart_803E978 advances the Press Start animation control, so this helper is part
+    of that animation's state setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F50C|startScreen_setPressStartParam_803F50C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 0x78 and jumps to a shared tail, and the alternate entry loads 0xF0. Both
-    store a halfword at offset 2 of word_200AD04, so it is a one-field setter with two preset values.
+  detail: The function loads 0x78 and jumps to a shared tail, and the alternate entry loads 0xF0. Both store a halfword
+    at offset 2 of word_200AD04, so it is a one-field setter with two preset values.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =0x78; b loc_803F516; ldr r1, =word_200AD04; strh r0, [r1,#0x2]. loc_803F512 does its
-    own push {lr}, loads 0xF0 and falls into the same store at loc_803F516. The only listed caller is
-    startScreen_AnimatePressStart_803E978.
+  detail: ldr r0, =0x78; b loc_803F516; ldr r1, =word_200AD04; strh r0, [r1,#0x2]. loc_803F512 does its own push
+    {lr}, loads 0xF0 and falls into the same store at loc_803F516. The only listed caller is startScreen_AnimatePressStart_803E978.
 open_questions:
-- The context does not show what the halfword at 0x200AD06 is used for, or which of the two entries the
-  caller uses in which case.
+- The context does not show what the halfword at 0x200AD06 is used for, or which of the two entries the caller uses
+  in which case.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -35,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Stores one of two fixed values (120 or 240)
-  into a halfword of a shared Press Start state block, chosen by which entry point is used.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Stores one of two fixed values (120 or 240) into a
+  halfword of a shared Press Start state block, chosen by which entry point is used.'

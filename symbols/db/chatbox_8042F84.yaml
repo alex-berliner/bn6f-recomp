@@ -6,12 +6,12 @@ summary: 'Does nothing: it pushes lr and pops it straight into pc. chatbox_FE_nu
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The whole body is push {lr} followed by pop {pc}, so it only returns without changing any state
-    or registers used by the caller.
+  detail: The whole body is push {lr} followed by pop {pc}, so it only returns without changing any state or registers
+    used by the caller.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FE_numberinput dispatches FE number-input operations by chatbox state byte, so this
-    may be an unused or placeholder entry in that dispatch.
+  detail: chatbox_FE_numberinput dispatches FE number-input operations by chatbox state byte, so this may be an
+    unused or placeholder entry in that dispatch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042F84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
@@ -30,5 +30,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Empty handler that does nothing and returns
-  to its caller.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Empty handler that does nothing and returns to its
+  caller.'

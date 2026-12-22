@@ -2,35 +2,35 @@ name: dword_80A0B20
 address: '0x080A0B20'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataEntries_map85_00_80A0B20. Mystery data entries of map 0x85:0x00: 4
-  records of 12 bytes (type, event flag, placement list, contents list), ended by a 0 type.'
-details: 'Earlier reading by a model, not checked: Table of four tagged entries, each a tag word such
-  as 0x15800001 followed by two pointers to byte blocks, ending in a zero word. It is the first of four
-  such tables pointed to by the mystery data map list.'
+summary: 'Proposed name: mysteryDataEntries_map85_00_80A0B20. Mystery data entries of map 0x85:0x00: 4 records of
+  12 bytes (type, event flag, placement list, contents list), ended by a 0 type.'
+details: 'Earlier reading by a model, not checked: Table of four tagged entries, each a tag word such as 0x15800001
+  followed by two pointers to byte blocks, ending in a zero word. It is the first of four such tables pointed to
+  by the mystery data map list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80A0ADC uses this label as its first pointer, and off_80A0ADC is the maps list of a mystery
-    data map group entry, so this table is one of the map's data sets.
+  detail: off_80A0ADC uses this label as its first pointer, and off_80A0ADC is the maps list of a mystery data map
+    group entry, so this table is one of the map's data sets.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A0B20|internetMysteryDataTagTable_80A0B20'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A0B20|internetMysteryDataTagTable_80A0B20' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A0ADC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table is a run of three-word records, each a tag word in the 0x1580xxxx to 0x1583xxxx range
-    with an increasing low byte, then two pointers to byte blocks, closed by a zero word.
+  detail: The table is a run of three-word records, each a tag word in the 0x1580xxxx to 0x1583xxxx range with an
+    increasing low byte, then two pointers to byte blocks, closed by a zero word.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A0B20|internetMysteryDataTagTable_80A0B20)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A0B20:: / .word 0x15800001 / .word byte_80A0B54 / .word
-    byte_80A0B84 / .word 0x15810001'
+  result: 'definition and first lines: dword_80A0B20:: / .word 0x15800001 / .word byte_80A0B54 / .word byte_80A0B84
+    / .word 0x15810001'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the
-    mystery format gets here from the pointer at 0x080A0ADC in internetMysteryDataMapList_80A0ADC. It
-    is the only pointer to it in the ROM.'
+  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the mystery format
+    gets here from the pointer at 0x080A0ADC in internetMysteryDataMapList_80A0ADC. It is the only pointer to it
+    in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The meaning of the tag values and of the two pointed-to blocks in each record is not shown in the context.
 sources:

@@ -3,13 +3,12 @@ address: '0x0810D516'
 kind: function
 status: hypothesis
 summary: 'Proposed name: battle_addMaxHPToTargetsWithEffect_810D516. For each object listed by battle_getAttackTargetCountByNameRange,
-  spawns an effect (r4=6) at the words at +0x34 to +0x3C and calls object_addHP with the object''s MaxHP,
-  then plays sound 0x8A; does nothing if the count is zero.'
+  spawns an effect (r4=6) at the words at +0x34 to +0x3C and calls object_addHP with the object''s MaxHP, then plays
+  sound 0x8A; does nothing if the count is zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D516 sits at 0x0810D516 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810D516 sits at 0x0810D516 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D516::?' bn6f/data/dat31.s
@@ -23,11 +22,11 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'Inside the loop, ldmia loads r1-r3 from object+0x34, mov r4, #6 precedes bl spawn_t1_0x0_EffectObject,
-    and ldrh r0, [r5,#oBattleObject_MaxHP] precedes bl object_addHP. PlaySoundEffect with SOUND_UNK_8A
-    runs once after the loop. beq loc_810D54A skips both the loop and the sound when the count is 0.'
+    and ldrh r0, [r5,#oBattleObject_MaxHP] precedes bl object_addHP. PlaySoundEffect with SOUND_UNK_8A runs once
+    after the loop. beq loc_810D54A skips both the loop and the sound when the count is 0.'
 open_questions:
-- The name range argument is not set in this function. The context does not show which effect number 6
-  is, or whether object_addHP caps HP at MaxHP.
+- The name range argument is not set in this function. The context does not show which effect number 6 is, or whether
+  object_addHP caps HP at MaxHP.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -39,3 +38,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

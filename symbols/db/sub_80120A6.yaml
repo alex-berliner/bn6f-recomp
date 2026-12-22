@@ -2,30 +2,29 @@ name: sub_80120A6
 address: '0x080120A6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_initBPwrAtkVarsTier3_ret2B_80120A6. B+power attack handler: in the AI
-  attack variables at r7, clears InitFlag, ChargeReadyFlag, AttackBoost, ExtraDamage and Damage, sets
-  AiDifficultyTier to 3, AttackBoost2 to 0x114 and ChipUseDelay to 0x28, then returns 0x2B.'
+summary: 'Proposed name: battle_initBPwrAtkVarsTier3_ret2B_80120A6. B+power attack handler: in the AI attack variables
+  at r7, clears InitFlag, ChargeReadyFlag, AttackBoost, ExtraDamage and Damage, sets AiDifficultyTier to 3, AttackBoost2
+  to 0x114 and ChipUseDelay to 0x28, then returns 0x2B.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler calls this as a per-step B+power attack handler, and it is a sibling
-    of sub_8012044 with the same variable layout.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120A6|aiAttack_initBPwrAtkTier3Vars_80120A6'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler calls this as a per-step B+power attack handler, and it is a sibling of
+    sub_8012044 with the same variable layout.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120A6|aiAttack_initBPwrAtkTier3Vars_80120A6' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: It clears the init flag, sets AiDifficultyTier to 3, clears ChargeReadyFlag, AttackBoost, ExtraDamage
-    and Damage, loads 0x114 into AttackBoost2 from a literal pool, sets ChipUseDelay to 0x28, and returns
-    0x2b.
+    and Damage, loads 0x114 into AttackBoost2 from a literal pool, sets ChipUseDelay to 0x28, and returns 0x2b.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'strb 0 to InitFlag and ChargeReadyFlag, strb 3 to AiDifficultyTier, and strh 0 to AttackBoost,
-    ExtraDamage and Damage. str of the literal 0x114 to AttackBoost2, strb 0x28 to ChipUseDelay, then
-    mov r0, #0x2b before pop {pc}. battle_dispatchBPwrAtkHandler refers to it in its jump table.'
+  detail: 'strb 0 to InitFlag and ChargeReadyFlag, strb 3 to AiDifficultyTier, and strh 0 to AttackBoost, ExtraDamage
+    and Damage. str of the literal 0x114 to AttackBoost2, strb 0x28 to ChipUseDelay, then mov r0, #0x2b before pop
+    {pc}. battle_dispatchBPwrAtkHandler refers to it in its jump table.'
 open_questions:
-- The context does not show what the caller does with the returned 0x2B or what the 0x114 in AttackBoost2
-  stands for.
+- The context does not show what the caller does with the returned 0x2B or what the 0x114 in AttackBoost2 stands
+  for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +36,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Resets the B+power attack state variables
-  for the higher difficulty tier and sets a fixed attack boost and chip use delay'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Resets the B+power attack state variables for the
+  higher difficulty tier and sets a fixed attack boost and chip use delay'

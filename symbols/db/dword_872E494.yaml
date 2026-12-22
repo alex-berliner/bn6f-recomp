@@ -2,20 +2,20 @@ name: dword_872E494
 address: '0x0872E494'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_872E494. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ
-  VRAM 0x06017680, picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
+summary: 'Proposed name: gfxData_872E494. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ VRAM 0x06017680,
+  picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_872E494 sits at 0x0872E494 in bn6f/data/dat38_86.s, 256 bytes up to dword_872E594; 3
-    x .word. Neighbours: dword_872E394 (Proposed name: battlePwrAtkEffectTiles_872E394. Tile graphics
-    frame in) before, dword_872E594 after.'
+  detail: 'dword_872E494 sits at 0x0872E494 in bn6f/data/dat38_86.s, 256 bytes up to dword_872E594; 3 x .word. Neighbours:
+    dword_872E394 (Proposed name: battlePwrAtkEffectTiles_872E394. Tile graphics frame in) before, dword_872E594
+    after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^dword_872E494::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872E494:: / .word 0x11111100, 0xA8871100, 0x88881100, 0x88871100,
-    0x8881 / .word 0x88818100, 0x88718100, 0x88178100, 0x11111111, 0x4444 / .word 0x3344424A, 0x33332447,
-    0x555524A8, 0x1225A4A8, 0x6635 / .word 0x65522457, 0x11111111, 0x44444444, 0x44433333, 0x3333'
+  result: 'definition and first lines: dword_872E494:: / .word 0x11111100, 0xA8871100, 0x88881100, 0x88871100, 0x8881
+    / .word 0x88818100, 0x88718100, 0x88178100, 0x11111111, 0x4444 / .word 0x3344424A, 0x33332447, 0x555524A8, 0x1225A4A8,
+    0x6635 / .word 0x65522457, 0x11111111, 0x44444444, 0x44433333, 0x3333'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_ai_tickPwrAtkPresses_801CC94.
@@ -23,9 +23,8 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Words such as 0x22EEEEE6 and 0xEEEE6666 use more nibble values than the other blocks, which
-    suggests shading or outline colours. The block starts and ends with 0x11111111 rows, like a sprite
-    edge.
+  detail: Words such as 0x22EEEEE6 and 0xEEEE6666 use more nibble values than the other blocks, which suggests shading
+    or outline colours. The block starts and ends with 0x11111111 rows, like a sprite edge.
   refs:
   - bn6f/data/dat38_86.s
 - method: caller-analysis
@@ -36,9 +35,9 @@ evidence:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source.
-    The walk of the code_loads format gets here from the pointer at 0x0801CD30 in off_801CD08. It is the
-    only pointer to it in the ROM.'
+  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source. The
+    walk of the code_loads format gets here from the pointer at 0x0801CD30 in off_801CD08. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -53,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

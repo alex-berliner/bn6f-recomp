@@ -2,36 +2,34 @@ name: byte_8157EE8
 address: '0x08157EE8'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157EE8. m4a voice group of song 0x1A8: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: 24-byte block holding two sub-records of animation
-  settings, one headed by 0x09 and the other by 0x0C, used as a second frame set.'
+summary: 'Proposed name: musicVoiceGroup_8157EE8. m4a voice group of song 0x1A8: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: 24-byte block holding two sub-records of animation settings,
+  one headed by 0x09 and the other by 0x0C, used as a second frame set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565E1 lists this label as the fourth pointer in its record. dword_81BC534 uses it as
-    the first entry after a 0x800002 header, which suggests a two-part entry.
+  detail: byte_81565E1 lists this label as the fourth pointer in its record. dword_81BC534 uses it as the first
+    entry after a 0x800002 header, which suggests a two-part entry.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157EE8|spriteAnimComboRecord_8157EE8'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565E1, dword_81BC534; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157EE8|spriteAnimComboRecord_8157EE8' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565E1, dword_81BC534; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block has two 12-byte halves. The first starts with 0x09 and the second with 0x0C, each
-    with the same 0x3C and 0x0F pattern seen in byte_8157ED0.
+  detail: The block has two 12-byte halves. The first starts with 0x09 and the second with 0x0C, each with the same
+    0x3C and 0x0F pattern seen in byte_8157ED0.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157EE8|spriteAnimComboRecord_8157EE8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157EE8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157F00:: / .byte 0x9,
-    0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
+  result: 'definition and first lines: byte_8157EE8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157F00:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BC538 in musicSongHeaderA9_81BC534. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BC538 in musicSongHeaderA9_81BC534. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -46,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether the 0x800002 header counts two sub-records, and what the 0x0C byte means.
 sources:

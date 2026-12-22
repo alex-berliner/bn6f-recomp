@@ -2,51 +2,51 @@ name: sub_80FF46A
 address: '0x080FF46A'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_blinkTargetPanelThenStep8_80FF46A. AI attack step: on the first call
-  it sets the byte AttackElement to 4, copies AttackBoost2 to StepTimer and clears ChargeCycles. Each
-  later call increments ChargeCycles, highlights the target panel while bit 2 of the count is clear, and
-  decrements StepTimer. When the timer is 0 or less it stores halfword 8 at HitElement (next step 8).'
+summary: 'Proposed name: aiAttack_blinkTargetPanelThenStep8_80FF46A. AI attack step: on the first call it sets the
+  byte AttackElement to 4, copies AttackBoost2 to StepTimer and clears ChargeCycles. Each later call increments
+  ChargeCycles, highlights the target panel while bit 2 of the count is clear, and decrements StepTimer. When the
+  timer is 0 or less it stores halfword 8 at HitElement (next step 8).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: On the first call it sets AttackElement to 4, loads StepTimer from AttackBoost2 and clears ChargeCycles.
-    Later calls increment ChargeCycles, call object_highlightPanel on the target panel when the low bits
-    roll over, count StepTimer down, and write HitElement=8 at zero.
+    Later calls increment ChargeCycles, call object_highlightPanel on the target panel when the low bits roll over,
+    count StepTimer down, and write HitElement=8 at zero.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80FF248, which is part of the same AI attack state machine that
-    also drives sub_80FF4A0.
+  detail: Its only listed caller is sub_80FF248, which is part of the same AI attack state machine that also drives
+    sub_80FF4A0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF46A|aiAttack_chargeAndHighlightTargetPanel_80FF46A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'If AttackElement is 0, it stores 4 there, copies AttackBoost2 to StepTimer, zeroes ChargeCycles
-    and returns. ChargeCycles is incremented, then lsr #3 with bcs skips object_highlightPanel(TargetPanelX,
-    TargetPanelY) when bit 2 is set. When StepTimer minus 1 is not above 0, strh 8 to HitElement also
-    clears AttackElement. Offset 8 in off_80FF25C is aiAttackStepDiveToPanel.'
+  detail: 'If AttackElement is 0, it stores 4 there, copies AttackBoost2 to StepTimer, zeroes ChargeCycles and returns.
+    ChargeCycles is incremented, then lsr #3 with bcs skips object_highlightPanel(TargetPanelX, TargetPanelY) when
+    bit 2 is set. When StepTimer minus 1 is not above 0, strh 8 to HitElement also clears AttackElement. Offset
+    8 in off_80FF25C is aiAttackStepDiveToPanel.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb AttackElement; if zero, stores 4 there, AttackBoost2 to StepTimer and 0 to ChargeCycles,
-    then returns without highlighting or counting down. lsr r0,r0,#3 / bcs skips object_highlightPanel(TargetPanelX,
-    TargetPanelY) when bit 2 of the incremented count is set. StepTimer is decremented; when not greater
-    than 0, strh 8 to HitElement. sub_80FF248 uses the first byte of these vars as its handler table offset.
+  detail: ldrb AttackElement; if zero, stores 4 there, AttackBoost2 to StepTimer and 0 to ChargeCycles, then returns
+    without highlighting or counting down. lsr r0,r0,#3 / bcs skips object_highlightPanel(TargetPanelX, TargetPanelY)
+    when bit 2 of the incremented count is set. StepTimer is decremented; when not greater than 0, strh 8 to HitElement.
+    sub_80FF248 uses the first byte of these vars as its handler table offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'lsr #3 puts bit 2 of ChargeCycles into carry, and bcs skips the highlight when it is set. The
-    highlight therefore runs in alternating groups of four ticks.'
+  detail: 'lsr #3 puts bit 2 of ChargeCycles into carry, and bcs skips the highlight when it is set. The highlight
+    therefore runs in alternating groups of four ticks.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF46A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: object_highlightPanel receives TargetPanelX and TargetPanelY. After the StepTimer decrement,
-    a result of 0 or less stores 8 as a halfword at HitElement, which also clears AttackElement.
+  detail: object_highlightPanel receives TargetPanelX and TargetPanelY. After the StepTimer decrement, a result
+    of 0 or less stores 8 as a halfword at HitElement, which also clears AttackElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -70,9 +70,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Charges an attack by highlighting the target
-  panel every eighth tick, then arms the hit element when the step timer runs out.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Charges an attack by highlighting the target panel
+  every eighth tick, then arms the hit element when the step timer runs out.
 
-  Earlier reading by a model, judged not quite right: AI attack step: first loads a timer from AttackBoost2
-  and clears a tick count. Each later call highlights the target panel while bit 2 of the count is clear
-  (4 ticks on, 4 off), and when the timer runs out it selects the dive-to-panel step (8).'
+  Earlier reading by a model, judged not quite right: AI attack step: first loads a timer from AttackBoost2 and
+  clears a tick count. Each later call highlights the target panel while bit 2 of the count is clear (4 ticks on,
+  4 off), and when the timer runs out it selects the dive-to-panel step (8).'

@@ -2,35 +2,34 @@ name: byte_80B2F1C
 address: '0x080B2F1C'
 kind: data
 status: probable
-summary: 'Proposed name: encounterList_shared_80B2F1C. Random encounter list of 12 map slots (first 0x85:0x00,
-  0x85:0x05, 0x85:0x06): 12 battle settings records of 0x10 bytes, ended by 0xFF.'
-details: 'Earlier reading by a model, not checked: A list of 16-byte overworld object records, each with
-  a short data block and a pointer to a second data block.'
+summary: 'Proposed name: encounterList_shared_80B2F1C. Random encounter list of 12 map slots (first 0x85:0x00, 0x85:0x05,
+  0x85:0x06): 12 battle settings records of 0x10 bytes, ended by 0xFF.'
+details: 'Earlier reading by a model, not checked: A list of 16-byte overworld object records, each with a short
+  data block and a pointer to a second data block.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a run of fixed-size records (about 11 bytes of values followed by a pad byte and
-    a word pointer), and the same byte pattern repeats across records.
+  detail: The block is a run of fixed-size records (about 11 bytes of values followed by a pad byte and a word pointer),
+    and the same byte pattern repeats across records.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B2F1C|owObjectRecordListA_80B2F1C)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B2F1C:: / .byte 0x0, 0x72, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B32ED / .byte 0x0, 0x72, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B2F1C:: / .byte 0x0, 0x72, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B32ED / .byte 0x0, 0x72, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B2EDC lists byte_80B2F1C alongside byte_80B2FE0 and byte_80B30A4 in a table of three entries,
-    and the table repeats it at later positions, so it is one of several per-case record lists.
+  detail: off_80B2EDC lists byte_80B2F1C alongside byte_80B2FE0 and byte_80B30A4 in a table of three entries, and
+    the table repeats it at later positions, so it is one of several per-case record lists.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2F1C|owObjectRecordListA_80B2F1C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2F1C|owObjectRecordListA_80B2F1C' bn6f | grep
+    -v '// symdb:'
   result: '13 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B2EDC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
-    format gets here from the pointer at 0x080B2EDC in off_80B2EDC. 12 pointers lead to it; every one
-    is followed and gives it this role.'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters format gets
+    here from the pointer at 0x080B2EDC in off_80B2EDC. 12 pointers lead to it; every one is followed and gives
+    it this role.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The meaning of the record fields and the game purpose of the list are not shown by the context.
 sources:

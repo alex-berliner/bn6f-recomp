@@ -2,20 +2,18 @@ name: dword_85FB784
 address: '0x085FB784'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameSkyACDCArea_85FB784. Palette animation frame 4 of 8 of the script
-  byte_807A460 in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and
-  shown for 16 frames.'
+summary: 'Proposed name: palAnimFrameSkyACDCArea_85FB784. Palette animation frame 4 of 8 of the script byte_807A460
+  in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_85FB784 sits at 0x085FB784 in bn6f/data/dat38_60.s, 32 bytes up to dword_85FB7A4; 2 x
-    .word. Neighbours: dword_85FB764 before, dword_85FB7A4 after.'
+  detail: 'dword_85FB784 sits at 0x085FB784 in bn6f/data/dat38_60.s, 32 bytes up to dword_85FB7A4; 2 x .word. Neighbours:
+    dword_85FB764 before, dword_85FB7A4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_85FB784::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_85FB784:: / .word 0x7FBD0080, 0x7F587F9A, 0x7E327EF6, 0x3E0698E,
-    0x3FE00 / .word 0x43E0, 0x0, 0x0 / dword_85FB7A4:: / .word 0x7FBD0080, 0x7F587F9A, 0x7E327EF6, 0x1BE0698E,
-    0x5FE0'
+  result: 'definition and first lines: dword_85FB784:: / .word 0x7FBD0080, 0x7F587F9A, 0x7E327EF6, 0x3E0698E, 0x3FE00
+    / .word 0x43E0, 0x0, 0x0 / dword_85FB7A4:: / .word 0x7FBD0080, 0x7F587F9A, 0x7E327EF6, 0x1BE0698E, 0x5FE0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -23,23 +21,21 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words hold paired 15-bit colour values in a palette-like range (for example 0x7FBD0080,
-    0x7F587F9A), so the block is colour data rather than tile pixels. It is 32 bytes, the size of one
-    16-colour palette row.
+  detail: The words hold paired 15-bit colour values in a palette-like range (for example 0x7FBD0080, 0x7F587F9A),
+    so the block is colour data rather than tile pixels. It is 32 bytes, the size of one 16-colour palette row.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The uses are in warps_gfx_anims.s, where this label is one of five gfx_anim_data_ptr entries
-    with delay 0x10. The sequence runs forward and then back, so it is one frame of a looping palette
-    cycle for the warp effect.
+  detail: The uses are in warps_gfx_anims.s, where this label is one of five gfx_anim_data_ptr entries with delay
+    0x10. The sequence runs forward and then back, so it is one frame of a looping palette cycle for the warp effect.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0807A484 in byte_807A460. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0807A484 in byte_807A460. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -54,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

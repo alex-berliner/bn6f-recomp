@@ -2,42 +2,40 @@ name: sub_80E2B2C
 address: '0x080E2B2C'
 kind: function
 status: hypothesis
-summary: On first entry (PhaseInitialized 0), sets byte +5 (Param2) to 1, calls sub_80E2ACA with PanelX,
-  PanelY, that byte's address and Param1, and sets PhaseInitialized to 4. On every call, once Param2 is
-  0, it sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.
+summary: On first entry (PhaseInitialized 0), sets byte +5 (Param2) to 1, calls sub_80E2ACA with PanelX, PanelY,
+  that byte's address and Param1, and sets PhaseInitialized to 4. On every call, once Param2 is 0, it sets CurAction
+  to 0x0C and clears CurPhase and PhaseInitialized.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first visit (PhaseInitialized is zero) it sets a flag at offset 5, calls sub_80E2ACA
-    with Param1 and sets PhaseInitialized to 4. Later, if Param2 is zero, it sets CurAction to 0xC and
-    resets the phase word.
+  detail: On the first visit (PhaseInitialized is zero) it sets a flag at offset 5, calls sub_80E2ACA with Param1
+    and sets PhaseInitialized to 4. Later, if Param2 is zero, it sets CurAction to 0xC and resets the phase word.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E2B08 calls it as the middle freeze handler, so it runs between the freeze start and freeze
-    end steps.
+  detail: sub_80E2B08 calls it as the middle freeze handler, so it runs between the freeze start and freeze end
+    steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2B2C|battleObject_timeFreezeSpawnAndRelease_80E2B2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb PhaseInitialized; bne loc_80E2B4A skips the setup. In the setup: r3 = r5+5, strb 1 to
-    [r3], r4 = Param1, bl sub_80E2ACA, then strb 4 to PhaseInitialized. At loc_80E2B4A: if Param2 is zero,
-    strb 0x0C to CurAction and strh 0 to CurPhaseAndPhaseInitialized. The caller battleObject_dispatchFreezeAction_80E2B08
-    lists this among dim screen, draw chip name and undim screen handlers.'
+  detail: 'ldrb PhaseInitialized; bne loc_80E2B4A skips the setup. In the setup: r3 = r5+5, strb 1 to [r3], r4 =
+    Param1, bl sub_80E2ACA, then strb 4 to PhaseInitialized. At loc_80E2B4A: if Param2 is zero, strb 0x0C to CurAction
+    and strh 0 to CurPhaseAndPhaseInitialized. The caller battleObject_dispatchFreezeAction_80E2B08 lists this among
+    dim screen, draw chip name and undim screen handlers.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r3, #5; add r3, r3, r5; strb r4(=1), [r3] sets the byte at +5, and r3 still holds its address
-    at bl sub_80E2ACA. ldrb r0, [r5,#oBattleObject_Param2]; tst; bne skips the CurAction = 0x0C and phase
-    clear while Param2 is nonzero. The proposed name of sub_80E2ACA says it spawns type-4 object 0x1F
-    on the given panel.'
+  detail: 'mov r3, #5; add r3, r3, r5; strb r4(=1), [r3] sets the byte at +5, and r3 still holds its address at
+    bl sub_80E2ACA. ldrb r0, [r5,#oBattleObject_Param2]; tst; bne skips the CurAction = 0x0C and phase clear while
+    Param2 is nonzero. The proposed name of sub_80E2ACA says it spawns type-4 object 0x1F on the given panel.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- Offset +5 being Param2 comes from the usual BattleObject layout and is not shown in this context. It
-  is also not shown who clears that byte, though the spawned object is a likely candidate since the address
-  is passed to the spawner.
+- Offset +5 being Param2 comes from the usual BattleObject layout and is not shown in this context. It is also not
+  shown who clears that byte, though the spawned object is a likely candidate since the address is passed to the
+  spawner.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -53,10 +51,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Places a linked object on the panel on the
-  first visit, then ends the time freeze when the freeze flag is clear.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Places a linked object on the panel on the first visit,
+  then ends the time freeze when the freeze flag is clear.
 
-  Earlier reading by a model, judged not quite right: When PhaseInitialized is 0, sets the object''s byte
-  +5 to 1, calls sub_80E2ACA with PanelX, PanelY, the address of that byte and Param1 (spawns a child
-  object), and writes 4 to PhaseInitialized; then, on every call, if Param2 is 0, sets CurAction to 0x0C
-  and clears CurPhase and PhaseInitialized.'
+  Earlier reading by a model, judged not quite right: When PhaseInitialized is 0, sets the object''s byte +5 to
+  1, calls sub_80E2ACA with PanelX, PanelY, the address of that byte and Param1 (spawns a child object), and writes
+  4 to PhaseInitialized; then, on every call, if Param2 is 0, sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.'

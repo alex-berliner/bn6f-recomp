@@ -2,13 +2,11 @@ name: sub_812AF14
 address: '0x0812AF14'
 kind: function
 status: hypothesis
-summary: 'Proposed name: commMenu_nullsub_812AF14. Does nothing: pushes lr and pops it straight into pc
-  to return.'
+summary: 'Proposed name: commMenu_nullsub_812AF14. Does nothing: pushes lr and pops it straight into pc to return.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_812AF14 sits at 0x0812AF14 in bn6f/asm/asm33.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812AF14 sits at 0x0812AF14 in bn6f/asm/asm33.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812AF14::?' bn6f/asm/asm33.s
@@ -21,13 +19,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is push {lr} followed by pop {pc}. Its one listed referrer is HandleCommMenu81291E8,
-    the comm menu state dispatcher.
+  detail: The whole body is push {lr} followed by pop {pc}. Its one listed referrer is HandleCommMenu81291E8, the
+    comm menu state dispatcher.
 open_questions:
 - The context does not show which comm menu state, if any, selects this entry.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -37,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

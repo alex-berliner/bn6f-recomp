@@ -7,15 +7,14 @@ summary: 'Proposed name: palAnimFrameGreenTown_855B15C. Palette animation frame 
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_855B15C sits at 0x0855B15C in bn6f/data/dat38_59.s, 32 bytes up to byte_855B17C; 1 x .word.
-    Neighbours: unk_855B13C (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/GreenTow) before,
-    byte_855B17C after.'
+  detail: 'unk_855B15C sits at 0x0855B15C in bn6f/data/dat38_59.s, 32 bytes up to byte_855B17C; 1 x .word. Neighbours:
+    unk_855B13C (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/GreenTow) before, byte_855B17C after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_855B15C::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_855B15C:: / .word 0x7C1F7C1F, 0x18E87C1F, 0x3A0E318D, 0x318D18E8,
-    0x318D / byte_855B17C:: / .byte 0x80, 0x14, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x10,
-    0x0, 0x0, 0x4C, 0x16, 0x0, 0x0, 0x0, 0x52, 0x0, '
+  result: 'definition and first lines: unk_855B15C:: / .word 0x7C1F7C1F, 0x18E87C1F, 0x3A0E318D, 0x318D18E8, 0x318D
+    / byte_855B17C:: / .byte 0x80, 0x14, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x10, 0x0, 0x0, 0x4C,
+    0x16, 0x0, 0x0, 0x0, 0x52, 0x0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GreenTown/warps_gfx_anims.s.
@@ -23,9 +22,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/GreenTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0805DEC4 in byte_805DEA8. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0805DEC4 in byte_805DEA8. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -40,6 +39,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

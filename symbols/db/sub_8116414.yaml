@@ -2,14 +2,14 @@ name: sub_8116414
 address: '0x08116414'
 kind: function
 status: probable
-summary: 'Proposed name: battle_setPanelX7AndVersionParams_8116414. Clears the object''s collision region,
-  moves it to PanelX 7 and refreshes its coordinates and collision panels, zeroes +0x60, then by AI version
-  (0, 1, 2) sets +0x62 to 40/60/80, +0x66 to 0x4000 divided by that value, and +0x64 to 100/90/60.'
+summary: 'Proposed name: battle_setPanelX7AndVersionParams_8116414. Clears the object''s collision region, moves
+  it to PanelX 7 and refreshes its coordinates and collision panels, zeroes +0x60, then by AI version (0, 1, 2)
+  sets +0x62 to 40/60/80, +0x66 to 0x4000 divided by that value, and +0x64 to 100/90/60.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_8108F74 is the per-frame update for virus and enemy objects and dispatches on AIData.AIIndex,
-    which fits a setup step run when a battle object is placed or reset.
+  detail: battle_8108F74 is the per-frame update for virus and enemy objects and dispatches on AIData.AIIndex, which
+    fits a setup step run when a battle object is placed or reset.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116414|battleObject_placeOnPanelAndInitAi_8116414'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
@@ -19,16 +19,15 @@ evidence:
     and object_updateCollisionPanels. This is a panel placement sequence.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads AIData.Version, indexes two small halfword tables (0x28/0x3C/0x50 and 0x64/0x5A/0x3C),
-    stores the results in fields 0x60, 0x62, 0x64 and 0x66, and makes an SVC 6 (divide) call. This looks
-    like per-version initial values for the object.
+  detail: It reads AIData.Version, indexes two small halfword tables (0x28/0x3C/0x50 and 0x64/0x5A/0x3C), stores
+    the results in fields 0x60, 0x62, 0x64 and 0x66, and makes an SVC 6 (divide) call. This looks like per-version
+    initial values for the object.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0, #7` then `strb r0, [r5,#oBattleObject_PanelX]`, between object_clearCollisionRegion
-    and the calls to object_setCoordinatesFromPanels and object_updateCollisionPanels. PanelY is not written.
-    AIData Version indexes byte_811645C (0x28, 0x3C, 0x50) into +0x62 and byte_8116468 (0x64, 0x5A, 0x3C)
-    into +0x64. `svc 6` is the BIOS Div call, with r0 = 0x4000 and r1 = the value just stored at +0x62.
-    The quotient goes to +0x66.'
+  detail: '`mov r0, #7` then `strb r0, [r5,#oBattleObject_PanelX]`, between object_clearCollisionRegion and the
+    calls to object_setCoordinatesFromPanels and object_updateCollisionPanels. PanelY is not written. AIData Version
+    indexes byte_811645C (0x28, 0x3C, 0x50) into +0x62 and byte_8116468 (0x64, 0x5A, 0x3C) into +0x64. `svc 6` is
+    the BIOS Div call, with r0 = 0x4000 and r1 = the value just stored at +0x62. The quotient goes to +0x66.'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls object_clearCollisionRegion, stores 7 to PanelX, then calls object_setCoordinatesFromPanels
@@ -37,8 +36,8 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: AIData version indexes byte_811645C (40, 60, 80) into +0x62 and byte_8116468 (100, 90, 60) into
-    +0x64. svc 6 divides 0x4000 by the +0x62 value and the quotient goes to +0x66.
+  detail: AIData version indexes byte_811645C (40, 60, 80) into +0x62 and byte_8116468 (100, 90, 60) into +0x64.
+    svc 6 divides 0x4000 by the +0x62 value and the quotient goes to +0x66.
 open_questions:
 - The context does not show what the fields at +0x60 to +0x66 are used for, or which enemy this sets up.
 sources:
@@ -56,6 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Clears the object''s old collision region,
-  moves it to panel 7, updates its coordinates, and sets its timer-like fields from a table chosen by
-  the AI version.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clears the object''s old collision region, moves it
+  to panel 7, updates its coordinates, and sets its timer-like fields from a table chosen by the AI version.'

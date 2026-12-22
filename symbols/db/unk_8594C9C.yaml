@@ -2,21 +2,20 @@ name: unk_8594C9C
 address: '0x08594C9C'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameRobotControlComp_8594C9C. Palette animation frame 1 of 6 of the script
-  byte_8066368 in RobotControlComp''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer
-  and shown for 18 frames.'
+summary: 'Proposed name: palAnimFrameRobotControlComp_8594C9C. Palette animation frame 1 of 6 of the script byte_8066368
+  in RobotControlComp''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer and shown for 18
+  frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8594C9C sits at 0x08594C9C in bn6f/data/dat38_60.s, 32 bytes up to unk_8594CBC; 1 x .word.
-    Neighbours: unk_8594C78 before, unk_8594CBC (Unidentified data: One 16-colour palette frame (32 bytes)
-    of a palette) after.'
+  detail: 'unk_8594C9C sits at 0x08594C9C in bn6f/data/dat38_60.s, 32 bytes up to unk_8594CBC; 1 x .word. Neighbours:
+    unk_8594C78 before, unk_8594CBC (Unidentified data: One 16-colour palette frame (32 bytes) of a palette) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8594C9C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8594C9C:: / .word 0x624C0DA0, 0x7F606EC6, 0x47257FF3, 0x278A3689,
-    0x65ED /  / // symdb: Unidentified data: One 16-colour palette frame (32 / // symdb: hypothesis; evidence
-    and how to reproduce it: reco'
+  result: 'definition and first lines: unk_8594C9C:: / .word 0x624C0DA0, 0x7F606EC6, 0x47257FF3, 0x278A3689, 0x65ED
+    /  / // symdb: Unidentified data: One 16-colour palette frame (32 / // symdb: hypothesis; evidence and how to
+    reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
@@ -24,9 +23,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/RobotControlComp/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08066374 in byte_8066368. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08066374 in byte_8066368. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -41,6 +40,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

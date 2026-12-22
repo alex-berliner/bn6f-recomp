@@ -2,36 +2,34 @@ name: dword_81572B8
 address: '0x081572B8'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_81572B8. m4a voice group of song 0xCD: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: One record in an indexed run of info-glyph entries,
-  holding a 0x3C08 header word, a pointer to graphic data at byte_8172460, and a 0xFF00FF value.'
+summary: 'Proposed name: musicVoiceGroup_81572B8. m4a voice group of song 0xCD: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: One record in an indexed run of info-glyph entries, holding a
+  0x3C08 header word, a pointer to graphic data at byte_8172460, and a 0xFF00FF value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is one of five consecutive words in the large indexed table byte_8155E8D, which is the only
-    place it is read as part of a run of records. It also appears in dword_81B936C as a word beside a
-    0x800002 flag and a pointer to byte_81B934C, which suggests a per-entry descriptor.
+  detail: It is one of five consecutive words in the large indexed table byte_8155E8D, which is the only place it
+    is read as part of a run of records. It also appears in dword_81B936C as a word beside a 0x800002 flag and a
+    pointer to byte_81B934C, which suggests a per-entry descriptor.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81572B8|libInfoGlyphRecord_81572B8' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B936C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81572B8|libInfoGlyphRecord_81572B8' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B936C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12-byte block is 0x3C08, a pointer into the data at byte_8172460, and 0xFF00FF. The repeated
-    0x3C08 header and the 0xFF00FF value look like a fixed header and a colour or key constant.
+  detail: The 12-byte block is 0x3C08, a pointer into the data at byte_8172460, and 0xFF00FF. The repeated 0x3C08
+    header and the 0xFF00FF value look like a fixed header and a colour or key constant.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81572B8|libInfoGlyphRecord_81572B8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81572B8:: / .word 0x3C08 / .word byte_8172460 / .word 0xFF00FF
-    / dword_81572C4::'
+  result: 'definition and first lines: dword_81572B8:: / .word 0x3C08 / .word byte_8172460 / .word 0xFF00FF / dword_81572C4::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B9370 in musicSongTrackPointers_81B936C. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B9370 in musicSongTrackPointers_81B936C. 2 pointers lead to it; every one is followed and gives it this
+    role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -46,8 +44,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- The exact meaning of the 0x3C08 header and the 0xFF00FF value is not shown. The target of the pointer
-  at byte_8172460 is not identified here.
+- The exact meaning of the 0x3C08 header and the 0xFF00FF value is not shown. The target of the pointer at byte_8172460
+  is not identified here.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -2,35 +2,34 @@ name: byte_8121AE4
 address: '0x08121AE4'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi03_06_8121AE4. Effect list 6 of PET navi 0x3: 3 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
-details: 'Earlier reading by a model, not checked: One small data block describing a single scene or sequence
-  entry, ended by a 0xFFFFFFFF terminator.'
+summary: 'Proposed name: naviEffects_navi03_06_8121AE4. Effect list 6 of PET navi 0x3: 3 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: One small data block describing a single scene or sequence entry,
+  ended by a 0xFFFFFFFF terminator.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8121A30 stores a pointer to this block in its list of word pointers, so it is one entry
-    of that list.
+  detail: off_8121A30 stores a pointer to this block in its list of word pointers, so it is one entry of that list.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121AE4|subsceneEntryRecord_8121AE4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121AE4|subsceneEntryRecord_8121AE4' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121A30; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block has the same word layout as its neighbours (a leading value such as 0x118, then small
-    count-like words, then 0xFFFFFFFF), which suggests a list of entries with fields and a terminator.
+  detail: The block has the same word layout as its neighbours (a leading value such as 0x118, then small count-like
+    words, then 0xFFFFFFFF), which suggests a list of entries with fields and a terminator.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8121AE4|subsceneEntryRecord_8121AE4)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8121AE4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x18, 0x1, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0 / byte_8121B00:: / .byte
-    0x0, 0x0, 0x0, 0x0, 0x40, 0x1, 0x0, 0x0, 0x4, 0x0, 0x0'
+  result: 'definition and first lines: byte_8121AE4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x18, 0x1, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0 / byte_8121B00:: / .byte 0x0, 0x0, 0x0, 0x0,
+    0x40, 0x1, 0x0, 0x0, 0x4, 0x0, 0x0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x08121A48 in off_8121A30. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x08121A48 in off_8121A30. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the leading value 0x118 and the following small words control in the scene.
 sources:

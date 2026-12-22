@@ -2,35 +2,34 @@ name: byte_80A2294
 address: '0x080A2294'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataPlacement_map92_01_0_80A2294. Weighted placement list of entry 0 (type
-  1, flag 0x1448) of map 0x92:0x01''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Single 12-byte record, probably one entry of a small
-  per-ID data table in the battle or stage setup.'
+summary: 'Proposed name: mysteryDataPlacement_map92_01_0_80A2294. Weighted placement list of entry 0 (type 1, flag
+  0x1448) of map 0x92:0x01''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
+details: 'Earlier reading by a model, not checked: Single 12-byte record, probably one entry of a small per-ID data
+  table in the battle or stage setup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A2254 pairs the ID 0x14480001 with a pointer to this 12-byte record and the next ID
-    0x14490001 with another pointer, so the record is selected by ID in the same way as the earlier tables.
+  detail: dword_80A2254 pairs the ID 0x14480001 with a pointer to this 12-byte record and the next ID 0x14490001
+    with another pointer, so the record is selected by ID in the same way as the earlier tables.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2294|battleLayoutRecordC_80A2294' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2294|battleLayoutRecordC_80A2294' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2254; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record starts with 0x01, 0x20, 0x88 and then 0xB8, 0xFF, 0x20, which follows the same header
-    pattern as the other records in this data file.
+  detail: The record starts with 0x01, 0x20, 0x88 and then 0xB8, 0xFF, 0x20, which follows the same header pattern
+    as the other records in this data file.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A2294|battleLayoutRecordC_80A2294)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2294:: / .byte 0x1, 0x20, 0x88, 0x1, 0xB8, 0xFF, 0x20,
-    0x0, 0x0, 0x0, / byte_80A22A0:: / .byte 0x1, 0x20, 0x46, 0xFE, 0x5A, 0x1, 0x0, 0x0, 0x0, 0x0,  / byte_80A22AC::'
+  result: 'definition and first lines: byte_80A2294:: / .byte 0x1, 0x20, 0x88, 0x1, 0xB8, 0xFF, 0x20, 0x0, 0x0,
+    0x0, / byte_80A22A0:: / .byte 0x1, 0x20, 0x46, 0xFE, 0x5A, 0x1, 0x0, 0x0, 0x0, 0x0,  / byte_80A22AC::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A2258 in mysteryDataMapGroup93Entries_80A2254.
-    It is the only pointer to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A2258 in mysteryDataMapGroup93Entries_80A2254. It is the only
+    pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the fields mean and which game system reads this record. The context shows only one use.
 sources:

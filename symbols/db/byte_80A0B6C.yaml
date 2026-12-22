@@ -2,37 +2,35 @@ name: byte_80A0B6C
 address: '0x080A0B6C'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataPlacement_map85_00_2_80A0B6C. Weighted placement list of entry 2 (type
-  5, flag 0x1582) of map 0x85:0x00''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: A 12-byte record in the table at dword_80A0B20, probably
-  describing a third spawn or object setup. Its exact role is not clear from the context.'
+summary: 'Proposed name: mysteryDataPlacement_map85_00_2_80A0B6C. Weighted placement list of entry 2 (type 5, flag
+  0x1582) of map 0x85:0x00''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
+details: 'Earlier reading by a model, not checked: A 12-byte record in the table at dword_80A0B20, probably describing
+  a third spawn or object setup. Its exact role is not clear from the context.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced once, as the entry in dword_80A0B20 that sits between the id values 0x15820005 and
-    0x15830005. The table is data, so no function in the context uses it directly.
+  detail: Referenced once, as the entry in dword_80A0B20 that sits between the id values 0x15820005 and 0x15830005.
+    The table is data, so no function in the context uses it directly.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0B6C|battleSpawnRecordC_80A0B6C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0B6C|battleSpawnRecordC_80A0B6C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0B20; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is 12 bytes starting with 0x01, 0x20, 0x96, 0xFF, 0x8A, 0xFF, 0x10, followed by zeros.
-    It has the same layout as the other two records in this table, with a different value in the third
-    byte (0x96 instead of 0x36).
+  detail: The record is 12 bytes starting with 0x01, 0x20, 0x96, 0xFF, 0x8A, 0xFF, 0x10, followed by zeros. It has
+    the same layout as the other two records in this table, with a different value in the third byte (0x96 instead
+    of 0x36).
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A0B6C|battleSpawnRecordC_80A0B6C)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0B6C:: / .byte 0x1, 0x20, 0x96, 0xFF, 0x8A, 0xFF, 0x10,
-    0x0, 0x0, 0x0 / .byte 0x0 / byte_80A0B78:: / .byte 0x1, 0x20, 0x74, 0xFE, 0xEA, 0x0, 0x0, 0x0, 0x0,
-    0x0, '
+  result: 'definition and first lines: byte_80A0B6C:: / .byte 0x1, 0x20, 0x96, 0xFF, 0x8A, 0xFF, 0x10, 0x0, 0x0,
+    0x0 / .byte 0x0 / byte_80A0B78:: / .byte 0x1, 0x20, 0x74, 0xFE, 0xEA, 0x0, 0x0, 0x0, 0x0, 0x0, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A0B3C in dword_80A0B20. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A0B3C in dword_80A0B20. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -47,8 +45,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- What the 0x96 value and the other fields control, and which game object this record is for. The context
-  has no function that reads it.
+- What the 0x96 value and the other fields control, and which game object this record is for. The context has no
+  function that reads it.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,58 @@
+name: tileAnimFrame_80808D0
+address: '0x080808D0'
+kind: data
+status: probable
+summary: 'Proposed name: tileAnimFrame_80808D0. Tile animation frame 1 of 2 of the script battleBgGfxLoopScript_80808B0:
+  2 halfword tile numbers into battleBgAnimTileGfx_86190F4, copied to unk_6000020 and shown for 5 frames.'
+details: 'Earlier reading by a model, not checked: First frame word of the two-frame loop in battleBgGfxLoopScript;
+  a small value (0x10000) that selects a frame.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It is the first gfx_anim_data_ptr target of off_80808B0 and holds a single word, 0x10000.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(dword_80808D0|battleBgGfxLoopFrameA_80808D0)::' bn6f/data/dat20.s
+  result: 'definition and first lines: dword_80808D0:: / .word 0x10000 / dword_80808D4:: / .word 0x30002
+    / off_80808D8::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Uses of dword_80808D0 in off_80808B0.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80808D0|battleBgGfxLoopFrameA_80808D0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat20.s; referenced from off_80808B0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'gfx_renderAnimTileSheet_8001C94, ProcessGFXAnims read it. Role: tile number frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x080808BC in battleBgGfxLoopScript_80808B0.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat20.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_80808D0
+  result: explained by the gfx_anims walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename dword_80808D0 -> tileAnimFrame_80808D0
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- 'Exact encoding of the word: whether the high halfword is a tile index, a flag, or a palette field.'
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_80808D0

@@ -2,35 +2,34 @@ name: byte_80A12AC
 address: '0x080A12AC'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map8C_06_0_80A12AC. Weighted contents list of entry 0 (type
-  1, flag 0x160C) of map 0x8C:0x06''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Second 12-byte sub-entry referenced by an Internet
-  mystery map record, laid out like the first entry with a different index byte.'
+summary: 'Proposed name: mysteryDataContents_map8C_06_0_80A12AC. Weighted contents list of entry 0 (type 1, flag
+  0x160C) of map 0x8C:0x06''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: Second 12-byte sub-entry referenced by an Internet mystery map
+  record, laid out like the first entry with a different index byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A1290 stores this label as its second pointer, so it is the paired sub-entry of byte_80A12A0
-    in the same record.
+  detail: dword_80A1290 stores this label as its second pointer, so it is the paired sub-entry of byte_80A12A0 in
+    the same record.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A12AC|internetMysteryMapEntryB_80A12AC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A12AC|internetMysteryMapEntryB_80A12AC' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1290; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes 0x02, 0x20, 0xFF 0xFF, 0x85 followed by zeros use the same layout as byte_80A12A0
-    with the first byte changed from 0x01 to 0x02, which suggests a numbered series of entries.
+  detail: The bytes 0x02, 0x20, 0xFF 0xFF, 0x85 followed by zeros use the same layout as byte_80A12A0 with the first
+    byte changed from 0x01 to 0x02, which suggests a numbered series of entries.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A12AC|internetMysteryMapEntryB_80A12AC)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A12AC:: / .byte 0x2, 0x20, 0xFF, 0xFF, 0x85, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / dword_80A12B8:: / .word 0x160E0001 / .word byte_80A12C8'
+  result: 'definition and first lines: byte_80A12AC:: / .byte 0x2, 0x20, 0xFF, 0xFF, 0x85, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    dword_80A12B8:: / .word 0x160E0001 / .word byte_80A12C8'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A1298 in internetMysteryMapRecord_80A1290.
-    It is the only pointer to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A1298 in internetMysteryMapRecord_80A1290. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,8 +44,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- What the 0x85 byte and the 0xFFFF values mean, and whether the 0x01 and 0x02 index bytes select different
-  map objects.
+- What the 0x85 byte and the 0xFFFF values mean, and whether the 0x01 and 0x02 index bytes select different map
+  objects.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

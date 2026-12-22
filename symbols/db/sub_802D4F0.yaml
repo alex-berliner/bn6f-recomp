@@ -2,54 +2,51 @@ name: sub_802D4F0
 address: '0x0802D4F0'
 kind: function
 status: probable
-summary: 'Proposed name: playerAI_startRandomChipUnlessTargetFlag200_802D4F0. AI step: plays sound 0x182
-  once; if halfword r6+4 is at most 3 and the actor found at the target''s panel has collision flag 0x200,
-  sets step r6 to 4, sets r6+6 from navi stat byte 0x2C (2 if it is 0xB or 0xC) and returns 0; otherwise
-  clears r6+4, loads a random stat-tier chip into the AI attack vars, starts its attack, sets step 8 and
-  returns 1.'
+summary: 'Proposed name: playerAI_startRandomChipUnlessTargetFlag200_802D4F0. AI step: plays sound 0x182 once; if
+  halfword r6+4 is at most 3 and the actor found at the target''s panel has collision flag 0x200, sets step r6 to
+  4, sets r6+6 from navi stat byte 0x2C (2 if it is 0xB or 0xC) and returns 0; otherwise clears r6+4, loads a random
+  stat-tier chip into the AI attack vars, starts its attack, sets step 8 and returns 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_802D4C6 dispatches to this function as state 0 of the player AI pick sequence, so it is
-    the first step of that sequence.
+  detail: sub_802D4C6 dispatches to this function as state 0 of the player AI pick sequence, so it is the first
+    step of that sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D4F0|playerAI_pickRandomChipForAttack_802D4F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_pickRandomEntryByStatTier and stores the result as the chip ID, then loads the
-    chip record via getChip8021DA8 and copies difficulty, attack boost, damage and power attack state
-    into the AI attack variables. It then calls object_setAttack5 and sets the state to 8.
+  detail: It calls battle_pickRandomEntryByStatTier and stores the result as the chip ID, then loads the chip record
+    via getChip8021DA8 and copies difficulty, attack boost, damage and power attack state into the AI attack variables.
+    It then calls object_setAttack5 and sets the state to 8.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the target panel holds an actor with collision flag bit 0x200, it switches to state 4 and
-    sets a timer from a navi stats byte instead of picking a chip. This is the alternate branch that reads
-    the target through ai_getTargetObjectPos.
+  detail: When the target panel holds an actor with collision flag bit 0x200, it switches to state 4 and sets a
+    timer from a navi stats byte instead of picking a chip. This is the alternate branch that reads the target through
+    ai_getTargetObjectPos.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Byte r6+8 gates PlaySoundEffect with 0x83+0xff = 0x182 and is set to 1. loc_802D504 to loc_802D524:
-    ai_getTargetObjectPos, then the panel actor lookup, then a test of ObjectFlags1 with 1<<9. If set,
-    it branches to loc_802D56C. loc_802D524 clears r6+4, calls battle_pickRandomEntryByStatTier, and copies
-    chip fields into ChipID, AiDifficultyTier, AttackBoost2, Damage, ExtraDamage (byte 0xA | 0x80) and
-    PwrAtkState. Chip 0x153 takes its Damage from chip 0x52. It calls object_setAttack5 with chip byte
-    0xB. On the flag path, halfword r6+6 gets NaviStats byte 0x2C, replaced by 2 when that byte is 0xB
-    or 0xC.'
+  detail: 'Byte r6+8 gates PlaySoundEffect with 0x83+0xff = 0x182 and is set to 1. loc_802D504 to loc_802D524: ai_getTargetObjectPos,
+    then the panel actor lookup, then a test of ObjectFlags1 with 1<<9. If set, it branches to loc_802D56C. loc_802D524
+    clears r6+4, calls battle_pickRandomEntryByStatTier, and copies chip fields into ChipID, AiDifficultyTier, AttackBoost2,
+    Damage, ExtraDamage (byte 0xA | 0x80) and PwrAtkState. Chip 0x153 takes its Damage from chip 0x52. It calls
+    object_setAttack5 with chip byte 0xB. On the flag path, halfword r6+6 gets NaviStats byte 0x2C, replaced by
+    2 when that byte is 0xB or 0xC.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The byte at r6+8 guards one call to PlaySoundEffect with 0x83 + 0xFF = 0x182. The branch to
-    loc_802D56C needs r6+4 at most 3, a found actor and bit 0x200 in ObjectFlags1.
+  detail: The byte at r6+8 guards one call to PlaySoundEffect with 0x83 + 0xFF = 0x182. The branch to loc_802D56C
+    needs r6+4 at most 3, a found actor and bit 0x200 in ObjectFlags1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D4F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The other path stores the random pick as ChipID, copies chip data into the attack vars (chip
-    0x153 takes its damage from chip 0x52), calls object_setAttack5, writes 8 to r6 and returns 1.
+  detail: The other path stores the random pick as ChipID, copies chip data into the attack vars (chip 0x153 takes
+    its damage from chip 0x52), calls object_setAttack5, writes 8 to r6 and returns 1.
 - method: caller-analysis
   date: '2026-12-22'
   detail: The flag path also writes r6+6 from the navi stat byte, which the existing summary leaves out.
 open_questions:
-- The context does not show what collision flag 0x200, the halfword at r6+4 or NaviStats byte 0x2C stand
-  for.
+- The context does not show what collision flag 0x200, the halfword at r6+4 or NaviStats byte 0x2C stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -65,6 +62,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Starts a chip attack by picking a random
-  chip from the stat tier table and loading its damage, difficulty and attack settings into the AI attack
-  variables.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Starts a chip attack by picking a random chip from
+  the stat tier table and loading its damage, difficulty and attack settings into the AI attack variables.'

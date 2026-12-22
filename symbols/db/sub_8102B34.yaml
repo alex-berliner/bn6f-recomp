@@ -2,46 +2,45 @@ name: sub_8102B34
 address: '0x08102B34'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_highlightAreaByDifficultyTier_8102B34. Highlights the attack area ahead
-  of the object, with dx mirrored by its front direction. If AiDifficultyTier is 0, the offsets are 1
-  ahead in the same row, plus 2 and 3 ahead in rows -1 to +1. Otherwise they are 1 and 2 ahead in the
-  same row, plus 3 ahead in rows -1 to +1.'
+summary: 'Proposed name: aiAttack_highlightAreaByDifficultyTier_8102B34. Highlights the attack area ahead of the
+  object, with dx mirrored by its front direction. If AiDifficultyTier is 0, the offsets are 1 ahead in the same
+  row, plus 2 and 3 ahead in rows -1 to +1. Otherwise they are 1 and 2 ahead in the same row, plus 3 ahead in rows
+  -1 to +1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a byte table of X and Y offset pairs ended by 0x7F, multiplies the X offset by the
-    front direction from object_getFrontDirection, adds the object's panel position, and calls object_highlightPanel
-    for each panel.
+  detail: It reads a byte table of X and Y offset pairs ended by 0x7F, multiplies the X offset by the front direction
+    from object_getFrontDirection, adds the object's panel position, and calls object_highlightPanel for each panel.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The table is chosen by AiDifficultyTier, so the same pattern is used with two variants.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_8102A1C, and the callee object_highlightPanel sets a highlight flag on
-    panel data, so this is a panel-marking step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102B34|aiAttack_highlightPanelOffsets_8102B34'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_8102A1C, and the callee object_highlightPanel sets a highlight flag on panel data,
+    so this is a panel-marking step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102B34|aiAttack_highlightPanelOffsets_8102B34' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r6 is byte_8102B68, or byte_8102B78 when oAIAttackVars_AiDifficultyTier is not 0. The loop reads
-    signed byte pairs two bytes at a time and stops when dx is 0x7F. r0 = dx * object_getFrontDirection()
-    + PanelX and r1 = dy + PanelY are passed to object_highlightPanel. byte_8102B68 decodes to (1,0),(2,-1),(2,0),(2,1),(3,-1),(3,0),(3,1).
+  detail: r6 is byte_8102B68, or byte_8102B78 when oAIAttackVars_AiDifficultyTier is not 0. The loop reads signed
+    byte pairs two bytes at a time and stops when dx is 0x7F. r0 = dx * object_getFrontDirection() + PanelX and
+    r1 = dy + PanelY are passed to object_highlightPanel. byte_8102B68 decodes to (1,0),(2,-1),(2,0),(2,1),(3,-1),(3,0),(3,1).
     byte_8102B78 decodes to (1,0),(2,0),(3,-1),(3,0),(3,1).
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop reads signed (dx, dy) pairs until 0x7F. It multiplies dx by the front direction, adds
-    PanelX and PanelY, and calls object_highlightPanel with the result.
+  detail: The loop reads signed (dx, dy) pairs until 0x7F. It multiplies dx by the front direction, adds PanelX
+    and PanelY, and calls object_highlightPanel with the result.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102B34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: byte_8102B68 decodes to (1,0), (2,-1), (2,0), (2,1), (3,-1), (3,0), (3,1). byte_8102B78, used
-    when the tier is nonzero, decodes to (1,0), (2,0), (3,-1), (3,0), (3,1).
+  detail: byte_8102B68 decodes to (1,0), (2,-1), (2,0), (2,1), (3,-1), (3,0), (3,1). byte_8102B78, used when the
+    tier is nonzero, decodes to (1,0), (2,0), (3,-1), (3,0), (3,1).
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -61,5 +60,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Highlights a set of panels around the attacker,
-  using a zero-terminated table of offsets mirrored by the facing direction.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Highlights a set of panels around the attacker, using
+  a zero-terminated table of offsets mirrored by the facing direction.'

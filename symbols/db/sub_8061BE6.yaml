@@ -2,32 +2,32 @@ name: sub_8061BE6
 address: '0x08061BE6'
 kind: function
 status: hypothesis
-summary: Sets the cutscene state word at +0x74 to 0 and the word at +0x78 to 0x8000, then calls sub_809F904,
-  which clears byte +0x19 of the object in r5.
+summary: Sets the cutscene state word at +0x74 to 0 and the word at +0x78 to 0x8000, then calls sub_809F904, which
+  clears byte +0x19 of the object in r5.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores zero at offset 0x74 of the cutscene state, which is the speed field read by the sibling
-    routines. It stores 0x8000 at offset 0x78, which is the deceleration field.
+  detail: It stores zero at offset 0x74 of the cutscene state, which is the speed field read by the sibling routines.
+    It stores 0x8000 at offset 0x78, which is the deceleration field.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ends by calling sub_809F904, which clears the byte at offset 0x19 of the NPC object, the
-    same cleanup used by sub_8061BB6 and sub_8061BFE.
+  detail: It ends by calling sub_809F904, which clears the byte at offset 0x19 of the NPC object, the same cleanup
+    used by sub_8061BB6 and sub_8061BFE.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_8061422 alongside the two stepping routines, which suggests it sets up
-    their motion state before they run.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BE6|npc_initDecelAndClearFlag_8061BE6'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_8061422 alongside the two stepping routines, which suggests it sets up their motion
+    state before they run.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BE6|npc_initDecelAndClearFlag_8061BE6' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 is loaded from oToolkit_CutsceneStatePtr. 0 lsl 16 is stored at [r7,#0x74], and 1 lsl 15
-    = 0x8000 is stored at [r7,#0x78]. bl sub_809F904 follows, and its known meaning is that it clears
-    the byte at +0x19 of the object in r5.
+  detail: r7 is loaded from oToolkit_CutsceneStatePtr. 0 lsl 16 is stored at [r7,#0x74], and 1 lsl 15 = 0x8000 is
+    stored at [r7,#0x78]. bl sub_809F904 follows, and its known meaning is that it clears the byte at +0x19 of the
+    object in r5.
 open_questions:
-- The code here does not read the two words back, so their roles come only from other code. sub_8061422
-  refers to this function, but how it calls it is not shown.
+- The code here does not read the two words back, so their roles come only from other code. sub_8061422 refers to
+  this function, but how it calls it is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +39,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets the cutscene motion state to zero speed
-  with a fixed deceleration of one half, then clears the NPC flag.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets the cutscene motion state to zero speed with
+  a fixed deceleration of one half, then clears the NPC flag.'

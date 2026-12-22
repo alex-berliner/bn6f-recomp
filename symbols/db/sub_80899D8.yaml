@@ -2,37 +2,36 @@ name: sub_80899D8
 address: '0x080899D8'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_waitFadeAndLockout_80899D8. State handler: when the first screen
-  fade slot is not active and the chip lockout tick passes, calls sub_8142BF4 and sets state [r5] to 0x58.
-  Always returns 1.'
+summary: 'Proposed name: battleObject_waitFadeAndLockout_80899D8. State handler: when the first screen fade slot
+  is not active and the chip lockout tick passes, calls sub_8142BF4 and sets state [r5] to 0x58. Always returns
+  1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The dispatcher battleObject_runUpdateJumpTable_80895A8 calls this as one of the per-state handlers
-    of the object.
+  detail: The dispatcher battleObject_runUpdateJumpTable_80895A8 calls this as one of the per-state handlers of
+    the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80899D8|battleObject_waitLockoutAfterFadeStep_80899D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first checks IsScreenFadeActive and returns early if the fade is not active. It then calls
-    battle_tickChipLockout_8089CB4, and when that expires it calls sub_8142BF4 and writes state 0x58 into
-    the object.
+  detail: It first checks IsScreenFadeActive and returns early if the fade is not active. It then calls battle_tickChipLockout_8089CB4,
+    and when that expires it calls sub_8142BF4 and writes state 0x58 into the object.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'bl IsScreenFadeActive; beq loc_80899EE. The callee compares the active flag with 1, so an active
-    fade skips the rest. bl battle_tickChipLockout_8089CB4; beq loc_80899EE. bl sub_8142BF4; mov r0, #0x58;
-    strb r0, [r5]. Then mov r0, #1.'
+  detail: 'bl IsScreenFadeActive; beq loc_80899EE. The callee compares the active flag with 1, so an active fade
+    skips the rest. bl battle_tickChipLockout_8089CB4; beq loc_80899EE. bl sub_8142BF4; mov r0, #0x58; strb r0,
+    [r5]. Then mov r0, #1.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Each of the two checks branches with beq past the action to loc_80899EE. The lockout is only
-    ticked once the fade check has passed.
+  detail: Each of the two checks branches with beq past the action to loc_80899EE. The lockout is only ticked once
+    the fade check has passed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80899D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When both pass, the code calls sub_8142BF4 and stores 0x58 to [r5]. Both paths return 1. The
-    role of sub_8142BF4 is only a hypothesis and is not needed for this meaning.
+  detail: When both pass, the code calls sub_8142BF4 and stores 0x58 to [r5]. Both paths return 1. The role of sub_8142BF4
+    is only a hypothesis and is not needed for this meaning.
 open_questions:
 - What sub_8142BF4 does in game terms is not established here.
 sources:
@@ -50,5 +49,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Waits for the screen fade to finish and
-  the chip lockout to expire, then moves the object to its next state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Waits for the screen fade to finish and the chip lockout
+  to expire, then moves the object to its next state.'

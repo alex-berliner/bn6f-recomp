@@ -2,20 +2,18 @@ name: dword_85DAFD8
 address: '0x085DAFD8'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameCentralArea_85DAFD8. Palette animation frame 4 of 8 of the script
-  byte_8071A10 in CentralArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and
-  shown for 16 frames.'
+summary: 'Proposed name: palAnimFrameCentralArea_85DAFD8. Palette animation frame 4 of 8 of the script byte_8071A10
+  in CentralArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_85DAFD8 sits at 0x085DAFD8 in bn6f/data/dat38_60.s, 32 bytes up to dword_85DAFF8; 2 x
-    .word. Neighbours: dword_85DAFB8 before, dword_85DAFF8 after.'
+  detail: 'dword_85DAFD8 sits at 0x085DAFD8 in bn6f/data/dat38_60.s, 32 bytes up to dword_85DAFF8; 2 x .word. Neighbours:
+    dword_85DAFB8 before, dword_85DAFF8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_85DAFD8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_85DAFD8:: / .word 0x7FB90080, 0x6B157777, 0x5A2F6292, 0x3C0458B,
-    0x3FE00 / .word 0x43E0, 0x0, 0x0 / dword_85DAFF8:: / .word 0x7FB90080, 0x6B157777, 0x5A2F6292, 0x1BE0458B,
-    0x57E0'
+  result: 'definition and first lines: dword_85DAFD8:: / .word 0x7FB90080, 0x6B157777, 0x5A2F6292, 0x3C0458B, 0x3FE00
+    / .word 0x43E0, 0x0, 0x0 / dword_85DAFF8:: / .word 0x7FB90080, 0x6B157777, 0x5A2F6292, 0x1BE0458B, 0x57E0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/CentralArea/warps_gfx_anims.s.
@@ -23,22 +21,22 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/CentralArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced in warps_gfx_anims.s lines 135, 136, 137, 139, 140 and 141, all as gfx_anim_data_ptr
-    entries with delay 0x10. These lists are copied with gfx_anim_pal_copy and cycled with gfx_anim_loop,
-    so the frame is reused several times in the loop.
+  detail: Referenced in warps_gfx_anims.s lines 135, 136, 137, 139, 140 and 141, all as gfx_anim_data_ptr entries
+    with delay 0x10. These lists are copied with gfx_anim_pal_copy and cycled with gfx_anim_loop, so the frame is
+    reused several times in the loop.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Eight words of 32 bytes with colour-like halfwords. The last word is 0x43E0, and the changing
-    entry is 0x3C0458B, which continues the colour step pattern of the two earlier frames.
+  detail: Eight words of 32 bytes with colour-like halfwords. The last word is 0x43E0, and the changing entry is
+    0x3C0458B, which continues the colour step pattern of the two earlier frames.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08071A34 in byte_8071A10. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08071A34 in byte_8071A10. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -53,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -2,20 +2,19 @@ name: sub_812E370
 address: '0x0812E370'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_handleByte3State4_812E370. Offset 4 handler: sets r5+0x10 to 0x13 and checks
-  the link result and two 0x10-byte records; if both +0xa are 0xFEDB and e_compareLinkStates returns 4,
-  sets r5+2=0x18, r5+0x14=0, r5+0x28=0x3C; else, on 0xFEDC in the selected record and passing the fade
-  check, sets r5+2=4, r5+0x14=0, r5+0x26=0, r5+0x2A=0xFEDC and copies the last two to the link state entry.'
+summary: 'Proposed name: link_handleByte3State4_812E370. Offset 4 handler: sets r5+0x10 to 0x13 and checks the link
+  result and two 0x10-byte records; if both +0xa are 0xFEDB and e_compareLinkStates returns 4, sets r5+2=0x18, r5+0x14=0,
+  r5+0x28=0x3C; else, on 0xFEDC in the selected record and passing the fade check, sets r5+2=4, r5+0x14=0, r5+0x26=0,
+  r5+0x2A=0xFEDC and copies the last two to the link state entry.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E370 sits at 0x0812E370 in bn6f/data/dat34.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812E370 sits at 0x0812E370 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E370::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E280 /  / thumb_local_start / sub_812E370::
-    / push {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812E280 /  / thumb_local_start / sub_812E370:: / push
+    {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812E278, locret_812E43C.
@@ -24,10 +23,9 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The entry checks match sub_812E280: results 4 and 1, bits 0x10 and 8, then the two record comparisons
-    against link state +0x1c and +0xa. After the 0xFEDC and IsScreenFadeActive tests it stores 4 at r5+2
-    and 0 at r5+0x14, calls camera_copyLinkStateToEnd, and writes 0 to r5+0x26 and +8, and 0xFEDC to r5+0x2A
-    and +0xa. loc_812E41E stores 0x18 at r5+2, 0 at r5+0x14 and 0x3C at r5+0x28 when e_compareLinkStates
-    returns 4.'
+    against link state +0x1c and +0xa. After the 0xFEDC and IsScreenFadeActive tests it stores 4 at r5+2 and 0 at
+    r5+0x14, calls camera_copyLinkStateToEnd, and writes 0 to r5+0x26 and +8, and 0xFEDC to r5+0x2A and +0xa. loc_812E41E
+    stores 0x18 at r5+2, 0 at r5+0x14 and 0x3C at r5+0x28 when e_compareLinkStates returns 4.'
 open_questions:
 - The meaning of the markers 0xFEDB and 0xFEDC and of the r5+2 values 4 and 0x18 is not shown.
 sources:
@@ -41,3 +39,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

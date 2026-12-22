@@ -2,35 +2,33 @@ name: byte_819022E
 address: '0x0819022E'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong03Track6Loop_819022E. The point where the track loops: track 6 of song
-  0x03, inside its m4a command stream.'
-details: 'Earlier reading by a model, not checked: Sequence part of a music track, called from the main
-  track block.'
+summary: 'Proposed name: musicSong03Track6Loop_819022E. The point where the track loops: track 6 of song 0x03, inside
+  its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Sequence part of a music track, called from the main track block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8190249 embeds a word pointer to byte_819022E, so the main track block refers to this part
-    as a sub-sequence.
+  detail: byte_8190249 embeds a word pointer to byte_819022E, so the main track block refers to this part as a sub-sequence.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819022E|musicTrackSeqPartC_819022E' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819022E|musicTrackSeqPartC_819022E' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8190249; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes use the same command-style values (0xEC, 0xDB, 0xD7, 0x88 and similar) as the other
-    music blocks in this run.
+  detail: The bytes use the same command-style values (0xEC, 0xDB, 0xD7, 0x88 and similar) as the other music blocks
+    in this run.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819022E|musicTrackSeqPartC_819022E)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819022E:: / .byte 0xEC, 0x37, 0x64, 0x9D, 0xD7, 0x37, 0x28,
-    0x87, 0xBF / .byte 0x0, 0x81, 0xDB, 0x37, 0x64, 0x8C, 0xD7, 0x37, 0x28 / .byte 0x88, 0xDB, 0x37, 0x64,
-    0x8C, 0xD7, 0x37, 0x28, 0x84 / byte_8190249::'
+  result: 'definition and first lines: byte_819022E:: / .byte 0xEC, 0x37, 0x64, 0x9D, 0xD7, 0x37, 0x28, 0x87, 0xBF
+    / .byte 0x0, 0x81, 0xDB, 0x37, 0x64, 0x8C, 0xD7, 0x37, 0x28 / .byte 0x88, 0xDB, 0x37, 0x64, 0x8C, 0xD7, 0x37,
+    0x28, 0x84 / byte_8190249::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x08190328 in byte_819021D. It is the only pointer to it in the ROM.
-    The 27 bytes after it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x08190328 in byte_819021D. It is the only pointer to it in the ROM. The 27 bytes after
+    it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the embedded call or jump does during playback.
 sources:

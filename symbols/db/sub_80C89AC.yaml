@@ -2,48 +2,46 @@ name: sub_80C89AC
 address: '0x080C89AC'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnType3Object24_80C89AC. Spawns type 3 object 0x24. On success it copies
-  halfword +0x16 from the r5 object, clears byte +0x0E and stores r6 in word +0x2C. Returns the new object
-  in r0, or 0.'
+summary: 'Proposed name: battle_spawnType3Object24_80C89AC. Spawns type 3 object 0x24. On success it copies halfword
+  +0x16 from the r5 object, clears byte +0x0E and stores r6 in word +0x2C. Returns the new object in r0, or 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType3 with type 0x24, then on success copies a halfword from
-    the caller's +0x16 field into the new object's +0x16, clears its +0xe byte, and stores r6 at its +0x2c.
-    That pattern links the new object to its spawner.
+  detail: The function calls object_spawnType3 with type 0x24, then on success copies a halfword from the caller's
+    +0x16 field into the new object's +0x16, clears its +0xe byte, and stores r6 at its +0x2c. That pattern links
+    the new object to its spawner.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80C8A7A, uses the returned object to set its own position and type fields,
-    so the spawned object is a child of the caller's object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C89AC|battleObject_spawnLinkedChild_80C89AC'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_80C8A7A, uses the returned object to set its own position and type fields, so the
+    spawned object is a child of the caller's object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C89AC|battleObject_spawnLinkedChild_80C89AC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0x24; bl object_spawnType3; mov r0, r5; pop {r5}; beq skips the writes when the new
-    object is 0. ldrh/strh at +0x16 copies from the caller''s r5 object to the new one. strb 0 goes to
-    +0x0E and str r6 goes to +0x2C.'
+  detail: 'mov r0, #0x24; bl object_spawnType3; mov r0, r5; pop {r5}; beq skips the writes when the new object is
+    0. ldrh/strh at +0x16 copies from the caller''s r5 object to the new one. strb 0 goes to +0x0E and str r6 goes
+    to +0x2C.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 = 0x24 goes to object_spawnType3. Then mov r0, r5 takes the result and sets the flags before
-    r5 is popped back to the caller's object, and beq skips all writes when the result is 0.
+  detail: r0 = 0x24 goes to object_spawnType3. Then mov r0, r5 takes the result and sets the flags before r5 is
+    popped back to the caller's object, and beq skips all writes when the result is 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C89AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On success the code does ldrh/strh at +0x16 from r5 to the new object, strb 0 at +0x0E and str
-    r6 at +0x2C. No position bytes are copied, so the readable C header comment about copying position
-    is not supported.
+  detail: On success the code does ldrh/strh at +0x16 from r5 to the new object, strb 0 at +0x0E and str r6 at +0x2C.
+    No position bytes are copied, so the readable C header comment about copying position is not supported.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only listed caller, sub_80C8A7A, uses the returned r0 as the new object. The C file marks
-    this function as unused code.
+  detail: The only listed caller, sub_80C8A7A, uses the returned r0 as the new object. The C file marks this function
+    as unused code.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -63,5 +61,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 child object and copies
-  position and owner fields from the calling object into it.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 child object and copies position and
+  owner fields from the calling object into it.'

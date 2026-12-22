@@ -2,34 +2,34 @@ name: byte_8121A84
 address: '0x08121A84'
 kind: data
 status: probable
-summary: 'Proposed name: naviEffects_navi03_02_8121A84. Effect list 2 of PET navi 0x3: 2 pairs of a handler
-  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
-details: 'Earlier reading by a model, not checked: Third record in the list off_8121A30 points to. It
-  holds the value 0x78 with a 0x10 field and a 0x1 field, then a -1 terminator.'
+summary: 'Proposed name: naviEffects_navi03_02_8121A84. Effect list 2 of PET navi 0x3: 2 pairs of a handler offset
+  into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: Third record in the list off_8121A30 points to. It holds the
+  value 0x78 with a 0x10 field and a 0x1 field, then a -1 terminator.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_8121A30 lists byte_8121A84 as the third entry, between byte_8121A78 and byte_8121A98.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121A84|pointRecordTable_8121A84' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121A84|pointRecordTable_8121A84' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121A30; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 20-byte record is a zero word, 0x78, 0x10, 0x1, then a -1 terminator. This is longer than
-    the 12-byte records before it, so the record size varies from entry to entry.
+  detail: The 20-byte record is a zero word, 0x78, 0x10, 0x1, then a -1 terminator. This is longer than the 12-byte
+    records before it, so the record size varies from entry to entry.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8121A84|pointRecordTable_8121A84)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8121A84:: / .byte 0x0, 0x0, 0x0, 0x0, 0x78, 0x0, 0x0, 0x0,
-    0x10, 0x0, 0x / .byte 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_8121A98:: / .byte 0x0, 0x0, 0x0, 0x0, 0xA0,
-    0x0, 0x0, 0x0, 0x10, 0x0, 0x'
+  result: 'definition and first lines: byte_8121A84:: / .byte 0x0, 0x0, 0x0, 0x0, 0x78, 0x0, 0x0, 0x0, 0x10, 0x0,
+    0x / .byte 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_8121A98:: / .byte 0x0, 0x0, 0x0, 0x0, 0xA0, 0x0, 0x0, 0x0, 0x10,
+    0x0, 0x'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
-    walk of the navi_effects format gets here from the pointer at 0x08121A38 in off_8121A30. It is the
-    only pointer to it in the ROM.'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The walk of the
+    navi_effects format gets here from the pointer at 0x08121A38 in off_8121A30. It is the only pointer to it in
+    the ROM.'
   refs:
   - bn6f/data/dat32.s
   - tools/data_walk.py
@@ -44,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the fields 0x10 and 0x1 mean, and why this record is longer than the 12-byte ones.
 sources:

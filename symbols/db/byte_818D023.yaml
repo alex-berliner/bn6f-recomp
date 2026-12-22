@@ -2,34 +2,34 @@ name: byte_818D023
 address: '0x0818D022'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_818BF98 (at +0x108B). What points at
-  it is bytes of the wave data spriteFrameGfxData_8161670.'
-details: 'Earlier reading by a model, not checked: Table of signed byte offsets that rise and fall smoothly,
-  probably a wave curve for a battle visual effect.'
+summary: 'Not a real label: an address inside the wave data byte_818BF98 (at +0x108B). What points at it is bytes
+  of the wave data spriteFrameGfxData_8161670.'
+details: 'Earlier reading by a model, not checked: Table of signed byte offsets that rise and fall smoothly, probably
+  a wave curve for a battle visual effect.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are signed values that swing smoothly up and down (roughly -25 to +50) in a wave-like
-    shape, which suggests an offset or motion curve rather than game text or pointers.
+  detail: The bytes are signed values that swing smoothly up and down (roughly -25 to +50) in a wave-like shape,
+    which suggests an offset or motion curve rather than game text or pointers.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_818D023|battleSineWaveOffsetTable_818D023)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_818D023:: / .byte 0x1, 0x6, 0xF5, 0xE7, 0xEF, 0x7, 0x1C, 0x2F,
-    0x32, 0xF / .byte 0xD2, 0xE1, 0xFC, 0xA, 0x0, 0xED, 0xEB, 0xFF, 0x15, 0x / .byte 0x1F, 0xF5, 0xD5,
-    0xD4, 0xEF, 0x6, 0x8, 0xF6, 0xEA, 0x / .byte 0x20, 0x32, 0x2C, 0x5, 0xDF, 0xD0, 0xE2, 0xFD, 0xA, 0x'
+  result: 'definition and first lines: byte_818D023:: / .byte 0x1, 0x6, 0xF5, 0xE7, 0xEF, 0x7, 0x1C, 0x2F, 0x32,
+    0xF / .byte 0xD2, 0xE1, 0xFC, 0xA, 0x0, 0xED, 0xEB, 0xFF, 0x15, 0x / .byte 0x1F, 0xF5, 0xD5, 0xD4, 0xEF, 0x6,
+    0x8, 0xF6, 0xEA, 0x / .byte 0x20, 0x32, 0x2C, 0x5, 0xDF, 0xD0, 0xE2, 0xFD, 0xA, 0x'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8161670 holds a word pointing to this label between other byte fields, so it is an entry
-    of a larger data table and not code. The table is only used as data, so the exact effect is unknown.
+  detail: byte_8161670 holds a word pointing to this label between other byte fields, so it is an entry of a larger
+    data table and not code. The table is only used as data, so the exact effect is unknown.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818D023|battleSineWaveOffsetTable_818D023'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818D023|battleSineWaveOffsetTable_818D023' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8161670; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x08161AE4 in spriteFrameGfxData_8161670. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x08161AE4
+    in spriteFrameGfxData_8161670. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -44,8 +44,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Which effect uses this curve (screen shake, chip motion, or a battle background) and how the reader
-  steps through it is not shown in the context.
+- Which effect uses this curve (screen shake, chip motion, or a battle background) and how the reader steps through
+  it is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

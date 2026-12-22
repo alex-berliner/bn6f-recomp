@@ -3,44 +3,42 @@ address: '0x080EF14A'
 kind: function
 status: probable
 summary: 'Proposed name: aiAttack_waitThenSpawnEffectsAndMoveX_80EF14A. Attack step: on first entry (AttackElement
-  0) sets the temp attack object''s animation to 0, StepTimer to 10 and AttackElement to 8; when the timer
-  runs out it spawns effect 0x12 at the attacker (Z + 0x100000) and effect 0x13 at its future panel, sets
-  HitElement to 0x10 and StepTimer to 3, clears the collision region, sets X to 0xB40000 and zeroes RelatedObject1Ptr
-  and TempAttackObjectPtr.'
+  0) sets the temp attack object''s animation to 0, StepTimer to 10 and AttackElement to 8; when the timer runs
+  out it spawns effect 0x12 at the attacker (Z + 0x100000) and effect 0x13 at its future panel, sets HitElement
+  to 0x10 and StepTimer to 3, clears the collision region, sets X to 0xB40000 and zeroes RelatedObject1Ptr and TempAttackObjectPtr.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On its first tick it sets the temporary attack object's animation to 0 and starts a 0xa step
-    timer. When the timer runs out it spawns two effect objects, one at the object and one at the future
-    panel's coordinates.
+  detail: On its first tick it sets the temporary attack object's animation to 0 and starts a 0xa step timer. When
+    the timer runs out it spawns two effect objects, one at the object and one at the future panel's coordinates.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It then sets a hit element of 0x10, clears the collision region, moves the object's X off-screen
-    to 0xb40000, and clears the related object and temporary attack object pointers.
+  detail: It then sets a hit element of 0x10, clears the collision region, moves the object's X off-screen to 0xb40000,
+    and clears the related object and temporary attack object pointers.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80EEFDC, the same dispatcher as sub_80EF004. The pair looks like
-    consecutive stages of one attack.
+  detail: Its only listed caller is sub_80EEFDC, the same dispatcher as sub_80EF004. The pair looks like consecutive
+    stages of one attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF14A|aiAttack_spawnImpactEffectsAndRelease_80EF14A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: While the byte AttackElement is 0, it calls `battle_setObjectAnim(AIData->TempAttackObjectPtr,
-    0)`, stores 0xA to StepTimer and 8 to AttackElement. StepTimer is then decremented and `bgt` returns
-    while it is positive. `ldmia` from r5+0x34 loads r1-r3, 0x100000 is added to r3, and `spawn_t1_0x0_EffectObject`
-    is called with r4=0x12. It is called again with r4=0x13, at the coordinates of FuturePanelX/Y and
-    r3=0x100000. It then stores 0x10 to HitElement and 3 to StepTimer, calls `object_clearCollisionRegion`,
-    writes 0xB40000 to oBattleObject_X, and writes 0 to RelatedObject1Ptr and AIData TempAttackObjectPtr.
+  detail: While the byte AttackElement is 0, it calls `battle_setObjectAnim(AIData->TempAttackObjectPtr, 0)`, stores
+    0xA to StepTimer and 8 to AttackElement. StepTimer is then decremented and `bgt` returns while it is positive.
+    `ldmia` from r5+0x34 loads r1-r3, 0x100000 is added to r3, and `spawn_t1_0x0_EffectObject` is called with r4=0x12.
+    It is called again with r4=0x13, at the coordinates of FuturePanelX/Y and r3=0x100000. It then stores 0x10 to
+    HitElement and 3 to StepTimer, calls `object_clearCollisionRegion`, writes 0xB40000 to oBattleObject_X, and
+    writes 0 to RelatedObject1Ptr and AIData TempAttackObjectPtr.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0,[r5,AIDataPtr]; ldr r0,[r0,TempAttackObjectPtr]; mov r1,#0; bl battle_setObjectAnim.
-    So the animation is set on the temp object, not on r5. After bgt, ldmia from r5+0x34 loads three coordinates,
-    adds 0x100000 to the third and spawns with r4=0x12. The second spawn uses object_getCoordinatesForPanels
-    on FuturePanelX/Y with r3=0x100000 and r4=0x13. strh 0x10 to HitElement (offset 0), strh 3 to StepTimer,
-    object_clearCollisionRegion, str 0xB40000 to X, str 0 to RelatedObject1Ptr and to AIData TempAttackObjectPtr.
+  detail: ldr r0,[r5,AIDataPtr]; ldr r0,[r0,TempAttackObjectPtr]; mov r1,#0; bl battle_setObjectAnim. So the animation
+    is set on the temp object, not on r5. After bgt, ldmia from r5+0x34 loads three coordinates, adds 0x100000 to
+    the third and spawns with r4=0x12. The second spawn uses object_getCoordinatesForPanels on FuturePanelX/Y with
+    r3=0x100000 and r4=0x13. strh 0x10 to HitElement (offset 0), strh 3 to StepTimer, object_clearCollisionRegion,
+    str 0xB40000 to X, str 0 to RelatedObject1Ptr and to AIData TempAttackObjectPtr.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -53,15 +51,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On expiry there are two spawn_t1_0x0_EffectObject calls with r4 = 0x12 and 0x13. This is followed
-    by the stores to HitElement and StepTimer, the collision clear, the fixed X write and the two pointer
-    clears.
+  detail: On expiry there are two spawn_t1_0x0_EffectObject calls with r4 = 0x12 and 0x13. This is followed by the
+    stores to HitElement and StepTimer, the collision clear, the fixed X write and the two pointer clears.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The dispatcher selects the step by HitElement, so writing 0x10 there moves the attack to another
-    step.
+  detail: The dispatcher selects the step by HitElement, so writing 0x10 there moves the attack to another step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -85,11 +81,15 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the finish step of an attack: it clears
-  the temporary attack object, spawns effects at the object and its target panel, then releases the object''s
-  collision and attack link.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the finish step of an attack: it clears the temporary
+  attack object, spawns effects at the object and its target panel, then releases the object''s collision and attack
+  link.
 
-  Earlier reading by a model, judged not quite right: Attack step: on first entry sets the temp attack
-  object''s animation to 0 and a 10-tick timer; on expiry spawns effect 0x12 at the object (Z+0x10) and
-  effect 0x13 at its future panel, sets step 0x10 and timer 3, clears the collision region, sets X to
-  0xB40000 and zeroes RelatedObject1Ptr and TempAttackObjectPtr.'
+  Earlier reading by a model, judged not quite right: Attack step: on first entry sets the temp attack object''s
+  animation to 0 and a 10-tick timer; on expiry spawns effect 0x12 at the object (Z+0x10) and effect 0x13 at its
+  future panel, sets step 0x10 and timer 3, clears the collision region, sets X to 0xB40000 and zeroes RelatedObject1Ptr
+  and TempAttackObjectPtr.'

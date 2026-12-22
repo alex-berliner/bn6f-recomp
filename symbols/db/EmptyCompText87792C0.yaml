@@ -7,8 +7,8 @@ evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The definition is only an .incbin of EmptyCompText87792C0.s.lz. The compressed file is not decompressed
-    in the context, so its contents, and whether it holds any text, are not visible. The name's claim
-    of empty content rests only on the file name.
+    in the context, so its contents, and whether it holds any text, are not visible. The name's claim of empty content
+    rests only on the file name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText87792C0::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: chatbox_8043A5C lists this label as one of five pointers in a table (EmptyCompText87792A8, EmptyCompText87792B4,
-    EmptyCompText87792C0, CompText87792CC, CompText87792DC). Nothing in the handler shows it is treated
-    as a special empty case.
+    EmptyCompText87792C0, CompText87792CC, CompText87792DC). Nothing in the handler shows it is treated as a special
+    empty case.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87792C0' bn6f | grep -v '// symdb:'
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

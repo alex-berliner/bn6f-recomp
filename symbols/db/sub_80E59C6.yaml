@@ -2,55 +2,53 @@ name: sub_80E59C6
 address: '0x080E59C6'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_spawnType4Index45Child_80E59C6. Spawns type 4 object 0x45. On success
-  it sets its PanelX, PanelY and Element from the entry r0, r1 and r2, its RelatedObject1Ptr to r5, its
-  alliance and flip halfword from r5, its damage word from r6 and its ChipID word from r7. Returns the
-  object in r0, or 0.'
+summary: 'Proposed name: battleObject_spawnType4Index45Child_80E59C6. Spawns type 4 object 0x45. On success it sets
+  its PanelX, PanelY and Element from the entry r0, r1 and r2, its RelatedObject1Ptr to r5, its alliance and flip
+  halfword from r5, its damage word from r6 and its ChipID word from r7. Returns the object in r0, or 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType4 with type 0x45, and if the spawn succeeds it stores PanelX,
-    PanelY and Element from saved registers into the new object. It also writes the source object pointer
-    into RelatedObject1Ptr, copies AllianceAndDirectionFlip from the source, and stores the DamageAndStaminaDamageCounterDisabler
-    and ChipID values.
+  detail: The function calls object_spawnType4 with type 0x45, and if the spawn succeeds it stores PanelX, PanelY
+    and Element from saved registers into the new object. It also writes the source object pointer into RelatedObject1Ptr,
+    copies AllianceAndDirectionFlip from the source, and stores the DamageAndStaminaDamageCounterDisabler and ChipID
+    values.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_802CCAE, which has no description, so the context does not show
-    when this copy-spawn is used.
+  detail: The only listed caller is sub_802CCAE, which has no description, so the context does not show when this
+    copy-spawn is used.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E59C6|battleObject_spawnType45FromSource_80E59C6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'push {r0-r2,r5}, mov r0, #0x45, bl object_spawnType4, then pop {r1-r3,r5} brings the entry
-    r0, r1 and r2 back as r1, r2 and r3. beq skips the stores when the new object is 0. Otherwise strb
-    to PanelX, PanelY and Element, str r5 to RelatedObject1Ptr, a halfword copy of AllianceAndDirectionFlip,
-    and str of r6 and r7.'
+  detail: 'push {r0-r2,r5}, mov r0, #0x45, bl object_spawnType4, then pop {r1-r3,r5} brings the entry r0, r1 and
+    r2 back as r1, r2 and r3. beq skips the stores when the new object is 0. Otherwise strb to PanelX, PanelY and
+    Element, str r5 to RelatedObject1Ptr, a halfword copy of AllianceAndDirectionFlip, and str of r6 and r7.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The entry r0 to r2 and r5 are pushed, then popped into r1 to r3 and r5 after the spawn. They
-    are stored to PanelX, PanelY, Element and RelatedObject1Ptr only if the new object is nonzero.
+  detail: The entry r0 to r2 and r5 are pushed, then popped into r1 to r3 and r5 after the spawn. They are stored
+    to PanelX, PanelY, Element and RelatedObject1Ptr only if the new object is nonzero.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E59C6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The halfword AllianceAndDirectionFlip is copied from r5, r6 is stored to the damage word, and
-    r7 is stored as a word at ChipID.
+  detail: The halfword AllianceAndDirectionFlip is copied from r5, r6 is stored to the damage word, and r7 is stored
+    as a word at ChipID.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The listed referrer, battle_clearPhaseFlagByte4_802CCAE, has a description that does not show
-    how or why this function is used.
+  detail: The listed referrer, battle_clearPhaseFlagByte4_802CCAE, has a description that does not show how or why
+    this function is used.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The context does not show what object 0x45 is. The one listed referrer, battle_clearPhaseFlagByte4_802CCAE,
-  does not show how or whether this function is called.
+- The context does not show what object 0x45 is. The one listed referrer, battle_clearPhaseFlagByte4_802CCAE, does
+  not show how or whether this function is called.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -66,5 +64,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x45 battle object and copies
-  the source object''s panel, element, alliance, related pointer and chip data into it.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x45 battle object and copies the source
+  object''s panel, element, alliance, related pointer and chip data into it.'

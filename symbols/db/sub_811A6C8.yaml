@@ -2,9 +2,8 @@ name: sub_811A6C8
 address: '0x0811A6C8'
 kind: function
 status: probable
-summary: 'Proposed name: submenu_call811A718WithTableByte_811A6C8. Loads byte r1 of the table at dword_811A6D8
-  (0x1D, 0x1E, 0x1F) into r0 and calls sub_811A718 with that byte and the unchanged index in r1, with
-  no bounds check.'
+summary: 'Proposed name: submenu_call811A718WithTableByte_811A6C8. Loads byte r1 of the table at dword_811A6D8 (0x1D,
+  0x1E, 0x1F) into r0 and calls sub_811A718 with that byte and the unchanged index in r1, with no bounds check.'
 interface: void sub_811A6C8(uint32_t r1_index); // preserves r5-r9; clobbers r0,r2-r4,r12,lr,NZCV
 details: 'Loads the address of the 3-byte constant dword_811A6D8 (=0x1F1E1D, little-endian
 
@@ -19,14 +18,13 @@ details: 'Loads the address of the 3-byte constant dword_811A6D8 (=0x1F1E1D, lit
   r1 and r10; r10 is forwarded to sub_811A718, which returns into r11.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Reads one of three packed bytes at 0x0811A6D8 (values
-  0x1D, 0x1E, 0x1F) indexed by r1, then tail-calls sub_811A718 with that byte.
+  Earlier reading by a model, judged not quite right: Reads one of three packed bytes at 0x0811A6D8 (values 0x1D,
+  0x1E, 0x1F) indexed by r1, then tail-calls sub_811A718 with that byte.
 
-  Earlier reading by a model, judged not quite right: Reads the byte at index r1 of the table at dword_811A6D8
-  (0x1D, 0x1E, 0x1F) and calls sub_811A718 with that byte in r0 and r1 unchanged.'
+  Earlier reading by a model, judged not quite right: Reads the byte at index r1 of the table at dword_811A6D8 (0x1D,
+  0x1E, 0x1F) and calls sub_811A718 with that byte in r0 and r1 unchanged.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -42,8 +40,8 @@ evidence:
   reproduce: './wf capture --function sub_811A6C8
 
     ./wf verify --function sub_811A6C8 --snapshots build-snapshots'
-  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-205827-verify-3)'
+  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-205827-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -64,8 +62,8 @@ evidence:
   reproduce: grep -l '^0811a6c8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Byte-loads from the constant 0x1F1E1D indexed by r1, then tail-calls sub_811A718 with that byte,
-    the same shape as the other two wrappers.
+  detail: Byte-loads from the constant 0x1F1E1D indexed by r1, then tail-calls sub_811A718 with that byte, the same
+    shape as the other two wrappers.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
@@ -73,43 +71,41 @@ evidence:
   detail: sub_811A640 dispatches to this handler by menu selection, alongside sub_811A6A0 and sub_811A6B4.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6C8|chapterBlurb_showEntryC_811A6C8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6C8|chapterBlurb_showEntryC_811A6C8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 9983; null deterministic): return:0:
-    vram_bg@9985 x103, vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180, screen@66 x50; return:1:
-    vram_bg@9985 x103, vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180, screen@66 x50; skip:
-    vram_bg@9985 x103, vram_obj@9985 x103, display_io@9984 x852, sound_io@9984 x142, screen@66 x50. Screenshots:
-    Baseline shows the NETWORK trade menu (frames 66, 76, 96, 126) with the same navigator text as the
-    patched run. Patched frames show different menu labels (for example NetBattle, Compare, Trade instead
-    of BattleChip, Program, Folder) while the navigator text is unchanged. Verdict hypothesis: The chapter
-    blurb text in the navigator box does not change, and the visible change is in menu labels, which the
-    meaning does not predict.'
+  detail: 'interventions on menus3 (first executed at game frame 9983; null deterministic): return:0: vram_bg@9985
+    x103, vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180, screen@66 x50; return:1: vram_bg@9985 x103,
+    vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180, screen@66 x50; skip: vram_bg@9985 x103, vram_obj@9985
+    x103, display_io@9984 x852, sound_io@9984 x142, screen@66 x50. Screenshots: Baseline shows the NETWORK trade
+    menu (frames 66, 76, 96, 126) with the same navigator text as the patched run. Patched frames show different
+    menu labels (for example NetBattle, Compare, Trade instead of BattleChip, Program, Folder) while the navigator
+    text is unchanged. Verdict hypothesis: The chapter blurb text in the navigator box does not change, and the
+    visible change is in menu labels, which the meaning does not predict.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_811A6C8 --intervention return:0 --route menus3 --frames 120
-  result: 'return:0: vram_bg@9985 x103, vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180,
-    screen@66 x50'
+  result: 'return:0: vram_bg@9985 x103, vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180, screen@66
+    x50'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r4, =dword_811A6D8; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not written before the call.
-    The table word is 0x1F1E1D, so its first three bytes are 0x1D, 0x1E and 0x1F. submenu_dispatchInputAction_811A640
-    refers to this function.
+  detail: ldr r4, =dword_811A6D8; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not written before the call. The table
+    word is 0x1F1E1D, so its first three bytes are 0x1D, 0x1E and 0x1F. submenu_dispatchInputAction_811A640 refers
+    to this function.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r4,=dword_811A6D8; ldrb r0,[r4,r1]; bl sub_811A718. The word at the table is 0x1F1E1D. The
-    only referrer is submenu_dispatchInputAction_811A640. The callee is proposed as a chapter blurb text
-    renderer.
+  detail: ldr r4,=dword_811A6D8; ldrb r0,[r4,r1]; bl sub_811A718. The word at the table is 0x1F1E1D. The only referrer
+    is submenu_dispatchInputAction_811A640. The callee is proposed as a chapter blurb text renderer.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly does ldrb r0, [r4,r1] with r4 = dword_811A6D8, then bl sub_811A718 and pop {pc}.
-    No compare on r1 is present.
+  detail: The assembly does ldrb r0, [r4,r1] with r4 = dword_811A6D8, then bl sub_811A718 and pop {pc}. No compare
+    on r1 is present.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6C8' bn6f | grep -v '// symdb:'
@@ -145,6 +141,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - menus3
@@ -171,8 +171,8 @@ signature:
   - 'contract (lifter, refined): may read r1; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r1'
   - 'r1: captures: 12 calls, int 0x0, 0x1, 0x2'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:0e2ec0a04bd22faf

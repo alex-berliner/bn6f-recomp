@@ -1,0 +1,61 @@
+name: cutsceneBranch_80865FC
+address: '0x080865FC'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneBranch_80865FC. Cutscene script, a branch target of cutscenescript_80865C6.
+  Commands: unlock_player_after_non_npc_dialogue_809e122, end_for_map_reload_maybe_8037c64.'
+details: 'Earlier reading by a model, not checked: Short cutscene tail that gives control back to the
+  player after a non-NPC dialogue, then ends the map reload.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script calls cs_unlock_player_after_non_npc_dialogue_809e122 and then cs_end_for_map_reload_maybe_8037c64
+    twice.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_80865FC|cutsceneUnlockPlayerEndScript_80865FC)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_80865FC:: / cs_unlock_player_after_non_npc_dialogue_809e122
+    / cs_end_for_map_reload_maybe_8037c64 / cs_end_for_map_reload_maybe_8037c64 / '
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_80865C6 and cutscenescript_80865E3 each warp with a different flag (0x01 and
+    0x02) and then jump here, so this is the shared exit for both warp paths.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80865FC|cutsceneUnlockPlayerEndScript_80865FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80865C6, cutscenescript_80865E3;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x080865DF in cutscenescript_80865C6. 2 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80865FC
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80865FC -> cutsceneBranch_80865FC
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- What the two warp flags select, and whether the function names are accurate for what this tail does.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80865FC

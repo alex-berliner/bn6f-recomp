@@ -2,26 +2,25 @@ name: sub_802CBA4
 address: '0x0802CBA4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setStateWord4_802CBA4. Stores the word 4 at [r5], which sets the byte
-  at +0 to 4 and clears the bytes at +1, +2 and +3.'
+summary: 'Proposed name: battle_setStateWord4_802CBA4. Stores the word 4 at [r5], which sets the byte at +0 to 4
+  and clears the bytes at +1, +2 and +3.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_updatePhaseState runs one tick of the battle sub-state machine and returns busy or advance
-    flags. This function is its only listed callee and writes a fixed state value through r5, which fits
-    a state transition to a done or advance state.
+  detail: battle_updatePhaseState runs one tick of the battle sub-state machine and returns busy or advance flags.
+    This function is its only listed callee and writes a fixed state value through r5, which fits a state transition
+    to a done or advance state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CBA4|battle_markPhaseSubStateAdvanced_802CBA4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function only loads the constant 4 and stores it at [r5]. It has no branches and no other
-    side effects.
+  detail: The function only loads the constant 4 and stores it at [r5]. It has no branches and no other side effects.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #4 then str r0, [r5] is a 32-bit store of 4 at offset 0. It is the only write, and
-    there are no calls. battle_updatePhaseState refers to this function. sub_802CBAC, which has the same
-    referrer, reads the byte at r5+1 as a state index.'
+  detail: 'mov r0, #4 then str r0, [r5] is a 32-bit store of 4 at offset 0. It is the only write, and there are
+    no calls. battle_updatePhaseState refers to this function. sub_802CBAC, which has the same referrer, reads the
+    byte at r5+1 as a state index.'
 open_questions:
 - The context does not show which struct r5 points to at this point, or what state 4 stands for.
 sources:
@@ -35,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets the battle sub-state value to 4, which
-  moves the phase script on to its next step.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets the battle sub-state value to 4, which moves
+  the phase script on to its next step.'

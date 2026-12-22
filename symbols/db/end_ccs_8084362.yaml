@@ -2,24 +2,24 @@ name: end_ccs_8084362
 address: '0x08084362'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script cutsceneCameraDualScrollScript_808434F,
-  whose last command is ccs_end. Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: Two zero bytes of padding that close a cutscene-camera
-  or cutscene-script area.'
+summary: End marker the disassembly puts right after the script cutsceneCameraDualScrollScript_808434F, whose last
+  command is ccs_end. Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: Two zero bytes of padding that close a cutscene-camera or cutscene-script
+  area.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two '.byte 0x00' lines, which is only padding. The 'ccs_' prefix matches the
-    cutscene-script family, but the bytes carry no script opcodes.
+  detail: The definition is two '.byte 0x00' lines, which is only padding. The 'ccs_' prefix matches the cutscene-script
+    family, but the bytes carry no script opcodes.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8084362::?' bn6f/data/dat21.s
   result: 'definition and first lines: end_ccs_8084362: / .byte 0x00 / .byte 0x00 /  / cutscenescript_8084364:'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The neighbours are cutsceneCameraAltPosScript_8084347 and cutsceneCameraDualScrollScript_808434F
-    before it, and cutscenescript_8084364 and cutscenescript_80844D9 after it. The preceding labels are
-    camera scripts, so this may close a camera script block, not a general cutscene script.
+  detail: The neighbours are cutsceneCameraAltPosScript_8084347 and cutsceneCameraDualScrollScript_808434F before
+    it, and cutscenescript_8084364 and cutscenescript_80844D9 after it. The preceding labels are camera scripts,
+    so this may close a camera script block, not a general cutscene script.
   refs:
   - bn6f/data/dat21.s
 - method: caller-analysis
@@ -31,8 +31,8 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script cutsceneCameraDualScrollScript_808434F ends with ccs_end in the line before this
-    label, and no pointer in the ROM leads here as a script of its own.
+  detail: The script cutsceneCameraDualScrollScript_808434F ends with ccs_end in the line before this label, and
+    no pointer in the ROM leads here as a script of its own.
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -47,6 +47,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether this label closes the camera scripts before it or is just alignment padding before cutscenescript_8084364.

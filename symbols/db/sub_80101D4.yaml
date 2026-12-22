@@ -2,28 +2,28 @@ name: sub_80101D4
 address: '0x080101D4'
 kind: function
 status: probable
-summary: 'Proposed name: battle_object_setRelated2AnimByNaviStat2C_80101D4. If NaviStats byte 0x2C for
-  r5''s side is 0x0C, 0x12 to 0x16, or 0x18, writes the r0 argument to CurAnim of r5''s RelatedObject2
-  and sets its CurAnimCopy to 0xFF. Otherwise it does nothing.'
+summary: 'Proposed name: battle_object_setRelated2AnimByNaviStat2C_80101D4. If NaviStats byte 0x2C for r5''s side
+  is 0x0C, 0x12 to 0x16, or 0x18, writes the r0 argument to CurAnim of r5''s RelatedObject2 and sets its CurAnimCopy
+  to 0xFF. Otherwise it does nothing.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is the per-frame SnakeArm AI update, which uses this helper to drive the arm's
-    related object, so the function is a small animation-setting step for that object.
+  detail: The only caller is the per-frame SnakeArm AI update, which uses this helper to drive the arm's related
+    object, so the function is a small animation-setting step for that object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80101D4|battleObject_setRelatedAnimIfAllianceMatch_80101D4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a NaviStats byte at offset 0x2C for the object's alliance, tests it against 0x0C, 0x12
-    to 0x16 and 0x18, and on a match writes the argument r4 to RelatedObject2's CurAnim and 0xFF to CurAnimCopy.
+  detail: It reads a NaviStats byte at offset 0x2C for the object's alliance, tests it against 0x0C, 0x12 to 0x16
+    and 0x18, and on a match writes the argument r4 to RelatedObject2's CurAnim and 0xFF to CurAnimCopy.
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on battles1 (first executed at game frame 11930; null deterministic): return:0:
-    display_io@11931 x1236, sound_io@11931 x206; return:1: display_io@11931 x1236, sound_io@11931 x206;
-    skip: display_io@11931 x984, sound_io@11931 x164. Screenshots: no screenshots Verdict hypothesis:
-    Only display_io and sound_io registers differ and no screen change is listed, so the packet says nothing
-    about the proposed alliance-based animation setting.'
+  detail: 'interventions on battles1 (first executed at game frame 11930; null deterministic): return:0: display_io@11931
+    x1236, sound_io@11931 x206; return:1: display_io@11931 x1236, sound_io@11931 x206; skip: display_io@11931 x984,
+    sound_io@11931 x164. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers
+    differ and no screen change is listed, so the packet says nothing about the proposed alliance-based animation
+    setting.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_80101D4 --intervention return:0 --route battles1 --frames 120
@@ -31,9 +31,9 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r4, r0 saves the argument. mov r1, #0x2c then bl GetBattleNaviStatsByte_AllianceFromBattleObject
-    reads the byte. beq on 0x0C, blt below 0x12 returns, ble up to 0x16 proceeds, and bne on anything
-    but 0x18 returns. ldr r0, [r5,#oBattleObject_RelatedObject2Ptr], strb r4 to CurAnim, then strb 0xFF
-    to CurAnimCopy. The only listed caller is battle_object_aiSnakeArmUpdate_80ED154.'
+    reads the byte. beq on 0x0C, blt below 0x12 returns, ble up to 0x16 proceeds, and bne on anything but 0x18 returns.
+    ldr r0, [r5,#oBattleObject_RelatedObject2Ptr], strb r4 to CurAnim, then strb 0xFF to CurAnimCopy. The only listed
+    caller is battle_object_aiSnakeArmUpdate_80ED154.'
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is saved in r4 and r1 is set to 0x2C before the call to GetBattleNaviStatsByte_AllianceFromBattleObject.
@@ -42,8 +42,8 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On a match it loads RelatedObject2Ptr from r5, stores r4 to CurAnim and stores 0xFF to CurAnimCopy.
-    The one listed caller is the SnakeArm AI update.
+  detail: On a match it loads RelatedObject2Ptr from r5, stores r4 to CurAnim and stores 0xFF to CurAnimCopy. The
+    one listed caller is the SnakeArm AI update.
 open_questions:
 - The context does not show what NaviStats byte 0x2C means or what the listed values stand for.
 sources:
@@ -62,6 +62,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Looks up a navi stats byte for the object''s
-  alliance and, when it matches one of several listed values, sets the animation index on the related
-  object and clears its copy.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up a navi stats byte for the object''s alliance
+  and, when it matches one of several listed values, sets the animation index on the related object and clears its
+  copy.'

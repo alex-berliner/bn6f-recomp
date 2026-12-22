@@ -2,32 +2,31 @@ name: sub_8137FDC
 address: '0x08137FDC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_writeBcd3DigitTilePairs_8137FDC. Takes the low three hex nibbles (BCD
-  digits) of r3, high to low, and for each writes halfword r0+2*n to the array at r1 and r0+2*n+1 to the
-  array at r2, where n is digit+1, or 0 for a leading zero (all three are 0 if the digits are all zero).'
+summary: 'Proposed name: sprite_writeBcd3DigitTilePairs_8137FDC. Takes the low three hex nibbles (BCD digits) of
+  r3, high to low, and for each writes halfword r0+2*n to the array at r1 and r0+2*n+1 to the array at r2, where
+  n is digit+1, or 0 for a leading zero (all three are 0 if the digits are all zero).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop runs three times over nibbles of the input value. A nibble of zero (tile index 1 after
-    the +1 offset) is replaced by 0 while no nonzero digit has been seen yet, which is leading-zero suppression.
-    Each digit writes two halfwords to two output arrays.
+  detail: The loop runs three times over nibbles of the input value. A nibble of zero (tile index 1 after the +1
+    offset) is replaced by 0 while no nonzero digit has been seen yet, which is leading-zero suppression. Each digit
+    writes two halfwords to two output arrays.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sprite_renderGlyphStack7, which queues 7 stacked OAM sprites from 2-byte
-    entries. This function builds the 2-byte entries for a row of glyph sprites, so the name matches the
-    sprite subsystem.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137FDC|sprite_packBcdGlyphRowWords_8137FDC'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is sprite_renderGlyphStack7, which queues 7 stacked OAM sprites from 2-byte entries. This
+    function builds the 2-byte entries for a row of glyph sprites, so the name matches the sprite subsystem.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137FDC|sprite_packBcdGlyphRowWords_8137FDC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r0 starts at 8 and drops by 4 per pass, r7 stops the loop at 3. Each pass does lsr r1, r0,
-    then and #0xF, then add #1. When the result is 1 and the flag at [sp,#4] is still 0, r1 is set to
-    0. Otherwise r1 is stored in the flag. Then r4 = r6 + r1*2 is stored with strh to [r2], and r4+1 to
-    [r3], with both pointers advancing by 2.'
+  detail: 'r0 starts at 8 and drops by 4 per pass, r7 stops the loop at 3. Each pass does lsr r1, r0, then and #0xF,
+    then add #1. When the result is 1 and the flag at [sp,#4] is still 0, r1 is set to 0. Otherwise r1 is stored
+    in the flag. Then r4 = r6 + r1*2 is stored with strh to [r2], and r4+1 to [r3], with both pointers advancing
+    by 2.'
 open_questions:
-- The code does not show that the halfwords are tile numbers, or how the two destination arrays are laid
-  out on screen. The name assumes tiles because of the caller.
+- The code does not show that the halfwords are tile numbers, or how the two destination arrays are laid out on
+  screen. The name assumes tiles because of the caller.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +38,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Converts a three-digit BCD value into glyph
-  tile words and blanks leading zeros.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Converts a three-digit BCD value into glyph tile words
+  and blanks leading zeros.'

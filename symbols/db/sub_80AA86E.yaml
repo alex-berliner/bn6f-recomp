@@ -2,13 +2,12 @@ name: sub_80AA86E
 address: '0x080AA86E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: nullsub_80AA86E. Empty function: pushes r4 and lr, pops them straight back into
-  r4 and pc, and does nothing else.'
+summary: 'Proposed name: nullsub_80AA86E. Empty function: pushes r4 and lr, pops them straight back into r4 and
+  pc, and does nothing else.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80AA86E sits at 0x080AA86E in bn6f/asm/asm29.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80AA86E sits at 0x080AA86E in bn6f/asm/asm29.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm29.s
   reproduce: grep -n -B3 -A6 -E '^sub_80AA86E::?' bn6f/asm/asm29.s
@@ -21,8 +20,8 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is `push {r4,lr}` followed by `pop {r4,pc}`. The words after the return (off_80AA874
-    to off_80AA888) are literal pool data. This function does not load them; sub_80AA756 loads off_80AA888.
+  detail: The whole body is `push {r4,lr}` followed by `pop {r4,pc}`. The words after the return (off_80AA874 to
+    off_80AA888) are literal pool data. This function does not load them; sub_80AA756 loads off_80AA888.
 - method: assembly-reading
   date: '2026-12-22'
   detail: The whole body is `push {r4,lr}` and `pop {r4,pc}`. The literal words that follow, such as overworldEncounterClassTable
@@ -30,8 +29,8 @@ evidence:
 open_questions:
 - chatbox_8043A5C refers to this function, but the context does not show how that reference is used.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -45,8 +44,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
-  Earlier reading by a model, judged not quite right: Empty function: it pushes r4 and lr, pops them straight
-  back and returns, changing no memory.'
+  Earlier reading by a model, judged not quite right: Empty function: it pushes r4 and lr, pops them straight back
+  and returns, changing no memory.'

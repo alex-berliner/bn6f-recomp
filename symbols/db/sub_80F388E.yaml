@@ -2,30 +2,29 @@ name: sub_80F388E
 address: '0x080F388E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: areThreeWordsZero_80F388E. Returns 1 in r0 if the three words at the address
-  in r0 are all zero, and returns 0 at the first non-zero one.'
+summary: 'Proposed name: areThreeWordsZero_80F388E. Returns 1 in r0 if the three words at the address in r0 are
+  all zero, and returns 0 at the first non-zero one.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop reads three consecutive words from the pointer in r0 and stops with a result of 1 on
-    the first zero word. If all three are non-zero it returns 0.
+  detail: The loop reads three consecutive words from the pointer in r0 and stops with a result of 1 on the first
+    zero word. If all three are non-zero it returns 0.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80F388E and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F388E|battle_hasEmptyTripleSlot_80F388E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F388E|battle_hasEmptyTripleSlot_80F388E' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'r0 starts at 0. The loop loads the word at r4 + r3*4, and ''tst r1, r1'' with ''bne locret_80F38A8''
-    leaves with 0 on any nonzero word. ''mov r0, #1'' is reached only after r3 counts to 3 with every
-    word zero.'
+    leaves with 0 on any nonzero word. ''mov r0, #1'' is reached only after r3 counts to 3 with every word zero.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 is set to 0, then ldr r1,[r4,r3<<2] runs for r3 = 0 to 2, and bne leaves with r0 still 0
-    on a non-zero word. mov r0,#1 is reached only after all three words tested zero.
+  detail: r0 is set to 0, then ldr r1,[r4,r3<<2] runs for r3 = 0 to 2, and bne leaves with r0 still 0 on a non-zero
+    word. mov r0,#1 is reached only after all three words tested zero.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -45,8 +44,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Checks a three-word table and returns 1
-  if any entry is zero (empty), otherwise 0.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks a three-word table and returns 1 if any entry
+  is zero (empty), otherwise 0.
 
-  Earlier reading by a model, judged not quite right: Returns 1 if all three words starting at the address
-  in r0 are zero, and 0 as soon as one of them is nonzero.'
+  Earlier reading by a model, judged not quite right: Returns 1 if all three words starting at the address in r0
+  are zero, and 0 as soon as one of them is nonzero.'

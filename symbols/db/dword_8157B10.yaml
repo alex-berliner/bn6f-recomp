@@ -2,35 +2,32 @@ name: dword_8157B10
 address: '0x08157B10'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157B10. m4a voice group of song 0x16A: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: A 12-byte header holding a 0x3C00 value, a pointer
-  to byte_8163A30, and a 0xFF00FF mask or colour key.'
+summary: 'Proposed name: musicVoiceGroup_8157B10. m4a voice group of song 0x16A: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: A 12-byte header holding a 0x3C00 value, a pointer to byte_8163A30,
+  and a 0xFF00FF mask or colour key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81564F5 lists it as an entry followed by 0x0 and then byte_8157B1C. dword_81BB754 uses
-    it as a pointer in a header with the flag 0xC00001.
+  detail: byte_81564F5 lists it as an entry followed by 0x0 and then byte_8157B1C. dword_81BB754 uses it as a pointer
+    in a header with the flag 0xC00001.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157B10|battleEffectHeader_8157B10' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81564F5, dword_81BB754; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157B10|battleEffectHeader_8157B10' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81564F5, dword_81BB754; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The three words are 0x3C00, a pointer, and 0xFF00FF. The last value looks like a magenta colour
-    key or bit mask, but the context does not confirm this.
+  detail: The three words are 0x3C00, a pointer, and 0xFF00FF. The last value looks like a magenta colour key or
+    bit mask, but the context does not confirm this.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157B10|battleEffectHeader_8157B10)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157B10:: / .word 0x3C00 / .word byte_8163A30 / .word 0xFF00FF
-    / byte_8157B1C::'
+  result: 'definition and first lines: dword_8157B10:: / .word 0x3C00 / .word byte_8163A30 / .word 0xFF00FF / byte_8157B1C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BB758 in musicSongHeader_81BB754. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BB758 in musicSongHeader_81BB754. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether 0xFF00FF is a colour key or a mask, and what the pointer to byte_8163A30 leads to, are not shown.
 sources:

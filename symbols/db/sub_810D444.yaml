@@ -6,13 +6,12 @@ summary: 'Proposed name: battle_aiCallSub810D476With33_810D444. Sets r0 to 0x33 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D444 sits at 0x0810D444 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810D444 sits at 0x0810D444 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D444::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D41E /  / thumb_local_start / sub_810D444::
-    / push {lr} / mov r0, #0x33'
+  result: 'definition and lines around it: thumb_func_end sub_810D41E /  / thumb_local_start / sub_810D444:: / push
+    {lr} / mov r0, #0x33'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from aiDifficultyAttackHandlers_810D3B8.
@@ -35,3 +34,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

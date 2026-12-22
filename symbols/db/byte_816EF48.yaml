@@ -2,35 +2,34 @@ name: byte_816EF48
 address: '0x0816EF48'
 kind: data
 status: probable
-summary: 'Proposed name: musicWave_816EF48. m4a wave data (DirectSound sample) of voice 0 of dword_8157198:
-  1378 samples, 10512 Hz, not looped.'
-details: 'Earlier reading by a model, not checked: Sprite graphics data block referenced by the fourth
-  word-form sprite record, which uses the 0x3C08 flag and the 0xFF00FF colour key.'
+summary: 'Proposed name: musicWave_816EF48. m4a wave data (DirectSound sample) of voice 0 of dword_8157198: 1378
+  samples, 10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Sprite graphics data block referenced by the fourth word-form
+  sprite record, which uses the 0x3C08 flag and the 0xFF00FF colour key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8157198 stores 0x3C08, a pointer to byte_816EF48 and 0xFF00FF, the same record layout
-    as the other sprite graphics entries.
+  detail: dword_8157198 stores 0x3C08, a pointer to byte_816EF48 and 0xFF00FF, the same record layout as the other
+    sprite graphics entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816EF48|spriteGfxTilesB_816EF48' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816EF48|spriteGfxTilesB_816EF48' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157198; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 700 bytes of mixed small signed values, similar in layout to neighbouring graphics blocks
-    but without a clear structure of its own.
+  detail: About 700 bytes of mixed small signed values, similar in layout to neighbouring graphics blocks but without
+    a clear structure of its own.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_816EF48|spriteGfxTilesB_816EF48)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_816EF48:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x6, 0xC, 0x63, 0x63, 0xBC, 0x59, 0x39, / .byte 0xCA, 0xF7, 0xDC,
-    0xB5, 0xA6, 0xC, 0xAB, 0xD9, 0x9, 0x / .byte 0xFC, 0xD, 0x20, 0x1F, 0x3D, 0x24, 0x29, 0x28, 0x58,
-    0'
+  result: 'definition and first lines: byte_816EF48:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x6, 0xC, 0x63, 0x63, 0xBC, 0x59, 0x39, / .byte 0xCA, 0xF7, 0xDC, 0xB5, 0xA6, 0xC,
+    0xAB, 0xD9, 0x9, 0x / .byte 0xFC, 0xD, 0x20, 0x1F, 0x3D, 0x24, 0x29, 0x28, 0x58, 0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x0815719C in dword_8157198. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x0815719C in dword_8157198. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Which sprite uses this graphics block and whether it is compressed.
 sources:

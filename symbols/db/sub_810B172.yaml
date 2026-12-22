@@ -2,19 +2,19 @@ name: sub_810B172
 address: '0x0810B172'
 kind: function
 status: probable
-summary: 'Proposed name: ai_attackDispatchChargeDashStep_810B172. Calls one of five AI attack step handlers
-  from off_810B184, using HitElement as the byte offset: charge at target panel, dash charge tick, spawn
-  sweep panel effect, finish charge and start dash, or exit attack state on step timer.'
+summary: 'Proposed name: ai_attackDispatchChargeDashStep_810B172. Calls one of five AI attack step handlers from
+  off_810B184, using HitElement as the byte offset: charge at target panel, dash charge tick, spawn sweep panel
+  effect, finish charge and start dash, or exit attack state on step timer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine reads oAIAttackVars_HitElement, indexes a five-entry pointer table with it, and
-    calls the chosen handler through a link-register call, the same pattern as sub_810B042.
+  detail: The routine reads oAIAttackVars_HitElement, indexes a five-entry pointer table with it, and calls the
+    chosen handler through a link-register call, the same pattern as sub_810B042.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its handlers are the charge-at-target-panel step, the dash charge tick, the sweep panel effect,
-    the finish-charge-and-start-dash step, and the step timer exit. Together they form the charge phase
-    of an attack, and genericAI_exitAttackStateOnStepTimer is the caller.
+  detail: Its handlers are the charge-at-target-panel step, the dash charge tick, the sweep panel effect, the finish-charge-and-start-dash
+    step, and the step timer exit. Together they form the charge phase of an attack, and genericAI_exitAttackStateOnStepTimer
+    is the caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B172|aiAttack_dispatchChargeStepByElement_810B172'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,22 +22,22 @@ evidence:
   date: '2026-12-22'
   detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; bx r1, with r1 first loaded with off_810B184.
     The byte is not scaled. off_810B184 lists ai_attackChargeAtTargetPanel, ai_dashAttackChargeTick, battle_spawnSweepPanelEffect,
-    ai_attackFinishChargeStartDash and genericAI_exitAttackStateOnStepTimer. push {r6,lr} and pop {r6,pc}
-    keep r6 across the handler call.
+    ai_attackFinishChargeStartDash and genericAI_exitAttackStateOnStepTimer. push {r6,lr} and pop {r6,pc} keep r6
+    across the handler call.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code loads the HitElement byte from the vars in r7, reads a code address from off_810B184
-    at that byte offset and calls it, keeping r6.
+  detail: The code loads the HitElement byte from the vars in r7, reads a code address from off_810B184 at that
+    byte offset and calls it, keeping r6.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B172' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table lists the five handlers in that order, and their known meanings describe the steps
-    of a charge and dash attack.
+  detail: The table lists the five handlers in that order, and their known meanings describe the steps of a charge
+    and dash attack.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -57,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the charge-phase attack step that matches
-  the current hit element'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the charge-phase attack step that matches the
+  current hit element'

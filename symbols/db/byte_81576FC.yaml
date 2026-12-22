@@ -2,32 +2,30 @@ name: byte_81576FC
 address: '0x081576FC'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_81576FC. m4a voice group of song 0x121: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Another 12-byte setup record in the same sequence,
-  with a different field layout from its neighbours.'
+summary: 'Proposed name: musicVoiceGroup_81576FC. m4a voice group of song 0x121: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Another 12-byte setup record in the same sequence, with a different
+  field layout from its neighbours.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D references it as part of the consecutive pointer run, so it sits in the same list
-    as the other records.
+  detail: byte_8155E8D references it as part of the consecutive pointer run, so it sits in the same list as the
+    other records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81576FC|objectSetupRecord_81576FC' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA560; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81576FC|objectSetupRecord_81576FC' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA560; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81BA560 uses it with the 0x800001 header, matching the descriptor pattern of the sibling
-    tables.
+  detail: dword_81BA560 uses it with the 0x800001 header, matching the descriptor pattern of the sibling tables.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BA564 in musicSongTableEntryA_81BA560. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BA564 in musicSongTableEntryA_81BA560. 2 pointers lead to it; every one is followed and gives it this
+    role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -42,6 +40,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the differing bytes (0x9, 0x14, 0x2) mean for this specific entry.
 sources:

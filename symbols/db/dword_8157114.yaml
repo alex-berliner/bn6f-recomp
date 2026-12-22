@@ -2,35 +2,32 @@ name: dword_8157114
 address: '0x08157114'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_8157114. m4a voice group of song 0xAF: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: Small word-sized entry in a table of scene command
-  records, holding a 0x3C00 value, a pointer to another data block, and a 0xFF00FF value.'
+summary: 'Proposed name: musicVoiceGroup_8157114. m4a voice group of song 0xAF: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: Small word-sized entry in a table of scene command records, holding
+  a 0x3C00 value, a pointer to another data block, and a 0xFF00FF value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as the first of five consecutive entries in byte_8155E8D, which is a table of pointers
-    to these records. It is also referenced by dword_81B8E28 as a word right after a 0x800001 header word.
+  detail: Listed as the first of five consecutive entries in byte_8155E8D, which is a table of pointers to these
+    records. It is also referenced by dword_81B8E28 as a word right after a 0x800001 header word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157114|battleSceneCommandWords_8157114'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8E28; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157114|battleSceneCommandWords_8157114' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8E28; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Holds 0x3C00, a pointer to byte_8176F70, and 0xFF00FF. Those look like a fixed value, a pointer,
-    and a color key, but the context does not show which.
+  detail: Holds 0x3C00, a pointer to byte_8176F70, and 0xFF00FF. Those look like a fixed value, a pointer, and a
+    color key, but the context does not show which.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157114|battleSceneCommandWords_8157114)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157114:: / .word 0x3C00 / .word byte_8176F70 / .word 0xFF00FF
-    / byte_8157120::'
+  result: 'definition and first lines: dword_8157114:: / .word 0x3C00 / .word byte_8176F70 / .word 0xFF00FF / byte_8157120::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081B8E2C in dword_81B8E28. 2 pointers lead to it; every one is followed and gives
-    it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081B8E2C in dword_81B8E28. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the 0x3C00 and 0xFF00FF values control, and what byte_8176F70 contains.
 sources:

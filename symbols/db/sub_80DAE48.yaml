@@ -2,54 +2,54 @@ name: sub_80DAE48
 address: '0x080DAE48'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnT3Object0xABAtPanel_80DAE48. Spawns type-3 battle object 0xAB and,
-  on success, sets PanelX, PanelY and Element from the incoming r0, r1 and r2, links RelatedObject1Ptr
-  to the caller''s object r5, stores r6 in the damage word, copies r5''s alliance and flip halfword, sets
-  header flag 0x10 and returns the new object in r0 (0 if the spawn failed).'
+summary: 'Proposed name: battle_spawnT3Object0xABAtPanel_80DAE48. Spawns type-3 battle object 0xAB and, on success,
+  sets PanelX, PanelY and Element from the incoming r0, r1 and r2, links RelatedObject1Ptr to the caller''s object
+  r5, stores r6 in the damage word, copies r5''s alliance and flip halfword, sets header flag 0x10 and returns the
+  new object in r0 (0 if the spawn failed).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3 with type 0xAB, then copies panel X, panel Y and element from the
-    arguments into the new object and stores the source object pointer as its related object.
+  detail: It calls object_spawnType3 with type 0xAB, then copies panel X, panel Y and element from the arguments
+    into the new object and stores the source object pointer as its related object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It copies the AllianceAndDirectionFlip field from the source object and sets flag 0x10 in the
-    new object header.
+  detail: It copies the AllianceAndDirectionFlip field from the source object and sets flag 0x10 in the new object
+    header.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_spawnOffsetPairAttack calls it to queue the same AI spawned attack at two tile offsets, which
-    fits a helper that spawns one attack object at a chosen panel.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAE48|ai_spawnAttackChildAtPanel_80DAE48'
-    bn6f | grep -v '// symdb:'
+  detail: ai_spawnOffsetPairAttack calls it to queue the same AI spawned attack at two tile offsets, which fits
+    a helper that spawns one attack object at a chosen panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAE48|ai_spawnAttackChildAtPanel_80DAE48' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0, #0xab` then `bl object_spawnType3`. `mov r0, r5` and `beq` skip all the setup when
-    the new pointer is 0. `push {r0-r2,r5}` then `pop {r1-r3,r5}` moves the incoming r0, r1 and r2 into
-    r1, r2 and r3. These are stored to PanelX, PanelY and Element, and r5 is the caller''s object again.
-    `str r5` to RelatedObject1Ptr, `str r6` to DamageAndStaminaDamageCounterDisabler, `ldrh`/`strh` of
-    AllianceAndDirectionFlip from r5 to the new object, and `orr` of 0x10 into the header flags.'
+  detail: '`mov r0, #0xab` then `bl object_spawnType3`. `mov r0, r5` and `beq` skip all the setup when the new pointer
+    is 0. `push {r0-r2,r5}` then `pop {r1-r3,r5}` moves the incoming r0, r1 and r2 into r1, r2 and r3. These are
+    stored to PanelX, PanelY and Element, and r5 is the caller''s object again. `str r5` to RelatedObject1Ptr, `str
+    r6` to DamageAndStaminaDamageCounterDisabler, `ldrh`/`strh` of AllianceAndDirectionFlip from r5 to the new object,
+    and `orr` of 0x10 into the header flags.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is set to 0xAB before object_spawnType3. The pop {r1-r3,r5} moves the incoming r0, r1 and
-    r2 into r1, r2 and r3, which are then stored as PanelX, PanelY and Element.
+  detail: r0 is set to 0xAB before object_spawnType3. The pop {r1-r3,r5} moves the incoming r0, r1 and r2 into r1,
+    r2 and r3, which are then stored as PanelX, PanelY and Element.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAE48' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: mov r0, r5 takes the new object and sets the flags, so beq skips all writes when the spawn returned
-    0. Otherwise the code stores the parent r5 and r6, copies the alliance and flip halfword, and ORs
-    0x10 into the header flags.
+  detail: mov r0, r5 takes the new object and sets the flags, so beq skips all writes when the spawn returned 0.
+    Otherwise the code stores the parent r5 and r6, copies the alliance and flip halfword, and ORs 0x10 into the
+    header flags.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller ai_spawnOffsetPairAttack queues an attack at two tile offsets, which agrees with
-    spawning an object at a given panel.
+  detail: The caller ai_spawnOffsetPairAttack queues an attack at two tile offsets, which agrees with spawning an
+    object at a given panel.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -69,5 +69,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a child attack object at a given
-  panel, copying its element, alliance and facing flip from the parent object and linking the parent pointer.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a child attack object at a given panel, copying
+  its element, alliance and facing flip from the parent object and linking the parent pointer.'

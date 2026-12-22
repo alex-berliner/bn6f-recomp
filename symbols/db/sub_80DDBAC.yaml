@@ -2,16 +2,14 @@ name: sub_80DDBAC
 address: '0x080DDBAC'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_spawnType3C4AtPanel_80DDBAC. Spawns a type 3 object 0xC4. On success
-  it sets PanelX, PanelY and Element from the incoming r0, r1 and r2, stores r6 in the damage and stamina
-  damage counter disabler word, and copies AllianceAndDirectionFlip from the r5 object. r0 holds the new
-  object, or 0.'
+summary: 'Proposed name: battleObject_spawnType3C4AtPanel_80DDBAC. Spawns a type 3 object 0xC4. On success it sets
+  PanelX, PanelY and Element from the incoming r0, r1 and r2, stores r6 in the damage and stamina damage counter
+  disabler word, and copies AllianceAndDirectionFlip from the r5 object. r0 holds the new object, or 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Spawns object type 0xC4 through object_spawnType3, then stores panel X, panel Y and element
-    from the arguments in r1 to r3, and copies AllianceAndDirectionFlip from the source object in r5 into
-    the new object.
+  detail: Spawns object type 0xC4 through object_spawnType3, then stores panel X, panel Y and element from the arguments
+    in r1 to r3, and copies AllianceAndDirectionFlip from the source object in r5 into the new object.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller sub_80EF29C is not described, so the reason for spawning at a panel is unknown.
@@ -20,26 +18,26 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0xc4; bl object_spawnType3; mov r0, r5; beq skips all field writes when the returned
-    r5 is 0. push {r0-r2,r5} then pop {r1-r3,r5} puts the incoming r0, r1 and r2 into r1, r2 and r3, which
-    are stored to PanelX, PanelY and Element. The element is an argument and is not copied from the source
-    object. str r6 writes DamageAndStaminaDamageCounterDisabler. ldrh and strh copy AllianceAndDirectionFlip
-    from the restored r5 to the new object.'
+  detail: 'mov r0, #0xc4; bl object_spawnType3; mov r0, r5; beq skips all field writes when the returned r5 is 0.
+    push {r0-r2,r5} then pop {r1-r3,r5} puts the incoming r0, r1 and r2 into r1, r2 and r3, which are stored to
+    PanelX, PanelY and Element. The element is an argument and is not copied from the source object. str r6 writes
+    DamageAndStaminaDamageCounterDisabler. ldrh and strh copy AllianceAndDirectionFlip from the restored r5 to the
+    new object.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is set to 0xC4 before the call to object_spawnType3. The pop into r1-r3 brings back the incoming
-    r0-r2, which are stored to PanelX, PanelY and Element only when the new object in r0 is not 0.
+  detail: r0 is set to 0xC4 before the call to object_spawnType3. The pop into r1-r3 brings back the incoming r0-r2,
+    which are stored to PanelX, PanelY and Element only when the new object in r0 is not 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDBAC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r6 is stored as a word in the counter disabler field, and the halfword AllianceAndDirectionFlip
-    is copied from r5 to the new object. The readable C comment says the element is copied from the source
-    object, but it comes from the incoming r2.
+  detail: r6 is stored as a word in the counter disabler field, and the halfword AllianceAndDirectionFlip is copied
+    from r5 to the new object. The readable C comment says the element is copied from the source object, but it
+    comes from the incoming r2.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -59,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a new battle object at a given panel,
-  copying the element, alliance and direction flip from the source object.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a new battle object at a given panel, copying
+  the element, alliance and direction flip from the source object.'

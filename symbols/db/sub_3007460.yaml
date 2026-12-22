@@ -2,43 +2,42 @@ name: sub_3007460
 address: '0x03007460'
 kind: function
 status: probable
-summary: 'Proposed name: battle_collisionElement2ConvertType7Panel_3007460. Collision hit step: if r6
-  has primary element 2 and lacks type flags 0xC000000, r7 has them and has a zero timer at +0x28, r6
-  hit flag bit 0 is clear, and the panel at r7''s position is type 7, it sets that panel to type 2 and
-  writes 0x50 to r7 byte +0x11.'
+summary: 'Proposed name: battle_collisionElement2ConvertType7Panel_3007460. Collision hit step: if r6 has primary
+  element 2 and lacks type flags 0xC000000, r7 has them and has a zero timer at +0x28, r6 hit flag bit 0 is clear,
+  and the panel at r7''s position is type 7, it sets that panel to type 2 and writes 0x50 to r7 byte +0x11.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_processCollisionHit applies a single collision hit, and this function runs as part of
-    that same hit handling.
+  detail: battle_processCollisionHit applies a single collision hit, and this function runs as part of that same
+    hit handling.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3007460|battle_collisionHitConvertPanel_3007460'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function checks the primary element equals 2, checks several collision and status flags,
-    looks up the panel at the object position, and requires panel type 7. It then calls _object_setPanelType
-    with type 2 and writes 0x50 to the object field at offset 0x11.
+  detail: The function checks the primary element equals 2, checks several collision and status flags, looks up
+    the panel at the object position, and requires panel type 7. It then calls _object_setPanelType with type 2
+    and writes 0x50 to the object field at offset 0x11.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0,[r6,#oCollisionData_PrimaryElement]; cmp r0,#2. r7+0x30 must have a bit of 0xC000000
-    set, r6 SelfCollisionTypeFlags must have none, halfword r7+0x28 must be 0, and r6 FlagsFromCollision
-    bit 0 must be clear. _object_getPanelDataOffset on r7 bytes +0xA and +0xB, Type compared with 7, then
-    _object_setPanelType with r2=2 and strb #0x50 to [r7,#0x11].'
+  detail: 'ldrb r0,[r6,#oCollisionData_PrimaryElement]; cmp r0,#2. r7+0x30 must have a bit of 0xC000000 set, r6
+    SelfCollisionTypeFlags must have none, halfword r7+0x28 must be 0, and r6 FlagsFromCollision bit 0 must be clear.
+    _object_getPanelDataOffset on r7 bytes +0xA and +0xB, Type compared with 7, then _object_setPanelType with r2=2
+    and strb #0x50 to [r7,#0x11].'
   refs:
   - cport/src/game/asm38.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly checks element == 2, the 0xC000000 mask on r7+0x30 (must be set) and on r6's self
-    type flags (must be clear), r7+0x28 == 0, and r6 FlagsFromCollision bit 0 clear.
+  detail: The assembly checks element == 2, the 0xC000000 mask on r7+0x30 (must be set) and on r6's self type flags
+    (must be clear), r7+0x28 == 0, and r6 FlagsFromCollision bit 0 clear.
   refs:
   - cport/src/game/asm38.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3007460' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It reads the panel type at r7's +0xA and +0xB position, requires 7, calls _object_setPanelType
-    with 2, then stores 0x50 at r7+0x11. battle_processCollisionHit calls it.
+  detail: It reads the panel type at r7's +0xA and +0xB position, requires 7, calls _object_setPanelType with 2,
+    then stores 0x50 at r7+0x11. battle_processCollisionHit calls it.
   refs:
   - cport/src/game/asm38.c
 open_questions:
@@ -58,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: On a qualifying collision hit, changes the
-  panel under the hit object to another panel type and sets a short timer on the object'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: On a qualifying collision hit, changes the panel under
+  the hit object to another panel type and sets a short timer on the object'

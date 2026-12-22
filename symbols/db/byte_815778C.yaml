@@ -2,35 +2,33 @@ name: byte_815778C
 address: '0x0815778C'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_815778C. m4a voice group of song 0x12B: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: A 12-byte descriptor record, one of a run of similar
-  records that the pointer table byte_8155E8D points to. Its exact role is not clear from the context.'
+summary: 'Proposed name: musicVoiceGroup_815778C. m4a voice group of song 0x12B: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: A 12-byte descriptor record, one of a run of similar records
+  that the pointer table byte_8155E8D points to. Its exact role is not clear from the context.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label in a sliding window of consecutive record pointers, and dword_81BA724
-    pairs it with a 0x800001 header and a following pointer, which suggests a per-entry descriptor.
+  detail: byte_8155E8D lists this label in a sliding window of consecutive record pointers, and dword_81BA724 pairs
+    it with a 0x800001 header and a following pointer, which suggests a per-entry descriptor.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815778C|entityDescriptorRecord_815778C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA724; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815778C|entityDescriptorRecord_815778C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA724; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is 12 bytes, starts with 0xC, and has 0x3C as its second byte, the same pattern as
-    its neighbours. The 0x0F in the last byte is shared by several neighbours.
+  detail: The record is 12 bytes, starts with 0xC, and has 0x3C as its second byte, the same pattern as its neighbours.
+    The 0x0F in the last byte is shared by several neighbours.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815778C|entityDescriptorRecord_815778C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815778C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157798:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_81577A4::'
+  result: 'definition and first lines: byte_815778C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157798:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_81577A4::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BA728 in musicSongHeader_81BA724. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BA728 in musicSongHeader_81BA724. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the individual bytes encode, and which game object or system the table describes.
 sources:

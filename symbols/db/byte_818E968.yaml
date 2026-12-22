@@ -2,36 +2,32 @@ name: byte_818E968
 address: '0x0818E968'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong01Track6_818E968. Track 6 of 7 of song 0x01 (SONG_TITLE_SCREEN): an
-  m4a command stream (waits, notes, voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Long music track sequence for the song title screen,
-  about 251 bytes, one of the pointers SongTitleScreen_818EB20 loads.'
+summary: 'Proposed name: musicSong01Track6_818E968. Track 6 of 7 of song 0x01 (SONG_TITLE_SCREEN): an m4a command
+  stream (waits, notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Long music track sequence for the song title screen, about 251
+  bytes, one of the pointers SongTitleScreen_818EB20 loads.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SongTitleScreen_818EB20 lists this address in its pointer table of song blobs, between other
-    track starts.
+  detail: SongTitleScreen_818EB20 lists this address in its pointer table of song blobs, between other track starts.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818E968|songTitleTrackLong_818E968' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from SongTitleScreen_818EB20; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818E968|songTitleTrackLong_818E968' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from SongTitleScreen_818EB20; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data mixes note values with command bytes in the 0xB0 to 0xBF range, which matches a GBA
-    music track.
+  detail: The data mixes note values with command bytes in the 0xB0 to 0xBF range, which matches a GBA music track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_818E968|songTitleTrackLong_818E968)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_818E968:: / .byte 0xBC, 0x0, 0xBD, 0x2E, 0x81, 0xBE, 0x4B,
-    0x81, 0xBF / .byte 0x40, 0x81, 0xC0, 0x40, 0x89, 0xBD, 0x31, 0xBE, 0xF / .byte 0xFF, 0x4A, 0x54, 0xFF,
-    0x51, 0x86, 0xBE, 0x12, 0x86 / .byte 0x15, 0x86, 0x18, 0x86, 0x1B, 0x86, 0x1E, 0x86, 0x22'
+  result: 'definition and first lines: byte_818E968:: / .byte 0xBC, 0x0, 0xBD, 0x2E, 0x81, 0xBE, 0x4B, 0x81, 0xBF
+    / .byte 0x40, 0x81, 0xC0, 0x40, 0x89, 0xBD, 0x31, 0xBE, 0xF / .byte 0xFF, 0x4A, 0x54, 0xFF, 0x51, 0x86, 0xBE,
+    0x12, 0x86 / .byte 0x15, 0x86, 0x18, 0x86, 0x1B, 0x86, 0x1E, 0x86, 0x22'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x0818EB3C in SongTitleScreen_818EB20. It is the only pointer to it
-    in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x0818EB3C in SongTitleScreen_818EB20. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -46,6 +42,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The name only reflects the size. Which part of the song it covers is unknown.
 sources:

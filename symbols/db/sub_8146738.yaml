@@ -2,25 +2,24 @@ name: sub_8146738
 address: '0x08146738'
 kind: function
 status: hypothesis
-summary: 'Proposed name: getByteAt0xA_8146738. Returns the unsigned byte at offset 0xA of the structure
-  pointed to by r0.'
+summary: 'Proposed name: getByteAt0xA_8146738. Returns the unsigned byte at offset 0xA of the structure pointed
+  to by r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The whole function is a single byte load from [r0,#0xa] followed by return, so it is a plain
-    field getter on a pointer argument.
+  detail: The whole function is a single byte load from [r0,#0xa] followed by return, so it is a plain field getter
+    on a pointer argument.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: submenu_queueSlotIcons loops over four slots and only processes the active ones, so a per-slot
-    byte read by a getter fits a slot status check. The second caller, sub_812A2EC, is unnamed, so it
-    adds little.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146738|submenu_readSlotStatusByte_8146738'
-    bn6f | grep -v '// symdb:'
+  detail: submenu_queueSlotIcons loops over four slots and only processes the active ones, so a per-slot byte read
+    by a getter fits a slot status check. The second caller, sub_812A2EC, is unnamed, so it adds little.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146738|submenu_readSlotStatusByte_8146738' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r0,#0xa]; bx lr. Callers are submenu_queueSlotIcons, which loops over four slots,
-    and sub_812A2EC, which handles link result data.
+  detail: ldrb r0, [r0,#0xa]; bx lr. Callers are submenu_queueSlotIcons, which loops over four slots, and sub_812A2EC,
+    which handles link result data.
 - method: assembly-reading
   date: '2026-12-22'
   detail: The whole body is ldrb r0, [r0,#0xa] followed by bx lr. The listed callers are submenu_queueSlotIcons
@@ -42,8 +41,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Returns one status byte stored at offset
-  0xA of a slot record, which the slot icon code uses to tell whether a slot is active.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns one status byte stored at offset 0xA of a
+  slot record, which the slot icon code uses to tell whether a slot is active.
 
-  Earlier reading by a model, judged not quite right: Returns the byte at offset 0xA of the record pointed
-  to by r0.'
+  Earlier reading by a model, judged not quite right: Returns the byte at offset 0xA of the record pointed to by
+  r0.'

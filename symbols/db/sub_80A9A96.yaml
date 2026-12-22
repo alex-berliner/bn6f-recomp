@@ -2,38 +2,37 @@ name: sub_80A9A96
 address: '0x080A9A96'
 kind: function
 status: probable
-summary: 'Proposed name: owMapObject_stateFree_80A9A96. Wrapper that only calls FreeOverworldMapObject.
-  The state dispatcher sprite_dispatchAnimStateHandler refers to it.'
+summary: 'Proposed name: owMapObject_stateFree_80A9A96. Wrapper that only calls FreeOverworldMapObject. The state
+  dispatcher sprite_dispatchAnimStateHandler refers to it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The body is the same single call to FreeOverworldMapObject, wrapped in push lr and pop pc.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_dispatchAnimStateHandler calls the handler chosen by the object's state field, so this
-    function is one selectable state handler.
+  detail: sprite_dispatchAnimStateHandler calls the handler chosen by the object's state field, so this function
+    is one selectable state handler.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9A96|sprite_freeOverworldObjectState_80A9A96'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The code is push {lr}; bl FreeOverworldMapObject; pop {pc}. The bytes from byte_80A9AA0 onward
-    are data after the return, not part of the code. sprite_dispatchAnimStateHandler refers to it. That
-    caller is described as calling a handler selected by the object's state field.
+  detail: The code is push {lr}; bl FreeOverworldMapObject; pop {pc}. The bytes from byte_80A9AA0 onward are data
+    after the return, not part of the code. sprite_dispatchAnimStateHandler refers to it. That caller is described
+    as calling a handler selected by the object's state field.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code is only push {lr}, bl FreeOverworldMapObject, pop {pc}. The bytes at byte_80A9AA0 come
-    after the return and are data, not part of this function's behaviour, although they sit before its
-    end marker.
+  detail: The code is only push {lr}, bl FreeOverworldMapObject, pop {pc}. The bytes at byte_80A9AA0 come after
+    the return and are data, not part of this function's behaviour, although they sit before its end marker.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9A96' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only listed referrer is sprite_dispatchAnimStateHandler, which calls a handler chosen by
-    a state field. The context does not show which state selects this entry or that it is an end state.
+  detail: The only listed referrer is sprite_dispatchAnimStateHandler, which calls a handler chosen by a state field.
+    The context does not show which state selects this entry or that it is an end state.
 open_questions:
-- The handler table is not shown, so the state that selects this function is unknown. The context does
-  not show what kind of object is freed beyond it being an overworld map object.
+- The handler table is not shown, so the state that selects this function is unknown. The context does not show
+  what kind of object is freed beyond it being an overworld map object.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -49,5 +48,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Frees an overworld map object when a sprite
-  animation state machine reaches its end state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Frees an overworld map object when a sprite animation
+  state machine reaches its end state.'

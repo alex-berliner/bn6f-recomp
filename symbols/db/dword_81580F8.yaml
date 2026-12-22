@@ -2,42 +2,38 @@ name: dword_81580F8
 address: '0x081580F8'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceGroup_81580F8. m4a voice group of song 0x1CB: 12-byte instrument records
-  by voice number.'
-details: 'Earlier reading by a model, not checked: One 12-byte info text entry: a 0x3C00 value, a pointer
-  to a text string (byte_815A814), and an 0xFF00FF end marker. It is one of the twelve pointers in the
-  info text record block.'
+summary: 'Proposed name: musicVoiceGroup_81580F8. m4a voice group of song 0x1CB: 12-byte instrument records by voice
+  number.'
+details: 'Earlier reading by a model, not checked: One 12-byte info text entry: a 0x3C00 value, a pointer to a text
+  string (byte_815A814), and an 0xFF00FF end marker. It is one of the twelve pointers in the info text record block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156659 lists this label as the first of five consecutive record pointers, and its comment
-    describes the block as twelve pointers to info text strings in the LibInfoText table.
+  detail: byte_8156659 lists this label as the first of five consecutive record pointers, and its comment describes
+    the block as twelve pointers to info text strings in the LibInfoText table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81580F8|libInfoTextEntry_81580F8' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156659, dword_81BCDF4; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81580F8|libInfoTextEntry_81580F8' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156659, dword_81BCDF4; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81BCDF4 uses it as a pointer after a 0x800001 header word, so it is referenced as a record
-    in a second table.
+  detail: dword_81BCDF4 uses it as a pointer after a 0x800001 header word, so it is referenced as a record in a
+    second table.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The entry is 12 bytes: 0x3C00, a pointer to byte_815A814, and 0xFF00FF. The text pointer is
-    the part that links it to info text.'
+  detail: 'The entry is 12 bytes: 0x3C00, a pointer to byte_815A814, and 0xFF00FF. The text pointer is the part
+    that links it to info text.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81580F8|libInfoTextEntry_81580F8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81580F8:: / .word 0x3C00 / .word byte_815A814 / .word 0xFF00FF
-    / dword_8158104::'
+  result: 'definition and first lines: dword_81580F8:: / .word 0x3C00 / .word byte_815A814 / .word 0xFF00FF / dword_8158104::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BCDF8 in dword_81BCDF4. 2 pointers lead to it; every one is followed and gives
-    it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BCDF8 in dword_81BCDF4. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -52,8 +48,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- What the 0x3C00 field and the 0xFF00FF end marker mean, and whether the 0x800001 header is a count or
-  an ID.
+- What the 0x3C00 field and the 0xFF00FF end marker mean, and whether the 0x800001 header is a count or an ID.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -2,45 +2,44 @@ name: sub_80D9024
 address: '0x080D9024'
 kind: function
 status: probable
-summary: 'Proposed name: t3_0x9e_updateCollisionObject_80D9024. Update step: removes the object''s collision
-  data and, on the first nonzero collision flags, sets DirectionAngle to 1 and switches to action 4. If
-  battle flag bit 0 is set, it runs the current action and presents collision data. Otherwise it clears
-  the collision region, clears header flag 0x02 and sets the destroy state.'
+summary: 'Proposed name: t3_0x9e_updateCollisionObject_80D9024. Update step: removes the object''s collision data
+  and, on the first nonzero collision flags, sets DirectionAngle to 1 and switches to action 4. If battle flag bit
+  0 is set, it runs the current action and presents collision data. Otherwise it clears the collision region, clears
+  header flag 0x02 and sets the destroy state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x9e_80D8FC4 calls this function for state 1 of the battle object's per-frame state dispatcher,
-    so it is the main per-frame update step of the active state.
+  detail: t3_0x9e_80D8FC4 calls this function for state 1 of the battle object's per-frame state dispatcher, so
+    it is the main per-frame update step of the active state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9024|battleObject_tickActionAndPresentCollision_80D9024'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It removes collision data, then checks a battle flag. If the flag is set it indexes a table
-    by CurAction and calls the handler, then presents the collision data. If the flag is clear it clears
-    the collision region and sets the object's state to CUR_STATE_DESTROY.
+  detail: It removes collision data, then checks a battle flag. If the flag is set it indexes a table by CurAction
+    and calls the handler, then presents the collision data. If the flag is clear it clears the collision region
+    and sets the object's state to CUR_STATE_DESTROY.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: If FlagsFromCollision is nonzero and DirectionAngle is 0, it stores 1 to DirectionAngle, 4 to
-    CurAction and 0 to the phase halfword. battle_getFlags & 1 selects the path that calls off_80D9074
-    indexed by CurAction (battleObject_moveByVelocityDestroyOffPanel_80D907C or sub_80D90AE) and then
-    object_presentCollisionData. loc_80D905E calls object_clearCollisionRegion, does bic with 2 on the
-    header flags and stores CUR_STATE_DESTROY to the state word. The only listed referrer is t3_0x9e_80D8FC4,
-    which runs this as state 1.
+  detail: If FlagsFromCollision is nonzero and DirectionAngle is 0, it stores 1 to DirectionAngle, 4 to CurAction
+    and 0 to the phase halfword. battle_getFlags & 1 selects the path that calls off_80D9074 indexed by CurAction
+    (battleObject_moveByVelocityDestroyOffPanel_80D907C or sub_80D90AE) and then object_presentCollisionData. loc_80D905E
+    calls object_clearCollisionRegion, does bic with 2 on the header flags and stores CUR_STATE_DESTROY to the state
+    word. The only listed referrer is t3_0x9e_80D8FC4, which runs this as state 1.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A nonzero FlagsFromCollision with DirectionAngle equal to 0 writes DirectionAngle = 1, CurAction
-    = 4 and clears the phase fields. The nonzero DirectionAngle stops this from happening again.
+  detail: A nonzero FlagsFromCollision with DirectionAngle equal to 0 writes DirectionAngle = 1, CurAction = 4 and
+    clears the phase fields. The nonzero DirectionAngle stops this from happening again.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9024' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: With bit 0 of the battle flags set, it jumps through off_80D9074 by CurAction and then calls
-    object_presentCollisionData. With the bit clear, it clears the region and flag 0x02 and writes CUR_STATE_DESTROY.
+  detail: With bit 0 of the battle flags set, it jumps through off_80D9074 by CurAction and then calls object_presentCollisionData.
+    With the bit clear, it clears the region and flag 0x02 and writes CUR_STATE_DESTROY.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -65,6 +64,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the object''s current action while
-  the battle is active, presents its collision data, or otherwise clears its collision and switches it
-  to the destroy state.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the object''s current action while the battle
+  is active, presents its collision data, or otherwise clears its collision and switches it to the destroy state.'

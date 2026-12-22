@@ -2,14 +2,14 @@ name: dword_801F978
 address: '0x0801F978'
 kind: data
 status: probable
-summary: 'Proposed name: battleBanner_22_801F978. Battle banner record of kind 0x22: halfword 0x402C for
-  the banner''s state, handler 0, then 19 pointers to 8x16 tile columns, ended by byte_801FDC0.'
+summary: 'Proposed name: battleBanner_22_801F978. Battle banner record of kind 0x22: halfword 0x402C for the banner''s
+  state, handler 0, then 19 pointers to 8x16 tile columns, ended by byte_801FDC0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_801F978 sits at 0x0801F978 in bn6f/data/dat00.s, 84 bytes up to dword_801F9CC; 21 x .word;
-    names dword_86F1A40, dword_86F19C0, dword_86F1400, dword_86F1840, dword_86F17C0. Neighbours: dword_801F924
-    before, dword_801F9CC after.'
+  detail: 'dword_801F978 sits at 0x0801F978 in bn6f/data/dat00.s, 84 bytes up to dword_801F9CC; 21 x .word; names
+    dword_86F1A40, dword_86F19C0, dword_86F1400, dword_86F1840, dword_86F17C0. Neighbours: dword_801F924 before,
+    dword_801F9CC after.'
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^dword_801F978::' bn6f/data/dat00.s
@@ -22,21 +22,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat00.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: pt_801EFD4 lists this record as its third entry, between dword_801F924 and dword_801F9CC, so
-    it is one element of a table of records rather than standalone data.
+  detail: pt_801EFD4 lists this record as its third entry, between dword_801F924 and dword_801F9CC, so it is one
+    element of a table of records rather than standalone data.
   refs:
   - bn6f/data/dat00.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record starts with the word 0x402C and then holds about 14 listed pointers to 0x86F1xxx
-    data, so it looks like a header value followed by a pointer list.
+  detail: The record starts with the word 0x402C and then holds about 14 listed pointers to 0x86F1xxx data, so it
+    looks like a header value followed by a pointer list.
   refs:
   - bn6f/data/dat00.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
-    record. The walk of the banners format gets here from the pointer at 0x0801F00C in pt_801EFD4. It
-    is the only pointer to it in the ROM.'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner record. The
+    walk of the banners format gets here from the pointer at 0x0801F00C in pt_801EFD4. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat00.s
   - tools/data_walk.py
@@ -51,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -2,14 +2,13 @@ name: BGScrollCB_BG3SlowRightScroll
 address: '0x08001A46'
 kind: function
 status: hypothesis
-summary: Adds 1 to scroll Counter0 and writes Counter0>>4 to RenderInfo BG2ScrollX, so the BG2 X scroll
-  value rises by 1 every 16 calls.
+summary: Adds 1 to scroll Counter0 and writes Counter0>>4 to RenderInfo BG2ScrollX, so the BG2 X scroll value rises
+  by 1 every 16 calls.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body matches BGScrollCB_BG1SlowRightScroll exactly, except that the halfword store goes
-    to oRenderInfo_BG2ScrollX instead of oRenderInfo_BGScrollXOffset. It increments the same counter and
-    shifts it right by 4.
+  detail: The body matches BGScrollCB_BG1SlowRightScroll exactly, except that the halfword store goes to oRenderInfo_BG2ScrollX
+    instead of oRenderInfo_BGScrollXOffset. It increments the same counter and shifts it right by 4.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
@@ -18,19 +17,17 @@ evidence:
     background animation that scrolls right slowly.
   refs:
   - cport/src/game/asm00_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG3SlowRightScroll' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG3SlowRightScroll' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr, add #1, str on eBGScrollCBCounters Counter0, then lsr #4 and strh to oRenderInfo_BG2ScrollX.
-    GraveyardImmortalArea_LoadBGAnim refers to it and installs scroll callbacks by map number.'
+  detail: 'ldr, add #1, str on eBGScrollCBCounters Counter0, then lsr #4 and strh to oRenderInfo_BG2ScrollX. GraveyardImmortalArea_LoadBGAnim
+    refers to it and installs scroll callbacks by map number.'
   refs:
   - cport/src/game/asm00_0.c
 readable_c: cport/src/game/asm00_0.c
 open_questions:
-- The label says BG3, but the field written is BG2ScrollX. The context does not show which maps use this
-  callback.
+- The label says BG3, but the field written is BG2ScrollX. The context does not show which maps use this callback.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -42,6 +39,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Scrolls a background layer slowly to the
-  right, about one pixel every 16 frames, by increasing the same shared counter each call. The layer it
-  moves is BG2, not BG3.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Scrolls a background layer slowly to the right, about
+  one pixel every 16 frames, by increasing the same shared counter each call. The layer it moves is BG2, not BG3.'

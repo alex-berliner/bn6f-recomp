@@ -2,20 +2,18 @@ name: byte_816008C
 address: '0x0816008C'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x734). What points at it
-  is the voice group pointer of unused song 109 left in the ROM (header at 0x081C3E60, nothing points
-  at it).'
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x734). What points at it is the voice
+  group pointer of unused song 109 left in the ROM (header at 0x081C3E60, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_816008C sits at 0x0816008C in bn6f/data/dat37.s, 12 bytes up to byte_8160098; 2 x .byte.
-    Neighbours: byte_8160074 before, byte_8160098 after.'
+  detail: 'byte_816008C sits at 0x0816008C in bn6f/data/dat37.s, 12 bytes up to byte_8160098; 2 x .byte. Neighbours:
+    byte_8160074 before, byte_8160098 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_816008C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_816008C:: / .byte 0xE1, 0xDC, 0x56, 0x55, 0xD4, 0x87, 0x51,
-    0x1, 0xA6 / .byte 0xC5, 0x26, 0xFF / byte_8160098:: / .byte 0xE1, 0xD6, 0xB0, 0x2A, 0xDF, 0xA7, 0x5,
-    0x1E, 0xEE'
+  result: 'definition and first lines: byte_816008C:: / .byte 0xE1, 0xDC, 0x56, 0x55, 0xD4, 0x87, 0x51, 0x1, 0xA6
+    / .byte 0xC5, 0x26, 0xFF / byte_8160098:: / .byte 0xE1, 0xD6, 0xB0, 0x2A, 0xDF, 0xA7, 0x5, 0x1E, 0xEE'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3E3C.
@@ -23,21 +21,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced once as a .word inside the record block at byte_81C3E3C, followed by a second word
-    pointing back to that block. The surrounding entries share a fixed pattern of 0x81-prefixed pointers
-    and a 0x80 trailer, so this is one payload per record.
+  detail: Referenced once as a .word inside the record block at byte_81C3E3C, followed by a second word pointing
+    back to that block. The surrounding entries share a fixed pattern of 0x81-prefixed pointers and a 0x80 trailer,
+    so this is one payload per record.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes begin with 0xE1 and end with 0xFF, which suggests a terminated stream rather than
-    plain graphics or text. The bytes are not decoded, so no specific meaning is supported.
+  detail: The 12 bytes begin with 0xE1 and end with 0xFF, which suggests a terminated stream rather than plain graphics
+    or text. The bytes are not decoded, so no specific meaning is supported.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C3E64 in byte_81C3E3C. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C3E64
+    in byte_81C3E3C. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -52,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

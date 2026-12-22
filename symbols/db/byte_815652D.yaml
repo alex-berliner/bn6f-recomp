@@ -2,22 +2,20 @@ name: byte_815652D
 address: '0x0815652C'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the voice group pt_8156514 (at +0x19). What points at it
-  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
-details: 'Earlier reading by a model, not checked: Table of word pointers to small data records, used
-  as one of the entry lists inside the LibInfoText block.'
+summary: 'Not a real label: an address inside the voice group pt_8156514 (at +0x19). What points at it is a pointer
+  table among the unused sound data left in the ROM (nothing points at it).'
+details: 'Earlier reading by a model, not checked: Table of word pointers to small data records, used as one of
+  the entry lists inside the LibInfoText block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: LibInfoText_aSramV113_1 references byte_815652D in two of its entry lists, once next to byte_8155E5D
-    and byte_8155E8D and once in a run of three repeated uses, so it is a shared table slot rather than
-    a one-off string.
+  detail: LibInfoText_aSramV113_1 references byte_815652D in two of its entry lists, once next to byte_8155E5D and
+    byte_8155E8D and once in a run of three repeated uses, so it is a shared table slot rather than a one-off string.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815652D|libInfoPointerTable_815652D' bn6f
-    | grep -v '// symdb:'
-  result: '12 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815652D|libInfoPointerTable_815652D' bn6f | grep
+    -v '// symdb:'
+  result: '12 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The label opens with three bytes followed by a run of .word pointers to dword_8157xxx and byte_8157xxx
@@ -25,13 +23,12 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815652D|libInfoPointerTable_815652D)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815652D:: / .byte 0x7B, 0x15, 0x8 / .word dword_8157BE8 /
-    .word dword_8157BF4 / .word dword_8157C00'
+  result: 'definition and first lines: byte_815652D:: / .byte 0x7B, 0x15, 0x8 / .word dword_8157BE8 / .word dword_8157BF4
+    / .word dword_8157C00'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C88EC in LibInfoText_aSramV113_1. 11 pointers lead to it; every one is followed and gives
-    it this role.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C88EC
+    in LibInfoText_aSramV113_1. 11 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -46,8 +43,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- What the pointed-to records hold and what the leading bytes (0x7B, 0x15, 0x08) encode is not shown in
-  the context.
+- What the pointed-to records hold and what the leading bytes (0x7B, 0x15, 0x08) encode is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

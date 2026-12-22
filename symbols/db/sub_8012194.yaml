@@ -2,9 +2,9 @@ name: sub_8012194
 address: '0x08012194'
 kind: function
 status: probable
-summary: 'Proposed name: battle_bPwrAtk_setVarsDamage50Ret2B_8012194. Sets the attack variables at r7:
-  InitFlag, ChargeReadyFlag, AttackBoost and ExtraDamage to 0, AiDifficultyTier to 4, Damage to 50, AttackBoost2
-  to 0x114, ChipUseDelay to 0 and then 0x28, then returns 0x2B.'
+summary: 'Proposed name: battle_bPwrAtk_setVarsDamage50Ret2B_8012194. Sets the attack variables at r7: InitFlag,
+  ChargeReadyFlag, AttackBoost and ExtraDamage to 0, AiDifficultyTier to 4, Damage to 50, AttackBoost2 to 0x114,
+  ChipUseDelay to 0 and then 0x28, then returns 0x2B.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -14,31 +14,30 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Its body matches sub_80120FE almost exactly, with the same tier 4, damage 0x32, AttackBoost2
-    0x114, and return 0x2b values.
+  detail: Its body matches sub_80120FE almost exactly, with the same tier 4, damage 0x32, AttackBoost2 0x114, and
+    return 0x2b values.
 - method: assembly-reading
   date: '2026-12-11'
   detail: It writes ChipUseDelay twice, first as 0 and then as 0x28, so the first write has no effect.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'It has the same stores as sub_80120FE, plus an early strb of 0 to ChipUseDelay that the later
-    strb of 0x28 overwrites. strh 0x32 goes to Damage, str 0x114 to AttackBoost2, and mov r0, #0x2b sets
-    the return value. battle_dispatchBPwrAtkHandler refers to it. The readable C header marks it as unreachable
-    dead code.'
+  detail: 'It has the same stores as sub_80120FE, plus an early strb of 0 to ChipUseDelay that the later strb of
+    0x28 overwrites. strh 0x32 goes to Damage, str 0x114 to AttackBoost2, and mov r0, #0x2b sets the return value.
+    battle_dispatchBPwrAtkHandler refers to it. The readable C header marks it as unreachable dead code.'
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly matches each store, including the zero write to ChipUseDelay that is later overwritten
-    with 0x28, and leaves 0x2B in r0.
+  detail: The assembly matches each store, including the zero write to ChipUseDelay that is later overwritten with
+    0x28, and leaves 0x2B in r0.
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012194' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The confirmed B+power attack dispatcher refers to it. The readable C marks it as unreachable
-    dead code, and nothing shown says what the returned 0x2B means.
+  detail: The confirmed B+power attack dispatcher refers to it. The readable C marks it as unreachable dead code,
+    and nothing shown says what the returned 0x2B means.
   refs:
   - cport/src/game/asm00_2.c
 open_questions:
@@ -58,5 +57,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Resets the B+power attack AI variables for
-  difficulty tier 4 and sets a fixed damage value of 0x32.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Resets the B+power attack AI variables for difficulty
+  tier 4 and sets a fixed damage value of 0x32.'

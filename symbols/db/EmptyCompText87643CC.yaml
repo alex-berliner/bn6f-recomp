@@ -6,8 +6,8 @@ summary: LZ77 text archive 3 of map 0x00:0x01, by message slot.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText87643CC.s.lz, which
-    is a compressed text file, but nothing shown proves it decodes to empty text.
+  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText87643CC.s.lz, which is a compressed
+    text file, but nothing shown proves it decodes to empty text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText87643CC::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / EmptyCompText87643D8:: / .incbin "data/textscript/compressed/EmptyCompText87643D8.s.l / CompText87643E4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C's pointer table lists this label as an entry, and the handler's use does not
-    show that the entry is empty.
+  detail: chatbox_8043A5C's pointer table lists this label as an entry, and the handler's use does not show that
+    the entry is empty.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87643CC' bn6f | grep -v '// symdb:'
@@ -41,6 +41,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

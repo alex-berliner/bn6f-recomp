@@ -1,0 +1,64 @@
+name: cutsceneBranch_8081692
+address: '0x08081692'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneBranch_8081692. Cutscene script, a branch target of cutscenescript_80816CA.
+  Commands: disable_cutscene_skip_script, set_screen_fade, wait_screen_fade, pause, ow_player_sprite_special_with_arg,
+  write_ow_player_fixed_anim_select_8037dac, ow_player_coord_special, make_ow_player_visible, set_event_flag,
+  do_pet_effect, set_enter_map_screen_fade, war....'
+details: 'Earlier reading by a model, not checked: Shared ending script that both New Game opening cutscene
+  variants jump into after a fade. It places the player, sets event flag EVENT_405, and warps to the next
+  map.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_80816CA and cutscenescript_80816D2 both end with cs_jump to this label after
+    setting chatbox flags or a fade, so it is a common tail reached from two entry points.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8081692|cutsceneSharedTailStory1_8081692'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80816CA, cutscenescript_80816D2;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body fades the screen, makes the overworld player visible, sets EVENT_405, and runs a map
+    warp, which fits a cutscene ending that hands control back to the game.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8081692|cutsceneSharedTailStory1_8081692)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8081692:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x02 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x3C'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x080816CE in cutscenescript_80816CA. 2 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8081692
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_8081692 -> cutsceneBranch_8081692
+  where: bn6f 097c9dcb
+  tool: tools/rename_symbol.py
+open_questions:
+- Exact role of the two entry points and whether the second one is a skip path is not confirmed.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8081692

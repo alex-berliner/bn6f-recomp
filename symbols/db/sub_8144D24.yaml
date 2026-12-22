@@ -6,33 +6,32 @@ summary: 'Proposed name: link_getByte200F448_8144D24. Returns the byte at byte_2
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the address of byte_200F448 and returns its byte value in r0. It is a one-byte
-    getter that is nearly identical to sub_8144D18.
+  detail: The function loads the address of byte_200F448 and returns its byte value in r0. It is a one-byte getter
+    that is nearly identical to sub_8144D18.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is link_syncInputs, the per-frame link input sync routine, which is the
-    same caller as sub_8144D18.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144D24|link_readSecondSyncByte_8144D24'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is link_syncInputs, the per-frame link input sync routine, which is the same caller
+    as sub_8144D18.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144D24|link_readSecondSyncByte_8144D24' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =byte_200F448; ldrb r0, [r0]; bx lr. It takes no input and writes no memory. Its one
-    listed caller is link_syncInputs, which places it in the link code.
+  detail: ldr r0, =byte_200F448; ldrb r0, [r0]; bx lr. It takes no input and writes no memory. Its one listed caller
+    is link_syncInputs, which places it in the link code.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the address byte_200F448, reads one byte into r0 and returns. The C does
-    the same.
+  detail: The assembly loads the address byte_200F448, reads one byte into r0 and returns. The C does the same.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144D24' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only caller shown is link_syncInputs (probable), which supports the link prefix. The context
-    does not show what the byte stands for.
+  detail: The only caller shown is link_syncInputs (probable), which supports the link prefix. The context does
+    not show what the byte stands for.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -52,4 +51,8 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Returns the link state byte kept at byte_200F448.'

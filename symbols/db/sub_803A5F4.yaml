@@ -2,44 +2,42 @@ name: sub_803A5F4
 address: '0x0803A5F4'
 kind: function
 status: probable
-summary: 'Proposed name: menu_tickScrollListInput_803A5F4. List menu input with 4 visible rows: returns
-  1 for B, 2 for A or 3 for Start. Otherwise Up or Down moves the row at r5+0xE (0 to 3) and scrolls the
-  top index at r5+0xB (entry count at r5+0xC), playing the sound id given in r0 if either changed, and
-  returns 0.'
+summary: 'Proposed name: menu_tickScrollListInput_803A5F4. List menu input with 4 visible rows: returns 1 for B,
+  2 for A or 3 for Start. Otherwise Up or Down moves the row at r5+0xE (0 to 3) and scrolls the top index at r5+0xB
+  (entry count at r5+0xC), playing the sound id given in r0 if either changed, and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the joypad state through oToolkit_JoypadPtr. Button bits 0x2, 0x1 and 0x8 set a result
-    of 1, 2 or 3. Bits 0x40 and 0x80 decrement or increment two cursor bytes at offsets 0xE and 0xB, with
-    clamping. The column count at offset 0xC is used to clamp the second axis.
+  detail: It reads the joypad state through oToolkit_JoypadPtr. Button bits 0x2, 0x1 and 0x8 set a result of 1,
+    2 or 3. Bits 0x40 and 0x80 decrement or increment two cursor bytes at offsets 0xE and 0xB, with clamping. The
+    column count at offset 0xC is used to clamp the second axis.
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the cursor position differs from the value saved at offsets 0xD and 0xF, it calls PlaySoundEffect
     with the sound ID in r6. The return value is the chosen button index or 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers are object_advanceNetDialogue and sub_8049290, which fits a menu choice step inside
-    the net dialogue flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A5F4|menu_tickGridCursorInput_803A5F4'
-    bn6f | grep -v '// symdb:'
+  detail: Its callers are object_advanceNetDialogue and sub_8049290, which fits a menu choice step inside the net
+    dialogue flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A5F4|menu_tickGridCursorInput_803A5F4' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The halfword at joypad+2 is tested for 2, 1 and 8, setting r4 to 1, 2 or 3. The halfword at
-    joypad+4 is tested for 0x40 and 0x80. Up decrements [r5+0xE] and, below 0, decrements [r5+0xB] with
-    a floor of 0. Down increments [r5+0xE] and, past 3, increments [r5+0xB], limited to [r5+0xC]-4. The
-    old values are saved to +0xD and +0xF. If either differs, PlaySoundEffect is called with r6, the incoming
-    r0. r4 is returned and tested with tst.
+  detail: The halfword at joypad+2 is tested for 2, 1 and 8, setting r4 to 1, 2 or 3. The halfword at joypad+4 is
+    tested for 0x40 and 0x80. Up decrements [r5+0xE] and, below 0, decrements [r5+0xB] with a floor of 0. Down increments
+    [r5+0xE] and, past 3, increments [r5+0xB], limited to [r5+0xC]-4. The old values are saved to +0xD and +0xF.
+    If either differs, PlaySoundEffect is called with r6, the incoming r0. r4 is returned and tested with tst.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Joypad +2 is tested with masks 2, 1 and 8 to give return values 1, 2 and 3. Joypad +4 is tested
-    with 0x40 and 0x80 to move the row and the top index, with clamps at 0, at row 3 and at count-4.
+  detail: Joypad +2 is tested with masks 2, 1 and 8 to give return values 1, 2 and 3. Joypad +4 is tested with 0x40
+    and 0x80 to move the row and the top index, with clamps at 0, at row 3 and at count-4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A5F4' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The old row and top index are saved in r5+0xF and r5+0xD. PlaySoundEffect is called with the
-    saved r0 only when one of them differs.
+  detail: The old row and top index are saved in r5+0xF and r5+0xD. PlaySoundEffect is called with the saved r0
+    only when one of them differs.
 open_questions:
 - The context does not show what the list contains. It also does not show how joypad+2 differs from joypad+4.
 sources:
@@ -57,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Reads newly pressed buttons, moves a two-axis
-  menu cursor with clamping, plays a sound when it moves, and returns whether a choice button was pressed.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads newly pressed buttons, moves a two-axis menu
+  cursor with clamping, plays a sound when it moves, and returns whether a choice button was pressed.'

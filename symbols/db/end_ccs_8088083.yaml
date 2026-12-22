@@ -2,15 +2,15 @@ name: end_ccs_8088083
 address: '0x08088082'
 kind: data
 status: probable
-summary: End marker the disassembly puts right after the script ccs_808804C, whose last command is ccs_end.
-  Nothing in the ROM points at it as a script.
-details: 'Earlier reading by a model, not checked: A single zero byte, probably a terminator or padding
-  byte at the end of the cutscene script block before cutscenescript_8088084.'
+summary: End marker the disassembly puts right after the script ccs_808804C, whose last command is ccs_end. Nothing
+  in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: A single zero byte, probably a terminator or padding byte at
+  the end of the cutscene script block before cutscenescript_8088084.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is one .byte 0x00 placed between ccs_808804C and cutscenescript_8088084. That layout
-    fits a script end, but the data alone does not prove it.
+  detail: The body is one .byte 0x00 placed between ccs_808804C and cutscenescript_8088084. That layout fits a script
+    end, but the data alone does not prove it.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^end_ccs_8088083::?' bn6f/data/dat22.s
@@ -25,8 +25,8 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script ccs_808804C ends with ccs_end in the line before this label, and no pointer in the
-    ROM leads here as a script of its own.
+  detail: The script ccs_808804C ends with ccs_end in the line before this label, and no pointer in the ROM leads
+    here as a script of its own.
   refs:
   - bn6f/data/dat22.s
   - tools/data_walk.py
@@ -41,9 +41,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No references exist, so it is unknown whether the byte is read as an end marker or is only alignment
-  padding.
+- No references exist, so it is unknown whether the byte is read as an end marker or is only alignment padding.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

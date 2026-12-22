@@ -2,35 +2,34 @@ name: byte_80A2F68
 address: '0x080A2F68'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataPlacement_map96_00_0_80A2F68. Weighted placement list of entry 0 (type
-  1, flag 0x14C0) of map 0x96:0x00''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Script block referenced by a mystery data record. Its
-  exact game role is not shown.'
+summary: 'Proposed name: mysteryDataPlacement_map96_00_0_80A2F68. Weighted placement list of entry 0 (type 1, flag
+  0x14C0) of map 0x96:0x00''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
+details: 'Earlier reading by a model, not checked: Script block referenced by a mystery data record. Its exact game
+  role is not shown.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A2F28 uses this label as the first script pointer in the record with header 0x14C00001,
-    followed by byte_80A2FB4 and then the next record 0x14C10001.
+  detail: dword_80A2F28 uses this label as the first script pointer in the record with header 0x14C00001, followed
+    by byte_80A2FB4 and then the next record 0x14C10001.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2F68|mysteryDataScript_80A2F68' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2F68|mysteryDataScript_80A2F68' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2F28; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes 0x01, 0x20, 0x20, 0xFE, 0x60 have the same header shape as the other script blocks
-    in dat28.s, so it is probably a command script too.
+  detail: The bytes 0x01, 0x20, 0x20, 0xFE, 0x60 have the same header shape as the other script blocks in dat28.s,
+    so it is probably a command script too.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A2F68|mysteryDataScript_80A2F68)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2F68:: / .byte 0x1, 0x20, 0x20, 0xFE, 0x60, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A2F74:: / .byte 0x1, 0x20, 0x60, 0x1, 0xE0, 0xFE, 0x0, 0x0, 0x0, 0x0,  / byte_80A2F80::'
+  result: 'definition and first lines: byte_80A2F68:: / .byte 0x1, 0x20, 0x20, 0xFE, 0x60, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A2F74:: / .byte 0x1, 0x20, 0x60, 0x1, 0xE0, 0xFE, 0x0, 0x0, 0x0, 0x0,  / byte_80A2F80::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A2F2C in dword_80A2F28. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A2F2C in dword_80A2F28. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the mystery data records represent in the game, and what the 0x20 and 0xFE values do.
 sources:

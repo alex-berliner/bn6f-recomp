@@ -2,9 +2,9 @@ name: sub_812D5D0
 address: '0x0812D5D0'
 kind: function
 status: probable
-summary: 'Proposed name: setThreeTableEntryFieldsFromPacked_812D5D0. Splits r0 into bits 0-8 and bits
-  9-14, calls setFieldsInThreeTableEntries_811980C with those two values and the incoming r1 and r2 (as
-  r2 and r3), and returns bits 0-8.'
+summary: 'Proposed name: setThreeTableEntryFieldsFromPacked_812D5D0. Splits r0 into bits 0-8 and bits 9-14, calls
+  setFieldsInThreeTableEntries_811980C with those two values and the incoming r1 and r2 (as r2 and r3), and returns
+  bits 0-8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,31 +12,30 @@ evidence:
     with the remaining arguments, so it is a thin packing wrapper around that callee.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from t4_restoreBgTilemapAfterBattle, which rebuilds the battle-overlay state,
-    and from two code labels inside sub_812C884 and sub_812D204, so it sets up table state during screen
-    or tilemap setup.
+  detail: It is reached from t4_restoreBgTilemapAfterBattle, which rebuilds the battle-overlay state, and from two
+    code labels inside sub_812C884 and sub_812D204, so it sets up table state during screen or tilemap setup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D5D0|battle_setThreeEntryFieldsPacked_812D5D0'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`lsl r0, #0x17; lsr r0, #0x17` keeps bits 0-8 in r0. `lsl r1, #0x11; lsr r1, #0x1a` takes bits
-    9-14 of the original r0. `mov r3, r2` and `mov r2, r1` shift the other two arguments up before the
-    call. r4 holds the 9-bit value across the call and is moved back to r0 before the return.'
+  detail: '`lsl r0, #0x17; lsr r0, #0x17` keeps bits 0-8 in r0. `lsl r1, #0x11; lsr r1, #0x1a` takes bits 9-14 of
+    the original r0. `mov r3, r2` and `mov r2, r1` shift the other two arguments up before the call. r4 holds the
+    9-bit value across the call and is moved back to r0 before the return.'
   refs:
   - cport/src/game/asm34.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: lsl/lsr by 0x17 keeps bits 0-8 in r0. lsl 0x11 then lsr 0x1a on a copy of the original r0 leaves
-    bits 9-14 in r1.
+  detail: lsl/lsr by 0x17 keeps bits 0-8 in r0. lsl 0x11 then lsr 0x1a on a copy of the original r0 leaves bits
+    9-14 in r1.
   refs:
   - cport/src/game/asm34.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D5D0' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The incoming r1 and r2 are moved to r2 and r3 before the call. r4 holds bits 0-8 across the
-    call and is copied back to r0.
+  detail: The incoming r1 and r2 are moved to r2 and r3 before the call. r4 holds bits 0-8 across the call and is
+    copied back to r0.
   refs:
   - cport/src/game/asm34.c
 - method: caller-analysis
@@ -61,5 +60,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Unpacks a 9-bit value and a 6-bit field
-  from its arguments and passes them on to write fields into three consecutive table entries.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Unpacks a 9-bit value and a 6-bit field from its arguments
+  and passes them on to write fields into three consecutive table entries.'

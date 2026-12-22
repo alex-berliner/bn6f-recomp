@@ -2,35 +2,34 @@ name: byte_80A0E60
 address: '0x080A0E60'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataPlacement_map85_03_0_80A0E60. Weighted placement list of entry 0 (type
-  1, flag 0x158C) of map 0x85:0x03''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Small 12-byte placement record referenced by the first
-  entry of the spawn table, with a short header and signed position-like bytes.'
+summary: 'Proposed name: mysteryDataPlacement_map85_03_0_80A0E60. Weighted placement list of entry 0 (type 1, flag
+  0x158C) of map 0x85:0x03''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
+details: 'Earlier reading by a model, not checked: Small 12-byte placement record referenced by the first entry
+  of the spawn table, with a short header and signed position-like bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A0E2C stores byte_80A0E60 as the pointer paired with the 0x158C0001 ID word, so this
-    record belongs to that entry.
+  detail: dword_80A0E2C stores byte_80A0E60 as the pointer paired with the 0x158C0001 ID word, so this record belongs
+    to that entry.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0E60|mapObjectPlacementRecordA_80A0E60'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0E60|mapObjectPlacementRecordA_80A0E60' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0E2C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record starts with 0x01 0x20 and continues with bytes such as 0xAE 0xFD 0xFC 0xFF, which
-    look like signed coordinates or offsets, with zero padding at the end.
+  detail: The record starts with 0x01 0x20 and continues with bytes such as 0xAE 0xFD 0xFC 0xFF, which look like
+    signed coordinates or offsets, with zero padding at the end.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A0E60|mapObjectPlacementRecordA_80A0E60)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0E60:: / .byte 0x1, 0x20, 0xAE, 0xFD, 0xFC, 0xFF, 0x0,
-    0x0, 0x0, 0x0, / byte_80A0E6C:: / .byte 0x1, 0x20, 0x70, 0x1, 0x40, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A0E78::'
+  result: 'definition and first lines: byte_80A0E60:: / .byte 0x1, 0x20, 0xAE, 0xFD, 0xFC, 0xFF, 0x0, 0x0, 0x0,
+    0x0, / byte_80A0E6C:: / .byte 0x1, 0x20, 0x70, 0x1, 0x40, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A0E78::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A0E30 in dword_80A0E2C. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A0E30 in dword_80A0E2C. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Exact field meanings within the 12 bytes and what the object is.
 sources:

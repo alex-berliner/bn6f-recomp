@@ -6,15 +6,15 @@ summary: 'Proposed name: battle_set2006772Flag_803C3D8. Sets the byte at 0x20067
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the work block address word_2006770 and stores the value 1 into the byte
-    at offset +2. It does nothing else.
+  detail: The function loads the work block address word_2006770 and stores the value 1 into the byte at offset
+    +2. It does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only known caller is battle_waitFadeThenInit, which also calls sub_803C3E8 on the same block.
-    This suggests it is a readiness or flag step in the battle init sequence, but the context does not
-    confirm the flag's meaning.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3D8|battle_markStagingBlockReady_803C3D8'
-    bn6f | grep -v '// symdb:'
+  detail: The only known caller is battle_waitFadeThenInit, which also calls sub_803C3E8 on the same block. This
+    suggests it is a readiness or flag step in the battle init sequence, but the context does not confirm the flag's
+    meaning.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3D8|battle_markStagingBlockReady_803C3D8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -32,5 +32,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets a one-byte flag at offset +2 of the
-  shared work block to 1.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets a one-byte flag at offset +2 of the shared work
+  block to 1.'

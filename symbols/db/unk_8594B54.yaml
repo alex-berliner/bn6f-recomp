@@ -2,21 +2,20 @@ name: unk_8594B54
 address: '0x08594B54'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameRobotControlComp_8594B54. Palette animation frame 1 of 6 of the script
-  byte_80662E8 in RobotControlComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40
-  and shown for 18 frames.'
+summary: 'Proposed name: palAnimFrameRobotControlComp_8594B54. Palette animation frame 1 of 6 of the script byte_80662E8
+  in RobotControlComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and shown for 18 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8594B54 sits at 0x08594B54 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594B74; 1 x .word.
-    Neighbours: end_unk_8594B50 before, unk_8594B74 (Unidentified data: Sixteen-colour palette frame (32
-    bytes of BGR555 va) after.'
+  detail: 'unk_8594B54 sits at 0x08594B54 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594B74; 1 x .word. Neighbours:
+    end_unk_8594B50 before, unk_8594B74 (Unidentified data: Sixteen-colour palette frame (32 bytes of BGR555 va)
+    after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8594B54::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8594B54:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC,
-    0x249F /  / // symdb: Unidentified data: Sixteen-colour palette frame (3 / // symdb: hypothesis; evidence
-    and how to reproduce it: reco'
+  result: 'definition and first lines: unk_8594B54:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x249F
+    /  / // symdb: Unidentified data: Sixteen-colour palette frame (3 / // symdb: hypothesis; evidence and how to
+    reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
@@ -29,16 +28,15 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In warps_gfx_anims.s the same top-level sequence starts with gfx_anim_pal_copy dest=unk_3001A40
-    size=0x20, then this frame (delay 0x12), then unk_8594B74 and unk_8594B94. No named function uses
-    it.
+  detail: In warps_gfx_anims.s the same top-level sequence starts with gfx_anim_pal_copy dest=unk_3001A40 size=0x20,
+    then this frame (delay 0x12), then unk_8594B74 and unk_8594B94. No named function uses it.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x080662F4 in byte_80662E8. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x080662F4 in byte_80662E8. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -53,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

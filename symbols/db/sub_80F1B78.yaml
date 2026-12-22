@@ -2,35 +2,34 @@ name: sub_80F1B78
 address: '0x080F1B78'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnCollisionRegionFixedArgs_80F1B78. Calls object_spawnCollisionRegion
-  with r0, r1, r2, r3, r6 and r7 set to 0 and r4 set to 0x0102FF80.'
+summary: 'Proposed name: battle_spawnCollisionRegionFixedArgs_80F1B78. Calls object_spawnCollisionRegion with r0,
+  r1, r2, r3, r6 and r7 set to 0 and r4 set to 0x0102FF80.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function zeroes r0 to r3 and r6, loads fixed constants 0x102FF80 and 0 into r4 and r7, then
-    calls object_spawnCollisionRegion. It has no other logic, so it is a thin wrapper that builds one
-    fixed collision region.
+  detail: The function zeroes r0 to r3 and r6, loads fixed constants 0x102FF80 and 0 into r4 and r7, then calls
+    object_spawnCollisionRegion. It has no other logic, so it is a thin wrapper that builds one fixed collision
+    region.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80F1A60, calls it right after damaging the front panels during the hit-element
-    step. That suggests it creates the hit area for that attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1B78|ai_spawnHitCollisionRegion_80F1B78'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_80F1A60, calls it right after damaging the front panels during the hit-element step.
+    That suggests it creates the hit area for that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1B78|ai_spawnHitCollisionRegion_80F1B78' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Four mov instructions zero r0 to r3, r4 is loaded with 0x102FF80, r6 is set to 0 and r7 is loaded
-    with 0, then bl object_spawnCollisionRegion. Its only listed caller is aiAttack_strikeFrontPanelsTick_80F1A60.
+  detail: Four mov instructions zero r0 to r3, r4 is loaded with 0x102FF80, r6 is set to 0 and r7 is loaded with
+    0, then bl object_spawnCollisionRegion. Its only listed caller is aiAttack_strikeFrontPanelsTick_80F1A60.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The body only loads these constants, calls object_spawnCollisionRegion and restores r4, r6 and
-    r7. The words after the pool are data, not part of the routine.
+  detail: The body only loads these constants, calls object_spawnCollisionRegion and restores r4, r6 and r7. The
+    words after the pool are data, not part of the routine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1B78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: aiAttack_strikeFrontPanelsTick_80F1A60 calls it, and its description mentions spawning the hit
-    collision.
+  detail: aiAttack_strikeFrontPanelsTick_80F1A60 calls it, and its description mentions spawning the hit collision.
 open_questions:
 - The context does not show what each argument or the bytes of 0x0102FF80 control.
 sources:
@@ -48,5 +47,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Spawns a collision region object with fixed
-  default parameters for an attack hit.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a collision region object with fixed default
+  parameters for an attack hit.'

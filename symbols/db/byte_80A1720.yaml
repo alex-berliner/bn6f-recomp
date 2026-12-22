@@ -2,37 +2,35 @@ name: byte_80A1720
 address: '0x080A1720'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map8D_06_0_80A1720. Weighted contents list of entry 0 (type
-  1, flag 0x162C) of map 0x8D:0x06''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: 12-byte parameter block that one overlay object header
-  record points to. The block holds small numeric settings for that object.'
+summary: 'Proposed name: mysteryDataContents_map8D_06_0_80A1720. Weighted contents list of entry 0 (type 1, flag
+  0x162C) of map 0x8D:0x06''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: 12-byte parameter block that one overlay object header record
+  points to. The block holds small numeric settings for that object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A1704 is an overlay object header record (ID word 0x162C0001) with two pointers to 12-byte
-    parameter blocks, and this label is the second pointer target. The header is a table entry, not a
-    battle routine, so the proposed battleSpriteFrameGroup name in the symdb note does not fit these uses.
+  detail: dword_80A1704 is an overlay object header record (ID word 0x162C0001) with two pointers to 12-byte parameter
+    blocks, and this label is the second pointer target. The header is a table entry, not a battle routine, so the
+    proposed battleSpriteFrameGroup name in the symdb note does not fit these uses.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1720|overlayObjectParamsA_80A1720'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1720|overlayObjectParamsA_80A1720' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1704; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes are 0x08, 0x20, 0xFF, 0xFF, 0x70, then zeros. These look like small flags and ID
-    or position values, but no field is confirmed.
+  detail: The 12 bytes are 0x08, 0x20, 0xFF, 0xFF, 0x70, then zeros. These look like small flags and ID or position
+    values, but no field is confirmed.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1720|overlayObjectParamsA_80A1720)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1720:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / // symdb: Proposed name: battleSpriteFrameGroupA_80A172C. Gr / // symdb: hypothesis;
-    evidence and how to reproduce it: reco / dword_80A172C::'
+  result: 'definition and first lines: byte_80A1720:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    // symdb: Proposed name: battleSpriteFrameGroupA_80A172C. Gr / // symdb: hypothesis; evidence and how to reproduce
+    it: reco / dword_80A172C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A170C in dword_80A1704. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A170C in dword_80A1704. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -47,8 +45,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Which overlay object this block configures, and what each byte means. The symdb note's battle sprite
-  name is not supported by the context.
+- Which overlay object this block configures, and what each byte means. The symdb note's battle sprite name is not
+  supported by the context.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

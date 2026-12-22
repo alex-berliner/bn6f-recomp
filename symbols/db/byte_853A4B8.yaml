@@ -2,20 +2,19 @@ name: byte_853A4B8
 address: '0x0853A4B8'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameSeasideTown_853A4B8. Palette animation frame 3 of 6 of the script
-  byte_8059468 in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A00 and
-  shown for 10 frames.'
+summary: 'Proposed name: palAnimFrameSeasideTown_853A4B8. Palette animation frame 3 of 6 of the script byte_8059468
+  in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A00 and shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_853A4B8 sits at 0x0853A4B8 in bn6f/data/dat38_59.s, 32 bytes up to byte_853A4D8; 4 x .byte.
-    Neighbours: byte_853A498 before, byte_853A4D8 after.'
+  detail: 'byte_853A4B8 sits at 0x0853A4B8 in bn6f/data/dat38_59.s, 32 bytes up to byte_853A4D8; 4 x .byte. Neighbours:
+    byte_853A498 before, byte_853A4D8 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_853A4B8::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_853A4B8:: / .byte 0x8B, 0x31, 0x8B, 0x31, 0xB4, 0x52, 0xB4,
-    0x52, 0xB4 / .byte 0x52, 0xB4, 0x52, 0x8B, 0x31, 0x8B, 0x31, 0x4A, 0x7E / .byte 0x4A, 0x7E, 0xB4,
-    0x52, 0xB4, 0x52, 0x4A, 0x7E, 0x4A / .byte 0x7E, 0x89, 0x7E, 0x39, 0x67'
+  result: 'definition and first lines: byte_853A4B8:: / .byte 0x8B, 0x31, 0x8B, 0x31, 0xB4, 0x52, 0xB4, 0x52, 0xB4
+    / .byte 0x52, 0xB4, 0x52, 0x8B, 0x31, 0x8B, 0x31, 0x4A, 0x7E / .byte 0x4A, 0x7E, 0xB4, 0x52, 0xB4, 0x52, 0x4A,
+    0x7E, 0x4A / .byte 0x7E, 0x89, 0x7E, 0x39, 0x67'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -23,8 +22,8 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: warps_gfx_anims.s lists it among the gfx_anim_data_ptr entries with delay 0x0A, after byte_853A498
-    and before byte_853A4D8, all under one gfx_anim_pal_copy to unk_3001A00.
+  detail: warps_gfx_anims.s lists it among the gfx_anim_data_ptr entries with delay 0x0A, after byte_853A498 and
+    before byte_853A4D8, all under one gfx_anim_pal_copy to unk_3001A00.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
@@ -34,9 +33,9 @@ evidence:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08059484 in byte_8059468. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08059484 in byte_8059468. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -51,6 +50,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -2,37 +2,34 @@ name: byte_80A1278
 address: '0x080A1278'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map8C_05_0_80A1278. Weighted contents list of entry 0 (type
-  1, flag 0x160A) of map 0x8C:0x05''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: A 12-byte sprite animation record, reached from the
-  animation index table through a 0x160A header.'
+summary: 'Proposed name: mysteryDataContents_map8C_05_0_80A1278. Weighted contents list of entry 0 (type 1, flag
+  0x160A) of map 0x8C:0x05''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: A 12-byte sprite animation record, reached from the animation
+  index table through a 0x160A header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A1244 is a word table of 0x160A and 0x160B headers, each followed by a pointer to a
-    record. This record follows the 0x160A header with the pointer to byte_80A1260, so it is one of the
-    animation records in that table.
+  detail: dword_80A1244 is a word table of 0x160A and 0x160B headers, each followed by a pointer to a record. This
+    record follows the 0x160A header with the pointer to byte_80A1260, so it is one of the animation records in
+    that table.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1278|spriteAnimRecordA_80A1278' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1278|spriteAnimRecordA_80A1278' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1244; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes begin with 0x08, 0x20, 0xFF, 0xFF, 0x70, which has the same header-like shape as the
-    neighbouring records (a leading small tag, 0x20, and an 0xFF sentinel), suggesting a common record
-    format.
+  detail: The bytes begin with 0x08, 0x20, 0xFF, 0xFF, 0x70, which has the same header-like shape as the neighbouring
+    records (a leading small tag, 0x20, and an 0xFF sentinel), suggesting a common record format.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1278|spriteAnimRecordA_80A1278)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1278:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A1284:: / .byte 0x9, 0x20, 0xFF, 0x1, 0x20, 0x1, 0x0, 0x0, 0x0, 0x0, 0 / dword_80A1290::'
+  result: 'definition and first lines: byte_80A1278:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A1284:: / .byte 0x9, 0x20, 0xFF, 0x1, 0x20, 0x1, 0x0, 0x0, 0x0, 0x0, 0 / dword_80A1290::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A124C in dword_80A1244. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A124C in dword_80A1244. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -47,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether the 0x08 leading byte is an animation id or frame count, and what the 0x70 value encodes.
 sources:

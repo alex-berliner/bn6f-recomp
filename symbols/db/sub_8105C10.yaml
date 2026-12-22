@@ -2,41 +2,40 @@ name: sub_8105C10
 address: '0x08105C10'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_moveToFuturePanelStep_8105C10. AI attack step: on its first frame it
-  moves the object to its future panel, releases that panel''s reservation, updates position, collision
-  and flags, sets animation 0x16 and a 4-frame timer, and resets and clears any entity pointer held via
-  ScratchVar; later frames count down, then store 0x18 to HitElement.'
+summary: 'Proposed name: aiAttack_moveToFuturePanelStep_8105C10. AI attack step: on its first frame it moves the
+  object to its future panel, releases that panel''s reservation, updates position, collision and flags, sets animation
+  0x16 and a 4-frame timer, and resets and clears any entity pointer held via ScratchVar; later frames count down,
+  then store 0x18 to HitElement.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: Called from ai_attackDispatchStep, so it is one step of the Falzar attack sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105C10|aiAttack_moveToFuturePanelStep_8105C10'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105C10|aiAttack_moveToFuturePanelStep_8105C10' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: On first entry it copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve,
-    object_setCoordinatesFromPanels, and object_updateCollisionPanels. It also sets Z to 0, sets the collision
-    region, and sets the currently-moving flag.
+    object_setCoordinatesFromPanels, and object_updateCollisionPanels. It also sets Z to 0, sets the collision region,
+    and sets the currently-moving flag.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later calls it counts a short timer down, then sets HitElement to 0x18 to advance to the
-    next step. It also resets an entity timer and counter when the scratch pointer is set.
+  detail: On later calls it counts a short timer down, then sets HitElement to 0x18 to advance to the next step.
+    It also resets an entity timer and counter when the scratch pointer is set.
 - method: assembly-reading
   date: '2026-12-22'
   detail: When AttackElement is 0 it sets it to 4, copies FuturePanelX/Y into PanelX/Y and calls object_removePanelReserve,
-    object_setCoordinatesFromPanels and object_updateCollisionPanels. It then zeroes Z, sets collision
-    region 1, clears flag 0x40, sets the CURRENTLY_MOVING_1 flag and stores 4 in StepTimer. If the word
-    that ScratchVar points to is nonzero, it calls entity_resetTimerAndCounter_80E5410 and then writes
-    0 to that word. Otherwise it decrements StepTimer, and when the signed result is not above 0 it does
-    strh 0x18 to HitElement.
+    object_setCoordinatesFromPanels and object_updateCollisionPanels. It then zeroes Z, sets collision region 1,
+    clears flag 0x40, sets the CURRENTLY_MOVING_1 flag and stores 4 in StepTimer. If the word that ScratchVar points
+    to is nonzero, it calls entity_resetTimerAndCounter_80E5410 and then writes 0 to that word. Otherwise it decrements
+    StepTimer, and when the signed result is not above 0 it does strh 0x18 to HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When AttackElement is 0, FuturePanelX and Y are copied to PanelX and Y, then the reservation
-    is removed, coordinates and collision panels are updated, Z is zeroed, the region is set to 1, flag
-    0x40 is cleared and the moving flag is set.
+  detail: When AttackElement is 0, FuturePanelX and Y are copied to PanelX and Y, then the reservation is removed,
+    coordinates and collision panels are updated, Z is zeroed, the region is set to 1, flag 0x40 is cleared and
+    the moving flag is set.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105C10' bn6f | grep -v '// symdb:'
@@ -49,8 +48,8 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Later frames decrement StepTimer. When it is no longer above 0, a halfword 0x18 is stored at
-    HitElement, which the readable C shows also covers AttackElement.
+  detail: Later frames decrement StepTimer. When it is no longer above 0, a halfword 0x18 is stored at HitElement,
+    which the readable C shows also covers AttackElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -70,5 +69,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Moves the attacking object onto its planned
-  future panel, releases the old panel reservation, and updates its collision and position.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Moves the attacking object onto its planned future
+  panel, releases the old panel reservation, and updates its collision and position.'

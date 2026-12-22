@@ -2,21 +2,20 @@ name: sub_812E898
 address: '0x0812E898'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_handleLinkResult_812E898. Calls link_dispatchModeHandler_803EAE4. On
-  4 it calls sub_812ED58. On results other than 4 and 1: if bit 0x10 is clear, it copies r5+0x26 and +0x2A
-  to +8 and +0xA of the camera_copyLinkStateToEnd pointer. Then, if bit 8 is clear, it counts down r5+0x28,
-  or at zero and with link state not 0xC, copies byte r5+0x1F to r5+2 (clearing r5+0x28 if it is 0x10)
-  and hides the chatbox. On all paths, if r5+0x1F is 4, it calls submenu_loadSelectedEntry and sub_812EFD4.'
+summary: 'Proposed name: submenu_handleLinkResult_812E898. Calls link_dispatchModeHandler_803EAE4. On 4 it calls
+  sub_812ED58. On results other than 4 and 1: if bit 0x10 is clear, it copies r5+0x26 and +0x2A to +8 and +0xA of
+  the camera_copyLinkStateToEnd pointer. Then, if bit 8 is clear, it counts down r5+0x28, or at zero and with link
+  state not 0xC, copies byte r5+0x1F to r5+2 (clearing r5+0x28 if it is 0x10) and hides the chatbox. On all paths,
+  if r5+0x1F is 4, it calls submenu_loadSelectedEntry and sub_812EFD4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E898 sits at 0x0812E898 in bn6f/data/dat34.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812E898 sits at 0x0812E898 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E898::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E7F4 /  / thumb_local_start / sub_812E898::
-    / push {lr} / bl link_dispatchModeHandler_803EAE4'
+  result: 'definition and lines around it: thumb_func_end sub_812E7F4 /  / thumb_local_start / sub_812E898:: / push
+    {lr} / bl link_dispatchModeHandler_803EAE4'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812DB10, byte_812E908.
@@ -24,10 +23,10 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: cmp r0,#4 branches to bl sub_812ED58 and cmp r0,#1 branches to loc_812E8F4. Otherwise r4 = r0
-    is tested with 0x10 and then with 8. When r5+0x28 is nonzero it is decremented. Otherwise getLinkState
-    is compared with 0xC, then strb r0,[r5,#2] and bl chatbox_8040818 run. loc_812E8F4 compares byte r5+0x1F
-    with 4 before calling submenu_loadSelectedEntry and sub_812EFD4.
+  detail: cmp r0,#4 branches to bl sub_812ED58 and cmp r0,#1 branches to loc_812E8F4. Otherwise r4 = r0 is tested
+    with 0x10 and then with 8. When r5+0x28 is nonzero it is decremented. Otherwise getLinkState is compared with
+    0xC, then strb r0,[r5,#2] and bl chatbox_8040818 run. loc_812E8F4 compares byte r5+0x1F with 4 before calling
+    submenu_loadSelectedEntry and sub_812EFD4.
 open_questions:
 - What the handler result values and bits mean, and what the r5 fields hold, is not shown.
 sources:
@@ -41,3 +40,7 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

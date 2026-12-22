@@ -2,20 +2,19 @@ name: byte_80A0B9C
 address: '0x080A0B9C'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map85_00_2_80A0B9C. Weighted contents list of entry 2 (type
-  5, flag 0x1582) of map 0x85:0x00''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
+summary: 'Proposed name: mysteryDataContents_map85_00_2_80A0B9C. Weighted contents list of entry 2 (type 5, flag
+  0x1582) of map 0x85:0x00''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A0B9C sits at 0x080A0B9C in bn6f/data/dat28.s, 68 bytes up to byte_80A0BE0; 7 x .byte.
-    Neighbours: byte_80A0B90 before, byte_80A0BE0 after.'
+  detail: 'byte_80A0B9C sits at 0x080A0B9C in bn6f/data/dat28.s, 68 bytes up to byte_80A0BE0; 7 x .byte. Neighbours:
+    byte_80A0B90 before, byte_80A0BE0 after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A0B9C::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0B9C:: / .byte 0x1, 0x20, 0xFF, 0x16, 0x33, 0x0, 0x0, 0x0,
-    0x1, 0x20, / .byte 0x1, 0x3C, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xF, 0x9E,  / .byte 0x0, 0x0, 0x1, 0x20,
-    0xFF, 0x18, 0xB3, 0x0, 0x0, 0x0,  / .byte 0x20, 0xFF, 0xFF, 0xE8, 0x3, 0x0, 0x0, 0x3, 0x20, 0xFF'
+  result: 'definition and first lines: byte_80A0B9C:: / .byte 0x1, 0x20, 0xFF, 0x16, 0x33, 0x0, 0x0, 0x0, 0x1, 0x20,
+    / .byte 0x1, 0x3C, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xF, 0x9E,  / .byte 0x0, 0x0, 0x1, 0x20, 0xFF, 0x18, 0xB3,
+    0x0, 0x0, 0x0,  / .byte 0x20, 0xFF, 0xFF, 0xE8, 0x3, 0x0, 0x0, 0x3, 0x20, 0xFF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A0B20.
@@ -23,23 +22,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A0B20 lists byte_80A0B9C as the second pointer after tag word 0x15820005, paired with
-    byte_80A0B6C. Its tag word is the same as the table's fourth entry, so it sits in the middle of the
-    table's sequence.
+  detail: dword_80A0B20 lists byte_80A0B9C as the second pointer after tag word 0x15820005, paired with byte_80A0B6C.
+    Its tag word is the same as the table's fourth entry, so it sits in the middle of the table's sequence.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block repeats the 0x01 0x20 0xFF header several times, with varied bytes after each header
-    (for example 0x16 0x33, 0x1 0x3C, 0x18 0xB3, and 0xE8 0x03 style little-endian values). This looks
-    like a sequence of sub-records of one format, ending with zero padding.
+  detail: The block repeats the 0x01 0x20 0xFF header several times, with varied bytes after each header (for example
+    0x16 0x33, 0x1 0x3C, 0x18 0xB3, and 0xE8 0x03 style little-endian values). This looks like a sequence of sub-records
+    of one format, ending with zero padding.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A0B40 in dword_80A0B20. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A0B40 in dword_80A0B20. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -54,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

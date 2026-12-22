@@ -3,13 +3,13 @@ address: '0x087A51AC'
 kind: data
 status: probable
 summary: Compressed text archive, the LZ77 text archive decompressed by CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50.
-details: 'Earlier reading by a model, not checked: A compressed text archive (LZ-compressed text script)
-  included as a single binary blob.'
+details: 'Earlier reading by a model, not checked: A compressed text archive (LZ-compressed text script) included
+  as a single binary blob.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one .incbin of a compressed .s.lz text file, so the data is a compressed text
-    archive as the name states.
+  detail: The definition is one .incbin of a compressed .s.lz text file, so the data is a compressed text archive
+    as the name states.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A51AC::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText87A536C:: / .incbin "data/textscript/compressed/CompText87A536C.s.lz" / CompText87A54E4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50 calls cs_decomp_text_archive
-    on it with COMPRESSED_PTR_FLAG, so it is loaded as text during a cutscene.
+  detail: CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50 calls cs_decomp_text_archive on it with
+    COMPRESSED_PTR_FLAG, so it is loaded as text during a cutscene.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A51AC' bn6f | grep -v '// symdb:'
@@ -26,8 +26,8 @@ evidence:
     referenced from CompText87A51AC, CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_decomp_text_archive reads it. Role: compressed text archive. The walk of the scripts
-    format gets here from the pointer at 0x08081D5C in CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50.
+  detail: 'CutsceneCmd_decomp_text_archive reads it. Role: compressed text archive. The walk of the scripts format
+    gets here from the pointer at 0x08081D5C in CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50.
     It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_87.s
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The name only says compressed text. The specific dialogue content is not shown.

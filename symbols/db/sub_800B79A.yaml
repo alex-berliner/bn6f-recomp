@@ -2,24 +2,23 @@ name: sub_800B79A
 address: '0x0800B79A'
 kind: function
 status: probable
-summary: 'Proposed name: battle_dispatchNaviStatsByte18ById_800B79A. For r0 from 0x11E to 0x122, calls
-  a handler from off_800B7BC on NaviStats byte 0x18: in order, add 2 (cap 7), add 1 (cap 7), set 7, nothing,
-  add 4 (cap 7). Any other r0 does nothing.'
-interface: void dispatchScriptCommand_800B79A(int id /* r0 */); tail-calls handler via lr; r2-r5, r8-r12
-  pass through untouched to the handler
-details: 'Takes a command/opcode id in r0 and bounds-checks it against 0x122 (upper) and 0x11E (lower);
-  if it falls outside the range the function just returns via pop {pc}. Otherwise it subtracts 0x11E,
-  scales by 4, and loads a Thumb handler pointer from off_800B7BC (entries 0..4: sub_800B7D0, sub_800B7E8,
-  sub_800B800, nullsub_2, sub_800B80E). The dispatch trick is unusual: the handler pointer itself is left
-  in r0, lr is set to the instruction after the bx (mov lr, pc picks up the two-set-bit Thumb address
-  of locret_800B7B4''s pop), so the handler''s own return-to-caller convention chains straight through
-  this function — the handlers see their own table entry in r0 and everything except r0/r1/r6/r7/flags
-  passes through unchanged. A range of ids starting at 0x11E with a small handler table plus a nullsub
-  slot is characteristic of a script/text-engine or NPC command opcode dispatcher, but the subsystem prefix
-  is a guess until the five handlers are identified.
+summary: 'Proposed name: battle_dispatchNaviStatsByte18ById_800B79A. For r0 from 0x11E to 0x122, calls a handler
+  from off_800B7BC on NaviStats byte 0x18: in order, add 2 (cap 7), add 1 (cap 7), set 7, nothing, add 4 (cap 7).
+  Any other r0 does nothing.'
+interface: void dispatchScriptCommand_800B79A(int id /* r0 */); tail-calls handler via lr; r2-r5, r8-r12 pass through
+  untouched to the handler
+details: 'Takes a command/opcode id in r0 and bounds-checks it against 0x122 (upper) and 0x11E (lower); if it falls
+  outside the range the function just returns via pop {pc}. Otherwise it subtracts 0x11E, scales by 4, and loads
+  a Thumb handler pointer from off_800B7BC (entries 0..4: sub_800B7D0, sub_800B7E8, sub_800B800, nullsub_2, sub_800B80E).
+  The dispatch trick is unusual: the handler pointer itself is left in r0, lr is set to the instruction after the
+  bx (mov lr, pc picks up the two-set-bit Thumb address of locret_800B7B4''s pop), so the handler''s own return-to-caller
+  convention chains straight through this function — the handlers see their own table entry in r0 and everything
+  except r0/r1/r6/r7/flags passes through unchanged. A range of ids starting at 0x11E with a small handler table
+  plus a nullsub slot is characteristic of a script/text-engine or NPC command opcode dispatcher, but the subsystem
+  prefix is a guess until the five handlers are identified.
 
-  Earlier reading by a model, judged not quite right: Range-checked dispatcher that jumps to one of five
-  handlers based on a command id in r0 (valid ids 0x11E-0x122), ignoring any other value.'
+  Earlier reading by a model, judged not quite right: Range-checked dispatcher that jumps to one of five handlers
+  based on a command id in r0 (valid ids 0x11E-0x122), ignoring any other value.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -27,16 +26,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 25' --file leaves_farm_25.c
-    sub_800B79A
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 25' --file leaves_farm_25.c sub_800B79A
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_800B79A
 
     ./wf verify --function sub_800B79A --snapshots build-snapshots'
-  result: 'captured calls: 20 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261009-042015-verify-1)'
+  result: 'captured calls: 20 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261009-042015-verify-1)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -57,59 +55,57 @@ evidence:
   reproduce: grep -l '^0800b79a ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function compares r0 against 0x11E and 0x122, subtracts 0x11E, scales by 4, and loads a
-    handler pointer from a table before a mov lr, pc / bx r0 call. Any id outside the range returns at
-    once.
+  detail: The function compares r0 against 0x11E and 0x122, subtracts 0x11E, scales by 4, and loads a handler pointer
+    from a table before a mov lr, pc / bx r0 call. Any id outside the range returns at once.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is useChipRelated_80127C0, so it is probably a command dispatch point
-    reached from chip use logic.
+  detail: Its only listed caller is useChipRelated_80127C0, so it is probably a command dispatch point reached from
+    chip use logic.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B79A|dispatchScriptCommand_800B79A'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B79A|dispatchScriptCommand_800B79A' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The handlers include a saturating increment of NaviStats byte 0x18 and a set-to-7 write, which
-    fits command effects applied to a navi.
+  detail: The handlers include a saturating increment of NaviStats byte 0x18 and a set-to-7 write, which fits command
+    effects applied to a navi.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story7 (first executed at game frame 2236; null deterministic): return:0:
-    no difference; return:1: no difference; skip: display_io@2238 x972, sound_io@2238 x162. Screenshots:
-    no screenshots Verdict hypothesis: Skipping the dispatcher changes display_io (x972) and sound_io
-    (x162) from frame 2238, and return:0 and return:1 change nothing. That fits a dispatcher whose skip
-    breaks what runs after it, but no screen anchor changes, so the range-checked jump itself is not singled
-    out. Only register anchors differ and the screen does not change, so the runs show the function matters
-    but say nothing about its meaning (orchestrator review: register-only effects keep a hypothesis).'
+  detail: 'interventions on story7 (first executed at game frame 2236; null deterministic): return:0: no difference;
+    return:1: no difference; skip: display_io@2238 x972, sound_io@2238 x162. Screenshots: no screenshots Verdict
+    hypothesis: Skipping the dispatcher changes display_io (x972) and sound_io (x162) from frame 2238, and return:0
+    and return:1 change nothing. That fits a dispatcher whose skip breaks what runs after it, but no screen anchor
+    changes, so the range-checked jump itself is not singled out. Only register anchors differ and the screen does
+    not change, so the runs show the function matters but say nothing about its meaning (orchestrator review: register-only
+    effects keep a hypothesis).'
   refs:
   - build-wf-runs/intervene-pilot-20261215-114623 (spare)
   reproduce: ./wf intervene --function sub_800B79A --intervention skip --route story7 --frames 120
   result: 'skip: display_io@2238 x972, sound_io@2238 x162'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Signed cmp against 0x122 (bgt) and 0x11E (blt) both skip to pop {pc}. Otherwise r0 = (r0-0x11E)*4
-    indexes off_800B7BC, then mov lr, pc and bx r0. The table order is +2 capped (800B7D0), +1 saturating
-    at 7, set to 7, nullsub_2, +4 capped (800B80E), as given by the callee meanings. The only listed caller
-    is useChipRelated_80127C0.
+  detail: Signed cmp against 0x122 (bgt) and 0x11E (blt) both skip to pop {pc}. Otherwise r0 = (r0-0x11E)*4 indexes
+    off_800B7BC, then mov lr, pc and bx r0. The table order is +2 capped (800B7D0), +1 saturating at 7, set to 7,
+    nullsub_2, +4 capped (800B80E), as given by the callee meanings. The only listed caller is useChipRelated_80127C0.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code returns if r0 is above 0x122 or below 0x11E. Otherwise it subtracts 0x11E, loads the
-    word at off_800B7BC plus the index times 4, and calls it with mov lr, pc and bx r0.
+  detail: The code returns if r0 is above 0x122 or below 0x11E. Otherwise it subtracts 0x11E, loads the word at
+    off_800B7BC plus the index times 4, and calls it with mov lr, pc and bx r0.
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B79A' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The five table entries match the handler meanings in that order, and the fourth is the empty
-    nullsub_2. The call returns to pop {pc}, so it is a normal call and not a tail call.
+  detail: The five table entries match the handler meanings in that order, and the fourth is the empty nullsub_2.
+    The call returns to pop {pc}, so it is a normal call and not a tail call.
   refs:
   - cport/src/game/asm00_1_800801C.c
 changes:
@@ -122,8 +118,8 @@ changes:
   where: bn6f f5b08caa
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_25.c to cport/src/game/asm00_1_800801C.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_25.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -138,6 +134,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battles1
@@ -147,8 +147,8 @@ coverage:
 - menus2
 - story2
 open_questions:
-- The context does not show what the id in r0 is at the call site, or what NaviStats byte 0x18 stands
-  for in the game.
+- The context does not show what the id in r0 is at the call site, or what NaviStats byte 0x18 stands for in the
+  game.
 sources:
 - tools/wf run convert-20261009-042015
 - tools/runtime_judge.py (intervene-pilot-20261215-114623; judged by Claude Haiku from the screenshots)
@@ -182,8 +182,7 @@ signature:
   - 'r0: captures: 20 calls, int 0x1, 0x4, 0x5, 0x36'
   - 'r2: captures: 20 calls, int 0x0'
   - 'r3: captures: 20 calls, int 0x4'
-  - 'r4: captures: 20 calls, rom ChipDataArr_8021DA8+0x2c, ChipDataArr_8021DA8+0xb0, ChipDataArr_8021DA8+0xdc,
-    ChipDataArr_8021DA8+0x948'
+  - 'r4: captures: 20 calls, rom ChipDataArr_8021DA8+0x2c, ChipDataArr_8021DA8+0xb0, ChipDataArr_8021DA8+0xdc, ChipDataArr_8021DA8+0x948'
   - 'r5: captures: 20 calls, struct eT1BattleObject0'
   - 'r6: captures: 20 calls, int 0x0, 0x2'
   - 'r7: captures: 20 calls, field eAIData0+0xa0'
@@ -191,16 +190,16 @@ signature:
   - 'r9: captures: 20 calls, ram sub_3005FC0+0x1, sub_3005FFA+0x1'
   - 'r11: captures: 20 calls, int 0x0'
   - 'r12: captures: 20 calls, int 0x3, 0x421'
-  - 'model minimax/MiniMax-M3: Only r0 is read by the function''s own code (range check) before the jump
-    table; other upper-bound registers are values consumed by the dispatched sub-functions, not this dispatcher.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Only r0 is read by the function''s own code (range check) before the jump table;
+    other upper-bound registers are values consumed by the dispatched sub-functions, not this dispatcher.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:3516e55d778ea650
   range: 0x0800B79A-0x0800B7D0
-  contract: r0 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr -> r1 r2 r3 r4 r5 r8 r9 r10 r11 r12 lr; clobbers
-    nz c v r0 r6 r7
+  contract: r0 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr -> r1 r2 r3 r4 r5 r8 r9 r10 r11 r12 lr; clobbers nz c v r0
+    r6 r7
   callees: {}
   headers: 69c241812a2a
   lifter: 70c8d832ffcf

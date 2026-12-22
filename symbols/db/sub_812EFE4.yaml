@@ -2,19 +2,18 @@ name: sub_812EFE4
 address: '0x0812EFE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4. Calls getStructFrom2008450 for
-  entry 6 and returns if its flag byte is nonzero; otherwise calls sub_812EFD4 unless the byte at r1+1
-  (r1 as that call left it) is 0x1E.'
+summary: 'Proposed name: sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4. Calls getStructFrom2008450 for entry 6 and
+  returns if its flag byte is nonzero; otherwise calls sub_812EFD4 unless the byte at r1+1 (r1 as that call left
+  it) is 0x1E.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812EFE4 sits at 0x0812EFE4 in bn6f/data/dat35.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812EFE4 sits at 0x0812EFE4 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812EFE4::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: .byte 0x2, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x40 /  / thumb_func_start
-    sub_812EFE4 / sub_812EFE4:: / push {lr} / mov r0, #6'
+  result: 'definition and lines around it: .byte 0x2, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x40 /  / thumb_func_start sub_812EFE4
+    / sub_812EFE4:: / push {lr} / mov r0, #6'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from sub_812E650, locret_812EFFC.
@@ -22,18 +21,15 @@ evidence:
   result: '4 lines in 2 files: bn6f/data/dat34.s, bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#6, bl getStructFrom2008450, then bne locret_812EFFC returns when the flag byte is nonzero.
-    After ldrb r0,[r1,#1], 0x1D branches to loc_812EFF8, 0x1E returns, and any other value falls through
-    into loc_812EFF8, which does bl sub_812EFD4. sub_812EFD4 is only a push and a pop, so the call has
-    no effect.
+  detail: mov r0,#6, bl getStructFrom2008450, then bne locret_812EFFC returns when the flag byte is nonzero. After
+    ldrb r0,[r1,#1], 0x1D branches to loc_812EFF8, 0x1E returns, and any other value falls through into loc_812EFF8,
+    which does bl sub_812EFD4. sub_812EFD4 is only a push and a pop, so the call has no effect.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #6; bl getStructFrom2008450; bne locret_812EFFC. ldrb r0, [r1,#1]. 0x1D branches to
-    the call, 0x1E branches to the return, and any other value falls through into loc_812EFF8, which is
-    bl sub_812EFD4.'
+  detail: 'mov r0, #6; bl getStructFrom2008450; bne locret_812EFFC. ldrb r0, [r1,#1]. 0x1D branches to the call,
+    0x1E branches to the return, and any other value falls through into loc_812EFF8, which is bl sub_812EFD4.'
 open_questions:
-- What r1 points to after getStructFrom2008450, what sub_812EFD4 does, and what the values 0x1D and 0x1E
-  mean.
+- What r1 points to after getStructFrom2008450, what sub_812EFD4 does, and what the values 0x1D and 0x1E mean.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -49,6 +45,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Gets entry 6 of the struct array at eStructArr2008450
-  and returns if its first byte is nonzero. Otherwise it reads the byte at r1+1 and calls the empty routine
-  sub_812EFD4 unless that byte is 0x1E.'
+  and returns if its first byte is nonzero. Otherwise it reads the byte at r1+1 and calls the empty routine sub_812EFD4
+  unless that byte is 0x1E.'

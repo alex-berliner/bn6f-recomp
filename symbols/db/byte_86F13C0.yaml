@@ -2,35 +2,35 @@ name: byte_86F13C0
 address: '0x086F13C0'
 kind: data
 status: probable
-summary: 'Proposed name: battleBannerTiles_86F13C0. One 8x16 tile column (0x40 bytes: upper and lower
-  8x8 tile, 4 bits per pixel) of battle banners, first of kind 0x16.'
-details: 'Earlier reading by a model, not checked: Second 64-byte tile graphics block of 4bpp pixel data,
-  used alongside battleTileSetA in the same battle tile tables.'
+summary: 'Proposed name: battleBannerTiles_86F13C0. One 8x16 tile column (0x40 bytes: upper and lower 8x8 tile,
+  4 bits per pixel) of battle banners, first of kind 0x16.'
+details: 'Earlier reading by a model, not checked: Second 64-byte tile graphics block of 4bpp pixel data, used alongside
+  battleTileSetA in the same battle tile tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It appears in several tables where it sits next to the same tile sets as the A block, and it
-    is repeated twice in one table, which suggests a shared graphic.
+  detail: It appears in several tables where it sits next to the same tile sets as the A block, and it is repeated
+    twice in one table, which suggests a shared graphic.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F13C0|battleTileSetB_86F13C0' bn6f |
-    grep -v '// symdb:'
-  result: '7 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F590,
-    dword_801F6E4, dword_801F7D8, dword_801FA64, dword_801FB44; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F13C0|battleTileSetB_86F13C0' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F590, dword_801F6E4,
+    dword_801F7D8, dword_801FA64, dword_801FB44; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The data is 4bpp pixel rows with the same frame-like style as the neighbouring tile blocks.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86F13C0|battleTileSetB_86F13C0)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86F13C0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x60, 0x66, 0x66, 0x66,
-    0x66, 0x88 / .byte 0x68, 0x86, 0x88, 0x88, 0x68, 0x76, 0x67, 0x66, 0x66,  / .byte 0x44, 0x44, 0x16,
-    0x61, 0x44, 0x44, 0x16, 0x61, 0x44,  / .byte 0x61, 0x44, 0x44, 0x16, 0x61, 0x44, 0x44, 0x76, 0x67, '
+  result: 'definition and first lines: byte_86F13C0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x60, 0x66, 0x66, 0x66, 0x66,
+    0x88 / .byte 0x68, 0x86, 0x88, 0x88, 0x68, 0x76, 0x67, 0x66, 0x66,  / .byte 0x44, 0x44, 0x16, 0x61, 0x44, 0x44,
+    0x16, 0x61, 0x44,  / .byte 0x61, 0x44, 0x44, 0x16, 0x61, 0x44, 0x44, 0x76, 0x67, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
-    tile column. The walk of the banners format gets here from the pointer at 0x0801F5C4 in dword_801F590.
-    6 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner tile column.
+    The walk of the banners format gets here from the pointer at 0x0801F5C4 in dword_801F590. 6 pointers lead to
+    it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/data_walk.py
@@ -45,6 +45,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - The exact on-screen use of the block, and whether it pairs with a specific frame or icon.
 sources:

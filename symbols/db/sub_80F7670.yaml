@@ -2,20 +2,20 @@ name: sub_80F7670
 address: '0x080F7670'
 kind: function
 status: probable
-summary: 'Proposed name: aiSpoutMan_runScriptById_80F7670. Sets r6 = AIDataPtr + 0x80 and r7 = AIDataPtr
-  + 0xA0, then calls the handler in off_80F768C at the byte offset given by the AI state''s ScriptId.
-  The one entry shown is aiSpoutMan_chooseTurnAction_80F7690.'
+summary: 'Proposed name: aiSpoutMan_runScriptById_80F7670. Sets r6 = AIDataPtr + 0x80 and r7 = AIDataPtr + 0xA0,
+  then calls the handler in off_80F768C at the byte offset given by the AI state''s ScriptId. The one entry shown
+  is aiSpoutMan_chooseTurnAction_80F7690.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads oAIState_ScriptId from the AI data, indexes a pointer table with it, and
-    calls the selected routine through a blx-style call. The only entry shown is sub_80F7690.
+  detail: The function reads oAIState_ScriptId from the AI data, indexes a pointer table with it, and calls the
+    selected routine through a blx-style call. The only entry shown is sub_80F7690.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee sub_80F7690 is described as a SpoutMan AI step, so this function is the per-frame
-    dispatcher that selects that step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7670|aiSpoutMan_dispatchScriptStep_80F7670'
-    bn6f | grep -v '// symdb:'
+  detail: The callee sub_80F7690 is described as a SpoutMan AI step, so this function is the per-frame dispatcher
+    that selects that step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7670|aiSpoutMan_dispatchScriptStep_80F7670' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -26,16 +26,16 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ScriptId is read with ldrb from r6 and used unscaled as the offset into off_80F768C. The handler
-    is called with bx, and r6 and r7 are restored afterwards.
+  detail: ScriptId is read with ldrb from r6 and used unscaled as the offset into off_80F768C. The handler is called
+    with bx, and r6 and r7 are restored afterwards.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7670' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table shown has one word, aiSpoutMan_chooseTurnAction_80F7690. The SpoutMan part of the
-    name rests on that probable neighbour's proposed name.
+  detail: The table shown has one word, aiSpoutMan_chooseTurnAction_80F7690. The SpoutMan part of the name rests
+    on that probable neighbour's proposed name.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -55,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Looks up the AI script id in a small jump
-  table and runs the matching SpoutMan AI step.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up the AI script id in a small jump table and
+  runs the matching SpoutMan AI step.'

@@ -2,20 +2,19 @@ name: sub_810D2E4
 address: '0x0810D2E4'
 kind: function
 status: probable
-summary: 'Proposed name: battle_attackWarpToReservedPanel_810D2E4. Counts down StepTimer and spawns an
-  effect over the future panel when it is 3. At zero it spawns an effect at the object''s position, moves
-  the object to the future panel, drops the reservation, updates flags, sets animation 3 and timer 30,
-  and writes 8 at the HitElement offset.'
+summary: 'Proposed name: battle_attackWarpToReservedPanel_810D2E4. Counts down StepTimer and spawns an effect over
+  the future panel when it is 3. At zero it spawns an effect at the object''s position, moves the object to the
+  future panel, drops the reservation, updates flags, sets animation 3 and timer 30, and writes 8 at the HitElement
+  offset.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D2E4 sits at 0x0810D2E4 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810D2E4 sits at 0x0810D2E4 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D2E4::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D280 /  / thumb_local_start / sub_810D2E4::
-    / push {r4,lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
+  result: 'definition and lines around it: thumb_func_end sub_810D280 /  / thumb_local_start / sub_810D2E4:: / push
+    {r4,lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810D26C, locret_810D34A.
@@ -24,25 +23,24 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'cmp StepTimer with 3, then object_getCoordinatesForPanels on FuturePanelX/Y and spawn_t1_0x0_EffectObject
-    with r3 = 0x100000 and r4 = 0x15. At zero: spawn with the coordinates at r5+0x34, 0x100000 added to
-    the third, and r4 = 0x14. Then FuturePanelX/Y are copied to PanelX/Y, followed by object_removePanelReserve,
-    object_setCoordinatesFromPanels and object_updateCollisionPanels. object_clearFlag 0x40, object_setFlag1
-    CURRENTLY_MOVING_1, CurAnim = 3, StepTimer = 0x1E, and 8 stored at oAIAttackVars_HitElement.'
+    with r3 = 0x100000 and r4 = 0x15. At zero: spawn with the coordinates at r5+0x34, 0x100000 added to the third,
+    and r4 = 0x14. Then FuturePanelX/Y are copied to PanelX/Y, followed by object_removePanelReserve, object_setCoordinatesFromPanels
+    and object_updateCollisionPanels. object_clearFlag 0x40, object_setFlag1 CURRENTLY_MOVING_1, CurAnim = 3, StepTimer
+    = 0x1E, and 8 stored at oAIAttackVars_HitElement.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When StepTimer equals 3, the future panel is converted to coordinates and an effect (r4 = 0x15)
-    is spawned there with a height of 0x100000.
+  detail: When StepTimer equals 3, the future panel is converted to coordinates and an effect (r4 = 0x15) is spawned
+    there with a height of 0x100000.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D2E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: At zero it spawns effect 0x14 at the object's position plus that height, copies FuturePanelX
-    and FuturePanelY into PanelX and PanelY, and calls object_removePanelReserve, object_setCoordinatesFromPanels
-    and object_updateCollisionPanels.
+  detail: At zero it spawns effect 0x14 at the object's position plus that height, copies FuturePanelX and FuturePanelY
+    into PanelX and PanelY, and calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then clears flag 0x40, sets CURRENTLY_MOVING_1, sets CurAnim to 3 and StepTimer to 0x1E,
-    and writes 8 at the HitElement offset.
+  detail: It then clears flag 0x40, sets CURRENTLY_MOVING_1, sets CurAnim to 3 and StepTimer to 0x1E, and writes
+    8 at the HitElement offset.
 open_questions:
 - What the two effects (0x14 and 0x15) look like is not shown.
 sources:
@@ -60,3 +58,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py

@@ -2,38 +2,35 @@ name: byte_817980C
 address: '0x0817980C'
 kind: data
 status: probable
-summary: 'Proposed name: musicWave_817980C. m4a wave data (DirectSound sample) of voice 0 of dword_81576CC
-  and 4 more voices: 3223 samples, 10512 Hz, not looped.'
-details: 'Earlier reading by a model, not checked: Large binary block with no readable structure, most
-  likely compressed tile graphics, referenced as a data pointer by descriptor entries.'
+summary: 'Proposed name: musicWave_817980C. m4a wave data (DirectSound sample) of voice 0 of dword_81576CC and 4
+  more voices: 3223 samples, 10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Large binary block with no readable structure, most likely compressed
+  tile graphics, referenced as a data pointer by descriptor entries.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Descriptor entries dword_81576CC, dword_81579F0 and dword_8157E64, plus the byte tables byte_8157E34
-    and byte_8157E4C, each reference this label after a 0x3C00 or 0x3C08 word and an 0xFF00FF word, so
-    it is used as a data block in the same way as the other large blocks.
+  detail: Descriptor entries dword_81576CC, dword_81579F0 and dword_8157E64, plus the byte tables byte_8157E34 and
+    byte_8157E4C, each reference this label after a 0x3C00 or 0x3C08 word and an 0xFF00FF word, so it is used as
+    a data block in the same way as the other large blocks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817980C|compressedTileGfx_817980C' bn6f
-    | grep -v '// symdb:'
-  result: '6 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8157E34, byte_8157E4C, dword_81576CC,
-    dword_81579F0, dword_8157E64; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817980C|compressedTileGfx_817980C' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8157E34, byte_8157E4C, dword_81576CC, dword_81579F0,
+    dword_8157E64; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 3.2 KB of random-looking bytes with the common 0x40 0xA4 header, suggesting packed graphics
-    data.
+  detail: About 3.2 KB of random-looking bytes with the common 0x40 0xA4 header, suggesting packed graphics data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_817980C|compressedTileGfx_817980C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_817980C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x1, 0x4, 0x6, 0x4, 0x1, 0x0, 0xFD, 0xF7, 0x / .byte 0x11, 0x13, 0xE,
-    0x6, 0xFE, 0xF2, 0xE9, 0xEA, 0xF7, 0x / .byte 0xFC, 0xF1, 0xEA, 0xE9, 0xF1, 0x0, 0xF, 0x17, 0x16,
-    0x'
+  result: 'definition and first lines: byte_817980C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x1, 0x4, 0x6, 0x4, 0x1, 0x0, 0xFD, 0xF7, 0x / .byte 0x11, 0x13, 0xE, 0x6, 0xFE, 0xF2,
+    0xE9, 0xEA, 0xF7, 0x / .byte 0xFC, 0xF1, 0xEA, 0xE9, 0xF1, 0x0, 0xF, 0x17, 0x16, 0x'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x081576D0 in dword_81576CC. 5 pointers lead to it; every one is followed and gives it
-    this role.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x081576D0 in dword_81576CC. 5 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -48,8 +45,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- The asset type and compression are not shown; the byte tables that reference it may hold a different
-  kind of data than the dword descriptors.
+- The asset type and compression are not shown; the byte tables that reference it may hold a different kind of data
+  than the dword descriptors.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

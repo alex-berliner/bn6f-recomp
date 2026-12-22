@@ -3,19 +3,18 @@ address: '0x085EAC88'
 kind: data
 status: probable
 summary: 'Proposed name: palAnimFrameGreenArea_85EAC88. Palette animation frame 5 of 8 of the script byte_8077A60
-  in GreenArea''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer and shown for
-  16 frames.'
+  in GreenArea''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85EAC88 sits at 0x085EAC88 in bn6f/data/dat38_60.s, 36 bytes up to byte_85EACAC; 4 x .byte.
-    Neighbours: byte_85EAC68 before, byte_85EACAC after.'
+  detail: 'byte_85EAC88 sits at 0x085EAC88 in bn6f/data/dat38_60.s, 36 bytes up to byte_85EACAC; 4 x .byte. Neighbours:
+    byte_85EAC68 before, byte_85EACAC after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85EAC88::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85EAC88:: / .byte 0x80, 0x0, 0x47, 0x7F, 0xC7, 0x7E, 0x47,
-    0x7E, 0xC7 / .byte 0x71, 0x26, 0x71, 0xA4, 0x60, 0x3E, 0x27, 0x5E, 0x2B / .byte 0x9E, 0x27, 0x9E,
-    0x2B, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x8A, 0x2, 0x20, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_85EAC88:: / .byte 0x80, 0x0, 0x47, 0x7F, 0xC7, 0x7E, 0x47, 0x7E, 0xC7
+    / .byte 0x71, 0x26, 0x71, 0xA4, 0x60, 0x3E, 0x27, 0x5E, 0x2B / .byte 0x9E, 0x27, 0x9E, 0x2B, 0x0, 0x0, 0x0,
+    0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x8A, 0x2, 0x20, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
@@ -23,10 +22,9 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GreenArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08077A8C in byte_8077A60. 2 pointers lead
-    to it; every one is followed and gives it this role. The 4 bytes after it, up to the next symbol,
-    are not covered.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08077A8C in byte_8077A60. 2 pointers lead to it; every one
+    is followed and gives it this role. The 4 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -41,6 +39,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

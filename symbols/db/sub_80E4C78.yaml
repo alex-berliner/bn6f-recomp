@@ -2,37 +2,37 @@ name: sub_80E4C78
 address: '0x080E4C78'
 kind: function
 status: probable
-summary: 'Proposed name: battle_getOpposingPlayerBytes12And13_80E4C78. Finds the player object on the
-  side opposite to r5 and, if its halfword at +0x24 is not zero, returns its bytes +0x12 in r0 and +0x13
-  in r1; otherwise returns 0xFF in r0 and does not set r1.'
+summary: 'Proposed name: battle_getOpposingPlayerBytes12And13_80E4C78. Finds the player object on the side opposite
+  to r5 and, if its halfword at +0x24 is not zero, returns its bytes +0x12 in r0 and +0x13 in r1; otherwise returns
+  0xFF in r0 and does not set r1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller battle_selectOpposingAliveActor is described as picking an alive actor from the opposite
-    side. This function does the same for the player, using the same flipped alliance value.
+  detail: The caller battle_selectOpposingAliveActor is described as picking an alive actor from the opposite side.
+    This function does the same for the player, using the same flipped alliance value.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4C78|battle_getOpposingPlayerPosition_80E4C78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Flips the alliance bit in r5's byte at +0x16, calls battle_findPlayer for that side, and checks
-    the 16-bit value at +0x24 of the result. If it is nonzero, it returns the bytes at +0x12 and +0x13.
-    Otherwise it returns 0xFF.
+  detail: Flips the alliance bit in r5's byte at +0x16, calls battle_findPlayer for that side, and checks the 16-bit
+    value at +0x24 of the result. If it is nonzero, it returns the bytes at +0x12 and +0x13. Otherwise it returns
+    0xFF.
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#0x16]; eor r0,#1; bl battle_findPlayer, which takes the alliance in r0. ldrh r0,[r6,#0x24];
-    tst; beq to mov r0,#0xff. The other path does ldrb r0,[r6,#0x12] and ldrb r1,[r6,#0x13]. There is
-    no NULL check on the pointer returned by battle_findPlayer.
+    tst; beq to mov r0,#0xff. The other path does ldrb r0,[r6,#0x12] and ldrb r1,[r6,#0x13]. There is no NULL check
+    on the pointer returned by battle_findPlayer.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code flips the byte at [r5+0x16] with eor 1, calls battle_findPlayer, tests the halfword
-    at +0x24, and loads bytes +0x12 and +0x13 or 0xFF.
+  detail: The code flips the byte at [r5+0x16] with eor 1, calls battle_findPlayer, tests the halfword at +0x24,
+    and loads bytes +0x12 and +0x13 or 0xFF.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4C78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: There is no check for a NULL result from battle_findPlayer. The caller's description agrees
-    that two bytes of an opposing actor are returned.
+  detail: There is no check for a NULL result from battle_findPlayer. The caller's description agrees that two bytes
+    of an opposing actor are returned.
 open_questions:
 - The context does not show what bytes +0x12 and +0x13 hold.
 sources:
@@ -50,5 +50,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Finds the player actor on the opposite side
-  and returns two of its position bytes, or 0xFF if that player is not alive.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Finds the player actor on the opposite side and returns
+  two of its position bytes, or 0xFF if that player is not alive.'

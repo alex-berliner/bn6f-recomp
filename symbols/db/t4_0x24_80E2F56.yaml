@@ -2,9 +2,9 @@ name: t4_0x24_80E2F56
 address: '0x080E2F56'
 kind: function
 status: probable
-summary: 'State dispatcher of a battle object: CurState (0, 4 or 8) is a byte offset into a 3-entry table
-  that calls the parameter byte array shuffle (battle_shuffleParamByteArray), the repeating panel effect
-  (battle_runRepeatingPanelEffect) or the free step (battleObject_freeSlotStep_80E2FE0).'
+summary: 'State dispatcher of a battle object: CurState (0, 4 or 8) is a byte offset into a 3-entry table that calls
+  the parameter byte array shuffle (battle_shuffleParamByteArray), the repeating panel effect (battle_runRepeatingPanelEffect)
+  or the free step (battleObject_freeSlotStep_80E2FE0).'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -12,30 +12,29 @@ evidence:
     battle_runRepeatingPanelEffect and sub_80E2FE0, so it is a state machine for a panel-related object.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, as it does to the two time-freeze dispatchers. This suggests
-    sub_80042A6 selects among several object-type dispatchers, but the callee set here is mixed, so the
-    purpose is only partly clear.
+  detail: sub_80042A6 refers to this routine, as it does to the two time-freeze dispatchers. This suggests sub_80042A6
+    selects among several object-type dispatchers, but the callee set here is mixed, so the purpose is only partly
+    clear.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x24_80E2F56' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with r1 starting at off_80E2F68.
-    off_80E2F68 holds battle_shuffleParamByteArray, battle_runRepeatingPanelEffect and battleObject_freeSlotStep_80E2FE0
-    in that order.
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with r1 starting at off_80E2F68. off_80E2F68
+    holds battle_shuffleParamByteArray, battle_runRepeatingPanelEffect and battleObject_freeSlotStep_80E2FE0 in
+    that order.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly reads CurState, indexes off_80E2F68 with it as a byte offset, and calls the entry
-    with bx.
+  detail: The assembly reads CurState, indexes off_80E2F68 with it as a byte offset, and calls the entry with bx.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x24_80E2F56' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table lists the shuffle, the repeating panel effect and the free step in that order. All
-    three neighbours are marked probable and match those roles.
+  detail: The table lists the shuffle, the repeating panel effect and the free step in that order. All three neighbours
+    are marked probable and match those roles.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -55,5 +54,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the handler for the current state of
-  a battle object that shuffles a parameter array, then runs a repeating panel effect, then a third step.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the handler for the current state of a battle
+  object that shuffles a parameter array, then runs a repeating panel effect, then a third step.'

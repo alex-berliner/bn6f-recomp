@@ -2,36 +2,34 @@ name: byte_80A32D8
 address: '0x080A32D8'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map96_02_3_80A32D8. Weighted contents list of entry 3 (type
-  5, flag 0x14D3) of map 0x96:0x02''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: Block of about 68 bytes of mystery data entries, placed
-  just before the RealWorld mystery data map group entries.'
+summary: 'Proposed name: mysteryDataContents_map96_02_3_80A32D8. Weighted contents list of entry 3 (type 5, flag
+  0x14D3) of map 0x96:0x02''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: Block of about 68 bytes of mystery data entries, placed just
+  before the RealWorld mystery data map group entries.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A3228 points at this block, and its neighbour is RealWorldMysteryDataMapGroupEntries,
-    which suggests it is part of that mystery data family.
+  detail: dword_80A3228 points at this block, and its neighbour is RealWorldMysteryDataMapGroupEntries, which suggests
+    it is part of that mystery data family.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A32D8|mysteryDataEntryListA_80A32D8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A32D8|mysteryDataEntryListA_80A32D8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A3228; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a repeated set of 8-byte 0x20 0xFF tagged entries ending in a zero run, the same
-    shape as byte_80A331C.
+  detail: The block is a repeated set of 8-byte 0x20 0xFF tagged entries ending in a zero run, the same shape as
+    byte_80A331C.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A32D8|mysteryDataEntryListA_80A32D8)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A32D8:: / .byte 0x6, 0x20, 0xFF, 0x4, 0x7C, 0x0, 0x0, 0x0,
-    0x6, 0x20,  / .byte 0x75, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x3, 0x60, 0x0,  / .byte 0x1, 0x20, 0xFF,
-    0x15, 0x52, 0x0, 0x0, 0x0, 0x3, 0x20, / .byte 0x78, 0x5, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0x8, 0x7, '
+  result: 'definition and first lines: byte_80A32D8:: / .byte 0x6, 0x20, 0xFF, 0x4, 0x7C, 0x0, 0x0, 0x0, 0x6, 0x20,  /
+    .byte 0x75, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x3, 0x60, 0x0,  / .byte 0x1, 0x20, 0xFF, 0x15, 0x52, 0x0, 0x0,
+    0x0, 0x3, 0x20, / .byte 0x78, 0x5, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0x8, 0x7, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A3254 in dword_80A3228. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A3254 in dword_80A3228. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -46,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether these entries are events, map links or rewards is not shown.
 sources:

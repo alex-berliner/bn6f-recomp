@@ -6,8 +6,7 @@ summary: 'Empty routine: it returns to the caller at once and reads, writes and 
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_801471E sits at 0x0801471E in bn6f/asm/asm00_2.s, at the start of a routine. It is a
-    routine entry.
+  detail: nullsub_801471E sits at 0x0801471E in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_801471E::?' bn6f/asm/asm00_2.s
@@ -20,10 +19,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is `mov pc, lr`, and the lifted C only does RETURN(lr). sub_801469C refers to
-    it. That function is described as running a handler from a 25-entry jump table chosen by the player
-    navi's transformation state. The C file comment says symbols/coverage-exclude.tsv marks it as Gregar
-    code that no Falzar player runs.
+  detail: The whole body is `mov pc, lr`, and the lifted C only does RETURN(lr). sub_801469C refers to it. That
+    function is described as running a handler from a 25-entry jump table chosen by the player navi's transformation
+    state. The C file comment says symbols/coverage-exclude.tsv marks it as Gregar code that no Falzar player runs.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: caller-analysis
@@ -35,15 +33,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C comment says symbols/coverage-exclude.tsv marks it as Gregar dead code that no Falzar
-    player runs. sub_801469C, itself only a hypothesis, refers to it.
+  detail: The C comment says symbols/coverage-exclude.tsv marks it as Gregar dead code that no Falzar player runs.
+    sub_801469C, itself only a hypothesis, refers to it.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - The context does not show the jump table, so it does not show which entries, if any, point here.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -57,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.'

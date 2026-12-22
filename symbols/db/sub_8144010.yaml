@@ -3,47 +3,45 @@ address: '0x08144010'
 kind: function
 status: probable
 summary: 'Proposed name: groundmanMinigame_getGaugeLevel_8144010. Clamps the signed halfword at eStruct2001010+0x16
-  to 0..100 and returns it in r0, with r1 = level 0..4 (how many of 27, 53, 74, 90 it has reached), r2
-  = the threshold table and r3 = the last threshold byte read.'
+  to 0..100 and returns it in r0, with r1 = level 0..4 (how many of 27, 53, 74, 90 it has reached), r2 = the threshold
+  table and r3 = the last threshold byte read.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_buildGaugeTiles builds a horizontal gauge strip and masks tiles according to a fill level,
-    and this routine supplies that level.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144010|sprite_mapGaugeValueToLevel_8144010'
-    bn6f | grep -v '// symdb:'
+  detail: sprite_buildGaugeTiles builds a horizontal gauge strip and masks tiles according to a fill level, and
+    this routine supplies that level.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144010|sprite_mapGaugeValueToLevel_8144010' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The value is shifted right by 16, clamped to the range 0 to 100, then compared against the byte
-    table 0x1B, 0x35, 0x4A, 0x5A, 0x64. The first threshold the value is below gives the returned index,
-    capped at 4.
+  detail: The value is shifted right by 16, clamped to the range 0 to 100, then compared against the byte table
+    0x1B, 0x35, 0x4A, 0x5A, 0x64. The first threshold the value is below gives the returned index, capped at 4.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r0, [r5,#0x14]; asr r0, r0, #0x10 takes the signed upper halfword. The branches then clamp
-    it to 0..0x64. The loop reads byte_8144040 (0x1B, 0x35, 0x4A, 0x5A, 0x64) and stops at the first byte
-    above the value. A value of 100 passes all five, and r1 is then set back to 4. The callers are sprite_buildGaugeTiles
-    and groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2.'
+  detail: 'ldr r0, [r5,#0x14]; asr r0, r0, #0x10 takes the signed upper halfword. The branches then clamp it to
+    0..0x64. The loop reads byte_8144040 (0x1B, 0x35, 0x4A, 0x5A, 0x64) and stops at the first byte above the value.
+    A value of 100 passes all five, and r1 is then set back to 4. The callers are sprite_buildGaugeTiles and groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2.'
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'ldr [r5,#0x14] followed by asr #0x10 takes the signed halfword at +0x16. The compares against
-    0 and 0x64 clamp it.'
+  detail: 'ldr [r5,#0x14] followed by asr #0x10 takes the signed halfword at +0x16. The compares against 0 and 0x64
+    clamp it.'
   refs:
   - cport/src/game/asm37_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144010' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop compares the value with the bytes 0x1B, 0x35, 0x4A, 0x5A, 0x64 and caps r1 at 4, so
-    r3 is 100 when the level is 4.
+  detail: The loop compares the value with the bytes 0x1B, 0x35, 0x4A, 0x5A, 0x64 and caps r1 at 4, so r3 is 100
+    when the level is 4.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sprite_buildGaugeTiles supports the gauge reading. Its description speaks of a 0 to 8 fill level,
-    which does not match the 0 to 4 index in r1, so that caller's text may be worth a check.
+  detail: sprite_buildGaugeTiles supports the gauge reading. Its description speaks of a 0 to 8 fill level, which
+    does not match the 0 to 4 index in r1, so that caller's text may be worth a check.
   refs:
   - cport/src/game/asm37_1.c
 open_questions:
@@ -63,5 +61,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Clamps a 0 to 100 gauge value from the shared
-  struct and maps it to a fill level from 0 to 4 using a threshold table.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clamps a 0 to 100 gauge value from the shared struct
+  and maps it to a fill level from 0 to 4 using a threshold table.'

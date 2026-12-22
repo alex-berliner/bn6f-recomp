@@ -2,19 +2,19 @@ name: byte_8159DC5
 address: '0x08159DC4'
 kind: data
 status: probable
-summary: 'Not a real label: an address inside the wave data byte_81597A0 (at +0x625). What points at it
-  is a pointer table among the unused sound data left in the ROM (nothing points at it).'
-details: 'Earlier reading by a model, not checked: Short auxiliary data block, about 72 bytes, referenced
-  from the sound table off_81CA450.'
+summary: 'Not a real label: an address inside the wave data byte_81597A0 (at +0x625). What points at it is a pointer
+  table among the unused sound data left in the ROM (nothing points at it).'
+details: 'Earlier reading by a model, not checked: Short auxiliary data block, about 72 bytes, referenced from the
+  sound table off_81CA450.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is the second pointer in a five-word entry of off_81CA450, followed by byte_8159E0D. The
-    table groups several small sound blocks this way.
+  detail: It is the second pointer in a five-word entry of off_81CA450, followed by byte_8159E0D. The table groups
+    several small sound blocks this way.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8159DC5|soundTypeAuxData_8159DC5' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8159DC5|soundTypeAuxData_8159DC5' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from off_81CA450; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -22,13 +22,13 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8159DC5|soundTypeAuxData_8159DC5)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8159DC5:: / .byte 0xDA, 0x45, 0xD5, 0xC, 0xEE, 0x18, 0xCA,
-    0x10, 0xB / .byte 0xFA, 0x15, 0xDE, 0x35, 0xCC, 0x33, 0xD1, 0x43, 0xBD / .byte 0x20, 0x23, 0xDC, 0x16,
-    0xDD, 0x23, 0xE0, 0x28, 0xD6 / .byte 0x15, 0xE8, 0x30, 0xF7, 0xDA, 0x34, 0xE9, 0x25, 0xEB'
+  result: 'definition and first lines: byte_8159DC5:: / .byte 0xDA, 0x45, 0xD5, 0xC, 0xEE, 0x18, 0xCA, 0x10, 0xB
+    / .byte 0xFA, 0x15, 0xDE, 0x35, 0xCC, 0x33, 0xD1, 0x43, 0xBD / .byte 0x20, 0x23, 0xDC, 0x16, 0xDD, 0x23, 0xE0,
+    0x28, 0xD6 / .byte 0x15, 0xE8, 0x30, 0xF7, 0xDA, 0x34, 0xE9, 0x25, 0xEB'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081CA70C in off_81CA450. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081CA70C
+    in off_81CA450. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - What the auxiliary data encodes and which sound type uses it.
 sources:

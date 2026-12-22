@@ -2,11 +2,11 @@ name: cutscenescript_80831DC
 address: '0x080831DC'
 kind: data
 status: probable
-summary: 'Cutscene script, a branch target of cutscenescript_80831F3. Commands: disable_cutscene_skip_script,
-  set_event_flag, pause, start_fixed_battle, enable_ow_player_wall_collision_809e248, unlock_player_after_non_npc_dialogue_809e122,
+summary: 'Cutscene script, a branch target of cutscenescript_80831F3. Commands: disable_cutscene_skip_script, set_event_flag,
+  pause, start_fixed_battle, enable_ow_player_wall_collision_809e248, unlock_player_after_non_npc_dialogue_809e122,
   pause, end_for_map_reload_maybe_8037c64.'
-details: 'Earlier reading by a model, not checked: A cutscene script tail that sets an event flag, starts
-  fixed battle 0x41, re-enables player wall collision and unlocks the player, then ends for a map reload.'
+details: 'Earlier reading by a model, not checked: A cutscene script tail that sets an event flag, starts fixed
+  battle 0x41, re-enables player wall collision and unlocks the player, then ends for a map reload.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -19,18 +19,16 @@ evidence:
     byte1=0xFF event16_2=EVENT_43D / cs_pause byte1=0xFF byte2=0x14 / cs_start_fixed_battle hword1=0x0041'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80831F3 jumps to this label, and cutscenescript_80831A4 registers 80831F3 as
-    the cutscene skip script, so this label is the continuation of the skip path.
+  detail: cutscenescript_80831F3 jumps to this label, and cutscenescript_80831A4 registers 80831F3 as the cutscene
+    skip script, so this label is the continuation of the skip path.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80831DC' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80831DC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80831F3'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
-    here from the pointer at 0x080831F7 in cutscenescript_80831F3. It is the only pointer to it in the
-    ROM.'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets here from
+    the pointer at 0x080831F7 in cutscenescript_80831F3. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said yes.'
 - What battle 0x0041 is and why EVENT_43D is set are not shown here.

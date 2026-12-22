@@ -3,13 +3,13 @@ address: '0x0878EA40'
 kind: data
 status: probable
 summary: LZ77 text archive 2 of map 0x92:0x00, by message slot.
-details: 'Earlier reading by a model, not checked: A compressed chatbox text script blob (LZ-compressed
-  .incbin), placed in a run of similar text script blobs.'
+details: 'Earlier reading by a model, not checked: A compressed chatbox text script blob (LZ-compressed .incbin),
+  placed in a run of similar text script blobs.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of CompText878EA40.s.lz, so the content is compressed and
-    not visible as macros.
+  detail: The definition is only an .incbin of CompText878EA40.s.lz, so the content is compressed and not visible
+    as macros.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText878EA40::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText878F110:: / .incbin "data/textscript/compressed/CompText878F110.s.lz" / CompText878F364::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C lists it in a pointer table with other CompText entries, and the table is used
-    by the NaviCust-related handler. This fits a text script pointer list but does not prove the content.
+  detail: chatbox_8043A5C lists it in a pointer table with other CompText entries, and the table is used by the
+    NaviCust-related handler. This fits a text script pointer list but does not prove the content.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878EA40' bn6f | grep -v '// symdb:'
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The decompressed text is not shown, so the exact content and whether it is only text cannot be confirmed.

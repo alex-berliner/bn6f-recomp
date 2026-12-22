@@ -6,13 +6,12 @@ summary: 'Proposed name: battleObject_noop_811D1B4. Does nothing: saves lr and r
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_811D1B4 sits at 0x0811D1B4 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_811D1B4 sits at 0x0811D1B4 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_811D1B4::?' bn6f/asm/asm32.s
-  result: 'definition and lines around it: thumb_func_end sub_811D19C /  / thumb_local_start / sub_811D1B4:
-    / push {lr} / pop {pc}'
+  result: 'definition and lines around it: thumb_func_end sub_811D19C /  / thumb_local_start / sub_811D1B4: / push
+    {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from sub_811D124.
@@ -20,13 +19,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is push {lr} followed by pop {pc}. There are no reads, writes or calls. sub_811D124
-    refers to it. That function is described as a dispatcher over four state handlers.
+  detail: The whole body is push {lr} followed by pop {pc}. There are no reads, writes or calls. sub_811D124 refers
+    to it. That function is described as a dispatcher over four state handlers.
 open_questions:
 - The context does not show which state value selects it or why that state has no action.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -36,5 +35,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'

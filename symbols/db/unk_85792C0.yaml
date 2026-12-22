@@ -7,15 +7,14 @@ summary: 'Proposed name: palAnimFrameExpoSite_85792C0. Palette animation frame 1
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_85792C0 sits at 0x085792C0 in bn6f/data/dat38_59.s, 32 bytes up to unk_85792E0; 1 x .word.
-    Neighbours: unk_85792A0 before, unk_85792E0 (Unidentified data: Palette animation frame of 16-bit
-    colors (8 words, ) after.'
+  detail: 'unk_85792C0 sits at 0x085792C0 in bn6f/data/dat38_59.s, 32 bytes up to unk_85792E0; 1 x .word. Neighbours:
+    unk_85792A0 before, unk_85792E0 (Unidentified data: Palette animation frame of 16-bit colors (8 words, ) after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_85792C0::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_85792C0:: / .word 0x5D486E4B, 0x5D485D48, 0x5D486E4B, 0x5D485D48,
-    0x5D48 /  / // symdb: Unidentified data: Palette animation frame of 16-b / // symdb: hypothesis; evidence
-    and how to reproduce it: reco'
+  result: 'definition and first lines: unk_85792C0:: / .word 0x5D486E4B, 0x5D485D48, 0x5D486E4B, 0x5D485D48, 0x5D48
+    /  / // symdb: Unidentified data: Palette animation frame of 16-b / // symdb: hypothesis; evidence and how to
+    reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -23,9 +22,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x080628AC in byte_80628A0. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x080628AC in byte_80628A0. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -40,6 +39,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

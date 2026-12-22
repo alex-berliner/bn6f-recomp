@@ -2,10 +2,10 @@ name: byte_8725C14
 address: '0x08725C14'
 kind: data
 status: probable
-summary: 'Proposed name: chipIcon_007_8725C14. Battle chip 0x007: icon (16x16, 4 bits per pixel), ChipData
-  field at +0x20.'
-details: 'Earlier reading by a model, not checked: 4bpp tile graphic used as the icon for a third chip
-  entry, another variant of the shared chip icon frame tile.'
+summary: 'Proposed name: chipIcon_007_8725C14. Battle chip 0x007: icon (16x16, 4 bits per pixel), ChipData field
+  at +0x20.'
+details: 'Earlier reading by a model, not checked: 4bpp tile graphic used as the icon for a third chip entry, another
+  variant of the shared chip icon frame tile.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -13,24 +13,24 @@ evidence:
     and using its own palette pointer.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725C14|chipIconCornerTile_8725C14' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725C14|chipIconCornerTile_8725C14' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes match the same bottom rows as the other two variants, with differing pixels in the
-    upper rows (0x66, 0x44, 0x48, 0x84), consistent with a set of recoloured or mirrored frame tiles.
+  detail: The bytes match the same bottom rows as the other two variants, with differing pixels in the upper rows
+    (0x66, 0x44, 0x48, 0x84), consistent with a set of recoloured or mirrored frame tiles.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8725C14|chipIconCornerTile_8725C14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8725C14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x33 / .byte 0x33, 0x44, 0x59,
-    0x33, 0x43, 0x44, 0x59, 0x33, 0x44 / .byte 0x44, 0x59, 0x33, 0x34, 0x66, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8725C14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x33 / .byte 0x33, 0x44, 0x59, 0x33, 0x43, 0x44, 0x59,
+    0x33, 0x44 / .byte 0x44, 0x59, 0x33, 0x34, 0x66, 0x99, 0x99, 0x99, 0x99'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer
-    at 0x08021EFC in ChipDataArr. It is the only pointer to it in the ROM.'
+  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer at
+    0x08021EFC in ChipDataArr. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -45,8 +45,11 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- The exact icon this tile frames, and whether 0x48 indicates a flipped version, is not visible from this
-  context.
+- The exact icon this tile frames, and whether 0x48 indicates a flipped version, is not visible from this context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

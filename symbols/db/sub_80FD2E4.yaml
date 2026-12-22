@@ -2,10 +2,9 @@ name: sub_80FD2E4
 address: '0x080FD2E4'
 kind: function
 status: probable
-summary: 'Proposed name: battle_getAiTierByte_80FD2E4. Returns the byte from the table {3, 4, 4, 5} picked
-  by the enemy AI difficulty tier of r5, using sub_800FE28.'
-interface: void * chipCodeInit_80FD2E4(uint32_t r5_in, uint32_t lr_in) -> r0_out (nz|c|v clobbered, r1/r2/lr
-  clobbered)
+summary: 'Proposed name: battle_getAiTierByte_80FD2E4. Returns the byte from the table {3, 4, 4, 5} picked by the
+  enemy AI difficulty tier of r5, using sub_800FE28.'
+interface: void * chipCodeInit_80FD2E4(uint32_t r5_in, uint32_t lr_in) -> r0_out (nz|c|v clobbered, r1/r2/lr clobbered)
 details: 'One-instruction trampoline: pushes lr, loads the address of dword_80FD2F4
 
   (value 0x5040403) into r0, and tail-calls sub_800FE28 via bl + pop {pc}.
@@ -21,14 +20,13 @@ details: 'One-instruction trampoline: pushes lr, loads the address of dword_80FD
   handed to a registration/init helper (chip or NaviCust-like table).
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Loads the static config word 0x5040403 and tail-calls
-  sub_800FE28, likely initializing a chip/navi code table.
+  Earlier reading by a model, judged not quite right: Loads the static config word 0x5040403 and tail-calls sub_800FE28,
+  likely initializing a chip/navi code table.
 
-  Earlier reading by a model, judged not quite right: Passes the 4-byte table {3,4,4,5} at dword_80FD2F4
-  to sub_800FE28 and returns in r0 the byte that it picks by the enemy AI difficulty tier for r5.'
+  Earlier reading by a model, judged not quite right: Passes the 4-byte table {3,4,4,5} at dword_80FD2F4 to sub_800FE28
+  and returns in r0 the byte that it picks by the enemy AI difficulty tier for r5.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -44,8 +42,8 @@ evidence:
   reproduce: './wf capture --function sub_80FD2E4
 
     ./wf verify --function sub_80FD2E4 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-203743-verify-2)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261011-203743-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -66,15 +64,14 @@ evidence:
   reproduce: grep -l '^080fd2e4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Pushes lr, loads the address of the constant 0x05040403 into r0, then tail-calls sub_800FE28
-    and returns its result. It does no work of its own beyond passing the table address and the caller's
-    r5.
+  detail: Pushes lr, loads the address of the constant 0x05040403 into r0, then tail-calls sub_800FE28 and returns
+    its result. It does no work of its own beyond passing the table address and the caller's r5.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_800FE28 is described as a lookup into the AI difficulty tier table, and this function is
-    called only from sub_80FD158, the BlastMan AI step. That fits a tier byte read for BlastMan.
+  detail: sub_800FE28 is described as a lookup into the AI difficulty tier table, and this function is called only
+    from sub_80FD158, the BlastMan AI step. That fits a tier byte read for BlastMan.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD2E4|aiBlastMan_readDifficultyTierByte_80FD2E4'
@@ -82,37 +79,37 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldr r0, off_80FD2F0` loads the address of dword_80FD2F4, not its value. Then `bl sub_800FE28`
-    and `pop {pc}` leave its r0 as the result. The word 0x05040403 is the bytes 3, 4, 4, 5 in little-endian
-    order. The known meaning of sub_800FE28 is that it returns the table byte at the difficulty tier for
-    r5. The only listed caller is sub_80FD158, described as a BlastMan AI step.'
+  detail: '`ldr r0, off_80FD2F0` loads the address of dword_80FD2F4, not its value. Then `bl sub_800FE28` and `pop
+    {pc}` leave its r0 as the result. The word 0x05040403 is the bytes 3, 4, 4, 5 in little-endian order. The known
+    meaning of sub_800FE28 is that it returns the table byte at the difficulty tier for r5. The only listed caller
+    is sub_80FD158, described as a BlastMan AI step.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80FD2F4 then bl sub_800FE28 then pop {pc}. The word 0x05040403 is the little-endian
-    bytes 3, 4, 4, 5. The callee entry says sub_800FE28 returns the table byte at the enemy AI difficulty
-    tier for r5. The only listed caller is sub_80FD158, described as a BlastMan AI step.
+  detail: ldr r0, =dword_80FD2F4 then bl sub_800FE28 then pop {pc}. The word 0x05040403 is the little-endian bytes
+    3, 4, 4, 5. The callee entry says sub_800FE28 returns the table byte at the enemy AI difficulty tier for r5.
+    The only listed caller is sub_80FD158, described as a BlastMan AI step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the address of dword_80FD2F4 into r0, calls sub_800FE28 with r5 untouched,
-    and returns. The word 0x05040403 is the bytes 3, 4, 4, 5 in little-endian order.
+  detail: The assembly loads the address of dword_80FD2F4 into r0, calls sub_800FE28 with r5 untouched, and returns.
+    The word 0x05040403 is the bytes 3, 4, 4, 5 in little-endian order.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD2E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_800FE28 (probable) returns the table byte at r5's AI difficulty tier. The only listed caller
-    is the BlastMan AI step sub_80FD158.
+  detail: sub_800FE28 (probable) returns the table byte at r5's AI difficulty tier. The only listed caller is the
+    BlastMan AI step sub_80FD158.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The old interface name chipCodeInit and the registration guess in the details are not supported.
-    The C name tier_index is also misleading, because sub_800FE28 derives the tier from r5.
+  detail: The old interface name chipCodeInit and the registration guess in the details are not supported. The C
+    name tier_index is also misleading, because sub_800FE28 derives the tier from r5.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -140,6 +137,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
@@ -166,8 +167,8 @@ signature:
   - 'r5: captures: 2 calls, struct eT1BattleObject1'
   - 'result: captures at exit: r0 int 0x3'
   - 'model minimax/MiniMax-M3: Upper bound r5 matches lower; sub_800FE28 reads r5.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:6fc05d8beb093e75

@@ -2,43 +2,41 @@ name: sub_80E64C4
 address: '0x080E64C4'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4. On first run (PhaseInitialized
-  is 0), counts valid panels ahead, sets Timer to 30 and PhaseInitialized to 4. On any call where the
-  word at object+0x60 is 0, sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.'
+summary: 'Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4. On first run (PhaseInitialized is
+  0), counts valid panels ahead, sets Timer to 30 and PhaseInitialized to 4. On any call where the word at object+0x60
+  is 0, sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry (PhaseInitialized is zero) it calls object_countValidPanelsAhead and loads a
-    timer of 0x1E (30 frames), then sets the phase to 4. Once ExtraVars is zero it sets CurAction to 0x0C
-    and clears the phase.
+  detail: On first entry (PhaseInitialized is zero) it calls object_countValidPanelsAhead and loads a timer of 0x1E
+    (30 frames), then sets the phase to 4. Once ExtraVars is zero it sets CurAction to 0x0C and clears the phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80E64A0, which has no description, so the surrounding role is
-    only partly known. The callee object_countValidPanelsAhead shows that it scans panels ahead of the
-    object.
+  detail: Its only listed caller is sub_80E64A0, which has no description, so the surrounding role is only partly
+    known. The callee object_countValidPanelsAhead shows that it scans panels ahead of the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E64C4|battleObject_waitAndCountPanelsAhead_80E64C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bne loc_80E64D8 skips the call, the Timer store of 0x1E and the PhaseInitialized store of 4
-    once PhaseInitialized is nonzero. ldr ExtraVars and bne to the exit. Otherwise strb 0x0C to CurAction
-    and strh 0 to CurPhaseAndPhaseInitialized. The function never reads or decrements Timer. The callee's
-    description says it increments object+0x60 for each matching panel ahead.
+  detail: bne loc_80E64D8 skips the call, the Timer store of 0x1E and the PhaseInitialized store of 4 once PhaseInitialized
+    is nonzero. ldr ExtraVars and bne to the exit. Otherwise strb 0x0C to CurAction and strh 0 to CurPhaseAndPhaseInitialized.
+    The function never reads or decrements Timer. The callee's description says it increments object+0x60 for each
+    matching panel ahead.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly branches past the count, the Timer store and the phase store when PhaseInitialized
-    is nonzero. The Timer is only set here, not counted down or tested.
+  detail: The assembly branches past the count, the Timer store and the phase store when PhaseInitialized is nonzero.
+    The Timer is only set here, not counted down or tested.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E64C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ExtraVars (+0x60) is then loaded. Only when it is zero are CurAction and the CurPhase halfword
-    written. object_countValidPanelsAhead increments that word for each matching panel.
+  detail: ExtraVars (+0x60) is then loaded. Only when it is zero are CurAction and the CurPhase halfword written.
+    object_countValidPanelsAhead increments that word for each matching panel.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -58,5 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Counts the panels ahead of the object once,
-  waits about half a second, then moves the object to its next action.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts the panels ahead of the object once, waits
+  about half a second, then moves the object to its next action.'

@@ -2,16 +2,16 @@ name: sub_81365F0
 address: '0x081365F0'
 kind: function
 status: probable
-summary: 'Proposed name: submenu_lookupEntryAndReturnZero_81365F0. Passes the halfwords at r5+0x28 and
-  r5+0x2C to battle_checkItemFlagFor_813B9B4, calls toolkit_getUnk2004190EntryPtr_813B9FC with that result
-  minus 1, does not return the pointer, and returns 0 with the Z flag set.'
+summary: 'Proposed name: submenu_lookupEntryAndReturnZero_81365F0. Passes the halfwords at r5+0x28 and r5+0x2C to
+  battle_checkItemFlagFor_813B9B4, calls toolkit_getUnk2004190EntryPtr_813B9FC with that result minus 1, does not
+  return the pointer, and returns 0 with the Z flag set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from e_confirmSelection, which uses the selection index to decide what to do next, so
-    this helper likely checks the selected entry's flag before that decision.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81365F0|e_lookupSelectionItemFlag_81365F0'
-    bn6f | grep -v '// symdb:'
+  detail: Called from e_confirmSelection, which uses the selection index to decide what to do next, so this helper
+    likely checks the selected entry's flag before that decision.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81365F0|e_lookupSelectionItemFlag_81365F0' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,27 +20,27 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrh r0,[r5,#0x28]; ldrh r1,[r5,#0x2c]; bl battle_checkItemFlagFor_813B9B4; sub r0,#1; bl toolkit_getUnk2004190EntryPtr_813B9FC.
-    The pointer goes to r7, which pop {r4-r7,pc} overwrites. mov r6,#0; mov r0,r6; tst r0,r0 makes the
-    result 0 with Z set. The only listed caller is e_confirmSelection.
+    The pointer goes to r7, which pop {r4-r7,pc} overwrites. mov r6,#0; mov r0,r6; tst r0,r0 makes the result 0
+    with Z set. The only listed caller is e_confirmSelection.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The pointer is moved to r7, which the final pop restores. r0 is then set from r6, which is 0,
-    and tst sets the Z flag.
+  detail: The pointer is moved to r7, which the final pop restores. r0 is then set from r6, which is 0, and tst
+    sets the Z flag.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81365F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The readable C sets the flags but does not appear to write 0 to R0, so R0 would keep the pointer.
-    The assembly returns 0 in R0, so the C should be checked on this point.
+  detail: The readable C sets the flags but does not appear to write 0 to R0, so R0 would keep the pointer. The
+    assembly returns 0 in R0, so the C should be checked on this point.
   refs:
   - cport/src/game/asm36.c
 open_questions:
-- The context does not show why the looked-up pointer is discarded, or whether the callees have side effects
-  that matter.
+- The context does not show why the looked-up pointer is discarded, or whether the callees have side effects that
+  matter.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -56,5 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Looks up the item flag and entry pointer
-  for the current menu selection.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up the item flag and entry pointer for the current
+  menu selection.'

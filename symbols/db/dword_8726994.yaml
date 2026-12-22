@@ -2,10 +2,10 @@ name: dword_8726994
 address: '0x08726994'
 kind: data
 status: probable
-summary: 'Proposed name: chipIcon_022_8726994. Battle chip 0x022: icon (16x16, 4 bits per pixel), ChipData
-  field at +0x20.'
-details: 'Earlier reading by a model, not checked: Third variant of the small 20-byte chip icon data for
-  gate-type chips, differing from the others in its last row.'
+summary: 'Proposed name: chipIcon_022_8726994. Battle chip 0x022: icon (16x16, 4 bits per pixel), ChipData field
+  at +0x20.'
+details: 'Earlier reading by a model, not checked: Third variant of the small 20-byte chip icon data for gate-type
+  chips, differing from the others in its last row.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -13,14 +13,14 @@ evidence:
     0xFF, paired with its own palette pointer (byte_8723974) and image pointer chipImageTiles_86FA534.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8726994|chipGateIconDataC_8726994' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8726994|chipGateIconDataC_8726994' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Same layout as the other two variants, but the third row ends in 0x43/0x33/0x33 and the last
-    row of the second group is 0x44/0x44/0x44. Consistent with a third recolour or shape of one icon family.
+  detail: Same layout as the other two variants, but the third row ends in 0x43/0x33/0x33 and the last row of the
+    second group is 0x44/0x44/0x44. Consistent with a third recolour or shape of one icon family.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_8726994|chipGateIconDataC_8726994)::' bn6f/data/dat38_86.s
@@ -28,8 +28,8 @@ evidence:
     0x88888859, 0x88868859, 0x88866859, 0x8886 / .word 0x68866659, 0x99999999, 0x95555555'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer
-    at 0x080223A0 in ChipDataArr. It is the only pointer to it in the ROM.'
+  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer at
+    0x080223A0 in ChipDataArr. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
@@ -44,8 +44,12 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
-- Whether this is a distinct chip or just another frame or colour variant of the gate icon. The label
-  is a dword, but the data is 20 bytes of byte values, so the label kind may be misleading.
+- Whether this is a distinct chip or just another frame or colour variant of the gate icon. The label is a dword,
+  but the data is 20 bytes of byte values, so the label kind may be misleading.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -2,16 +2,15 @@ name: byte_80A06BC
 address: '0x080A06BC'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataPlacement_map82_02_0_80A06BC. Weighted placement list of entry 0 (type
-  1, flag 0x1530) of map 0x82:0x02''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
-  ended by 0.'
-details: 'Earlier reading by a model, not checked: 12-byte setup record for one map layer, holding a flag
-  and signed 16-bit offset values.'
+summary: 'Proposed name: mysteryDataPlacement_map82_02_0_80A06BC. Weighted placement list of entry 0 (type 1, flag
+  0x1530) of map 0x82:0x02''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
+details: 'Earlier reading by a model, not checked: 12-byte setup record for one map layer, holding a flag and signed
+  16-bit offset values.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A0688 points to this record as the first pointer of its first entry, so it is one of
-    the per-entry records of the mystery map table.
+  detail: dword_80A0688 points to this record as the first pointer of its first entry, so it is one of the per-entry
+    records of the mystery map table.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A06BC|internetMysteryMapLayerOffsetA_80A06BC'
@@ -19,18 +18,18 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0688; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes 01 20 C0 FF D0 00 look like a flag byte, a second byte, then signed 16-bit values
-    (0xFFC0 is -64, 0x00D0 is 208), which fits a position or scroll offset record.
+  detail: The bytes 01 20 C0 FF D0 00 look like a flag byte, a second byte, then signed 16-bit values (0xFFC0 is
+    -64, 0x00D0 is 208), which fits a position or scroll offset record.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A06BC|internetMysteryMapLayerOffsetA_80A06BC)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A06BC:: / .byte 0x1, 0x20, 0xC0, 0xFF, 0xD0, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A06C8:: / .byte 0x1, 0x20, 0x60, 0x0, 0xF0, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A06D4::'
+  result: 'definition and first lines: byte_80A06BC:: / .byte 0x1, 0x20, 0xC0, 0xFF, 0xD0, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A06C8:: / .byte 0x1, 0x20, 0x60, 0x0, 0xF0, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A06D4::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A068C in dword_80A0688. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A068C in dword_80A0688. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -45,6 +44,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - Whether the values are scroll, position or size fields, and which layer or screen they apply to.
 sources:

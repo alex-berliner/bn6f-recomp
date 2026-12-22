@@ -3,13 +3,13 @@ address: '0x0873FD64'
 kind: data
 status: probable
 summary: LZ77 text archive 1 of map group 0x01, by message slot.
-details: 'Earlier reading by a model, not checked: A compressed text script blob (.lz) that is one entry
-  of the same 4-entry table off_80446AC used by the NaviCust side handler.'
+details: 'Earlier reading by a model, not checked: A compressed text script blob (.lz) that is one entry of the
+  same 4-entry table off_80446AC used by the NaviCust side handler.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a bare .incbin of CompText873FD64.s.lz with no macros shown, so the decompressed
-    content is not visible here.
+  detail: The label is a bare .incbin of CompText873FD64.s.lz with no macros shown, so the decompressed content
+    is not visible here.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText873FD64::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText874041C:: / .incbin "data/textscript/compressed/CompText874041C.s.lz" / CompText8740974::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references it as the second word of off_80446AC, between CompText873F908 and
-    CompText874041C, which fits a table of text entries.
+  detail: chatbox_8043A5C references it as the second word of off_80446AC, between CompText873F908 and CompText874041C,
+    which fits a table of text entries.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText873FD64' bn6f | grep -v '// symdb:'
@@ -43,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The actual decompressed content and how the handler selects this entry.

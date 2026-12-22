@@ -2,34 +2,33 @@ name: sprite_83822F0
 address: '0x083822F0'
 kind: data
 status: probable
-summary: 'Proposed name: spriteCat10_39_83822F0. Sprite 0x39 of category offset 0x10 in SpritePointersList
-  (off_8031FA4): frames, tiles, palettes and object layouts that sprite_load reads.'
-details: 'Earlier reading by a model, not checked: A sprite data block with a header and offset table,
-  followed by tile-like rows of 0x10 and 0x11 bytes, used as an enemy sprite entry.'
+summary: 'Proposed name: spriteCat10_39_83822F0. Sprite 0x39 of category offset 0x10 in SpritePointersList (off_8031FA4):
+  frames, tiles, palettes and object layouts that sprite_load reads.'
+details: 'Earlier reading by a model, not checked: A sprite data block with a header and offset table, followed
+  by tile-like rows of 0x10 and 0x11 bytes, used as an enemy sprite entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the entry at index 0x39 in the sprite pointer table off_8031FA4, so the table uses it
-    as sprite data.
+  detail: It is the entry at index 0x39 in the sprite pointer table off_8031FA4, so the table uses it as sprite
+    data.
   refs:
   - bn6f/data/dat38_32.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_83822F0' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_32.s; referenced from off_8031FA4'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body has runs of 0x10 and 0x11 bytes, which look like repeated graphics or tile data. This
-    is consistent with sprite graphics but does not prove the format.
+  detail: The body has runs of 0x10 and 0x11 bytes, which look like repeated graphics or tile data. This is consistent
+    with sprite graphics but does not prove the format.
   refs:
   - bn6f/data/dat38_32.s
   reproduce: grep -n -A8 -E '^sprite_83822F0::?' bn6f/data/dat38_32.s
-  result: 'definition and first lines: sprite_83822F0:: / .byte 0xC, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0,
-    0x80, 0x0, 0x0 / .byte 0x0, 0x20, 0x5, 0x0, 0x0, 0x44, 0x5, 0x0, 0x0, 0x98, 0 / .byte 0x0, 0x0, 0x18,
-    0x2, 0x0, 0x0, 0x20, 0x5, 0x0, 0x0, 0x / .byte 0x5, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x9C, 0x3, 0x0,
-    0x0'
+  result: 'definition and first lines: sprite_83822F0:: / .byte 0xC, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0, 0x80, 0x0,
+    0x0 / .byte 0x0, 0x20, 0x5, 0x0, 0x0, 0x44, 0x5, 0x0, 0x0, 0x98, 0 / .byte 0x0, 0x0, 0x18, 0x2, 0x0, 0x0, 0x20,
+    0x5, 0x0, 0x0, 0x / .byte 0x5, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x9C, 0x3, 0x0, 0x0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
-    at 0x08032088 in off_8031FA4. It is the only pointer to it in the ROM.'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer at 0x08032088
+    in off_8031FA4. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_32.s
   - tools/data_walk.py
@@ -44,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the 0x10 and 0x11 runs are pixel or tile data is not shown. The name is only the address.

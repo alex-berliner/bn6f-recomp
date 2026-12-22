@@ -2,16 +2,16 @@ name: cutscenescript_808737D
 address: '0x0808737C'
 kind: data
 status: probable
-summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_80872A4.
-  Commands: set_chatbox_flags, load_gfx_anims, set_screen_fade, wait_screen_fade, pause, set_screen_fade,
-  wait_screen_fade, jump, end_for_map_reload_maybe_8037c64.'
-details: 'Earlier reading by a model, not checked: A cutscene script used as the skip script: it sets
-  chatbox flags, loads graphics animations, fades the screen, and jumps to another cutscene script.'
+summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_80872A4. Commands:
+  set_chatbox_flags, load_gfx_anims, set_screen_fade, wait_screen_fade, pause, set_screen_fade, wait_screen_fade,
+  jump, end_for_map_reload_maybe_8037c64.'
+details: 'Earlier reading by a model, not checked: A cutscene script used as the skip script: it sets chatbox flags,
+  loads graphics animations, fades the screen, and jumps to another cutscene script.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body sets chatbox flags, loads graphics animations, runs screen fades and pauses, then cs_jump
-    to cutscenescript_8087339 and ends with cs_end_for_map_reload_maybe_8037c64.
+  detail: The body sets chatbox flags, loads graphics animations, runs screen fades and pauses, then cs_jump to
+    cutscenescript_8087339 and ends with cs_end_for_map_reload_maybe_8037c64.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^cutscenescript_808737D::?' bn6f/data/dat22.s
@@ -19,18 +19,16 @@ evidence:
     ptr1=off_80348FC / cs_set_screen_fade byte1=0xFF byte2=0x18 byte3=0xFF / cs_wait_screen_fade'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80872A4 registers this label with cs_set_cutscene_skip_script, so it runs when
-    the player skips the cutscene.
+  detail: cutscenescript_80872A4 registers this label with cs_set_cutscene_skip_script, so it runs when the player
+    skips the cutscene.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808737D' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808737D' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_80872A4'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts
-    format gets here from the pointer at 0x080872C3 in cutscenescript_80872A4. It is the only pointer
-    to it in the ROM.'
+  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x080872C3 in cutscenescript_80872A4. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat22.s
   - tools/data_walk.py
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The name is generic and does not say it is a skip script. A neighbouring label is named cutsceneSkipScript_8087375,

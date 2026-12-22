@@ -2,41 +2,41 @@ name: sub_80D3678
 address: '0x080D3678'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_setAnim2SpawnObject54GotoPhase4_80D3678. Sets animation 2, loads
-  Timer2 from byte 1 of the block pointed to by ExtraVars+0, sets the word at ExtraVars+4 to 1, spawns
-  owned battle object 0x54 and stores it at ExtraVars+0xc, then goes to phase 4.'
+summary: 'Proposed name: battleObject_setAnim2SpawnObject54GotoPhase4_80D3678. Sets animation 2, loads Timer2 from
+  byte 1 of the block pointed to by ExtraVars+0, sets the word at ExtraVars+4 to 1, spawns owned battle object 0x54
+  and stores it at ExtraVars+0xc, then goes to phase 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code sets CurAnim 2, reads a timer value from ExtraVars byte 1 into Timer2, sets a flag
-    in ExtraVars+4, calls battle_spawnOwnedObject54, and stores the returned object pointer in ExtraVars+0xc.
-    It then moves the object to phase 4.
+  detail: The code sets CurAnim 2, reads a timer value from ExtraVars byte 1 into Timer2, sets a flag in ExtraVars+4,
+    calls battle_spawnOwnedObject54, and stores the returned object pointer in ExtraVars+0xc. It then moves the
+    object to phase 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D3654 calls this as phase 0 of its dispatcher. battle_spawnOwnedObject54 is documented
-    as spawning an auxiliary object tethered to its owner, which matches the child spawn.
+  detail: sub_80D3654 calls this as phase 0 of its dispatcher. battle_spawnOwnedObject54 is documented as spawning
+    an auxiliary object tethered to its owner, which matches the child spawn.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3678|battleObject_spawnTetheredChild_80D3678'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: strb 2 to CurAnim; ldr r1 from ExtraVars; ldrb r0, [r1,#1]; strh to Timer2; str 1 to ExtraVars+4.
-    bl battle_spawnOwnedObject54 with r0=0, r1=0, r2=1, r3=0, r4=0x12810 and r5 as the owner. The returned
-    r0 is stored at ExtraVars+0xc. strh 4 to CurPhaseAndPhaseInitialized. r0 is still 4 on return.
+  detail: strb 2 to CurAnim; ldr r1 from ExtraVars; ldrb r0, [r1,#1]; strh to Timer2; str 1 to ExtraVars+4. bl battle_spawnOwnedObject54
+    with r0=0, r1=0, r2=1, r3=0, r4=0x12810 and r5 as the owner. The returned r0 is stored at ExtraVars+0xc. strh
+    4 to CurPhaseAndPhaseInitialized. r0 is still 4 on return.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The C and assembly agree: CurAnim is 2, Timer2 is byte 1 of the pointed block, ExtraVars+4
-    is 1, and the spawn result goes to ExtraVars+0xc (ExtraWord6c).'
+  detail: 'The C and assembly agree: CurAnim is 2, Timer2 is byte 1 of the pointed block, ExtraVars+4 is 1, and
+    the spawn result goes to ExtraVars+0xc (ExtraWord6c).'
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3678' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battle_spawnOwnedObject54 gets arguments 0, 0, 1, 0 and r4 = 0x12810, with r5 as the owner.
-    The halfword 4 written to CurPhaseAndPhaseInitialized selects phase 4 and clears the init byte.
+  detail: battle_spawnOwnedObject54 gets arguments 0, 0, 1, 0 and r4 = 0x12810, with r5 as the owner. The halfword
+    4 written to CurPhaseAndPhaseInitialized selects phase 4 and clears the init byte.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -56,6 +56,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Starts a timed phase for a battle object
-  by setting its animation and timer from extra data, then spawns a tethered child object 0x54 and stores
-  its handle.'
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Starts a timed phase for a battle object by setting
+  its animation and timer from extra data, then spawns a tethered child object 0x54 and stores its handle.'

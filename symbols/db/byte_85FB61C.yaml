@@ -2,20 +2,19 @@ name: byte_85FB61C
 address: '0x085FB61C'
 kind: data
 status: probable
-summary: 'Proposed name: palAnimFrameSkyACDCArea_85FB61C. Palette animation frame 3 of 8 of the script
-  byte_807A3C0 in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and
-  shown for 16 frames.'
+summary: 'Proposed name: palAnimFrameSkyACDCArea_85FB61C. Palette animation frame 3 of 8 of the script byte_807A3C0
+  in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85FB61C sits at 0x085FB61C in bn6f/data/dat38_60.s, 32 bytes up to byte_85FB63C; 4 x .byte.
-    Neighbours: byte_85FB5FC before, byte_85FB63C after.'
+  detail: 'byte_85FB61C sits at 0x085FB61C in bn6f/data/dat38_60.s, 32 bytes up to byte_85FB63C; 4 x .byte. Neighbours:
+    byte_85FB5FC before, byte_85FB63C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85FB61C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85FB61C:: / .byte 0x80, 0x0, 0xDB, 0x7F, 0x7A, 0x7F, 0x38,
-    0x7B, 0xD4 / .byte 0x7A, 0x52, 0x7A, 0xCE, 0x75, 0xFF, 0x29, 0x7F, 0x22 / .byte 0xDF, 0x1A, 0xFF,
-    0x1A, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x33, 0x6B'
+  result: 'definition and first lines: byte_85FB61C:: / .byte 0x80, 0x0, 0xDB, 0x7F, 0x7A, 0x7F, 0x38, 0x7B, 0xD4
+    / .byte 0x7A, 0x52, 0x7A, 0xCE, 0x75, 0xFF, 0x29, 0x7F, 0x22 / .byte 0xDF, 0x1A, 0xFF, 0x1A, 0x0, 0x0, 0x0,
+    0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x33, 0x6B'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -23,22 +22,22 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes are 16 BGR555 color values that share their opening bytes with byte_85FB5FC, so
-    the frames are variations of one palette.
+  detail: The 32 bytes are 16 BGR555 color values that share their opening bytes with byte_85FB5FC, so the frames
+    are variations of one palette.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Top-level lines 125 and 129 in bn6f/maps/SkyACDCArea/warps_gfx_anims.s list it in gfx_anim_data_ptr
-    sequences at delay 0x10, and line 129 ends with gfx_anim_loop. This shows a looping palette animation.
-    No named function is shown.
+  detail: Top-level lines 125 and 129 in bn6f/maps/SkyACDCArea/warps_gfx_anims.s list it in gfx_anim_data_ptr sequences
+    at delay 0x10, and line 129 ends with gfx_anim_loop. This shows a looping palette animation. No named function
+    is shown.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0807A3DC in byte_807A3C0. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0807A3DC in byte_807A3C0. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -53,6 +52,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

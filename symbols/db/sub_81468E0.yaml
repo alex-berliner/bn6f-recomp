@@ -2,29 +2,28 @@ name: sub_81468E0
 address: '0x081468E0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: getEntryPtr13Byte_20102E0_81468E0. Returns the address 0x020102E0 + 13 * (r0
-  & 0xFF), without reading memory or checking bounds.'
+summary: 'Proposed name: getEntryPtr13Byte_20102E0_81468E0. Returns the address 0x020102E0 + 13 * (r0 & 0xFF), without
+  reading memory or checking bounds.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function zero-extends its byte argument, multiplies it by 13 (0xD), and adds the base address
-    unk_20102E0, so it returns the address of record N in a 13-byte-stride table.
+  detail: The function zero-extends its byte argument, multiplies it by 13 (0xD), and adds the base address unk_20102E0,
+    so it returns the address of record N in a 13-byte-stride table.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_812A2EC, which has no description, so the game-level meaning of
-    the table is not shown.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81468E0|table_getEntryPtrByIndex_81468E0'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_812A2EC, which has no description, so the game-level meaning of the table
+    is not shown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81468E0|table_getEntryPtrByIndex_81468E0' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: lsl and lsr by 0x18 keep the low byte of r0. It is then multiplied by 0xd and added to unk_20102E0.
-    The only listed caller, sub_812A2EC, is described as a link result message routine that copies text
-    strings.
+  detail: lsl and lsr by 0x18 keep the low byte of r0. It is then multiplied by 0xd and added to unk_20102E0. The
+    only listed caller, sub_812A2EC, is described as a link result message routine that copies text strings.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'lsl #0x18 then lsr #0x18 keeps the low byte of r0. It is then multiplied by 0xD. The product
-    is added to unk_20102E0 and returned.'
+  detail: 'lsl #0x18 then lsr #0x18 keeps the low byte of r0. It is then multiplied by 0xD. The product is added
+    to unk_20102E0 and returned.'
 open_questions:
 - The context does not show what the 13-byte entries hold or how many there are.
 sources:
@@ -42,8 +41,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Returns the address of a 13-byte entry in
-  a fixed table at 0x020102E0, chosen by index.
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns the address of a 13-byte entry in a fixed
+  table at 0x020102E0, chosen by index.
 
-  Earlier reading by a model, judged not quite right: Returns the address 0x20102E0 + 13 * (low byte of
-  r0), a pointer to a 13-byte entry. It reads no memory and does no bounds check.'
+  Earlier reading by a model, judged not quite right: Returns the address 0x20102E0 + 13 * (low byte of r0), a pointer
+  to a 13-byte entry. It reads no memory and does no bounds check.'

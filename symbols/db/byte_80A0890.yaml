@@ -2,22 +2,20 @@ name: byte_80A0890
 address: '0x080A0890'
 kind: data
 status: probable
-summary: 'Proposed name: mysteryDataContents_map83_00_3_80A0890. Weighted contents list of entry 3 (type
-  5, flag 0x1543) of map 0x83:0x00''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
+summary: 'Proposed name: mysteryDataContents_map83_00_3_80A0890. Weighted contents list of entry 3 (type 5, flag
+  0x1543) of map 0x83:0x00''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A0890 sits at 0x080A0890 in bn6f/data/dat28.s, 68 bytes up to mysteryDataMap1Table_80A08D4;
-    6 x .byte. Neighbours: byte_80A084C (Proposed name: battleSpriteRecordList_80A084C. A run of about
-    five 12-) before, mysteryDataMap1Table_80A08D4 (Proposed name: mysteryDataMap1Table_80A08D4. Per-map
-    table for the sec) after.'
+  detail: 'byte_80A0890 sits at 0x080A0890 in bn6f/data/dat28.s, 68 bytes up to mysteryDataMap1Table_80A08D4; 6
+    x .byte. Neighbours: byte_80A084C (Proposed name: battleSpriteRecordList_80A084C. A run of about five 12-) before,
+    mysteryDataMap1Table_80A08D4 (Proposed name: mysteryDataMap1Table_80A08D4. Per-map table for the sec) after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A0890::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0890:: / .byte 0x1, 0x20, 0xFF, 0x11, 0x7, 0x0, 0x0, 0x0,
-    0x1, 0x20,  / .byte 0xC2, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x2, 0x3D, 0x0,  / .byte 0x1, 0x20, 0xFF,
-    0x1A, 0xB1, 0x0, 0x0, 0x0, 0x3, 0x20, / .byte 0xBC, 0x2, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0x4C, 0x4,'
+  result: 'definition and first lines: byte_80A0890:: / .byte 0x1, 0x20, 0xFF, 0x11, 0x7, 0x0, 0x0, 0x0, 0x1, 0x20,  /
+    .byte 0xC2, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x2, 0x3D, 0x0,  / .byte 0x1, 0x20, 0xFF, 0x1A, 0xB1, 0x0, 0x0,
+    0x0, 0x3, 0x20, / .byte 0xBC, 0x2, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0x4C, 0x4,'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A07D0.
@@ -25,21 +23,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A07D0 uses this label as a pointer in one of its four-word entries, next to a 12-byte
-    record, so it is data consumed by that table.
+  detail: dword_80A07D0 uses this label as a pointer in one of its four-word entries, next to a 12-byte record,
+    so it is data consumed by that table.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 68 bytes repeat the same short 0x20 0xFF records and zero tail seen in the mystery map blocks
-    at byte_80A0600 and byte_80A0644.
+  detail: The 68 bytes repeat the same short 0x20 0xFF records and zero tail seen in the mystery map blocks at byte_80A0600
+    and byte_80A0644.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A07FC in dword_80A07D0. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A07FC in dword_80A07D0. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -54,6 +51,10 @@ changes:
   what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
   where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
   tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
