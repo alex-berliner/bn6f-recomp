@@ -2131,4 +2131,124 @@ typedef struct {
     u32 r3_mask;    /* 0xFFFFFFFF: r3 becomes the counter; 0: r3 keeps the callee's value */
 } SlotScanResult_sub_81323B0;
 
+/* battle_beastOutGetMapEntry */
+typedef struct {
+    u32 entry;        /* address of the 8-byte map entry */
+    u32 table_offset; /* byte offset of the row in the pointer table (row * 4) */
+} BeastOutMapEntry;
+
+/* battle_foreachAdjacentPanel */
+typedef struct {
+    u32 r1, r2, r3;
+} AdjacentPanelLeftovers;
+
+/* battle_scanPanelOffsetPattern */
+typedef struct {
+    u32 x;
+    u32 y;
+} PanelScanResult_battle_scanPanelOffsetPattern;
+
+/* battle_spawnFieldPanelObject */
+typedef struct {
+    u32 r1, r2, r3;
+} FieldPanelSpawnResult;
+
+/* e_countdownExpired */
+typedef struct {
+    u32 result;  /* 1 if the countdown had already run out, else 0 */
+    u32 before;  /* halfword read before the tick */
+} CountdownStep_e_countdownExpired;
+
+/* freeOverworldMapObject_trampoline_80A93D0 */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_FreeOverworldMapObject_result_sub_80A93D0;
+
+/* getTableEntryPtr32_802D064 */
+typedef struct {
+    u32 entry;  /* base + index * stride */
+    u32 lhs;    /* index * stride */
+    u32 rhs;    /* table base address */
+} Table32Entry;
+
+/* get_clampedCounterPair999 */
+typedef struct {
+    u16 first;
+    u16 second;
+} CounterPair;
+
+/* get_tableEntryIndexByKey */
+typedef struct {
+    u32 index;
+    u32 lastValue;
+} TableLookupResult_get_tableEntryIndexByKey;
+
+/* link_compareStateBytes */
+typedef struct {
+    u32 base;  /* eLinkState address, left in r2 */
+    u32 a;     /* byte at eLinkState + 4 (pad_54) */
+    u32 b;     /* byte at eLinkState + 3 (unk_53) */
+} LinkStateByteCompare;
+
+/* ow_spawnLogoutObject */
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+    u32 r10;
+} LogoutSpawnResult;
+
+/* rfu_lookupSlotDataPointers_803C440 */
+typedef struct {
+    u32 first;   /* returned in r0 */
+    u32 second;  /* returned in r1 */
+} SlotDataPointers;
+
+/* rfu_queueMarkedBlockToRing_803ECFC */
+typedef struct { u32 r2, r4, r5, r6, r7; } call_copyIntoRingSlot_result;
+
+/* rfu_refreshPeerBuffers */
+typedef struct {
+    u32 slot;
+    u32 count;
+} PeerRefreshEnd;
+
+/* rfu_setRecvBuffer */
+typedef struct {
+    u32 status;  /* r0 */
+    u32 r2_out;  /* r2 as the original leaves it */
+    u32 r3_out;  /* r3 as the original leaves it */
+} RfuRecvResult;
+
+/* sprite_setAnimPtrFromId */
+struct AnimPtrResult {
+    u32 table;       /* returned to the caller as the table address */
+    u32 flag_probe;  /* 0x7FFFFFFF if V should be set, else 0 */
+};
+
+/* sub_803C458 */
+typedef struct {
+    u32 first_table;
+    u32 second_table;
+} TablePair;
+
+/* sub_803F17C */
+typedef struct {
+    u32 r0;
+    u32 r2;
+} ScanResult_sub_803F17C;
+
+/* table_GetByte16Row_203EAE0_800AB3A */
+typedef struct {
+    u32 byte_value;
+    u32 row_address;
+} ByteRowLookup;
+
+/* table_GetCurrentEntryHeader_8031760 */
+typedef struct {
+    s32 signed_byte0;   /* r0: header byte 0, sign-extended */
+    u32 byte2;          /* r1: header byte 2 when selector == 1, else 0 */
+    u32 header_ptr;     /* r2: current entry header address */
+    u32 byte1;          /* r3: header byte 1 */
+    u32 table_base;     /* r5: table base, dword_2011A20 */
+} EntryHeaderRegs;
+
 #endif

@@ -3151,14 +3151,14 @@ static void update_subchip_heal(u32 menu_addr, Toolkit *toolkit, u32 sound_r2) {
     u32 script = HEAL_SCRIPT_RECOVERED;
 
     /* this step uses up the rest of the heal amount */
-    if ((u32)menu->HealAmountLeft <= step)
+    if (menu->HealAmountLeft <= step)
         menu->JumpOffset02 = HEAL_STATE_DONE;
 
-    u32 new_hp = (u32)(u16)menu->ScrollX + step;
+    u32 new_hp = (u16)menu->ScrollX + step;
     u32 max_hp = (u16)menu->ScrollXPrev;
     if (new_hp <= max_hp) {
         menu->ScrollX = new_hp;
-        menu->HealAmountLeft = (u32)menu->HealAmountLeft - step;
+        menu->HealAmountLeft = menu->HealAmountLeft - step;
     } else {
         /* HP is capped at the maximum, which also ends the healing */
         menu->ScrollX = max_hp;
@@ -3167,7 +3167,7 @@ static void update_subchip_heal(u32 menu_addr, Toolkit *toolkit, u32 sound_r2) {
     }
 
     if (menu->JumpOffset02 == HEAL_STATE_DONE) {
-        menu = G(SubMenu, call_chatbox_runScript201C100_812474C_submenu_subchip_81241A0(script, step, (u32)(uintptr_t)menu));
+        menu = G(SubMenu, call_chatbox_runScript201C100_812474C_submenu_subchip_81241A0(script, step, (uintptr_t)menu));
         menu->ExitFlags = menu->ExitFlags & ~HEAL_FLAG_STARTED;
     }
 
@@ -6849,7 +6849,7 @@ static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, SubMenu *r5, Toolkit *r10)
 
     /* START or B: confirm exit and fade */
     if (pressed & (JOYPAD_START | JOYPAD_B)) {
-        call_menu_confirmExitAndFade_812580C_menu_handleStartAndDpad_8125594(0x34, r2, (u32)(uintptr_t)r5);
+        call_menu_confirmExitAndFade_812580C_menu_handleStartAndDpad_8125594(0x34, r2, (uintptr_t)r5);
         return r0;
     }
 
@@ -6870,12 +6870,12 @@ static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, SubMenu *r5, Toolkit *r10)
     if (keys & 0x300) {
         /* Shoulder-button page move: ignore the up/down bits */
         call_submenu_moveListCursor_result res =
-            call_submenu_moveListCursor(keys & ~0xC0u, 7, 0, (u32)(uintptr_t)r5, r0);
+            call_submenu_moveListCursor(keys & ~0xC0u, 7, 0, (uintptr_t)r5, r0);
         r5->CursorMoved = res.r7;
     } else if (!(held & 0x300) && (keys & 0xC0)) {
         /* Up/down move */
         call_submenu_moveListCursor_result res =
-            call_submenu_moveListCursor(keys, 7, 0, (u32)(uintptr_t)r5, r0);
+            call_submenu_moveListCursor(keys, 7, 0, (uintptr_t)r5, r0);
         r5->CursorMoved = res.r7;
     }
     return r0;

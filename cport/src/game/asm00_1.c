@@ -1665,14 +1665,14 @@ static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in) {
 
     /* Outer loop: i = 0 .. num-1 */
     for (u32 i = 0; i < num; i++) {
-        OWObjectInteractionArea *outer = G(OWObjectInteractionArea, base + i * (u32)sizeof(OWObjectInteractionArea));
+        OWObjectInteractionArea *outer = G(OWObjectInteractionArea, base + i * sizeof(OWObjectInteractionArea));
 
         /* Inner loop: j = 0 .. num-1, skip j == i */
         for (u32 j = 0; j < num; j++) {
             if (i == j)
                 continue;
-            OWObjectInteractionArea *inner = G(OWObjectInteractionArea, base + j * (u32)sizeof(OWObjectInteractionArea));
-            r4 = (u32)(uintptr_t)inner;
+            OWObjectInteractionArea *inner = G(OWObjectInteractionArea, base + j * sizeof(OWObjectInteractionArea));
+            r4 = (uintptr_t)inner;
 
             /* Quick reject: shared bits between outer Unk_0c and inner Unk_08 */
             u32 outer_mask = outer->InteractionFlagMask;
@@ -1684,7 +1684,7 @@ static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in) {
             OWPairResult dummy; /* not used, just for type; actual call below */
             (void)dummy;
             call_checkOWObjectInteractionAreasOverlap_8003894_result ov =
-                call_checkOWObjectInteractionAreasOverlap_8003894((u32)(uintptr_t)outer, (u32)(uintptr_t)inner);
+                call_checkOWObjectInteractionAreasOverlap_8003894((uintptr_t)outer, (uintptr_t)inner);
             if (ov.r0 == 0)
                 continue;
 
@@ -3013,6 +3013,23 @@ Next sprite_finalizeBattleSpriteGroupQueue_8004298(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80042A6 ── */
+/* Clear the 0x24 field of up to 0x20 battle-object slots, starting at slot `slot`.
+ * Each slot is 0xD8 bytes; the field sits at base + 0x90 + 0x24. Always runs at least once. */
+static void clear_battle_object_field(u32 slot, u32 base) {
+    do {
+        ST32(base + 0x90 + 0x24, 0);
+        base += 0xD8;
+        slot++;
+    } while ((s32)slot < 0x20);
+}
+
+/* sub_80042A6(r0 = first slot, r3 = slot array base) -> no outputs */
+Next sub_80042A6(void) {
+    clear_battle_object_field(R0, R3);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateSprites_8004510 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 record_palette_count(u32 slot);
@@ -3363,50 +3380,53 @@ Next npc_clearOverworldNpcStateWord_8004702(void)
 typedef struct {
     u32 resultIndex;  /* 0 on success, else the index argument unchanged */
     u32 object;       /* spawned map object, or 0 if every slot is taken */
-    u32 flagAddendA;  /* operands of an ADD that yields the final C and V */
+    u32 flagAddendA;
     u32 flagAddendB;
 } MapObjectSpawn;
 
-/* Claim the first free overworld map object slot and initialize it. */
-static MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
-                                                 u32 objectId, u32 overflowIn) {
-    MapObjectSpawn result;
-    u32 object = A_eOverworldMapObjects;
-    u32 slotMask = 0x80000000u;  /* slots are tracked from the top bit down */
-    u32 slot;
+static const u32 FIRST_MAP_OBJECT_SLOT_MASK = 0x80000000u;
+static const u32 MAP_SPAWN_OVERFLOW_ADDEND = 0x7FFFFFFFu;
+static const u32 MAP_SPAWN_CARRY_ADDEND = 0xFFFFFFFFu;
 
-    for (slot = 0; slot < NUM_OVERWORLD_MAP_OBJECTS; slot++) {
-        u32 *bitfieldAddr = &eActiveOverworldMapObjectsBitfield[(slot >> 5)];
-        u32 activeBits = *bitfieldAddr;
+/* Claim the first free overworld map object slot and initialize it. */
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
+                                         u32 objectId, u32 overflowIn) {
+    MapObjectSpawn result;
+    u32 slotMask = FIRST_MAP_OBJECT_SLOT_MASK;
+
+    for (u32 slot = 0; slot < NUM_OVERWORLD_MAP_OBJECTS; slot++) {
+        u32 *activeWord = &eActiveOverworldMapObjectsBitfield[slot >> 5];
+        u32 activeBits = *activeWord;
 
         if ((activeBits & slotMask) == 0) {
-            u32 overflowOut = (slot == 0) ? overflowIn : 0;
+            OverworldMapObject *object = (OverworldMapObject *)&eOverworldMapObjects[slot];
+            bool preserveOverflow = slot == 0 && overflowIn;
 
-            *bitfieldAddr = activeBits | slotMask;
-            G(OverworldMapObject, object)->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_ACTIVE;
-            G(OverworldMapObject, object)->Index = index;
-            G(OverworldMapObject, object)->X = x;
-            G(OverworldMapObject, object)->Y = y;
-            G(OverworldMapObject, object)->Z = z;
-            G(OverworldMapObject, object)->ObjectID = objectId;
-            G(OverworldMapObject, object)->ObjectPtr = 0;
+            *activeWord = activeBits | slotMask;
+            object->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_ACTIVE;
+            object->Index = index;
+            object->X = x;
+            object->Y = y;
+            object->Z = z;
+            object->ObjectID = objectId;
+            object->ObjectPtr = 0;
 
             result.resultIndex = 0;
-            result.object = object;
-            /* carry clear; overflow as computed above */
-            result.flagAddendA = overflowOut ? 0x7FFFFFFFu : 0;
-            result.flagAddendB = overflowOut ? 1 : 0;
+            result.object = A_eOverworldMapObjects + slot * sizeof(OverworldMapObject);
+            /* Only the first slot preserves incoming overflow. */
+            result.flagAddendA = preserveOverflow ? MAP_SPAWN_OVERFLOW_ADDEND : 0;
+            result.flagAddendB = preserveOverflow ? 1 : 0;
             return result;
         }
 
+        /* Slots run from the high bit to the low bit of each word. */
         slotMask = (slotMask >> 1) | (slotMask << 31);
-        object += sizeof(OverworldMapObject);
     }
 
+    /* The pool is full. Return the original index and set carry. */
     result.resultIndex = index;
     result.object = 0;
-    /* carry set, overflow clear */
-    result.flagAddendA = 0xFFFFFFFFu;
+    result.flagAddendA = MAP_SPAWN_CARRY_ADDEND;
     result.flagAddendB = 1;
     return result;
 }
@@ -3416,8 +3436,8 @@ Next SpawnOverworldMapObject(void) {
     MapObjectSpawn spawn = spawn_overworld_map_object(R0, R1, R2, R3, R4, OVERFLOW_FLAG());
     R0 = spawn.resultIndex;
     R5 = spawn.object;
-    SET_FLAGS_ADD(spawn.flagAddendA, spawn.flagAddendB);  /* C and V */
-    SET_FLAGS_NZ(0);                                      /* N clear, Z set on every path */
+    SET_FLAGS_ADD(spawn.flagAddendA, spawn.flagAddendB);
+    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -3821,13 +3841,13 @@ u32 queue_overworld_map_object_sprites(void) {
     for (int i = 0; i < OW_MAP_OBJECT_COUNT; i++, object += 1) {
         u8 flags = object->unk_00;
         if (flags & OW_FLAG_VISIBLE_owMapObject_queueSprites_8004934) {
-            project_and_cull_owMapObject_queueSprites_8004934((u32)(uintptr_t)object + OW_MAP_OBJECT_POSITION, (u32)(uintptr_t)object);
+            project_and_cull_owMapObject_queueSprites_8004934((uintptr_t)object + OW_MAP_OBJECT_POSITION, (uintptr_t)object);
             ensure_gfx_resident_owMapObject_queueSprites_8004934(OW_SPRITE_GROUP);
-            queue_frame_pieces_owMapObject_queueSprites_8004934(2, 0x60, (u32)(uintptr_t)object + OW_MAP_OBJECT_SPRITE);
+            queue_frame_pieces_owMapObject_queueSprites_8004934(2, 0x60, (uintptr_t)object + OW_MAP_OBJECT_SPRITE);
         } else {
             object->unk_64 = 0;
             if (flags & OW_FLAG_ACTIVE_owMapObject_queueSprites_8004934)
-                project_and_cull_owMapObject_queueSprites_8004934((u32)(uintptr_t)object + OW_MAP_OBJECT_POSITION, (u32)(uintptr_t)object);
+                project_and_cull_owMapObject_queueSprites_8004934((uintptr_t)object + OW_MAP_OBJECT_POSITION, (uintptr_t)object);
         }
     }
 

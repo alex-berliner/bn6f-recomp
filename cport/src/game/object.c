@@ -1127,16 +1127,16 @@ static void clear_opposing_freeze_entry(u32 obj) {
  * or the value returned by object_freeMemory when that path is taken. */
 u32 end_time_freeze(BattleObject *obj) {
     if (obj->PhaseInitialized != 0)
-        return call_object_freeMemory((u32)(uintptr_t)obj).r5;
+        return call_object_freeMemory((uintptr_t)obj).r5;
 
     call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj), 5);
-    u32 index = call_battleObject_getIndex_800B892(opposing_side((u32)(uintptr_t)obj));
+    u32 index = call_battleObject_getIndex_800B892(opposing_side((uintptr_t)obj));
     if (index != 5 && index != 0)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     if (call_sub_800B8D8(alliance_of(obj)) != 0) {
-        clear_opposing_freeze_entry((u32)(uintptr_t)obj);
-        call_battle_resetObjAnimState_800B89C(opposing_side((u32)(uintptr_t)obj));
+        clear_opposing_freeze_entry((uintptr_t)obj);
+        call_battle_resetObjAnimState_800B89C(opposing_side((uintptr_t)obj));
         call_battle_clearFlags(4);
     }
 
@@ -1144,7 +1144,7 @@ u32 end_time_freeze(BattleObject *obj) {
     call_battle_resetObjAnimState_800B89C(alliance_of(obj));
     u32 entry = call_byte_203CF00_getEntryPtr_800BF5C(alliance_of(obj));
     ST32(entry + 0xC, 0);
-    return call_object_freeMemory((u32)(uintptr_t)obj).r5;
+    return call_object_freeMemory((uintptr_t)obj).r5;
 }
 
 /* object_timefreezeEnd(r5 = battle object) -> r5 */
@@ -7631,7 +7631,7 @@ static inline call_object_checkPanelParameters_result call_object_checkPanelPara
  * non-solid, and 0 otherwise:
  *   base 0x00: {0x10, 0x07800000}, {0x10, 0x0B800000}   (alliance 0 / 1)
  *   base 0x10: {0x00, 0x07800000}, {0x00, 0x0B800000}   (alliance 0 / 1) */
-static u32 check_enemy_or_ally_panel(u32 x, u32 y, BattleObject *obj) {
+u32 check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(u32 x, u32 y, BattleObject *obj) {
     /* object_isValidPanel sets Z when the position is not a valid panel. */
     if (call_object_isValidPanel(x, y))
         return 0;
@@ -7657,7 +7657,7 @@ static u32 check_enemy_or_ally_panel(u32 x, u32 y, BattleObject *obj) {
 /* inputs: r0 r1 r5 lr; outputs: r0 (r2/r3/r4 are the callee's leftovers,
  * r5-r7 pass through untouched; flags are clobbered, not returned). */
 Next object_checkEnemyOrAllyPanel_800E680(void) {
-    R0 = check_enemy_or_ally_panel(R0, R1, G(BattleObject, R5));
+    R0 = check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(R0, R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

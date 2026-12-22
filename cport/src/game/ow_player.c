@@ -1483,6 +1483,47 @@ Next ow_player_updateCollisionAndPos_809D800(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_809D8CC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_809D8CC(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
+}
+
+/* Per-object chatbox-mask state, at the object in r5. The state byte at +0xA starts
+ * the mask sequence when idle (0). Once the chatbox mask flag 0x80 reports clear,
+ * the object's state bytes are reset. The field names are provisional. */
+#define OBJ_MASK_FLAG_9      0x9
+#define OBJ_MASK_STATE       0xA
+#define OBJ_MASK_FLAG_B      0xB
+#define OBJ_MASK_TIMER_A     0x10
+#define OBJ_MASK_TIMER_B     0x14
+#define CHATBOX_MASK_FLAG    0x80
+
+static void update_chatbox_mask_state(u32 obj) {
+    if (LD8(obj + OBJ_MASK_STATE) == 0) {
+        ST8(obj + OBJ_MASK_TIMER_A, 4);
+        ST8(obj + OBJ_MASK_TIMER_B, 4);
+        ST8(obj + OBJ_MASK_STATE, 4);
+    }
+
+    /* Z clear means the mask flag is still set: nothing more to do yet. */
+    if (!call_chatbox_mask_eFlags2009F38_sub_809D8CC(CHATBOX_MASK_FLAG))
+        return;
+
+    ST8(obj + OBJ_MASK_FLAG_9, 0);
+    ST8(obj + OBJ_MASK_STATE, 0);
+    ST8(obj + OBJ_MASK_FLAG_B, 0);
+}
+
+/* sub_809D8CC(r5 = object) */
+Next sub_809D8CC(void) {
+    update_chatbox_mask_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r7; } call_owPlayer_isJumptableIndex09At0x10_0809DF28_result;
@@ -2431,6 +2472,30 @@ Next loc_809DF3A(void) {
     RETURN_POP_FRAME(0);
 }
 
+/* ── sub_809DF44 ── */
+/* One 8-byte entry per direction in the table at off_809DF9C: a pair of
+ * 32-bit step components (x, y). Returns that step multiplied by scale. */
+typedef struct {
+    u32 x;
+    u32 y;
+} StepVector;
+
+static StepVector scaled_direction_step(u32 direction, u32 scale) {
+    u32 entry = A_off_809DF9C + (direction << 3);
+    StepVector step;
+    step.x = LD32(entry) * scale;
+    step.y = LD32(entry + 4) * scale;
+    return step;
+}
+
+/* sub_809DF44(r0 = direction, r1 = scale) -> r0 = step x, r1 = step y */
+Next sub_809DF44(void) {
+    StepVector step = scaled_direction_step(R0, R1);
+    R0 = step.x;
+    R1 = step.y;
+    RETURN_TO_CALLER();
+}
+
 /* ── owPlayer_isMoving_809DFA0 ── */
 /* Outcome of the axis comparison: whether the player is still moving, plus the
  * last current/next pair that was compared (the one the condition flags reflect). */
@@ -2655,6 +2720,32 @@ Next spawnOWPlayerObjectForEnterMap_809e064(void) {
     R4 = entry_r4;
     R6 = entry_r6;
     R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809E08A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: FreeOWPlayerObject has no typed C interface yet */
+static inline void call_FreeOWPlayerObject_sub_809E08A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(FreeOWPlayerObject);
+}
+
+/* Free the overworld player object, found through the toolkit's game state.
+ * The game state lives at A_eToolkit + oToolkit_GameStatePtr. */
+static void free_overworld_player_object(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    call_FreeOWPlayerObject_sub_809E08A(player_object);
+}
+
+/* sub_809E08A(r10 = toolkit) -> no results.
+ * The call passes the player object in r5, which the original restores from the stack
+ * before returning, so r5 is saved on entry and written back here. */
+Next sub_809E08A(void) {
+    u32 saved_r5 = R5;
+    free_overworld_player_object();
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -3208,7 +3299,7 @@ Next owPlayer_offsetS200ace0Coords_809e1fa(void) {
 /* ── owPlayer_809e218 ── */
 /* Store the script timer if the OW player fix-animation flag is set.
  * Returns the flag byte (the original leaves it in r1); the struct base is always A_eStruct200ace0. */
-static u32 update_ow_player_script_timer(u32 timer) {
+u32 update_ow_player_script_timer(u32 timer) {
     u32 state = A_eStruct200ace0;
     u32 fix_anim_flag = LD8(state + oS200ace0_fixOWPlayerAnim_15);
     if (fix_anim_flag != 0)
@@ -3654,6 +3745,18 @@ Next sub_809E304(void) {
 /* loc_809E306: entered with r0 already holding the value to store. */
 Next loc_809E306(void) {
     store_struct2000aa0_byte3((u8)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809E30C ── */
+/* Reads the byte at 0x02000AA3 (eStruct2000aa0 + 3). */
+static u8 read_struct2000aa0_byte3(void) {
+    return LD8(A_eStruct2000aa0 + 3);
+}
+
+/* sub_809E30C: returns the byte in r0. r3 is scratch and is left clobbered, as in the original. */
+Next sub_809E30C(void) {
+    R0 = read_struct2000aa0_byte3();
     RETURN_TO_CALLER();
 }
 
@@ -4314,5 +4417,21 @@ Next ow_player_setupOverworldSprite_809E4F8(void) {
     R5 = entry_r5;
     R6 = entry_r6;
     R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809E520 ── */
+/* Current PET navi as an index: values 0..6 are used as-is, larger values are shifted down by 5. */
+static u32 current_pet_navi_index(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 navi = LD8(game_state + oGameState_CurPETNavi);
+    if ((s32)navi <= 6)
+        return navi;
+    return navi - 5;
+}
+
+/* sub_809E520(-) -> r0 */
+Next sub_809E520(void) {
+    R0 = current_pet_navi_index();
     RETURN_TO_CALLER();
 }

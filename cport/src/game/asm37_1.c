@@ -1070,7 +1070,7 @@ static inline call_ClearEventFlagRange_result_battle_clearEnemyFlagRange_8142102
 /* Clear the event flags for the current enemy group.
  * The group's index selects a 4-byte entry in the table at A_byte_8142120.
  * The entry's first halfword is passed as r0 and its second as r2 to ClearEventFlagRange. */
-static void clear_enemy_flag_range(void) {
+void clear_enemy_flag_range(void) {
     u32 enemy_index = call_battle_getEnemyIndexFromMapGroup_8142080_battle_clearEnemyFlagRange_8142102();
     u32 entry = A_byte_8142120 + enemy_index * 4;
     u32 first_flag = LD16(entry);
@@ -3247,7 +3247,7 @@ static inline call_PlaySoundEffect_result_ow_dealDamageToCurrentNavi call_PlaySo
 /* Deal `damage` to the player's current Navi: subtract it from the Navi's HP (floored at 0),
  * clamp the result to the Navi's cap, then spawn the hit effect at the player's position and
  * play the hit sounds. */
-static void deal_damage_to_current_navi(s32 damage) {
+void deal_damage_to_current_navi(s32 damage) {
     u32 navi = call_GetCurPETNavi();
     s32 current_hp = (s32)call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
 
@@ -3932,36 +3932,27 @@ static inline u32 call_ow_crowLessonGetAreaIndex_8143088_ow_getEventFlagIds(void
     return crow_lesson_area_index();
 }
 
-/* Results of ow_getEventFlagIds: the two event flag IDs (r0, r1), plus the
- * registers the original restores from its stack frame (r4, r6, r7). */
 typedef struct {
-    u32 r0, r1, r4, r6, r7;
+    u32 first_flag_id;
+    u32 second_flag_id;
 } event_flag_ids_result;
 
-/* Looks up the two event flag IDs for the current crow lesson area and offsets
- * them by base. Each table entry is two u16 IDs (4 bytes), indexed by area.
- * saved_r4/r6/r7 are the caller's values, which the original restores on return. */
-static event_flag_ids_result event_flag_ids_for_area(u32 base, u32 saved_r4, u32 saved_r6, u32 saved_r7) {
+/* Apply the base offset to both event flags for the current crow lesson area. */
+static event_flag_ids_result event_flag_ids_for_area(u32 base) {
     u32 area = call_ow_crowLessonGetAreaIndex_8143088_ow_getEventFlagIds();
-    const Rec_byte_81430D4 *entry = &byte_81430D4[area];   /* 4-byte entry per area */
+    const Rec_byte_81430D4 *entry = &byte_81430D4[area];
 
-    event_flag_ids_result res;
-    res.r0 = (u32)entry->unk_00 + base;
-    res.r1 = (u32)entry->unk_02 + base;
-    res.r4 = saved_r4;
-    res.r6 = saved_r6;
-    res.r7 = saved_r7;
-    return res;
+    event_flag_ids_result ids;
+    ids.first_flag_id = entry->unk_00 + base;
+    ids.second_flag_id = entry->unk_02 + base;
+    return ids;
 }
 
 /* ow_getEventFlagIds: r0 = base offset -> r0, r1 = the two offset flag IDs */
 Next ow_getEventFlagIds(void) {
-    event_flag_ids_result res = event_flag_ids_for_area(R0, R4, R6, R7);
-    R0 = res.r0;
-    R1 = res.r1;
-    R4 = res.r4;
-    R6 = res.r6;
-    R7 = res.r7;
+    event_flag_ids_result ids = event_flag_ids_for_area(R0);
+    R0 = ids.first_flag_id;
+    R1 = ids.second_flag_id;
     RETURN_TO_CALLER();
 }
 

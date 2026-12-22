@@ -1084,6 +1084,61 @@ Next updateChipSlotGfx_8033C68(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_animateIntroOverlayFrame_8033CF0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_animateIntroOverlayFrame_8033CF0;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_animateIntroOverlayFrame_8033CF0 call_QueueEightWordAlignedGFXTransfer_battle_animateIntroOverlayFrame_8033CF0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_animateIntroOverlayFrame_8033CF0){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_battle_animateIntroOverlayFrame_8033CF0;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_animateIntroOverlayFrame_8033CF0 call_sprite_queueOamEntryThunk_802FE28_battle_animateIntroOverlayFrame_8033CF0(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_battle_animateIntroOverlayFrame_8033CF0){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Intro overlay: pick this frame's graphics block, copy it to VRAM, then advance
+ * the frame counter (wrapping back to 0 after 18 frames) and queue two sprite entries. */
+#define INTRO_OVERLAY_FRAME_OFFSET 6
+#define INTRO_OVERLAY_FRAME_COUNT  0x12
+#define INTRO_OVERLAY_VRAM_DEST    0x6017400
+#define INTRO_OVERLAY_COPY_SIZE    0x100
+
+static void battle_animateIntroOverlayFrame(u32 overlay) {
+    /* Look up this frame's source graphics from the per-frame pointer table. */
+    u32 frame = LD8(overlay + INTRO_OVERLAY_FRAME_OFFSET);
+    u32 frame_gfx = LD32(A_off_8033D2C + frame * 4);
+    call_QueueEightWordAlignedGFXTransfer_battle_animateIntroOverlayFrame_8033CF0(frame_gfx, INTRO_OVERLAY_VRAM_DEST,
+                                          INTRO_OVERLAY_COPY_SIZE);
+
+    /* Advance the frame counter, wrapping to 0 at the end of the animation.
+     * The counter is re-read after the copy, as the original does. */
+    frame = LD8(overlay + INTRO_OVERLAY_FRAME_OFFSET) + 1;
+    if (frame >= INTRO_OVERLAY_FRAME_COUNT)
+        frame = 0;
+    ST8(overlay + INTRO_OVERLAY_FRAME_OFFSET, frame);
+
+    /* Queue the two intro sprite entries. */
+    call_sprite_queueOamEntryThunk_802FE28_battle_animateIntroOverlayFrame_8033CF0(0x801740FD, 0xC7A0, 1, 0);
+    call_sprite_queueOamEntryThunk_802FE28_battle_animateIntroOverlayFrame_8033CF0(0xA017400D, 0xC7A0, 1, 0);
+}
+
+/* battle_animateIntroOverlayFrame_8033CF0(r5 = overlay) */
+Next battle_animateIntroOverlayFrame_8033CF0(void) {
+    battle_animateIntroOverlayFrame(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── internet_tickAlertSoundTimer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
@@ -4437,7 +4492,7 @@ void ghost_navi_check(Toolkit *toolkit) {
         return;
 
     GameState *game_state = toolkit->GameStatePtr;
-    if ((u32)game_state->MapGroup < 0x80)
+    if ((u32)game_state->MapGroup < MAP_GROUP_REAL_WORLD_START)
         return;
 
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
@@ -4513,23 +4568,16 @@ Next loadGameProgressFromGameProgressBuffer_8035354(void) {
 }
 
 /* ── storeGameProgressToGameProgressBuffer_8035364 ── */
-/* Copy the game's current progress byte into gameProgressBuffer[slot] and
- * then reset the live progress value to 0xFF ("nothing to save").
- *   slot - byte offset selecting the entry in the progress buffer */
-static void store_game_progress(u32 slot) {
-    u8 *bufferEntry = &gameProgressBuffer_20010f0[slot];
-    GameState *gameState = eToolkit.GameStatePtr;
+enum { NO_PROGRESS_TO_SAVE = 0xFF };
 
-    /* Archive the current progress byte ... */
-    *bufferEntry = gameState->GameProgress;
-    /* ... and clear the live value so it is not archived twice. */
-    gameState->GameProgress = 0xFF;
+/* Archive the current progress and prevent it from being saved twice. */
+static void store_game_progress(u32 slot) {
+    GameState *state = eToolkit.GameStatePtr;
+
+    gameProgressBuffer_20010f0[slot] = state->GameProgress;
+    state->GameProgress = NO_PROGRESS_TO_SAVE;
 }
 
-/* storeGameProgressToGameProgressBuffer_8035364
- *   inputs:  slot in R0
- *   outputs: none; the saved-register pass-through is automatic, so the
- *            adapter does not need to restore the other registers */
 Next storeGameProgressToGameProgressBuffer_8035364(void) {
     store_game_progress(R0);
     RETURN_TO_CALLER();
@@ -4718,7 +4766,7 @@ static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0,
  * registers by the generated wrapper's call, and r4-r7 plus the entry value of
  * r5 pass through unchanged, just as the original's push/pop of r4-r7 does. */
 
-static void spawn_selected_object_list(u32 list_index, u32 spawn_arg) {
+void spawn_selected_object_list(u32 list_index, u32 spawn_arg) {
     /* Pick the descriptor for this index out of the table and spawn it. */
     u32 descriptor = off_8035464[list_index];
     call_SpawnObjectsFromList(descriptor, spawn_arg);
@@ -5014,6 +5062,36 @@ static u32 enqueue_request(u32 payload, u32 head_word) {
  * The original's push/pop restores the saved registers, so the adapter leaves them alone. */
 Next req_enqueue(void) {
     R3 = enqueue_request(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── clearActiveEntryById ── */
+/* Clear the active-table entry whose id byte (offset 6) matches entry_id.
+ * Each entry is 8 bytes: a 32-bit word at +0 (zero when unused), a 32-bit
+ * word at +4, and the id byte at +6. Only the first match is cleared. */
+#define ACTIVE_ENTRY_COUNT 0x20
+#define ACTIVE_ENTRY_SIZE  8
+
+static void clear_active_entry_by_id(u32 entry_id) {
+    u32 entry = A_dword_2000DC0;
+
+    for (u32 i = 0; i < ACTIVE_ENTRY_COUNT; i++, entry += ACTIVE_ENTRY_SIZE) {
+        bool in_use = LD32(entry) != 0;
+        if (!in_use)
+            continue;
+        if (LD8(entry + 6) != entry_id)
+            continue;
+
+        /* Free the entry and stop: only one entry is cleared. */
+        ST32(entry + 4, 0);
+        ST32(entry, 0);
+        return;
+    }
+}
+
+/* clearActiveEntryById(r0 = entry id) */
+Next clearActiveEntryById(void) {
+    clear_active_entry_by_id(R0);
     RETURN_TO_CALLER();
 }
 

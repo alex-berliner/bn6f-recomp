@@ -97,7 +97,7 @@ u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHe
     object->Flags = objectFlags & ~SPRITE_LOAD_CLEARED_OBJECT_FLAG;
 
     /* The high nibble of this header byte is the offset of the sprite data in the object */
-    ObjectSprite *sprite = G(ObjectSprite, (u32)(uintptr_t)object + (object->TypeAndSpriteOffset & 0xF0));
+    ObjectSprite *sprite = G(ObjectSprite, (uintptr_t)object + (object->TypeAndSpriteOffset & 0xF0));
 
     /* Use the sprite listed for this id in the table at 0x200DCA0, if there is one */
     u32 spriteData = call_lookupValueForIdInTableAt_200DCA0_8002986((category << 8) | index);
@@ -109,7 +109,7 @@ u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHe
             spriteData = A_spriteWhiteDot;
     }
 
-    call_sprite_initialize(spriteData, G(ObjectSprite, (u32)(uintptr_t)sprite));
+    call_sprite_initialize(spriteData, G(ObjectSprite, sprite));
     sprite->SpriteFlags2 = flags2;
     return flags2;
 }

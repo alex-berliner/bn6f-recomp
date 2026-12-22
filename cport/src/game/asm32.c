@@ -1026,10 +1026,10 @@ static AttackSetupResult setup_attack_vars(AIData *aiData, BattleObject *battleO
     attackVars->TimerOrCycles = timerOrCycles;
 
     /* Callbacks point into the battle object. */
-    attackVars->PanelChooseCallback = (u32)(uintptr_t)battleObj + 0x68;
-    attackVars->ScratchVarWord = (u32)(uintptr_t)battleObj + 0x6C;
+    attackVars->PanelChooseCallback = (uintptr_t)battleObj + 0x68;
+    attackVars->ScratchVarWord = (uintptr_t)battleObj + 0x6C;
 
-    result.r1 = call_object_setAttack0_sub_810DC4C(11, (u32)(uintptr_t)battleObj).r1;
+    result.r1 = call_object_setAttack0_sub_810DC4C(11, (uintptr_t)battleObj).r1;
     result.r3 = timerOrCycles;
     return result;
 }
@@ -1889,7 +1889,7 @@ static u32 ai_setup_attack(AIData *aiData, BattleObject *battleObj, AIState *aiS
     u32 r3Out;
 
     /* Per-version attack parameters */
-    ST16((u32)(uintptr_t)battleObj + 0x7C, byte_810E174[version]);
+    ST16((uintptr_t)battleObj + 0x7C, byte_810E174[version]);
     attackVars->StepTimer = byte_810E16C[version];
     attackVars->AttackDuration = byte_810E174[version];
     attackVars->Damage = byte_810E154[version];
@@ -1899,7 +1899,7 @@ static u32 ai_setup_attack(AIData *aiData, BattleObject *battleObj, AIState *aiS
     enemyAlliance = battleObj->Alliance ^ 1;
     {
         call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810E1F0 closest =
-            call_battleObject_findClosestEnemyBattleObject_80103F8_sub_810E1F0(enemyAlliance, (u32)(uintptr_t)battleObj);
+            call_battleObject_findClosestEnemyBattleObject_80103F8_sub_810E1F0(enemyAlliance, (uintptr_t)battleObj);
 
         attackVars->TargetObjectPtr = G(BattleObject, closest.r0);
         r3Out = closest.r3;   /* no target: r3 as the lookup left it */
@@ -1908,23 +1908,23 @@ static u32 ai_setup_attack(AIData *aiData, BattleObject *battleObj, AIState *aiS
             if (call_object_getFlag_sub_810E1F0(battleObj) & 0xA000) {
                 /* Flagged: aim at a random alliance panel */
                 call_aiAttack_pickRandomAlliancePanel_810E3A0_result pick =
-                    call_aiAttack_pickRandomAlliancePanel_810E3A0((u32)(uintptr_t)battleObj);
+                    call_aiAttack_pickRandomAlliancePanel_810E3A0((uintptr_t)battleObj);
 
                 r3Out = pick.r3;
                 if (pick.r0 != 0) {
-                    ST8((u32)(uintptr_t)battleObj + 0x7A, pick.r0);
-                    ST8((u32)(uintptr_t)battleObj + 0x7B, pick.r1);
-                    ST16((u32)(uintptr_t)battleObj + 0x7C, LD16((u32)(uintptr_t)battleObj + 0x7C) + 0x3C);
-                    call_object_setAttack0_sub_810E1F0(0xA, (u32)(uintptr_t)battleObj);
+                    ST8((uintptr_t)battleObj + 0x7A, pick.r0);
+                    ST8((uintptr_t)battleObj + 0x7B, pick.r1);
+                    ST16((uintptr_t)battleObj + 0x7C, LD16((uintptr_t)battleObj + 0x7C) + 0x3C);
+                    call_object_setAttack0_sub_810E1F0(0xA, (uintptr_t)battleObj);
                 }
             } else {
                 /* Not flagged: copy the target's panel coordinates */
                 BattleObject *target = attackVars->TargetObjectPtr;
 
-                ST8((u32)(uintptr_t)battleObj + 0x7A, target->PanelX);
-                ST8((u32)(uintptr_t)battleObj + 0x7B, target->PanelY);
+                ST8((uintptr_t)battleObj + 0x7A, target->PanelX);
+                ST8((uintptr_t)battleObj + 0x7B, target->PanelY);
                 r3Out = 0x7B;
-                call_object_setAttack0_sub_810E1F0(0xA, (u32)(uintptr_t)battleObj);
+                call_object_setAttack0_sub_810E1F0(0xA, (uintptr_t)battleObj);
             }
         }
     }
@@ -2665,10 +2665,10 @@ static CommitPanelResult commit_target_panel(BattleObject *battleObject, AIAttac
     /* Reserve and show the panel the object is standing on. */
     call_object_reservePanel_sub_810E5B0(battleObject->PanelX,
                              battleObject->PanelY,
-                             (u32)(uintptr_t)battleObject);
+                             (uintptr_t)battleObject);
     call_spawn_panelEffectForSide(battleObject->PanelX,
                                   battleObject->PanelY,
-                                  (u32)(uintptr_t)battleObject);
+                                  (uintptr_t)battleObject);
 
     /* Move the object onto the target panel, recorded at object offsets 0x77/0x78. */
     u32 targetX = battleObject->ExtraByte77;
@@ -2678,12 +2678,12 @@ static CommitPanelResult commit_target_panel(BattleObject *battleObject, AIAttac
     attackVars->TargetPanelY = targetY;
     battleObject->PanelY = targetY;
     call_object_setCoordinatesFromPanels_sub_810E5B0(battleObject);
-    call_object_updateCollisionPanels_sub_810E5B0((u32)(uintptr_t)battleObject);
+    call_object_updateCollisionPanels_sub_810E5B0((uintptr_t)battleObject);
 
     /* Spawn the hit effect on the (new) panel. */
     call_battle_spawnPanelHitEffect(battleObject->PanelX,
                                     battleObject->PanelY,
-                                    (u32)(uintptr_t)battleObject);
+                                    (uintptr_t)battleObject);
 
     /* Reset the attack vars for the next step. */
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
@@ -2692,7 +2692,7 @@ static CommitPanelResult commit_target_panel(BattleObject *battleObject, AIAttac
 
     /* The regen effect's r1/r3 are what the caller sees. */
     call_battle_regenSpawnEffectObject_result_sub_810E5B0 regen =
-        call_battle_regenSpawnEffectObject_sub_810E5B0((u32)(uintptr_t)battleObject);
+        call_battle_regenSpawnEffectObject_sub_810E5B0((uintptr_t)battleObject);
     CommitPanelResult result = { regen.r1, regen.r3 };
     return result;
 }
@@ -3597,13 +3597,13 @@ static inline call_object_clearFlag_result call_object_clearFlag_battleObject_re
 
 static void resetObjectForRegenStart(BattleObject *object) {
     /* Clear collision, hit and AI state left over from the previous life. */
-    call_object_clearCollisionRegion_battleObject_resetForRegenStart_810E928((u32)(uintptr_t)object);
-    call_battle_ClearObjectCollisionResult_801A5E2((u32)(uintptr_t)object);
-    call_battle_object_clearFlagsAndCollisionCounter_801A284((u32)(uintptr_t)object);
-    call_battleObject_clearHitFlags_801A29A((u32)(uintptr_t)object);
-    call_battleObject_resetCollisionState_801A2B0((u32)(uintptr_t)object);
+    call_object_clearCollisionRegion_battleObject_resetForRegenStart_810E928((uintptr_t)object);
+    call_battle_ClearObjectCollisionResult_801A5E2((uintptr_t)object);
+    call_battle_object_clearFlagsAndCollisionCounter_801A284((uintptr_t)object);
+    call_battleObject_clearHitFlags_801A29A((uintptr_t)object);
+    call_battleObject_resetCollisionState_801A2B0((uintptr_t)object);
     call_battle_resetCollisionState_80101C4(object);
-    call_releaseSlotByValue_801DC36((u32)(uintptr_t)object);
+    call_releaseSlotByValue_801DC36((uintptr_t)object);
 
     /* No chip held, and no related object. */
     object->ChipsHeld = 0;
@@ -3612,18 +3612,18 @@ static void resetObjectForRegenStart(BattleObject *object) {
 
     /* Clear AI and destroy-event state, and drop any alliance target that is this object. */
     call_battle_clearAIDataAndBarrier_801A7F4(object);
-    call_battle_dispatchDestroyEvents_802EF5C((u32)(uintptr_t)object);
+    call_battle_dispatchDestroyEvents_802EF5C((uintptr_t)object);
     call_battle_ClearAllianceTargetSlotIfSelf_802CDD0(object);
-    call_battle_regenSpawnEffectObject((u32)(uintptr_t)object);
+    call_battle_regenSpawnEffectObject((uintptr_t)object);
 
     /* Re-reserve the object's panel at its stored position. */
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
-    call_object_reservePanel_battleObject_resetForRegenStart_810E928(panelX, panelY, (u32)(uintptr_t)object);
+    call_object_reservePanel_battleObject_resetForRegenStart_810E928(panelX, panelY, (uintptr_t)object);
 
     /* Mark the object as initialized, clear its flags, and enter phase 4. */
     object->ExtraWord6c = 1;
-    call_object_clearFlag_battleObject_resetForRegenStart_810E928(REGEN_START_CLEAR_FLAGS, (u32)(uintptr_t)object);
+    call_object_clearFlag_battleObject_resetForRegenStart_810E928(REGEN_START_CLEAR_FLAGS, (uintptr_t)object);
     object->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 }
 
@@ -3955,6 +3955,20 @@ Next ai_branchScriptOnActorsWithNonzeroParam(void) {
     R1 = regs.r1;
     R3 = regs.r3;
     R5 = regs.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810EAA2 ── */
+/* sub_810EAA2: 0810EAA2-0810EAA6 THUMB, bn6f asm32.s:2275
+ * Bare epilogue: pop {r4-r7,pc}. The saved r4-r7 are the values they already
+ * hold, so nothing needs restoring. Control returns to the caller through lr. */
+static void epilogue_return_to_caller(void) {
+    /* Nothing to do: the callee-saved registers are unchanged and the
+     * return address is taken from lr by the adapter. */
+}
+
+Next sub_810EAA2(void) {
+    epilogue_return_to_caller();
     RETURN_TO_CALLER();
 }
 
@@ -4780,7 +4794,7 @@ static PanelPick pick_panel_target(BattleObject *object) {
         /* Closest enemy object of the opposite alliance; read its panel bytes. */
         u32 enemyAlliance = object->Alliance ^ 1;
         call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810EEDE closest =
-            call_battleObject_findClosestEnemyBattleObject_80103F8_sub_810EEDE(enemyAlliance, (u32)(uintptr_t)object);
+            call_battleObject_findClosestEnemyBattleObject_80103F8_sub_810EEDE(enemyAlliance, (uintptr_t)object);
         pick.r0 = LD8(closest.r0 + 0x12);
         pick.r1 = LD8(closest.r0 + 0x13);
         return pick;
@@ -4792,12 +4806,12 @@ static PanelPick pick_panel_target(BattleObject *object) {
     call_GetPositiveSignedRNG_sub_810EEDE();
 
     call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE paramArgs =
-        call_GetAllianceDependentPanelParamArgs_sub_810EEDE(A_byte_810EF28, (u32)(uintptr_t)object);
+        call_GetAllianceDependentPanelParamArgs_sub_810EEDE(A_byte_810EF28, (uintptr_t)object);
 
     /* sub_8015C94 takes its inputs from r2, r3 and r5 (not r0/r1), so the
      * original's two panel-field byte loads have no effect and are omitted. */
     call_sub_8015C94_result_sub_810EEDE placed =
-        call_sub_8015C94_sub_810EEDE(paramArgs.r2, paramArgs.r3, (u32)(uintptr_t)object);
+        call_sub_8015C94_sub_810EEDE(paramArgs.r2, paramArgs.r3, (uintptr_t)object);
     pick.r0 = placed.r0;
     pick.r1 = placed.r1;
     return pick;
@@ -5050,7 +5064,7 @@ static u32 beast_out_tick(AIData *aiData, u32 object, AIState *aiState, AIAttack
     }
 
     call_battle_aiTryChipAttack_0810F1B6_result chip =
-        call_battle_aiTryChipAttack_0810F1B6((u32)(uintptr_t)aiData, object, (u32)(uintptr_t)attackVars);
+        call_battle_aiTryChipAttack_0810F1B6((uintptr_t)aiData, object, (uintptr_t)attackVars);
     if (chip.r0 != 0)
         return chip.r1;
     object = chip.r5;
@@ -5077,7 +5091,7 @@ static u32 beast_out_tick(AIData *aiData, u32 object, AIState *aiState, AIAttack
                 attackVars->Damage = damage;
                 attackVars->ExtraDamage = damage;
 
-                u32 slot = call_ai_getVersionSlotIndex_810F1E6((u32)(uintptr_t)aiData, object);
+                u32 slot = call_ai_getVersionSlotIndex_810F1E6((uintptr_t)aiData, object);
                 attackVars->AttackBoost2 = byte_810F192[slot];
                 attackVars->TimerOrCycles = aiData->Version_16;
                 attackVars->SubStepIndex = G(BattleObject, object)->ExtraWord60;
@@ -5088,7 +5102,7 @@ static u32 beast_out_tick(AIData *aiData, u32 object, AIState *aiState, AIAttack
     }
 
     /* Use the normal movement pattern between special attacks. */
-    u32 slot = call_ai_getVersionSlotIndex_810F1E6((u32)(uintptr_t)aiData, object);
+    u32 slot = call_ai_getVersionSlotIndex_810F1E6((uintptr_t)aiData, object);
     attackVars->StepTimer = byte_810F1A4[slot];
     attackVars->TargetObjectPtr = NULL;
     attackVars->PanelChooseCallback = A_get_battleObjectExtraVar1 + 1;
@@ -5393,7 +5407,7 @@ static spawn_attack_result spawn_attack_object(BattleObject *battleObject, AIAtt
     attackVars->HitElementAndAttackElement = AI_ATTACK_STEP_NEXT_STEP;
 
     /* Spawn position: panel column plus front direction, row shifted into bits 4-7. */
-    u32 frontDirection = call_object_getFrontDirection_sub_810F33C((u32)(uintptr_t)battleObject);
+    u32 frontDirection = call_object_getFrontDirection_sub_810F33C((uintptr_t)battleObject);
     u32 panelX = battleObject->PanelX;
     u32 panelY = battleObject->PanelY;
     u32 spawnPosition = (frontDirection + panelX) | (panelY << 4);
@@ -5414,7 +5428,7 @@ static spawn_attack_result spawn_attack_object(BattleObject *battleObject, AIAtt
 
     call_spawn_battleObjectAttached_result spawned =
         call_spawn_battleObjectAttached(spawnPosition, scratchPointerOrPanel, scratchVar,
-                                        paramSlot, spawnFlags, (u32)(uintptr_t)battleObject, damage,
+                                        paramSlot, spawnFlags, (uintptr_t)battleObject, damage,
                                         chooseCallback);
 
     /* r4, r6 and r7 come back as they went in; the spawn call may have changed them. */
@@ -5424,7 +5438,7 @@ static spawn_attack_result spawn_attack_object(BattleObject *battleObject, AIAtt
     result.r4 = entryR4;
     result.r5 = spawned.r5;
     result.r6 = entryR6;
-    result.r7 = (u32)(uintptr_t)attackVars;
+    result.r7 = (uintptr_t)attackVars;
     return result;
 }
 
@@ -6524,13 +6538,13 @@ static inline call_object_removePanelReserve_result_ai_swoopAttackUpdate call_ob
 /* One frame of the swoop's rise/fall: count the motion timer down, advance Y by the
  * vertical velocity, refresh the panel under the object, and update the panel highlight. */
 static void swoop_move_frame(BattleObject *obj, u32 attack_vars) {
-    u8 frames = LD8((u32)(uintptr_t)obj + SWOOP_MOTION_FRAMES);
-    ST8((u32)(uintptr_t)obj + SWOOP_MOTION_FRAMES, frames - 1);
+    u8 frames = LD8((uintptr_t)obj + SWOOP_MOTION_FRAMES);
+    ST8((uintptr_t)obj + SWOOP_MOTION_FRAMES, frames - 1);
 
     obj->YCoord = obj->YCoord + obj->YVelocity;
 
-    call_object_setPanelsFromCoordinates_ai_swoopAttackUpdate((u32)(uintptr_t)obj);
-    call_object_updateCollisionPanels_ai_swoopAttackUpdate((u32)(uintptr_t)obj);
+    call_object_setPanelsFromCoordinates_ai_swoopAttackUpdate((uintptr_t)obj);
+    call_object_updateCollisionPanels_ai_swoopAttackUpdate((uintptr_t)obj);
 
     {
         u32 panel_x_ai_swoopAttackUpdate = obj->PanelX;
@@ -6542,7 +6556,7 @@ static void swoop_move_frame(BattleObject *obj, u32 attack_vars) {
     /* The highlight sync takes the registers left by the panel check. */
     {
         call_ai_swoopMoveCheckPanel_result_ai_swoopAttackUpdate check =
-            call_ai_swoopMoveCheckPanel_ai_swoopAttackUpdate(0, (u32)(uintptr_t)obj, attack_vars);
+            call_ai_swoopMoveCheckPanel_ai_swoopAttackUpdate(0, (uintptr_t)obj, attack_vars);
         call_ai_syncPanelHighlight_ai_swoopAttackUpdate(check.r4, check.r5, check.r6, check.r7);
     }
 }
@@ -6552,10 +6566,10 @@ static void swoop_move_frame(BattleObject *obj, u32 attack_vars) {
 static void swoop_finish_attack(BattleObject *obj, AIAttackVars *attack_vars) {
     if (attack_vars->AttackElement == 0) {
         attack_vars->AttackElement = 1;
-        call_ai_spawnAttackEffect_ai_swoopAttackUpdate(obj->ExtraByte74, (u32)(uintptr_t)obj);
+        call_ai_spawnAttackEffect_ai_swoopAttackUpdate(obj->ExtraByte74, (uintptr_t)obj);
     }
 
-    call_object_clearCollisionRegion_ai_swoopAttackUpdate((u32)(uintptr_t)obj);
+    call_object_clearCollisionRegion_ai_swoopAttackUpdate((uintptr_t)obj);
     obj->Flags = obj->Flags & ~OBJ_FLAG_COLLISION_ACTIVE;
 
     /* The landing request is only acted on once. */
@@ -6563,7 +6577,7 @@ static void swoop_finish_attack(BattleObject *obj, AIAttackVars *attack_vars) {
         return;
     obj->ExtraVars[28] = 0;
 
-    call_ai_resetAttackCollision((u32)(uintptr_t)obj);
+    call_ai_resetAttackCollision((uintptr_t)obj);
     obj->ExtraWord60 = 0;
     obj->ExtraWord70 = 0;
 
@@ -6578,36 +6592,36 @@ static void swoop_finish_attack(BattleObject *obj, AIAttackVars *attack_vars) {
         attack_vars->TargetPanelY = panel_y_ai_swoopAttackUpdate;
         obj->PanelY = panel_y_ai_swoopAttackUpdate;
     }
-    call_object_setCoordinatesFromPanels_ai_swoopAttackUpdate((u32)(uintptr_t)obj);
-    call_object_updateCollisionPanels_ai_swoopAttackUpdate((u32)(uintptr_t)obj);
+    call_object_setCoordinatesFromPanels_ai_swoopAttackUpdate((uintptr_t)obj);
+    call_object_updateCollisionPanels_ai_swoopAttackUpdate((uintptr_t)obj);
 
     obj->ZCoord = 0;
-    call_object_setCollisionRegion_ai_swoopAttackUpdate(1, (u32)(uintptr_t)obj);
+    call_object_setCollisionRegion_ai_swoopAttackUpdate(1, (uintptr_t)obj);
     obj->Flags = obj->Flags | OBJ_FLAG_COLLISION_ACTIVE;
 
-    call_blindVisualHandledHere_8016934_ai_swoopAttackUpdate((u32)(uintptr_t)obj);
-    call_object_clearFlag_ai_swoopAttackUpdate(0x40, (u32)(uintptr_t)obj);
+    call_blindVisualHandledHere_8016934_ai_swoopAttackUpdate((uintptr_t)obj);
+    call_object_clearFlag_ai_swoopAttackUpdate(0x40, (uintptr_t)obj);
 
     /* Panel reservation is updated for the landing panel. */
     call_sub_811013C(obj->ExtraByte64,
                      obj->ExtraByte65,
-                     0x200000, (u32)(uintptr_t)obj);
+                     0x200000, (uintptr_t)obj);
     call_object_removePanelReserve_ai_swoopAttackUpdate(obj->ExtraByte64,
                                    obj->ExtraByte65,
-                                   (u32)(uintptr_t)obj);
+                                   (uintptr_t)obj);
 
     obj->CurAnim = 0;
     attack_vars->StepTimer = attack_vars->AttackDuration;
     attack_vars->HitElementAndAttackElement = AI_ATTACK_STEP_HIT;
     attack_vars->AttackElement = 0;
-    call_object_clearFlag_ai_swoopAttackUpdate(0x40, (u32)(uintptr_t)obj);
+    call_object_clearFlag_ai_swoopAttackUpdate(0x40, (uintptr_t)obj);
 }
 
 /* Per-frame update of the swoop attack: keep moving while the motion timer runs,
  * otherwise finish the attack. */
 static void swoop_attack_update(BattleObject *obj, AIAttackVars *attack_vars) {
-    if (LD8((u32)(uintptr_t)obj + SWOOP_MOTION_FRAMES) != 0)
-        swoop_move_frame(obj, (u32)(uintptr_t)attack_vars);
+    if (LD8((uintptr_t)obj + SWOOP_MOTION_FRAMES) != 0)
+        swoop_move_frame(obj, (uintptr_t)attack_vars);
     else
         swoop_finish_attack(obj, attack_vars);
 }
@@ -8128,14 +8142,14 @@ static u32 nz_value_from_flags(bool z, bool n) {
 static PanelPickResult_sub_810FF9C pick_random_panel_near_enemy(BattleObject *object, u32 r4, u32 r6, u32 r7) {
     PanelPickResult_sub_810FF9C res;
     res.r4 = r4;
-    res.r5 = (u32)(uintptr_t)object;
+    res.r5 = (uintptr_t)object;
     res.r6 = r6;
     res.r7 = r7;
 
     /* Enemies are on the opposite alliance (alliance ^ 1). */
     u32 enemy_alliance = object->Alliance ^ 1;
     call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810FF9C found =
-        call_battleObject_findClosestEnemyBattleObject_80103F8_sub_810FF9C(enemy_alliance, (u32)(uintptr_t)object);
+        call_battleObject_findClosestEnemyBattleObject_80103F8_sub_810FF9C(enemy_alliance, (uintptr_t)object);
 
     if (found.r0 == 0) {
         /* TST r0, r0 with r0 == 0: Z set, N clear. */
@@ -8148,7 +8162,7 @@ static PanelPickResult_sub_810FF9C pick_random_panel_near_enemy(BattleObject *ob
     u32 panel_x_sub_810FF9C = object->PanelX;
     u32 panel_y_sub_810FF9C = object->PanelY;
     call_GetAllianceDependentPanelParamArgs_result_sub_810FF9C params =
-        call_GetAllianceDependentPanelParamArgs_sub_810FF9C(A_byte_81100A0, (u32)(uintptr_t)object);
+        call_GetAllianceDependentPanelParamArgs_sub_810FF9C(A_byte_81100A0, (uintptr_t)object);
 
     /* Read after the call, as the original does. */
     u32 alliance = object->Alliance;
@@ -8396,8 +8410,8 @@ static PanelPick_battle_pickRandomPanelFromOffsetList pick_random_panel(u32 orig
     u32 direction = call_object_getAllianceDirection_battle_pickRandomPanelFromOffsetList(alliance).r0;
 
     while (LDS8(offsetList) != OFFSET_LIST_END) {
-        u32 x = (u32)LDS8(offsetList) * direction + originX;
-        u32 y = (u32)LDS8(offsetList + 1) + originY;
+        u32 x = LDS8(offsetList) * direction + originX;
+        u32 y = LDS8(offsetList + 1) + originY;
         call_object_checkPanelParameters_result_battle_pickRandomPanelFromOffsetList check =
             call_object_checkPanelParameters_battle_pickRandomPanelFromOffsetList(x, y, requiredFlags, forbiddenFlags);
 
@@ -8408,7 +8422,7 @@ static PanelPick_battle_pickRandomPanelFromOffsetList pick_random_panel(u32 orig
             if (y == ownRow)
                 lastY = ownRow;
             else
-                candidates[count++] = (u8)(x | (y << 4));
+                candidates[count++] = x | (y << 4);
         }
         offsetList += 2;
     }
@@ -9619,6 +9633,18 @@ static u32 snake_arm_attack_tick(u32 r1_in, u32 ai_data, u32 obj, u32 ai_state, 
 /* r1 is read here because the original can pass its entry value through to the caller. */
 Next battle_aiSnakeArmAttack_tick_8110574(void) {
     R1 = snake_arm_attack_tick(R1, R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811060A ── */
+/* Set the object's ExtraVars word to 1. Used as a per-object flag by the battle code. */
+static void set_battle_object_extra_flag(u32 battle_object) {
+    ST32(battle_object + oBattleObject_ExtraVars, 1);
+}
+
+/* sub_811060A(r5 = battle object) -> nothing; clobbers r0 */
+Next sub_811060A(void) {
+    set_battle_object_extra_flag(R5);
     RETURN_TO_CALLER();
 }
 
@@ -11107,8 +11133,8 @@ static inline call_ai_spawnPanelEffect_result call_ai_spawnPanelEffect(u32 r0, u
 /* Copy a stored target panel (X at targetOffset, Y at targetOffset + 1) into
  * the object's current panel and the attack's target panel. */
 static void adopt_target_panel(BattleObject *battle_object, AIAttackVars *attack_vars, u32 targetOffset) {
-    u32 panelX = LD8((u32)(uintptr_t)battle_object + targetOffset);
-    u32 panelY = LD8((u32)(uintptr_t)battle_object + targetOffset + 1);
+    u32 panelX = LD8((uintptr_t)battle_object + targetOffset);
+    u32 panelY = LD8((uintptr_t)battle_object + targetOffset + 1);
     attack_vars->TargetPanelX = panelX;
     battle_object->PanelX = panelX;
     attack_vars->TargetPanelY = panelY;
@@ -11128,8 +11154,8 @@ static u32 sync_panels_and_collision(u32 battle_object) {
 static void release_hover_panel(BattleObject *battle_object, AIAttackVars *attack_vars) {
     u32 panelX = battle_object->PanelX;
     u32 panelY = battle_object->PanelY;
-    call_object_removePanelReserve_ai_hoverFlightUpdate(panelX, panelY, (u32)(uintptr_t)battle_object);
-    call_object_setCollisionRegion_ai_hoverFlightUpdate(1, (u32)(uintptr_t)battle_object);
+    call_object_removePanelReserve_ai_hoverFlightUpdate(panelX, panelY, (uintptr_t)battle_object);
+    call_object_setCollisionRegion_ai_hoverFlightUpdate(1, (uintptr_t)battle_object);
     attack_vars->HitElementAndAttackElement = AI_ATTACK_STEP_MOTION;
     attack_vars->AttackElement = 0;
 }
@@ -17623,7 +17649,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
 
 /* Frees one extra allocation through sub_80D1EE8, skipping null pointers. */
 static void free_extra_alloc_if_set(BattleObject *alloc) {
-    if ((u32)(uintptr_t)alloc != 0)
+    if (alloc != 0)
         call_sub_80D1EE8(alloc);
 }
 
@@ -17642,7 +17668,7 @@ static void battle_objectCleanupExtraAllocs(BattleObject *object) {
 static void battle_objectCleanupAndDispatch(u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r6,
                                             u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     battle_objectCleanupExtraAllocs(r5);
-    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectCleanupExtraAllocsAndDispatch(r2, r3, r4, (u32)(uintptr_t)r5, r6, r7, r8, r9, r11, r12);
+    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectCleanupExtraAllocsAndDispatch(r2, r3, r4, (uintptr_t)r5, r6, r7, r8, r9, r11, r12);
 }
 
 /* battle_objectCleanupExtraAllocsAndDispatch at 0x08112A1E.
@@ -17769,7 +17795,7 @@ static u32 snake_arm_tick(AIData *ai_data, BattleObject *obj, AIState *ai_state,
         if (timer == 0) {
             /* Timer expired → prepare the attack (pick a panel, set attack 0xA) */
             attack_vars->PanelChooseCallback = A_ai_pickRandomPanelExcludingSelf + 1;
-            call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78 prep = call_object_setAttack0_battle_aiSnakeArmTickStep_8112A78(0xA, (u32)(uintptr_t)obj);
+            call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78 prep = call_object_setAttack0_battle_aiSnakeArmTickStep_8112A78(0xA, (uintptr_t)obj);
             ai_state->ScriptId = 0;
             return prep.r1;
         }
@@ -17784,13 +17810,13 @@ static u32 snake_arm_tick(AIData *ai_data, BattleObject *obj, AIState *ai_state,
 
     /* Reject if enemies occupy the snake's own target row (0x74) */
     call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78 scan_own =
-        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_battle_aiSnakeArmTickStep_8112A78(0x74, 0x7F, 0x84, (u32)(uintptr_t)obj);
+        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_battle_aiSnakeArmTickStep_8112A78(0x74, 0x7F, 0x84, (uintptr_t)obj);
     if (scan_own.r0 != 0)
         return scan_own.r1;
 
     /* Reject if enemies occupy the player's row (0x64) */
     call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78 scan_player =
-        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_battle_aiSnakeArmTickStep_8112A78(0x64, 0x7F, 0x84, (u32)(uintptr_t)obj);
+        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_battle_aiSnakeArmTickStep_8112A78(0x64, 0x7F, 0x84, (uintptr_t)obj);
     if (scan_player.r0 != 0)
         return scan_player.r1;
 
@@ -17820,7 +17846,7 @@ static u32 snake_arm_tick(AIData *ai_data, BattleObject *obj, AIState *ai_state,
     obj->ExtraWord70 = 0;
 
     /* Initialise attack 0xB (Snake Arm dash) */
-    call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78 final = call_object_setAttack0_battle_aiSnakeArmTickStep_8112A78(0xB, (u32)(uintptr_t)obj);
+    call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78 final = call_object_setAttack0_battle_aiSnakeArmTickStep_8112A78(0xB, (uintptr_t)obj);
     return final.r1;
 }
 
@@ -25088,26 +25114,26 @@ static inline void call_PlaySoundEffect_snakearmAI_81149E0(u32 sound_id, u32 sou
  * Returns the destination column, or zero if either panel search fails. */
 static u32 snakearm_choose_panels(u32 spawnParam, BattleObject *object) {
     call_snakearm_getPanelParamAndNext_result panel =
-        call_snakearm_getPanelParamAndNext((u32)(uintptr_t)object);
+        call_snakearm_getPanelParamAndNext((uintptr_t)object);
     u32 x = panel.column;
     u32 y = panel.row;
 
     /* Try the alliance panels, then each fallback table in order. */
     if (!x) {
         call_snakearm_pickAllianceRandomPanel_result alliance =
-            call_snakearm_pickAllianceRandomPanel((u32)(uintptr_t)object);
+            call_snakearm_pickAllianceRandomPanel((uintptr_t)object);
         x = alliance.r0;
         y = alliance.r1;
     }
     if (!x) {
         call_ai_pickRandomPanelFromTableA_8114A84_result tableA =
-            call_ai_pickRandomPanelFromTableA_8114A84((u32)(uintptr_t)object);
+            call_ai_pickRandomPanelFromTableA_8114A84((uintptr_t)object);
         x = tableA.r0;
         y = tableA.r1;
     }
     if (!x) {
         call_ai_pickRandomPanelFromTableB_8114AA4_result tableB =
-            call_ai_pickRandomPanelFromTableB_8114AA4((u32)(uintptr_t)object);
+            call_ai_pickRandomPanelFromTableB_8114AA4((uintptr_t)object);
         x = tableB.r0;
         y = tableB.r1;
     }
@@ -25119,27 +25145,27 @@ static u32 snakearm_choose_panels(u32 spawnParam, BattleObject *object) {
     call_object_setCoordinatesFromPanels_snakearmAI_81149E0(object);
 
     call_snakearm_pickAdjacentPanel_result target =
-        call_snakearm_pickAdjacentPanel((u32)(uintptr_t)object);
+        call_snakearm_pickAdjacentPanel((uintptr_t)object);
     if (!target.r0)
         return 0;
 
     /* Save and reserve the starting panel. */
     u32 startX = object->PanelX;
     u32 startY = object->PanelY;
-    ST8((u32)(uintptr_t)object + 0x6A, startX);
-    ST8((u32)(uintptr_t)object + 0x6B, startY);
-    call_object_reservePanel_snakearmAI_81149E0(startX, startY, (u32)(uintptr_t)object);
+    ST8((uintptr_t)object + 0x6A, startX);
+    ST8((uintptr_t)object + 0x6B, startY);
+    call_object_reservePanel_snakearmAI_81149E0(startX, startY, (uintptr_t)object);
 
     /* Face the adjacent destination before spawning the related object. */
-    ST8((u32)(uintptr_t)object + 0x62, target.r0);
-    ST8((u32)(uintptr_t)object + 0x63, target.r1);
-    call_snakearmAI_updateDirectionFlip((u32)(uintptr_t)object);
+    ST8((uintptr_t)object + 0x62, target.r0);
+    ST8((uintptr_t)object + 0x63, target.r1);
+    call_snakearmAI_updateDirectionFlip((uintptr_t)object);
 
     u32 spawnX = object->PanelX;
     u32 spawnY = object->PanelY;
     call_spawnSnakearmRelatedObject_t1_0x1c_80BC998_result_snakearmAI_81149E0 spawned =
         call_spawnSnakearmRelatedObject_t1_0x1c_80BC998_snakearmAI_81149E0(
-            spawnX, spawnY, (u32)(uintptr_t)object, spawnParam, (u32)(uintptr_t)object);
+            spawnX, spawnY, (uintptr_t)object, spawnParam, (uintptr_t)object);
     object->ExtraWord7c = spawned.r0;
     call_PlaySoundEffect_snakearmAI_81149E0(0xE1, spawned.r2);
 
@@ -25186,6 +25212,53 @@ Next snakearm_getPanelParamAndNext(void) {
     call_sub_8114C90_result panel = snake_arm_get_panel(R5);
     R0 = panel.column;
     R1 = panel.row;
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearm_pickAllianceRandomPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel call_GetAllianceDependentPanelParamArgs_snakearm_pickAllianceRandomPanel(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r3; } call_sub_8015C94_result_snakearm_pickAllianceRandomPanel;
+/* register form: generated wrapper: sub_8015C94 has no typed C interface yet */
+static inline call_sub_8015C94_result_snakearm_pickAllianceRandomPanel call_sub_8015C94_snakearm_pickAllianceRandomPanel(u32 r2, u32 r3, u32 r5) {
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sub_8015C94);
+    return (call_sub_8015C94_result_snakearm_pickAllianceRandomPanel){ R0, R1, R3 };
+}
+
+/* snakearm_pickAllianceRandomPanel: 08114A64-08114A84 THUMB
+ * Looks up the alliance-dependent panel parameters, then picks the random panel.
+ * Returns the two result registers r0 and r1 from the panel picker.
+ * r4 and r5 are left as the callees leave them, and r4 is preserved. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} PanelPick_snakearm_pickAllianceRandomPanel;
+
+static PanelPick_snakearm_pickAllianceRandomPanel pick_alliance_random_panel(u32 r5) {
+    call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel params =
+        call_GetAllianceDependentPanelParamArgs_snakearm_pickAllianceRandomPanel(A_byte_8114C30, r5);
+    call_sub_8015C94_result_snakearm_pickAllianceRandomPanel pick =
+        call_sub_8015C94_snakearm_pickAllianceRandomPanel(params.r2, params.r3, r5);
+    PanelPick_snakearm_pickAllianceRandomPanel result = { pick.r0, pick.r1 };
+    return result;
+}
+
+/* Entry point: r5 in, r0 r1 out. */
+Next snakearm_pickAllianceRandomPanel(void) {
+    PanelPick_snakearm_pickAllianceRandomPanel result = pick_alliance_random_panel(R5);
+    R0 = result.r0;
+    R1 = result.r1;
     RETURN_TO_CALLER();
 }
 
@@ -25406,12 +25479,12 @@ static inline call_ai_pickPanelTwoTilesHorizontal_result call_ai_pickPanelTwoTil
 /* Reserve SnakeArm's current panel and remember where it started. */
 static void snakearm_reserve_start_panel(BattleObject *object) {
     call_object_reservePanel_sub_8114AF0(object->PanelX,
-                             object->PanelY, (u32)(uintptr_t)object);
+                             object->PanelY, (uintptr_t)object);
 
     u32 startX = object->PanelX;
     u32 startY = object->PanelY;
-    ST8((u32)(uintptr_t)object + 0x6A, startX);
-    ST8((u32)(uintptr_t)object + 0x6B, startY);
+    ST8((uintptr_t)object + 0x6A, startX);
+    ST8((uintptr_t)object + 0x6B, startY);
 }
 
 /* Move SnakeArm to the chosen panel and update its collision area. */
@@ -25419,14 +25492,14 @@ static void snakearm_move_to_panel(BattleObject *object, u32 x, u32 y) {
     object->PanelX = x;
     object->PanelY = y;
     call_object_setCoordinatesFromPanels_sub_8114AF0(object);
-    call_object_updateCollisionPanels_sub_8114AF0((u32)(uintptr_t)object);
+    call_object_updateCollisionPanels_sub_8114AF0((uintptr_t)object);
 }
 
 static u32 snakearm_choose_attack_panels(BattleObject *object, AIAttackVars *attackVars) {
     if (!(call_object_getFlag_sub_8114AF0(object) & 0x2000)) {
         u32 enemyAlliance = object->Alliance ^ 1;
         u32 enemy = call_battleObject_findClosestEnemyBattleObject_80103F8_sub_8114AF0(
-            enemyAlliance, (u32)(uintptr_t)object).r0;
+            enemyAlliance, (uintptr_t)object).r0;
         if (!enemy)
             return 0;
 
@@ -25436,7 +25509,7 @@ static u32 snakearm_choose_attack_panels(BattleObject *object, AIAttackVars *att
             call_snakearmAI_panelTest_8114BB4(
                 G(BattleObject, enemy)->PanelX,
                 G(BattleObject, enemy)->PanelY,
-                G(BattleObject, enemy)->Alliance, (u32)(uintptr_t)object);
+                G(BattleObject, enemy)->Alliance, (uintptr_t)object);
 
         if (panel.r0) {
             snakearm_reserve_start_panel(object);
@@ -25444,32 +25517,32 @@ static u32 snakearm_choose_attack_panels(BattleObject *object, AIAttackVars *att
 
             call_snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E_result attack =
                 call_snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E(
-                    (u32)(uintptr_t)object, (u32)(uintptr_t)attackVars);
+                    (uintptr_t)object, (uintptr_t)attackVars);
             object->ExtraVars[SNAKEARM_EV_2] = attack.r0;
             object->ExtraVars[SNAKEARM_EV_3] = attack.r1;
 
-            call_snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC((u32)(uintptr_t)object);
+            call_snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC((uintptr_t)object);
             return attack.r0;
         }
     }
 
     /* Fall back to a random panel with another panel two tiles away. */
     call_battle_pickRandomPanelByAllianceParam_result panel =
-        call_battle_pickRandomPanelByAllianceParam((u32)(uintptr_t)object);
+        call_battle_pickRandomPanelByAllianceParam((uintptr_t)object);
     if (!panel.r0)
         return 0;
 
     call_ai_pickPanelTwoTilesHorizontal_result attack =
-        call_ai_pickPanelTwoTilesHorizontal(panel.r0, panel.r1, (u32)(uintptr_t)object);
+        call_ai_pickPanelTwoTilesHorizontal(panel.r0, panel.r1, (uintptr_t)object);
     if (!attack.r0)
         return 0;
 
     snakearm_reserve_start_panel(object);
-    ST8((u32)(uintptr_t)object + 0x62, attack.r0);
-    ST8((u32)(uintptr_t)object + 0x63, attack.r1);
+    ST8((uintptr_t)object + 0x62, attack.r0);
+    ST8((uintptr_t)object + 0x63, attack.r1);
 
     snakearm_move_to_panel(object, panel.r0, panel.r1);
-    call_snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC((u32)(uintptr_t)object);
+    call_snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC((uintptr_t)object);
     return panel.r0;
 }
 
@@ -26932,7 +27005,7 @@ static u32 bios_divide_ai_attackVars_runMoveStep_8115272(u32 numerator, u32 deno
 /* End the movement: hold for the attack's duration and advance to the next attack state */
 static void stop_moving(u32 obj, u32 vars) {
     ST16(vars + oAIAttackVars_StepTimer, LD16(vars + oAIAttackVars_AttackDuration));
-    ST16(vars + oAIAttackVars_HitElement, 0xC);
+    ST16(vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
     call_ai_attackStepHighlightFrontPanel_8115492_ai_attackVars_runMoveStep_8115272(obj, vars);
 }
 
@@ -29859,55 +29932,55 @@ static MoveTarget pick_move_target(BattleObject *object) {
 
     /* Reserve the current panel while choosing a destination. */
     call_object_reservePanel_battle_pickMoveTarget(object->PanelX,
-                             object->PanelY, (u32)(uintptr_t)object);
+                             object->PanelY, (uintptr_t)object);
 
     if (call_object_getFlag_battle_pickMoveTarget(object) & randomMoveFlags) {
         call_battle_pickRandomMoveTargetPanel_81160B0_result random =
-            call_battle_pickRandomMoveTargetPanel_81160B0((u32)(uintptr_t)object);
+            call_battle_pickRandomMoveTargetPanel_81160B0((uintptr_t)object);
         target.x = random.r0;
         target.y = random.r1;
 
         if (target.x == 0) {
-            target.x = LD8((u32)(uintptr_t)object + savedTargetX);
-            target.y = LD8((u32)(uintptr_t)object + savedTargetY);
+            target.x = LD8((uintptr_t)object + savedTargetX);
+            target.y = LD8((uintptr_t)object + savedTargetY);
         }
 
-        ST8((u32)(uintptr_t)object + savedTargetX, target.x);
-        ST8((u32)(uintptr_t)object + savedTargetY, target.y);
+        ST8((uintptr_t)object + savedTargetX, target.x);
+        ST8((uintptr_t)object + savedTargetY, target.y);
         object->DirectionFlip = 0;
     } else {
         call_ai_pickPanelNearClosestEnemy_result preferred =
-            call_ai_pickPanelNearClosestEnemy((u32)(uintptr_t)object);
+            call_ai_pickPanelNearClosestEnemy((uintptr_t)object);
         target.x = preferred.r0;
         target.y = preferred.r1;
 
         if (target.x == 0) {
-            call_sub_811606A_result alternate = call_sub_811606A((u32)(uintptr_t)object);
+            call_sub_811606A_result alternate = call_sub_811606A((uintptr_t)object);
             target.x = alternate.r0;
             target.y = alternate.r1;
         }
 
         if (target.x != 0) {
-            call_battle_setDirectionFlipFromClosestObject(target.x, target.y, (u32)(uintptr_t)object);
-            call_battle_setSweepSectorTowardEnemy((u32)(uintptr_t)object);
-            ST8((u32)(uintptr_t)object + savedTargetX, target.x);
-            ST8((u32)(uintptr_t)object + savedTargetY, target.y);
+            call_battle_setDirectionFlipFromClosestObject(target.x, target.y, (uintptr_t)object);
+            call_battle_setSweepSectorTowardEnemy((uintptr_t)object);
+            ST8((uintptr_t)object + savedTargetX, target.x);
+            ST8((uintptr_t)object + savedTargetY, target.y);
         } else {
             /* The fallback leaves the saved target and facing unchanged. */
             call_battle_pickPanelNearClosestEnemy_result fallback =
-                call_battle_pickPanelNearClosestEnemy((u32)(uintptr_t)object);
+                call_battle_pickPanelNearClosestEnemy((uintptr_t)object);
             target.x = fallback.r0;
             target.y = fallback.r1;
 
             if (target.x == 0) {
-                target.x = LD8((u32)(uintptr_t)object + savedTargetX);
-                target.y = LD8((u32)(uintptr_t)object + savedTargetY);
+                target.x = LD8((uintptr_t)object + savedTargetX);
+                target.y = LD8((uintptr_t)object + savedTargetY);
             }
         }
     }
 
     call_object_removePanelReserve_battle_pickMoveTarget(object->PanelX,
-                                   object->PanelY, (u32)(uintptr_t)object);
+                                   object->PanelY, (uintptr_t)object);
     return target;
 }
 
@@ -30282,17 +30355,17 @@ static void ai_init_random_panel_state(BattleObject *obj) {
     obj->ExtraWord64 = 0;
 
     rng = call_GetRNG_ai_initRandomPanelState().r0;
-    ST8((u32)(uintptr_t)obj + AI_PANEL_DIR_OFFSET, rng & 3);
+    ST8((uintptr_t)obj + AI_PANEL_DIR_OFFSET, rng & 3);
 
     panel_x = obj->PanelX;
     panel_y = obj->PanelY;
-    ST8((u32)(uintptr_t)obj + AI_PANEL_START_X_OFFSET, panel_x);
-    ST8((u32)(uintptr_t)obj + AI_PANEL_START_Y_OFFSET, panel_y);
-    ST8((u32)(uintptr_t)obj + AI_PANEL_COUNTER_OFFSET, 0);
+    ST8((uintptr_t)obj + AI_PANEL_START_X_OFFSET, panel_x);
+    ST8((uintptr_t)obj + AI_PANEL_START_Y_OFFSET, panel_y);
+    ST8((uintptr_t)obj + AI_PANEL_COUNTER_OFFSET, 0);
 
     obj->ExtraWord60 = 0;
 
-    call_object_setFlag1_ai_initRandomPanelState(OBJECT_FLAGS_CANNOT_SLIDE, (u32)(uintptr_t)obj);
+    call_object_setFlag1_ai_initRandomPanelState(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)obj);
 }
 
 /* ai_initRandomPanelState(r5 = battle object) */
@@ -30350,6 +30423,81 @@ static void despawn_battle_object(u32 object) {
 
 Next battle_despawnObject(void) {
     despawn_battle_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8116414 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion_sub_8116414(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_sub_8116414(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r3, r4, r6; } call_object_updateCollisionPanels_result_sub_8116414;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_sub_8116414 call_object_updateCollisionPanels_sub_8116414(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_sub_8116414){ R3, R4, R6 };
+}
+
+#define OBJ_TIMER_60 0x60
+#define OBJ_TIMER_62 0x62
+#define OBJ_TIMER_64 0x64
+#define OBJ_TIMER_66 0x66
+#define SPAWN_PANEL_X 7
+#define DIV_NUMERATOR 0x4000
+
+/* BIOS Div (svc 6): returns the quotient in R0. The BIOS also leaves
+ * |quotient| in R3, which the original's caller sees, so R3 is left alone. */
+static u32 bios_div_sub_8116414(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Put the object on panel X 7, clear its timers, then load the
+ * version-dependent timer limits from the tables.
+ * Returns the value stored in field 0x64 (the original's final r0). */
+static u32 object_init_timers(u32 obj) {
+    u32 version, limit, quotient, value;
+
+    call_object_clearCollisionRegion_sub_8116414(obj);
+    ST8(obj + oBattleObject_PanelX, SPAWN_PANEL_X);
+    call_object_setCoordinatesFromPanels_sub_8116414(obj);
+    call_object_updateCollisionPanels_sub_8116414(obj);
+
+    ST16(obj + OBJ_TIMER_60, 0);
+    ST16(obj + OBJ_TIMER_62, 0);
+
+    version = LD8(LD32(obj + oBattleObject_AIDataPtr) + oAIData_Version_16);
+    limit = LD16(A_byte_811645C + version * 2);
+    ST16(obj + OBJ_TIMER_62, limit);
+
+    quotient = bios_div_sub_8116414(DIV_NUMERATOR, limit);
+    ST16(obj + OBJ_TIMER_66, quotient);
+
+    version = LD8(LD32(obj + oBattleObject_AIDataPtr) + oAIData_Version_16);
+    value = LD16(A_byte_8116468 + version * 2);
+    ST16(obj + OBJ_TIMER_64, value);
+
+    return value;
+}
+
+/* sub_8116414(r5 = object) */
+Next sub_8116414(void) {
+    R0 = object_init_timers(R5);
+    R1 = A_byte_8116468;
+    R2 = OBJ_TIMER_64;
+    SET_FLAGS_ADD(R2, 0);
     RETURN_TO_CALLER();
 }
 
@@ -30661,13 +30809,13 @@ static u32 bios_div_object_setupOfffieldHpReciprocal(u32 numerator, u32 denomina
 static u32 setup_offfield_hp_reciprocal(BattleObject *object) {
     u32 reciprocal;
 
-    call_object_clearCollisionRegion_object_setupOfffieldHpReciprocal((u32)(uintptr_t)object);
+    call_object_clearCollisionRegion_object_setupOfffieldHpReciprocal((uintptr_t)object);
     object->PanelX = OFFFIELD_PANEL_X;
-    call_object_setCoordinatesFromPanels_object_setupOfffieldHpReciprocal((u32)(uintptr_t)object);
-    call_object_updateCollisionPanels_object_setupOfffieldHpReciprocal((u32)(uintptr_t)object);
+    call_object_setCoordinatesFromPanels_object_setupOfffieldHpReciprocal((uintptr_t)object);
+    call_object_updateCollisionPanels_object_setupOfffieldHpReciprocal((uintptr_t)object);
 
     reciprocal = bios_div_object_setupOfffieldHpReciprocal(HP_RECIPROCAL_NUMERATOR, object->MaxHP);
-    ST16((u32)(uintptr_t)object + BATTLE_OBJECT_HP_RECIPROCAL, reciprocal);
+    ST16((uintptr_t)object + BATTLE_OBJECT_HP_RECIPROCAL, reciprocal);
     return reciprocal;
 }
 
@@ -31187,21 +31335,21 @@ static inline call_sub_8116904_result call_sub_8116904(u32 r5) {
 /* Initialize the GUI sprite and place it near the top-right of the screen. */
 static void init_gui_sprite_at_pos(S2008450 *object, u32 spriteArg) {
     object->Flags = 0x23;
-    call_initGuiSprite_8002770_battleObject_initGuiSpriteAtPos_81168B4(0x3E, spriteArg, (u32)(uintptr_t)object);
+    call_initGuiSprite_8002770_battleObject_initGuiSpriteAtPos_81168B4(0x3E, spriteArg, (uintptr_t)object);
 
-    call_sprite_setAnimation_battleObject_initGuiSpriteAtPos_81168B4(0, (u32)(uintptr_t)object);
-    call_sprite_loadAnimationData_battleObject_initGuiSpriteAtPos_81168B4((u32)(uintptr_t)object);
-    call_sprite_noShadow_battleObject_initGuiSpriteAtPos_81168B4((u32)(uintptr_t)object);
+    call_sprite_setAnimation_battleObject_initGuiSpriteAtPos_81168B4(0, (uintptr_t)object);
+    call_sprite_loadAnimationData_battleObject_initGuiSpriteAtPos_81168B4((uintptr_t)object);
+    call_sprite_noShadow_battleObject_initGuiSpriteAtPos_81168B4((uintptr_t)object);
 
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initGuiSpriteAtPos_81168B4(0, (u32)(uintptr_t)object);
-    call_sprite_setPalette_battleObject_initGuiSpriteAtPos_81168B4(0, (u32)(uintptr_t)object);
-    call_sprite_setPriority_8002E14_battleObject_initGuiSpriteAtPos_81168B4(3, (u32)(uintptr_t)object);
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initGuiSpriteAtPos_81168B4(0x390, (u32)(uintptr_t)object);
-    call_sprite_setSubRecordFieldA_8003060_battleObject_initGuiSpriteAtPos_81168B4(0, (u32)(uintptr_t)object);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initGuiSpriteAtPos_81168B4(0, (uintptr_t)object);
+    call_sprite_setPalette_battleObject_initGuiSpriteAtPos_81168B4(0, (uintptr_t)object);
+    call_sprite_setPriority_8002E14_battleObject_initGuiSpriteAtPos_81168B4(3, (uintptr_t)object);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initGuiSpriteAtPos_81168B4(0x390, (uintptr_t)object);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_initGuiSpriteAtPos_81168B4(0, (uintptr_t)object);
 
     object->CurState = 4;
-    call_sprite_setCoordinates_battleObject_initGuiSpriteAtPos_81168B4(200, 7, (u32)(uintptr_t)object);
-    call_sub_8116904((u32)(uintptr_t)object);
+    call_sprite_setCoordinates_battleObject_initGuiSpriteAtPos_81168B4(200, 7, (uintptr_t)object);
+    call_sub_8116904((uintptr_t)object);
 }
 
 Next battleObject_initGuiSpriteAtPos_81168B4(void) {
@@ -31235,6 +31383,28 @@ void update_bbs_request_and_sprite(u32 object) {
 /* sub_8116904(r5 = object); r2, r3, r5 are left as sprite_update returns them */
 Next sub_8116904(void) {
     update_bbs_request_and_sprite(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811691C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+/* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
+static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811691C(u32 scale_counter_addr) {
+    clear_scale_counter_and_make_unscalable(scale_counter_addr);
+}
+
+/* sub_811691C: tail-call wrapper. The original pushes lr, calls
+ * sprite_clearScaleCounterAndMakeUnscalable_804668A, then pops lr into pc.
+ * The callee's results (r0-r7, flags) are left as they are, so the
+ * adapter only forwards r5 and returns. */
+static void clear_scale_and_return(u32 r5) {
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811691C(r5);
+}
+
+/* sub_811691C(r5 = r5, lr = return address) -> r0..r7, nz, c, v, lr */
+Next sub_811691C(void) {
+    clear_scale_and_return(R5);
     RETURN_TO_CALLER();
 }
 
@@ -34099,22 +34269,22 @@ static inline void call_object_updateSpriteAnimState(u32 sprite, u32 object) {
 static void init_spawned_object(S2008450 *object) {
     object->Flags = 0x23;
     call_initGuiSprite_8002770_result_initSpawnedObject sprite =
-        call_initGuiSprite_8002770_initSpawnedObject(0xF, A_byte_202FA04, (u32)(uintptr_t)object);
+        call_initGuiSprite_8002770_initSpawnedObject(0xF, A_byte_202FA04, (uintptr_t)object);
 
     /* Start the sprite on its first animation. */
     object->AnimationWord = 0;
-    call_sprite_setAnimation_initSpawnedObject(0, (u32)(uintptr_t)object);
-    call_sprite_loadAnimationData_initSpawnedObject((u32)(uintptr_t)object);
-    call_sprite_noShadow_initSpawnedObject((u32)(uintptr_t)object);
+    call_sprite_setAnimation_initSpawnedObject(0, (uintptr_t)object);
+    call_sprite_loadAnimationData_initSpawnedObject((uintptr_t)object);
+    call_sprite_noShadow_initSpawnedObject((uintptr_t)object);
 
-    call_sprite_setSubEntryPaletteBank_800304A_initSpawnedObject(8, (u32)(uintptr_t)object);
-    call_slotList_storeHalfwordAndClearField_800306C_initSpawnedObject(0x40, (u32)(uintptr_t)object);
-    call_sprite_setSubRecordFieldA_8003060_initSpawnedObject(1, (u32)(uintptr_t)object);
-    call_sprite_setPriority_8002E14_initSpawnedObject(0, (u32)(uintptr_t)object);
+    call_sprite_setSubEntryPaletteBank_800304A_initSpawnedObject(8, (uintptr_t)object);
+    call_slotList_storeHalfwordAndClearField_800306C_initSpawnedObject(0x40, (uintptr_t)object);
+    call_sprite_setSubRecordFieldA_8003060_initSpawnedObject(1, (uintptr_t)object);
+    call_sprite_setPriority_8002E14_initSpawnedObject(0, (uintptr_t)object);
 
     /* Advance to the next object state and update the sprite. */
     object->CurState = 4;
-    call_object_updateSpriteAnimState((u32)(uintptr_t)object, sprite.r6);
+    call_object_updateSpriteAnimState((uintptr_t)object, sprite.r6);
 }
 
 Next initSpawnedObject(void) {
@@ -34181,19 +34351,19 @@ static inline call_sprite_update_result_object_updateSpriteAnimState call_sprite
 }
 
 void update_sprite_anim_state(S2008450 *sprite, u32 object) {
-    call_sprite_setCoordinates_object_updateSpriteAnimState(0x78, 0x40, (u32)(uintptr_t)sprite);
-    call_sprite_updatePalette((u32)(uintptr_t)sprite, object);
-    call_sub_8117820((u32)(uintptr_t)sprite, object);
+    call_sprite_setCoordinates_object_updateSpriteAnimState(0x78, 0x40, (uintptr_t)sprite);
+    call_sprite_updatePalette((uintptr_t)sprite, object);
+    call_sub_8117820((uintptr_t)sprite, object);
 
     /* Reload the animation only when the linked object's state changes. */
     u32 animation = call_object_isLinkedObjectActive_811788C(object).r0;
     if (animation != sprite->AnimationWord) {
         sprite->AnimationWord = animation;
-        call_sprite_setAnimation_object_updateSpriteAnimState(animation, (u32)(uintptr_t)sprite);
-        call_sprite_loadAnimationData_object_updateSpriteAnimState((u32)(uintptr_t)sprite);
+        call_sprite_setAnimation_object_updateSpriteAnimState(animation, (uintptr_t)sprite);
+        call_sprite_loadAnimationData_object_updateSpriteAnimState((uintptr_t)sprite);
     }
 
-    call_sprite_update_object_updateSpriteAnimState((u32)(uintptr_t)sprite);
+    call_sprite_update_object_updateSpriteAnimState((uintptr_t)sprite);
 }
 
 Next object_updateSpriteAnimState(void) {
@@ -34690,6 +34860,21 @@ Next dispatchStateHandler_81179AE(void) {
     R5 = savedR5;
     R6 = savedR6;
     R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81179E0 ── */
+/* sub_81179E0: a bare register save/restore and return. The original pushes
+ * r4-r7 and lr, then pops them again, so every saved register already holds
+ * its entry value and the only effect is the return to the caller.
+ * The push/pop traffic is not reproduced. */
+static void restore_saved_registers(void) {
+    /* Nothing to do: r4-r7 are unchanged, so the net effect is the return. */
+}
+
+/* sub_81179E0: push {r4-r7,lr} / pop {r4-r7,pc} -> return to lr */
+Next sub_81179E0(void) {
+    restore_saved_registers();
     RETURN_TO_CALLER();
 }
 
@@ -35479,12 +35664,12 @@ static inline u32 call_sprite_getFrameParameters_sprite_playAnim1Once(u32 object
 static void play_anim1_once(S2008450 *sprite) {
     if (sprite->Animation != 1) {
         sprite->Animation = 1;
-        call_sprite_setAnimation_sprite_playAnim1Once(1, (u32)(uintptr_t)sprite);
-        call_sprite_loadAnimationData_sprite_playAnim1Once((u32)(uintptr_t)sprite);
-        call_sprite_noShadow_sprite_playAnim1Once((u32)(uintptr_t)sprite);
+        call_sprite_setAnimation_sprite_playAnim1Once(1, (uintptr_t)sprite);
+        call_sprite_loadAnimationData_sprite_playAnim1Once((uintptr_t)sprite);
+        call_sprite_noShadow_sprite_playAnim1Once((uintptr_t)sprite);
     }
 
-    u32 frame = call_sprite_getFrameParameters_sprite_playAnim1Once((u32)(uintptr_t)sprite);
+    u32 frame = call_sprite_getFrameParameters_sprite_playAnim1Once((uintptr_t)sprite);
     if (frame & 0xC0)
         sprite->Flags = 1;
 }
@@ -35992,12 +36177,12 @@ static void update_sprite_animation(S2008450 *sprite, SubMenu *owner) {
     /* Reload only when the animation actually changes. */
     if (anim != sprite->Animation) {
         sprite->Animation = anim;
-        call_sprite_setAnimation_sub_8117E60(anim, (u32)(uintptr_t)sprite);
-        call_sprite_loadAnimationData_sub_8117E60((u32)(uintptr_t)sprite);
-        call_sprite_noShadow_sub_8117E60((u32)(uintptr_t)sprite);
+        call_sprite_setAnimation_sub_8117E60(anim, (uintptr_t)sprite);
+        call_sprite_loadAnimationData_sub_8117E60((uintptr_t)sprite);
+        call_sprite_noShadow_sub_8117E60((uintptr_t)sprite);
     }
 
-    call_sprite_update_sub_8117E60((u32)(uintptr_t)sprite);
+    call_sprite_update_sub_8117E60((uintptr_t)sprite);
 }
 
 /* sprite_pickAnimByOwnerFacing_8117E60(r5 = sprite, r7 = owner); outputs are left by the callees */
@@ -36130,22 +36315,22 @@ static void init_beast_sp_cursor(S2008450 *sprite) {
     sprite->Flags = 0x23;
 
     /* Load GUI sprite 0x11 from palette table unk_201DD70 */
-    call_initGuiSprite_8002770_battleObject_beastSpInit_8117EE8(0x11, A_unk_201DD70, (u32)(uintptr_t)sprite);
+    call_initGuiSprite_8002770_battleObject_beastSpInit_8117EE8(0x11, A_unk_201DD70, (uintptr_t)sprite);
 
     /* Animation: index 0 */
-    call_sprite_setAnimation_battleObject_beastSpInit_8117EE8(0, (u32)(uintptr_t)sprite);
-    call_sprite_loadAnimationData_battleObject_beastSpInit_8117EE8((u32)(uintptr_t)sprite);
-    call_sprite_noShadow_battleObject_beastSpInit_8117EE8((u32)(uintptr_t)sprite);
-    call_sprite_setPriority_8002E14_battleObject_beastSpInit_8117EE8(3, (u32)(uintptr_t)sprite);
+    call_sprite_setAnimation_battleObject_beastSpInit_8117EE8(0, (uintptr_t)sprite);
+    call_sprite_loadAnimationData_battleObject_beastSpInit_8117EE8((uintptr_t)sprite);
+    call_sprite_noShadow_battleObject_beastSpInit_8117EE8((uintptr_t)sprite);
+    call_sprite_setPriority_8002E14_battleObject_beastSpInit_8117EE8(3, (uintptr_t)sprite);
 
     /* Slot list: pick the row pointer indexed by the sprite's slot number (byte at +4).
      * off_8117F44 is a table of seven u32 entries (0x180, 0x140, ... 0x0). */
     u32 slot_num = sprite->Param1;
     u32 row_ptr = off_8117F44[slot_num];
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSpInit_8117EE8(row_ptr, (u32)(uintptr_t)sprite);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSpInit_8117EE8(row_ptr, (uintptr_t)sprite);
 
     /* Sub-record field A = 3 */
-    call_sprite_setSubRecordFieldA_8003060_battleObject_beastSpInit_8117EE8(3, (u32)(uintptr_t)sprite);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_beastSpInit_8117EE8(3, (uintptr_t)sprite);
 
     /* Fixed byte fields at +8, +9, +0xA */
     sprite->CurState = 4;
@@ -36157,11 +36342,11 @@ static void init_beast_sp_cursor(S2008450 *sprite) {
      * Y (r0) is fixed at 0xB8. */
     u32 x_val = byte_8117F68[slot_num];
     sprite->PosY = x_val;
-    call_sprite_setCoordinates_battleObject_beastSpInit_8117EE8(0xB8, x_val, (u32)(uintptr_t)sprite);
+    call_sprite_setCoordinates_battleObject_beastSpInit_8117EE8(0xB8, x_val, (uintptr_t)sprite);
 
     /* Chain into the per-frame dispatch routine; its wrapper leaves
      * R2, R3, R5, R10, R11 set for our output contract. */
-    call_battleObject_beastSpDispatchAction_8117F78((u32)(uintptr_t)sprite);
+    call_battleObject_beastSpDispatchAction_8117F78((uintptr_t)sprite);
 }
 
 /* battleObject_beastSpInit_8117EE8(r5 = sprite, r10 preserved through dispatch) -> r2 r3 r5 r10 r11 */
@@ -36475,7 +36660,7 @@ static inline call_submenu_applySpriteParamForRow_result_sub_811805C call_submen
 static void scale_up_then_open_row(u32 entity) {
     /* Step the scale up by 0x30, clamping at 0xFF. */
     u32 scale = LD8(entity + 0x12) + 0x30;
-    if ((s32)scale >= 0xFF)
+    if (scale >= 0xFF)
         scale = 0xFF;
     ST8(entity + 0x12, scale);
     entity = call_sprite_setScaleParameters_sub_811805C(0, 0x40, scale, entity).r5;
@@ -36499,11 +36684,11 @@ static void scale_up_then_open_row(u32 entity) {
  * unscalable, and refreshes the submenu's entry text and row sprite. */
 static void scale_down_then_finish(u32 entity) {
     /* Step the scale down by 0x30, clamping at 0x40. */
-    s32 scale = (s32)LD8(entity + 0x12) - 0x30;
+    s32 scale = LD8(entity + 0x12) - 0x30;
     if (scale <= 0x40)
         scale = 0x40;
-    ST8(entity + 0x12, (u32)scale);
-    entity = call_sprite_setScaleParameters_sub_811805C(0, 0x40, (u32)scale, entity).r5;
+    ST8(entity + 0x12, scale);
+    entity = call_sprite_setScaleParameters_sub_811805C(0, 0x40, scale, entity).r5;
 
     /* Not yet back at base scale: try again on the next frame. */
     if (LD8(entity + 0x12) != 0x40)
@@ -38091,10 +38276,10 @@ void compute_sprite_tile_offsets(u32 battleObject, SubMenu *sprite) {
     u32 record = call_battle_getSubRecordByNibbleSelector_81187DC_sprite_computeTileOffsets(battleObject);
     const Rec_byte_811873C *offsets = &byte_811873C[sprite->FrameCounter];
 
-    u32 x = (u32)sprite->PieceXOrCount * tileSize + (u32)offsets->unk_00;
+    u32 x = sprite->PieceXOrCount * tileSize + offsets->unk_00;
     ST16(record + 0xC, x);
 
-    u32 y = (u32)sprite->PieceY * tileSize + (u32)offsets->unk_01;
+    u32 y = sprite->PieceY * tileSize + offsets->unk_01;
     ST16(record + 0xE, y);
 }
 
@@ -38332,29 +38517,29 @@ static inline call_battleObject_dispatchSpriteUpdate_8118874_result call_battleO
  * r5 = sprite record, r6 = battle data for this slot. */
 static call_battleObject_dispatchSpriteUpdate_8118874_result init_beastrn_sprite(S2008450 *sprite, SubMenu *battle_data) {
     sprite->Flags = 0x23;
-    call_initGuiSprite_8002770_battleObject_initBeastSP_811880C(0x15, A_unk_20218F0, (u32)(uintptr_t)sprite);
+    call_initGuiSprite_8002770_battleObject_initBeastSP_811880C(0x15, A_unk_20218F0, (uintptr_t)sprite);
 
     sprite->Animation = 0;
-    call_sprite_setAnimation_battleObject_initBeastSP_811880C(0, (u32)(uintptr_t)sprite);
-    call_sprite_loadAnimationData_battleObject_initBeastSP_811880C((u32)(uintptr_t)sprite);
-    call_sprite_noShadow_battleObject_initBeastSP_811880C((u32)(uintptr_t)sprite);
+    call_sprite_setAnimation_battleObject_initBeastSP_811880C(0, (uintptr_t)sprite);
+    call_sprite_loadAnimationData_battleObject_initBeastSP_811880C((uintptr_t)sprite);
+    call_sprite_noShadow_battleObject_initBeastSP_811880C((uintptr_t)sprite);
 
-    call_sprite_setPriority_8002E14_battleObject_initBeastSP_811880C(3, (u32)(uintptr_t)sprite);
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastSP_811880C(0x1D8, (u32)(uintptr_t)sprite);
+    call_sprite_setPriority_8002E14_battleObject_initBeastSP_811880C(3, (uintptr_t)sprite);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastSP_811880C(0x1D8, (uintptr_t)sprite);
 
-    call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastSP_811880C(3, (u32)(uintptr_t)sprite);
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastSP_811880C(7, (u32)(uintptr_t)sprite);
-    call_sprite_setPalette_battleObject_initBeastSP_811880C(0, (u32)(uintptr_t)sprite);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastSP_811880C(3, (uintptr_t)sprite);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastSP_811880C(7, (uintptr_t)sprite);
+    call_sprite_setPalette_battleObject_initBeastSP_811880C(0, (uintptr_t)sprite);
 
     sprite->CurState = 4;
     sprite->AnimationLoaded = 0xFF;
 
     u16 row = battle_data->CursorA;
-    call_sprite_setCoordinates_battleObject_initBeastSP_811880C(0x88, 0x1B + row * 0x14, (u32)(uintptr_t)sprite);
+    call_sprite_setCoordinates_battleObject_initBeastSP_811880C(0x88, 0x1B + row * 0x14, (uintptr_t)sprite);
 
     sprite->Animation = 0;
 
-    return call_battleObject_dispatchSpriteUpdate_8118874((u32)(uintptr_t)sprite, (u32)(uintptr_t)battle_data);
+    return call_battleObject_dispatchSpriteUpdate_8118874((uintptr_t)sprite, (uintptr_t)battle_data);
 }
 
 /* battleObject_initBeastSP_811880C(r5 = sprite, r6 = battle_data) -> r2 r3 r5 r10 r11 */
@@ -38585,14 +38770,14 @@ static void refresh_anim_state_from_flags(S2008450 *object, SubMenu *record) {
     }
     object->Animation = animation;
 
-    bool moving = !call_submenu_easeLinkedRecordToSlot_8118AB0_object_refreshAnimStateFromFlags((u32)(uintptr_t)object, (u32)(uintptr_t)record);
+    bool moving = !call_submenu_easeLinkedRecordToSlot_8118AB0_object_refreshAnimStateFromFlags((uintptr_t)object, (uintptr_t)record);
     record->YesNoCursor = moving;
 
     /* Reload the sprite only when its requested animation changes. */
     animation = object->Animation;
     if (animation != object->AnimationLoaded) {
-        call_sprite_setAnimation_object_refreshAnimStateFromFlags(animation, (u32)(uintptr_t)object);
-        call_sprite_loadAnimationData_object_refreshAnimStateFromFlags((u32)(uintptr_t)object);
+        call_sprite_setAnimation_object_refreshAnimStateFromFlags(animation, (uintptr_t)object);
+        call_sprite_loadAnimationData_object_refreshAnimStateFromFlags((uintptr_t)object);
     }
 }
 
@@ -38746,7 +38931,7 @@ static inline bool call_submenu_easeLinkedRecordToSlot_8118AB0_sub_81189C0(u32 c
 static void start_linked_record_ease(S2008450 *record, SubMenu *menu) {
     record->Flags = 1;
 
-    bool ease_zero = call_submenu_easeLinkedRecordToSlot_8118AB0_sub_81189C0((u32)(uintptr_t)record, (u32)(uintptr_t)menu);
+    bool ease_zero = call_submenu_easeLinkedRecordToSlot_8118AB0_sub_81189C0((uintptr_t)record, (uintptr_t)menu);
 
     menu->YesNoCursor = ease_zero ? 0 : 1;
 }
@@ -39082,12 +39267,12 @@ u32 ease_linked_record_to_slot(u32 cursor, SubMenu *obj) {
     const Rec_byte_8118B40 *offset_entry = &byte_8118B40[obj->FrameCounter];
 
     /* X axis: slot column in 20-unit cells plus the table offset */
-    u32 target_x = (u32)obj->PieceXOrCount * 20 + (u32)offset_entry->unk_00;
+    u32 target_x = obj->PieceXOrCount * 20 + offset_entry->unk_00;
     if (ease_coordinate_toward(target_x, linked + 0xC) == target_x)
         arrived_count++;
 
     /* Y axis: slot row in 20-unit cells plus the table offset */
-    u32 target_y = (u32)obj->PieceY * 20 + (u32)offset_entry->unk_01;
+    u32 target_y = obj->PieceY * 20 + offset_entry->unk_01;
     if (ease_coordinate_toward(target_y, linked + 0xE) == target_y)
         arrived_count++;
 
@@ -39349,10 +39534,10 @@ static void battle_object_update_by_type(S2008450 *obj, SubMenu *type_ptr) {
     table_index = type_ptr->JumpOffset02;
     handler = off_8118C48[table_index / sizeof(*off_8118C48)];
 
-    call_type_handler(handler, (u32)(uintptr_t)obj, (u32)(uintptr_t)type_ptr);
+    call_type_handler(handler, (uintptr_t)obj, (uintptr_t)type_ptr);
 
     /* Then refresh the sprite. */
-    call_sprite_update_battleObject_updateByType_8118C2C((u32)(uintptr_t)obj);
+    call_sprite_update_battleObject_updateByType_8118C2C((uintptr_t)obj);
 }
 
 /* battleObject_updateByType_8118C2C(r5 = obj, r6 = type_ptr, r10 unchanged) */
@@ -39500,8 +39685,8 @@ void set_sprite_xy_from_cursor_cell(S2008450 *submenu, SubMenu *cursor) {
     else if (column > 4)
         column = 4;
 
-    u32 xOffset = ((8u - (u32)submenu->PaletteBase) >> 1) * 8;
-    ST16(sprite + 0xC, (u32)origin->unk_00 + column * 20 + xOffset);
+    u32 xOffset = ((8u - submenu->PaletteBase) >> 1) * 8;
+    ST16(sprite + 0xC, origin->unk_00 + column * 20 + xOffset);
 
     u32 row = cursor->PieceY;
     u32 yOffset = 6;
@@ -39512,7 +39697,7 @@ void set_sprite_xy_from_cursor_cell(S2008450 *submenu, SubMenu *cursor) {
         yOffset = 16;
     }
 
-    ST16(sprite + 0xE, (u32)origin->unk_01 + row * 20 + yOffset);
+    ST16(sprite + 0xE, origin->unk_01 + row * 20 + yOffset);
 }
 
 Next submenu_setSpriteXYFromCursorCell_8118CF4(void) {
@@ -39650,23 +39835,23 @@ static inline call_spawn_updateGuiSpriteEntry_result call_spawn_updateGuiSpriteE
 
 static void init_gui_sprite_entry(S2008450 *sprite, SubMenu *context) {
     sprite->Flags = 0x23;
-    call_initGuiSprite_8002770_spawn_initGuiSpriteEntry(0x14, A_unk_20222F0, (u32)(uintptr_t)sprite);
+    call_initGuiSprite_8002770_spawn_initGuiSpriteEntry(0x14, A_unk_20222F0, (uintptr_t)sprite);
 
-    call_sprite_setAnimation_spawn_initGuiSpriteEntry(0, (u32)(uintptr_t)sprite);
-    call_sprite_loadAnimationData_spawn_initGuiSpriteEntry((u32)(uintptr_t)sprite);
-    call_sprite_noShadow_spawn_initGuiSpriteEntry((u32)(uintptr_t)sprite);
-    call_sprite_setPriority_8002E14_spawn_initGuiSpriteEntry(3, (u32)(uintptr_t)sprite);
+    call_sprite_setAnimation_spawn_initGuiSpriteEntry(0, (uintptr_t)sprite);
+    call_sprite_loadAnimationData_spawn_initGuiSpriteEntry((uintptr_t)sprite);
+    call_sprite_noShadow_spawn_initGuiSpriteEntry((uintptr_t)sprite);
+    call_sprite_setPriority_8002E14_spawn_initGuiSpriteEntry(3, (uintptr_t)sprite);
 
-    call_slotList_storeHalfwordAndClearField_800306C_spawn_initGuiSpriteEntry(0x200, (u32)(uintptr_t)sprite);
-    call_sprite_setSubRecordFieldA_8003060_spawn_initGuiSpriteEntry(4, (u32)(uintptr_t)sprite);
-    call_sprite_setSubEntryPaletteBank_800304A_spawn_initGuiSpriteEntry(5, (u32)(uintptr_t)sprite);
-    call_sprite_setPalette_spawn_initGuiSpriteEntry(0, (u32)(uintptr_t)sprite);
+    call_slotList_storeHalfwordAndClearField_800306C_spawn_initGuiSpriteEntry(0x200, (uintptr_t)sprite);
+    call_sprite_setSubRecordFieldA_8003060_spawn_initGuiSpriteEntry(4, (uintptr_t)sprite);
+    call_sprite_setSubEntryPaletteBank_800304A_spawn_initGuiSpriteEntry(5, (uintptr_t)sprite);
+    call_sprite_setPalette_spawn_initGuiSpriteEntry(0, (uintptr_t)sprite);
 
     /* Enter the update state and position the sprite in its list row. */
     sprite->CurState = 4;
     u32 row = context->CursorA;
-    call_sprite_setCoordinates_spawn_initGuiSpriteEntry(128, 27 + 20 * row, (u32)(uintptr_t)sprite);
-    call_spawn_updateGuiSpriteEntry((u32)(uintptr_t)sprite, (u32)(uintptr_t)context);
+    call_sprite_setCoordinates_spawn_initGuiSpriteEntry(128, 27 + 20 * row, (uintptr_t)sprite);
+    call_spawn_updateGuiSpriteEntry((uintptr_t)sprite, (uintptr_t)context);
 }
 
 Next spawn_initGuiSpriteEntry(void) {
@@ -39916,19 +40101,19 @@ static inline call_sprite_updateWrapper_8118F14_result call_sprite_updateWrapper
  * for the battle object in r5, using the animation index at r6+0xF. */
 static void battleObject_initBeastOutSprite(S2008450 *obj, SubMenu *objParams) {
     obj->Flags = 0x23;
-    call_initGuiSprite_8002770_battleObject_initBeastOutSprite_8118EA8(0x17, A_unk_20226F0, (u32)(uintptr_t)obj);
+    call_initGuiSprite_8002770_battleObject_initBeastOutSprite_8118EA8(0x17, A_unk_20226F0, (uintptr_t)obj);
 
     u32 animId = objParams->FrameCounter;
-    call_sprite_setAnimation_battleObject_initBeastOutSprite_8118EA8(animId, (u32)(uintptr_t)obj);
-    call_sprite_loadAnimationData_battleObject_initBeastOutSprite_8118EA8((u32)(uintptr_t)obj);
-    call_sprite_noShadow_battleObject_initBeastOutSprite_8118EA8((u32)(uintptr_t)obj);
+    call_sprite_setAnimation_battleObject_initBeastOutSprite_8118EA8(animId, (uintptr_t)obj);
+    call_sprite_loadAnimationData_battleObject_initBeastOutSprite_8118EA8((uintptr_t)obj);
+    call_sprite_noShadow_battleObject_initBeastOutSprite_8118EA8((uintptr_t)obj);
 
-    call_sprite_setPriority_8002E14(0, (u32)(uintptr_t)obj);
-    call_slotList_storeHalfwordAndClearField_800306C(0x220, (u32)(uintptr_t)obj);
-    call_sprite_setSubRecordFieldA_8003060(4, (u32)(uintptr_t)obj);
-    call_sprite_setSubEntryPaletteBank_800304A(4, (u32)(uintptr_t)obj);
-    call_sprite_setPalette_battleObject_initBeastOutSprite_8118EA8(0, (u32)(uintptr_t)obj);
-    call_sprite_setObjWindowMode((u32)(uintptr_t)obj);
+    call_sprite_setPriority_8002E14(0, (uintptr_t)obj);
+    call_slotList_storeHalfwordAndClearField_800306C(0x220, (uintptr_t)obj);
+    call_sprite_setSubRecordFieldA_8003060(4, (uintptr_t)obj);
+    call_sprite_setSubEntryPaletteBank_800304A(4, (uintptr_t)obj);
+    call_sprite_setPalette_battleObject_initBeastOutSprite_8118EA8(0, (uintptr_t)obj);
+    call_sprite_setObjWindowMode((uintptr_t)obj);
     obj->CurState = 4;
 
     /* Re-read the animation index: the calls above may have changed memory. */
@@ -39936,9 +40121,9 @@ static void battleObject_initBeastOutSprite(S2008450 *obj, SubMenu *objParams) {
     const Rec_byte_8118F0C *coordTable = &byte_8118F0C[coordIndex];
     u32 x = coordTable->unk_00;
     u32 y = coordTable->unk_01;
-    call_sprite_setCoordinates_battleObject_initBeastOutSprite_8118EA8(x, y, (u32)(uintptr_t)obj);
+    call_sprite_setCoordinates_battleObject_initBeastOutSprite_8118EA8(x, y, (uintptr_t)obj);
 
-    call_sprite_updateWrapper_8118F14((u32)(uintptr_t)obj);
+    call_sprite_updateWrapper_8118F14((uintptr_t)obj);
 }
 
 /* Thin adapter: the sprite results are left in r2/r3/r5 by the final wrapper call. */
@@ -39980,6 +40165,28 @@ Next sprite_updateWrapper_8118F14(void) {
     R4 = res.r4;
     R5 = res.r5;
 
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_resetScaling ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+/* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
+static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sprite_resetScaling(u32 scale_counter_addr) {
+    clear_scale_counter_and_make_unscalable(scale_counter_addr);
+}
+
+/* Reset a sprite's scaling by clearing its scale counter and making it unscalable.
+ * The original is a tail-style wrapper: it calls the clear routine and returns. */
+static void reset_sprite_scaling(u32 sprite) {
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sprite_resetScaling(sprite);
+}
+
+/* sprite_resetScaling(r5 = sprite) -> returns to the caller in lr */
+Next sprite_resetScaling(void) {
+    u32 return_addr = LR;              /* caller's return address, restored below */
+    reset_sprite_scaling(R5);
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 

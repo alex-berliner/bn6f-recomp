@@ -124,6 +124,44 @@ Next spawn_spawnObjectSwarm(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8086FA4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result_sub_8086FA4;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_sub_8086FA4 call_TestEventFlag_sub_8086FA4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_sub_8086FA4){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Event-flag ID table at byte_8086FD0: halfwords, indexed by a slot number. */
+
+/* Picks a slot from the toolkit's battle state (slot 3 unless the state byte at +4 is 0x81),
+ * looks up that slot's event flag and returns 1 if the flag is set, else 0. */
+static u32 battle_slot_flag_is_set(void) {
+    /* Toolkit +0x3C holds the battle state pointer. */
+    u32 state = LD32(A_eToolkit + 0x3C);
+    u32 slot;
+    u16 flag_id;
+
+    if (LD8(state + 4) == 0x81)
+        slot = LD8(state + 5);
+    else
+        slot = 3;
+
+    flag_id = LD16(A_byte_8086FD0 + slot * 2);
+
+    if (!call_TestEventFlag_sub_8086FA4(flag_id).z)   /* TestEventFlag: Z clear when the flag is set */
+        return 1;
+    return 0;
+}
+
+/* sub_8086FA4() -> r0 = 1 if the slot's event flag is set, else 0. r4 is restored to its entry value. */
+Next sub_8086FA4(void) {
+    R0 = battle_slot_flag_is_set();
+    RETURN_TO_CALLER();
+}
+
 /* ── startScreen_runBeastCutscene_8086FD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 reqBBS_81409F4_typed(void);

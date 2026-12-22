@@ -2116,10 +2116,10 @@ static u32 mrweather_enter_map_group(GameState *game_state) {
     call_uncompSprite_8002906_MrWeatherComp_EnterMapGroup(G(u32, MRWEATHER_SPRITE_LOAD_TABLE)[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_MrWeatherComp_EnterMapGroup();
-    call_MrWeatherComp_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
+    call_MrWeatherComp_SpawnMapObjectsForMap((uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_MrWeatherComp_EnterMapGroup();
 
-    return (u32)(uintptr_t)game_state;
+    return (uintptr_t)game_state;
 }
 
 /* MrWeatherComp_EnterMapGroup(r5 = game state, r10 = toolkit) -> r5 unchanged;
@@ -2438,10 +2438,10 @@ static u32 pavilion_comp_enter_map_group(GameState *game_state) {
     }
 
     call_chatbox_uncompMapTextArchives_803FD08_PavilionComp_EnterMapGroup();
-    call_PavilionComp_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
+    call_PavilionComp_SpawnMapObjectsForMap((uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_PavilionComp_EnterMapGroup();
 
-    return (u32)(uintptr_t)game_state;
+    return (uintptr_t)game_state;
 }
 
 /* PavilionComp_EnterMapGroup(r5 = game state, r10 = toolkit) -> r5 = game state */
@@ -3294,10 +3294,10 @@ static u32 enter_map_group_Comps1_EnterMapGroup(GameState *game_state) {
     call_uncompSprite_8002906_Comps1_EnterMapGroup(G(u32, A_off_806D95C)[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_Comps1_EnterMapGroup();
-    comps1_spawn_map_objects_for_map(&eToolkit, (u32)(uintptr_t)game_state);
+    comps1_spawn_map_objects_for_map(&eToolkit, (uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Comps1_EnterMapGroup();
 
-    return (u32)(uintptr_t)game_state;
+    return (uintptr_t)game_state;
 }
 
 /* Comps1_EnterMapGroup(r5 = game state, r10 = toolkit) */
@@ -5327,10 +5327,10 @@ static u32 sky_acdc_area_enter_map_group(GameState *gameState) {
     call_uncompSprite_8002906_SkyACDCArea_EnterMapGroup(G(u32, A_off_807A944)[spriteMapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_SkyACDCArea_EnterMapGroup();
-    call_SkyACDCArea_SpawnMapObjectsForMap((u32)(uintptr_t)gameState);
+    call_SkyACDCArea_SpawnMapObjectsForMap((uintptr_t)gameState);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_SkyACDCArea_EnterMapGroup();
 
-    return (u32)(uintptr_t)gameState;
+    return (uintptr_t)gameState;
 }
 
 /* SkyACDCArea_EnterMapGroup(r5 = game state) -> r5 = game state */
@@ -5422,6 +5422,64 @@ void skyacdc_area_load_bg_anim(Toolkit *toolkit) {
 /* SkyACDCArea_LoadBGAnim(r10 = toolkit) -> r0-r3 and flags as left by LoadBGAnimData */
 Next SkyACDCArea_LoadBGAnim(void) {
     skyacdc_area_load_bg_anim(G(Toolkit, R10));
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_807A9FE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_sub_807A9FE;
+/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
+static inline call_SetBGScrollCallbacks_result_sub_807A9FE call_SetBGScrollCallbacks_sub_807A9FE(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetBGScrollCallbacks);
+    return (call_SetBGScrollCallbacks_result_sub_807A9FE){ R2, R3, R4 };
+}
+
+u16 get_render_info_lcd_control(u32 unused_toolkit);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
+static inline u32 call_GetRenderInfoLCDControl_sub_807A9FE(void) {
+    return get_render_info_lcd_control(A_eToolkit);
+}
+
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl_sub_807A9FE(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
+}
+
+/* register form: generated wrapper: bg_decompressAndQueueTiles has no typed C interface yet */
+static inline void call_bg_decompressAndQueueTiles(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(bg_decompressAndQueueTiles);
+}
+
+/* Per-map background setup: install the map's scroll callbacks, OR its LCD
+ * control bits into the render info, then queue the map's background tiles.
+ * Each map has a 16-byte scroll entry (callback, callback, callback, LCD bits)
+ * and a 4-byte pointer to its tile data. */
+static void setup_map_background(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 scroll_entry = A_off_807AA34 + (map_number << 4);
+
+    call_SetBGScrollCallbacks_sub_807A9FE(LD32(scroll_entry),
+                              LD32(scroll_entry + 4),
+                              LD32(scroll_entry + 8));
+
+    u32 lcd_control = call_GetRenderInfoLCDControl_sub_807A9FE();
+    call_SetRenderInfoLCDControl_sub_807A9FE(lcd_control | LD32(scroll_entry + 0xC));
+
+    /* The original re-reads the map number for the tile table lookup. */
+    map_number = LD8(game_state + oGameState_MapNumber);
+    u32 tile_data = LD32(A_off_807AA68 + (map_number << 2));
+    call_bg_decompressAndQueueTiles(tile_data);
+}
+
+/* sub_807A9FE: thin adapter. No inputs read, no outputs, flags clobbered. */
+Next sub_807A9FE(void) {
+    setup_map_background();
     RETURN_TO_CALLER();
 }
 
@@ -5632,10 +5690,10 @@ static u32 undernet_enter_map_group(GameState *gameState) {
     call_uncompSprite_8002906_Undernet_EnterMapGroup(spriteListByMap[mapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_Undernet_EnterMapGroup();
-    call_Undernet_SpawnMapObjectsForMap((u32)(uintptr_t)gameState);
+    call_Undernet_SpawnMapObjectsForMap((uintptr_t)gameState);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undernet_EnterMapGroup();
 
-    return (u32)(uintptr_t)gameState;
+    return (uintptr_t)gameState;
 }
 
 /* Undernet_EnterMapGroup(r5 = game state, r10 = toolkit) */

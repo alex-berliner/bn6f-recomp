@@ -39,6 +39,31 @@ Next sub_80950B8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80950C8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_copyOamEntry_80AA004_result_sub_80950C8;
+/* register form: generated wrapper: copyOamEntry_80AA004 has no typed C interface yet */
+static inline call_copyOamEntry_80AA004_result_sub_80950C8 call_copyOamEntry_80AA004_sub_80950C8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(copyOamEntry_80AA004);
+    return (call_copyOamEntry_80AA004_result_sub_80950C8){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Copies OAM entry 2 via copyOamEntry_80AA004 (the original passes r0 = 2).
+ * The original's trailing "mov r0, #0" makes the result 0. The callee's C and V
+ * flags are left as it set them. */
+static u32 copy_oam_entry_mode2(void) {
+    call_copyOamEntry_80AA004_sub_80950C8(2);
+    return 0;
+}
+
+/* sub_80950C8(lr) -> r0 = 0; flags nz from r0; r1..r7, c, v as copyOamEntry_80AA004 left them */
+Next sub_80950C8(void) {
+    R0 = copy_oam_entry_mode2();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── copyOamEntryToHeader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_copyOamEntry_80AA004_result;
@@ -354,6 +379,61 @@ Next sub_8097654(void) {
     u32 result = reset_game_state_and_return_zero(R4, R6, R7, R9, R11, R12);
     R0 = result;
     SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8097660 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r12; } call_sound_80006A2_result;
+/* register form: generated wrapper: sound_80006A2 has no typed C interface yet */
+static inline call_sound_80006A2_result call_sound_80006A2(u32 r0, u32 r1, u32 r2, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R12 = r12;
+    GUEST_CALL(sound_80006A2);
+    return (call_sound_80006A2_result){ R4, R5, R6, R7, R8, R9, R10, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r10; } call_sound_800065A_result;
+/* register form: generated wrapper: sound_800065A has no typed C interface yet */
+static inline call_sound_800065A_result call_sound_800065A(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sound_800065A);
+    return (call_sound_800065A_result){ R4, R5, R6, R10 };
+}
+
+typedef struct { u32 r3, r10; bool c, v; } call_sound_dispatchSmashHandler_8000672_result;
+/* register form: generated wrapper: sound_dispatchSmashHandler_8000672 has no typed C interface yet */
+static inline call_sound_dispatchSmashHandler_8000672_result call_sound_dispatchSmashHandler_8000672(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sound_dispatchSmashHandler_8000672);
+    return (call_sound_dispatchSmashHandler_8000672_result){ R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Sound setup for the smash handler. Configures sound through three calls; the
+ * original passes r12 through to the first one and returns 0 in r0. */
+static u32 smash_sound_setup(u32 caller_r12) {
+    call_sound_80006A2(0xE, 8, 0x1F, caller_r12);
+
+    /* r2 = -(0xFF + 1) = -0x100. The second call leaves r2 unchanged, so the
+     * third call receives the same value. */
+    u32 neg_0x100 = 0u - 0x100u;
+    call_sound_800065A(0x1F, 0xFFFF, neg_0x100);
+    call_sound_dispatchSmashHandler_8000672(0x1F, 0xD0, neg_0x100);
+
+    return 0;
+}
+
+/* sub_8097660(r12 = caller value) -> r0 = 0. Z is set from the zero result; C and V
+ * are left as the last callee set them, since SET_FLAGS_NZ does not touch them. */
+Next sub_8097660(void) {
+    R0 = smash_sound_setup(R12);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

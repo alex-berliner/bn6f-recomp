@@ -4019,13 +4019,13 @@ static void open_chatbox(ReqBBSGui *state_ptr) {
                                 A_reqBBS_textualShades);
     state_ptr->SubsystemJumpTableOffset = 0x38;
     call_reqBBS_drawChatbox_dup1_reqBBS_813FB24();
-    call_reqBBS_setChatboxHeaderBasedOn_0F((u32)(uintptr_t)state_ptr);
+    call_reqBBS_setChatboxHeaderBasedOn_0F((uintptr_t)state_ptr);
 }
 
 /* Event flag clear: close the chatbox and set the closing state and timers. */
 static void close_chatbox(ReqBBSGui *state_ptr) {
     call_chatbox_8040818_reqBBS_813FB24();
-    call_reqBBS_813FE54_reqBBS_813FB24((u32)(uintptr_t)state_ptr);
+    call_reqBBS_813FE54_reqBBS_813FB24((uintptr_t)state_ptr);
 
     state_ptr->SubsystemJumpTableOffset = 0x3C;
 
@@ -4065,19 +4065,19 @@ static void reqBBS_chatboxStep(ReqBBSGui *state_ptr) {
     advance_reveal_timer();
 
     if (call_chatbox_mask_eFlags2009F38_reqBBS_813FB24(8)) {
-        finish_step_mask_or_open((u32)(uintptr_t)state_ptr);
+        finish_step_mask_or_open((uintptr_t)state_ptr);
         return;
     }
 
     /* EVENT_173A is passed as r0 = 0x17, r1 = 0x3A. Z set means the flag is clear. */
     if (call_TestEventFlagFromImmediate_reqBBS_813FB24(0x17, 0x3A)) {
         close_chatbox(state_ptr);
-        finish_step_after_close((u32)(uintptr_t)state_ptr);
+        finish_step_after_close((uintptr_t)state_ptr);
         return;
     }
 
     open_chatbox(state_ptr);
-    finish_step_mask_or_open((u32)(uintptr_t)state_ptr);
+    finish_step_mask_or_open((uintptr_t)state_ptr);
 }
 
 /* reqBBS_813FB24(r5 = state_ptr, lr = return) */

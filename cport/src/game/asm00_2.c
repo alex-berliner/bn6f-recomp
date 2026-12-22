@@ -1188,8 +1188,8 @@ static inline call_battleRefreshTrackedObjectArmPos_801DBD4_result call_battleRe
  * argument and the object). The AI data pointer and actor type are used only here,
  * so they are C locals and no guest state is read or written. */
 void refresh_sprite_and_arm(BattleObject *object) {
-    u32 facing = call_object_getFlip((u32)(uintptr_t)object).effectiveFacing;
-    call_sprite_setFlip(facing, (u32)(uintptr_t)object);
+    u32 facing = call_object_getFlip((uintptr_t)object).effectiveFacing;
+    call_sprite_setFlip(facing, (uintptr_t)object);
 
     AIData *aiData = object->AIDataPtr;
     if (aiData == 0)
@@ -1197,14 +1197,14 @@ void refresh_sprite_and_arm(BattleObject *object) {
 
     u32 actorType = aiData->ActorType;
     if (actorType != ACTOR_TYPE_PLAYER) {
-        call_battleRefreshTrackedObjectArmPos_801DBD4((u32)(uintptr_t)object);
+        call_battleRefreshTrackedObjectArmPos_801DBD4((uintptr_t)object);
         return;
     }
 
     call_battleObject_computeAIStepForwardDeltaX_8018856_result step =
-        call_battleObject_computeAIStepForwardDeltaX_8018856(3, (u32)(uintptr_t)object);
+        call_battleObject_computeAIStepForwardDeltaX_8018856(3, (uintptr_t)object);
     /* the gauge panel index is the negated raw step */
-    call_battleObject_setCustomGaugeBarAnimate_801DC06(step.stepX, 0u - step.stepRaw, (u32)(uintptr_t)object);
+    call_battleObject_setCustomGaugeBarAnimate_801DC06(step.stepX, 0u - step.stepRaw, (uintptr_t)object);
 }
 
 Next battleObject_refreshSpriteAndArm_800F2C6(void) {
@@ -5824,7 +5824,7 @@ static u32 set_anim_if_alliance_matches(u32 anim, u32 battleObject) {
 
     u32 relatedObject = LD32(battleObject + oBattleObject_RelatedObject2Ptr);
     ST8(relatedObject + oBattleObject_CurAnim, anim);
-    ST8(relatedObject + oBattleObject_CurAnimCopy, 0xFF);
+    ST8(relatedObject + oBattleObject_CurAnimCopy, BATTLE_OBJ_ANIM_NONE);
     return 0xFF;
 }
 
@@ -10918,7 +10918,7 @@ u32 battle_object_init_body(u32 packed_anim, u32 packed_collision, u32 object) {
 
     /* Current animation is set; the animation copy is reset to 0xFF (no animation). */
     ST8(object + oBattleObject_CurAnim, anim);
-    ST8(object + oBattleObject_CurAnimCopy, 0xFF);
+    ST8(object + oBattleObject_CurAnimCopy, BATTLE_OBJ_ANIM_NONE);
 
     /* Create the collision data. Without it, the init stops and returns 0. */
     u32 collision = call_object_createCollisionData_battleObject_initSpriteAndCollision_8011504(object).r0;
@@ -11773,7 +11773,7 @@ static ExitAttackResult exit_attack_state_object_exitAttackState_801171C(u32 obj
         result.carry = 0;
     }
 
-    ST8(object + oBattleObject_CurAction, 8);
+    ST8(object + oBattleObject_CurAction, CUR_ACTION_DELAY_WAIT);
     ST16(attackVars + oAIAttackVars_HitElement, 0);
     return result;
 }
@@ -12351,7 +12351,7 @@ struct sub_8011AF2_ret {
 
 static struct sub_8011AF2_ret setup_ai_attack_vars(BattleObject *battle_obj, AIAttackVars *ai_vars) {
     /* Compute beast damage cap and clamp to 5 */
-    call_computeBeastDamageCap_801265A_result cap = call_computeBeastDamageCap_801265A((u32)(uintptr_t)battle_obj);
+    call_computeBeastDamageCap_801265A_result cap = call_computeBeastDamageCap_801265A((uintptr_t)battle_obj);
     u32 damage = cap.r0;
     if ((s32)damage > 5)
         damage = 5;
@@ -12366,7 +12366,7 @@ static struct sub_8011AF2_ret setup_ai_attack_vars(BattleObject *battle_obj, AIA
 
     /* Query navi stat 0x4D for attack boost */
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 boost =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x4D, (u32)(uintptr_t)battle_obj);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x4D, (uintptr_t)battle_obj);
     ai_vars->BoostTimerAndStepIndexes = boost.r0;
     ai_vars->AiDifficultyTier = 0;
     ai_vars->ScratchVarWord = 0;
@@ -12381,7 +12381,7 @@ static struct sub_8011AF2_ret setup_ai_attack_vars(BattleObject *battle_obj, AIA
     if (flag_test) {
         /* Flag not present (Z=1 → beq taken): go directly to navi stat check */
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 stat =
-            call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x2C, (u32)(uintptr_t)battle_obj);
+            call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x2C, (uintptr_t)battle_obj);
         cmp_a = stat.r0;
         cmp_b = 0x18;
         if (stat.r0 == 0x18) {
@@ -12391,7 +12391,7 @@ static struct sub_8011AF2_ret setup_ai_attack_vars(BattleObject *battle_obj, AIA
     } else {
         /* Flag present (Z=0 → beq not taken): check alliance entry status */
         u32 status =
-            call_battle_getAllianceEntryStatus_802E4B8((u32)(uintptr_t)battle_obj);
+            call_battle_getAllianceEntryStatus_802E4B8((uintptr_t)battle_obj);
         if (status == 0xD) {
             special = true;
             timer = 8;
@@ -12400,7 +12400,7 @@ static struct sub_8011AF2_ret setup_ai_attack_vars(BattleObject *battle_obj, AIA
         } else {
             /* Not 0xD: fall through to navi stat 0x2C check */
             call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 stat =
-                call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x2C, (u32)(uintptr_t)battle_obj);
+                call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x2C, (uintptr_t)battle_obj);
             cmp_a = stat.r0;
             cmp_b = 0x18;
             if (stat.r0 == 0x18) {

@@ -110,7 +110,7 @@ static CallerRegs collect_unassigned_key_presses(CallerRegs caller) {
         /* Discount every toolkit slot that already uses this key. */
         for (u32 slot = 0; slot < TOOLKIT_SLOT_COUNT; slot++) {
             u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC(slot);
-            if ((u32)LD16(entry) + 0x90 == key)
+            if (LD16(entry) + 0x90 == key)
                 count--;
         }
         if (count == 0)
@@ -129,18 +129,18 @@ static CallerRegs collect_unassigned_key_presses(CallerRegs caller) {
     u32 entry_count = (cursor - list_base) >> 2;
     ST16(state + STATE_ENTRY_COUNT, entry_count);
 
-    if ((s32)entry_count >= VISIBLE_ROWS) {
+    if (entry_count >= VISIBLE_ROWS) {
         s32 overflow = (s32)entry_count - VISIBLE_ROWS;
         if ((s32)LD16(state + STATE_CURSOR) > overflow) {
             ST16(state + STATE_CURSOR, overflow);
-            s32 top = (s32)LD16(state + STATE_SCROLL_TOP) - overflow;
+            s32 top = LD16(state + STATE_SCROLL_TOP) - overflow;
             if (top > VISIBLE_ROWS)
                 ST16(state + STATE_SCROLL_TOP, top);
         }
     } else {
-        s32 top = (s32)LD16(state + STATE_SCROLL_TOP);
+        s32 top = LD16(state + STATE_SCROLL_TOP);
         if (top >= (s32)entry_count)
-            top = (s32)entry_count;
+            top = entry_count;
         ST16(state + STATE_SCROLL_TOP, top);
         ST16(state + STATE_CURSOR, 0);
     }

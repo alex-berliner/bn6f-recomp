@@ -1011,3 +1011,66 @@ Next goldMysteryData_GetEntryDataIfIdMatches_809FE44(void) {
     R4 = res.r4;
     RETURN_TO_CALLER();
 }
+
+/* ── sub_809FE5E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4; } call_chatbox_setTextParams_8045EFC_result;
+/* register form: generated wrapper: chatbox_setTextParams_8045EFC has no typed C interface yet */
+static inline call_chatbox_setTextParams_8045EFC_result call_chatbox_setTextParams_8045EFC(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(chatbox_setTextParams_8045EFC);
+    return (call_chatbox_setTextParams_8045EFC_result){ R4 };
+}
+
+/* Set up the chatbox text parameters from two bytes of byte_2000210:
+ * +4 is a two-digit BCD number (passed on as its binary value), +5 is passed through as is.
+ * The original splits the digits with the BIOS Div call; plain C division gives the same result. */
+static void set_chatbox_params_from_bcd(void) {
+    u32 bcd = LD8(A_byte_2000210 + 4);
+    u32 number = (bcd / 0x10) * 10 + (bcd % 0x10);
+    u32 param = LD8(A_byte_2000210 + 5);
+
+    call_chatbox_setTextParams_8045EFC(number, param, 0, 0);
+}
+
+/* sub_809FE5E(): no register arguments */
+Next sub_809FE5E(void) {
+    /* Flags on reaching the chatbox call: Z set, N/C/V clear (the digit sum cannot
+     * carry or overflow). The callee's effect on them is what the caller sees. */
+    SET_FLAGS_ADD(0, 0);
+    set_chatbox_params_from_bcd();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809FE7A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_sub_809FE7A(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
+}
+
+/* Event flag 0x1740 is passed to TestEventFlagFromImmediate split across r0 and r1. */
+#define EVENT_1740_R0 0x17
+#define EVENT_1740_R1 0x40
+
+/* Original: if flag 0x1740 is clear, load three bytes from byte_2000210 into r1-r3 and return.
+ * Those loads have no side effects, and r1-r3 are clobbered for every caller, so the port
+ * only keeps the flag test. Nothing is written to guest memory or returned. */
+static void check_event_1740_config(void) {
+    /* TestEventFlagFromImmediate: Z is set when the flag is clear (beq taken). */
+    if (call_TestEventFlagFromImmediate_sub_809FE7A(EVENT_1740_R0, EVENT_1740_R1))
+        return;
+    /* Flag is set. The original reads byte_2000210 + 2, + 4 and + 5 into r1-r3
+     * here. Those values are discarded, so no further work is needed. */
+}
+
+/* sub_809FE7A: no register outputs; clobbers r0-r3 and flags. */
+Next sub_809FE7A(void) {
+    check_event_1740_config();
+    RETURN_TO_CALLER();
+}

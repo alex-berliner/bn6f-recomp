@@ -4445,18 +4445,18 @@ u32 hide_summons_when_blind(BattleObject *obj, Toolkit *toolkit) {
     playerSide = battleState->PlayerSide;
     alliance = obj->Alliance;
     if (playerSide == alliance)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     /* Find the player-side owner (the opposite alliance) and check its blind flag. */
     player = call_battle_findPlayer(alliance ^ 1).r0;
     if (player == 0)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
     if ((call_object_getFlag_hideSummonsWhenBlind_80181F6(G(BattleObject, player)) & OBJ_FLAG_BLINDED) == 0)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     /* Owner is blinded: the summon becomes visible again. */
     obj->Flags = obj->Flags & ~OBJ_FLAG_HIDDEN;
-    return (u32)(uintptr_t)obj;
+    return (uintptr_t)obj;
 }
 
 Next hideSummonsWhenBlind_80181F6(void) {
@@ -6456,7 +6456,7 @@ void ice_panel_freeze_tick(BattleObject *object) {
         u32 panel = call_object_getPanelDataOffset(panelX, panelY).r0;
         u8 panelType = G(PanelData, panel)->Type;
         if (panelType >= PANEL_TYPE_CONTACT_MIN && panelType <= PANEL_TYPE_CONTACT_MAX) {
-            call_battle_startPlayerContact((u32)(uintptr_t)object);
+            call_battle_startPlayerContact((uintptr_t)object);
             return;
         }
 
@@ -6466,14 +6466,14 @@ void ice_panel_freeze_tick(BattleObject *object) {
     }
 
     /* Release: clear the flag, then run the follow-up on an ice panel. */
-    call_object_clearFlag_object_tickIcePanelFreeze_801A36A(ICE_FREEZE_RELEASE_FLAG, (u32)(uintptr_t)object);
+    call_object_clearFlag_object_tickIcePanelFreeze_801A36A(ICE_FREEZE_RELEASE_FLAG, (uintptr_t)object);
     u32 panelX = collision->PanelX;
     u32 panelY = collision->PanelY;
     u32 panel = call_object_getPanelDataOffset(panelX, panelY).r0;
     if (panel == 0)
         return;
     if (G(PanelData, panel)->Type == PANEL_TYPE_ICE)
-        call_sub_801A3DA((u32)(uintptr_t)object);
+        call_sub_801A3DA((uintptr_t)object);
 }
 
 Next object_tickIcePanelFreeze_801A36A(void) {
@@ -7280,17 +7280,17 @@ u32 clear_invis_flash_timer(BattleObject *battle_object) {
     CollisionData *collision = battle_object->CollisionDataPtr;
     u16 flash_timer = collision->FlashingInvisTimer;
     if (flash_timer == 0)
-        return (u32)(uintptr_t)collision;
+        return (uintptr_t)collision;
 
     u32 flags = collision->FlagsFromCollision;
     if ((flags & COLLISION_FLAG_TIMER_GATE) == 0)
-        return (u32)(uintptr_t)collision;
+        return (uintptr_t)collision;
     if ((flags & COLLISION_FLAG_BLOCK) != 0)
-        return (u32)(uintptr_t)collision;
+        return (uintptr_t)collision;
 
     /* Gate passed: stop the flashing-invisibility timer. */
     collision->FlashingInvisTimer = 0;
-    return (u32)(uintptr_t)collision;
+    return (uintptr_t)collision;
 }
 
 /* battle_clearInvisFlashTimer_801A648: inputs r5 (battle object), r10; outputs r3 */
@@ -8462,19 +8462,19 @@ static PerFrameUpdateResult per_frame_result(u32 resultWord, u32 resultDetail, u
  * damage, timers and finally the hit effect. Its outputs are the values the
  * last guest call left in each register. */
 static PerFrameUpdateResult run_per_frame_update(u32 removeContext, BattleObject *object, u32 entryCollisionWord) {
-    call_sprite_clearFinalPalette_result_battleObject_runPerFrameUpdate_801AA48 palette = call_sprite_clearFinalPalette_battleObject_runPerFrameUpdate_801AA48((u32)(uintptr_t)object);
+    call_sprite_clearFinalPalette_result_battleObject_runPerFrameUpdate_801AA48 palette = call_sprite_clearFinalPalette_battleObject_runPerFrameUpdate_801AA48((uintptr_t)object);
     u32 collisionData = (uintptr_t)object->CollisionDataPtr;
     u32 battleFlags = call_battle_getFlags_battleObject_runPerFrameUpdate_801AA48();
 
     if (!(battleFlags & BATTLE_FLAG_UPDATE_OBJECTS)) {
-        PerFrameLeftovers left = { entryCollisionWord, palette.paletteScratch, (u32)(uintptr_t)object };
+        PerFrameLeftovers left = { entryCollisionWord, palette.paletteScratch, (uintptr_t)object };
         return per_frame_result(battleFlags, BATTLE_FLAG_UPDATE_OBJECTS,
                                 battleFlags & BATTLE_FLAG_UPDATE_OBJECTS,
                                 palette.c, palette.v, left);
     }
 
     call_object_removeCollisionData_result_battleObject_runPerFrameUpdate_801AA48 removed =
-        call_object_removeCollisionData_battleObject_runPerFrameUpdate_801AA48(removeContext, (u32)(uintptr_t)object, collisionData);
+        call_object_removeCollisionData_battleObject_runPerFrameUpdate_801AA48(removeContext, (uintptr_t)object, collisionData);
 
     call_battle_isBattleOver_result_battleObject_runPerFrameUpdate_801AA48 battleOver =
         call_battle_isBattleOver_battleObject_runPerFrameUpdate_801AA48();
@@ -8487,7 +8487,7 @@ static PerFrameUpdateResult run_per_frame_update(u32 removeContext, BattleObject
 
     u32 objectFlags = call_object_getFlag_battleObject_runPerFrameUpdate_801AA48(object);
     if (objectFlags & OBJECT_FLAG_SKIP_UPDATE) {
-        PerFrameLeftovers left = { removed.collisionWord, battleOver.battleOverScratch, (u32)(uintptr_t)object };
+        PerFrameLeftovers left = { removed.collisionWord, battleOver.battleOverScratch, (uintptr_t)object };
         return per_frame_result(objectFlags, OBJECT_FLAG_SKIP_UPDATE,
                                 objectFlags & OBJECT_FLAG_SKIP_UPDATE,
                                 false, removed.v, left);
@@ -8495,14 +8495,14 @@ static PerFrameUpdateResult run_per_frame_update(u32 removeContext, BattleObject
 
     /* statuses and panel effects (the status word is replaced by the next guest call) */
     update_barrier_status(object, removed.collisionWord);
-    call_object_updatePoisonPanelStatus_801A186_battleObject_runPerFrameUpdate_801AA48((u32)(uintptr_t)object);
+    call_object_updatePoisonPanelStatus_801A186_battleObject_runPerFrameUpdate_801AA48((uintptr_t)object);
     ice_panel_freeze_tick(object);
     battle_tickAiSelfDrain(object);
 
     /* incoming hits */
     handle_battle_object_impact(object);
     hive_block(object);
-    call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_runPerFrameUpdate_801AA48((u32)(uintptr_t)object);
+    call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_runPerFrameUpdate_801AA48((uintptr_t)object);
     call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_runPerFrameUpdate_801AA48(object);
     apply_chip_alliance_effect(object);
     call_battle_applyHitModifierFlags_battleObject_runPerFrameUpdate_801AA48(object, G(CollisionData, collisionData));
@@ -8513,13 +8513,13 @@ static PerFrameUpdateResult run_per_frame_update(u32 removeContext, BattleObject
 
     /* damage, timers and the hit effect */
     call_object_calculateFinalDamage1_result_battleObject_runPerFrameUpdate_801AA48 damage =
-        call_object_calculateFinalDamage1_battleObject_runPerFrameUpdate_801AA48((u32)(uintptr_t)object);
-    call_battleObject_tickCounterTimer_801A420_battleObject_runPerFrameUpdate_801AA48((u32)(uintptr_t)object);
+        call_object_calculateFinalDamage1_battleObject_runPerFrameUpdate_801AA48((uintptr_t)object);
+    call_battleObject_tickCounterTimer_801A420_battleObject_runPerFrameUpdate_801AA48((uintptr_t)object);
     /* its returned word is replaced by the hit effect's scratch word below */
     battle_object_clear_pending_hit_if_collision_processed(object);
     call_battle_clearInvisFlashTimer_801A648_battleObject_runPerFrameUpdate_801AA48(object);
     call_object_spawnHiteffect_result_battleObject_runPerFrameUpdate_801AA48 effect =
-        call_object_spawnHiteffect_battleObject_runPerFrameUpdate_801AA48(damage.damageWord, (u32)(uintptr_t)object);
+        call_object_spawnHiteffect_battleObject_runPerFrameUpdate_801AA48(damage.damageWord, (uintptr_t)object);
 
     u32 nzValue = 1;                  /* neither N nor Z */
     if (effect.z)
@@ -9242,12 +9242,12 @@ static inline call_object_spawnHiteffect_result_battleObject_processCollisionRes
 static void apply_hit_modifier_status(BattleObject *obj, u8 hit_modifier) {
     if (hit_modifier & HIT_MODIFIER_ALT_BIT) {
         if ((call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(obj) & OBJ_FLAG_HIT_SEEN_battleObject_processCollisionResultsForEnemy_801ABB8) == 0) {
-            call_object_setFlag2(OBJ_FLAG_LOCKED, (u32)(uintptr_t)obj);
-            call_object_clearFlag2_battleObject_processCollisionResultsForEnemy_801ABB8(OBJ_FLAG2_HIT_CLEAR, (u32)(uintptr_t)obj);
+            call_object_setFlag2(OBJ_FLAG_LOCKED, (uintptr_t)obj);
+            call_object_clearFlag2_battleObject_processCollisionResultsForEnemy_801ABB8(OBJ_FLAG2_HIT_CLEAR, (uintptr_t)obj);
             obj->ContactState = 1;
         }
     } else if ((call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(obj) & OBJ_FLAG_BLOCK_MASK) == 0) {
-        call_object_setFlag2(OBJ_FLAG2_PENDING_HIT, (u32)(uintptr_t)obj);
+        call_object_setFlag2(OBJ_FLAG2_PENDING_HIT, (uintptr_t)obj);
         obj->ContactState = 1;
     }
 }
@@ -9257,32 +9257,32 @@ static void apply_hit_modifier_status(BattleObject *obj, u8 hit_modifier) {
  * panel effects, death, AI reactions, statuses, damage, hit effect).
  * Returns the object pointer unchanged. */
 static u32 process_enemy_collision_results(BattleObject *obj, u32 removal_context) {
-    call_sprite_clearFinalPalette_battleObject_processCollisionResultsForEnemy_801ABB8((u32)(uintptr_t)obj);
+    call_sprite_clearFinalPalette_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
     u32 collision_data = (uintptr_t)obj->CollisionDataPtr;
 
     if ((call_battle_getFlags_battleObject_processCollisionResultsForEnemy_801ABB8() & BATTLE_FLAG_ACTIVE_battleObject_processCollisionResultsForEnemy_801ABB8) == 0)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     call_object_removeCollisionData_result_battleObject_processCollisionResultsForEnemy_801ABB8 removed =
-        call_object_removeCollisionData_battleObject_processCollisionResultsForEnemy_801ABB8(removal_context, (u32)(uintptr_t)obj, collision_data);
+        call_object_removeCollisionData_battleObject_processCollisionResultsForEnemy_801ABB8(removal_context, (uintptr_t)obj, collision_data);
 
     if (call_battle_isBattleOver_battleObject_processCollisionResultsForEnemy_801ABB8().still_running)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
     if (call_battle_isPaused_battleObject_processCollisionResultsForEnemy_801ABB8())
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
     if (call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(obj) & OBJ_FLAG_LOCKED)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     /* The second argument is the value the removal call left behind */
     update_barrier_status(obj, removed.result);
-    call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResultsForEnemy_801ABB8((u32)(uintptr_t)obj);
+    call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
     ice_panel_freeze_tick(obj);
     call_battle_objectDieOnCollisionHit_801A6D6_result death =
-        call_battle_objectDieOnCollisionHit_801A6D6((u32)(uintptr_t)obj);
+        call_battle_objectDieOnCollisionHit_801A6D6((uintptr_t)obj);
     call_battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A(death.hit_arg, obj);
     call_battle_aiAddCounterFromCollision_8013B20_result counter =
-        call_battle_aiAddCounterFromCollision_8013B20((u32)(uintptr_t)obj);
-    call_battleObject_processPoisonTick_801026A(counter.poison_arg, (u32)(uintptr_t)obj);
+        call_battle_aiAddCounterFromCollision_8013B20((uintptr_t)obj);
+    call_battleObject_processPoisonTick_801026A(counter.poison_arg, (uintptr_t)obj);
 
     /* The collision data pointer as left by the callees above */
     u8 hit_modifier = G(CollisionData, death.collision_data)->HitModifierFinal;
@@ -9294,12 +9294,12 @@ static u32 process_enemy_collision_results(BattleObject *obj, u32 removal_contex
     clear_chip_selection_on_air_shoe(obj);
     call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_processCollisionResultsForEnemy_801ABB8(obj);
     call_object_calculateFinalDamage1_result_battleObject_processCollisionResultsForEnemy_801ABB8 damage =
-        call_object_calculateFinalDamage1_battleObject_processCollisionResultsForEnemy_801ABB8((u32)(uintptr_t)obj);
-    call_battleObject_tickCounterTimer_801A420_battleObject_processCollisionResultsForEnemy_801ABB8((u32)(uintptr_t)obj);
+        call_object_calculateFinalDamage1_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
+    call_battleObject_tickCounterTimer_801A420_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
     battle_object_clear_pending_hit_if_collision_processed(obj);
-    call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResultsForEnemy_801ABB8((u32)(uintptr_t)obj);
-    call_object_spawnHiteffect_battleObject_processCollisionResultsForEnemy_801ABB8(damage.hit_effect_arg, (u32)(uintptr_t)obj);
-    return (u32)(uintptr_t)obj;
+    call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
+    call_object_spawnHiteffect_battleObject_processCollisionResultsForEnemy_801ABB8(damage.hit_effect_arg, (uintptr_t)obj);
+    return (uintptr_t)obj;
 }
 
 /* battleObject_processCollisionResultsForEnemy_801ABB8(object = battle object);
@@ -9557,10 +9557,10 @@ typedef struct {
 static CollisionOutputs handle_collision(u32 r4, BattleObject *r5, u32 r6,
                                          u32 r8, u32 r9, u32 r10,
                                          u32 r11, u32 r12) {
-    CollisionOutputs out = { (u32)(uintptr_t)r5, r8, r9, r10, r11, r12 };
+    CollisionOutputs out = { (uintptr_t)r5, r8, r9, r10, r11, r12 };
 
     /* Refresh the sprite's palette cache. */
-    call_sprite_clearFinalPalette((u32)(uintptr_t)r5);
+    call_sprite_clearFinalPalette((uintptr_t)r5);
 
     /* Grab the collision-data pointer (local scratch in r7). */
     u32 r7 = (uintptr_t)r5->CollisionDataPtr;
@@ -9572,7 +9572,7 @@ static CollisionOutputs handle_collision(u32 r4, BattleObject *r5, u32 r6,
 
     /* Remove the collision record (updates r5; r6/r7 are scratch). */
     call_object_removeCollisionData_result rm =
-        call_object_removeCollisionData(r4, (u32)(uintptr_t)r5, r7);
+        call_object_removeCollisionData(r4, (uintptr_t)r5, r7);
     out.r5 = rm.r5;
     r6 = rm.r6;
     r7 = rm.r7;
@@ -10855,18 +10855,18 @@ static u32 process_object_state(struct AttackContext *ctx) {
 
         u32 flags2 = call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44(ctx->obj);
         if (!(flags2 & 0x4000)) {
-            if ((flags2 & 2) || LD8(ctx->obj + oBattleObject_CurAction) != 4)
+            if ((flags2 & 2) || LD8(ctx->obj + oBattleObject_CurAction) != CUR_ACTION_WAIT_ANIM)
                 call_battle_object_clearFlagsAndCollisionCounter_801A284_ai_eventuallyRunsAIAttack_801AF44(ctx->obj);
         }
         call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x4000, ctx->obj);
-        ST8(ctx->obj + oBattleObject_CurAction, 5);
+        ST8(ctx->obj + oBattleObject_CurAction, CUR_ACTION_HIT_REACTION);
         ST8(ctx->obj + oBattleObject_CurPhase, 0);
         ST8(ctx->obj + oBattleObject_MoveSubState, 0);
         return NEXT_UPDATE_SPRITE;
     }
 
     if (call_object_getFlag_ai_eventuallyRunsAIAttack_801AF44(ctx->obj) & 0x100000) {
-        ST8(ctx->obj + oBattleObject_CurAction, 5);
+        ST8(ctx->obj + oBattleObject_CurAction, CUR_ACTION_HIT_REACTION);
         return NEXT_UPDATE_SPRITE;
     }
 
@@ -12793,17 +12793,17 @@ static inline u32 call_object_getFlag_battleObject_killIfBubbleFlag_801B9BC(Batt
 u32 battleObject_killIfBubbleFlag(BattleObject *object) {
     AIData *aiData = object->AIDataPtr;
     if (aiData == 0)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
     if (aiData->DisableCounterDecrement != 1)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
     u32 bubbleSource = aiData->BubbleSourceObjectPtr;
     if (bubbleSource == 0)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
     u32 flags = call_object_getFlag_battleObject_killIfBubbleFlag_801B9BC(G(BattleObject, bubbleSource));
     if ((flags & 0x100) == 0)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
     object->HP = 0;
-    return (u32)(uintptr_t)object;
+    return (uintptr_t)object;
 }
 
 /* battleObject_killIfBubbleFlag_801B9BC(r5 = object) -> r5 */

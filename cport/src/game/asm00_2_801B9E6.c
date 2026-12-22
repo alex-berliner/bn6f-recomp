@@ -827,13 +827,13 @@ struct updateSprite_out update_object_sprite_object_updateSprite(BattleObject *o
     /* Restart the animation only when the loaded one is not the current one. */
     u32 curAnim = obj->CurAnim;
     if (curAnim != obj->CurAnimCopy) {
-        call_sprite_setAnimation(curAnim, (u32)(uintptr_t)obj);
-        call_sprite_loadAnimationData((u32)(uintptr_t)obj);
+        call_sprite_setAnimation(curAnim, (uintptr_t)obj);
+        call_sprite_loadAnimationData((uintptr_t)obj);
         obj->CurAnimCopy = obj->CurAnim;
     }
 
     /* Advance the sprite; the callee defines r0-r5 and all four flags. */
-    call_sprite_update_result_object_updateSprite tick = call_sprite_update_object_updateSprite((u32)(uintptr_t)obj);
+    call_sprite_update_result_object_updateSprite tick = call_sprite_update_object_updateSprite((uintptr_t)obj);
     out.r0 = tick.r0;
     out.r1 = tick.r1;
     out.zn_operand = zn_operand(tick.z, tick.n);
@@ -1351,20 +1351,20 @@ static void update_sprite_sub_801BCF4(void) {
  * Returns obj unchanged, as the original preserves r5. */
 static u32 battle_object_update_sprite(BattleObject *obj) {
     if (battle_is_paused())
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     u8 flags = obj->Flags;
     if (!(flags & OBJF_HAS_SPRITE))
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
     if (flags & OBJF_FROZEN)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
     if (!(flags & OBJF_IGNORE_TIMESTOP) && time_is_stopped())
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     /* Only objects with collision data can lock their animation. */
     if (obj->CollisionDataPtr != 0
         && obj->PreventAnim != 0)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     u8 anim = obj->CurAnim;
     if (anim != obj->CurAnimCopy) {
@@ -1375,7 +1375,7 @@ static u32 battle_object_update_sprite(BattleObject *obj) {
     }
 
     update_sprite_sub_801BCF4();
-    return (u32)(uintptr_t)obj;
+    return (uintptr_t)obj;
 }
 
 /* battleObject_animationAndSpriteUpdate_801BCF4(r5 = battle object) -> r5 (unchanged) */
@@ -2185,7 +2185,7 @@ static void draw_chip_counts_oam(u32 side) {
             continue;
 
         u32 count = call_battle_getSelectedChipForUse_800ED90_battle_drawChipCountsOAM_801C082(
-            entry->unk_04, (u32)(uintptr_t)entry, remaining).r3;
+            entry->unk_04, (uintptr_t)entry, remaining).r3;
         if (count == 0)
             continue;
 
@@ -2203,8 +2203,8 @@ static void draw_chip_counts_oam(u32 side) {
             continue;
 
         /* Mirror the horizontal offset for the player's side. */
-        u32 x = (screen.r0 + ((u32)(s8)entry->unk_01 - 1) * direction - 8) & 0x1FF;
-        u32 y = (screen.r1 + (u32)(s8)entry->unk_02) & 0xFF;
+        u32 x = (screen.r0 + ((s8)entry->unk_01 - 1) * direction - 8) & 0x1FF;
+        u32 y = (screen.r1 + (s8)entry->unk_02) & 0xFF;
         u32 xStep = 2 * direction * flip;
 
         /* Stack the icons diagonally, wrapping Y independently of X. */
@@ -7771,36 +7771,33 @@ Next sub_801DCFC(void) {
 }
 
 /* ── battle_statusListReleaseSlot_801DD34 ── */
-/* The status-list slot struct has no bn6f definition, so none of the named
- * fields at this offset belongs to it. This is the id word of a slot. */
-#define STATUS_SLOT_ID 0xC
+enum {
+    STATUS_SLOT_COUNT = 4,
+    STATUS_SLOT_ACTIVE = 1
+};
 
-/* Scan the four 20-byte status-list slots at byte_203EB50 for an active one
- * (bit 0 of its first byte set) whose id equals target. If found, clear the
- * slot's active byte and return 0. Otherwise return 1.
- * Either way, *slot_out gets the last slot address examined (base + 0x14 * index)
- * and *remaining_out gets the countdown (4 - index on a match, 0 otherwise). */
+/* Release the first active slot with the requested ID.
+ * On failure, the slot pointer ends just past the table. */
 u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out) {
     Rec_byte_203EB50 *slot = byte_203EB50;
-    u32 remaining = 4;
+    u32 remaining = STATUS_SLOT_COUNT;
 
     while (remaining != 0) {
-        if ((slot->unk_00 & 1) && slot->unk_0C == target) {
+        if ((slot->unk_00 & STATUS_SLOT_ACTIVE) && slot->unk_0C == target) {
             slot->unk_00 = 0;
             *slot_out = (u32)(uintptr_t)slot;
             *remaining_out = remaining;
             return 0;
         }
-        slot += 1;
-        remaining--;
+        ++slot;
+        --remaining;
     }
+
     *slot_out = (u32)(uintptr_t)slot;
     *remaining_out = 0;
     return 1;
 }
 
-/* battle_statusListReleaseSlot_801DD34(r5 = target) -> r0 = 0 if a slot was released else 1; r1 = 1;
- * r2 = slot pointer; r3 = remaining count. Flags: Z = (r0 == 0), N = 0, C = 1, V = 0. */
 Next battle_statusListReleaseSlot_801DD34(void) {
     u32 slot, remaining;
     R0 = release_matching_slot(R5, &slot, &remaining);
@@ -11366,7 +11363,7 @@ static inline call_sub_801E8FA_result_sub_801E914 call_sub_801E8FA_sub_801E914(u
 }
 
 /* Apply the requested operation to the shared field buffer. */
-static void update_shared_field(u32 operation, u32 value) {
+void update_shared_field(u32 operation, u32 value) {
     call_sub_801E8FA_sub_801E914(operation, value, A_byte_2036840);
 }
 

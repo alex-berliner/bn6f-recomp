@@ -1100,15 +1100,15 @@ typedef struct {
     u32 side;
 } PieceOffsets;
 
-static s32 wrap_mul(s32 a, s32 b) { return (s32)((u32)a * (u32)b); }
-static s32 wrap_add(s32 a, s32 b) { return (s32)((u32)a + (u32)b); }
+static s32 wrap_mul(s32 a, s32 b) { return a * (u32)b; }
+static s32 wrap_add(s32 a, s32 b) { return a + (u32)b; }
 
 /* Signed byte from a 4-column table: row from piece byte 4 (low nibble, 4 bytes
  * per row), column from piece byte 3 (low nibble). */
 static s32 piece_table_s8(u32 table, u32 piece) {
     u32 row = (LD8(piece + 4) & 0xF) << 2;
     u32 column = LD8(piece + 3) & 0xF;
-    return (s32)LDS8(table + row + column);
+    return LDS8(table + row + column);
 }
 
 /* Untransformed piece: raw offsets, with the object's 0x10 and 0x20 flags
@@ -1116,8 +1116,8 @@ static s32 piece_table_s8(u32 table, u32 piece) {
 static PieceOffsets piece_offsets_plain(u32 piece, u32 object, u32 transform, u32 side) {
     PieceOffsets out;
     u32 object_flags = LD8(object + 0x13);
-    s32 x = (s32)LDS8(piece + 1);
-    s32 y = (s32)LDS8(piece + 2);
+    s32 x = LDS8(piece + 1);
+    s32 y = LDS8(piece + 2);
 
     if (object_flags & 0x10)
         x = -x + piece_table_s8(IWRAM_ROM(A_byte_300670C), piece);
@@ -1151,11 +1151,11 @@ static PieceOffsets piece_offsets_transformed(u32 piece, u32 object, u32 transfo
     angle = ((LD8(entry + 8) + 0x40) & 0xFF) << 1;   /* byte offset into 16-bit trig tables */
     scale_x = LD8(entry + 9);
     scale_y = LD8(entry + 0xA);
-    sin_v = (s32)LDS16(A_math_sinTable + angle);
-    cos_v = (s32)LDS16(A_math_cosTable + angle);
+    sin_v = LDS16(A_math_sinTable + angle);
+    cos_v = LDS16(A_math_cosTable + angle);
 
-    dx = (s32)LDS8(piece + 1) - piece_table_s8(IWRAM_ROM(A_byte_30066F4), piece);
-    dy = (s32)LDS8(piece + 2) - piece_table_s8(IWRAM_ROM(A_byte_3006700), piece);
+    dx = LDS8(piece + 1) - piece_table_s8(IWRAM_ROM(A_byte_30066F4), piece);
+    dy = LDS8(piece + 2) - piece_table_s8(IWRAM_ROM(A_byte_3006700), piece);
 
     sum_x = wrap_add(wrap_mul(wrap_mul(dx, scale_x), sin_v),
                      wrap_mul(wrap_mul(dy, scale_y), cos_v));
@@ -1374,6 +1374,86 @@ Next _sprite_update(void) {
     R2 = res.r2;
     R3 = res.r3;
     SET_FLAGS_NZ(res.r1);
+    RETURN_TO_CALLER();
+}
+
+/* ── shellSortByKey ── */
+#define ENTRY_BYTES   32u   /* one sortable entry is 8 words */
+#define KEY_SLOT_OFS  0x20u /* spare word just past the scratch copy of an entry; holds the saved key */
+#define SCRATCH_BELOW 72u   /* the original's frame: the scratch buffer is 72 bytes below the entry SP (see push_caller_registers) */
+
+/* Copy one 32-byte entry in guest memory, word by word. */
+static void copy_entry(u32 dst, u32 src) {
+    for (u32 off = 0; off < ENTRY_BYTES; off += 4)
+        ST32(dst + off, LD32(src + off));
+}
+
+/* Recreate the original's stack frame, so that a key word index >= 8 reads the same
+ * guest bytes the original reads:
+ *   sp-20: r4 r5 r6 r7 lr   (push {r4-r7,lr})
+ *   sp-36: r8 r9 r10 r12    (push {r4-r7} after copying r8-r10, r12 into r4-r7)
+ *   sp-72: 36-byte scratch buffer for the entry being inserted
+ * Key word indices are not range-checked, so the scratch buffer lives on the guest stack. */
+static void push_caller_registers(u32 entry_sp, u32 callerR4, u32 callerR5, u32 callerR6,
+                                  u32 callerR7, u32 callerLR, u32 callerR8,
+                                  u32 callerR9, u32 callerR10, u32 callerR12) {
+    ST32(entry_sp - 20, callerR4);
+    ST32(entry_sp - 16, callerR5);
+    ST32(entry_sp - 12, callerR6);
+    ST32(entry_sp - 8, callerR7);
+    ST32(entry_sp - 4, callerLR);
+    ST32(entry_sp - 36, callerR8);
+    ST32(entry_sp - 32, callerR9);
+    ST32(entry_sp - 28, callerR10);
+    ST32(entry_sp - 24, callerR12);
+}
+
+/* Shell sort of `count` entries at `base`, ordered by the signed word at `keyWord`.
+ * Gap sequence 3h+1 (1, 4, 13, ...), largest gap that fits in count first. */
+static void shell_sort_by_key(u32 base, s32 count, u32 keyWord, u32 sp,
+                              u32 callerR4, u32 callerR5, u32 callerR6, u32 callerR7,
+                              u32 callerLR, u32 callerR8, u32 callerR9,
+                              u32 callerR10, u32 callerR12) {
+    push_caller_registers(sp + SCRATCH_BELOW, callerR4, callerR5, callerR6, callerR7, callerLR,
+                          callerR8, callerR9, callerR10, callerR12);
+    u32 scratch = sp;
+    u32 keyOffset = keyWord << 2;   /* byte offset of the key word inside an entry */
+
+    s32 gap = 1;
+    while (gap <= count)
+        gap = (s32)((u32)gap * 3u + 1u);
+    gap /= 3;
+
+    for (; gap > 0; gap /= 3) {
+        for (s32 i = gap; i < count; i++) {
+            /* Take entry i out, then shift larger earlier entries up by one gap. */
+            copy_entry(scratch, base + (u32)i * ENTRY_BYTES);
+
+            s32 j = i - gap;
+            if (j >= 0) {
+                ST32(scratch + KEY_SLOT_OFS, LD32(scratch + keyOffset));
+                while (j >= 0 &&
+                       (s32)LD32(base + (u32)j * ENTRY_BYTES + keyOffset) >
+                           (s32)LD32(scratch + KEY_SLOT_OFS)) {
+                    copy_entry(base + (u32)(j + gap) * ENTRY_BYTES,
+                               base + (u32)j * ENTRY_BYTES);
+                    j -= gap;
+                }
+            }
+
+            /* Drop the saved entry into its slot. */
+            copy_entry(base + (u32)(j + gap) * ENTRY_BYTES, scratch);
+        }
+    }
+}
+
+/* Entry: r0 = entry array base, r1 = entry count, r2 = key word index.
+ * SP is lowered over the sort as in the original: the scratch entry is on the guest stack, and an interrupt handler
+ * pushes below SP. */
+Next shellSortByKey(void) {
+    SP -= SCRATCH_BELOW;
+    shell_sort_by_key(R0, (s32)R1, R2, SP, R4, R5, R6, R7, LR, R8, R9, R10, R12);
+    SP += SCRATCH_BELOW;
     RETURN_TO_CALLER();
 }
 

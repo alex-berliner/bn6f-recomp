@@ -4078,6 +4078,30 @@ Next ReadNPCScriptHalfword(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_809F66C ── */
+/* Overworld NPC object table: 16 slots of 0xD8 bytes each. The owner id is a byte at +0x10. */
+#define NPC_SLOT_COUNT   0x10
+#define NPC_OBJECT_SIZE  0xD8
+#define NPC_ID_OFFSET    0x10
+
+/* Return the address of the first NPC object whose id byte equals id, or 0 if none match. */
+static u32 find_overworld_npc(u32 id) {
+    u32 slot_addr = A_eOverworldNPCObjects;
+
+    for (u32 slot = 0; slot < NPC_SLOT_COUNT; slot++) {
+        if (LD8(slot_addr + NPC_ID_OFFSET) == id)
+            return slot_addr;
+        slot_addr += NPC_OBJECT_SIZE;
+    }
+    return 0;
+}
+
+/* sub_809F66C(r0 = id) -> r0 = matching NPC object address, or 0 */
+Next sub_809F66C(void) {
+    R0 = find_overworld_npc(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_clearAllBusyFlags_809F68C ── */
 /* Result registers the original leaves behind for its callers. */
 

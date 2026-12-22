@@ -82,8 +82,8 @@ static EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
     /* copy the selected warp table entry (index-1) over the warp work struct */
     Warp2011bb0 *warp = toolkit->Warp2011bb0_Ptr;
     u32 warp_entry = warp->WarpDataPtr
-        + ((u32)warp->WarpIndex - 1) * oWarpData_Size;
-    copy_words(warp_entry, (u32)(uintptr_t)warp, oWarpData_Size);
+        + (warp->WarpIndex - 1) * oWarpData_Size;
+    copy_words(warp_entry, (uintptr_t)warp, oWarpData_Size);
 
     /* resolve the incoming map and turn the LCD back on for the new area */
     game_state = toolkit->GameStatePtr;
@@ -103,7 +103,7 @@ static EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
             /* real world <-> internet crossing: the state we are leaving
              * behind is stored in the save block of the world we are in
              * (warping to the internet saves the real-world position) */
-            u32 saved = (u32)(uintptr_t)game_state
+            u32 saved = (uintptr_t)game_state
                 + ((warp_group & 0x80)
                        ? oGameState_SavedRealWorldCoords_FacingDirection_MapId
                        : oGameState_SavedInternetCoords_FacingDirection_MapId);
@@ -114,7 +114,7 @@ static EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
             ST32(saved + oSavedOWPlayerInfo_FacingDirection,
                  player->FacingDirection);
             ST32(saved + oSavedOWPlayerInfo_MapId,
-                 ((u32)game_state->MapNumber << 8)
+                 (game_state->MapNumber << 8)
                      | game_state->MapGroup);
         }
     }
@@ -4154,7 +4154,7 @@ static inline bool call_TestEventFlag(u32 flag) {
 
 /* For each flag in the range that is set, copy the matching byte from
  * byte_2001600 into the toolkit's output buffer, XORed with the key. */
-static void encrypt_flagged_bytes(void) {
+void encrypt_flagged_bytes(void) {
     for (u32 i = 0; i < ENCRYPT_COUNT; i++) {
         u32 flag = ENCRYPT_FLAG_BASE + i;
 
@@ -5787,7 +5787,7 @@ static u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 allian
         return allocatedAiData;
     }
 
-    ST8(object + oObjectHeader_Flags, LD8(object + oObjectHeader_Flags) | 4);
+    ST8(object + oObjectHeader_Flags, LD8(object + oObjectHeader_Flags) | OBJECT_FLAG_PAUSE_UPDATE);
     ST16(object + oBattleObject_NameID, enemyIndex);
 
     u32 info = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;

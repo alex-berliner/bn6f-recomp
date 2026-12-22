@@ -6767,6 +6767,33 @@ Next ow_checkJackInFlag(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── rfu_checkIdMatch ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r12; } call_rfu_REQBN_softReset_and_checkID_result;
+/* register form: generated wrapper: rfu_REQBN_softReset_and_checkID has no typed C interface yet */
+static inline call_rfu_REQBN_softReset_and_checkID_result call_rfu_REQBN_softReset_and_checkID(u32 r6) {
+    R6 = r6;
+    GUEST_CALL(rfu_REQBN_softReset_and_checkID);
+    return (call_rfu_REQBN_softReset_and_checkID_result){ R0, R2, R3, R4, R5, R6, R7, R8, R12 };
+}
+
+/* ID the wireless adapter reports when it is present and responding. */
+#define RFU_ADAPTER_ID 0x8001
+
+/* Soft-reset the wireless adapter and read back its ID.
+ * r6 is not used here; it is only handed on to the reset routine. */
+static u32 reset_rfu_and_read_id(u32 r6) {
+    return call_rfu_REQBN_softReset_and_checkID(r6).r0;
+}
+
+/* rfu_checkIdMatch(r6) -> flags: Z set if the adapter's ID matches.
+ * r2-r8 and r12 are left as the reset routine leaves them. */
+Next rfu_checkIdMatch(void) {
+    u32 adapterId = reset_rfu_and_read_id(R6);
+    SET_FLAGS_CMP(adapterId, RFU_ADAPTER_ID);
+    RETURN_TO_CALLER();
+}
+
 /* ── dead_813D658 ── */
 /*
  * dead_813D658
@@ -7031,6 +7058,23 @@ Next sub_813D714(void) {
     return DONE;
 }
 
+/* ── rfu_clearConnFlag ── */
+/* Clear the RFU connection flag: a zero byte at eS200BC50 + 5.
+ * Returns 0, which the original leaves in r1 (flags from MOVS r1, #0: N clear, Z set). */
+#define RFU_CONN_FLAG_OFFSET 0x5
+
+static u32 clear_rfu_conn_flag(void) {
+    ST8(A_eS200BC50 + RFU_CONN_FLAG_OFFSET, 0);
+    return 0;
+}
+
+/* rfu_clearConnFlag(lr) -> r1 = 0, sets nz */
+Next rfu_clearConnFlag(void) {
+    R1 = clear_rfu_conn_flag();
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── link_RequestDisconnect_813D8C4 ── */
 /* Link state value that asks the link layer to tear down the current connection. */
 #define LINK_STATE_REQUEST_DISCONNECT 4
@@ -7045,6 +7089,49 @@ void link_request_disconnect(void) {
 /* link_RequestDisconnect_813D8C4: no inputs or outputs, no flags */
 Next link_RequestDisconnect_813D8C4(void) {
     link_request_disconnect();
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_setLinkCommand ── */
+/* Result of rfu_setLinkCommand's typed core: the command value left in r0
+ * and the previous command byte, which the adapter moves into r2. */
+typedef struct {
+    u32 r0;
+    u32 previous_command;
+} SetLinkCommandResult;
+
+/* Store a new RFU link command byte. If it differs from the previous one,
+ * clear the link status bytes that belong to the old command. */
+static SetLinkCommandResult set_link_command(u32 command) {
+    u32 link_cmd = A_eS200BC50;
+    SetLinkCommandResult res;
+
+    res.previous_command = LD8(link_cmd);
+    res.r0 = command;
+    ST8(link_cmd, command);
+
+    if (command != res.previous_command) {
+        /* Command changed: reset the status bytes and halfword. */
+        ST8(link_cmd + 0x2, 0);
+        ST8(link_cmd + 0x3, 0);
+        ST8(link_cmd + 0x4, 0);
+        ST16(link_cmd + 0xA, 0);
+        res.r0 = 0;
+    }
+    return res;
+}
+
+/* rfu_setLinkCommand(r0 = command) -> r0, r1, r2, flags.
+ * Flags: Z and N are set from the result 0 on the changed path, and from the
+ * compare on the unchanged path; C and V always come from the compare of
+ * command against the previous command byte. */
+Next rfu_setLinkCommand(void) {
+    SetLinkCommandResult res = set_link_command(R0);
+    SET_FLAGS_CMP(R0, res.previous_command);
+    SET_FLAGS_NZ(0);
+    R0 = res.r0;
+    R1 = A_eS200BC50;
+    R2 = res.previous_command;
     RETURN_TO_CALLER();
 }
 
@@ -7072,6 +7159,49 @@ void zero_fill_keep_byte(void) {
 /* zeroFill_813D960(): no computed results; the output is left by the ZeroFillByWord call. */
 Next zeroFill_813D960(void) {
     zero_fill_keep_byte();
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_setStateEnded ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_rfu_setLinkCommand_result_rfu_setStateEnded;
+/* register form: generated wrapper: rfu_setLinkCommand has no typed C interface yet */
+static inline call_rfu_setLinkCommand_result_rfu_setStateEnded call_rfu_setLinkCommand_rfu_setStateEnded(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(rfu_setLinkCommand);
+    return (call_rfu_setLinkCommand_result_rfu_setStateEnded){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* rfu_setStateEnded: sets the RFU link state to "ended" (9) and clears the
+ * link command (0). The callee's result registers and flags are left as the
+ * wrapper call produced them. */
+#define RFU_STATE_ENDED_OFFSET 0x8   /* state halfword within eS200BC50 */
+#define RFU_STATE_ENDED        9
+
+void set_rfu_state_ended(void) {
+    ST16(A_eS200BC50 + RFU_STATE_ENDED_OFFSET, RFU_STATE_ENDED);
+    call_rfu_setLinkCommand_rfu_setStateEnded(0);
+}
+
+/* rfu_setStateEnded(lr) -> r0 r1 r2 nz c v, lr restored to the caller */
+Next rfu_setStateEnded(void) {
+    u32 caller_lr = LR;
+    set_rfu_state_ended();
+    LR = caller_lr;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_setLinkPhase ── */
+/* Store the RFU link phase (a halfword) in the link-state block at eS200BC50. */
+#define RFU_LINK_STATE_PHASE_OFFSET 0x8   /* word_200BC58 - eS200BC50 */
+
+void set_link_phase(u16 phase) {
+    ST16(A_eS200BC50 + RFU_LINK_STATE_PHASE_OFFSET, phase);
+}
+
+/* rfu_setLinkPhase(r0 = phase) */
+Next rfu_setLinkPhase(void) {
+    set_link_phase((u16)R0);
     RETURN_TO_CALLER();
 }
 
@@ -7441,6 +7571,31 @@ static void sub_813DA0C_typed(u32 a3, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u3
 Next sub_813DA0C(void) {
     sub_813DA0C_typed(R3, R5, R6, R7, R8, R9, R11, R12, cpu.v);
     return DONE;
+}
+
+/* ── rfu_clearLinkPacketQueue ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord_rfu_clearLinkPacketQueue(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Size in bytes of the link packet queue buffer that rfu_clearLinkPacketQueue zeroes. */
+#define LINK_PACKET_QUEUE_BYTES 0x10
+
+/* Zero the whole link packet queue, one word at a time. */
+static void clear_link_packet_queue(void) {
+    call_ZeroFillByWord_rfu_clearLinkPacketQueue(A_byte_2010290, LINK_PACKET_QUEUE_BYTES);
+}
+
+/* rfu_clearLinkPacketQueue(): 0813DA84, bn6f asm37_0.s:5039. No register inputs or outputs of its own. */
+Next rfu_clearLinkPacketQueue(void) {
+    clear_link_packet_queue();
+    RETURN_TO_CALLER();
 }
 
 /* ── startScreen_runJumpTable_813DA94 ── */

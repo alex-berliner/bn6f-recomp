@@ -926,7 +926,7 @@ void load_player_frame_data(u32 table_select) {
 
     /* Row index: special map group 0x85 always uses row 3, others read byte +5 of the game state. */
     u32 row;
-    if (map_group == 0x85)
+    if (map_group == MAP_GROUP_OVERWORLD)
         row = 3;
     else
         row = LD8(game_state + 5);
@@ -2203,7 +2203,7 @@ static inline call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte
 static u32 spawn_encounter_table_byte(u32 spawn_ptr) {
     u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 row;
-    if (LD8(game_state + oGameState_MapGroup) == 0x85)
+    if (LD8(game_state + oGameState_MapGroup) == MAP_GROUP_OVERWORLD)
         row = 3;
     else
         row = LD8(game_state + oGameState_MapNumber);

@@ -911,7 +911,7 @@ static inline void call_SWI_CpuSet(u32 r0, u32 r1, u32 r2) {
 /* Copy `size` bytes from src to dest in halfword units with the BIOS CpuSet.
  * A CpuSet mode of just the unit count means: 16-bit copy, incrementing source.
  * Returns that mode word. An odd trailing byte is not copied. */
-static u32 copy_halfwords(u32 src, u32 dest, u32 size) {
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size) {
     u32 halfwordCount = size >> 1;
 
     call_SWI_CpuSet(src, dest, halfwordCount);
@@ -921,7 +921,7 @@ static u32 copy_halfwords(u32 src, u32 dest, u32 size) {
 /* CopyHalfwords(r0 = src, r1 = dest, r2 = size in bytes); r0-r3 are preserved */
 Next CopyHalfwords(void) {
     u32 src = R0, dest = R1, size = R2, savedR3 = R3;
-    u32 count = copy_halfwords(src, dest, size);
+    u32 count = copy_halfwords_CopyHalfwords(src, dest, size);
     R0 = src, R1 = dest;
     R2 = size;
     R3 = savedR3;
@@ -2092,7 +2092,7 @@ static u32 random_slot_index(u32 divisor) {
 /* Swap two randomly chosen halfwords of a list, `count` times.
  * base = list address, divisor = slot count, count = number of swaps.
  * The loop is do-while on purpose: count == 0 wraps and loops, as the original's sub/bne does. */
-static void shuffle_hword_pair(u32 base, u32 divisor, u32 count) {
+void shuffle_hword_pair(u32 base, u32 divisor, u32 count) {
     do {
         u32 indexA = random_slot_index(divisor);
         u32 indexB = random_slot_index(divisor);
@@ -2573,7 +2573,7 @@ Next unused_8000E90(void) {
  * The loop runs at least once, as in the original do-while. */
 #define EMPTY_HALFWORD 0xFFFF
 
-static void compact_halfword_array_skip_ffff(u32 array, u32 count) {
+void compact_halfword_array_skip_ffff(u32 array, u32 count) {
     u32 read = array;
     u32 write = array;
     u32 end = array + count * 2;
@@ -3164,6 +3164,40 @@ void cap_navi_stat_and_store(u32 navi, u32 value) {
 /* pet_clampNaviStatToCap_80010EC(r0 = navi, r1 = value) */
 Next pet_clampNaviStatToCap_80010EC(void) {
     cap_navi_stat_and_store(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_800110A ── */
+/* Remap one halfword's four nibbles through the 16-entry nibble table at
+ * A_byte_8001144. Each nibble is replaced by its table entry and placed back
+ * in the same nibble position. */
+static u32 remap_halfword_nibbles(u32 table, u32 value) {
+    u32 low = LD8(table + (value & 0xF));
+    u32 second = LD8(table + ((value >> 4) & 0xF));
+    u32 third = LD8(table + ((value >> 8) & 0xF));
+    u32 high = LD8(table + ((value >> 12) & 0xF));
+    return low | (second << 4) | (third << 8) | (high << 12);
+}
+
+/* Walk the halfwords of a buffer from the last one back to the first, remapping
+ * each in place. byteLength is the buffer size in bytes, and the first halfword
+ * processed is at byteLength - 2. */
+static void remap_halfwords_backward(u32 base, u32 byteLength) {
+    u32 table = A_byte_8001144;
+    s32 offset = (s32)byteLength - 2;
+    s32 previous;
+
+    do {
+        u32 addr = base + (u32)offset;
+        ST16(addr, remap_halfword_nibbles(table, LD16(addr)));
+        previous = offset;
+        offset -= 2;
+    } while (previous >= 2);
+}
+
+/* sub_800110A(r0 = buffer base, r1 = buffer length in bytes) */
+Next sub_800110A(void) {
+    remap_halfwords_backward(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -6406,6 +6440,90 @@ Next Is_eStruct200a6a0_Initialized(void) {
     R0 = init_flag;
     R1 = A_eStruct200a6a0;
     SET_FLAGS_NZ(init_flag);
+    RETURN_TO_CALLER();
+}
+
+/* ── bg_scrollToProjectedPos ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4, r5, r6, r7, r8, r9; } call_cameraProjectObject_8003694_result;
+/* register form: generated wrapper: cameraProjectObject_8003694 has no typed C interface yet */
+static inline call_cameraProjectObject_8003694_result call_cameraProjectObject_8003694(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(cameraProjectObject_8003694);
+    return (call_cameraProjectObject_8003694_result){ R0, R1, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r3, r6, r7; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R3, R6, R7 };
+}
+
+/* Clip an edge of the projected background to the visible screen. */
+static u32 clip_background_edge(s32 center, u32 offset, u32 limit) {
+    if (center < (s32)offset)
+        return 0;
+    if (center > (s32)(limit + offset))
+        return limit;
+    return (u32)center - offset;
+}
+
+static u32 scroll_to_projected_pos(u32 object, u32 tile_ids, u32 width,
+                                   u32 height, u32 layer_offset) {
+    const u32 layer = A_dword_80025C4 + layer_offset;
+    const u32 half_width = (width + 1u) >> 1;
+    const u32 half_height = (height + 1u) >> 1;
+
+    call_cameraProjectObject_8003694_result projected =
+        call_cameraProjectObject_8003694(object);
+    s32 x = (s32)projected.r0;
+    s32 y = (s32)projected.r1;
+
+    /* Center the background on the object's projected position. */
+    u32 scroll_x = 120u - (u32)x - ((240u - width) >> 1);
+    u32 scroll_y = 80u - (u32)y - ((160u - height) >> 1);
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + LD8(layer), scroll_x);
+    ST16(render_info + LD8(layer + 1), scroll_y);
+
+    call_CopyBackgroundTiles(0, 0, LD8(layer + 2), tile_ids,
+                             width >> 3, height >> 3);
+
+    /* Set the visible window bounds, rounding half-sizes up. */
+    u32 window = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(window + 3, clip_background_edge(x, half_width, 240));
+    ST8(window + 2, clip_background_edge(x, 0u - half_width, 240));
+    ST8(window + 7, clip_background_edge(y, half_height, 160));
+
+    u32 bottom = clip_background_edge(y, 0u - half_height, 160);
+    ST8(window + 6, bottom);
+    return bottom;
+}
+
+Next bg_scrollToProjectedPos(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    u32 saved8 = R8, saved9 = R9;
+    R2 = scroll_to_projected_pos(R0, R1, R2, R3, 4);
+    R4 = saved4, R5 = saved5;
+    R6 = saved6, R7 = saved7;
+    R8 = saved8, R9 = saved9;
+    RETURN_TO_CALLER();
+}
+
+Next loc_80024D8(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    u32 saved8 = R8, saved9 = R9;
+    R2 = scroll_to_projected_pos(R0, R1, R2, R3, 0);
+    R4 = saved4, R5 = saved5;
+    R6 = saved6, R7 = saved7;
+    R8 = saved8, R9 = saved9;
     RETURN_TO_CALLER();
 }
 

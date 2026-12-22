@@ -321,18 +321,18 @@ static u32 update_main_flow(u32 flow) {
     u32 r2 = phase.r2;
 
     if (phase.r0 == 1) {
-        u32 battle = (u32)(uintptr_t)eToolkit.BattleStatePtr;
+        u32 battle = (uintptr_t)eToolkit.BattleStatePtr;
         if (G(BattleState, battle)->PendingBattleEndAction != 0) {
             call_battle_endBattleEscaped();
         } else {
-            G(BattleState, battle)->PhaseStepIndex = (u32)G(BattleState, battle)->PhaseStepIndex + 1;
+            G(BattleState, battle)->PhaseStepIndex = G(BattleState, battle)->PhaseStepIndex + 1;
             ST32(flow, MAIN_FLOW_PHASE_DONE);
         }
         return r2;
     }
     if (phase.r0 == 2) {
-        u32 battle = (u32)(uintptr_t)eToolkit.BattleStatePtr;
-        G(BattleState, battle)->CustGaugeChargeLevel = (u32)G(BattleState, battle)->CustGaugeChargeLevel + 1;
+        u32 battle = (uintptr_t)eToolkit.BattleStatePtr;
+        G(BattleState, battle)->CustGaugeChargeLevel = G(BattleState, battle)->CustGaugeChargeLevel + 1;
         ST32(flow, MAIN_FLOW_CUST_GAUGE);
         return r2;
     }
@@ -3190,13 +3190,13 @@ static void advance_post_move_phase(u32 phaseState) {
     u32 phaseMode = call_battle_getPhaseMode_800A152_battle_advancePostMovePhase_80089CC().r0;
 
     if (phaseMode == 1) {
-        u32 battleState = (u32)(uintptr_t)eToolkit.BattleStatePtr;
-        G(BattleState, battleState)->PhaseStepIndex = (u32)G(BattleState, battleState)->PhaseStepIndex + 1;
+        u32 battleState = (uintptr_t)eToolkit.BattleStatePtr;
+        G(BattleState, battleState)->PhaseStepIndex = G(BattleState, battleState)->PhaseStepIndex + 1;
         call_SetCustGauge_battle_advancePostMovePhase_80089CC(CUST_GAUGE_VALUE_MODE_1);
         ST32(phaseState, PHASE_STEP_AFTER_MODE_1);
     } else if (phaseMode == 2) {
-        u32 battleState = (u32)(uintptr_t)eToolkit.BattleStatePtr;
-        G(BattleState, battleState)->CustGaugeChargeLevel = (u32)G(BattleState, battleState)->CustGaugeChargeLevel + 1;
+        u32 battleState = (uintptr_t)eToolkit.BattleStatePtr;
+        G(BattleState, battleState)->CustGaugeChargeLevel = G(BattleState, battleState)->CustGaugeChargeLevel + 1;
         ST32(phaseState, PHASE_STEP_AFTER_MODE_2);
     } else if (phaseMode == 7) {
         ST32(phaseState, PHASE_STEP_PAUSED);
@@ -4440,14 +4440,14 @@ static void step_main_state_running(u32 state) {
 
     u32 phaseMode = call_battle_getPhaseMode_800A152_battle_stepMainStateRunning_8008DDC().r0;
     if (phaseMode == 1) {
-        u32 battle = (u32)(uintptr_t)eToolkit.BattleStatePtr;
-        G(BattleState, battle)->PhaseStepIndex = (u32)G(BattleState, battle)->PhaseStepIndex + 1;
+        u32 battle = (uintptr_t)eToolkit.BattleStatePtr;
+        G(BattleState, battle)->PhaseStepIndex = G(BattleState, battle)->PhaseStepIndex + 1;
         ST32(state, MAIN_STATE_PHASE_STEP);
         return;
     }
     if (phaseMode == 2) {
-        u32 battle = (u32)(uintptr_t)eToolkit.BattleStatePtr;
-        G(BattleState, battle)->CustGaugeChargeLevel = (u32)G(BattleState, battle)->CustGaugeChargeLevel + 1;
+        u32 battle = (uintptr_t)eToolkit.BattleStatePtr;
+        G(BattleState, battle)->CustGaugeChargeLevel = G(BattleState, battle)->CustGaugeChargeLevel + 1;
         ST32(state, MAIN_STATE_GAUGE_CHARGE_UP);
         return;
     }
@@ -7672,7 +7672,7 @@ static ResultPhaseRegs process_battle_result_phase(BattleState *state, u32 r2, u
         call_battle_clearResultStateBlock_8008928_result init = call_battle_clearResultStateBlock_8008928();
         r2 = init.r2;
         r3 = init.r3;
-        state->SubPhaseInitFlag = 4;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     }
 
     call_sub_80084F0(r2, r3, r4, r6, r7, r8, r9, r11, r12);
@@ -8722,7 +8722,7 @@ static u32 run_battle_step(BattleState *state, u32 r3, u32 r6, u32 r7) {
     /* first frame of this sub-phase: clear the work area */
     if (state->SubPhaseInitFlag == 0) {
         r3 = call_clearWorkArea_8008D40().r3;
-        state->SubPhaseInitFlag = 4;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     }
 
     call_battle_dispatchPostMoveSubstate_8008950(r3, r6, r7);
@@ -9709,7 +9709,7 @@ static u32 resolve_battle_outcome(BattleState *battleState, u32 r3, u32 r6, u32 
     /* First frame of this sub-phase: clear the work block. */
     if (battleState->SubPhaseInitFlag == 0) {
         r3 = call_battle_clearWorkBlock_8009140().r3;
-        battleState->SubPhaseInitFlag = 4;
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     }
 
     call_battle_stepMainState(r3, r6, r7);
@@ -13595,13 +13595,9 @@ Next setIndexedTableByte(void) {
 #define BYTE_TABLE_ROW_STRIDE 0x10
 
 /* Result of a table lookup: the byte read, and the start address of its row. */
-typedef struct {
-    u32 byte_value;
-    u32 row_address;
-} ByteRowLookup;
 
 /* Look up one byte in a 16-byte row of byte_203EAE0. */
-static ByteRowLookup get_byte_in_row(u32 row, u32 index) {
+ByteRowLookup get_byte_in_row(u32 row, u32 index) {
     ByteRowLookup result;
     result.row_address = A_byte_203EAE0 + row * BYTE_TABLE_ROW_STRIDE;
     result.byte_value = LD8(result.row_address + index);

@@ -8,6 +8,55 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_8089E28 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r7; } call_ow_restorePlayerSpriteAfterBeastOut_result_sub_8089E28;
+/* register form: generated wrapper: ow_restorePlayerSpriteAfterBeastOut has no typed C interface yet */
+static inline call_ow_restorePlayerSpriteAfterBeastOut_result_sub_8089E28 call_ow_restorePlayerSpriteAfterBeastOut_sub_8089E28(void) {
+    GUEST_CALL(ow_restorePlayerSpriteAfterBeastOut);
+    return (call_ow_restorePlayerSpriteAfterBeastOut_result_sub_8089E28){ R2, R7 };
+}
+
+void reset_struct2000aa0_state(void);
+/* generated wrapper: resetStruct2000aa0State_809E3B2 calls its typed function reset_struct2000aa0_state directly (C values, no guest registers) */
+static inline void call_resetStruct2000aa0State_809E3B2_sub_8089E28(void) {
+    reset_struct2000aa0_state();
+}
+
+typedef struct { u32 r4, r5; } call_reqBBS_clearFlag_8140A0C_result_sub_8089E28;
+/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
+static inline call_reqBBS_clearFlag_8140A0C_result_sub_8089E28 call_reqBBS_clearFlag_8140A0C_sub_8089E28(void) {
+    GUEST_CALL(reqBBS_clearFlag_8140A0C);
+    return (call_reqBBS_clearFlag_8140A0C_result_sub_8089E28){ R4, R5 };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Finish the Beast Out teardown: restore the player sprite, reset the per-battle
+ * state, clear the request flag, then clear EVENT_701 (movflag: r0 = 7, r1 = 1).
+ * Returns 0, matching the original's final "mov r0, #0". */
+static u32 finish_beast_out(void) {
+    call_ow_restorePlayerSpriteAfterBeastOut_sub_8089E28();
+    call_resetStruct2000aa0State_809E3B2_sub_8089E28();
+    call_reqBBS_clearFlag_8140A0C_sub_8089E28();
+    call_ClearEventFlagFromImmediate(7, 1);
+    return 0;
+}
+
+/* sub_8089E28(r10) -> r0 = 0, flags N/Z set from r0 (C and V are left by the last callee) */
+Next sub_8089E28(void) {
+    R0 = finish_beast_out();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── dispatch_8089E90 ── */
 /* Offsets used to find the overworld player object from the toolkit. */
 #define TOOLKIT_GAME_STATE_PTR     0x3C
@@ -234,9 +283,9 @@ static inline call_ow_setWarpTrigger_result call_ow_setWarpTrigger(u32 r0, u32 r
  * The entry holds the trigger's parameters at +0x0C, +0x10 and +0x14, and a
  * fourth parameter at +0x04. Always returns 0. */
 static u32 set_warp_trigger_from_entry(OverworldMapObject *entry) {
-    u32 param0 = (u32)entry->X;
-    u32 param1 = (u32)entry->Y;
-    u32 param2 = (u32)entry->Z;
+    u32 param0 = entry->X;
+    u32 param1 = entry->Y;
+    u32 param2 = entry->Z;
     u32 param3 = entry->ObjectID;
 
     call_ow_setWarpTrigger(param0, param1, param2, param3);
@@ -307,8 +356,8 @@ static u32 spin_player_around_center(u32 spin, OverworldMapObject *center) {
     s32 cosine = math_cosTable[angle];
     u32 y_offset = (LD16(spin + SPIN_RADIUS) >> 3) * cosine;
 
-    u32 x = (x_offset << 8) + (u32)(u32)center->X;
-    u32 y = (y_offset << 8) + (u32)(u32)center->Y;
+    u32 x = (x_offset << 8) + center->X;
+    u32 y = (y_offset << 8) + center->Y;
     z += SPIN_RISE_PER_FRAME;
     call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(x, y, z);
 
@@ -614,6 +663,123 @@ static u32 orbit_player_around_anchor(u32 orbitObj, OverworldMapObject *anchor) 
 /* owPlayer_orbitAroundAnchor_808A0BE(r5 = orbit object, r7 = anchor struct, r10 = toolkit) -> r0 = new Z */
 Next owPlayer_orbitAroundAnchor_808A0BE(void) {
     R0 = orbit_player_around_anchor(R5, G(OverworldMapObject, R7));
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_808A174 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_e_getField18Ptr_result;
+/* register form: generated wrapper: e_getField18Ptr has no typed C interface yet */
+static inline call_e_getField18Ptr_result call_e_getField18Ptr(void) {
+    GUEST_CALL(e_getField18Ptr);
+    return (call_e_getField18Ptr_result){ R0, R5 };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_808A174;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_808A174 call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_808A174){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Links the current object to the field-18 record returned by e_getField18Ptr:
+ * stores the record pointer at object+0x34, copies two bytes from the record
+ * into the object (+6, +7) and two bytes into the toolkit's sub-struct
+ * (+0x16, +0x17), then sets event flag 702. Returns the toolkit sub-struct
+ * pointer, which the original leaves in r2. */
+static u32 link_field18_and_set_event702(void) {
+    /* The callee leaves its own r5 behind, and the original stores through
+     * that value, so use the returned r5 as the object pointer. */
+    call_e_getField18Ptr_result lookup = call_e_getField18Ptr();
+    u32 field18 = lookup.r0;
+    u32 object = lookup.r5;
+
+    ST32(object + 0x34, field18);
+
+    ST8(object + 6, LD8(field18 + 0x10));
+    ST8(object + 7, LD8(field18 + 0x11));
+
+    /* Toolkit field at 0x3C points to a sub-struct that also receives two bytes. */
+    u32 toolkit_sub = LD32(A_eToolkit + 0x3C);
+    ST8(toolkit_sub + 0x16, LD8(field18 + 0x12));
+    ST8(toolkit_sub + 0x17, LD8(field18 + 0x13));
+
+    /* EVENT_702: flag group 7, bit 2. */
+    call_SetEventFlagFromImmediate(7, 2);
+
+    return toolkit_sub;
+}
+
+/* sub_808A174: returns 0 (r0). r2 is the toolkit sub-struct pointer the
+ * original leaves behind. Flags N/Z come from the result 0; C and V are left
+ * by the SetEventFlagFromImmediate call. */
+Next sub_808A174(void) {
+    R2 = link_field18_and_set_event702();
+    R0 = 0;
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_808A19C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void clear_enemy_flag_range(void);
+/* generated wrapper: battle_clearEnemyFlagRange_8142102 calls its typed function clear_enemy_flag_range directly (C values, no guest registers) */
+static inline void call_battle_clearEnemyFlagRange_8142102(void) {
+    clear_enemy_flag_range();
+}
+
+u32 find_enemy_index_for_map_group(void);
+/* generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 calls its typed function find_enemy_index_for_map_group directly (C values, no guest registers) */
+static inline u32 call_battle_getEnemyIndexFromMapGroup_8142080_sub_808A19C(void) {
+    return find_enemy_index_for_map_group();
+}
+
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline void call_ClearEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+}
+
+typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result_sub_808A19C;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_sub_808A19C call_ClearEventFlagFromImmediate_sub_808A19C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_sub_808A19C){ R3 };
+}
+
+void run_both_steps(void);
+/* generated wrapper: sub_814189A calls its typed function run_both_steps directly (C values, no guest registers) */
+static inline void call_sub_814189A(void) {
+    run_both_steps();
+}
+
+/* Clears the event flags for the current enemy group and the two fixed flags (0x677, 0x678).
+ * Returns 0, as the original's final `mov r0, #0` does. */
+static u32 clear_enemy_event_flags(void) {
+    call_battle_clearEnemyFlagRange_8142102();
+
+    /* Look up the flag for the current enemy index in the table at byte_808A1D0 (halfword entries). */
+    u32 enemy_index = call_battle_getEnemyIndexFromMapGroup_8142080_sub_808A19C();
+    u16 table_flag = LD16(A_byte_808A1D0 + (enemy_index << 1));
+    call_ClearEventFlag(table_flag);
+
+    /* movflag EVENT_677 and EVENT_678: group 6, flags 0x77 and 0x78. */
+    call_ClearEventFlagFromImmediate_sub_808A19C(6, 0x77);
+    call_ClearEventFlagFromImmediate_sub_808A19C(6, 0x78);
+
+    call_sub_814189A();
+    return 0;
+}
+
+/* sub_808A19C: clears the enemy event flags. Returns r0 = 0; the original's final
+ * flag-setting instruction is `mov r0, #0`, so N and Z come from that result. */
+Next sub_808A19C(void) {
+    R0 = clear_enemy_event_flags();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
